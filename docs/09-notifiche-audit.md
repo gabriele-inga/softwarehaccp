@@ -1,0 +1,67 @@
+# 09 — Notifiche e audit trail
+
+## Parte A — Notifiche
+
+### Eventi
+| Evento | Sorgente | Quando | Destinatari default | Canali default | Dedup |
+|---|---|---|---|---|---|
+| `controllo.mancato` | job `controlli-mancati` (ogni 5 min) | fine finestra senza registrazione | Resp. HACCP della sede | in-app + email (digest) | `pc:{id}:{finestra}` |
+| `controllo.in_scadenza` | job | X min prima della fine finestra (config., default spento) | Dipendenti della sede | in-app (push nel Pro) | idem |
+| `valore.fuori_limite` | registrazione (sincrono, dopo il commit) | subito | Resp. HACCP sede + Admin | in-app + email immediata | `reg:{id}` |
+| `nc.aperta` / `nc.assegnata` / `nc.scaduta_azione` | modulo NC / job | subito / scadenza superata | responsabile NC, Resp. HACCP | in-app + email | `nc:{id}:{evento}` |
+| `documento.in_scadenza` / `documento.scaduto` | job giornaliero 06:00 | N giorni prima (per categoria) / alla data | Admin, Resp. HACCP | in-app + digest | `doc:{id}:{soglia}` |
+| `formazione.in_scadenza` / `…scaduta` | job giornaliero | N giorni prima | Admin, Resp. HACCP | in-app + digest | `att:{id}:{soglia}` |
+| `manutenzione.in_scadenza` / `…scaduta` | job giornaliero | N giorni prima | Resp. HACCP | in-app + digest | `man:{id}:{soglia}` |
+| `piano.in_approvazione` / `piano.approvato` / `piano.rifiutato` | modulo piano | subito | approvatori / consulente | in-app + email | `pv:{id}:{stato}` |
+| `piano.revisione_periodica` | job | se configurata (Q-018, default spento) | Resp. HACCP, Consulente | in-app + email | |
+| `configurazione.incompleta` | job giornaliero | punti di controllo senza limiti o frequenza | Consulente, Admin | in-app | `cfg:{sede}:{giorno}` |
+| `accesso.auditor_in_scadenza` | job | 3 giorni prima di `valido_al` (ESEMPIO) | Admin | in-app | |
+| `backup.fallito` | ops | subito | operatore piattaforma | email | |
+
+Tutti gli anticipi (N giorni, X minuti) sono **configurabili** in `regola_notifica`: nel codice ci sono solo default marcati `// ESEMPIO`.
+
+### Pipeline
+```
+evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
+     ─► risolve i destinatari (regola + permessi + ambito sede + preferenze)
+     ─► INSERT notifica (unique utente+chiave_dedup → niente duplicati)
+     ─► per canale: email immediata | accoda nel digest | web push (Pro)
+     ─► notifica_invio (stato, retry con backoff, max 5)
+```
+- **Digest giornaliero** email (ora configurabile per utente, default 18:00 ESEMPIO): riepilogo per azienda/sede. Un consulente riceve un solo digest per tutti i clienti.
+- Email: testo in italiano, **nessun dato sensibile nel corpo** oltre al necessario (titolo + link all'app), link di disiscrizione dal digest.
+- Il centro notifiche in-app mostra badge del contatore, filtri (non lette/tutte), link profondo alla risorsa; "segna tutte come lette".
+- Sulla dashboard gli alert attivi sono **derivati dallo stato** (NC aperte, mancati, scadenze), non dalle notifiche: se una notifica viene letta, il problema resta visibile finché non è risolto.
+- Nessuna notifica per punti di controllo con `configurato = false` (tranne `configurazione.incompleta`).
+
+## Parte B — Audit trail
+
+### Cosa viene registrato
+| Categoria | Azioni |
+|---|---|
+| Accessi | login riuscito/fallito, logout, login con PIN, 2FA attivata/disattivata, reset password, cambio azienda attiva |
+| Utenti e permessi | invito, accettazione, cambio ruolo/sedi/override, revoca, reset PIN, abbinamento/revoca dispositivo |
+| Configurazione HACCP | modelli di registro, punti di controllo (limiti/frequenze **prima → dopo**), gravità, regole di notifica, matrici |
+| Registri | creazione registrazione, correzione (con motivo), inserimento tardivo, sync offline |
+| NC | creazione, ogni cambio di stato, assegnazione, chiusura, annullamento |
+| Piano | creazione bozza, modifiche, invio, approvazione, rifiuto |
+| Documenti | upload, nuova versione, approvazione, archiviazione, **download** |
+| Firme | ogni firma (con hash del contenuto) |
+| Export | richiesta e download di ogni export |
+| Dati azienda | anagrafica, sedi, addetti, fornitori, attrezzature |
+
+### Formato
+`audit_log`: `il, tenant_id, sede_id, utente_id, dispositivo_id, azione, entita_tipo, entita_id, prima, dopo, motivo, ip, user_agent, request_id, hash_prec, hash`.
+- `prima`/`dopo`: solo i campi modificati (diff), **esclusi** segreti (hash di password/PIN, token).
+- `hash = SHA-256(hash_prec || JSON canonico della riga)`: catena **per tenant**, calcolata nella stessa transazione con un lock advisory per tenant.
+
+### Garanzie
+1. Scrittura nella **stessa transazione** della modifica (niente modifica senza audit, niente audit senza modifica).
+2. `app_user` ha solo `INSERT, SELECT` su `audit_log`; un trigger blocca `UPDATE`/`DELETE` anche per errore.
+3. `GET /audit/verifica` ricalcola la catena e segnala il primo anello rotto; un job settimanale la verifica e avvisa l'operatore piattaforma.
+4. Consultazione con filtri (utente, entità, periodo, azione) ed export CSV/PDF.
+5. Retention: **non cancellato** finché Q-005 non è risolta; eventuale archiviazione a freddo dopo N anni (configurabile).
+6. Pseudonimizzazione di un utente cessato (Q-024): il `utente_id` resta, i dati anagrafici in `utente` vengono sostituiti; l'audit non viene riscritto.
+
+### Storico modifiche visibile all'utente
+Oltre all'audit log tecnico, le entità HACCP mostrano uno **storico leggibile**: versioni delle registrazioni, `nc_evento`, versioni di piano e documenti. Questo storico è costruito sulle tabelle di dominio, non sull'audit log.

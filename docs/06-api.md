@@ -1,0 +1,108 @@
+# 06 — API principali (REST, JSON)
+
+- Base: `/api/v1`. Tutte le risorse di un'azienda stanno sotto `/api/v1/t/:tenantId/…`. Il server verifica la membership attiva e imposta il contesto RLS.
+- Auth: cookie di sessione httpOnly. Le mutazioni richiedono l'header `X-Requested-With: haccp` (anti-CSRF).
+- Validazione: schemi Zod in `packages/shared`; l'OpenAPI è generato su `/api/docs` (solo dev/staging).
+- Errori: `{ "errore": { "codice": "PERMESSO_NEGATO", "messaggio": "…", "dettagli": {…} } }`. Codici HTTP: 400 validazione, 401 non autenticato, 403 permesso, 404 (anche per risorse di altri tenant: **mai 403**, per non rivelarne l'esistenza), 409 conflitto/stato, 422 regola di dominio, 429 rate limit.
+- Paginazione: `?cursore=…&limite=50` → `{ dati: [], prossimoCursore }`. Filtri data: `dal`, `al` (ISO 8601).
+- Idempotenza: `POST` di registrazioni con `id` generato dal client; header `Idempotency-Key` per le altre creazioni offline-safe.
+- Colonna **Perm.** = funzionalità:livello minimo (vedi `08-ruoli-permessi.md`). **Audit** = scrive `audit_log`.
+
+## Auth e sessione
+| Metodo | Path | Descrizione | Perm. |
+|---|---|---|---|
+| POST | `/auth/registrazione` | Nuovo utente (email, password, nome) | pubblico, rate limit |
+| POST | `/auth/login` · `/auth/logout` | Login/logout email+password | pubblico |
+| POST | `/auth/magic-link` · GET `/auth/magic-link/verifica` | Link di accesso via email | pubblico |
+| POST | `/auth/password/recupero` · `/auth/password/reimposta` | Reset password | pubblico |
+| POST | `/auth/2fa/attiva` · `/auth/2fa/verifica` · `/auth/2fa/disattiva` | TOTP | autenticato |
+| GET | `/me` | Utente, membership (aziende e ruoli), preferenze | autenticato |
+| POST | `/dispositivi/abbina` | Abbina un tablet a una sede con codice monouso → token dispositivo | — (codice generato da admin) |
+| GET | `/dispositivi/utenti` | Elenco utenti selezionabili sul dispositivo (solo nome) | token dispositivo |
+| POST | `/dispositivi/login-pin` | `{utenteId, pin}` → sessione breve | token dispositivo, lockout |
+
+## Azienda, sedi, persone
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| POST | `/tenant` | Crea azienda (chi la crea diventa admin) | autenticato | ✓ |
+| GET/PATCH | `/t/:t/azienda` | Anagrafica | anagrafica:lettura/gestione | ✓ |
+| GET/POST | `/t/:t/sedi` · GET/PATCH `/t/:t/sedi/:s` · POST `…/archivia` | Sedi | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/sedi/:s/locali[/:id]` | Locali/aree | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/addetti[/:id]` | Addetti | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/fornitori[/:id]` | Fornitori | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/sedi/:s/attrezzature[/:id]` | Attrezzature | manutenzioni | ✓ |
+| GET/POST | `/t/:t/membri` · PATCH/DELETE `/t/:t/membri/:m` | Membership, ruolo, sedi, scadenza, revoca | utenti:gestione | ✓ |
+| PUT | `/t/:t/membri/:m/permessi` | Override permessi per sede × funzionalità | utenti:gestione | ✓ |
+| POST | `/t/:t/inviti` · POST `/inviti/:token/accetta` | Inviti | utenti:gestione | ✓ |
+| PUT | `/t/:t/membri/:m/pin` | Imposta/reimposta il PIN operatore | utenti:gestione o sé stesso | ✓ |
+| GET/POST/DELETE | `/t/:t/sedi/:s/dispositivi[/:id]` | Codice di abbinamento, revoca | utenti:gestione | ✓ |
+| GET | `/consulente/clienti` | Aziende del consulente con semaforo di sintesi | ruolo consulente | — |
+
+## Piano HACCP
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| GET/POST | `/t/:t/piani` | Elenco/crea piano (aziendale o per sede) | piano | ✓ |
+| GET | `/t/:t/piani/:p/versioni[/:v]` | Versioni e snapshot | piano:lettura | — |
+| POST | `/t/:t/piani/:p/versioni` | Nuova bozza (copia dell'approvata) | piano:scrittura | ✓ |
+| GET/PUT | `/t/:t/versioni/:v/{sezioni,fasi,pericoli,punti-critici}[/:id]` | Contenuto (solo in `bozza`) | piano:scrittura | ✓ |
+| POST | `/t/:t/versioni/:v/invia` · `/approva` · `/rifiuta` | Workflow; `approva` richiede la firma | piano:approvazione | ✓ |
+| GET | `/t/:t/versioni/:v/confronto?con=:v2` | Differenze tra versioni | piano:lettura | — |
+| GET/PUT | `/t/:t/matrici-rischio[/:id]` | Matrice configurabile | piano:gestione | ✓ |
+| GET/POST/PATCH | `/t/:t/riferimenti-normativi[/:id]` · POST `…/collegamenti` | Catalogo e associazioni | piano:gestione | ✓ |
+
+## Registri
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| GET | `/modelli-sistema` | Template strutturali (senza valori) | autenticato | — |
+| GET/POST/PATCH | `/t/:t/modelli-registro[/:id]` | Modelli del tenant; una modifica crea una nuova versione | config_registri:gestione | ✓ |
+| GET/POST/PATCH | `/t/:t/sedi/:s/punti-controllo[/:id]` | Limiti, frequenza, azioni correttive, NC automatica | config_registri:gestione | ✓ |
+| GET | `/t/:t/sedi/:s/punti-controllo/etichette.pdf?ids=` | Etichette QR | config_registri:lettura | ✓ (export) |
+| GET | `/qr/:token` | Risolve il QR → `{tenantId, sedeId, puntoControlloId}` (solo se l'utente ha accesso) | autenticato | — |
+| GET | `/t/:t/sedi/:s/oggi?data=` | Controlli attesi del giorno + stato + "a evento" | registri:scrittura | — |
+| POST | `/t/:t/sedi/:s/registrazioni` | Nuova registrazione (id client, idempotente) → `{esito, fuoriLimite, ncId}` | registri:scrittura | ✓ |
+| POST | `/t/:t/sedi/:s/registrazioni/sync` | Batch dalla coda offline (max 200) → esito per elemento | registri:scrittura | ✓ |
+| POST | `/t/:t/registrazioni/:id/correzioni` | Nuova versione + motivo | registri:scrittura (entro la finestra) / approvazione | ✓ |
+| GET | `/t/:t/sedi/:s/registrazioni?punto=&dal=&al=&esito=` | Storico | registri:lettura | — |
+| GET | `/t/:t/registrazioni/:id/versioni` | Catena delle correzioni | registri:lettura | — |
+
+## Non conformità
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| GET/POST | `/t/:t/sedi/:s/nc` | Elenco (filtri stato/gravità/date), apertura manuale | nc:lettura/scrittura | ✓ |
+| GET/PATCH | `/t/:t/nc/:id` | Dettaglio, assegnazione, causa, azione correttiva | nc:scrittura | ✓ |
+| POST | `/t/:t/nc/:id/transizioni` | `{a: in_trattamento / in_verifica / chiusa / annullata}`; `chiusa` richiede verifica efficace + firma | nc:approvazione per chiudere | ✓ |
+| POST | `/t/:t/nc/:id/commenti` | Commento | nc:scrittura | ✓ |
+| GET/PUT | `/t/:t/gravita-nc` | Elenco gravità configurabile | nc:gestione | ✓ |
+
+## Documenti, formazione, manutenzioni
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| POST | `/t/:t/file/upload-url` → PUT diretto su S3 → POST `/t/:t/file/:id/conferma` | Upload in due fasi con sha256 e controllo mime/dimensione | secondo l'entità | ✓ |
+| GET | `/t/:t/file/:id/download` | URL firmato a scadenza breve | lettura dell'entità | ✓ (accesso) |
+| GET/POST/PATCH | `/t/:t/documenti[/:id]` · POST `…/versioni` · POST `…/versioni/:v/approva` | Archivio, versioni, approvazione | documenti | ✓ |
+| GET/POST/PATCH | `/t/:t/categorie-documento[/:id]` | Categorie, preavviso | documenti:gestione | ✓ |
+| GET/POST/PATCH | `/t/:t/addetti/:a/attestati[/:id]` | Formazione | formazione | ✓ |
+| GET/POST/PATCH | `/t/:t/sedi/:s/manutenzioni/piani[/:id]` · POST `…/interventi` | Manutenzioni | manutenzioni | ✓ |
+| GET | `/t/:t/scadenze?entro=giorni&sede=` | Vista unificata delle scadenze | dashboard:lettura | — |
+
+## Firma
+| Metodo | Path | Descrizione | Perm. | Audit |
+|---|---|---|---|---|
+| POST | `/t/:t/firme` | `{entitaTipo, entitaId, azione, immagine}` → il server calcola l'hash del contenuto corrente e richiede la ri-autenticazione (password o PIN) se la sessione ha più di N minuti | secondo l'azione | ✓ |
+
+## Notifiche, dashboard, export, audit
+| Metodo | Path | Descrizione | Perm. |
+|---|---|---|---|
+| GET | `/t/:t/notifiche?nonLette=` · POST `/t/:t/notifiche/:id/letta` · POST `/t/:t/notifiche/lette` | Centro notifiche | autenticato |
+| GET/PUT | `/me/preferenze-notifiche` | Canali, digest | autenticato |
+| GET/PUT | `/t/:t/regole-notifica[/:id]` | Regole di notifica | notifiche:gestione |
+| GET | `/t/:t/dashboard?sede=&dal=&al=` | Riquadri: completati/mancanti, NC aperte, fuori limite, scadenze, indice di completamento | dashboard:lettura |
+| GET | `/t/:t/dashboard/andamento?metrica=&granularita=` | Serie storiche (giorno/settimana/mese) | dashboard:lettura |
+| POST | `/t/:t/export` | `{tipo: registri / piano / nc / pacchetto_ispezione / completo, sede, dal, al}` → job | export:scrittura |
+| GET | `/t/:t/export/:id` | Stato + link di download | export:lettura |
+| GET | `/t/:t/audit?entita=&utente=&dal=&al=` · GET `/t/:t/audit/verifica` | Consultazione e verifica della catena hash | audit:lettura |
+
+## Enterprise (anticipazione)
+- API pubblica con token di servizio per tenant: `/api/public/v1/…` (sottoinsieme in sola lettura + ingestion delle registrazioni).
+- `POST /api/public/v1/sensori/:deviceId/letture` (Q-107).
+- SSO: `/auth/sso/:provider`.

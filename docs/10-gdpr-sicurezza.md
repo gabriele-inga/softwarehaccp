@@ -1,0 +1,75 @@
+# 10 — GDPR, sicurezza, conservazione dei registri
+
+> Questo documento descrive le **misure tecniche** del software. Informative, DPA, registro dei trattamenti e valutazioni (DPIA, controllo a distanza dei lavoratori) vanno redatti o validati da un **legale / DPO** (Q-021, Q-022, Q-024).
+
+## Ruoli privacy (ipotesi Q-204)
+| Soggetto | Ruolo GDPR |
+|---|---|
+| Azienda cliente (tenant) | **Titolare** dei dati di dipendenti, registri, documenti |
+| Noi (fornitore SaaS, anche in self-hosting) | **Responsabile** ex art. 28 → serve un DPA con ogni cliente |
+| Consulente esterno | Autonomo titolare o responsabile del cliente, secondo il suo contratto (da definire con il legale) |
+| Sub-responsabili | Solo quelli effettivamente usati: provider SMTP, eventuale Cloudflare (tunnel), storage di backup off-site, Sentry (se attivato). Elenco pubblicato e aggiornato |
+
+## Dati trattati e minimizzazione
+| Categoria | Esempi | Note |
+|---|---|---|
+| Identificativi dei dipendenti | nome, cognome, email (facoltativa), mansione | Email non obbligatoria per chi usa il PIN |
+| Dati di attività | chi ha registrato cosa e quando | Solo ai fini della tracciabilità HACCP. **Niente** geolocalizzazione, **niente** report di produttività individuale (Q-021) |
+| Attestati di formazione | tipo, date, file | Nessun dato sanitario richiesto; l'UI invita a non caricare certificati medici |
+| Foto | foto di prodotti/ambienti | Avviso in UI: "Non fotografare persone" |
+| Dati tecnici | IP, user agent, log di accesso | Retention log applicativi ESEMPIO 90 giorni; audit log vedi Q-005 |
+| Dati di aziende e fornitori | ragione sociale, P.IVA | Non personali (tranne le ditte individuali) |
+
+Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta sotto la sua responsabilità: da scrivere nei termini di servizio.
+
+## Diritti degli interessati
+- **Accesso / portabilità:** export dei dati personali di un utente (JSON) + export completo del tenant (F-080).
+- **Rettifica:** i dati anagrafici si modificano liberamente; le **registrazioni HACCP non si riscrivono**, si correggono con una nuova versione (Q-006).
+- **Cancellazione:** conflitto potenziale con l'obbligo di conservare i registri (Q-005). Default proposto (Q-024): disattivazione dell'utente + **pseudonimizzazione** dell'anagrafica (`Utente cessato #1234`) mantenendo l'integrità dei registri; la mappatura inversa resta al titolare per il periodo di conservazione. **Da validare con un legale.**
+- **Opposizione / limitazione:** gestite su richiesta dal titolare tramite il supporto.
+
+## Conservazione (retention)
+| Dato | Default | Stato |
+|---|---|---|
+| Registrazioni, NC, piano, documenti HACCP | **Nessuna cancellazione automatica** | Q-005 aperta: la durata la definisce il consulente/legale, poi diventa configurabile per tipo (F-106) |
+| Audit log | Nessuna cancellazione automatica | Q-005 |
+| Sessioni scadute, token | Eliminati dopo 30 giorni (ESEMPIO) | tecnico |
+| Log applicativi | 90 giorni (ESEMPIO) | tecnico |
+| Export generati | Link valido 7 giorni, file eliminato dopo 30 (ESEMPIO) | tecnico |
+| Tenant disdetto | Sola lettura per N giorni → export → cancellazione (Q-204) | da confermare |
+| Backup | Ciclo di rotazione (vedi `04-architettura.md`) | Q-206 |
+
+## Misure di sicurezza
+**Accesso**
+- Password: minimo 12 caratteri, controllo contro una lista locale di password compromesse, argon2id.
+- 2FA TOTP obbligatoria per Admin e Consulente; codici di backup.
+- PIN operatore 4–6 cifre **solo** su dispositivo abbinato; lockout dopo 5 tentativi (ESEMPIO) per utente e dispositivo; sessione breve.
+- Sessioni: cookie `HttpOnly; Secure; SameSite=Lax`, rotazione al login, scadenza per inattività, revoca da profilo ("esci da tutti i dispositivi").
+- Rate limiting su login, reset e PIN; messaggi di errore generici.
+
+**Applicazione**
+- RLS PostgreSQL + controlli nel service (defense in depth); 404 per risorse di altri tenant.
+- Validazione Zod di ogni input; query parametrizzate (Drizzle); nessun HTML utente renderizzato senza sanitizzazione (il markdown del piano passa per DOMPurify).
+- Header: CSP stretta (`default-src 'self'`), HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'`, `Permissions-Policy` (camera solo `self`).
+- CSRF: SameSite + header custom obbligatorio sulle mutazioni.
+- Upload: whitelist dei tipi MIME (PDF, JPEG, PNG, WebP; HEIC convertito), controllo magic bytes, dimensione massima configurabile, nome file rigenerato, download con `Content-Disposition: attachment`; antivirus ClamAV nel Pro.
+- File accessibili solo tramite URL firmati a scadenza breve (≤ 5 min), dopo il controllo dei permessi.
+- Segreti in `.env` (mai nel repo); segreti TOTP cifrati a livello applicativo (AES-256-GCM, chiave da env).
+- Dipendenze: lockfile, `pnpm audit` in CI, aggiornamenti Renovate.
+
+**Infrastruttura (self-hosted)**
+- Disco cifrato (LUKS/BitLocker), aggiornamenti automatici di sicurezza del sistema operativo, firewall (solo tunnel in uscita o 443), SSH solo a chiave.
+- Postgres e MinIO **non esposti** su Internet (solo rete Docker interna).
+- Backup cifrati (restic), copia off-site, test di restore mensile.
+- UPS consigliato; monitoraggio di uptime ed errori.
+
+**Organizzative (da predisporre, non codice)**
+- Registro dei trattamenti (art. 30) come responsabile.
+- Procedura data breach: rilevazione → valutazione → comunicazione al titolare **senza ingiustificato ritardo** (il titolare ha 72 h verso il Garante, art. 33): da formalizzare con il legale.
+- DPIA: valutare con il DPO se necessaria (Q-021).
+
+## Integrità e valore probatorio dei registri
+- Registrazioni append-only con doppio timestamp (dispositivo/server), autore, dispositivo, versione.
+- Hash per registrazione + catena hash dell'audit log per tenant.
+- Export PDF con hash SHA-256 in calce e data/ora di generazione.
+- Firma elettronica semplice su approvazioni e chiusure (Q-016). Il valore legale di questi strumenti va valutato da un legale: **l'interfaccia non ne dichiara l'efficacia probatoria**.

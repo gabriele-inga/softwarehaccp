@@ -1,0 +1,59 @@
+# CLAUDE.md — Regole permanenti del progetto HACCP SaaS
+
+Questo file viene letto automaticamente all'inizio di ogni sessione. Le regole qui valgono sempre.
+
+## Fonti di verità (leggile PRIMA di fare qualsiasi cosa)
+1. `FEATURES.md` — backlog e stato di ogni feature. È l'unica fonte di verità su cosa è fatto e cosa manca.
+2. `PROGRESS.md` — diario delle iterazioni (cosa è stato fatto, decisioni, problemi).
+3. `DOMANDE_CONSULENTE.md` — requisiti normativi/di business aperti che non puoi decidere tu.
+4. `docs/` — documenti di progetto (architettura, schema DB, API, wireframe, permessi).
+
+## Protocollo di ogni iterazione (una feature alla volta)
+1. Leggi `FEATURES.md` e `PROGRESS.md` (ultime 3 voci).
+2. Scegli la **prima** feature con stato `[ ]` le cui dipendenze sono tutte `[x]`.
+   - Salta quelle `[!]` (bloccate).
+   - Se nessuna è disponibile, scrivi il motivo in `PROGRESS.md` e fermati.
+3. Segna la feature come `[~]` (in corso) in `FEATURES.md`.
+4. Implementala rispettando i documenti in `docs/`. Se serve cambiare architettura o schema, aggiorna prima il documento in `docs/` e annotalo in `PROGRESS.md`.
+5. Verifica la **Definition of Done** (sotto). Se un punto fallisce, correggi; non passare oltre.
+6. Aggiorna `FEATURES.md`: `[x]`, data, file principali toccati.
+7. Aggiungi una voce in `PROGRESS.md` (formato sotto).
+8. Commit git con messaggio `feat(ID): descrizione`.
+9. Se durante il lavoro scopri nuove feature o sotto-attività necessarie, **aggiungile** a `FEATURES.md` con un nuovo ID e le dipendenze, non implementarle ora.
+10. Fermati. Una sola feature per iterazione.
+
+## Definition of Done
+- [ ] Codice compila, lint e typecheck passano
+- [ ] Test automatici scritti per la logica nuova e tutti i test passano
+- [ ] Migrazioni DB create e applicabili da zero
+- [ ] Isolamento multi-tenant rispettato (ogni query filtrata per tenant/sede, test incluso)
+- [ ] Permessi verificati lato backend, non solo nascosti in UI
+- [ ] Operazioni su registri HACCP scritte nell'audit log
+- [ ] Testi UI in italiano, interfaccia usabile da smartphone
+- [ ] Criteri di accettazione della feature in `FEATURES.md` tutti soddisfatti
+
+## Regole normative (vincolanti)
+- **Non inventare** obblighi normativi, limiti critici, temperature, frequenze di controllo o tempi di conservazione.
+- Tutti i valori HACCP (limiti, frequenze, soglie) devono essere **configurabili per azienda/sede** dal consulente. Nel codice usa solo valori di esempio chiaramente marcati come `// ESEMPIO – da definire dal consulente HACCP`.
+- Se una feature dipende da una scelta normativa o professionale non definita: scrivi la domanda in `DOMANDE_CONSULENTE.md`, segna la feature `[!]` con il riferimento alla domanda e passa alla successiva.
+- Mai scrivere nell'interfaccia o nei testi che il software è "certificato HACCP" o che garantisce la conformità.
+
+## Formato voce PROGRESS.md
+```
+## YYYY-MM-DD — F-XXX Nome feature
+- Fatto: ...
+- Decisioni: ...
+- Problemi / debito tecnico: ...
+- Prossima feature suggerita: F-YYY
+```
+
+## Comandi del progetto
+Stack: TypeScript, monorepo pnpm, React + Vite PWA, Fastify, PostgreSQL 16 + Drizzle (vedi `docs/04-architettura.md`).
+Prerequisiti: Node 22 LTS, `corepack enable` (pnpm), Docker (Postgres/MinIO/Mailpit di sviluppo e test).
+I comandi sotto sono quelli previsti: vanno creati e verificati in F-001 (e F-014 per l'E2E).
+- Install: `corepack enable && pnpm install`
+- Servizi di sviluppo: `docker compose -f infra/docker-compose.dev.yml up -d`
+- Dev: `pnpm dev` (api + worker + web)
+- Test: `pnpm test` (unit + integrazione su Postgres reale) · E2E: `pnpm e2e`
+- Lint/typecheck: `pnpm lint && pnpm typecheck`
+- Migrazioni: `pnpm db:migrate` · reset da zero: `pnpm db:reset` · seed demo: `pnpm db:seed:demo`

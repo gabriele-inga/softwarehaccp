@@ -1,0 +1,75 @@
+# 08 — Ruoli e permessi
+
+## Modello
+- Un **utente** ha 0..N **membership** (una per azienda). Ogni membership ha **un ruolo** e un **ambito di sedi** (`tutte_le_sedi` oppure un elenco).
+- Permesso effettivo su (funzionalità, sede):
+  `override(membership, sede, funz) ?? override(membership, *, funz) ?? default(ruolo, funz)`, poi limitato dal **tetto del ruolo**.
+- **Livelli** (gerarchici): `—` nessuno < `L` lettura < `S` scrittura < `G` gestione (configurazione).
+  **Approvazione** `A` è un flag separato (approvare/firmare piano, documenti, chiusura NC, correzioni fuori finestra).
+- Verificato **sempre lato server** (`can(ctx, funz, livello, sedeId)` nel service), poi di nuovo dalla RLS per l'ambito sede. La UI nasconde soltanto.
+- Implementazione unica in `packages/shared/src/permessi.ts` (tabelle sotto come dati), con test di matrice completi.
+
+## Funzionalità
+| Chiave | Cosa copre |
+|---|---|
+| `anagrafica` | Azienda, sedi, locali, addetti, fornitori |
+| `utenti` | Membri, inviti, ruoli, permessi, PIN, dispositivi |
+| `piano` | Piano HACCP e revisioni, matrice rischio, riferimenti normativi |
+| `config_registri` | Modelli di registro, punti di controllo, limiti, frequenze, QR |
+| `registri` | Compilazione e consultazione delle registrazioni, correzioni |
+| `nc` | Non conformità, gravità |
+| `documenti` | Archivio, versioni, categorie |
+| `formazione` | Attestati |
+| `manutenzioni` | Attrezzature, piani, interventi |
+| `notifiche` | Regole di notifica aziendali (le preferenze personali le gestisce sempre ciascuno) |
+| `dashboard` | Dashboard, scadenze, andamento |
+| `export` | PDF, pacchetto ispezione, export completo (quest'ultimo solo Admin) |
+| `audit` | Consultazione dell'audit log |
+
+## Matrice default ruolo × funzionalità
+| Funzionalità | Amministratore | Responsabile HACCP | Dipendente | Consulente esterno | Auditor |
+|---|---|---|---|---|---|
+| anagrafica | G | L | — | S | L |
+| utenti | G | L (+ reset PIN dipendenti) | — | L | — |
+| piano | G + A | S + A | L (solo versione in vigore) | G | L |
+| config_registri | G | S | — | G | L |
+| registri | G + A | S + A | S (proprie registrazioni; correzione solo entro la finestra) | L | L |
+| nc | G + A | G + A | S (apertura, azione immediata) | S | L |
+| documenti | G + A | S + A | L (categorie visibili ai dipendenti) | S | L |
+| formazione | G | S | L (solo propri attestati) | L | L |
+| manutenzioni | G | S | S (registra interventi) | L | L |
+| notifiche | G | G (proprie sedi) | — | S | — |
+| dashboard | L | L | — (vede solo "Oggi") | L | L |
+| export | S (+ export completo) | S | — | S | S (solo pacchetto ispezione, se concesso) |
+| audit | L | L (proprie sedi) | — | L | — |
+
+## Tetti per ruolo (un override non può superarli)
+| Ruolo | Tetto |
+|---|---|
+| Amministratore | nessun tetto |
+| Responsabile HACCP | `utenti` ≤ L (tranne il reset PIN); niente export completo |
+| Dipendente | tutto ≤ S; niente `A`; `utenti`, `audit`, `config_registri` = — |
+| Consulente | niente export completo, niente gestione di `utenti`; `A` sul piano solo se concessa esplicitamente (Q-018) |
+| Auditor | tutto ≤ L (export solo del pacchetto ispezione); `utenti` e `audit` = —; **`valido_al` obbligatorio**; la scadenza revoca l'accesso in automatico |
+
+## Ambito sede
+- `tutte_le_sedi = true` → accesso alle sedi presenti e future.
+- Altrimenti solo le sedi elencate in `membership_sede`. Le liste e le dashboard aggregate includono solo quelle.
+- I dati **aziendali** (senza `sede_id`, es. il piano aziendale o i documenti aziendali) sono visibili a chiunque abbia `L` sulla funzionalità in almeno una sede.
+- Il **dispositivo condiviso** è legato a una sede: anche un Admin che fa login con PIN lì vede solo quella sede.
+
+## Regole di sicurezza
+1. Solo un Amministratore può creare altri Amministratori o assegnare `G` su `utenti`.
+2. Non si può rimuovere o declassare l'**ultimo** Amministratore attivo.
+3. Nessuno può modificare la propria membership (ruolo, sedi, permessi).
+4. Chi concede permessi non può concedere più di quanto possiede.
+5. La revoca di una membership chiude subito tutte le sessioni legate a quel tenant.
+6. Tutte le modifiche a ruoli, permessi, sedi e PIN finiscono nell'audit log (prima/dopo).
+7. 2FA obbligatoria per Amministratore e Consulente (attivazione forzata al primo login dopo l'invito).
+8. **Operatore piattaforma** (il nostro staff): gestisce tenant, stato e piano da una console separata; **non ha accesso ai dati HACCP** dei tenant. Accesso di supporto solo con consenso esplicito del tenant, a tempo e con audit (F-116, Enterprise).
+
+## Test obbligatori (per ogni endpoint)
+- Ruolo senza permesso → 403.
+- Stessa risorsa ma sede fuori ambito → 404.
+- Risorsa di un altro tenant → 404.
+- Auditor scaduto → 401/403 alla richiesta successiva.

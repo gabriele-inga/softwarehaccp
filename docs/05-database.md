@@ -1,0 +1,123 @@
+# 05 — Schema database (PostgreSQL 16)
+
+Convenzioni:
+- PK `id uuid` (UUID v7, generabile dal client per le registrazioni offline).
+- `tenant_id uuid not null` su ogni tabella di dominio → RLS `tenant_isolation`. Con `sede_id` → anche RLS `sede_scope`.
+- Timestamp `timestamptz` in UTC; la UI mostra `Europe/Rome`. Colonne standard: `creato_il`, `creato_da`, `aggiornato_il`, `aggiornato_da`.
+- **Nessuna cancellazione fisica** delle tabelle HACCP: `archiviato_il` (soft delete) o stati. Le tabelle HACCP immutabili hanno un trigger che blocca UPDATE/DELETE sulle colonne di contenuto.
+- I valori configurabili (limiti, frequenze, campi) stanno in `jsonb` validato da schemi Zod versionati in `packages/shared`.
+- Legenda: 🌐 globale (niente RLS), 🏢 tenant, 📍 tenant + sede, 🔒 append-only.
+
+## 1. Identità e accessi
+| Tabella | Tipo | Colonne principali | Note |
+|---|---|---|---|
+| `utente` | 🌐 | id, email (unique, citext), nome, cognome, email_verificata, stato (`attivo`/`disattivato`/`pseudonimizzato`), creato_il | Gestita da Better Auth (nomi mappati) |
+| `sessione` | 🌐 | id, utente_id, token_hash, scade_il, ip, user_agent, dispositivo_id (opz.), tenant_attivo_id (opz.) | |
+| `account_auth` | 🌐 | id, utente_id, provider, password_hash (argon2id) | |
+| `verifica_auth` | 🌐 | id, identificatore, valore_hash, scade_il | Email/magic link/reset |
+| `due_fattori` | 🌐 | utente_id, segreto_cifrato, codici_backup_hash[] | TOTP |
+| `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano, feature_flags jsonb, stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id | *RLS: visibile solo il tenant corrente |
+| `membership` | 🌐 | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor |
+| `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false` |
+| `permesso_override` | 🏢 | tenant_id, membership_id, sede_id (opz.), funzionalita, livello (`nessuno`/`lettura`/`scrittura`/`approvazione`/`gestione`) | unique(membership_id, sede_id, funzionalita) |
+| `invito` | 🏢 | tenant_id, email, ruolo, sedi uuid[], token_hash, scade_il, accettato_il | |
+| `dispositivo` | 📍 | tenant_id, sede_id, nome, token_hash, ultimo_accesso_il, revocato_il, timeout_inattivita_sec | Tablet condiviso |
+
+## 2. Anagrafica
+| Tabella | Tipo | Colonne principali |
+|---|---|---|
+| `sede` | 🏢 | tenant_id, nome, indirizzo, comune, provincia, cap, numero_registrazione (testo libero), telefono, archiviata_il |
+| `locale` | 📍 | tenant_id, sede_id, nome, descrizione, ordine |
+| `addetto` | 🏢 | tenant_id, utente_id (opz.), nome, cognome, mansione, attivo, data_cessazione (opz.) — sedi via `addetto_sede` |
+| `addetto_sede` | 🏢 | tenant_id, addetto_id, sede_id |
+| `responsabile_haccp` | 🏢 | tenant_id, sede_id (null = aziendale), addetto_id, dal, al (opz.) — storico dei responsabili |
+| `fornitore` | 🏢 | tenant_id, ragione_sociale, piva (opz.), categorie text[], contatti jsonb, note, attivo |
+| `attrezzatura` | 📍 | tenant_id, sede_id, locale_id (opz.), nome, tipo, marca_modello, matricola, qr_token (unique), attiva |
+
+## 3. Piano HACCP
+| Tabella | Tipo | Colonne principali | Note |
+|---|---|---|---|
+| `piano` | 🏢 | tenant_id, sede_id (null = piano aziendale), titolo, versione_corrente_id | |
+| `piano_versione` | 🏢🔒 | tenant_id, piano_id, numero, stato (`bozza`/`in_approvazione`/`approvata`/`superata`/`rifiutata`), note_revisione, snapshot jsonb (congelato all'approvazione), hash_snapshot, inviata_il, approvata_il, approvata_da, firma_id | Il contenuto è modificabile solo in `bozza` |
+| `piano_sezione` | 🏢 | tenant_id, versione_id, chiave, titolo, contenuto (markdown), ordine | Sezioni configurabili (Q-002) |
+| `fase_processo` | 🏢 | tenant_id, versione_id, codice, nome, descrizione, ordine, fasi_precedenti uuid[] | Diagramma testuale |
+| `pericolo` | 🏢 | tenant_id, versione_id, fase_id, categoria (`biologico`/`chimico`/`fisico`/`allergene`/`altro`), descrizione, valutazione jsonb (scale di `matrice_rischio`), significativo bool, misure_controllo | Nessun calcolo automatico di CCP (Q-003) |
+| `matrice_rischio` | 🏢 | tenant_id, nome, assi jsonb, soglie jsonb | Configurata dal consulente |
+| `punto_critico` | 🏢 | tenant_id, versione_id, pericolo_id (opz.), fase_id, tipo (`CCP`/`CP`/`altro`), codice, limiti_critici (testo + jsonb), monitoraggio, azioni_correttive, verifiche, responsabile | |
+| `riferimento_normativo` | 🏢 | tenant_id, titolo, estremi, articolo, url, note | Catalogo del tenant, vuoto di default (Q-001) |
+| `riferimento_collegamento` | 🏢 | tenant_id, riferimento_id, entita_tipo, entita_id | Associazione polimorfica |
+
+`punto_controllo.punto_critico_codice` collega l'operatività al piano tramite `codice` (stabile tra le versioni).
+
+## 4. Registri
+| Tabella | Tipo | Colonne principali | Note |
+|---|---|---|---|
+| `modello_registro` | 🏢 | tenant_id, tipo (`temperatura`/`ricevimento`/`pulizia`/`infestanti`/`scadenze`/`olio`/`cottura_raffreddamento`/`acqua`/`manutenzione`/`personalizzato`), nome, versione, campi jsonb (array di `{chiave, etichetta, tipo, unita, obbligatorio, opzioni}`), attivo | I template di sistema vengono **copiati** nel tenant: niente righe condivise |
+| `punto_controllo` | 📍 | tenant_id, sede_id, locale_id, modello_id, attrezzatura_id, nome, qr_token (unique), limiti jsonb (per campo: min/max/valori ammessi — **nessun default**), frequenza jsonb (regola ricorrente + finestra in minuti, oppure `a_evento`), apre_nc_auto bool, gravita_nc_id, azioni_correttive text[], punto_critico_codice, attivo, configurato bool | `configurato=false` finché mancano limiti/frequenza → nessun alert |
+| `controllo_atteso` | 📍 | tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato (`atteso`/`eseguito`/`mancato`/`annullato`), registrazione_id | Generati dal job; unique(punto_controllo_id, finestra_inizio) |
+| `registrazione` | 📍🔒 | tenant_id, sede_id, punto_controllo_id, modello_versione, controllo_atteso_id, eseguita_il (dispositivo), ricevuta_il (server), eseguita_da, dispositivo_id, valori jsonb, esito (`conforme`/`non_conforme`/`non_applicabile`), campi_fuori_limite text[], azione_correttiva, note, tardiva bool, motivo_ritardo, offline bool, versione int, sostituisce_id, motivo_correzione, firma_id, hash | Correzione = nuova riga con `sostituisce_id` (Q-006) |
+| `postazione_infestanti` | 📍 | tenant_id, sede_id, locale_id, codice, tipo, descrizione, attiva | Usata dal modello `infestanti` |
+| `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, superficie_attrezzatura, prodotto, metodo, punto_controllo_id | |
+
+## 5. Non conformità
+| Tabella | Tipo | Colonne principali |
+|---|---|---|
+| `gravita_nc` | 🏢 | tenant_id, nome, ordine, colore (`giallo`/`rosso`) — configurabile (Q-019) |
+| `non_conformita` | 📍 | tenant_id, sede_id, codice (`NC-AAAA-NNNN` progressivo per tenant), origine (`automatica`/`manuale`/`audit`), registrazione_id, punto_controllo_id, titolo, descrizione, rilevata_il, rilevata_da, gravita_id, responsabile_id, stato (`aperta`/`in_trattamento`/`in_verifica`/`chiusa`/`annullata`), azione_immediata, causa, azione_correttiva, scadenza_azione, esito_verifica (`efficace`/`non_efficace`), verificata_da, verificata_il, chiusa_il, firma_chiusura_id |
+| `nc_evento` | 🏢🔒 | tenant_id, nc_id, tipo (`creata`/`stato`/`assegnata`/`commento`/`allegato`), dati jsonb, utente_id, il |
+| `contatore` | 🏢 | tenant_id, chiave, anno, valore — per i progressivi (lock di riga) |
+
+## 6. Documenti, formazione, manutenzioni
+| Tabella | Tipo | Colonne principali |
+|---|---|---|
+| `file` | 🏢 | tenant_id, sede_id, chiave_storage, nome_originale, mime, dimensione, sha256, caricato_da, caricato_il, stato_scansione (`n/d`/`pulito`/`infetto`) |
+| `allegato` | 🏢 | tenant_id, file_id, entita_tipo, entita_id, didascalia |
+| `categoria_documento` | 🏢 | tenant_id, nome, richiede_approvazione bool, preavviso_scadenza_giorni |
+| `documento` | 🏢 | tenant_id, sede_id (null = aziendale), categoria_id, titolo, descrizione, scadenza, versione_corrente_id, stato (`attivo`/`archiviato`) |
+| `documento_versione` | 🏢🔒 | tenant_id, documento_id, numero, file_id, note, caricata_da, caricata_il, stato (`bozza`/`approvata`/`rifiutata`), approvata_da, approvata_il, firma_id |
+| `attestato_formazione` | 🏢 | tenant_id, addetto_id, tipo, ente, rilasciato_il, scade_il (inserita a mano, Q-015), file_id |
+| `manutenzione_piano` | 📍 | tenant_id, sede_id, attrezzatura_id, descrizione, frequenza jsonb, prossima_il, fornitore_id |
+| `manutenzione_intervento` | 📍 | tenant_id, sede_id, attrezzatura_id, piano_id, tipo (`programmata`/`straordinaria`), eseguito_il, eseguito_da_testo, esito, note, nc_id |
+
+## 7. Firma, notifiche, audit, export
+| Tabella | Tipo | Colonne principali | Note |
+|---|---|---|---|
+| `firma` | 🏢🔒 | tenant_id, utente_id, entita_tipo, entita_id, azione (`approva`/`chiude`/`conferma`), hash_contenuto (SHA-256 del JSON canonico), firmata_il, metodo (`conferma_autenticata`/`grafometrica`), immagine_file_id, ip, user_agent | Firma elettronica semplice (Q-016) |
+| `regola_notifica` | 🏢 | tenant_id, sede_id, evento, destinatari jsonb (ruoli/utenti), canali text[], anticipo_giorni, attiva | |
+| `notifica` | 🏢 | tenant_id, utente_id, evento, titolo, corpo, link, gravita, chiave_dedup, letta_il, creata_il | unique(utente_id, chiave_dedup) |
+| `notifica_invio` | 🏢 | tenant_id, notifica_id, canale (`email`/`push`), stato, tentativi, errore | |
+| `preferenza_notifica` | 🌐 | utente_id, evento, canale, attiva, digest bool | |
+| `push_subscription` | 🌐 | utente_id, endpoint, chiavi jsonb | Pro |
+| `audit_log` | 🏢🔒 | id bigserial, tenant_id, sede_id, il, utente_id, dispositivo_id, azione (`crea`/`modifica`/`archivia`/`approva`/`accesso`/`export`/`login`…), entita_tipo, entita_id, prima jsonb, dopo jsonb, motivo, ip, user_agent, request_id, hash_prec, hash | Catena hash per tenant; UPDATE/DELETE revocati ad `app_user` + trigger |
+| `export_job` | 🏢 | tenant_id, richiesto_da, tipo, parametri jsonb, stato, file_id, errore, scade_il | |
+
+## Relazioni chiave
+```
+tenant 1─N sede 1─N locale
+tenant 1─N membership N─1 utente ; membership 1─N membership_sede N─1 sede
+sede 1─N punto_controllo N─1 modello_registro
+punto_controllo 1─N controllo_atteso 1─0..1 registrazione
+punto_controllo 1─N registrazione (catena versioni via sostituisce_id)
+registrazione 1─0..1 non_conformita 1─N nc_evento
+piano 1─N piano_versione 1─N {piano_sezione, fase_processo, pericolo, punto_critico}
+documento 1─N documento_versione N─1 file
+qualsiasi entità 1─N allegato N─1 file ; 1─N firma ; 1─N audit_log
+```
+
+## Indici principali
+- Tutte le FK indicizzate; indici composti che **iniziano con `tenant_id`**.
+- `registrazione (tenant_id, sede_id, punto_controllo_id, eseguita_il desc)`
+- `controllo_atteso (tenant_id, sede_id, stato, finestra_fine)` — per il job "mancati" e per la schermata "Oggi"
+- `non_conformita (tenant_id, sede_id, stato)`; unique `(tenant_id, codice)`
+- `documento (tenant_id, scadenza) where stato='attivo'`; `attestato_formazione (tenant_id, scade_il)`; `manutenzione_piano (tenant_id, prossima_il)`
+- `audit_log (tenant_id, il desc)`, `(tenant_id, entita_tipo, entita_id)`
+- `notifica (utente_id, letta_il nulls first, creata_il desc)`
+- `punto_controllo (qr_token)` unique, `attrezzatura (qr_token)` unique
+- Partizionamento mensile di `audit_log` e `registrazione` quando si superano ~50 M righe (non nell'MVP).
+
+## Isolamento tenant (checklist per ogni nuova tabella)
+1. Colonna `tenant_id not null` + FK a `tenant`.
+2. `ENABLE` + `FORCE ROW LEVEL SECURITY` + policy `tenant_isolation` (e `sede_scope` se ha `sede_id`).
+3. Le FK verso altre tabelle tenant-scoped sono **composte** `(tenant_id, x_id)` → non si può collegare una riga di un altro tenant.
+4. `GRANT` minimi ad `app_user` (niente UPDATE/DELETE sulle 🔒).
+5. Test: il test generico F-085 la rileva in automatico, più un test specifico cross-tenant nel modulo.

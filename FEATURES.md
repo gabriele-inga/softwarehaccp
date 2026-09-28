@@ -1,0 +1,996 @@
+# FEATURES.md — Backlog del progetto
+
+Legenda stato: `[ ]` da fare · `[~]` in corso · `[x]` completata · `[!]` bloccata (vedi DOMANDE_CONSULENTE.md)
+Complessità: **S** ≈ ≤ 2 h · **M** ≈ mezza giornata · **L** ≈ una giornata.
+
+Regole:
+- Ogni feature deve essere implementabile in **una sessione** (indicativamente < 1 giorno di lavoro). Se è più grande, spezzala.
+- Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte.
+- Le feature si aggiungono, non si cancellano. Se una diventa inutile: `[x] ANNULLATA – motivo`.
+- **Regola `[!]`:** una feature è bloccata solo se richiede una scelta normativa/professionale non ancora presa. Se la feature si limita a rendere un valore **configurabile** (senza fissarlo), non è bloccata: la configurabilità è la risposta di default (vedi `DOMANDE_CONSULENTE.md`).
+- Riferimenti: architettura `docs/04`, schema `docs/05`, API `docs/06`, UI `docs/07`, permessi `docs/08`, notifiche/audit `docs/09`, sicurezza `docs/10`.
+
+---
+
+## Fase 0 — Fondamenta
+
+### [ ] F-001 Setup progetto e toolchain · M
+- Dipende da: —
+- Criteri di accettazione:
+  - Monorepo pnpm (`apps/web`, `apps/api`, `apps/worker`, `packages/shared`, `packages/db`, `packages/ui`) avviabile con un comando (`pnpm dev`)
+  - Lint (ESLint + Prettier), typecheck (`tsc --noEmit`, strict) e test (Vitest) configurati e funzionanti con almeno un test di esempio per pacchetto
+  - `infra/docker-compose.dev.yml` con PostgreSQL 16 (+ DB di test separato); `.env.example` documentato
+  - Sezione "Comandi del progetto" in CLAUDE.md verificata e aggiornata
+- Completata il: — · File: —
+
+### [ ] F-002 Schema DB multi-tenant di base (tenant, sede, utente) · M
+- Dipende da: F-001
+- Criteri di accettazione:
+  - Migrazione iniziale (Drizzle, SQL versionato) con `tenant`, `sede`, `utente`, `membership`, `membership_sede`; ruoli DB `app_owner` / `app_user` (senza BYPASSRLS)
+  - RLS `ENABLE` + `FORCE` + policy `tenant_isolation` e `sede_scope`; helper `withTenant(ctx, fn)` che imposta `app.tenant_id`, `app.user_id`, `app.sedi` con `set_config(..., true)`
+  - Test che dimostra che un tenant non vede (né scrive) i dati di un altro e che senza contesto non si vede nessuna riga
+  - Test che l'ambito sede limita le righe visibili
+  - Migrazioni applicabili da zero (`db:reset && db:migrate`)
+- Completata il: — · File: —
+
+### [ ] F-003 Autenticazione email/password e sessioni (backend) · M
+- Dipende da: F-002
+- Criteri di accettazione:
+  - Better Auth integrato in Fastify: registrazione, login, logout, sessione su cookie httpOnly/Secure/SameSite=Lax, password argon2id (min 12 caratteri)
+  - `GET /me` restituisce utente e membership attive (escluse quelle scadute/revocate)
+  - Test di integrazione: login ok, password errata → 401 con messaggio generico, sessione revocata non valida
+- Completata il: — · File: —
+
+### [ ] F-004 Membership, ruoli e autorizzazione backend · M
+- Dipende da: F-003
+- Criteri di accettazione:
+  - `packages/shared/src/permessi.ts` con matrice default, tetti per ruolo, livelli L/S/G + flag A come da `docs/08`
+  - Middleware che risolve `/t/:tenantId` → contesto (`ctx`) validando la membership attiva; `can(ctx, funz, livello, sedeId)` usato nei service
+  - Test di matrice completi (ogni ruolo × funzionalità) e test: tenant non membro → 404, permesso insufficiente → 403
+- Completata il: — · File: —
+
+### [ ] F-005 Audit log append-only con catena hash · M
+- Dipende da: F-002
+- Criteri di accettazione:
+  - Tabella `audit_log` con RLS; `app_user` solo INSERT/SELECT; trigger che blocca UPDATE/DELETE
+  - Funzione `audit(tx, ctx, {azione, entita, prima, dopo, motivo})` con diff dei campi, esclusione dei segreti, hash concatenato per tenant (lock advisory)
+  - Test: l'audit viene scritto nella stessa transazione (rollback ⇒ nessun audit); la manomissione di una riga viene rilevata dalla verifica della catena
+- Completata il: — · File: —
+
+### [ ] F-006 Shell frontend PWA · M
+- Dipende da: F-001
+- Criteri di accettazione:
+  - React + Vite + TanStack Router, Tailwind + shadcn/ui, design token (neutri + stati verde/giallo/rosso con icona e testo)
+  - vite-plugin-pwa: manifest, service worker, installabile; i18next con locale `it` e nessun testo hardcoded nei componenti
+  - Layout responsive: barra inferiore su mobile, sidebar su desktop; test axe senza violazioni gravi sulla pagina demo
+- Completata il: — · File: —
+
+### [ ] F-007 Client API tipizzato, OpenAPI e gestione errori · S
+- Dipende da: F-003, F-006
+- Criteri di accettazione:
+  - OpenAPI generato dagli schemi Zod (`/api/docs` solo in dev)
+  - Client TanStack Query con tipi condivisi, header anti-CSRF, gestione uniforme di errori (401 → login, 403/404 → messaggi in italiano)
+  - Test unitari del mapping degli errori
+- Completata il: — · File: —
+
+### [ ] F-008 Job queue e scheduler (pg-boss) · S
+- Dipende da: F-002
+- Criteri di accettazione:
+  - `apps/worker` avvia pg-boss; helper per job ricorrenti (cron) e job per tenant eseguiti dentro `withTenant`
+  - Retry con backoff e dead-letter loggata
+  - Test di integrazione: un job accodato viene eseguito una sola volta
+- Completata il: — · File: —
+
+### [ ] F-009 Invio email transazionali · S
+- Dipende da: F-008
+- Criteri di accettazione:
+  - Nodemailer via SMTP configurabile; Mailpit in `docker-compose.dev.yml`
+  - Template base in italiano (layout, footer senza diciture di certificazione) e invio tramite job
+  - Test: l'email arriva a Mailpit (o a un trasporto mock) con oggetto e link corretti
+- Completata il: — · File: —
+
+### [ ] F-010 UI accesso: login, logout, registrazione, recupero password · S
+- Dipende da: F-007, F-009
+- Criteri di accettazione:
+  - Pagine `/accedi`, `/registrati`, `/recupero-password` in italiano, usabili a 360 px
+  - Verifica email e reset password via link monouso a scadenza
+  - Test di componente: login ok / errore generico / reset completato
+- Completata il: — · File: —
+
+### [ ] F-011 2FA TOTP per Amministratore e Consulente · S
+- Dipende da: F-010, F-004
+- Criteri di accettazione:
+  - Attivazione con QR + codice di verifica, codici di backup (hash), segreto cifrato AES-256-GCM
+  - Login obbligatoriamente in due fasi per chi ha ruolo Admin/Consulente in almeno un tenant; attivazione forzata al primo accesso
+  - Test: senza codice valido nessuna sessione; attivazione e disattivazione scritte nell'audit log
+- Completata il: — · File: —
+
+### [ ] F-012 Storage file S3/MinIO · M
+- Dipende da: F-004, F-005
+- Criteri di accettazione:
+  - MinIO in `docker-compose.dev.yml`; tabelle `file` e `allegato` con RLS
+  - Upload in due fasi (URL firmato → conferma con SHA-256, controllo MIME/magic bytes/dimensione), download con URL firmato ≤ 5 min dopo il controllo permessi
+  - Test: un file di un altro tenant non è scaricabile (404); tipo non ammesso rifiutato; upload e download scritti nell'audit log
+- Completata il: — · File: —
+
+### [ ] F-013 Feature flag per tenant e piano · S
+- Dipende da: F-004
+- Criteri di accettazione:
+  - `tenant.piano` + `feature_flags` con helper `haFunzione(ctx, flag)` lato server e hook lato client
+  - Limiti ESEMPIO per piano (sedi, storage) in un unico file di configurazione marcato `// ESEMPIO – da definire (Q-203)`
+  - Test: endpoint di una funzione non inclusa → 403 con codice `FUNZIONE_NON_INCLUSA`
+- Completata il: — · File: —
+
+### [ ] F-014 Setup test E2E (Playwright) · S
+- Dipende da: F-010
+- Criteri di accettazione:
+  - Playwright con progetti desktop e mobile (viewport 360×740), avvio automatico di api+web su DB di test
+  - Fixture per creare tenant/utenti via API; almeno un test E2E di login verde
+  - Script `pnpm e2e` documentato in CLAUDE.md
+- Completata il: — · File: —
+
+### [ ] F-015 Logging strutturato, health check, error tracking · S
+- Dipende da: F-001
+- Criteri di accettazione:
+  - pino con request-id, tenant_id e user_id; nessun dato personale oltre agli id; redazione di cookie/authorization
+  - `/health` (processo) e `/ready` (DB + storage) per api; heartbeat del worker
+  - Integrazione Sentry/GlitchTip attivabile da env (disattivata di default)
+- Completata il: — · File: —
+
+### [ ] F-016 CI GitHub Actions · S
+- Dipende da: F-014
+- Criteri di accettazione:
+  - Workflow: install, lint, typecheck, test (con Postgres service), E2E, build
+  - `pnpm audit` con soglia high; cache pnpm
+  - Stato della CI documentato in README
+- Completata il: — · File: —
+
+---
+
+## MVP-1 — Accessi e anagrafica
+
+### [ ] F-017 Anagrafica azienda · M
+- Dipende da: F-004, F-005, F-006
+- Criteri di accettazione:
+  - Creazione azienda (`POST /tenant`, chi crea diventa Admin) e modifica (ragione sociale, P.IVA, CF, tipologia di attività, logo)
+  - Validazione **formale** di P.IVA e CF (checksum) senza verifiche esterne
+  - Solo `anagrafica:G` può modificare (test 403); modifiche nell'audit log con prima/dopo; pagina usabile da smartphone
+- Completata il: — · File: —
+
+### [ ] F-018 Sedi e locali · M
+- Dipende da: F-017
+- Criteri di accettazione:
+  - CRUD sedi (con archiviazione, mai cancellazione) e locali/aree ordinabili
+  - Numero di sedi limitato dal piano (F-013) con messaggio chiaro
+  - Test cross-tenant e di ambito sede (utente limitato a sede A non vede la sede B); audit log
+- Completata il: — · File: —
+
+### [ ] F-019 Addetti · S
+- Dipende da: F-018
+- Criteri di accettazione:
+  - CRUD addetti (nome, cognome, mansione, sedi, attivo/data cessazione), collegamento facoltativo a un utente
+  - Storico del Responsabile HACCP (aziendale o per sede) con date dal/al
+  - Test di isolamento tenant e audit log
+- Completata il: — · File: —
+
+### [ ] F-020 Inviti utenti, ruoli e assegnazione sedi · M
+- Dipende da: F-009, F-018
+- Criteri di accettazione:
+  - Invito via email con ruolo e sedi, token monouso a scadenza; accettazione con creazione account o collegamento a uno esistente
+  - Modifica ruolo/sedi e revoca (chiude le sessioni su quel tenant); regole: niente auto-modifica, non si rimuove l'ultimo Admin, solo un Admin crea Admin
+  - Test di tutte le regole di sicurezza di `docs/08`; audit log
+- Completata il: — · File: —
+
+### [ ] F-021 Permessi configurabili per sede e funzionalità · M
+- Dipende da: F-020
+- Criteri di accettazione:
+  - `permesso_override` per (membership, sede|tutte, funzionalità) con UI a matrice
+  - Risoluzione override → default → tetto del ruolo; non si concede più di quanto si possiede
+  - Test: un override riduce e amplia i permessi entro il tetto; il tentativo di superarlo → 422; audit log
+- Completata il: — · File: —
+
+### [ ] F-022 Dispositivo condiviso e login operatore con PIN · M
+- Dipende da: F-020
+- Criteri di accettazione:
+  - Abbinamento del tablet a una sede con codice monouso generato dall'Admin; revoca del dispositivo
+  - Schermata "Chi sei?" + PIN (argon2id), sessione breve con timeout di inattività configurabile per sede, lockout dopo N tentativi (ESEMPIO)
+  - La sessione PIN vede solo la sede del dispositivo (test); login PIN e fallimenti nell'audit log
+- Completata il: — · File: —
+
+### [ ] F-023 Consulente multi-azienda: "I miei clienti" · M
+- Dipende da: F-020
+- Criteri di accettazione:
+  - `GET /consulente/clienti` con semaforo di sintesi per azienda (all'inizio: numero di sedi e stato configurazione; gli altri indicatori si agganciano in F-075)
+  - Cambio azienda dal selettore in alto senza nuovo login; il contesto tenant cambia davvero (test: nessun dato del cliente A visibile dopo il passaggio a B)
+  - Pagina W-04 usabile da smartphone
+- Completata il: — · File: —
+
+### [ ] F-024 Ruolo Auditor con accesso a scadenza · S
+- Dipende da: F-021
+- Criteri di accettazione:
+  - Invito auditor con `valido_al` obbligatorio e sedi selezionate; sola lettura (tetto)
+  - Dopo la scadenza ogni richiesta viene rifiutata e la membership passa a `sospeso` (job)
+  - Test: scrittura negata anche con override; accesso dopo la scadenza negato; audit log
+- Completata il: — · File: —
+
+### [ ] F-025 Wizard di onboarding nuova azienda · M
+- Dipende da: F-017, F-018, F-020
+- Criteri di accettazione:
+  - Wizard in 4 passi (azienda, sedi/locali, persone/inviti, avvio) come UF-01, riprendibile
+  - Avviso esplicito che limiti e frequenze vanno definiti dal consulente; nessun valore HACCP precompilato
+  - Test E2E mobile del wizard completo
+- Completata il: — · File: —
+
+---
+
+## MVP-2 — Registri e compilazione
+
+### [ ] F-026 Motore modelli di registro (backend) · M
+- Dipende da: F-004, F-005
+- Criteri di accettazione:
+  - `modello_registro` con campi jsonb (numero+unità, sì/no, scelta singola/multipla, testo, data, foto, firma) validati da Zod; versionamento a ogni modifica
+  - Template di sistema **strutturali** (senza limiti) copiati nel tenant su richiesta
+  - Test di validazione di ogni tipo di campo; audit log sulle modifiche
+- Completata il: — · File: —
+
+### [ ] F-027 Editor modelli di registro (UI consulente) · M
+- Dipende da: F-026, F-006
+- Criteri di accettazione:
+  - Creazione/modifica modelli personalizzati ("altri controlli configurabili") con anteprima del form
+  - Solo `config_registri:G` (test backend 403 per il Dipendente)
+  - Usabile da tablet; testi in italiano
+- Completata il: — · File: —
+
+### [ ] F-028 Punti di controllo per sede · M
+- Dipende da: F-026, F-018
+- Criteri di accettazione:
+  - CRUD punti di controllo (sede, locale, modello, attrezzatura), limiti per campo **senza default**, frequenza ricorrente/a evento con finestra, azioni correttive predefinite, flag NC automatica + gravità, codice CCP/CP facoltativo
+  - `configurato=false` finché mancano limiti o frequenza; badge "Configurazione incompleta"
+  - Funzione pura `valutaLimiti(valori, limiti)` in `packages/shared` con test esaustivi; modifiche dei limiti nell'audit log con prima/dopo
+- Completata il: — · File: —
+
+### [ ] F-029 Pianificazione: controlli attesi e mancati · M
+- Dipende da: F-028, F-008
+- Criteri di accettazione:
+  - Funzione pura che espande la frequenza in finestre (fuso `Europe/Rome`, cambio ora legale gestito) con test
+  - Job che genera i `controllo_atteso` dei prossimi N giorni (idempotente) e marca `mancato` alla fine della finestra
+  - Test: cambio di frequenza → le finestre future vengono rigenerate, quelle passate no; isolamento tenant nel job
+- Completata il: — · File: —
+
+### [ ] F-030 API registrazione · M
+- Dipende da: F-028, F-005
+- Criteri di accettazione:
+  - `POST /registrazioni` idempotente sull'id del client; valida i valori sul modello, calcola esito e campi fuori limite, collega il controllo atteso
+  - Doppio timestamp (`eseguita_il` / `ricevuta_il`), flag `tardiva` con motivo obbligatorio oltre la soglia configurata; azione correttiva obbligatoria se fuori limite
+  - Immutabilità (trigger) + hash della registrazione; audit log; test di permesso e di isolamento tenant/sede
+- Completata il: — · File: —
+
+### [ ] F-031 Correzione registrazione versionata · S
+- Dipende da: F-030
+- Criteri di accettazione:
+  - `POST /registrazioni/:id/correzioni` crea una nuova versione con `sostituisce_id` e motivo obbligatorio; l'originale resta consultabile
+  - Finestra di correzione configurabile per sede (default ESEMPIO); oltre la finestra serve il flag `A`
+  - Test: UPDATE diretto bloccato; correzione fuori finestra senza A → 403; audit log
+- Completata il: — · File: —
+
+### [ ] F-032 Schermata "Oggi" operatore · M
+- Dipende da: F-029, F-030
+- Criteri di accettazione:
+  - `GET /oggi` + pagina W-01: da fare ora / mancati / fatti / a evento, con stati verde/giallo/rosso + icona
+  - Si aggiorna dopo ogni registrazione senza ricaricare
+  - Test E2E mobile: la lista riflette i controlli attesi della sede del dispositivo
+- Completata il: — · File: —
+
+### [ ] F-033 Compilazione rapida mobile · M
+- Dipende da: F-032
+- Criteri di accettazione:
+  - Form W-02 generato dal modello; tastierino numerico con virgola; feedback immediato nei/fuori limite
+  - Fuori limite → scelta obbligatoria dell'azione correttiva (predefinite + "Altro")
+  - Test E2E: compilazione di una temperatura in ≤ 3 interazioni dopo l'apertura del form
+- Completata il: — · File: —
+
+### [ ] F-034 Foto sulle registrazioni · S
+- Dipende da: F-033, F-012
+- Criteri di accettazione:
+  - Scatto da fotocamera o galleria, compressione lato client (max ESEMPIO 1600 px), anteprima e rimozione prima di confermare
+  - Allegati visibili nel dettaglio della registrazione; avviso "Non fotografare persone"
+  - Test: foto allegata solo a una registrazione dello stesso tenant
+- Completata il: — · File: —
+
+### [ ] F-035 Firma elettronica semplice · M
+- Dipende da: F-012, F-005
+- Criteri di accettazione:
+  - Tabella `firma` append-only; `POST /firme` calcola lo SHA-256 del JSON canonico dell'entità e richiede la ri-autenticazione (password/PIN) se la sessione è più vecchia di N minuti
+  - Componente UI con conferma e firma grafometrica facoltativa (canvas → PNG)
+  - Test: firma su un contenuto poi modificato → la verifica dell'hash fallisce; in UI mai "firma digitale/qualificata"
+- Completata il: — · File: —
+
+### [ ] F-036 QR code dei punti di controllo · M
+- Dipende da: F-033
+- Criteri di accettazione:
+  - PDF di etichette stampabili (A4, più etichette per foglio) con nome del punto e QR con token opaco
+  - Scansione in-app (BarcodeDetector con fallback zxing) → apre il form; `GET /qr/:token` rispetta i permessi (404 se non accessibile)
+  - Test: un token di un altro tenant non apre nulla
+- Completata il: — · File: —
+
+### [ ] F-037 Offline base: coda e sincronizzazione · L
+- Dipende da: F-033
+- Criteri di accettazione:
+  - Registrazioni salvate in IndexedDB quando offline, banner con il contatore; sync automatica alla riconnessione tramite `POST /registrazioni/sync`
+  - Idempotenza: un doppio invio non crea duplicati (test); `offline=true` e timestamp del dispositivo conservati
+  - Test E2E con rete disattivata → riattivata: la registrazione compare nello storico
+- Completata il: — · File: —
+
+### [ ] F-038 Fornitori (anagrafica semplice) · S
+- Dipende da: F-018
+- Criteri di accettazione:
+  - CRUD fornitori (ragione sociale, P.IVA facoltativa con validazione formale, categorie, contatti, note, attivo)
+  - Ricerca per nome; selezionabili nei registri
+  - Test di isolamento tenant; audit log
+- Completata il: — · File: —
+
+### [ ] F-039 Template: temperature frigoriferi e congelatori · S
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Template strutturale (campo temperatura °C, note, foto) senza limiti né frequenze
+  - Creazione guidata di più punti di controllo (uno per apparecchio)
+  - Test: il template creato non contiene valori limite
+- Completata il: — · File: —
+
+### [ ] F-040 Template: ricevimento merci · S
+- Dipende da: F-028, F-038
+- Criteri di accettazione:
+  - Template a evento con fornitore, prodotto/lotto, scadenza, temperatura facoltativa, checklist configurabile (imballo, etichetta, DDT…), esito, foto del DDT
+  - Esito non conforme → azione (respinto/accettato con riserva/altro, elenco configurabile)
+  - Test di compilazione a evento dalla schermata "Oggi"
+- Completata il: — · File: —
+
+### [ ] F-041 Template: pulizie e sanificazioni (piano pulizie) · M
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Voci del piano pulizie per locale (superficie/attrezzatura, prodotto, metodo) collegate a punti di controllo con frequenza configurabile
+  - Compilazione rapida multipla ("segna come eseguite" le voci selezionate)
+  - Test: ogni voce genera controlli attesi separati
+- Completata il: — · File: —
+
+### [ ] F-042 Template: controllo infestanti · S
+- Dipende da: F-028, F-012
+- Criteri di accettazione:
+  - Postazioni configurabili per sede con esito (nessuna attività / attività rilevata → NC) e caricamento dei rapportini della ditta
+  - Planimetria come allegato immagine
+  - Test: l'esito "attività rilevata" è non conforme
+- Completata il: — · File: —
+
+### [ ] F-043 Template: controllo scadenze prodotti · S
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Checklist per area (es. frigo, dispensa) con esito ed elenco dei prodotti eliminati (testo)
+  - Esito non conforme apre una NC se configurato
+  - Test del template
+- Completata il: — · File: —
+
+### [ ] F-044 Template: oli di frittura · S
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Campi: friggitrice (attrezzatura), tipo di controllo, valore misurato facoltativo, cambio olio sì/no; soglia vuota di default
+  - Senza soglia configurata non c'è valutazione automatica
+  - Test del template
+- Completata il: — · File: —
+
+### [ ] F-045 Template: cottura e raffreddamento · S
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Processo/prodotto, coppie tempo/temperatura configurabili (inizio/fine), durata calcolata
+  - Nessun valore precaricato; valutazione solo sui limiti definiti
+  - Test del calcolo della durata e della valutazione
+- Completata il: — · File: —
+
+### [ ] F-046 Template: controlli acqua · S
+- Dipende da: F-028, F-012
+- Criteri di accettazione:
+  - Registro con allegato del referto, data del prelievo, laboratorio, parametri configurabili (nessuno precaricato), esito
+  - Frequenza configurabile o a evento
+  - Test del template
+- Completata il: — · File: —
+
+### [ ] F-047 Attrezzature · S
+- Dipende da: F-018, F-036
+- Criteri di accettazione:
+  - CRUD attrezzature per sede/locale con QR proprio; collegamento facoltativo ai punti di controllo
+  - Scheda con storico interventi (vuota finché non c'è F-048)
+  - Test di isolamento sede
+- Completata il: — · File: —
+
+### [ ] F-048 Manutenzioni programmate e interventi · M
+- Dipende da: F-047, F-029
+- Criteri di accettazione:
+  - Piani di manutenzione con frequenza configurabile e prossima data; interventi programmati/straordinari con esito, esecutore, allegati
+  - Intervento con esito negativo → apertura NC facoltativa
+  - Test: la registrazione di un intervento programmato aggiorna la prossima data; audit log
+- Completata il: — · File: —
+
+### [ ] F-049 Consultazione registri · M
+- Dipende da: F-031
+- Criteri di accettazione:
+  - Storico con filtri (sede, punto, periodo, esito, tardive, offline) e dettaglio con catena delle versioni
+  - Paginazione a cursore; vista tabellare su desktop, a schede su mobile
+  - Test: l'utente vede solo le sedi del suo ambito
+- Completata il: — · File: —
+
+---
+
+## MVP-3 — Non conformità, documenti, formazione
+
+### [ ] F-050 Gravità NC configurabili · S
+- Dipende da: F-017
+- Criteri di accettazione:
+  - Elenco gravità per tenant (nome, ordine, colore giallo/rosso), nessun elenco imposto (Q-019)
+  - Solo `nc:G`; audit log
+  - Test di isolamento tenant
+- Completata il: — · File: —
+
+### [ ] F-051 Non conformità: apertura manuale e workflow · M
+- Dipende da: F-050, F-005
+- Criteri di accettazione:
+  - NC con codice progressivo `NC-AAAA-NNNN` per tenant (contatore con lock), stati `aperta → in_trattamento → in_verifica → chiusa` (+ `annullata`)
+  - Transizioni valide solo secondo la macchina a stati (funzione pura testata); `nc_evento` per ogni passaggio
+  - Test di permesso (Dipendente apre ma non chiude), di isolamento, audit log
+- Completata il: — · File: —
+
+### [ ] F-052 NC automatica da registrazione fuori limite · S
+- Dipende da: F-051, F-030
+- Criteri di accettazione:
+  - Registrazione fuori limite su un punto con `apre_nc_auto=true` → NC `automatica` nella stessa transazione, collegata alla registrazione, con l'azione immediata
+  - Nessuna NC se il flag è falso o se il punto non è configurato
+  - Test di entrambi i casi e dell'idempotenza (un sync ripetuto non duplica la NC)
+- Completata il: — · File: —
+
+### [ ] F-053 Azione correttiva, verifica efficacia, chiusura con firma · M
+- Dipende da: F-051, F-035
+- Criteri di accettazione:
+  - Campi causa, azione correttiva, responsabile, scadenza dell'azione; verifica efficace/non efficace
+  - Chiusura solo con verifica "efficace" + firma di chi ha il flag `A`; "non efficace" riporta a `in_trattamento`
+  - Pagina W-05 su mobile; test della regola di chiusura
+- Completata il: — · File: —
+
+### [ ] F-054 Allegati e storico NC · S
+- Dipende da: F-051, F-012
+- Criteri di accettazione:
+  - Foto e file allegabili in ogni stato (non dopo la chiusura), commenti
+  - Storico cronologico leggibile da `nc_evento`
+  - Elenco NC con filtri (stato, gravità, sede, periodo); test di isolamento sede
+- Completata il: — · File: —
+
+### [ ] F-055 Archivio documenti · M
+- Dipende da: F-012
+- Criteri di accettazione:
+  - Categorie configurabili (con preavviso di scadenza e flag di approvazione) e documenti aziendali o per sede
+  - Ricerca per titolo, filtri per categoria/sede/scadenza; download con audit
+  - Test di isolamento tenant e sede
+- Completata il: — · File: —
+
+### [ ] F-056 Versionamento documenti · S
+- Dipende da: F-055
+- Criteri di accettazione:
+  - Nuova versione sullo stesso documento; versioni precedenti consultabili e scaricabili, mai eliminate
+  - Numero di versione progressivo, autore, data, note
+  - Test: la versione corrente cambia solo all'approvazione se la categoria la richiede
+- Completata il: — · File: —
+
+### [ ] F-057 Scadenze documenti · S
+- Dipende da: F-055
+- Criteri di accettazione:
+  - Data di scadenza facoltativa; stato calcolato valido / in scadenza (entro il preavviso) / scaduto
+  - `GET /scadenze` unificato (documenti; gli altri tipi si aggiungono in F-059 e F-048)
+  - Test del calcolo dello stato ai bordi (giorno stesso, preavviso esatto)
+- Completata il: — · File: —
+
+### [ ] F-058 Approvazione documenti con firma · S
+- Dipende da: F-056, F-035
+- Criteri di accettazione:
+  - Versione in `bozza` → approvata/rifiutata con firma elettronica semplice da chi ha `documenti:A`
+  - Rifiuto con nota obbligatoria
+  - Test di permesso e audit log
+- Completata il: — · File: —
+
+### [ ] F-059 Formazione del personale · S
+- Dipende da: F-019, F-012
+- Criteri di accettazione:
+  - Attestati per addetto (tipo, ente, data di rilascio, **scadenza inserita a mano**, file); nessuna validità calcolata (Q-015)
+  - Scadenze incluse in `GET /scadenze`
+  - Il Dipendente vede solo i propri attestati (test); audit log
+- Completata il: — · File: —
+
+---
+
+## MVP-4 — Piano HACCP
+
+### [ ] F-060 Piano HACCP: struttura a sezioni e descrizione attività · M
+- Dipende da: F-018, F-005
+- Criteri di accettazione:
+  - Piano aziendale o per sede con versione in `bozza`; sezioni configurabili (titolo, contenuto markdown sanitizzato, ordine)
+  - Modello di sezioni di partenza **senza contenuti normativi**; ogni sezione è modificabile/eliminabile
+  - Modificabile solo in `bozza` (test); audit log
+- Completata il: — · File: —
+
+### [ ] F-061 Fasi di processo e diagramma · M
+- Dipende da: F-060, F-012
+- Criteri di accettazione:
+  - Elenco ordinato di fasi con predecessori (diagramma testuale) e visualizzazione a lista/frecce su mobile
+  - Upload del diagramma come immagine/PDF
+  - Test di ordinamento e di validazione dei predecessori (niente cicli)
+- Completata il: — · File: —
+
+### [ ] F-062 Analisi dei pericoli con matrice configurabile · M
+- Dipende da: F-061
+- Criteri di accettazione:
+  - Matrice rischio per tenant (assi e soglie definiti dal consulente); pericoli per fase con categoria, descrizione, valutazione, significativo sì/no, misure di controllo
+  - Il sistema **non** classifica automaticamente CCP/CP (Q-003); la valutazione mostra solo il valore della matrice
+  - Test del calcolo della matrice con configurazioni diverse
+- Completata il: — · File: —
+
+### [ ] F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche · M
+- Dipende da: F-062, F-028
+- Criteri di accettazione:
+  - Punti critici con tipo CCP/CP/altro scelto dal consulente, codice stabile, limiti critici, monitoraggio, azioni correttive, verifiche, responsabile
+  - Collegamento ai punti di controllo operativi tramite codice e vista "collegato a N punti di controllo"
+  - Test: il collegamento sopravvive a una nuova versione del piano
+- Completata il: — · File: —
+
+### [ ] F-064 Revisioni del piano con approvazione · L
+- Dipende da: F-063, F-035
+- Criteri di accettazione:
+  - Nuova revisione = copia profonda della versione approvata; workflow bozza → in approvazione → approvata/rifiutata; la precedente diventa `superata`
+  - All'approvazione: snapshot jsonb immutabile + hash + firma di chi ha `piano:A`
+  - Confronto tra due versioni (sezioni/fasi/pericoli/CCP aggiunti, modificati, rimossi)
+  - Test: una versione approvata non è modificabile; audit log di ogni transizione
+- Completata il: — · File: —
+
+### [ ] F-065 Riferimenti normativi: catalogo e associazioni · S
+- Dipende da: F-060
+- Criteri di accettazione:
+  - Catalogo per tenant, **vuoto di default** (Q-001): titolo, estremi, articolo, URL, note
+  - Associazione a sezioni, fasi, CCP/CP e modelli di registro; mostrati negli export del piano
+  - Test di isolamento tenant
+- Completata il: — · File: —
+
+---
+
+## MVP-5 — Notifiche e dashboard
+
+### [ ] F-066 Centro notifiche in-app · M
+- Dipende da: F-004, F-006, F-008
+- Criteri di accettazione:
+  - Tabella `notifica` con dedup (utente, chiave); badge con contatore, lista, segna come letta/tutte lette, link profondo
+  - Outbox + job `notifiche.smista` che risolve i destinatari rispettando permessi e ambito sede
+  - Test: nessuna notifica a un utente senza accesso alla sede; niente duplicati
+- Completata il: — · File: —
+
+### [ ] F-067 Regole di notifica configurabili · M
+- Dipende da: F-066
+- Criteri di accettazione:
+  - `regola_notifica` per evento/sede: destinatari (ruoli/utenti), canali, anticipo in giorni/minuti; default marcati ESEMPIO
+  - UI in impostazioni; solo `notifiche:G`
+  - Test di risoluzione delle regole (regola di sede prevale su quella aziendale)
+- Completata il: — · File: —
+
+### [ ] F-068 Alert controlli non effettuati · S
+- Dipende da: F-067, F-029
+- Criteri di accettazione:
+  - Evento `controllo.mancato` quando un controllo atteso diventa mancato; opzionale `controllo.in_scadenza`
+  - Nessun alert per punti non configurati
+  - Test end-to-end del job → notifica
+- Completata il: — · File: —
+
+### [ ] F-069 Alert valori fuori limite · S
+- Dipende da: F-067, F-030
+- Criteri di accettazione:
+  - Evento `valore.fuori_limite` subito dopo il commit della registrazione (anche da sync offline)
+  - Contenuto: punto, valore, limite, link alla registrazione/NC
+  - Test: una registrazione conforme non genera alert
+- Completata il: — · File: —
+
+### [ ] F-070 Alert scadenze (documenti, formazione, manutenzioni) · S
+- Dipende da: F-067, F-057, F-059, F-048
+- Criteri di accettazione:
+  - Job giornaliero che emette `*.in_scadenza` / `*.scaduto` secondo gli anticipi configurati
+  - Dedup per soglia (una notifica per soglia, non una al giorno)
+  - Test con date simulate
+- Completata il: — · File: —
+
+### [ ] F-071 Notifiche email, digest e preferenze · M
+- Dipende da: F-067, F-009
+- Criteri di accettazione:
+  - Email immediate per gli eventi configurati, digest giornaliero (un solo digest per il consulente multi-cliente)
+  - Preferenze per utente (evento × canale, orario del digest), link di disiscrizione dal digest
+  - Test: il contenuto dell'email non include dati oltre titolo e link; retry con backoff
+- Completata il: — · File: —
+
+### [ ] F-072 Dashboard responsabile/admin · M
+- Dipende da: F-032, F-051, F-057
+- Criteri di accettazione:
+  - Riquadri W-03: eseguiti/attesi, mancati, NC aperte (per gravità), fuori limite, in scadenza, configurazione incompleta — per sede e periodo
+  - Ogni riquadro porta alla lista filtrata
+  - Test delle query di aggregazione con isolamento tenant/sede; caricamento < 1 s sui dati del seed
+- Completata il: — · File: —
+
+### [ ] F-073 Indice di completamento dei controlli · S
+- Dipende da: F-072
+- Criteri di accettazione:
+  - Indice = controlli eseguiti in finestra / controlli attesi, per periodo e sede (definizione in una funzione pura testata; Q-025)
+  - Etichetta "Indice di completamento" (mai "conformità") e nota esplicativa in pagina
+  - Test sui casi limite (zero attesi, tardivi conteggiati a parte)
+- Completata il: — · File: —
+
+### [ ] F-074 Andamento storico · M
+- Dipende da: F-073
+- Criteri di accettazione:
+  - Grafici per giorno/settimana/mese: indice di completamento, NC aperte/chiuse, fuori limite
+  - Grafici accessibili (tabella alternativa, non solo colore)
+  - Test dell'endpoint delle serie
+- Completata il: — · File: —
+
+### [ ] F-075 Vista multi-sede e semaforo clienti · S
+- Dipende da: F-072, F-023
+- Criteri di accettazione:
+  - Dashboard aggregata per Admin multi-sede (una riga per sede)
+  - "I miei clienti" del consulente con mancati, NC aperte e scadenze per azienda
+  - Test: aggregati calcolati solo su tenant/sedi accessibili
+- Completata il: — · File: —
+
+---
+
+## MVP-6 — Export, audit, GDPR
+
+### [ ] F-076 Infrastruttura export PDF · M
+- Dipende da: F-008, F-012
+- Criteri di accettazione:
+  - Worker con Chromium (Playwright) che genera PDF da template HTML (`packages/pdf-templates`), logo aziendale, intestazione, numerazione pagine
+  - Piè di pagina con data/ora di generazione, hash SHA-256 e disclaimer provvisorio (Q-022, testo in un unico file di configurazione)
+  - `export_job` con stato e link a scadenza; test di generazione di un PDF di prova; export nell'audit log
+- Completata il: — · File: —
+
+### [ ] F-077 Export PDF registri per periodo · M
+- Dipende da: F-076, F-049
+- Criteri di accettazione:
+  - PDF per sede e intervallo, raggruppato per registro/punto, con esito, autore, orari, versioni corrette e flag tardivo/offline
+  - Dati limitati all'ambito dell'utente
+  - Test su un periodo con correzioni (la correzione è mostrata insieme all'originale)
+- Completata il: — · File: —
+
+### [ ] F-078 Export PDF piano HACCP · M
+- Dipende da: F-076, F-064
+- Criteri di accettazione:
+  - PDF di una versione (bozza con filigrana "BOZZA", approvata con dati della firma e hash dello snapshot)
+  - Sezioni, fasi, analisi pericoli, CCP/CP, riferimenti normativi, storico revisioni
+  - Test: il PDF di una versione approvata è riproducibile (stesso hash dei contenuti)
+- Completata il: — · File: —
+
+### [ ] F-079 Export NC e pacchetto ispezione · M
+- Dipende da: F-077, F-054
+- Criteri di accettazione:
+  - PDF delle NC di un periodo con storico e allegati elencati
+  - Pacchetto ispezione ZIP: piano in vigore, registri, NC, elenco documenti validi (+ file), manifest con hash di ogni file
+  - Test del contenuto dello ZIP; accessibile all'Auditor se concesso
+- Completata il: — · File: —
+
+### [ ] F-080 Export completo dei dati dell'azienda · M
+- Dipende da: F-076, F-055
+- Criteri di accettazione:
+  - ZIP con JSON/CSV di tutte le tabelle del tenant + file + PDF principali; solo Amministratore
+  - Export dei dati personali di un singolo utente (JSON)
+  - Test: l'export non contiene righe di altri tenant né segreti (hash password/PIN, token)
+- Completata il: — · File: —
+
+### [ ] F-081 Consultazione audit log · S
+- Dipende da: F-005, F-021
+- Criteri di accettazione:
+  - Pagina con filtri (utente, entità, azione, periodo), dettaglio prima/dopo, export CSV
+  - `GET /audit/verifica` + job settimanale di verifica della catena con alert all'operatore piattaforma
+  - Test di permesso (solo `audit:L`) e di isolamento
+- Completata il: — · File: —
+
+### [ ] F-082 Hardening sicurezza · S
+- Dipende da: F-010
+- Criteri di accettazione:
+  - Rate limit su login/reset/PIN, lockout, header (CSP, HSTS, frame-ancestors, Permissions-Policy), anti-CSRF verificato su tutte le mutazioni
+  - Lista locale di password compromesse
+  - Test automatici su header, CSRF e rate limit
+- Completata il: — · File: —
+
+### [ ] F-083 Pagine informative e privacy (segnaposto) · S
+- Dipende da: F-006
+- Criteri di accettazione:
+  - Pagine `/privacy` e `/termini` con testi segnaposto chiaramente marcati "DA VALIDARE CON UN LEGALE"; banner solo per i cookie tecnici
+  - Link dal footer e dall'onboarding; elenco dei sub-responsabili configurabile
+  - Test: nessun testo contiene "certificato HACCP" o "conformità garantita" (controllo automatico sulle stringhe i18n)
+- Completata il: — · File: —
+
+### [!] F-084 Gestione utente cessato e pseudonimizzazione · M
+- Dipende da: F-020, F-019
+- Bloccata da: Q-024 (e Q-005)
+- Criteri di accettazione:
+  - Disattivazione dell'utente/addetto con revoca immediata degli accessi
+  - Pseudonimizzazione dell'anagrafica senza alterare registri, firme e audit log
+  - Test di integrità della catena audit dopo la pseudonimizzazione
+- Completata il: — · File: —
+
+---
+
+## MVP-7 — Qualità trasversale e rilascio
+
+### [ ] F-085 Suite di isolamento tenant e sede · M
+- Dipende da: F-079, F-081
+- Criteri di accettazione:
+  - Test che enumera dallo schema **tutte** le tabelle con `tenant_id` e fallisce se mancano RLS/FORCE/policy o i GRANT sono troppo ampi
+  - Test parametrico su tutti gli endpoint `/t/:t/...`: con due tenant e due sedi, nessuna risposta contiene dati fuori ambito (404 atteso)
+  - Test del worker: i job di un tenant non leggono dati di altri
+- Completata il: — · File: —
+
+### [ ] F-086 Seed demo "Trattoria da Esempio" · M
+- Dipende da: F-064, F-048, F-053, F-059
+- Criteri di accettazione:
+  - Comando `pnpm db:seed:demo` che crea l'azienda di `docs/03` (1 sede, 4 locali, 5 addetti, consulente, punti di controllo, piano approvato, 30 giorni di registrazioni con qualche fuori limite, NC aperte/chiuse, documenti in scadenza)
+  - Tutti i valori HACCP marcati `// ESEMPIO – da definire dal consulente HACCP` e visibili come "ESEMPIO" in UI
+  - Idempotente e mai eseguibile in produzione (guardia su `NODE_ENV`)
+- Completata il: — · File: —
+
+### [ ] F-087 Test E2E dei flussi principali · M
+- Dipende da: F-086, F-037
+- Criteri di accettazione:
+  - UF-03 compilazione da QR su mobile; UF-03 fuori limite → NC → UF-04 chiusura con firma
+  - UF-05 controllo mancato + inserimento tardivo; UF-06 documento con scadenza; UF-09 consulente che cambia cliente
+  - Tutti verdi in CI su desktop e mobile
+- Completata il: — · File: —
+
+### [ ] F-088 Audit accessibilità e usabilità mobile · S
+- Dipende da: F-087
+- Criteri di accettazione:
+  - axe-core sulle pagine principali senza violazioni serious/critical
+  - Contrasto AA, target ≥ 48 px, navigazione da tastiera; stati mai comunicati solo dal colore
+  - Correzioni applicate o registrate come nuove feature
+- Completata il: — · File: —
+
+### [!] F-089 Disclaimer definitivo in onboarding ed export · S
+- Dipende da: F-076, F-083
+- Bloccata da: Q-022
+- Criteri di accettazione:
+  - Testo validato dal legale inserito nella configurazione del disclaimer
+  - Mostrato in onboarding, footer degli export e termini
+- Completata il: — · File: —
+
+### [ ] F-090 Docker Compose di produzione self-hosted · M
+- Dipende da: F-015, F-076
+- Criteri di accettazione:
+  - Immagini Docker di api/worker/web, `infra/docker-compose.prod.yml` con Caddy, Postgres, MinIO, job `migrate`, rete interna (DB e MinIO non esposti)
+  - Guida `infra/README.md` per Linux (e note per Windows + WSL2)
+  - Avvio da zero su una macchina pulita con `docker compose up -d` e smoke test `/ready` verde
+- Completata il: — · File: —
+
+### [ ] F-091 Backup e restore testati · M
+- Dipende da: F-090
+- Criteri di accettazione:
+  - Servizio `backup` (pg_dump cifrato + restic di DB e MinIO) con retention ESEMPIO configurabile e destinazione off-site da env
+  - Script di restore documentato + job mensile di restore di prova su DB temporaneo con esito loggato
+  - Alert `backup.fallito`
+- Completata il: — · File: —
+
+### [ ] F-092 Monitoraggio di produzione · S
+- Dipende da: F-090
+- Criteri di accettazione:
+  - Uptime Kuma con check su `/health` e `/ready`; heartbeat del worker e dello scheduler
+  - Rotazione dei log; spazio disco monitorato
+  - Documentazione degli alert nella guida
+- Completata il: — · File: —
+
+### [!] F-093 Esposizione pubblica e TLS · S
+- Dipende da: F-090
+- Bloccata da: Q-113
+- Criteri di accettazione:
+  - Configurazione Cloudflare Tunnel **oppure** port forwarding + DNS dinamico + Let's Encrypt, secondo la risposta
+  - HTTPS valido, HSTS attivo, nessuna porta di DB/MinIO raggiungibile dall'esterno (verifica documentata)
+- Completata il: — · File: —
+
+---
+
+## Pro
+
+### [ ] F-094 Notifiche Web Push · M
+- Dipende da: F-071
+- Criteri di accettazione:
+  - Iscrizione push (VAPID) dal profilo, con istruzioni per iOS (PWA installata, 16.4+)
+  - Canale `push` nelle regole e preferenze; rimozione automatica delle subscription scadute
+  - Test di invio con un endpoint mock
+- Completata il: — · File: —
+
+### [ ] F-095 Offline completo · L
+- Dipende da: F-037
+- Criteri di accettazione:
+  - Cache dei dati di riferimento (punti di controllo, modelli, limiti) con versione; compilazione offline anche di registri a evento
+  - Pagina di stato della sincronizzazione con errori per elemento e nuovo tentativo
+  - Gestione del cambio utente con coda non vuota (la coda resta attribuita all'autore); test E2E
+- Completata il: — · File: —
+
+### [ ] F-096 Editor grafico dei diagrammi di flusso · L
+- Dipende da: F-061
+- Criteri di accettazione:
+  - Editor a nodi e frecce (drag & drop) sincronizzato con le fasi di processo
+  - Evidenziazione delle fasi con CCP/CP; export come immagine nel PDF del piano
+  - Usabile da tablet
+- Completata il: — · File: —
+
+### [ ] F-097 Calendario attività · M
+- Dipende da: F-029
+- Criteri di accettazione:
+  - Vista settimana/mese dei controlli attesi, delle manutenzioni e delle scadenze per sede
+  - Filtri per tipo; link all'azione
+  - Test dell'endpoint del calendario
+- Completata il: — · File: —
+
+### [ ] F-098 Audit interni con checklist (verifiche) · M
+- Dipende da: F-027, F-053
+- Criteri di accettazione:
+  - Checklist di audit configurabili dal consulente, pianificazione, compilazione con esito per voce
+  - Le voci non conformi generano NC con origine `audit`
+  - Report PDF dell'audit
+- Completata il: — · File: —
+
+### [ ] F-099 Report avanzati e confronto tra sedi · M
+- Dipende da: F-074, F-075
+- Criteri di accettazione:
+  - Confronto dell'indice di completamento, delle NC e dei fuori limite tra sedi e periodi
+  - Export CSV/PDF del report
+  - Test di isolamento sui dati aggregati
+- Completata il: — · File: —
+
+### [ ] F-100 Antivirus sugli upload · S
+- Dipende da: F-012
+- Criteri di accettazione:
+  - ClamAV nella compose; scansione asincrona con `stato_scansione`
+  - File `infetto` non scaricabile, notifica all'Admin
+  - Test con il file di test EICAR
+- Completata il: — · File: —
+
+### [!] F-101 Qualifica e valutazione fornitori · M
+- Dipende da: F-038
+- Bloccata da: Q-012
+- Criteri di accettazione:
+  - Criteri di qualifica e valutazione definiti dal consulente, stato del fornitore, documenti del fornitore con scadenza
+  - Storico delle valutazioni
+- Completata il: — · File: —
+
+### [!] F-102 Matrice allergeni · L
+- Dipende da: F-060
+- Bloccata da: Q-014
+- Criteri di accettazione:
+  - Elenco allergeni e matrice prodotti/preparazioni secondo quanto definito dal consulente
+  - Export PDF della matrice
+- Completata il: — · File: —
+
+### [!] F-103 Etichette interne delle preparazioni · M
+- Dipende da: F-102
+- Bloccata da: Q-014
+- Criteri di accettazione:
+  - Stampa di etichette interne (preparazione, data, scadenza interna configurata, allergeni)
+  - Registrazione delle etichette emesse
+- Completata il: — · File: —
+
+### [!] F-104 Template per tipologia di attività · M
+- Dipende da: F-039, F-040, F-041, F-042, F-043, F-044, F-045, F-046
+- Bloccata da: Q-205
+- Criteri di accettazione:
+  - Pacchetti di template (ristorante, bar, gastronomia, laboratorio, negozio, produzione) validati dal consulente partner
+  - Applicabili in onboarding; i valori restano a carico del consulente del cliente
+- Completata il: — · File: —
+
+### [!] F-105 Catalogo riferimenti normativi precaricato · S
+- Dipende da: F-065
+- Bloccata da: Q-001
+- Criteri di accettazione:
+  - Catalogo di piattaforma validato da un professionista, importabile nel catalogo del tenant
+  - Data di ultima verifica mostrata per ogni riferimento
+- Completata il: — · File: —
+
+### [!] F-106 Retention configurabile e archiviazione · M
+- Dipende da: F-080
+- Bloccata da: Q-005
+- Criteri di accettazione:
+  - Durate di conservazione per tipo di registro definite dal consulente/legale
+  - Archiviazione a freddo e cancellazione alla scadenza con audit e report
+- Completata il: — · File: —
+
+### [!] F-107 Cultura della sicurezza alimentare · S
+- Dipende da: F-060
+- Bloccata da: Q-023
+- Criteri di accettazione:
+  - Sezione/modulo secondo quanto deciso (evidenze, comunicazioni, verifiche)
+  - Inclusa nell'export del piano
+- Completata il: — · File: —
+
+### [!] F-108 Billing e piani a pagamento · L
+- Dipende da: F-013
+- Bloccata da: Q-202, Q-203
+- Criteri di accettazione:
+  - Integrazione Stripe (checkout, portale cliente, webhook) con prezzi per sede
+  - Prova gratuita, sospensione per mancato pagamento con sola lettura
+- Completata il: — · File: —
+
+### [!] F-109 Lingue aggiuntive · M
+- Dipende da: F-006
+- Bloccata da: Q-109
+- Criteri di accettazione:
+  - Traduzione della UI operatore nelle lingue scelte, selettore della lingua per utente
+  - Export PDF sempre in italiano
+- Completata il: — · File: —
+
+---
+
+## Enterprise
+
+### [ ] F-110 Studio di consulenza come organizzazione e white-label · L
+- Dipende da: F-075
+- Criteri di accettazione:
+  - Entità "studio" con più consulenti e aziende clienti, vista aggregata
+  - Logo/colori dello studio negli export e nelle email
+  - Test di isolamento tra studi
+- Completata il: — · File: —
+
+### [ ] F-111 SSO SAML/OIDC · M
+- Dipende da: F-011
+- Criteri di accettazione:
+  - Configurazione di un IdP per tenant, provisioning just-in-time con ruolo di default
+  - Test con IdP mock
+- Completata il: — · File: —
+
+### [ ] F-112 API pubblica con token · L
+- Dipende da: F-085
+- Criteri di accettazione:
+  - Token di servizio per tenant con scope, rate limit e audit
+  - Documentazione OpenAPI pubblica; endpoint di lettura e di ingestion delle registrazioni
+- Completata il: — · File: —
+
+### [!] F-113 Ingestion sensori di temperatura · L
+- Dipende da: F-112
+- Bloccata da: Q-107
+- Criteri di accettazione:
+  - Registrazione dei dispositivi, letture automatiche come registrazioni con valutazione dei limiti
+  - Alert in caso di sensore offline
+- Completata il: — · File: —
+
+### [!] F-114 Firma elettronica avanzata/qualificata · L
+- Dipende da: F-035
+- Bloccata da: Q-016
+- Criteri di accettazione:
+  - Integrazione con un provider FEA/FEQ per approvazione del piano e dei documenti
+  - Verifica della firma dal dettaglio del documento
+- Completata il: — · File: —
+
+### [!] F-115 Notifiche SMS/WhatsApp · M
+- Dipende da: F-071
+- Bloccata da: Q-108
+- Criteri di accettazione:
+  - Canale aggiuntivo con provider scelto, template approvati
+  - Costi tracciati per tenant
+- Completata il: — · File: —
+
+### [ ] F-116 Accesso di supporto con consenso · M
+- Dipende da: F-081
+- Criteri di accettazione:
+  - Il tenant concede l'accesso di supporto a tempo; l'operatore piattaforma accede in sola lettura
+  - Ogni azione è marcata "supporto" nell'audit log e notificata all'Admin
+- Completata il: — · File: —
+
+### [ ] F-117 Database dedicato per tenant · L
+- Dipende da: F-085
+- Criteri di accettazione:
+  - Routing della connessione per tenant, migrazioni applicate a tutti i DB
+  - Test che la stessa suite di isolamento passi in modalità dedicata
+- Completata il: — · File: —
+
+### [!] F-118 Alta disponibilità e SLA · L
+- Dipende da: F-091
+- Bloccata da: Q-206
+- Criteri di accettazione:
+  - Replica del DB, failover documentato, RPO/RTO misurati secondo lo SLA definito
+  - Test di failover documentato
+- Completata il: — · File: —

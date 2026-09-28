@@ -1,0 +1,103 @@
+# 04 — Architettura tecnica
+
+Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosting), Q-105 (offline).
+
+## Vista d'insieme
+```
+ Smartphone / Tablet / PC (PWA)
+        │  HTTPS
+        ▼
+ [Cloudflare Tunnel o IP pubblico] ──► Caddy (TLS, header di sicurezza, compressione)
+                                          ├── /        → file statici web (React PWA)
+                                          └── /api/*   → api (Fastify, Node 22)
+                                                        │
+                        ┌───────────────────────────────┼─────────────────────┐
+                        ▼                               ▼                     ▼
+                 PostgreSQL 16 (RLS)          MinIO (S3, file)     SMTP (email)
+                        ▲
+                        │ pg-boss (code su Postgres)
+                  worker (Node 22): scheduler controlli attesi, notifiche, email, PDF (Chromium)
+```
+
+## Componenti e motivazioni
+
+| Area | Scelta | Motivo |
+|---|---|---|
+| Linguaggio | TypeScript strict ovunque | Tipi condivisi client/server, un solo linguaggio |
+| Monorepo | pnpm workspaces (+ `corepack enable`) | Pacchetti condivisi (`shared`, `db`, `ui`) |
+| Frontend | React 19 + Vite + TanStack Router/Query, Tailwind + shadcn/ui (Radix, accessibile) | SPA leggera, PWA offline più semplice che con un framework SSR |
+| PWA | vite-plugin-pwa (Workbox), manifest, installabile | Una sola base di codice per smartphone, tablet e PC (Q-106) |
+| Offline | Coda IndexedDB (Dexie) per le registrazioni; ID UUID v7 generati dal client; endpoint idempotenti | Compilazione in cella frigo / cantina (Q-105) |
+| QR | `qrcode` (generazione PDF etichette), BarcodeDetector con fallback `@zxing/browser` (scansione) | Nessuna app nativa necessaria |
+| Backend | Fastify 5 + `fastify-type-provider-zod`, OpenAPI generato dagli schemi | Veloce, schemi Zod condivisi, documentazione automatica |
+| DB | PostgreSQL 16, Drizzle ORM + migrazioni SQL versionate (drizzle-kit) | Standard, RLS nativa, JSONB per i campi configurabili |
+| Multi-tenant | Schema condiviso + `tenant_id` + **RLS** (vedi sotto) | Economico, sicuro contro i bug applicativi |
+| Auth | Better Auth (self-hosted, cookie httpOnly `SameSite=Lax`, sessioni in DB), plugin 2FA TOTP; PIN operatore via plugin custom | Dati nel nostro DB, nessun costo per utente (Q-103) |
+| Password/PIN | argon2id | Standard attuale |
+| Autorizzazione | RBAC + override per sede in `packages/shared/src/permessi.ts`, verificato nel service | Una sola fonte di verità, testabile |
+| Storage | MinIO (S3 compatibile) in self-hosting; qualsiasi S3 UE su VPS. URL firmati a scadenza breve; SHA-256 salvato | Portabile |
+| Code/job | pg-boss | Nessun Redis (Q-111) |
+| Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano | Semplice |
+| PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
+| i18n | i18next con namespace; solo `it` (Q-109) | Predisposto per altre lingue |
+| Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD |
+| Lint | ESLint (typescript-eslint strict) + Prettier; `tsc --noEmit` | DoD |
+| Log | pino (JSON), request-id, nessun dato personale nei log oltre a user_id/tenant_id | GDPR |
+| Monitoraggio | endpoint `/health` e `/ready`; Uptime Kuma (self-hosted); Sentry (regione UE) o GlitchTip self-hosted, opzionale | Senza dipendenze obbligatorie |
+| CI | GitHub Actions: lint, typecheck, test con Postgres service, E2E, build immagini | |
+
+## Strategia multi-tenant (dettaglio)
+- Ogni tabella di dominio ha `tenant_id uuid not null`; le tabelle legate a una sede hanno anche `sede_id`.
+- L'app si collega al DB con il ruolo `app_user` (**non** proprietario delle tabelle, **senza** `BYPASSRLS`). Le migrazioni girano con `app_owner`.
+- Ogni richiesta autenticata apre una transazione e imposta il contesto con `set_config(..., true)` (equivalente a `SET LOCAL`):
+  - `app.tenant_id` = uuid del tenant
+  - `app.user_id` = uuid dell'utente
+  - `app.sedi` = elenco uuid delle sedi consentite, oppure `*` per tutte
+- Policy tipo (su ogni tabella tenant-scoped):
+  ```sql
+  ALTER TABLE x ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE x FORCE ROW LEVEL SECURITY;
+  CREATE POLICY tenant_isolation ON x
+    USING (tenant_id = current_setting('app.tenant_id')::uuid)
+    WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+  -- solo per tabelle con sede_id:
+  CREATE POLICY sede_scope ON x AS RESTRICTIVE
+    USING (app_sede_consentita(sede_id))
+    WITH CHECK (app_sede_consentita(sede_id));
+  ```
+- Senza `app.tenant_id` impostato, `current_setting` fallisce e **nessuna riga** è visibile (fail-closed).
+- Tabelle globali senza RLS: `utente`, `sessione`, `account_auth`, `verifica_auth`, `membership` (accessibili solo dal modulo `auth`/`accessi`, con query filtrate per `user_id`).
+- Un test automatico (F-085) enumera tutte le tabelle con colonna `tenant_id` e fallisce se mancano RLS/FORCE o la policy.
+- **Il worker** esegue i job per tenant con lo stesso `withTenant`, un tenant alla volta.
+- Enterprise: il DB dedicato per tenant è possibile perché nessuna query dipende dalla condivisione.
+
+## Contesto richiesta
+`ctx = { userId, tenantId, membershipId, ruolo, sediConsentite, permessi, deviceId?, ip, userAgent, requestId }`
+- `tenantId` arriva dal path `/api/v1/t/:tenantId/...` ed è **sempre** validato contro una membership attiva e non scaduta.
+- Sessione dispositivo condiviso: il dispositivo è legato a **una sede**; l'utente con PIN ottiene una sessione breve (timeout di inattività configurabile per sede).
+
+## Offline (MVP base → Pro completo)
+- MVP: il service worker mette in cache la shell e la lista "Oggi" dell'ultima sincronizzazione; le registrazioni offline vanno in una coda IndexedDB e alla riconnessione `POST /registrazioni` (idempotente sull'`id` del client). Il server salva `eseguita_il` (dispositivo) e `ricevuta_il` (server) e marca `offline=true`.
+- Conflitti: le registrazioni sono append-only, quindi non ci sono conflitti di aggiornamento. Se il punto di controllo è stato disattivato nel frattempo, la registrazione viene accettata e marcata con un avviso.
+- Pro: cache completa dei dati di riferimento, pagina di stato della sincronizzazione, gestione del cambio utente con coda non vuota.
+
+## Deploy self-hosted (Q-104)
+- **Ambiente consigliato:** macchina sempre accesa con **Linux** (Ubuntu Server LTS / Debian) oppure una VM Linux. Su Windows è possibile Docker Desktop + WSL2, ma è meno affidabile come server 24/7.
+- `infra/docker-compose.prod.yml`: `caddy` (serve anche gli statici del web), `api`, `worker`, `postgres`, `minio`, `uptime-kuma`, `backup` (restic + cron), job `migrate`.
+- Esposizione (Q-113, default): **Cloudflare Tunnel** (`cloudflared`), nessuna porta aperta sul router. Alternativa: port forwarding 443 + DNS dinamico + Caddy con Let's Encrypt.
+- Disco cifrato (LUKS / BitLocker) e UPS consigliati.
+- **Piano B:** la stessa compose gira su una VPS UE (Hetzner/Scaleway/OVH) senza modifiche; migrazione = restore del backup + cambio DNS.
+- Aggiornamenti: immagini con tag di versione; le migrazioni girano nel job `migrate` prima dell'avvio di `api`.
+
+## Backup e restore
+- Postgres: `pg_dump` giornaliero cifrato + WAL archiving (PITR) se possibile. Retention ESEMPIO: 7 giornalieri, 4 settimanali, 12 mensili (Q-206).
+- MinIO: versioning attivo sui bucket, copia restic.
+- **Off-site obbligatorio:** restic verso uno storage esterno (S3 UE o disco in un'altra sede, Q-113), cifrato con una chiave tenuta separata.
+- **Test di restore automatico** mensile su un DB temporaneo, con esito loggato e alert se fallisce.
+
+## Ambiente di sviluppo
+- Node 22 LTS, pnpm via `corepack enable`.
+- `infra/docker-compose.dev.yml`: Postgres 16, MinIO, Mailpit. **Docker è necessario** per i test di integrazione (Q-112; oggi non installato sulla macchina di sviluppo).
+
+## Sicurezza (sintesi — dettagli in `10-gdpr-sicurezza.md`)
+TLS ovunque, header di sicurezza (CSP stretta, HSTS, frame-ancestors none), rate limiting (`@fastify/rate-limit`), lockout dopo N tentativi, protezione CSRF (cookie SameSite + header custom obbligatorio sulle mutazioni), validazione Zod su ogni input, upload con controllo di tipo/dimensione (antivirus nel Pro), segreti in `.env` non versionato, dipendenze controllate (`pnpm audit`, Renovate).
