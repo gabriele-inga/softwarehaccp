@@ -53,9 +53,10 @@ Prerequisiti: Node 22 LTS, pnpm 9 (`corepack enable`, oppure `npm i -g pnpm@9` s
 Struttura: `apps/{web,api,worker}`, `packages/{shared,db,ui}`; i pacchetti interni esportano direttamente i sorgenti `.ts`. Configurazione: copia `.env.example` in `.env`.
 Nota versioni: TypeScript resta su `~6.0` finché typescript-eslint non supporta TS 7.
 - Install: `corepack enable && pnpm install` — verificato (F-001)
-- Servizi di sviluppo: `docker compose -f infra/docker-compose.dev.yml up -d` (Postgres 16 + DB di test `haccp_test`) — da verificare quando Docker è installato (Q-112)
+- Servizi di sviluppo: `docker compose -f infra/docker-compose.dev.yml up -d` (Postgres 16) — da verificare quando Docker è installato (Q-112) · **senza Docker:** `pnpm db:locale` (PostgreSQL 16 embedded, dati in `.pgdata/`, stessa porta/credenziali di `.env.example`; Ctrl+C o `pnpm db:locale:ferma`) — verificato (F-002)
 - Dev: `pnpm dev` (api :3000 + worker + web :5173 con proxy `/api`) — verificato (F-001)
-- Test: `pnpm test` (Vitest in ogni pacchetto; l'integrazione su Postgres reale arriva con F-002) — verificato · E2E: `pnpm e2e` (F-014)
+- Test: `pnpm test` (Vitest in ogni pacchetto; `packages/db` ricrea e migra `haccp_test` da zero a ogni esecuzione: usa `DATABASE_URL_TEST` + `DATABASE_ADMIN_URL` se definite, altrimenti avvia da solo un PostgreSQL 16 embedded temporaneo — nessun servizio richiesto) — verificato · E2E: `pnpm e2e` (F-014)
 - Lint/typecheck: `pnpm lint && pnpm typecheck` (ESLint typescript-eslint strict + Prettier; `tsc --noEmit` strict) — verificati · formattazione: `pnpm format`
 - Build web: `pnpm --filter @haccp/web build`
-- Migrazioni: `pnpm db:migrate` · reset da zero: `pnpm db:reset` (da creare in F-002) · seed demo: `pnpm db:seed:demo` (F-086)
+- Migrazioni: `pnpm db:migrate` · reset da zero: `pnpm db:reset && pnpm db:migrate` — verificati (F-002) · nuova migrazione dallo schema: `pnpm db:generate` (RLS/GRANT/funzioni in migrazioni `--custom`, vedi `packages/db/migrations/0002_rls.sql`) · seed demo: `pnpm db:seed:demo` (F-086)
+- DB nel codice: solo tramite `withTenant(db, ctx, fn)` / `withUtente(db, userId, fn)` di `@haccp/db` con il ruolo `app_user`; ogni nuova tabella con `tenant_id` segue la checklist di `docs/05` (il test in `packages/db/src/rls.test.ts` verifica RLS+FORCE+policy su tutte).

@@ -1,0 +1,235 @@
+/** Integrazione su PostgreSQL reale: isolamento tenant e ambito sede via RLS (F-002). */
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import postgres from 'postgres';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { leggiDestinazione, urlAdminPer } from './amministrazione.js';
+import { creaDb, type ConnessioneDb } from './client.js';
+import { withTenant, withUtente, type ContestoTenant } from './contesto.js';
+import { membership, membershipSede, sede, tenant } from './schema.js';
+
+const { url, urlAdmin } = inject('dbTest');
+
+const A = randomUUID();
+const B = randomUUID();
+const SEDE_A1 = randomUUID();
+const SEDE_A2 = randomUUID();
+const SEDE_B1 = randomUUID();
+const UTENTE_A = randomUUID(); // admin solo di A
+const UTENTE_B = randomUUID(); // admin solo di B
+const UTENTE_MULTI = randomUUID(); // dipendente in A (solo sede A2) e consulente in B
+const MEMB_MULTI_A = randomUUID();
+
+const ctxA: ContestoTenant = { tenantId: A, userId: UTENTE_A, sedi: '*' };
+
+let admin: postgres.Sql;
+let conn: ConnessioneDb;
+
+/** Messaggio dell'errore (e della causa: Drizzle incapsula l'errore di Postgres). */
+async function erroreDi(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+  } catch (e) {
+    const err = e as Error & { cause?: Error };
+    return `${err.message} ${err.cause?.message ?? ''}`;
+  }
+  throw new Error('la promessa doveva fallire');
+}
+
+beforeAll(async () => {
+  // Il superutente scavalca la RLS: serve solo a preparare i dati.
+  admin = postgres(urlAdminPer(urlAdmin, leggiDestinazione(url).nomeDb), {
+    max: 1,
+    onnotice: () => undefined,
+  });
+  await admin`insert into tenant (id, ragione_sociale) values (${A}, 'Trattoria A'), (${B}, 'Bar B')`;
+  await admin`insert into sede (id, tenant_id, nome) values
+    (${SEDE_A1}, ${A}, 'A centro'), (${SEDE_A2}, ${A}, 'A mare'), (${SEDE_B1}, ${B}, 'B unica')`;
+  await admin`insert into utente (id, email) values
+    (${UTENTE_A}, 'a@esempio.test'), (${UTENTE_B}, 'b@esempio.test'), (${UTENTE_MULTI}, 'multi@esempio.test')`;
+  await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi) values
+    (${randomUUID()}, ${UTENTE_A}, ${A}, 'admin', 'attivo', true),
+    (${randomUUID()}, ${UTENTE_B}, ${B}, 'admin', 'attivo', true),
+    (${MEMB_MULTI_A}, ${UTENTE_MULTI}, ${A}, 'dipendente', 'attivo', false),
+    (${randomUUID()}, ${UTENTE_MULTI}, ${B}, 'consulente', 'attivo', true)`;
+  await admin`insert into membership_sede (tenant_id, membership_id, sede_id)
+    values (${A}, ${MEMB_MULTI_A}, ${SEDE_A2})`;
+  // Una sola connessione: dimostra che il contesto non passa da una transazione all'altra.
+  conn = creaDb(url, { max: 1 });
+});
+
+afterAll(async () => {
+  await conn.chiudi();
+  await admin.end({ timeout: 5 });
+});
+
+describe('ruoli e configurazione RLS', () => {
+  it('il server è PostgreSQL 16 (come in produzione)', async () => {
+    const [v] = await admin<{ n: string }[]>`select current_setting('server_version_num') as n`;
+    expect(Math.floor(Number(v?.n) / 10000)).toBe(16);
+  });
+
+  it('app_user non è superutente, non ha BYPASSRLS e non possiede le tabelle', async () => {
+    const [ruolo] = await admin<{ rolsuper: boolean; rolbypassrls: boolean }[]>`
+      select rolsuper, rolbypassrls from pg_roles where rolname = 'app_user'`;
+    expect(ruolo).toEqual({ rolsuper: false, rolbypassrls: false });
+    const proprietari = await admin<{ tableowner: string }[]>`
+      select distinct tableowner from pg_tables where schemaname = 'public'`;
+    expect(proprietari.map((r) => r.tableowner)).toEqual(['app_owner']);
+  });
+
+  it('ogni tabella con tenant_id (e tenant) ha RLS ENABLE + FORCE e la policy tenant_isolation', async () => {
+    const tabelle = await admin<{ nome: string; rls: boolean; force: boolean; policy: boolean }[]>`
+      select c.relname as nome, c.relrowsecurity as rls, c.relforcerowsecurity as force,
+             exists (select 1 from pg_policies p
+                     where p.tablename = c.relname and p.policyname = 'tenant_isolation') as policy
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relkind = 'r'
+        and (c.relname = 'tenant' or exists (
+          select 1 from information_schema.columns col
+          where col.table_schema = 'public' and col.table_name = c.relname
+            and col.column_name = 'tenant_id'))
+      order by 1`;
+    expect(tabelle.map((t) => t.nome)).toEqual(['membership', 'membership_sede', 'sede', 'tenant']);
+    for (const t of tabelle)
+      expect(t, t.nome).toMatchObject({ rls: true, force: true, policy: true });
+  });
+});
+
+describe('isolamento tenant', () => {
+  it('senza contesto non si vede nessuna riga', async () => {
+    expect(await conn.db.select().from(tenant)).toEqual([]);
+    expect(await conn.db.select().from(sede)).toEqual([]);
+    expect(await conn.db.select().from(membership)).toEqual([]);
+    expect(await conn.db.select().from(membershipSede)).toEqual([]);
+  });
+
+  it('senza contesto non si può scrivere', async () => {
+    const msg = await erroreDi(conn.db.insert(sede).values({ tenantId: A, nome: 'intrusa' }));
+    expect(msg).toMatch(/row-level security/);
+  });
+
+  it('un tenant vede solo i propri dati', async () => {
+    const dati = await withTenant(conn.db, ctxA, async (tx) => ({
+      tenant: await tx.select({ id: tenant.id }).from(tenant),
+      sedi: await tx.select({ id: sede.id }).from(sede),
+      membership: await tx.select({ tenantId: membership.tenantId }).from(membership),
+      membershipSede: await tx.select().from(membershipSede),
+    }));
+    expect(dati.tenant).toEqual([{ id: A }]);
+    expect(dati.sedi.map((s) => s.id).sort()).toEqual([SEDE_A1, SEDE_A2].sort());
+    expect(dati.membership).toHaveLength(2);
+    expect(dati.membership.every((m) => m.tenantId === A)).toBe(true);
+    expect(dati.membershipSede.every((m) => m.tenantId === A)).toBe(true);
+  });
+
+  it('un tenant non può scrivere né modificare i dati di un altro', async () => {
+    await withTenant(conn.db, ctxA, async (tx) => {
+      const aggiornate = await tx
+        .update(sede)
+        .set({ nome: 'rubata' })
+        .where(eq(sede.id, SEDE_B1))
+        .returning({ id: sede.id });
+      expect(aggiornate).toEqual([]);
+      const tenantAggiornati = await tx
+        .update(tenant)
+        .set({ ragioneSociale: 'rubata' })
+        .where(eq(tenant.id, B))
+        .returning({ id: tenant.id });
+      expect(tenantAggiornati).toEqual([]);
+    });
+    const [b1] = await admin<{ nome: string }[]>`select nome from sede where id = ${SEDE_B1}`;
+    expect(b1?.nome).toBe('B unica');
+
+    const msg = await erroreDi(
+      withTenant(conn.db, ctxA, (tx) => tx.insert(sede).values({ tenantId: B, nome: 'intrusa' })),
+    );
+    expect(msg).toMatch(/row-level security/);
+
+    // Spostare una propria riga in un altro tenant è vietato dal WITH CHECK.
+    const msgSposta = await erroreDi(
+      withTenant(conn.db, ctxA, (tx) =>
+        tx.update(sede).set({ tenantId: B }).where(eq(sede.id, SEDE_A1)),
+      ),
+    );
+    expect(msgSposta).toMatch(/row-level security/);
+  });
+
+  it('il contesto vale solo nella transazione e non passa alla successiva', async () => {
+    const dentro = await withTenant(conn.db, ctxA, (tx) => tx.select().from(sede));
+    expect(dentro).toHaveLength(2);
+    expect(await conn.db.select().from(sede)).toEqual([]);
+  });
+
+  it('withTenant rifiuta contesti non validi senza aprire la transazione', async () => {
+    await expect(
+      withTenant(conn.db, { ...ctxA, tenantId: "x' or true --" }, (tx) => tx.select().from(sede)),
+    ).rejects.toThrow();
+    await expect(
+      withTenant(conn.db, { ...ctxA, sedi: ['*'] }, (tx) => tx.select().from(sede)),
+    ).rejects.toThrow();
+  });
+});
+
+describe('ambito sede', () => {
+  it('limita le righe visibili alle sedi consentite', async () => {
+    const soloA2 = await withTenant(
+      conn.db,
+      { tenantId: A, userId: UTENTE_MULTI, sedi: [SEDE_A2] },
+      (tx) => tx.select({ id: sede.id }).from(sede),
+    );
+    expect(soloA2).toEqual([{ id: SEDE_A2 }]);
+
+    const nessuna = await withTenant(conn.db, { ...ctxA, sedi: [] }, (tx) =>
+      tx.select().from(sede),
+    );
+    expect(nessuna).toEqual([]);
+
+    // Una sede di un altro tenant non diventa visibile anche se elencata nel contesto.
+    const altroTenant = await withTenant(conn.db, { ...ctxA, sedi: [SEDE_A1, SEDE_B1] }, (tx) =>
+      tx.select({ id: sede.id }).from(sede),
+    );
+    expect(altroTenant).toEqual([{ id: SEDE_A1 }]);
+  });
+
+  it('impedisce di creare o modificare sedi fuori ambito', async () => {
+    const ctxA2: ContestoTenant = { tenantId: A, userId: UTENTE_MULTI, sedi: [SEDE_A2] };
+    const msg = await erroreDi(
+      withTenant(conn.db, ctxA2, (tx) => tx.insert(sede).values({ tenantId: A, nome: 'nuova' })),
+    );
+    expect(msg).toMatch(/row-level security/);
+    const aggiornate = await withTenant(conn.db, ctxA2, (tx) =>
+      tx.update(sede).set({ nome: 'x' }).where(eq(sede.id, SEDE_A1)).returning({ id: sede.id }),
+    );
+    expect(aggiornate).toEqual([]);
+  });
+});
+
+describe('contesto utente e vincoli', () => {
+  it('withUtente vede solo le proprie membership (in tutti i tenant) e nessun dato aziendale', async () => {
+    const dati = await withUtente(conn.db, UTENTE_MULTI, async (tx) => ({
+      membership: await tx
+        .select({ tenantId: membership.tenantId, utenteId: membership.utenteId })
+        .from(membership),
+      tenant: await tx.select().from(tenant),
+      sedi: await tx.select().from(sede),
+    }));
+    expect(dati.membership.map((m) => m.tenantId).sort()).toEqual([A, B].sort());
+    expect(dati.membership.every((m) => m.utenteId === UTENTE_MULTI)).toBe(true);
+    expect(dati.tenant).toEqual([]);
+    expect(dati.sedi).toEqual([]);
+  });
+
+  it('le FK composte impediscono di collegare righe di tenant diversi', async () => {
+    const msg = await erroreDi(admin`
+      insert into membership_sede (tenant_id, membership_id, sede_id)
+      values (${A}, ${MEMB_MULTI_A}, ${SEDE_B1})`);
+    expect(msg).toMatch(/membership_sede_sede_fk/);
+  });
+
+  it('la membership di un auditor richiede una scadenza', async () => {
+    const msg = await erroreDi(admin`
+      insert into membership (utente_id, tenant_id, ruolo) values (${UTENTE_B}, ${A}, 'auditor')`);
+    expect(msg).toMatch(/membership_auditor_scadenza/);
+  });
+});

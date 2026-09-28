@@ -269,6 +269,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Blocca:** Definition of Done di ogni feature.
 - **Proposta:** Postgres di test via `docker compose`; aggiungere `Bash(docker *)` alle `--allowedTools` di `loop.sh`.
 - **Verifica (2026-09-29):** sulla macchina di sviluppo ci sono Node v22.15.0 e git 2.49; **Docker non è installato** e **pnpm non è installato** (si attiva con `corepack enable`). Senza Docker (Docker Desktop + WSL2 su Windows) F-002 non può chiudere la Definition of Done.
+- **Aggiornamento (2026-09-29, F-002):** aggirato per Postgres: i test di integrazione avviano da soli un PostgreSQL 16 reale dal pacchetto npm `embedded-postgres` (nessun comando oltre a `pnpm`), e `pnpm db:locale` lo offre anche per lo sviluppo. Docker resta necessario per MinIO (F-012), Mailpit (F-009) e per il deploy; la domanda resta aperta per quelle feature.
 
 ### Q-113 — Esposizione del server self-hosted e backup off-site · APERTA
 - **Domanda:** Il server di casa/ufficio va esposto via Cloudflare Tunnel (niente porte aperte, ma il traffico TLS passa da Cloudflare) o con IP pubblico, port forwarding e DNS dinamico? Dove vanno i backup off-site (secondo disco in un'altra sede, storage S3 UE)? C'è un UPS?

@@ -58,15 +58,18 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
   ALTER TABLE x ENABLE ROW LEVEL SECURITY;
   ALTER TABLE x FORCE ROW LEVEL SECURITY;
   CREATE POLICY tenant_isolation ON x
-    USING (tenant_id = current_setting('app.tenant_id')::uuid)
-    WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
+    USING (tenant_id = app_tenant_id())
+    WITH CHECK (tenant_id = app_tenant_id());
   -- solo per tabelle con sede_id:
   CREATE POLICY sede_scope ON x AS RESTRICTIVE
     USING (app_sede_consentita(sede_id))
     WITH CHECK (app_sede_consentita(sede_id));
   ```
-- Senza `app.tenant_id` impostato, `current_setting` fallisce e **nessuna riga** è visibile (fail-closed).
-- Tabelle globali senza RLS: `utente`, `sessione`, `account_auth`, `verifica_auth`, `membership` (accessibili solo dal modulo `auth`/`accessi`, con query filtrate per `user_id`).
+- `app_tenant_id()` / `app_user_id()` = `nullif(current_setting('app.…', true), '')::uuid`: senza contesto valgono NULL e **nessuna riga** è visibile né scrivibile (fail-closed, senza errori anche su connessioni del pool già usate). `app_sede_consentita(sede_id)` legge `app.sedi` (`*` = tutte, vuoto = nessuna).
+- Helper in `packages/db`: `withTenant(db, ctx, fn)` (tenant + utente + sedi) e `withUtente(db, userId, fn)` (solo utente: vede in lettura le proprie membership in tutti i tenant, policy `membership_propria`).
+- Tabelle globali senza RLS: `utente`, `sessione`, `account_auth`, `verifica_auth` (accessibili solo dal modulo `auth`/`accessi`, con query filtrate per `user_id`). `membership` ha la RLS (decisione F-002): `tenant_isolation` + `membership_propria` in sola lettura.
+- Ruoli: `app_owner` (NOLOGIN, proprietario di DB/tabelle; le migrazioni girano con `SET ROLE app_owner` da una connessione superutente `DATABASE_ADMIN_URL`), `app_user` (LOGIN, NOSUPERUSER, NOBYPASSRLS; GRANT minimi per tabella nelle migrazioni).
+- Sviluppo/test senza Docker (Q-112): `pnpm db:locale` avvia un PostgreSQL 16 reale dal pacchetto `embedded-postgres`; i test di integrazione, se `DATABASE_URL_TEST`/`DATABASE_ADMIN_URL` non sono definite, ne avviano uno temporaneo.
 - Un test automatico (F-085) enumera tutte le tabelle con colonna `tenant_id` e fallisce se mancano RLS/FORCE o la policy.
 - **Il worker** esegue i job per tenant con lo stesso `withTenant`, un tenant alla volta.
 - Enterprise: il DB dedicato per tenant è possibile perché nessuna query dipende dalla condivisione.

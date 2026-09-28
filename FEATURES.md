@@ -24,7 +24,7 @@ Regole:
 - Completata il: 2026-09-29 · File: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.env.example`, `infra/docker-compose.dev.yml`, `infra/postgres/init/01-db-test.sql`, `apps/{api,worker,web}/**`, `packages/{shared,db,ui}/**`, `CLAUDE.md`
 - Nota: la compose non è stata avviata perché Docker non è installato (Q-112); va verificata prima di F-002.
 
-### [ ] F-002 Schema DB multi-tenant di base (tenant, sede, utente) · M
+### [x] F-002 Schema DB multi-tenant di base (tenant, sede, utente) · M
 - Dipende da: F-001
 - Criteri di accettazione:
   - Migrazione iniziale (Drizzle, SQL versionato) con `tenant`, `sede`, `utente`, `membership`, `membership_sede`; ruoli DB `app_owner` / `app_user` (senza BYPASSRLS)
@@ -32,7 +32,8 @@ Regole:
   - Test che dimostra che un tenant non vede (né scrive) i dati di un altro e che senza contesto non si vede nessuna riga
   - Test che l'ambito sede limita le righe visibili
   - Migrazioni applicabili da zero (`db:reset && db:migrate`)
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/src/{schema,client,contesto,amministrazione,config}.ts`, `packages/db/src/rls.test.ts`, `packages/db/migrations/000{0,1,2}_*.sql`, `packages/db/scripts/*`, `packages/db/test/setup-globale.ts`, `packages/db/{drizzle,vitest}.config.ts`, `.env.example`, `docs/04`, `docs/05`, `CLAUDE.md`
+- Nota: senza Docker, Postgres 16 reale via `embedded-postgres` (test e `pnpm db:locale`). `membership` ha la RLS (con lettura delle proprie membership via `withUtente`), diversamente dalla prima stesura di docs/04.
 
 ### [ ] F-003 Autenticazione email/password e sessioni (backend) · M
 - Dipende da: F-002

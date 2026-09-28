@@ -1,0 +1,150 @@
+/**
+ * Schema Drizzle (docs/05 §1–2). Le policy RLS, i ruoli e i GRANT non sono esprimibili qui:
+ * stanno nella migrazione SQL personalizzata `migrations/0001_rls.sql`.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  customType,
+  foreignKey,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const citext = customType<{ data: string }>({ dataType: () => 'citext' });
+
+const id = () =>
+  uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`);
+const creatoIl = () => timestamp('creato_il', { withTimezone: true }).notNull().defaultNow();
+const aggiornatoIl = () =>
+  timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow();
+
+export const statoTenant = pgEnum('stato_tenant', ['prova', 'attivo', 'sospeso', 'disdetto']);
+export const statoUtente = pgEnum('stato_utente', ['attivo', 'disattivato', 'pseudonimizzato']);
+export const ruoloMembership = pgEnum('ruolo_membership', [
+  'admin',
+  'responsabile_haccp',
+  'dipendente',
+  'consulente',
+  'auditor',
+]);
+export const statoMembership = pgEnum('stato_membership', [
+  'invitato',
+  'attivo',
+  'sospeso',
+  'revocato',
+]);
+
+/** Azienda cliente (= tenant). RLS: visibile solo il tenant del contesto. */
+export const tenant = pgTable('tenant', {
+  id: id(),
+  ragioneSociale: text('ragione_sociale').notNull(),
+  piva: text('piva'),
+  codiceFiscale: text('codice_fiscale'),
+  tipologiaAttivita: text('tipologia_attivita'),
+  /** Valori e limiti dei piani definiti in F-013 (Q-203). */
+  piano: text('piano'),
+  featureFlags: jsonb('feature_flags').notNull().default({}),
+  stato: statoTenant('stato').notNull().default('prova'),
+  logoFileId: uuid('logo_file_id'),
+  creatoIl: creatoIl(),
+  aggiornatoIl: aggiornatoIl(),
+});
+
+export const sede = pgTable(
+  'sede',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    indirizzo: text('indirizzo'),
+    comune: text('comune'),
+    provincia: text('provincia'),
+    cap: text('cap'),
+    numeroRegistrazione: text('numero_registrazione'),
+    telefono: text('telefono'),
+    archiviataIl: timestamp('archiviata_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [unique('sede_tenant_id_id_key').on(t.tenantId, t.id)],
+);
+
+/** Utente globale (una persona può appartenere a più aziende). Nessuna RLS. */
+export const utente = pgTable('utente', {
+  id: id(),
+  email: citext('email').notNull().unique(),
+  nome: text('nome'),
+  cognome: text('cognome'),
+  emailVerificata: boolean('email_verificata').notNull().default(false),
+  stato: statoUtente('stato').notNull().default('attivo'),
+  creatoIl: creatoIl(),
+  aggiornatoIl: aggiornatoIl(),
+});
+
+export const membership = pgTable(
+  'membership',
+  {
+    id: id(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ruolo: ruoloMembership('ruolo').notNull(),
+    stato: statoMembership('stato').notNull().default('invitato'),
+    tutteLeSedi: boolean('tutte_le_sedi').notNull().default(false),
+    validoDal: timestamp('valido_dal', { withTimezone: true }).notNull().defaultNow(),
+    validoAl: timestamp('valido_al', { withTimezone: true }),
+    pinHash: text('pin_hash'),
+    invitatoDa: uuid('invitato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('membership_utente_id_tenant_id_key').on(t.utenteId, t.tenantId),
+    unique('membership_tenant_id_id_key').on(t.tenantId, t.id),
+    index('membership_invitato_da_idx').on(t.invitatoDa),
+    check('membership_auditor_scadenza', sql`${t.ruolo} <> 'auditor' OR ${t.validoAl} IS NOT NULL`),
+    check('membership_validita', sql`${t.validoAl} IS NULL OR ${t.validoAl} > ${t.validoDal}`),
+  ],
+);
+
+/** Sedi consentite a una membership con `tutte_le_sedi = false`. FK composte: stesso tenant. */
+export const membershipSede = pgTable(
+  'membership_sede',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    membershipId: uuid('membership_id').notNull(),
+    sedeId: uuid('sede_id').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.membershipId, t.sedeId] }),
+    foreignKey({
+      name: 'membership_sede_membership_fk',
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [membership.tenantId, membership.id],
+    }),
+    foreignKey({
+      name: 'membership_sede_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('membership_sede_tenant_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);

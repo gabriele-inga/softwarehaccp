@@ -8,9 +8,21 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "generate": "drizzle-kit generate",
+    "migrate": "tsx scripts/migra.ts",
+    "reset": "tsx scripts/reset.ts",
+    "locale": "tsx scripts/pg-locale.ts",
+    "locale:ferma": "tsx scripts/pg-locale-ferma.ts"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.3",
+    "postgres": "^3.4.9",
     "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "embedded-postgres": "16.14.0-beta.17",
+    "tsx": "^4.23.15"
   }
 }

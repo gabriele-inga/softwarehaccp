@@ -12,7 +12,12 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @haccp/db generate",
+    "db:migrate": "pnpm --filter @haccp/db migrate",
+    "db:reset": "pnpm --filter @haccp/db reset",
+    "db:locale": "pnpm --filter @haccp/db locale",
+    "db:locale:ferma": "pnpm --filter @haccp/db locale:ferma"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

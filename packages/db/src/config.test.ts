@@ -21,6 +21,14 @@ describe('leggiConfigDb', () => {
     );
   });
 
+  it("espone l'URL admin solo se configurato", () => {
+    const ADMIN = 'postgres://root:x@localhost:5432/postgres';
+    expect(leggiConfigDb({ DATABASE_URL: DEV, DATABASE_ADMIN_URL: ADMIN })).toEqual({
+      url: DEV,
+      urlAdmin: ADMIN,
+    });
+  });
+
   it('rifiuta URL mancanti o non postgres', () => {
     expect(() => leggiConfigDb({})).toThrow(/DATABASE_URL/);
     expect(() => leggiConfigDb({ DATABASE_URL: 'mysql://localhost/x' })).toThrow(/postgres:\/\//);
