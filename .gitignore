@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+loop.log
+test-results/
+playwright-report/
+.vite/
+dev-dist/

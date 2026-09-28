@@ -49,11 +49,13 @@ Questo file viene letto automaticamente all'inizio di ogni sessione. Le regole q
 
 ## Comandi del progetto
 Stack: TypeScript, monorepo pnpm, React + Vite PWA, Fastify, PostgreSQL 16 + Drizzle (vedi `docs/04-architettura.md`).
-Prerequisiti: Node 22 LTS, `corepack enable` (pnpm), Docker (Postgres/MinIO/Mailpit di sviluppo e test).
-I comandi sotto sono quelli previsti: vanno creati e verificati in F-001 (e F-014 per l'E2E).
-- Install: `corepack enable && pnpm install`
-- Servizi di sviluppo: `docker compose -f infra/docker-compose.dev.yml up -d`
-- Dev: `pnpm dev` (api + worker + web)
-- Test: `pnpm test` (unit + integrazione su Postgres reale) · E2E: `pnpm e2e`
-- Lint/typecheck: `pnpm lint && pnpm typecheck`
-- Migrazioni: `pnpm db:migrate` · reset da zero: `pnpm db:reset` · seed demo: `pnpm db:seed:demo`
+Prerequisiti: Node 22 LTS, pnpm 9 (`corepack enable`, oppure `npm i -g pnpm@9` se corepack non è utilizzabile), Docker (Postgres/MinIO/Mailpit di sviluppo e test).
+Struttura: `apps/{web,api,worker}`, `packages/{shared,db,ui}`; i pacchetti interni esportano direttamente i sorgenti `.ts`. Configurazione: copia `.env.example` in `.env`.
+Nota versioni: TypeScript resta su `~6.0` finché typescript-eslint non supporta TS 7.
+- Install: `corepack enable && pnpm install` — verificato (F-001)
+- Servizi di sviluppo: `docker compose -f infra/docker-compose.dev.yml up -d` (Postgres 16 + DB di test `haccp_test`) — da verificare quando Docker è installato (Q-112)
+- Dev: `pnpm dev` (api :3000 + worker + web :5173 con proxy `/api`) — verificato (F-001)
+- Test: `pnpm test` (Vitest in ogni pacchetto; l'integrazione su Postgres reale arriva con F-002) — verificato · E2E: `pnpm e2e` (F-014)
+- Lint/typecheck: `pnpm lint && pnpm typecheck` (ESLint typescript-eslint strict + Prettier; `tsc --noEmit` strict) — verificati · formattazione: `pnpm format`
+- Build web: `pnpm --filter @haccp/web build`
+- Migrazioni: `pnpm db:migrate` · reset da zero: `pnpm db:reset` (da creare in F-002) · seed demo: `pnpm db:seed:demo` (F-086)

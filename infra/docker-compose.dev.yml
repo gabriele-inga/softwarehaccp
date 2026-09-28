@@ -1,0 +1,24 @@
+# Servizi di sviluppo e test. Avvio: docker compose -f infra/docker-compose.dev.yml up -d
+# MinIO (F-012) e Mailpit (F-009) verranno aggiunti dalle rispettive feature.
+name: haccp-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: haccp
+      POSTGRES_PASSWORD: haccp
+      POSTGRES_DB: haccp
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U haccp -d haccp']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

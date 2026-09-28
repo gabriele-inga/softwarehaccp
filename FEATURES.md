@@ -14,14 +14,15 @@ Regole:
 
 ## Fase 0 — Fondamenta
 
-### [ ] F-001 Setup progetto e toolchain · M
+### [x] F-001 Setup progetto e toolchain · M
 - Dipende da: —
 - Criteri di accettazione:
   - Monorepo pnpm (`apps/web`, `apps/api`, `apps/worker`, `packages/shared`, `packages/db`, `packages/ui`) avviabile con un comando (`pnpm dev`)
   - Lint (ESLint + Prettier), typecheck (`tsc --noEmit`, strict) e test (Vitest) configurati e funzionanti con almeno un test di esempio per pacchetto
   - `infra/docker-compose.dev.yml` con PostgreSQL 16 (+ DB di test separato); `.env.example` documentato
   - Sezione "Comandi del progetto" in CLAUDE.md verificata e aggiornata
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.js`, `.prettierrc.json`, `.env.example`, `infra/docker-compose.dev.yml`, `infra/postgres/init/01-db-test.sql`, `apps/{api,worker,web}/**`, `packages/{shared,db,ui}/**`, `CLAUDE.md`
+- Nota: la compose non è stata avviata perché Docker non è installato (Q-112); va verificata prima di F-002.
 
 ### [ ] F-002 Schema DB multi-tenant di base (tenant, sede, utente) · M
 - Dipende da: F-001
