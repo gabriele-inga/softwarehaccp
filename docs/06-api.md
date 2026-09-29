@@ -3,7 +3,7 @@
 - Base: `/api/v1`. Tutte le risorse di un'azienda stanno sotto `/api/v1/t/:tenantId/…`. Il server verifica la membership attiva e imposta il contesto RLS.
 - Auth: cookie di sessione `__Secure-haccp.session_token` (`HttpOnly; Secure; SameSite=Lax`), gestito da Better Auth tramite `auth.api.*` dietro le nostre rotte (il suo handler HTTP non è esposto). Le mutazioni (POST/PUT/PATCH/DELETE) senza l'header `X-Requested-With: haccp` ricevono 403 `CSRF` (hook globale, F-003).
 - Validazione: schemi Zod in `packages/shared`; l'OpenAPI è generato su `/api/docs` (solo dev/staging).
-- Errori: `{ "errore": { "codice": "PERMESSO_NEGATO", "messaggio": "…", "dettagli": {…} } }`. Codici HTTP: 400 validazione, 401 non autenticato, 403 permesso, 404 (anche per risorse di altri tenant: **mai 403**, per non rivelarne l'esistenza), 409 conflitto/stato, 422 regola di dominio, 429 rate limit.
+- Errori: `{ "errore": { "codice": "PERMESSO_NEGATO", "messaggio": "…", "dettagli": {…} } }`. Codici HTTP: 400 validazione, 401 non autenticato, 403 permesso (`PERMESSO_NEGATO`; `TENANT_SOSPESO` per le mutazioni su un tenant sospeso, in sola lettura), 404 (anche per risorse di altri tenant: **mai 403**, per non rivelarne l'esistenza), 409 conflitto/stato, 422 regola di dominio, 429 rate limit.
 - Paginazione: `?cursore=…&limite=50` → `{ dati: [], prossimoCursore }`. Filtri data: `dal`, `al` (ISO 8601).
 - Idempotenza: `POST` di registrazioni con `id` generato dal client; header `Idempotency-Key` per le altre creazioni offline-safe.
 - Colonna **Perm.** = funzionalità:livello minimo (vedi `08-ruoli-permessi.md`). **Audit** = scrive `audit_log`.

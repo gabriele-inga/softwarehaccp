@@ -66,7 +66,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
     WITH CHECK (app_sede_consentita(sede_id));
   ```
 - `app_tenant_id()` / `app_user_id()` = `nullif(current_setting('app.…', true), '')::uuid`: senza contesto valgono NULL e **nessuna riga** è visibile né scrivibile (fail-closed, senza errori anche su connessioni del pool già usate). `app_sede_consentita(sede_id)` legge `app.sedi` (`*` = tutte, vuoto = nessuna).
-- Helper in `packages/db`: `withTenant(db, ctx, fn)` (tenant + utente + sedi) e `withUtente(db, userId, fn)` (solo utente: vede in lettura le proprie membership in tutti i tenant e le relative sedi, policy `membership_propria` e `membership_sede_propria`).
+- Helper in `packages/db`: `withTenant(db, ctx, fn)` (tenant + utente + sedi) e `withUtente(db, userId, fn)` (solo utente: vede in lettura le proprie membership in tutti i tenant, le relative sedi e i tenant delle membership attive, policy `membership_propria`, `membership_sede_propria` e `tenant_membro`).
 - Tabelle globali senza RLS: `utente`, `sessione`, `account_auth`, `verifica_auth` (accessibili solo dal modulo `auth`/`accessi`, con query filtrate per `user_id`). `membership` ha la RLS (decisione F-002): `tenant_isolation` + `membership_propria` in sola lettura.
 - Ruoli: `app_owner` (NOLOGIN, proprietario di DB/tabelle; le migrazioni girano con `SET ROLE app_owner` da una connessione superutente `DATABASE_ADMIN_URL`), `app_user` (LOGIN, NOSUPERUSER, NOBYPASSRLS; GRANT minimi per tabella nelle migrazioni).
 - Sviluppo/test senza Docker (Q-112): `pnpm db:locale` avvia un PostgreSQL 16 reale dal pacchetto `embedded-postgres`; i test di integrazione, se `DATABASE_URL_TEST`/`DATABASE_ADMIN_URL` non sono definite, ne avviano uno temporaneo.
@@ -77,7 +77,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 ## Contesto richiesta
 `ctx = { userId, tenantId, membershipId, ruolo, sediConsentite, permessi, deviceId?, ip, userAgent, requestId }`
 - `tenantId` arriva dal path `/api/v1/t/:tenantId/...` ed è **sempre** validato contro una membership attiva e non scaduta.
-- Implementazione (F-004): `ambitoTenant()` in `apps/api/src/tenant/ambito.ts` registra le rotte dei moduli sotto `/t/:tenantId` e imposta `req.ctx` (`{ userId, tenantId, membershipId, ruolo, sedi, override, ip, userAgent, requestId }`); i service chiamano `richiedi(ctx, funz, requisito, sedeId?)` (403 `PERMESSO_NEGATO`, 404 se la sede è fuori ambito) e `withTenant(db, contestoDb(ctx), …)`.
+- Implementazione (F-004): `ambitoTenant()` in `apps/api/src/tenant/ambito.ts` registra le rotte dei moduli sotto `/t/:tenantId` e imposta `req.ctx` (`{ userId, tenantId, membershipId, statoTenant, ruolo, sedi, override, ip, userAgent, requestId }`; F-122: tenant `disdetto` ⇒ 404, tenant `sospeso` ⇒ solo GET/HEAD/OPTIONS, altrimenti 403 `TENANT_SOSPESO`); i service chiamano `richiedi(ctx, funz, requisito, sedeId?)` (403 `PERMESSO_NEGATO`, 404 se la sede è fuori ambito) e `withTenant(db, contestoDb(ctx), …)`.
 - Sessione dispositivo condiviso: il dispositivo è legato a **una sede**; l'utente con PIN ottiene una sessione breve (timeout di inattività configurabile per sede).
 
 ## Offline (MVP base → Pro completo)

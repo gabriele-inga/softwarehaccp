@@ -3,7 +3,12 @@
  * autenticata e il tenant del path validato contro una membership attiva e non scaduta.
  * Il contesto risultante (`req.ctx`) serve ai service per `richiedi(...)` e a `withTenant`.
  */
-import { membershipNelTenant, type ContestoTenant, type Db } from '@haccp/db';
+import {
+  membershipNelTenant,
+  type ContestoTenant,
+  type Db,
+  type MembershipTenant,
+} from '@haccp/db';
 import {
   CAPACITA,
   haCapacita,
@@ -25,6 +30,8 @@ export interface ContestoRichiesta extends ContestoPermessi {
   userId: string;
   tenantId: string;
   membershipId: string;
+  /** Mai `disdetto` (⇒ 404); con `sospeso` passano solo le richieste di lettura. */
+  statoTenant: MembershipTenant['statoTenant'];
   ip: string;
   userAgent: string | null;
   requestId: string;
@@ -44,6 +51,7 @@ export interface DipendenzeAmbito {
 
 const MESSAGGIO_NON_TROVATO = 'Risorsa non trovata';
 const schemaParametri = z.object({ tenantId: z.uuid() });
+const METODI_LETTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Contesto della richiesta; errore di programmazione se usato fuori da `/t/:tenantId`. */
 export function contesto(req: FastifyRequest): ContestoRichiesta {
@@ -99,12 +107,25 @@ export function ambitoTenant(
         }
         const { tenantId } = parametri.data;
         const m = await membershipNelTenant(db, response.user.id, tenantId);
-        if (!m) return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+        // Un tenant disdetto non esiste più per l'applicazione, anche con membership attiva.
+        if (!m || m.statoTenant === 'disdetto') {
+          return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+        }
+        // Sospeso ⇒ sola lettura: si consulta e si esporta, non si modifica nulla.
+        if (m.statoTenant === 'sospeso' && !METODI_LETTURA.has(req.method)) {
+          return inviaErrore(
+            reply,
+            403,
+            'TENANT_SOSPESO',
+            "L'account dell'azienda è sospeso: i dati sono consultabili in sola lettura",
+          );
+        }
 
         req.ctx = {
           userId: response.user.id,
           tenantId,
           membershipId: m.id,
+          statoTenant: m.statoTenant,
           ruolo: m.ruolo,
           sedi: m.sedi,
           // Gli override per sede × funzionalità arrivano con `permesso_override` (F-021).
@@ -118,6 +139,8 @@ export function ambitoTenant(
         const ctx = contesto(req);
         return {
           membershipId: ctx.membershipId,
+          statoTenant: ctx.statoTenant,
+          soloLettura: ctx.statoTenant === 'sospeso',
           ruolo: ctx.ruolo,
           sedi: ctx.sedi,
           permessi: permessiAziendali(ctx),

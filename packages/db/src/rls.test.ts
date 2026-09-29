@@ -214,18 +214,45 @@ describe('ambito sede', () => {
 });
 
 describe('contesto utente e vincoli', () => {
-  it('withUtente vede solo le proprie membership (in tutti i tenant) e nessun dato aziendale', async () => {
+  it('withUtente vede le proprie membership e i relativi tenant, nessun altro dato aziendale', async () => {
     const dati = await withUtente(conn.db, UTENTE_MULTI, async (tx) => ({
       membership: await tx
         .select({ tenantId: membership.tenantId, utenteId: membership.utenteId })
         .from(membership),
-      tenant: await tx.select().from(tenant),
+      tenant: await tx.select({ id: tenant.id }).from(tenant),
       sedi: await tx.select().from(sede),
     }));
     expect(dati.membership.map((m) => m.tenantId).sort()).toEqual([A, B].sort());
     expect(dati.membership.every((m) => m.utenteId === UTENTE_MULTI)).toBe(true);
-    expect(dati.tenant).toEqual([]);
+    expect(dati.tenant.map((t) => t.id).sort()).toEqual([A, B].sort());
     expect(dati.sedi).toEqual([]);
+    const soloA = await withUtente(conn.db, UTENTE_A, (tx) =>
+      tx.select({ id: tenant.id }).from(tenant),
+    );
+    expect(soloA).toEqual([{ id: A }]);
+  });
+
+  it('tenant_membro: niente tenant con membership non attiva, sola lettura, mai dentro withTenant', async () => {
+    const utente = randomUUID();
+    await admin`insert into utente (id, email) values (${utente}, ${`${utente}@esempio.test`})`;
+    await admin`insert into membership (utente_id, tenant_id, ruolo, stato, valido_dal) values
+      (${utente}, ${A}, 'admin', 'revocato', now()),
+      (${utente}, ${B}, 'admin', 'attivo', now() + interval '1 day')`;
+    expect(await withUtente(conn.db, utente, (tx) => tx.select().from(tenant))).toEqual([]);
+
+    // La policy è solo in lettura: con withUtente non si modifica il tenant.
+    const aggiornati = await withUtente(conn.db, UTENTE_A, (tx) =>
+      tx.update(tenant).set({ ragioneSociale: 'x' }).where(eq(tenant.id, A)).returning(),
+    );
+    expect(aggiornati).toEqual([]);
+
+    // Dentro withTenant resta visibile solo il tenant del contesto, anche se si è membri di altri.
+    const visti = await withTenant(
+      conn.db,
+      { tenantId: A, userId: UTENTE_MULTI, sedi: [SEDE_A2] },
+      (tx) => tx.select({ id: tenant.id }).from(tenant),
+    );
+    expect(visti).toEqual([{ id: A }]);
   });
 
   it('withUtente vede in sola lettura le sedi assegnate alle proprie membership, non quelle altrui', async () => {
@@ -251,12 +278,24 @@ describe('contesto utente e vincoli', () => {
       id: MEMB_MULTI_A,
       ruolo: 'dipendente',
       sedi: [SEDE_A2],
+      statoTenant: 'prova',
     });
     expect(await membershipNelTenant(conn.db, UTENTE_MULTI, B)).toMatchObject({
       ruolo: 'consulente',
       sedi: '*',
     });
     expect(await membershipNelTenant(conn.db, UTENTE_A, B)).toBeNull();
+  });
+
+  it('membershipNelTenant riporta lo stato del tenant', async () => {
+    try {
+      await admin`update tenant set stato = 'sospeso' where id = ${B}`;
+      expect(await membershipNelTenant(conn.db, UTENTE_B, B)).toMatchObject({
+        statoTenant: 'sospeso',
+      });
+    } finally {
+      await admin`update tenant set stato = 'prova' where id = ${B}`;
+    }
   });
 
   it('le FK composte impediscono di collegare righe di tenant diversi', async () => {

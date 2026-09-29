@@ -71,13 +71,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/db/src/{audit-accessi,schema,index}.ts`, `packages/db/src/audit-accessi.test.ts`, `packages/db/migrations/0008_audit_accessi_tabelle.sql`, `packages/db/migrations/0009_audit_accessi.sql`, `apps/api/src/auth/rotte.ts`, `apps/api/src/auth/audit-accessi.test.ts`, `apps/api/src/richiesta.ts`, `apps/api/src/tenant/ambito.ts`, `docs/05`, `docs/09`
 - Nota: tabella `audit_accessi` con catena di piattaforma unica (non `tenant_id` nullo); `app_user` solo INSERT, la consultazione degli accessi è della piattaforma (nessuna UI finora).
 
-### [ ] F-122 Stato del tenant nell'ambito `/t/:tenantId` · S
+### [x] F-122 Stato del tenant nell'ambito `/t/:tenantId` · S
 - Dipende da: F-004
 - Criteri di accettazione:
   - Un tenant `disdetto` non è più accessibile (404) anche con membership attiva; un tenant `sospeso` resta in sola lettura (mutazioni → 403 con codice dedicato), coerente con la feature di sospensione per mancato pagamento
   - Lo stato è letto nella stessa risoluzione del contesto (nessuna query aggiuntiva per richiesta oltre a quella della membership)
   - Test: tenant disdetto → 404; tenant sospeso → GET 200, POST 403
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/migrations/0010_tenant_membro.sql`, `packages/db/src/{accessi,rls.test}.ts`, `apps/api/src/tenant/ambito.ts` (+ test), `docs/04`, `docs/05`, `docs/06`, `docs/10`
+- Nota: stato letto con un JOIN nella query della membership grazie alla policy di sola lettura `tenant_membro` (attiva solo senza `app.tenant_id`). Codice `TENANT_SOSPESO`; `/contesto` riporta `statoTenant` e `soloLettura`. Il periodo di sola lettura dopo la disdetta (Q-204) usa lo stato `sospeso`.
 
 ### [ ] F-006 Shell frontend PWA · M
 - Dipende da: F-001
@@ -201,6 +202,7 @@ Regole:
   - La lettura avviene senza allargare la RLS di `tenant` dentro `withTenant` (es. funzione `SECURITY DEFINER` limitata alle membership attive dell'utente del contesto, o policy di sola lettura attiva solo senza `app.tenant_id`)
   - Test: si vedono solo le aziende con membership attiva; dentro un contesto tenant resta visibile solo quel tenant
 - Completata il: — · File: —
+- Nota: la policy `tenant_membro` (F-122, migrazione `0010`) già soddisfa il secondo criterio e i relativi test RLS; resta da esporre ragione sociale e stato in `/me` ed escludere (o marcare) i tenant `disdetto`, coerentemente con l'ambito `/t/` che per essi risponde 404.
 
 ### [ ] F-018 Sedi e locali · M
 - Dipende da: F-017

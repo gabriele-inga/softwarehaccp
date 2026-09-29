@@ -2,7 +2,7 @@
 import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { withUtente } from './contesto.js';
-import { membership, membershipSede, utente } from './schema.js';
+import { membership, membershipSede, tenant, utente } from './schema.js';
 
 export interface MembershipAttiva {
   id: string;
@@ -45,11 +45,14 @@ export interface MembershipTenant {
   ruolo: MembershipAttiva['ruolo'];
   /** `'*'` se `tutte_le_sedi`, altrimenti le sedi di `membership_sede` (anche nessuna). */
   sedi: string[] | '*';
+  /** Stato del tenant: l'api decide accesso (`disdetto`) e sola lettura (`sospeso`). */
+  statoTenant: (typeof tenant.stato.enumValues)[number];
 }
 
 /**
- * Membership attiva dell'utente in un tenant, con l'ambito sedi (risoluzione di
- * `/t/:tenantId`, docs/04 "Contesto richiesta"). `null` se l'utente non è membro attivo.
+ * Membership attiva dell'utente in un tenant, con l'ambito sedi e lo stato del tenant
+ * (risoluzione di `/t/:tenantId`, docs/04 "Contesto richiesta"). `null` se l'utente non è
+ * membro attivo. Lo stato arriva dalla stessa query della membership (policy `tenant_membro`).
  */
 export function membershipNelTenant(
   db: Db,
@@ -58,18 +61,25 @@ export function membershipNelTenant(
 ): Promise<MembershipTenant | null> {
   return withUtente(db, utenteId, async (tx) => {
     const [m] = await tx
-      .select({ id: membership.id, ruolo: membership.ruolo, tutteLeSedi: membership.tutteLeSedi })
+      .select({
+        id: membership.id,
+        ruolo: membership.ruolo,
+        tutteLeSedi: membership.tutteLeSedi,
+        statoTenant: tenant.stato,
+      })
       .from(membership)
+      .innerJoin(tenant, eq(tenant.id, membership.tenantId))
       .where(
         and(eq(membership.utenteId, utenteId), eq(membership.tenantId, tenantId), attivaOra()),
       );
     if (!m) return null;
-    if (m.tutteLeSedi) return { id: m.id, ruolo: m.ruolo, sedi: '*' };
+    const base = { id: m.id, ruolo: m.ruolo, statoTenant: m.statoTenant };
+    if (m.tutteLeSedi) return { ...base, sedi: '*' };
     const righe = await tx
       .select({ sedeId: membershipSede.sedeId })
       .from(membershipSede)
       .where(eq(membershipSede.membershipId, m.id));
-    return { id: m.id, ruolo: m.ruolo, sedi: righe.map((r) => r.sedeId) };
+    return { ...base, sedi: righe.map((r) => r.sedeId) };
   });
 }
 

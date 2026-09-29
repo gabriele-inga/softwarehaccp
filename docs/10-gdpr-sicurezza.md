@@ -36,7 +36,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 | Sessioni scadute, token | Eliminati dopo 30 giorni (ESEMPIO) | tecnico |
 | Log applicativi | 90 giorni (ESEMPIO) | tecnico |
 | Export generati | Link valido 7 giorni, file eliminato dopo 30 (ESEMPIO) | tecnico |
-| Tenant disdetto | Sola lettura per N giorni → export → cancellazione (Q-204) | da confermare |
+| Tenant disdetto | Sola lettura per N giorni → export → cancellazione (Q-204). Tecnicamente (F-122): il periodo di sola lettura usa lo stato `sospeso`; `disdetto` = servizio cessato, tenant inaccessibile in attesa della cancellazione | da confermare |
 | Backup | Ciclo di rotazione (vedi `04-architettura.md`) | Q-206 |
 
 ## Misure di sicurezza

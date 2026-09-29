@@ -24,6 +24,8 @@ ambitoTenant(prova, dipendenze, (t) => {
     richiedi(contesto(req), 'piano', 'approvazione');
     return { ok: true };
   });
+  t.get('/registri', () => ({ ok: true }));
+  t.post('/registri', () => ({ ok: true }));
 });
 
 afterAll(async () => {
@@ -96,6 +98,8 @@ const getProva = (path: string, cookie: string) =>
 
 interface RispostaContesto {
   membershipId: string;
+  statoTenant: string;
+  soloLettura: boolean;
   ruolo: string;
   sedi: string[] | '*';
   permessi: Record<string, { livello: string; approvazione: boolean }>;
@@ -179,6 +183,52 @@ describe('risoluzione di /t/:tenantId', () => {
     await admin`update membership set valido_al = now() - interval '1 second',
       valido_dal = now() - interval '1 day' where id = ${mId}`;
     expect((await getContesto(t.id, u.cookie)).statusCode).toBe(404);
+  });
+});
+
+describe('stato del tenant', () => {
+  async function tenantConStato(stato: string) {
+    const t = await nuovoTenant();
+    await admin`update tenant set stato = ${stato} where id = ${t.id}`;
+    const u = await nuovoUtente();
+    await membro(u.id, t.id, { ruolo: 'admin' });
+    return { t, u };
+  }
+  const postProva = (path: string, cookie: string) =>
+    prova.inject({ method: 'POST', url: path, headers: { cookie } });
+
+  it.each(['prova', 'attivo'])('tenant %s: lettura e scrittura consentite', async (stato) => {
+    const { t, u } = await tenantConStato(stato);
+    const res = await getContesto(t.id, u.cookie);
+    expect(res.json()).toMatchObject({ statoTenant: stato, soloLettura: false });
+    expect((await postProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(200);
+  });
+
+  it('tenant disdetto → 404 anche con membership attiva', async () => {
+    const { t, u } = await tenantConStato('disdetto');
+    const res = await getContesto(t.id, u.cookie);
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ errore: { codice: 'NON_TROVATO' } });
+    expect((await getProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(404);
+    expect((await postProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(404);
+  });
+
+  it('tenant sospeso → GET 200, POST 403 TENANT_SOSPESO', async () => {
+    const { t, u } = await tenantConStato('sospeso');
+    const ctx = await getContesto(t.id, u.cookie);
+    expect(ctx.statusCode).toBe(200);
+    expect(ctx.json()).toMatchObject({ statoTenant: 'sospeso', soloLettura: true });
+    expect((await getProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(200);
+    const res = await postProva(`/t/${t.id}/registri`, u.cookie);
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toMatchObject({ errore: { codice: 'TENANT_SOSPESO' } });
+  });
+
+  it('il tenant riattivato torna scrivibile alla richiesta successiva', async () => {
+    const { t, u } = await tenantConStato('sospeso');
+    expect((await postProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(403);
+    await admin`update tenant set stato = 'attivo' where id = ${t.id}`;
+    expect((await postProva(`/t/${t.id}/registri`, u.cookie)).statusCode).toBe(200);
   });
 });
 
