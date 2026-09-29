@@ -94,6 +94,9 @@ Convenzioni:
 | `audit_accessi_testa` | 🌐🔒 | unica bool (PK, sempre true), progressivo, hash | Testa della catena degli accessi, aggiornata solo dal trigger; nessun GRANT ad `app_user` |
 | `export_job` | 🏢 | tenant_id, richiesto_da, tipo, parametri jsonb, stato, file_id, errore, scade_il | |
 
+## Schema `pgboss` (coda dei job, F-008)
+Tabelle di pg-boss (`job`, `queue`, `schedule`, `version`, …) in uno schema separato da `public`, **senza RLS**: contengono solo nomi di coda e dati dei job, che per regola sono **identificativi** (`tenantId`, id di entità), mai dati personali o contenuti dei registri. Installate e migrate da `db:migrate` (`installaCodaJob`, come `app_owner`, alla versione della libreria installata); `app_user` ha solo USAGE sullo schema, DML sulle tabelle ed EXECUTE sulle funzioni: a runtime non può creare né modificare tabelle, perciò le code non usano mai `partition: true`. L'isolamento dei dati resta nel gestore del job, che per i job per tenant gira dentro `withTenant`.
+
 ## Relazioni chiave
 ```
 tenant 1─N sede 1─N locale

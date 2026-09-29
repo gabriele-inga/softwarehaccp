@@ -32,6 +32,8 @@ export async function avviaPgEmbedded(
     // qualche istante dopo lo stop e la rimozione immediata del pacchetto fallisce con EBUSY.
     persistent: true,
     initdbFlags: ['--encoding=UTF8', '--locale=C'],
+    // Da root (container CI/cloud) `postgres` non parte: la cartella dati passa all'utente `postgres`.
+    createPostgresUser: process.getuid?.() === 0,
     onLog: (m) => log(String(m)),
     onError: (e) => log(String(e)),
   });

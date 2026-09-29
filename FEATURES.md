@@ -106,13 +106,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/shared/src/api.ts`, `apps/api/src/{schemi,errori,app,config,main}.ts` (+ `schemi.test.ts`, `config.test.ts`), `apps/api/src/auth/rotte.ts`, `apps/api/src/tenant/ambito.ts`, `apps/web/src/api/{client,errori,query}.ts` (+ test), `apps/web/src/{accesso.ts,accesso.test.tsx,App.tsx,main.tsx,router.tsx}`, `apps/web/src/componenti/AvvisoErrore.tsx`, `apps/web/src/pagine/PaginaAccesso.tsx`, `apps/web/src/i18n/it.ts`, `.env.example`, `docs/06`
 - Nota: `/accesso` è un segnaposto (il login arriva con F-010) che riceve `?ritorno=` validato (solo percorsi interni). Variabile `API_DOCS` per forzare l'OpenAPI on/off.
 
-### [ ] F-008 Job queue e scheduler (pg-boss) · S
+### [x] F-008 Job queue e scheduler (pg-boss) · S
 - Dipende da: F-002
 - Criteri di accettazione:
   - `apps/worker` avvia pg-boss; helper per job ricorrenti (cron) e job per tenant eseguiti dentro `withTenant`
   - Retry con backoff e dead-letter loggata
   - Test di integrazione: un job accodato viene eseguito una sola volta
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `apps/worker/src/{worker,coda,log,jobs,main}.ts`, `apps/worker/src/worker.test.ts`, `apps/worker/{vitest.config.ts,test/setup-globale.ts}`, `packages/db/src/{coda,amministrazione,index}.ts`, `packages/db/scripts/pg-embedded.ts`, `docs/05`
+- Nota: schema `pgboss` installato da `db:migrate` come `app_owner`; a runtime `app_user` ha solo DML. Nuovi job: definirli con `definisciJob`/`jobPerTenant` e aggiungerli a `apps/worker/src/jobs.ts`.
 
 ### [ ] F-120 Pulizia periodica di sessioni e token di verifica scaduti · S
 - Dipende da: F-008
@@ -121,8 +122,23 @@ Regole:
   - Test: righe scadute oltre la soglia eliminate, sessioni valide e scadute da poco intatte
 - Completata il: — · File: —
 
+### [ ] F-126 Job ricorrenti estesi a tutti i tenant (fan-out) · S
+- Dipende da: F-008
+- Criteri di accettazione:
+  - Helper del worker che, da un job ricorrente, accoda un job per tenant per ogni tenant non disdetto (idempotente per finestra: `singletonKey` o equivalente)
+  - L'elenco dei tenant si legge senza dare ad `app_user` la lettura di `tenant` fuori contesto (es. funzione `SECURITY DEFINER` che restituisce solo gli id)
+  - Test: un tenant ⇒ un job; tenant disdetto escluso; doppia esecuzione del cron nella stessa finestra ⇒ nessun duplicato
+- Completata il: — · File: —
+
+### [ ] F-127 Audit delle operazioni eseguite dai job di sistema · S
+- Dipende da: F-008, F-005
+- Criteri di accettazione:
+  - I job per tenant girano con l'utente di sistema `UTENTE_SISTEMA` (uuid nullo), che non esiste in `utente`: `audit()` deve scrivere `utente_id` nullo e marcare l'attore come sistema (es. `metadati`/colonna `attore`) senza rompere la FK né la catena
+  - Test: voce di audit scritta da un job con attore "sistema", catena valida
+- Completata il: — · File: —
+
 ### [ ] F-123 Verifica periodica e ancoraggio esterno della catena di audit · S
-- Dipende da: F-005, F-008
+- Dipende da: F-005, F-008, F-126
 - Criteri di accettazione:
   - Job settimanale (docs/09 "Garanzie" punto 3) che esegue `verificaCatenaAudit` per ogni tenant e `verificaCatenaAccessi` per la catena di piattaforma degli accessi (F-121) e, se trova un anello rotto, avvisa l'operatore piattaforma
   - Lo stesso job salva la testa della catena (tenant, progressivo, hash, data) fuori dal DB applicativo (es. log/backup off-site), così una riscrittura coerente dell'intera catena da superutente resta rilevabile

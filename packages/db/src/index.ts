@@ -1,5 +1,6 @@
 export { leggiConfigDb, type ConfigDb } from './config.js';
 export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
+export { SCHEMA_CODA } from './coda.js';
 export { withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {
   membershipAttive,

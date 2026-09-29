@@ -1,21 +1,141 @@
+import { SCHEMA_CODA, type Db } from '@haccp/db';
+import { PgBoss } from 'pg-boss';
+import { nomeDeadLetter, RIPETIZIONI_DEFAULT, type DefinizioneJob } from './coda.js';
+import { descriviErrore, logConsole, type Log } from './log.js';
+
+export const FUSO_RICORRENZE = 'Europe/Rome';
+
+export interface OpzioniWorker {
+  /** URL del DB con il ruolo `app_user` (lo schema della coda lo installa `db:migrate`). */
+  url: string;
+  /** Pool drizzle per i gestori (`withTenant`). */
+  db: Db;
+  jobs: readonly DefinizioneJob[];
+  log?: Log;
+  /** Intervallo di polling delle code, in secondi (default pg-boss: 2). */
+  pollingSecondi?: number;
+}
+
+export interface OpzioniAccodamento {
+  /** Ritarda l'esecuzione di questi secondi. */
+  traSecondi?: number;
+}
+
 export interface Worker {
+  /** Valida i dati con lo schema del job e lo accoda; restituisce l'id del job. */
+  accoda<D>(def: DefinizioneJob<D>, dati: D, opzioni?: OpzioniAccodamento): Promise<string | null>;
   ferma(): Promise<void>;
 }
 
-type Log = (messaggio: string) => void;
+function comeOggetto(dati: unknown, nome: string): object {
+  if (typeof dati !== 'object' || dati === null) {
+    throw new Error(`I dati del job "${nome}" devono essere un oggetto`);
+  }
+  return dati;
+}
 
 /**
- * Avvia il worker. Per ora mantiene solo il processo attivo:
- * la coda pg-boss e lo scheduler arrivano con F-008.
+ * Avvia pg-boss, crea le code (ognuna con la propria dead-letter), registra i gestori e le
+ * ricorrenze. pg-boss preleva i job con `FOR UPDATE SKIP LOCKED`: più worker in parallelo non
+ * eseguono mai lo stesso tentativo due volte.
  */
-export function avviaWorker(log: Log = console.log): Worker {
-  const timer = setInterval(() => undefined, 60_000);
-  log('worker avviato');
+export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
+  const log = opzioni.log ?? logConsole;
+  const boss = new PgBoss({
+    connectionString: opzioni.url,
+    schema: SCHEMA_CODA,
+    application_name: 'haccp-worker',
+    // `app_user` non può modificare lo schema: installazione e migrazioni le fa `db:migrate`.
+    migrate: false,
+    createSchema: false,
+    reindex: false,
+  });
+  boss.on('error', (e) => {
+    log('errore', 'errore della coda dei job', descriviErrore(e));
+  });
+  await boss.start();
+
+  const polling =
+    opzioni.pollingSecondi === undefined ? {} : { pollingIntervalSeconds: opzioni.pollingSecondi };
+
+  try {
+    for (const def of opzioni.jobs) {
+      const r = { ...RIPETIZIONI_DEFAULT, ...def.ripetizioni };
+      const deadLetter = nomeDeadLetter(def.nome);
+      const configurazione = {
+        retryLimit: r.volte,
+        retryDelay: r.ritardoSecondi,
+        retryBackoff: true,
+        retryDelayMax: r.ritardoMaxSecondi,
+        deadLetter,
+        ...(def.scadenzaSecondi === undefined ? {} : { expireInSeconds: def.scadenzaSecondi }),
+      };
+      await boss.createQueue(deadLetter);
+      // `createQueue` non modifica una coda esistente: `updateQueue` allinea la configurazione.
+      await boss.createQueue(def.nome, configurazione);
+      await boss.updateQueue(def.nome, configurazione);
+
+      await boss.work<unknown>(def.nome, polling, async (jobs) => {
+        for (const job of jobs) {
+          try {
+            await def.esegui(def.dati.parse(job.data), {
+              id: job.id,
+              ripetizione: job.retryCount,
+              db: opzioni.db,
+              log,
+            });
+          } catch (e) {
+            log('avviso', 'job fallito', {
+              coda: def.nome,
+              id: job.id,
+              ripetizione: job.retryCount,
+              ...descriviErrore(e),
+            });
+            throw e;
+          }
+        }
+      });
+
+      // Dead-letter: il job ha esaurito le ripetizioni. Resta tracciato (stato `failed` nella coda
+      // originale) e viene segnalato qui; i dati contengono solo identificativi.
+      await boss.work<unknown>(deadLetter, polling, (jobs) => {
+        for (const job of jobs) {
+          log('errore', 'job fallito definitivamente: ripetizioni esaurite', {
+            coda: def.nome,
+            id: job.id,
+            dati: job.data,
+          });
+        }
+        return Promise.resolve();
+      });
+
+      if (def.ricorrenza) {
+        const dati = comeOggetto(def.dati.parse(def.ricorrenza.dati), def.nome);
+        await boss.schedule(def.nome, def.ricorrenza.cron, dati, { tz: FUSO_RICORRENZE });
+      } else {
+        // Un job che non è più ricorrente non deve continuare a essere accodato dal cron.
+        await boss.unschedule(def.nome);
+      }
+    }
+  } catch (e) {
+    await boss.stop({ graceful: false });
+    throw e;
+  }
+
+  log('info', 'worker avviato', { code: opzioni.jobs.map((d) => d.nome) });
+
   return {
-    ferma() {
-      clearInterval(timer);
-      log('worker fermato');
-      return Promise.resolve();
+    async accoda(def, dati, o = {}) {
+      const valido = comeOggetto(def.dati.parse(dati), def.nome);
+      return boss.send(
+        def.nome,
+        valido,
+        o.traSecondi === undefined ? {} : { startAfter: o.traSecondi },
+      );
+    },
+    async ferma() {
+      await boss.stop({ graceful: true, timeout: 30_000 });
+      log('info', 'worker fermato');
     },
   };
 }

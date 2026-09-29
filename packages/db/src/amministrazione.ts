@@ -5,7 +5,9 @@
 import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { PgBoss } from 'pg-boss';
 import postgres from 'postgres';
+import { SCHEMA_CODA } from './coda.js';
 
 export const RUOLO_OWNER = 'app_owner';
 export const RUOLO_APP = 'app_user';
@@ -92,10 +94,45 @@ export async function ricreaDatabase(urlAdmin: string, nomeDb: string): Promise<
   });
 }
 
-/** Applica le migrazioni pendenti come `app_owner` (le tabelle risultano sue, non del superutente). */
+/**
+ * Applica le migrazioni pendenti come `app_owner` (le tabelle risultano sue, non del superutente),
+ * poi installa o aggiorna lo schema della coda dei job.
+ */
 export async function applicaMigrazioni(urlAdmin: string, nomeDb: string): Promise<void> {
   await conAdmin(urlAdminPer(urlAdmin, nomeDb), async (sql) => {
     await sql.unsafe(`SET ROLE ${RUOLO_OWNER}`);
     await migrate(drizzle(sql), { migrationsFolder: CARTELLA_MIGRAZIONI });
+  });
+  await installaCodaJob(urlAdmin, nomeDb);
+}
+
+/**
+ * Installa (o migra alla versione della libreria) lo schema `pgboss` come `app_owner`, poi concede
+ * ad `app_user` solo il DML: a runtime api e worker non possono né creare né modificare lo schema
+ * (per questo le code non usano mai `partition: true`, che creerebbe tabelle).
+ */
+export async function installaCodaJob(urlAdmin: string, nomeDb: string): Promise<void> {
+  const boss = new PgBoss({
+    connectionString: urlAdminPer(urlAdmin, nomeDb),
+    schema: SCHEMA_CODA,
+    options: `-c role=${RUOLO_OWNER}`,
+    max: 1,
+    migrate: true,
+    createSchema: true,
+    supervise: false,
+    schedule: false,
+  });
+  await boss.start();
+  await boss.stop({ graceful: false });
+
+  await conAdmin(urlAdminPer(urlAdmin, nomeDb), async (sql) => {
+    await sql.unsafe(`SET ROLE ${RUOLO_OWNER}`);
+    await sql.unsafe(`
+      REVOKE ALL ON SCHEMA ${SCHEMA_CODA} FROM PUBLIC;
+      GRANT USAGE ON SCHEMA ${SCHEMA_CODA} TO ${RUOLO_APP};
+      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ${SCHEMA_CODA} TO ${RUOLO_APP};
+      GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA ${SCHEMA_CODA} TO ${RUOLO_APP};
+      GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA ${SCHEMA_CODA} TO ${RUOLO_APP};
+    `);
   });
 }
