@@ -44,13 +44,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `apps/api/src/{app,main,config,errori}.ts`, `apps/api/src/auth/{auth,rotte,password}.ts` (+ test), `apps/api/test/*`, `apps/api/vitest.config.ts`, `packages/db/src/{schema,accessi,index}.ts`, `packages/db/migrations/000{3_auth,4_grant_auth}.sql`, `packages/db/test/setup-globale.ts`, `packages/db/scripts/pg-embedded.ts`, `packages/shared/src/auth.ts`, `.env.example`, `docs/05`, `docs/06`
 - Nota: anche l'header anti-CSRF `X-Requested-With: haccp` è già imposto su tutte le mutazioni (F-082 resta per rate limit, header di sicurezza e password compromesse).
 
-### [ ] F-004 Membership, ruoli e autorizzazione backend · M
+### [x] F-004 Membership, ruoli e autorizzazione backend · M
 - Dipende da: F-003
 - Criteri di accettazione:
   - `packages/shared/src/permessi.ts` con matrice default, tetti per ruolo, livelli L/S/G + flag A come da `docs/08`
   - Middleware che risolve `/t/:tenantId` → contesto (`ctx`) validando la membership attiva; `can(ctx, funz, livello, sedeId)` usato nei service
   - Test di matrice completi (ogni ruolo × funzionalità) e test: tenant non membro → 404, permesso insufficiente → 403
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/shared/src/permessi.ts` (+ test), `apps/api/src/tenant/ambito.ts` (+ test), `apps/api/src/{app,errori}.ts`, `apps/api/src/auth/rotte.ts`, `apps/api/test/app-test.ts`, `packages/db/src/{accessi,index,rls.test}.ts`, `packages/db/migrations/0005_membership_sede_propria.sql`, `docs/04`, `docs/05`, `docs/06`, `docs/08`
+- Nota: gli override (`permesso_override`) sono già gestiti dalla logica ma la tabella arriva con F-021 (per ora `ctx.override = []`). Nuova rotta `GET /t/:t/contesto` per la UI.
 
 ### [ ] F-005 Audit log append-only con catena hash · M
 - Dipende da: F-002
@@ -66,6 +67,14 @@ Regole:
   - Registrazione, login riuscito/fallito e logout scritti nell'audit (docs/09 "Accessi"), senza password né token, con l'email solo per i tentativi falliti
   - Gli eventi senza tenant finiscono in una catena di piattaforma separata o con `tenant_id` nullo, secondo il disegno di F-005
   - Test: un login fallito lascia una riga di audit e nessuna sessione
+- Completata il: — · File: —
+
+### [ ] F-122 Stato del tenant nell'ambito `/t/:tenantId` · S
+- Dipende da: F-004
+- Criteri di accettazione:
+  - Un tenant `disdetto` non è più accessibile (404) anche con membership attiva; un tenant `sospeso` resta in sola lettura (mutazioni → 403 con codice dedicato), coerente con la feature di sospensione per mancato pagamento
+  - Lo stato è letto nella stessa risoluzione del contesto (nessuna query aggiuntiva per richiesta oltre a quella della membership)
+  - Test: tenant disdetto → 404; tenant sospeso → GET 200, POST 403
 - Completata il: — · File: —
 
 ### [ ] F-006 Shell frontend PWA · M

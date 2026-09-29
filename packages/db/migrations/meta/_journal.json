@@ -36,6 +36,13 @@
       "when": 1790637264980,
       "tag": "0004_grant_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790698534231,
+      "tag": "0005_membership_sede_propria",
+      "breakpoints": true
     }
   ]
 }

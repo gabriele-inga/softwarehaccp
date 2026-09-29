@@ -57,6 +57,10 @@
 - Altrimenti solo le sedi elencate in `membership_sede`. Le liste e le dashboard aggregate includono solo quelle.
 - I dati **aziendali** (senza `sede_id`, es. il piano aziendale o i documenti aziendali) sono visibili a chiunque abbia `L` sulla funzionalità in almeno una sede.
 - Il **dispositivo condiviso** è legato a una sede: anche un Admin che fa login con PIN lì vede solo quella sede.
+- Per i dati aziendali, scrittura/gestione/approvazione usano il permesso valido per tutte le sedi (override senza sede o default), non gli override di una singola sede. Una membership con `tutte_le_sedi = false` e nessuna sede non accede a nulla (F-004).
+
+## Capacità puntuali (F-004)
+Azioni che non si esprimono con un livello, legate al ruolo e non concedibili con override: `export_completo` (solo Amministratore), `reset_pin_dipendenti` (Amministratore, Responsabile HACCP).
 
 ## Regole di sicurezza
 1. Solo un Amministratore può creare altri Amministratori o assegnare `G` su `utenti`.
@@ -72,4 +76,4 @@
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
 - Risorsa di un altro tenant → 404.
-- Auditor scaduto → 401/403 alla richiesta successiva.
+- Auditor scaduto → 404 alla richiesta successiva (la membership non è più attiva: stesso esito di un tenant di cui non si è membri, F-004).

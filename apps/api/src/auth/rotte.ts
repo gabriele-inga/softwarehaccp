@@ -33,7 +33,8 @@ function utentePubblico(u: UtenteBetterAuth) {
   };
 }
 
-function copiaCookie(reply: FastifyReply, headers: Headers): void {
+/** Riporta sulla risposta i cookie impostati da Better Auth (es. rinnovo della sessione). */
+export function copiaCookie(reply: FastifyReply, headers: Headers): void {
   const cookie = headers.getSetCookie();
   if (cookie.length > 0) void reply.header('set-cookie', cookie);
 }

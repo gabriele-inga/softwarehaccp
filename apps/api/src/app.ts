@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
-import { inviaErrore } from './errori.js';
+import { gestoreErrori, inviaErrore } from './errori.js';
+import { ambitoTenant } from './tenant/ambito.js';
 
 export interface OpzioniApp extends DipendenzeAuth {
   fastify?: FastifyServerOptions;
@@ -13,6 +14,7 @@ export const HEADER_ANTI_CSRF = { nome: 'x-requested-with', valore: 'haccp' } as
 /** Crea l'istanza Fastify senza metterla in ascolto (usata da main e dai test con `inject`). */
 export function buildApp({ fastify, ...dipendenze }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
+  app.setErrorHandler(gestoreErrori);
 
   app.addHook('onRequest', async (req, reply) => {
     if (
@@ -27,6 +29,8 @@ export function buildApp({ fastify, ...dipendenze }: OpzioniApp): FastifyInstanc
     (api, _opts, fatto) => {
       api.get('/ping', () => ({ ok: true }));
       rotteAuth(api, dipendenze);
+      // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
+      ambitoTenant(api, dipendenze, () => undefined);
       fatto();
     },
     { prefix: '/api/v1' },

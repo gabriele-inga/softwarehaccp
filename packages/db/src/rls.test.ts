@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { membershipNelTenant } from './accessi.js';
 import { leggiDestinazione, urlAdminPer } from './amministrazione.js';
 import { creaDb, type ConnessioneDb } from './client.js';
 import { withTenant, withUtente, type ContestoTenant } from './contesto.js';
@@ -218,6 +219,37 @@ describe('contesto utente e vincoli', () => {
     expect(dati.membership.every((m) => m.utenteId === UTENTE_MULTI)).toBe(true);
     expect(dati.tenant).toEqual([]);
     expect(dati.sedi).toEqual([]);
+  });
+
+  it('withUtente vede in sola lettura le sedi assegnate alle proprie membership, non quelle altrui', async () => {
+    const proprie = await withUtente(conn.db, UTENTE_MULTI, (tx) =>
+      tx.select().from(membershipSede),
+    );
+    expect(proprie).toEqual([{ tenantId: A, membershipId: MEMB_MULTI_A, sedeId: SEDE_A2 }]);
+    expect(await withUtente(conn.db, UTENTE_A, (tx) => tx.select().from(membershipSede))).toEqual(
+      [],
+    );
+    const msg = await erroreDi(
+      withUtente(conn.db, UTENTE_MULTI, (tx) =>
+        tx
+          .insert(membershipSede)
+          .values({ tenantId: A, membershipId: MEMB_MULTI_A, sedeId: SEDE_A1 }),
+      ),
+    );
+    expect(msg).toMatch(/row-level security/);
+  });
+
+  it('membershipNelTenant: ruolo e ambito sedi della membership attiva, null altrove', async () => {
+    expect(await membershipNelTenant(conn.db, UTENTE_MULTI, A)).toEqual({
+      id: MEMB_MULTI_A,
+      ruolo: 'dipendente',
+      sedi: [SEDE_A2],
+    });
+    expect(await membershipNelTenant(conn.db, UTENTE_MULTI, B)).toMatchObject({
+      ruolo: 'consulente',
+      sedi: '*',
+    });
+    expect(await membershipNelTenant(conn.db, UTENTE_A, B)).toBeNull();
   });
 
   it('le FK composte impediscono di collegare righe di tenant diversi', async () => {

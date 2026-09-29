@@ -1,0 +1,134 @@
+/**
+ * Ambito `/t/:tenantId` (docs/04 "Contesto richiesta", docs/08): ogni richiesta viene
+ * autenticata e il tenant del path validato contro una membership attiva e non scaduta.
+ * Il contesto risultante (`req.ctx`) serve ai service per `richiedi(...)` e a `withTenant`.
+ */
+import { membershipNelTenant, type ContestoTenant, type Db } from '@haccp/db';
+import {
+  CAPACITA,
+  haCapacita,
+  permessiAziendali,
+  verificaPermesso,
+  type ContestoPermessi,
+  type Funzionalita,
+  type Requisito,
+} from '@haccp/shared';
+import { fromNodeHeaders } from 'better-auth/node';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+import type { Auth } from '../auth/auth.js';
+import { copiaCookie } from '../auth/rotte.js';
+import { ErroreApi, inviaErrore } from '../errori.js';
+
+export interface ContestoRichiesta extends ContestoPermessi {
+  userId: string;
+  tenantId: string;
+  membershipId: string;
+  ip: string;
+  userAgent: string | null;
+  requestId: string;
+}
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Impostato solo sotto `/t/:tenantId`; fuori vale `null`. */
+    ctx: ContestoRichiesta | null;
+  }
+}
+
+export interface DipendenzeAmbito {
+  db: Db;
+  auth: Auth;
+}
+
+const MESSAGGIO_NON_TROVATO = 'Risorsa non trovata';
+const schemaParametri = z.object({ tenantId: z.uuid() });
+
+/** Contesto della richiesta; errore di programmazione se usato fuori da `/t/:tenantId`. */
+export function contesto(req: FastifyRequest): ContestoRichiesta {
+  if (!req.ctx) throw new Error('Contesto tenant assente: rotta fuori da /t/:tenantId');
+  return req.ctx;
+}
+
+/** Contesto RLS per `withTenant` (sedi limitate all'ambito della membership). */
+export function contestoDb(ctx: ContestoRichiesta): ContestoTenant {
+  return { tenantId: ctx.tenantId, userId: ctx.userId, sedi: ctx.sedi };
+}
+
+/**
+ * Da chiamare nel service prima di ogni operazione. Sede fuori ambito ⇒ 404 (come una risorsa
+ * inesistente); permesso insufficiente ⇒ 403 `PERMESSO_NEGATO`.
+ */
+export function richiedi(
+  ctx: ContestoRichiesta,
+  funzionalita: Funzionalita,
+  requisito: Requisito,
+  sedeId?: string | null,
+): void {
+  const esito = verificaPermesso(ctx, funzionalita, requisito, sedeId);
+  if (esito === 'fuori_ambito') throw new ErroreApi(404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+  if (esito === 'negato') {
+    throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');
+  }
+}
+
+/**
+ * Registra sotto `/t/:tenantId` le rotte di `rotte`, protette dalla risoluzione del contesto.
+ * Tenant inesistente, di cui non si è membri o con membership non attiva ⇒ 404, mai 403.
+ */
+export function ambitoTenant(
+  app: FastifyInstance,
+  { db, auth }: DipendenzeAmbito,
+  rotte: (t: FastifyInstance) => void,
+): void {
+  app.register(
+    (t, _opts, fatto) => {
+      t.decorateRequest('ctx', null);
+      t.addHook('onRequest', async (req, reply) => {
+        const { headers, response } = await auth.api.getSession({
+          headers: fromNodeHeaders(req.headers),
+          returnHeaders: true,
+        });
+        if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+        copiaCookie(reply, headers);
+
+        const parametri = schemaParametri.safeParse(req.params);
+        if (!parametri.success) {
+          return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+        }
+        const { tenantId } = parametri.data;
+        const m = await membershipNelTenant(db, response.user.id, tenantId);
+        if (!m) return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+
+        req.ctx = {
+          userId: response.user.id,
+          tenantId,
+          membershipId: m.id,
+          ruolo: m.ruolo,
+          sedi: m.sedi,
+          // Gli override per sede × funzionalità arrivano con `permesso_override` (F-021).
+          override: [],
+          ip: req.ip,
+          userAgent: req.headers['user-agent'] ?? null,
+          requestId: req.id,
+        };
+      });
+
+      // Ruolo, ambito e permessi effettivi: la UI li usa solo per nascondere ciò che non serve.
+      t.get('/contesto', (req) => {
+        const ctx = contesto(req);
+        return {
+          membershipId: ctx.membershipId,
+          ruolo: ctx.ruolo,
+          sedi: ctx.sedi,
+          permessi: permessiAziendali(ctx),
+          capacita: CAPACITA.filter((c) => haCapacita(ctx, c)),
+        };
+      });
+
+      rotte(t);
+      fatto();
+    },
+    { prefix: '/t/:tenantId' },
+  );
+}

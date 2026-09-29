@@ -18,8 +18,8 @@ Convenzioni:
 | `due_fattori` | 🌐 | utente_id, segreto_cifrato, codici_backup_hash[] | TOTP |
 | `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano, feature_flags jsonb, stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id | *RLS: visibile solo il tenant corrente |
 | `membership` | 🏢* | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor (CHECK). *RLS: righe del tenant corrente + in sola lettura le proprie membership in tutti i tenant (`membership_propria`) |
-| `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false` |
-| `permesso_override` | 🏢 | tenant_id, membership_id, sede_id (opz.), funzionalita, livello (`nessuno`/`lettura`/`scrittura`/`approvazione`/`gestione`) | unique(membership_id, sede_id, funzionalita) |
+| `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false`. RLS: anche in sola lettura le righe delle proprie membership (`membership_sede_propria`, F-004: serve a risolvere `/t/:tenantId` con `withUtente`) |
+| `permesso_override` | 🏢 | tenant_id, membership_id, sede_id (opz.), funzionalita, livello (`nessuno`/`lettura`/`scrittura`/`gestione`), approvazione bool | unique(membership_id, sede_id, funzionalita). L'approvazione è un flag separato dal livello, come in `packages/shared/src/permessi.ts` (F-004) |
 | `invito` | 🏢 | tenant_id, email, ruolo, sedi uuid[], token_hash, scade_il, accettato_il | |
 | `dispositivo` | 📍 | tenant_id, sede_id, nome, token_hash, ultimo_accesso_il, revocato_il, timeout_inattivita_sec | Tablet condiviso |
 

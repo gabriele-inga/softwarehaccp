@@ -1,14 +1,16 @@
 /** App di test su PostgreSQL reale (ruolo `app_user`) + connessione superutente per preparare i dati. */
 import type {} from '@haccp/db/test/setup-globale';
-import { creaDb } from '@haccp/db';
+import { creaDb, type Db } from '@haccp/db';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import postgres from 'postgres';
 import { inject } from 'vitest';
 import { buildApp, HEADER_ANTI_CSRF } from '../src/app.js';
-import { creaAuth } from '../src/auth/auth.js';
+import { creaAuth, type Auth } from '../src/auth/auth.js';
 
 export interface AppTest {
   app: FastifyInstance;
+  /** Dipendenze reali dell'app, per montare rotte di prova (es. l'ambito tenant). */
+  dipendenze: { db: Db; auth: Auth };
   /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
   admin: postgres.Sql;
   chiudi: () => Promise<void>;
@@ -28,6 +30,7 @@ export function creaAppTest(): AppTest {
   const admin = postgres(urlAdminDb.toString(), { max: 1, onnotice: () => undefined });
   return {
     app,
+    dipendenze: { db: conn.db, auth },
     admin,
     chiudi: async () => {
       await app.close();

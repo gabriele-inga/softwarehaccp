@@ -16,6 +16,7 @@
 | POST | `/auth/magic-link` · GET `/auth/magic-link/verifica` | Link di accesso via email | pubblico |
 | POST | `/auth/password/recupero` · `/auth/password/reimposta` | Reset password | pubblico |
 | POST | `/auth/2fa/attiva` · `/auth/2fa/verifica` · `/auth/2fa/disattiva` | TOTP | autenticato |
+| GET | `/t/:t/contesto` | Ruolo, ambito sedi, permessi effettivi aziendali e capacità della propria membership (per la UI, che nasconde soltanto). Non membro / membership non attiva o scaduta → 404 | membro attivo |
 | GET | `/me` | Utente e membership attive (`{id, tenantId, ruolo, tutteLeSedi, validoAl}`: stato `attivo` e dentro il periodo di validità); ragione sociale in F-119, preferenze in seguito | autenticato |
 | POST | `/dispositivi/abbina` | Abbina un tablet a una sede con codice monouso → token dispositivo | — (codice generato da admin) |
 | GET | `/dispositivi/utenti` | Elenco utenti selezionabili sul dispositivo (solo nome) | token dispositivo |
