@@ -122,13 +122,14 @@ Regole:
   - Test: righe scadute oltre la soglia eliminate, sessioni valide e scadute da poco intatte
 - Completata il: 2026-09-29 · File: `packages/db/src/pulizia.ts` (+ test), `packages/db/src/index.ts`, `apps/worker/src/{pulizia-auth,config,jobs,main}.ts` (+ `pulizia-auth.test.ts`, `config.test.ts`), `.env.example`, `docs/10`
 
-### [ ] F-126 Job ricorrenti estesi a tutti i tenant (fan-out) · S
+### [x] F-126 Job ricorrenti estesi a tutti i tenant (fan-out) · S
 - Dipende da: F-008
 - Criteri di accettazione:
   - Helper del worker che, da un job ricorrente, accoda un job per tenant per ogni tenant non disdetto (idempotente per finestra: `singletonKey` o equivalente)
   - L'elenco dei tenant si legge senza dare ad `app_user` la lettura di `tenant` fuori contesto (es. funzione `SECURITY DEFINER` che restituisce solo gli id)
   - Test: un tenant ⇒ un job; tenant disdetto escluso; doppia esecuzione del cron nella stessa finestra ⇒ nessun duplicato
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/migrations/0011_tenant_da_elaborare.sql`, `packages/db/src/tenant-attivi.ts` (+ test), `apps/worker/src/{coda,worker}.ts`, `apps/worker/src/fan-out.test.ts`, `docs/05`
+- Nota: uso `jobSuTuttiITenant({ nome, cron, job, dati, finestraSecondi })`; registrare nel worker sia il job di fan-out sia il job per tenant.
 
 ### [ ] F-127 Audit delle operazioni eseguite dai job di sistema · S
 - Dipende da: F-008, F-005

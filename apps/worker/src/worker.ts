@@ -1,6 +1,12 @@
 import { SCHEMA_CODA, type Db } from '@haccp/db';
 import { PgBoss } from 'pg-boss';
-import { nomeDeadLetter, RIPETIZIONI_DEFAULT, type DefinizioneJob } from './coda.js';
+import {
+  nomeDeadLetter,
+  RIPETIZIONI_DEFAULT,
+  type Accoda,
+  type DefinizioneJob,
+  type OpzioniAccodamento,
+} from './coda.js';
 import { descriviErrore, logConsole, type Log } from './log.js';
 
 export const FUSO_RICORRENZE = 'Europe/Rome';
@@ -16,14 +22,11 @@ export interface OpzioniWorker {
   pollingSecondi?: number;
 }
 
-export interface OpzioniAccodamento {
-  /** Ritarda l'esecuzione di questi secondi. */
-  traSecondi?: number;
-}
+export type { OpzioniAccodamento };
 
 export interface Worker {
   /** Valida i dati con lo schema del job e lo accoda; restituisce l'id del job. */
-  accoda<D>(def: DefinizioneJob<D>, dati: D, opzioni?: OpzioniAccodamento): Promise<string | null>;
+  accoda: Accoda;
   ferma(): Promise<void>;
 }
 
@@ -55,6 +58,14 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
   });
   await boss.start();
 
+  const accoda: Accoda = async (def, dati, o = {}) => {
+    const valido = comeOggetto(def.dati.parse(dati), def.nome);
+    return boss.send(def.nome, valido, {
+      ...(o.traSecondi === undefined ? {} : { startAfter: o.traSecondi }),
+      ...(o.id === undefined ? {} : { id: o.id }),
+    });
+  };
+
   const polling =
     opzioni.pollingSecondi === undefined ? {} : { pollingIntervalSeconds: opzioni.pollingSecondi };
 
@@ -83,6 +94,7 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
               ripetizione: job.retryCount,
               db: opzioni.db,
               log,
+              accoda,
             });
           } catch (e) {
             log('avviso', 'job fallito', {
@@ -125,14 +137,7 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
   log('info', 'worker avviato', { code: opzioni.jobs.map((d) => d.nome) });
 
   return {
-    async accoda(def, dati, o = {}) {
-      const valido = comeOggetto(def.dati.parse(dati), def.nome);
-      return boss.send(
-        def.nome,
-        valido,
-        o.traSecondi === undefined ? {} : { startAfter: o.traSecondi },
-      );
-    },
+    accoda,
     async ferma() {
       await boss.stop({ graceful: true, timeout: 30_000 });
       log('info', 'worker fermato');

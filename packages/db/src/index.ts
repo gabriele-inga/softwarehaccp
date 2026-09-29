@@ -28,4 +28,5 @@ export {
   type EventoAccesso,
 } from './audit-accessi.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
+export { tenantDaElaborare } from './tenant-attivi.js';
 export * as schema from './schema.js';
