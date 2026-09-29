@@ -1,10 +1,11 @@
-import { membershipAttive, type Db } from '@haccp/db';
+import { auditAccesso, membershipAttive, type Db } from '@haccp/db';
 import { schemaLogin, schemaRegistrazione } from '@haccp/shared';
 import { APIError } from 'better-auth/api';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { inviaErrore } from '../errori.js';
+import { metadatiRichiesta } from '../richiesta.js';
 import { CODICE_UTENTE_NON_ATTIVO, type Auth } from './auth.js';
 
 export interface DipendenzeAuth {
@@ -49,16 +50,32 @@ function erroreValidazione(reply: FastifyReply, errore: z.ZodError): FastifyRepl
   );
 }
 
+/** Errori di Better Auth che significano "credenziali rifiutate" (→ login fallito). */
+const CODICI_CREDENZIALI = new Set([
+  'INVALID_EMAIL_OR_PASSWORD',
+  'INVALID_EMAIL',
+  'INVALID_PASSWORD',
+  CODICE_UTENTE_NON_ATTIVO,
+]);
+
+function codiceAuth(e: unknown): string {
+  return e instanceof APIError && typeof e.body?.code === 'string' ? e.body.code : '';
+}
+
+/** Email digitata nel tentativo di login, anche se il corpo non supera la validazione. */
+function emailTentata(corpo: unknown): string | null {
+  if (typeof corpo !== 'object' || corpo === null || !('email' in corpo)) return null;
+  return typeof corpo.email === 'string' ? corpo.email : null;
+}
+
 /** Traduce gli errori di Better Auth nel formato di docs/06; il resto diventa un 500. */
 function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
   if (!(e instanceof APIError)) throw e;
-  const codice = typeof e.body?.code === 'string' ? e.body.code : '';
+  const codice = codiceAuth(e);
+  if (CODICI_CREDENZIALI.has(codice)) {
+    return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
+  }
   switch (codice) {
-    case 'INVALID_EMAIL_OR_PASSWORD':
-    case 'INVALID_EMAIL':
-    case 'INVALID_PASSWORD':
-    case CODICE_UTENTE_NON_ATTIVO:
-      return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
     case 'USER_ALREADY_EXISTS':
     case 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL':
       return inviaErrore(
@@ -75,49 +92,95 @@ function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
   }
 }
 
-/** Rotte di autenticazione e sessione (docs/06 "Auth e sessione"), da registrare sotto `/api/v1`. */
+/**
+ * Scrive l'evento di accesso di una sessione appena creata. Better Auth ha già salvato la
+ * sessione nella propria transazione: se l'audit fallisce la sessione viene eliminata (il cookie
+ * non arriva al client), così non esiste un accesso riuscito senza traccia.
+ */
+async function auditNuovaSessione(
+  auth: Auth,
+  token: string | null,
+  scrivi: () => Promise<void>,
+): Promise<void> {
+  try {
+    await scrivi();
+  } catch (e) {
+    if (token) await (await auth.$context).internalAdapter.deleteSession(token);
+    throw e;
+  }
+}
+
+/**
+ * Rotte di autenticazione e sessione (docs/06 "Auth e sessione"), da registrare sotto `/api/v1`.
+ * Registrazione, login riuscito/fallito e logout finiscono in `audit_accessi` (docs/09).
+ */
 export function rotteAuth(app: FastifyInstance, { db, auth }: DipendenzeAuth): void {
   app.post('/auth/registrazione', async (req, reply) => {
     const dati = schemaRegistrazione.safeParse(req.body);
     if (!dati.success) return erroreValidazione(reply, dati.error);
     const { email, password, nome, cognome } = dati.data;
+    let risultato;
     try {
-      const { headers, response } = await auth.api.signUpEmail({
+      risultato = await auth.api.signUpEmail({
         body: { email, password, name: nome, ...(cognome ? { cognome } : {}) },
         headers: fromNodeHeaders(req.headers),
         returnHeaders: true,
       });
-      copiaCookie(reply, headers);
-      return await reply.code(201).send({ utente: utentePubblico(response.user) });
     } catch (e) {
       return erroreAuth(reply, e);
     }
+    const { headers, response } = risultato;
+    await auditNuovaSessione(auth, response.token, () =>
+      auditAccesso(db, {
+        azione: 'registrazione',
+        utenteId: response.user.id,
+        ...metadatiRichiesta(req),
+      }),
+    );
+    copiaCookie(reply, headers);
+    return reply.code(201).send({ utente: utentePubblico(response.user) });
   });
 
   app.post('/auth/login', async (req, reply) => {
+    const meta = metadatiRichiesta(req);
+    const fallito = () =>
+      auditAccesso(db, { azione: 'login_fallito', email: emailTentata(req.body), ...meta });
     const dati = schemaLogin.safeParse(req.body);
     // Anche un input malformato riceve la risposta generica: niente indizi sull'account.
     if (!dati.success) {
+      await fallito();
       return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
     }
+    let risultato;
     try {
-      const { headers, response } = await auth.api.signInEmail({
+      risultato = await auth.api.signInEmail({
         body: dati.data,
         headers: fromNodeHeaders(req.headers),
         returnHeaders: true,
       });
-      copiaCookie(reply, headers);
-      return await reply.send({ utente: utentePubblico(response.user) });
     } catch (e) {
+      if (CODICI_CREDENZIALI.has(codiceAuth(e))) await fallito();
       return erroreAuth(reply, e);
     }
+    const { headers, response } = risultato;
+    await auditNuovaSessione(auth, response.token, () =>
+      auditAccesso(db, { azione: 'login', utenteId: response.user.id, ...meta }),
+    );
+    copiaCookie(reply, headers);
+    return reply.send({ utente: utentePubblico(response.user) });
   });
 
-  // Idempotente: senza sessione valida si limita a cancellare il cookie.
+  // Idempotente: senza sessione valida si limita a cancellare il cookie (e non scrive audit).
   app.post('/auth/logout', async (req, reply) => {
     const headersRichiesta = fromNodeHeaders(req.headers);
     const sessione = await auth.api.getSession({ headers: headersRichiesta });
     if (sessione) {
+      // Prima l'audit: se fallisce la sessione resta valida e il logout si può ripetere.
+      await auditAccesso(db, {
+        azione: 'logout',
+        utenteId: sessione.user.id,
+        ...metadatiRichiesta(req),
+      });
       const { headers } = await auth.api.signOut({
         headers: headersRichiesta,
         returnHeaders: true,

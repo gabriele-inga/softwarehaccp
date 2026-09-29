@@ -278,3 +278,47 @@ export const auditCatena = pgTable('audit_catena', {
   progressivo: bigint('progressivo', { mode: 'number' }).notNull(),
   hash: text('hash').notNull(),
 });
+
+/*
+ * Eventi di accesso (registrazione, login riuscito/fallito, logout), che non appartengono a un
+ * tenant: catena hash di piattaforma unica, separata da quelle dei tenant. `il`, `progressivo`,
+ * `hash_prec` e `hash` li imposta il trigger `audit_accessi_catena` (migrazione
+ * `0009_audit_accessi.sql`); l'applicazione scrive con `auditAccesso()`. `app_user` ha solo
+ * INSERT: la consultazione è della piattaforma. L'email si registra solo per i tentativi falliti.
+ */
+export const auditAccessi = pgTable(
+  'audit_accessi',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    progressivo: bigint('progressivo', { mode: 'number' }).notNull().unique(),
+    il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
+    utenteId: uuid('utente_id').references(() => utente.id),
+    azione: text('azione').notNull(),
+    email: citext('email'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    requestId: text('request_id'),
+    hashPrec: text('hash_prec'),
+    hash: text('hash').notNull(),
+  },
+  (t) => [
+    check(
+      'audit_accessi_azione',
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout')`,
+    ),
+    check('audit_accessi_email', sql`${t.email} IS NULL OR ${t.azione} = 'login_fallito'`),
+    index('audit_accessi_il_idx').on(t.il.desc()),
+    index('audit_accessi_utente_id_idx').on(t.utenteId),
+  ],
+);
+
+/** Testa della catena degli accessi (una sola riga), aggiornata solo dal trigger. */
+export const auditAccessiTesta = pgTable(
+  'audit_accessi_testa',
+  {
+    unica: boolean('unica').primaryKey().default(true),
+    progressivo: bigint('progressivo', { mode: 'number' }).notNull(),
+    hash: text('hash').notNull(),
+  },
+  (t) => [check('audit_accessi_testa_unica', sql`${t.unica}`)],
+);

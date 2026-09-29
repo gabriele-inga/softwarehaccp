@@ -62,13 +62,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/db/src/{audit,schema,index}.ts`, `packages/db/src/{audit,rls}.test.ts`, `packages/db/migrations/0006_audit_log_tabelle.sql`, `packages/db/migrations/0007_audit_log.sql`, `docs/05`, `docs/09`
 - Nota: catena calcolata dal trigger `audit_log_catena` (SECURITY DEFINER) con testa in `audit_catena`; ordine per `progressivo`. `tenant_id` è obbligatorio: gli eventi senza tenant di F-121 vanno progettati lì (catena di piattaforma separata). `audit()` non restituisce la riga (chi ha ambito sede limitato può non poterla rileggere).
 
-### [ ] F-121 Eventi di accesso nell'audit log · S
+### [x] F-121 Eventi di accesso nell'audit log · S
 - Dipende da: F-003, F-005
 - Criteri di accettazione:
   - Registrazione, login riuscito/fallito e logout scritti nell'audit (docs/09 "Accessi"), senza password né token, con l'email solo per i tentativi falliti
   - Gli eventi senza tenant finiscono in una catena di piattaforma separata o con `tenant_id` nullo, secondo il disegno di F-005
   - Test: un login fallito lascia una riga di audit e nessuna sessione
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/src/{audit-accessi,schema,index}.ts`, `packages/db/src/audit-accessi.test.ts`, `packages/db/migrations/0008_audit_accessi_tabelle.sql`, `packages/db/migrations/0009_audit_accessi.sql`, `apps/api/src/auth/rotte.ts`, `apps/api/src/auth/audit-accessi.test.ts`, `apps/api/src/richiesta.ts`, `apps/api/src/tenant/ambito.ts`, `docs/05`, `docs/09`
+- Nota: tabella `audit_accessi` con catena di piattaforma unica (non `tenant_id` nullo); `app_user` solo INSERT, la consultazione degli accessi è della piattaforma (nessuna UI finora).
 
 ### [ ] F-122 Stato del tenant nell'ambito `/t/:tenantId` · S
 - Dipende da: F-004
@@ -112,7 +113,7 @@ Regole:
 ### [ ] F-123 Verifica periodica e ancoraggio esterno della catena di audit · S
 - Dipende da: F-005, F-008
 - Criteri di accettazione:
-  - Job settimanale (docs/09 "Garanzie" punto 3) che esegue `verificaCatenaAudit` per ogni tenant e, se trova un anello rotto, avvisa l'operatore piattaforma
+  - Job settimanale (docs/09 "Garanzie" punto 3) che esegue `verificaCatenaAudit` per ogni tenant e `verificaCatenaAccessi` per la catena di piattaforma degli accessi (F-121) e, se trova un anello rotto, avvisa l'operatore piattaforma
   - Lo stesso job salva la testa della catena (tenant, progressivo, hash, data) fuori dal DB applicativo (es. log/backup off-site), così una riscrittura coerente dell'intera catena da superutente resta rilevabile
   - Test: catena manomessa ⇒ avviso generato; testa salvata confrontata con quella attuale ⇒ discrepanza rilevata
 - Completata il: — · File: —
@@ -732,6 +733,14 @@ Regole:
   - Pagina con filtri (utente, entità, azione, periodo), dettaglio prima/dopo, export CSV
   - `GET /audit/verifica` + job settimanale di verifica della catena con alert all'operatore piattaforma
   - Test di permesso (solo `audit:L`) e di isolamento
+- Completata il: — · File: —
+
+### [ ] F-124 Consultazione degli eventi di accesso · S
+- Dipende da: F-121, F-010
+- Criteri di accettazione:
+  - "I miei accessi": ogni utente vede i propri ultimi login/logout (data, IP, dispositivo dal user agent) tramite una funzione `SECURITY DEFINER` filtrata sull'utente della sessione (`app_user` non legge `audit_accessi`)
+  - Consultazione completa (con i login falliti e le email tentate) riservata all'operatore piattaforma, fuori dalle rotte dei tenant
+  - Test: un utente non vede gli eventi di altri né i tentativi falliti
 - Completata il: — · File: —
 
 ### [ ] F-082 Hardening sicurezza · S

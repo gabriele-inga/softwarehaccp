@@ -18,4 +18,12 @@ export {
   type MetadatiAudit,
   type VoceAudit,
 } from './audit.js';
+export {
+  auditAccesso,
+  AZIONI_ACCESSO,
+  verificaCatenaAccessi,
+  type AzioneAccesso,
+  type EsitoVerificaAccessi,
+  type EventoAccesso,
+} from './audit-accessi.js';
 export * as schema from './schema.js';

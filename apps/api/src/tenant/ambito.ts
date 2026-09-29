@@ -18,6 +18,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Auth } from '../auth/auth.js';
 import { copiaCookie } from '../auth/rotte.js';
+import { metadatiRichiesta } from '../richiesta.js';
 import { ErroreApi, inviaErrore } from '../errori.js';
 
 export interface ContestoRichiesta extends ContestoPermessi {
@@ -108,9 +109,7 @@ export function ambitoTenant(
           sedi: m.sedi,
           // Gli override per sede × funzionalità arrivano con `permesso_override` (F-021).
           override: [],
-          ip: req.ip,
-          userAgent: req.headers['user-agent'] ?? null,
-          requestId: req.id,
+          ...metadatiRichiesta(req),
         };
       });
 

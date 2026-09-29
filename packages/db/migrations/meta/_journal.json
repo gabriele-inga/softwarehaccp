@@ -57,6 +57,20 @@
       "when": 1790700176653,
       "tag": "0007_audit_log",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790700758762,
+      "tag": "0008_audit_accessi_tabelle",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790700761475,
+      "tag": "0009_audit_accessi",
+      "breakpoints": true
     }
   ]
 }
