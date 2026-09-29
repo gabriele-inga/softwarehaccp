@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { creaDb } from '@haccp/db';
+import { creaDb, creaProduttoreCoda } from '@haccp/db';
+import { CODA_EMAIL, schemaJobEmail } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
@@ -8,8 +9,27 @@ const fileEnv = new URL('../../../.env', import.meta.url);
 if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
 
 const config = leggiConfigApi();
-const { db, chiudi } = creaDb(config.dbUrl);
-const auth = creaAuth({ db, segreto: config.auth.segreto, baseUrl: config.auth.baseUrl });
+const { db, chiudi: chiudiDb } = creaDb(config.dbUrl);
+const coda = await creaProduttoreCoda(config.dbUrl);
+const chiudi = () => coda.ferma().then(chiudiDb);
+
+// Un'email non accodata non deve far fallire registrazione o recupero password: si registra
+// l'errore (l'utente può ripetere la richiesta).
+let registraErrore: (e: unknown) => void = (e) => {
+  console.error(e);
+};
+const auth = creaAuth({
+  db,
+  segreto: config.auth.segreto,
+  baseUrl: config.auth.baseUrl,
+  accodaEmail: async (job) => {
+    try {
+      await coda.accoda(CODA_EMAIL, schemaJobEmail.parse(job));
+    } catch (e) {
+      registraErrore(e);
+    }
+  },
+});
 
 const app = buildApp({
   db,
@@ -17,6 +37,9 @@ const app = buildApp({
   documentazione: config.documentazione,
   fastify: { logger: true },
 });
+registraErrore = (e) => {
+  app.log.error(e, 'email non accodata');
+};
 
 try {
   await app.listen({ host: config.host, port: config.porta });

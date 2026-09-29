@@ -36,9 +36,63 @@ export const it = {
     titolo: 'Pagina non trovata',
     testo: 'L’indirizzo richiesto non esiste o non è più disponibile.',
   },
+  // F-010: accesso, registrazione, verifica email e recupero password.
   accesso: {
     titolo: 'Accedi',
-    testo: 'La pagina di accesso è in preparazione.',
+    introduzione: 'Inserisci email e password del tuo account.',
+    email: 'Email',
+    password: 'Password',
+    entra: 'Accedi',
+    inCorso: 'Accesso in corso…',
+    passwordDimenticata: 'Password dimenticata?',
+    nessunAccount: 'Non hai un account?',
+    vaiRegistrazione: 'Registrati',
+  },
+  registrazione: {
+    titolo: 'Crea un account',
+    introduzione: 'Dopo la registrazione riceverai un’email per confermare l’indirizzo.',
+    nome: 'Nome',
+    cognome: 'Cognome (facoltativo)',
+    email: 'Email',
+    password: 'Password',
+    aiutoPassword: 'Almeno {{min}} caratteri.',
+    crea: 'Crea account',
+    inCorso: 'Creazione in corso…',
+    haiGiaAccount: 'Hai già un account?',
+    vaiAccesso: 'Accedi',
+  },
+  recupero: {
+    titolo: 'Recupera la password',
+    introduzione:
+      'Indica l’email del tuo account: ti invieremo un collegamento per sceglierne una nuova.',
+    email: 'Email',
+    invia: 'Invia il collegamento',
+    inCorso: 'Invio in corso…',
+    inviato:
+      'Se l’indirizzo corrisponde a un account, riceverai a breve un’email con il collegamento. Il collegamento vale 1 ora e si può usare una sola volta.',
+    tornaAccesso: 'Torna all’accesso',
+  },
+  nuovaPassword: {
+    titolo: 'Scegli una nuova password',
+    password: 'Nuova password',
+    conferma: 'Ripeti la nuova password',
+    aiutoPassword: 'Almeno {{min}} caratteri.',
+    diverse: 'Le due password non coincidono.',
+    salva: 'Salva la nuova password',
+    inCorso: 'Salvataggio in corso…',
+    completato:
+      'Password aggiornata. Per sicurezza abbiamo chiuso tutte le sessioni aperte: accedi con la nuova password.',
+    mancaCollegamento:
+      'Collegamento incompleto: apri di nuovo il link ricevuto via email o richiedine uno nuovo.',
+    nuovaRichiesta: 'Richiedi un nuovo collegamento',
+    vaiAccesso: 'Accedi',
+  },
+  verificaEmail: {
+    titolo: 'Conferma dell’indirizzo email',
+    inCorso: 'Verifica in corso…',
+    completata: 'Indirizzo email confermato. Grazie!',
+    mancaCollegamento: 'Collegamento incompleto: apri di nuovo il link ricevuto via email.',
+    vaiInizio: 'Vai all’inizio',
   },
   // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
   errori: {
@@ -52,6 +106,8 @@ export const it = {
     regola: 'L’operazione non è consentita nello stato attuale.',
     conflitto: 'I dati sono stati modificati nel frattempo: ricarica e riprova.',
     emailGiaRegistrata: 'Esiste già un account con questa email.',
+    collegamentoNonValido:
+      'Il collegamento non è valido, è scaduto o è già stato usato. Richiedine uno nuovo.',
     troppeRichieste: 'Troppi tentativi ravvicinati: attendi qualche istante e riprova.',
     server: 'Si è verificato un errore imprevisto. Riprova tra poco.',
     generico: 'Operazione non riuscita. Riprova.',

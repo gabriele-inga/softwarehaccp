@@ -1,6 +1,6 @@
 export { leggiConfigDb, type ConfigDb } from './config.js';
 export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
-export { SCHEMA_CODA } from './coda.js';
+export { creaProduttoreCoda, SCHEMA_CODA, type ProduttoreCoda } from './coda.js';
 export { UTENTE_SISTEMA, withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {
   emailUtenteAttivo,
@@ -14,6 +14,7 @@ export {
   audit,
   diffAudit,
   eSegreto,
+  mascheraSegreti,
   SEGRETO_OMESSO,
   verificaCatenaAudit,
   type EsitoVerificaAudit,

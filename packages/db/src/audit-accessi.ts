@@ -8,7 +8,14 @@ import { z } from 'zod';
 import type { Db } from './client.js';
 import type { MetadatiAudit } from './audit.js';
 
-export const AZIONI_ACCESSO = ['registrazione', 'login', 'login_fallito', 'logout'] as const;
+export const AZIONI_ACCESSO = [
+  'registrazione',
+  'login',
+  'login_fallito',
+  'logout',
+  // F-010: password reimpostata con il link di recupero.
+  'reset_password',
+] as const;
 export type AzioneAccesso = (typeof AZIONI_ACCESSO)[number];
 
 export type EventoAccesso = Omit<MetadatiAudit, 'dispositivoId'> &
@@ -28,7 +35,10 @@ const schemaMetadati = z.object({
 });
 
 const schemaEvento = z.discriminatedUnion('azione', [
-  z.object({ azione: z.enum(['registrazione', 'login', 'logout']), utenteId: z.uuid() }),
+  z.object({
+    azione: z.enum(['registrazione', 'login', 'logout', 'reset_password']),
+    utenteId: z.uuid(),
+  }),
   z.object({ azione: z.literal('login_fallito'), email: z.string().nullable() }),
 ]);
 

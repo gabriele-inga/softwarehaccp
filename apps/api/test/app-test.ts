@@ -1,6 +1,7 @@
 /** App di test su PostgreSQL reale (ruolo `app_user`) + connessione superutente per preparare i dati. */
 import type {} from '@haccp/db/test/setup-globale';
 import { creaDb, type Db } from '@haccp/db';
+import { schemaJobEmail, type JobEmail } from '@haccp/shared';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import postgres from 'postgres';
 import { inject } from 'vitest';
@@ -11,6 +12,8 @@ export interface AppTest {
   app: FastifyInstance;
   /** Dipendenze reali dell'app, per montare rotte di prova (es. l'ambito tenant). */
   dipendenze: { db: Db; auth: Auth };
+  /** Email accodate dall'api (al posto della coda pg-boss), già validate. */
+  email: JobEmail[];
   /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
   admin: postgres.Sql;
   chiudi: () => Promise<void>;
@@ -19,7 +22,12 @@ export interface AppTest {
 export function creaAppTest(): AppTest {
   const { url, urlAdmin } = inject('dbTest');
   const conn = creaDb(url, { max: 5 });
+  const email: JobEmail[] = [];
   const auth = creaAuth({
+    accodaEmail: (job) => {
+      email.push(schemaJobEmail.parse(job));
+      return Promise.resolve();
+    },
     db: conn.db,
     segreto: 'segreto-dei-test-lungo-almeno-32-caratteri',
     baseUrl: 'http://localhost:5173',
@@ -31,6 +39,7 @@ export function creaAppTest(): AppTest {
   return {
     app,
     dipendenze: { db: conn.db, auth },
+    email,
     admin,
     chiudi: async () => {
       await app.close();

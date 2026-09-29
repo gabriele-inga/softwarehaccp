@@ -57,6 +57,8 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');
+  if (stato === 400 && codice === 'COLLEGAMENTO_NON_VALIDO')
+    return messaggio('collegamentoNonValido');
   if (stato === 400 || stato === 422) {
     const campi = erroriPerCampo(errore.dettagli);
     return {

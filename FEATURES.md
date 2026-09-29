@@ -163,12 +163,21 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/shared/src/email.ts`, `packages/db/src/accessi.ts`, `apps/worker/src/email/{modelli,invio}.ts` (+ `email.test.ts`), `apps/worker/src/{config,jobs}.ts` (+ test), `infra/docker-compose.dev.yml`, `.env.example`, `docs/04`
 - Nota: per inviare un'email si accoda un job `email` con `schemaJobEmail` di `@haccp/shared`; per un nuovo tipo di email si aggiunge il modello in `MODELLI_EMAIL` e in `apps/worker/src/email/modelli.ts`.
 
-### [ ] F-010 UI accesso: login, logout, registrazione, recupero password · S
+### [x] F-010 UI accesso: login, logout, registrazione, recupero password · S
 - Dipende da: F-007, F-009
 - Criteri di accettazione:
   - Pagine `/accedi`, `/registrati`, `/recupero-password` in italiano, usabili a 360 px
   - Verifica email e reset password via link monouso a scadenza
   - Test di componente: login ok / errore generico / reset completato
+- Completata il: 2026-09-29 · File: `apps/api/src/auth/{auth,rotte}.ts` (+ `recupero.test.ts`), `apps/api/{src/main.ts,test/app-test.ts}`, `packages/shared/src/{auth,email}.ts`, `packages/db/src/{coda,audit,audit-accessi,schema,index}.ts`, `packages/db/migrations/0015_audit_accessi_reset_password.sql`, `apps/worker/src/{worker.ts,email/modelli.ts}` (+ test), `apps/web/src/pagine/accesso/*` (+ `accesso.test.tsx`), `apps/web/src/componenti/Campo.tsx`, `apps/web/src/{router.tsx,accesso.ts,api/errori.ts,i18n/it.ts}`, `docs/06`, `docs/09`
+
+### [ ] F-129 Reinvio del link di verifica email e avviso "email non confermata" · S
+- Dipende da: F-010
+- Criteri di accettazione:
+  - `POST /auth/email/reinvia` (autenticato, rate limit) che accoda di nuovo l'email `verifica_email`; nessun invio se l'email è già verificata
+  - Nella shell, avviso non bloccante per l'utente con email non confermata, con pulsante "Invia di nuovo"
+  - Durate dei link (1 h reset, 24 h verifica) definite in un solo punto e usate da api, testi email e UI
+  - Test: reinvio accodato, nessun reinvio se già verificata, avviso visibile solo se non verificata
 - Completata il: — · File: —
 
 ### [ ] F-011 2FA TOTP per Amministratore e Consulente · S

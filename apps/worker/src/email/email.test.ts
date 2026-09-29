@@ -33,6 +33,22 @@ describe('modelli email', () => {
     expect(() => componiEmail('prova', { extra: 'x' }, URL_BASE)).toThrow();
   });
 
+  it('verifica email e reset password: link monouso con il token', () => {
+    const token = 'AbC_123-def.456ghi789';
+    const v = componiEmail('verifica_email', { token }, URL_BASE);
+    expect(v.oggetto).toBe(`Conferma il tuo indirizzo email su ${NOME_PRODOTTO}`);
+    expect(v.testo).toContain(`${URL_BASE}/verifica-email?token=${token}`);
+    const r = componiEmail('reset_password', { token }, URL_BASE);
+    expect(r.oggetto).toBe(`Reimposta la password di ${NOME_PRODOTTO}`);
+    expect(r.html).toContain(`href="${URL_BASE}/nuova-password?token=${token}"`);
+    expect(r.testo).toContain('una sola volta');
+    for (const m of ['verifica_email', 'reset_password'] as const) {
+      expect(() => componiEmail(m, { token: 'corto' }, URL_BASE)).toThrow();
+      expect(() => componiEmail(m, { token: `${token}"><script>` }, URL_BASE)).toThrow();
+      expect(() => componiEmail(m, {}, URL_BASE)).toThrow();
+    }
+  });
+
   it('i link restano sempre dentro l’app', () => {
     expect(collegamento(URL_BASE, '/t/123/registri?x=1')).toBe(`${URL_BASE}/t/123/registri?x=1`);
     for (const p of [

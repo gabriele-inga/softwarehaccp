@@ -1,0 +1,2 @@
+ALTER TABLE "audit_accessi" DROP CONSTRAINT "audit_accessi_azione";--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD CONSTRAINT "audit_accessi_azione" CHECK ("audit_accessi"."azione" IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password'));

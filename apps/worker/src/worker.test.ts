@@ -168,7 +168,7 @@ describe('coda dei job', () => {
     let tentativi = 0;
     const job = definisciJob({
       nome: nomeCoda('dead'),
-      dati: z.object({ registroId: z.uuid() }),
+      dati: z.object({ registroId: z.uuid(), token: z.string() }),
       ripetizioni: { volte: 1, ritardoSecondi: 1 },
       esegui: () => {
         tentativi += 1;
@@ -177,12 +177,16 @@ describe('coda dei job', () => {
     });
     const w = await avvia({ jobs: [job] });
     const registroId = randomUUID();
-    const id = await w.accoda(job, { registroId });
+    const id = await w.accoda(job, { registroId, token: 'segreto-del-link-123' });
 
     await attendi(() => righe.some((r) => r.livello === 'errore'));
     const errore = righe.find((r) => r.livello === 'errore');
     expect(errore?.messaggio).toBe('job fallito definitivamente: ripetizioni esaurite');
-    expect(errore?.dati).toMatchObject({ coda: job.nome, dati: { registroId } });
+    expect(errore?.dati).toMatchObject({
+      coda: job.nome,
+      dati: { registroId, token: '[omesso]' },
+    });
+    expect(JSON.stringify(righe)).not.toContain('segreto-del-link-123');
     expect(tentativi).toBe(2);
     expect(await statoJob(job.nome, id)).toBe('failed');
   });

@@ -4,7 +4,12 @@ import { z } from 'zod';
 export const CODA_EMAIL = 'email';
 
 /** Modelli di email disponibili. Ogni modello ha i propri parametri, validati dal worker. */
-export const MODELLI_EMAIL = ['prova', 'allarme_audit'] as const;
+export const MODELLI_EMAIL = [
+  'prova',
+  'allarme_audit',
+  'verifica_email',
+  'reset_password',
+] as const;
 export type ModelloEmail = (typeof MODELLI_EMAIL)[number];
 
 /**
@@ -18,6 +23,7 @@ export const schemaJobEmail = z.object({
     // Operatore piattaforma: indirizzo dalla configurazione del worker (`OPERATORE_EMAIL`).
     z.object({ tipo: z.literal('operatore') }),
   ]),
-  parametri: z.record(z.string(), z.string().max(500)).default({}),
+  // 2048: i token dei link (es. verifica email, JWT firmato) superano i 500 caratteri.
+  parametri: z.record(z.string(), z.string().max(2048)).default({}),
 });
 export type JobEmail = z.input<typeof schemaJobEmail>;

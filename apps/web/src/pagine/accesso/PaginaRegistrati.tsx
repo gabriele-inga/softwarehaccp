@@ -1,0 +1,98 @@
+import {
+  PASSWORD_MIN,
+  schemaRegistrazione,
+  schemaRispostaUtente,
+  type DatiRegistrazione,
+} from '@haccp/shared';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api } from '../../api/client.js';
+import { chiaviQuery } from '../../api/query.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import {
+  erroriLocali,
+  erroriServer,
+  InviaModulo,
+  RiquadroAccesso,
+  valoriModulo,
+  type ErroriCampi,
+} from './comune.js';
+
+export function PaginaRegistrati() {
+  const { t } = useTranslation('registrazione');
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [campi, setCampi] = useState<ErroriCampi>({});
+
+  const registra = useMutation({
+    mutationFn: (dati: DatiRegistrazione) =>
+      api.post('/auth/registrazione', dati, schemaRispostaUtente),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
+      router.history.push('/');
+    },
+  });
+
+  function invia(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const valori = valoriModulo(e.currentTarget);
+    const { cognome, ...resto } = valori;
+    const esito = erroriLocali(schemaRegistrazione, cognome ? valori : resto);
+    if (schemaRegistrazione.safeParse(esito).success) {
+      setCampi({});
+      registra.mutate(esito as DatiRegistrazione);
+    } else {
+      setCampi(esito as ErroriCampi);
+    }
+  }
+
+  const errori = { ...erroriServer(registra.error), ...campi };
+  return (
+    <RiquadroAccesso titolo={t('titolo')} introduzione={t('introduzione')}>
+      {registra.error ? <AvvisoErrore errore={registra.error} /> : null}
+      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+        <Campo
+          etichetta={t('nome')}
+          name="nome"
+          autoComplete="given-name"
+          required
+          errori={errori['nome']}
+        />
+        <Campo
+          etichetta={t('cognome')}
+          name="cognome"
+          autoComplete="family-name"
+          errori={errori['cognome']}
+        />
+        <Campo
+          etichetta={t('email')}
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          errori={errori['email']}
+        />
+        <Campo
+          etichetta={t('password')}
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          aiuto={t('aiutoPassword', { min: PASSWORD_MIN })}
+          required
+          errori={errori['password']}
+        />
+        <InviaModulo inCorso={registra.isPending} testo={t('crea')} testoInCorso={t('inCorso')} />
+      </form>
+      <p>
+        {t('haiGiaAccount')}{' '}
+        <Link to="/accedi" search={{ ritorno: undefined }} className="underline">
+          {t('vaiAccesso')}
+        </Link>
+      </p>
+    </RiquadroAccesso>
+  );
+}

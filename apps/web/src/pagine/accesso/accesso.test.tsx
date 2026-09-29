@@ -1,0 +1,200 @@
+/** Pagine di accesso (F-010): login ok / errore generico / reset completato e affini. */
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+
+beforeEach(() => vi.stubGlobal('fetch', fetchFinto));
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+const vuota = () => new Response(null, { status: 204 });
+const errore = (status: number, codice: string, messaggio = 'x') =>
+  json({ errore: { codice, messaggio } }, status);
+
+const UTENTE = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'anna@esempio.it',
+    nome: 'Anna',
+    cognome: null,
+    emailVerificata: false,
+  },
+};
+
+/** Chiamate all'api di un percorso, con il corpo JSON. */
+function chiamate(percorso: string) {
+  return fetchFinto.mock.calls
+    .filter(([url]) => String(url) === `/api/v1${percorso}`)
+    .map(([, init]) => ({
+      metodo: init?.method,
+      corpo: init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined,
+    }));
+}
+
+function compila(etichetta: string | RegExp, valore: string) {
+  fireEvent.change(screen.getByLabelText(etichetta), { target: { value: valore } });
+}
+
+describe('accedi', () => {
+  it('login ok: invia le credenziali e torna alla pagina richiesta', async () => {
+    fetchFinto.mockImplementation((url) =>
+      Promise.resolve(
+        String(url).endsWith('/auth/login') ? json(UTENTE) : errore(401, 'NON_AUTENTICATO'),
+      ),
+    );
+    const { router } = await apriPagina('/accedi?ritorno=%2Fregistri');
+    compila('Email', ' Anna@Esempio.it ');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/registri');
+    });
+    expect(chiamate('/auth/login')).toEqual([
+      { metodo: 'POST', corpo: { email: 'anna@esempio.it', password: 'una-password-lunga-1' } },
+    ]);
+  });
+
+  it('errore generico: credenziali rifiutate ⇒ messaggio unico, si resta sulla pagina', async () => {
+    fetchFinto.mockResolvedValue(errore(401, 'CREDENZIALI_NON_VALIDE'));
+    const { router } = await apriPagina('/accedi');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'sbagliata');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Email o password non corretti.',
+    );
+    expect(router.state.location.pathname).toBe('/accedi');
+  });
+
+  it('campi vuoti ⇒ errori accanto ai campi, nessuna chiamata', async () => {
+    await apriPagina('/accedi');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+    expect(await screen.findByText('Email non valida')).toBeDefined();
+    expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true');
+    expect(chiamate('/auth/login')).toEqual([]);
+  });
+
+  it('collegamenti a registrazione e recupero password', async () => {
+    await apriPagina('/accedi');
+    expect(screen.getByRole('link', { name: 'Password dimenticata?' }).getAttribute('href')).toBe(
+      '/recupero-password',
+    );
+    expect(screen.getByRole('link', { name: 'Registrati' }).getAttribute('href')).toBe(
+      '/registrati',
+    );
+  });
+});
+
+describe('registrati', () => {
+  it('password troppo corta ⇒ errore locale; dati validi ⇒ account creato', async () => {
+    fetchFinto.mockImplementation((url) =>
+      Promise.resolve(
+        String(url).endsWith('/auth/registrazione')
+          ? json(UTENTE, 201)
+          : errore(401, 'NON_AUTENTICATO'),
+      ),
+    );
+    const { router } = await apriPagina('/registrati');
+    compila('Nome', 'Anna');
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'corta');
+    fireEvent.click(screen.getByRole('button', { name: 'Crea account' }));
+    expect(await screen.findByText(/almeno 12 caratteri/)).toBeDefined();
+    expect(chiamate('/auth/registrazione')).toEqual([]);
+
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Crea account' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/');
+    });
+    expect(chiamate('/auth/registrazione')[0]?.corpo).toEqual({
+      nome: 'Anna',
+      email: 'anna@esempio.it',
+      password: 'una-password-lunga-1',
+    });
+  });
+});
+
+describe('recupero password', () => {
+  it('invia la richiesta e mostra sempre lo stesso messaggio', async () => {
+    fetchFinto.mockResolvedValue(vuota());
+    await apriPagina('/recupero-password');
+    compila('Email', 'anna@esempio.it');
+    fireEvent.click(screen.getByRole('button', { name: 'Invia il collegamento' }));
+    expect((await screen.findByRole('status')).textContent).toMatch(/Se l’indirizzo corrisponde/);
+    expect(chiamate('/auth/password/recupero')).toEqual([
+      { metodo: 'POST', corpo: { email: 'anna@esempio.it' } },
+    ]);
+  });
+});
+
+describe('nuova password', () => {
+  const TOKEN = 'AbCdEfGhIjKlMnOp1234';
+
+  it('reset completato: password nuova salvata con il token del link', async () => {
+    fetchFinto.mockResolvedValue(vuota());
+    await apriPagina(`/nuova-password?token=${TOKEN}`);
+    compila('Nuova password', 'una-nuova-password-2');
+    compila('Ripeti la nuova password', 'una-nuova-password-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la nuova password' }));
+
+    expect((await screen.findByRole('status')).textContent).toMatch(/Password aggiornata/);
+    expect(chiamate('/auth/password/reimposta')).toEqual([
+      { metodo: 'POST', corpo: { token: TOKEN, password: 'una-nuova-password-2' } },
+    ]);
+    expect(screen.getByRole('link', { name: 'Accedi' })).toBeDefined();
+  });
+
+  it('password diverse ⇒ errore locale, nessuna chiamata', async () => {
+    await apriPagina(`/nuova-password?token=${TOKEN}`);
+    compila('Nuova password', 'una-nuova-password-2');
+    compila('Ripeti la nuova password', 'altra-password-diversa');
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la nuova password' }));
+    expect(await screen.findByText('Le due password non coincidono.')).toBeDefined();
+    expect(chiamate('/auth/password/reimposta')).toEqual([]);
+  });
+
+  it('collegamento scaduto o già usato ⇒ messaggio e invito a richiederne uno nuovo', async () => {
+    fetchFinto.mockResolvedValue(errore(400, 'COLLEGAMENTO_NON_VALIDO'));
+    await apriPagina(`/nuova-password?token=${TOKEN}`);
+    compila('Nuova password', 'una-nuova-password-2');
+    compila('Ripeti la nuova password', 'una-nuova-password-2');
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la nuova password' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/già stato usato/);
+    expect(screen.getByRole('link', { name: 'Richiedi un nuovo collegamento' })).toBeDefined();
+  });
+
+  it('senza token nel link ⇒ nessun modulo', async () => {
+    await apriPagina('/nuova-password');
+    expect(screen.queryByRole('button', { name: 'Salva la nuova password' })).toBeNull();
+    expect(screen.getByText(/Collegamento incompleto/)).toBeDefined();
+  });
+});
+
+describe('verifica email', () => {
+  it('conferma l’indirizzo all’apertura del link', async () => {
+    fetchFinto.mockResolvedValue(vuota());
+    await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
+    expect(
+      (await screen.findByText('Indirizzo email confermato. Grazie!')).textContent,
+    ).toBeTruthy();
+    expect(chiamate('/auth/email/verifica')).toEqual([
+      { metodo: 'POST', corpo: { token: 'eyJhbGciOiJIUzI1NiJ9.abc.def' } },
+    ]);
+  });
+
+  it('link non valido ⇒ messaggio di errore', async () => {
+    fetchFinto.mockResolvedValue(errore(400, 'COLLEGAMENTO_NON_VALIDO'));
+    await apriPagina('/verifica-email?token=eyJhbGciOiJIUzI1NiJ9.abc.def');
+    expect((await screen.findByRole('alert')).textContent).toMatch(/non è valido/);
+  });
+});

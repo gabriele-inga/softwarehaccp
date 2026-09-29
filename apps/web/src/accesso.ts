@@ -1,7 +1,7 @@
 /** Ritorno alla pagina di accesso quando la sessione manca o è scaduta (401 dall'API). */
 import type { creaRouter } from './router.js';
 
-export const PERCORSO_ACCESSO = '/accesso';
+export const PERCORSO_ACCESSO = '/accedi';
 
 /**
  * Percorso interno a cui tornare dopo l'accesso. Solo percorsi relativi alla stessa origine:

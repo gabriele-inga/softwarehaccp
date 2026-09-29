@@ -18,8 +18,8 @@ describe('percorsoSicuro', () => {
       'https://evil.example',
       'registri',
       '',
-      '/accesso',
-      '/accesso?ritorno=/x',
+      '/accedi',
+      '/accedi?ritorno=/x',
       42,
       undefined,
     ]) {
@@ -40,15 +40,15 @@ describe('401 dall’API', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Accedi' })).toBeDefined();
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/accesso');
+      expect(router.state.location.pathname).toBe('/accedi');
     });
     expect(router.state.location.search).toEqual({ ritorno: '/registri?vista=elenco' });
   });
 
   it('un ritorno esterno nell’indirizzo viene scartato', async () => {
-    const { router } = await apriPagina('/accesso?ritorno=%2F%2Fevil.example');
+    const { router } = await apriPagina('/accedi?ritorno=%2F%2Fevil.example');
     // Conta il valore validato della rotta, non la query grezza dell'indirizzo.
-    const accesso = router.state.matches.find((m) => m.routeId === '/accesso');
+    const accesso = router.state.matches.find((m) => m.routeId === '/accedi');
     expect(accesso?.search).toEqual({});
   });
 });

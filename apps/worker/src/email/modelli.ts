@@ -31,6 +31,12 @@ const TIPI_ALLARME: Record<string, string> = {
   ancora_discordante: "la catena non corrisponde più all'ultima testa salvata fuori dal database",
 };
 
+/** Token dei link monouso: solo caratteri sicuri in un URL. */
+const TOKEN = z.string().regex(/^[A-Za-z0-9._-]{16,2048}$/);
+
+const conToken = (percorso: string, token: string | undefined) =>
+  `${percorso}?token=${encodeURIComponent(token ?? '')}`;
+
 const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
   prova: {
     parametri: z.object({}).strict(),
@@ -41,6 +47,35 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
         `Questa è un'email di prova: se la stai leggendo, l'invio delle email di ${NOME_PRODOTTO} funziona.`,
       ],
       azione: { etichetta: "Apri l'app", percorso: '/' },
+    }),
+  },
+  // F-010: link monouso per confermare l'indirizzo email.
+  verifica_email: {
+    parametri: z.object({ token: TOKEN }).strict(),
+    componi: (p) => ({
+      oggetto: `Conferma il tuo indirizzo email su ${NOME_PRODOTTO}`,
+      titolo: 'Conferma il tuo indirizzo email',
+      paragrafi: [
+        `Hai creato un account su ${NOME_PRODOTTO}. Per confermare che questo indirizzo è tuo, apri il collegamento qui sotto.`,
+        'Il collegamento vale 24 ore. Se non hai creato tu l’account, ignora questa email.',
+      ],
+      azione: { etichetta: 'Conferma email', percorso: conToken('/verifica-email', p.token) },
+    }),
+  },
+  // F-010: link monouso per reimpostare la password.
+  reset_password: {
+    parametri: z.object({ token: TOKEN }).strict(),
+    componi: (p) => ({
+      oggetto: `Reimposta la password di ${NOME_PRODOTTO}`,
+      titolo: 'Reimposta la password',
+      paragrafi: [
+        'Abbiamo ricevuto una richiesta di reimpostare la password del tuo account.',
+        'Il collegamento vale 1 ora e si può usare una sola volta. Se non hai fatto tu la richiesta, ignora questa email: la password attuale resta valida.',
+      ],
+      azione: {
+        etichetta: 'Scegli una nuova password',
+        percorso: conToken('/nuova-password', p.token),
+      },
     }),
   },
   // F-128: all'operatore piattaforma. Solo catena, progressivo e tipo: nessun dato personale.

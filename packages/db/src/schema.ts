@@ -310,7 +310,7 @@ export const auditAccessi = pgTable(
   (t) => [
     check(
       'audit_accessi_azione',
-      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout')`,
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password')`,
     ),
     check('audit_accessi_email', sql`${t.email} IS NULL OR ${t.azione} = 'login_fallito'`),
     index('audit_accessi_il_idx').on(t.il.desc()),

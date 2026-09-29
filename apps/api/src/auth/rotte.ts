@@ -2,7 +2,10 @@ import { auditAccesso, membershipAttive, type Db } from '@haccp/db';
 import {
   schemaErrore,
   schemaLogin,
+  schemaNuovaPassword,
+  schemaRecuperoPassword,
   schemaRegistrazione,
+  schemaVerificaEmail,
   schemaRispostaMe,
   schemaRispostaUtente,
 } from '@haccp/shared';
@@ -84,6 +87,16 @@ function erroreAuth(reply: FastifyReply, e: unknown): FastifyReply {
     case 'PASSWORD_TOO_SHORT':
     case 'PASSWORD_TOO_LONG':
       return inviaErrore(reply, 400, 'VALIDAZIONE', 'Password non valida');
+    // F-010: link di verifica o di recupero scaduto, già usato o manomesso.
+    case 'INVALID_TOKEN':
+    case 'TOKEN_EXPIRED':
+    case 'USER_NOT_FOUND':
+      return inviaErrore(
+        reply,
+        400,
+        'COLLEGAMENTO_NON_VALIDO',
+        'Il collegamento non è valido o è scaduto',
+      );
     default:
       throw e;
   }
@@ -192,6 +205,72 @@ export function rotteAuth(istanza: FastifyInstance, { db, auth }: DipendenzeAuth
       );
       copiaCookie(reply, headers);
       return reply.send({ utente: utentePubblico(response.user) });
+    },
+  );
+
+  // F-010. Stessa risposta con o senza account: nessun indizio su quali email sono registrate.
+  app.post(
+    '/auth/password/recupero',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: "Invia (se l'account esiste) il link monouso per reimpostare la password",
+        body: schemaRecuperoPassword,
+        response: { 204: z.null().describe('Richiesta ricevuta'), 400: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      await auth.api.requestPasswordReset({
+        body: { email: req.body.email },
+        headers: fromNodeHeaders(req.headers),
+      });
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.post(
+    '/auth/password/reimposta',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Reimposta la password con il link monouso (chiude tutte le sessioni)',
+        body: schemaNuovaPassword,
+        response: { 204: z.null().describe('Password reimpostata'), 400: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      try {
+        await auth.api.resetPassword({
+          body: { token: req.body.token, newPassword: req.body.password },
+          headers: fromNodeHeaders(req.headers),
+        });
+      } catch (e) {
+        return erroreAuth(reply, e);
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.post(
+    '/auth/email/verifica',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: "Conferma l'indirizzo email con il link ricevuto",
+        body: schemaVerificaEmail,
+        response: { 204: z.null().describe('Email verificata'), 400: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      try {
+        await auth.api.verifyEmail({
+          query: { token: req.body.token },
+          headers: fromNodeHeaders(req.headers),
+        });
+      } catch (e) {
+        return erroreAuth(reply, e);
+      }
+      return reply.code(204).send(null);
     },
   );
 

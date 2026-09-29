@@ -17,10 +17,16 @@ async function violazioniGravi(percorso: string) {
 }
 
 describe('accessibilità (axe)', () => {
-  it.each(['/', '/registri', '/accesso', '/inesistente'])(
-    'nessuna violazione grave in %s',
-    async (percorso) => {
-      expect(await violazioniGravi(percorso)).toEqual([]);
-    },
-  );
+  it.each([
+    '/',
+    '/registri',
+    '/accedi',
+    '/registrati',
+    '/recupero-password',
+    '/nuova-password?token=abcdefghijklmnop1234',
+    '/verifica-email',
+    '/inesistente',
+  ])('nessuna violazione grave in %s', async (percorso) => {
+    expect(await violazioniGravi(percorso)).toEqual([]);
+  });
 });

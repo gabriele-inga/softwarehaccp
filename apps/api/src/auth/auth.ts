@@ -1,15 +1,23 @@
-import { schema, utenteAttivo, type Db } from '@haccp/db';
-import { PASSWORD_MAX, PASSWORD_MIN } from '@haccp/shared';
+import { auditAccesso, schema, utenteAttivo, type Db } from '@haccp/db';
+import { PASSWORD_MAX, PASSWORD_MIN, type JobEmail } from '@haccp/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { hashPassword, verificaPassword } from './password.js';
 
+/** Accoda un'email per il worker (F-009): l'api non invia mai direttamente. */
+export type AccodaEmail = (job: JobEmail) => Promise<void>;
+
 export interface OpzioniAuth {
   db: Db;
   segreto: string;
   baseUrl: string;
+  accodaEmail: AccodaEmail;
 }
+
+/** Validità dei link monouso (secondi). Parametri tecnici di sicurezza, non valori HACCP. */
+export const SCADENZA_RESET_PASSWORD = 60 * 60;
+export const SCADENZA_VERIFICA_EMAIL = 60 * 60 * 24;
 
 /** Codice interno usato quando un utente disattivato/pseudonimizzato tenta l'accesso. */
 export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
@@ -19,7 +27,7 @@ export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
  * `verifica_auth`. Non montiamo il suo handler HTTP: le rotte di `rotte.ts` chiamano
  * `auth.api.*`, così path, validazione ed errori restano quelli di docs/06.
  */
-export function creaAuth({ db, segreto, baseUrl }: OpzioniAuth) {
+export function creaAuth({ db, segreto, baseUrl, accodaEmail }: OpzioniAuth) {
   return betterAuth({
     appName: 'HACCP',
     secret: segreto,
@@ -89,9 +97,32 @@ export function creaAuth({ db, segreto, baseUrl }: OpzioniAuth) {
       minPasswordLength: PASSWORD_MIN,
       maxPasswordLength: PASSWORD_MAX,
       password: { hash: hashPassword, verify: verificaPassword },
-      // Verifica email e reset password arrivano con F-010 (richiedono l'invio email, F-009).
+      // F-010: l'accesso non attende la verifica dell'email (la verifica è un segnale, non un
+      // blocco: gli inviti e i ruoli la potranno richiedere).
       requireEmailVerification: false,
       autoSignIn: true,
+      // Link monouso: il token vive in `verifica_auth` e viene cancellato al primo uso.
+      resetPasswordTokenExpiresIn: SCADENZA_RESET_PASSWORD,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: ({ user, token }) =>
+        accodaEmail({
+          modello: 'reset_password',
+          destinatario: { tipo: 'utente', utenteId: user.id },
+          parametri: { token },
+        }),
+      onPasswordReset: ({ user }) =>
+        auditAccesso(db, { azione: 'reset_password', utenteId: user.id }),
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: false,
+      expiresIn: SCADENZA_VERIFICA_EMAIL,
+      sendVerificationEmail: ({ user, token }) =>
+        accodaEmail({
+          modello: 'verifica_email',
+          destinatario: { tipo: 'utente', utenteId: user.id },
+          parametri: { token },
+        }),
     },
     advanced: {
       cookiePrefix: 'haccp',

@@ -71,7 +71,8 @@ function normalizza(valore: Oggetto): Oggetto {
   return JSON.parse(JSON.stringify(valore)) as Oggetto;
 }
 
-function mascheraSegreti(valore: unknown): unknown {
+/** Copia del valore con i segreti (chiavi riconosciute da `eSegreto`) sostituiti da `[omesso]`. */
+export function mascheraSegreti(valore: unknown): unknown {
   if (Array.isArray(valore)) return valore.map(mascheraSegreti);
   if (valore !== null && typeof valore === 'object') {
     return Object.fromEntries(

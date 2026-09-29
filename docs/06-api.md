@@ -15,7 +15,8 @@
 | POST | `/auth/registrazione` | Nuovo utente (email, password, nome) | pubblico, rate limit |
 | POST | `/auth/login` · `/auth/logout` | Login/logout email+password | pubblico |
 | POST | `/auth/magic-link` · GET `/auth/magic-link/verifica` | Link di accesso via email | pubblico |
-| POST | `/auth/password/recupero` · `/auth/password/reimposta` | Reset password | pubblico |
+| POST | `/auth/password/recupero` · `/auth/password/reimposta` | Reset password (F-010): `{email}` → sempre 204 (nessun indizio sull'esistenza dell'account), link monouso via email valido 1 h; `{token, password}` → 204, chiude tutte le sessioni, evento `reset_password` in `audit_accessi`; token scaduto/usato/manomesso → 400 `COLLEGAMENTO_NON_VALIDO` | pubblico |
+| POST | `/auth/email/verifica` | Conferma l'email con il token del link inviato alla registrazione (F-010, valido 24 h) → 204; non valido/scaduto → 400 `COLLEGAMENTO_NON_VALIDO` | pubblico |
 | POST | `/auth/2fa/attiva` · `/auth/2fa/verifica` · `/auth/2fa/disattiva` | TOTP | autenticato |
 | GET | `/t/:t/contesto` | Ruolo, ambito sedi, permessi effettivi aziendali e capacità della propria membership (per la UI, che nasconde soltanto). Non membro / membership non attiva o scaduta → 404 | membro attivo |
 | GET | `/me` | Utente e membership attive (`{id, tenantId, ruolo, tutteLeSedi, validoAl}`: stato `attivo` e dentro il periodo di validità); ragione sociale in F-119, preferenze in seguito | autenticato |

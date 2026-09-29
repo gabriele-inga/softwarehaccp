@@ -1,4 +1,4 @@
-import { SCHEMA_CODA, type Db } from '@haccp/db';
+import { mascheraSegreti, SCHEMA_CODA, type Db } from '@haccp/db';
 import { PgBoss } from 'pg-boss';
 import {
   nomeDeadLetter,
@@ -115,7 +115,8 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
           log('errore', 'job fallito definitivamente: ripetizioni esaurite', {
             coda: def.nome,
             id: job.id,
-            dati: job.data,
+            // Token dei link (es. reset password) mai nel log.
+            dati: mascheraSegreti(job.data),
           });
         }
         return Promise.resolve();

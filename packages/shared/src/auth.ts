@@ -12,14 +12,16 @@ const email = z
 
 const nome = z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(100);
 
+const nuovaPassword = z
+  .string()
+  .min(PASSWORD_MIN, { error: `La password deve avere almeno ${String(PASSWORD_MIN)} caratteri` })
+  .max(PASSWORD_MAX, {
+    error: `La password può avere al massimo ${String(PASSWORD_MAX)} caratteri`,
+  });
+
 export const schemaRegistrazione = z.object({
   email,
-  password: z
-    .string()
-    .min(PASSWORD_MIN, { error: `La password deve avere almeno ${String(PASSWORD_MIN)} caratteri` })
-    .max(PASSWORD_MAX, {
-      error: `La password può avere al massimo ${String(PASSWORD_MAX)} caratteri`,
-    }),
+  password: nuovaPassword,
   nome,
   cognome: nome.optional(),
 });
@@ -31,3 +33,18 @@ export const schemaLogin = z.object({
   password: z.string().min(1, { error: 'Campo obbligatorio' }).max(PASSWORD_MAX),
 });
 export type DatiLogin = z.infer<typeof schemaLogin>;
+
+/** Token dei link monouso (reset password, verifica email): solo caratteri da URL. */
+const token = z.string().regex(/^[A-Za-z0-9._-]{16,2048}$/, { error: 'Collegamento non valido' });
+
+/** F-010: richiesta del link di recupero. La risposta è sempre la stessa (nessun indizio). */
+export const schemaRecuperoPassword = z.object({ email });
+export type DatiRecuperoPassword = z.infer<typeof schemaRecuperoPassword>;
+
+/** F-010: nuova password con il token del link di recupero. */
+export const schemaNuovaPassword = z.object({ token, password: nuovaPassword });
+export type DatiNuovaPassword = z.infer<typeof schemaNuovaPassword>;
+
+/** F-010: conferma dell'indirizzo email con il token del link. */
+export const schemaVerificaEmail = z.object({ token });
+export type DatiVerificaEmail = z.infer<typeof schemaVerificaEmail>;
