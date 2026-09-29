@@ -63,6 +63,7 @@ evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
 1. Scrittura nella **stessa transazione** della modifica (niente modifica senza audit, niente audit senza modifica).
 2. `app_user` ha solo `INSERT, SELECT` su `audit_log`; un trigger blocca `UPDATE`/`DELETE` anche per errore.
 3. `GET /audit/verifica` ricalcola la catena e segnala il primo anello rotto; un job settimanale la verifica e avvisa l'operatore piattaforma.
+   - Implementazione (F-123): job `verifica-audit` (lunedì 04:15 Europe/Rome, fan-out su ogni tenant non disdetto → `verifica-audit-tenant`) e `verifica-audit-accessi` per la catena di piattaforma. Ogni esecuzione verifica la catena, controlla che l'hash dell'ultima **ancora esterna** sia ancora quello della catena nel DB e poi ancora la nuova testa (`tenant-<id>.jsonl` / `accessi.jsonl` in `ANCORAGGIO_AUDIT_DIR`, solo in aggiunta, inclusi nel backup off-site; la stessa informazione finisce anche nel log). Con un problema (`catena_rotta` o `ancora_discordante`) la testa **non** viene riancorata e si scrive una riga di log `errore` "ALLARME integrità audit": l'allarme si ripete ogni settimana finché l'operatore non interviene. L'email all'operatore arriva con F-128.
 4. Consultazione con filtri (utente, entità, periodo, azione) ed export CSV/PDF.
 5. Retention: **non cancellato** finché Q-005 non è risolta; eventuale archiviazione a freddo dopo N anni (configurabile).
 6. Pseudonimizzazione di un utente cessato (Q-024): il `utente_id` resta, i dati anagrafici in `utente` vengono sostituiti; l'audit non viene riscritto.

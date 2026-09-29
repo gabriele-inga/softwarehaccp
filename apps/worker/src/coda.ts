@@ -75,7 +75,8 @@ export function definisciJob<D>(def: DefinizioneJob<D>): DefinizioneJob<D> {
   return def;
 }
 
-type DatiTenant<D> = D & { tenantId: string };
+/** Dati di un job per tenant: quelli del job più `tenantId` (dati vuoti ⇒ solo `tenantId`). */
+export type DatiTenant<D> = (string extends keyof D ? unknown : D) & { tenantId: string };
 
 /**
  * Job per tenant: i dati includono `tenantId` e il gestore riceve la transazione di `withTenant`

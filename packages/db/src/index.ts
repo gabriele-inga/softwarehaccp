@@ -29,4 +29,11 @@ export {
 } from './audit-accessi.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
+export {
+  hashCatenaAccessiA,
+  hashCatenaAuditA,
+  testaCatenaAccessi,
+  testaCatenaAudit,
+  type PuntoCatena,
+} from './ancoraggio.js';
 export * as schema from './schema.js';

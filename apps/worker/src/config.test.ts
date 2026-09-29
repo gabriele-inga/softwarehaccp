@@ -13,4 +13,12 @@ describe('leggiConfigWorker', () => {
   it.each(['0', '-5', '1.5', 'trenta'])('rifiuta PULIZIA_AUTH_GIORNI=%s', (valore) => {
     expect(() => leggiConfigWorker({ PULIZIA_AUTH_GIORNI: valore })).toThrow(/PULIZIA_AUTH_GIORNI/);
   });
+
+  it('legge la cartella delle ancore di audit, se indicata', () => {
+    expect(leggiConfigWorker({ ANCORAGGIO_AUDIT_DIR: '/srv/ancore' })).toEqual({
+      puliziaAuthGiorni: 30,
+      ancoraggioCartella: '/srv/ancore',
+    });
+    expect(() => leggiConfigWorker({ ANCORAGGIO_AUDIT_DIR: '  ' })).toThrow(/ANCORAGGIO_AUDIT_DIR/);
+  });
 });

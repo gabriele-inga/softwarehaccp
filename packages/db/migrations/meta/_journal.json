@@ -99,6 +99,13 @@
       "when": 1790723620464,
       "tag": "0013_audit_attore_catena",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790723859499,
+      "tag": "0014_audit_ancoraggio",
+      "breakpoints": true
     }
   ]
 }

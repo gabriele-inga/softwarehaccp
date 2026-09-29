@@ -96,6 +96,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 ## Backup e restore
 - Postgres: `pg_dump` giornaliero cifrato + WAL archiving (PITR) se possibile. Retention ESEMPIO: 7 giornalieri, 4 settimanali, 12 mensili (Q-206).
 - MinIO: versioning attivo sui bucket, copia restic.
+- Ancore della catena di audit (F-123): la cartella `ANCORAGGIO_AUDIT_DIR` del worker va inclusa nel backup off-site e **non** deve stare sullo stesso volume del DB.
 - **Off-site obbligatorio:** restic verso uno storage esterno (S3 UE o disco in un'altra sede, Q-113), cifrato con una chiave tenuta separata.
 - **Test di restore automatico** mensile su un DB temporaneo, con esito loggato e alert se fallisce.
 

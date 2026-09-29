@@ -1,8 +1,17 @@
+import { fileURLToPath } from 'node:url';
+import { archivioSuFile } from './archivio-ancore.js';
 import type { DefinizioneJob } from './coda.js';
 import type { ConfigWorker } from './config.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
+import { jobVerificaAudit } from './verifica-audit.js';
+
+/** Cartella di default delle ancore (sviluppo): `.ancore-audit/` nella radice del repository. */
+export const CARTELLA_ANCORE_DEFAULT = fileURLToPath(
+  new URL('../../../.ancore-audit', import.meta.url),
+);
 
 /** Job registrati dal worker. I moduli aggiungono qui le proprie definizioni. */
 export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
-  return [jobPuliziaAuth(config.puliziaAuthGiorni)];
+  const archivio = archivioSuFile(config.ancoraggioCartella ?? CARTELLA_ANCORE_DEFAULT);
+  return [jobPuliziaAuth(config.puliziaAuthGiorni), ...jobVerificaAudit({ archivio })];
 }

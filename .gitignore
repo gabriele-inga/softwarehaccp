@@ -11,3 +11,4 @@ playwright-report/
 .vite/
 dev-dist/
 .pgdata/
+.ancore-audit/
