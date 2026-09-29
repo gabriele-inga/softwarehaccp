@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { it as testi } from '../i18n/it.js';
+import { ErroreApi, mappaErrore, ritentabile, type ChiaveErrore } from './errori.js';
+
+const errore = (stato: number, codice = 'X', dettagli?: unknown) =>
+  new ErroreApi(stato, codice, 'messaggio del server', dettagli);
+
+describe('mappaErrore', () => {
+  it.each<[string, ErroreApi, 'accesso' | 'messaggio', ChiaveErrore]>([
+    ['rete assente', errore(0, 'RETE'), 'messaggio', 'rete'],
+    ['sessione assente', errore(401, 'NON_AUTENTICATO'), 'accesso', 'nonAutenticato'],
+    ['401 senza codice noto', errore(401, 'SCONOSCIUTO'), 'accesso', 'nonAutenticato'],
+    ['credenziali errate', errore(401, 'CREDENZIALI_NON_VALIDE'), 'messaggio', 'credenziali'],
+    ['permesso negato', errore(403, 'PERMESSO_NEGATO'), 'messaggio', 'permessoNegato'],
+    ['tenant sospeso', errore(403, 'TENANT_SOSPESO'), 'messaggio', 'tenantSospeso'],
+    ['header anti-CSRF mancante', errore(403, 'CSRF'), 'messaggio', 'generico'],
+    ['non trovato', errore(404, 'NON_TROVATO'), 'messaggio', 'nonTrovato'],
+    ['validazione', errore(400, 'VALIDAZIONE'), 'messaggio', 'validazione'],
+    ['richiesta malformata', errore(400, 'RICHIESTA_NON_VALIDA'), 'messaggio', 'validazione'],
+    ['regola di dominio', errore(422, 'REGOLA'), 'messaggio', 'regola'],
+    [
+      'email già registrata',
+      errore(409, 'EMAIL_GIA_REGISTRATA'),
+      'messaggio',
+      'emailGiaRegistrata',
+    ],
+    ['conflitto', errore(409, 'CONFLITTO'), 'messaggio', 'conflitto'],
+    ['rate limit', errore(429, 'TROPPE_RICHIESTE'), 'messaggio', 'troppeRichieste'],
+    ['errore interno', errore(500, 'ERRORE_INTERNO'), 'messaggio', 'server'],
+    ['gateway', errore(502), 'messaggio', 'server'],
+    ['altro 4xx', errore(418), 'messaggio', 'generico'],
+  ])('%s', (_caso, e, azione, chiave) => {
+    expect(mappaErrore(e)).toMatchObject({ azione, chiave });
+  });
+
+  it('gli errori estranei all’API diventano un messaggio generico', () => {
+    expect(mappaErrore(new Error('boom'))).toEqual({ azione: 'messaggio', chiave: 'generico' });
+    expect(mappaErrore('stringa')).toEqual({ azione: 'messaggio', chiave: 'generico' });
+  });
+
+  it('riporta gli errori per campo della validazione, ignorando i dettagli malformati', () => {
+    const campi = { email: ['Email non valida'], password: ['Troppo corta'] };
+    expect(mappaErrore(errore(400, 'VALIDAZIONE', campi)).campi).toEqual(campi);
+    expect(mappaErrore(errore(400, 'VALIDAZIONE', { email: ['ok'], x: 3, y: [1] })).campi).toEqual({
+      email: ['ok'],
+    });
+    expect(mappaErrore(errore(400, 'VALIDAZIONE', ['a'])).campi).toBeUndefined();
+    expect(mappaErrore(errore(400, 'VALIDAZIONE', { x: 1 }))).not.toHaveProperty('campi');
+  });
+
+  it('ogni chiave ha un testo in italiano', () => {
+    for (const testo of Object.values(testi.errori)) {
+      expect(testo.length).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe('ritentabile', () => {
+  it('solo rete assente ed errori del server', () => {
+    expect(ritentabile(errore(0))).toBe(true);
+    expect(ritentabile(errore(503))).toBe(true);
+    for (const stato of [400, 401, 403, 404, 409, 422, 429]) {
+      expect(ritentabile(errore(stato))).toBe(false);
+    }
+    expect(ritentabile(new Error('x'))).toBe(false);
+  });
+});

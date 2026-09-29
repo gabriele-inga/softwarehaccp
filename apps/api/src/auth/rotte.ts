@@ -1,8 +1,15 @@
 import { auditAccesso, membershipAttive, type Db } from '@haccp/db';
-import { schemaLogin, schemaRegistrazione } from '@haccp/shared';
+import {
+  schemaErrore,
+  schemaLogin,
+  schemaRegistrazione,
+  schemaRispostaMe,
+  schemaRispostaUtente,
+} from '@haccp/shared';
 import { APIError } from 'better-auth/api';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { inviaErrore } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
@@ -38,16 +45,6 @@ function utentePubblico(u: UtenteBetterAuth) {
 export function copiaCookie(reply: FastifyReply, headers: Headers): void {
   const cookie = headers.getSetCookie();
   if (cookie.length > 0) void reply.header('set-cookie', cookie);
-}
-
-function erroreValidazione(reply: FastifyReply, errore: z.ZodError): FastifyReply {
-  return inviaErrore(
-    reply,
-    400,
-    'VALIDAZIONE',
-    'Dati non validi',
-    z.flattenError(errore).fieldErrors,
-  );
 }
 
 /** Errori di Better Auth che significano "credenziali rifiutate" (→ login fallito). */
@@ -114,97 +111,149 @@ async function auditNuovaSessione(
  * Rotte di autenticazione e sessione (docs/06 "Auth e sessione"), da registrare sotto `/api/v1`.
  * Registrazione, login riuscito/fallito e logout finiscono in `audit_accessi` (docs/09).
  */
-export function rotteAuth(app: FastifyInstance, { db, auth }: DipendenzeAuth): void {
-  app.post('/auth/registrazione', async (req, reply) => {
-    const dati = schemaRegistrazione.safeParse(req.body);
-    if (!dati.success) return erroreValidazione(reply, dati.error);
-    const { email, password, nome, cognome } = dati.data;
-    let risultato;
-    try {
-      risultato = await auth.api.signUpEmail({
-        body: { email, password, name: nome, ...(cognome ? { cognome } : {}) },
-        headers: fromNodeHeaders(req.headers),
-        returnHeaders: true,
-      });
-    } catch (e) {
-      return erroreAuth(reply, e);
-    }
-    const { headers, response } = risultato;
-    await auditNuovaSessione(auth, response.token, () =>
-      auditAccesso(db, {
-        azione: 'registrazione',
-        utenteId: response.user.id,
-        ...metadatiRichiesta(req),
-      }),
-    );
-    copiaCookie(reply, headers);
-    return reply.code(201).send({ utente: utentePubblico(response.user) });
-  });
+export function rotteAuth(istanza: FastifyInstance, { db, auth }: DipendenzeAuth): void {
+  const app = istanza.withTypeProvider<ZodTypeProvider>();
 
-  app.post('/auth/login', async (req, reply) => {
-    const meta = metadatiRichiesta(req);
-    const fallito = () =>
-      auditAccesso(db, { azione: 'login_fallito', email: emailTentata(req.body), ...meta });
-    const dati = schemaLogin.safeParse(req.body);
-    // Anche un input malformato riceve la risposta generica: niente indizi sull'account.
-    if (!dati.success) {
-      await fallito();
-      return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
-    }
-    let risultato;
-    try {
-      risultato = await auth.api.signInEmail({
-        body: dati.data,
-        headers: fromNodeHeaders(req.headers),
-        returnHeaders: true,
-      });
-    } catch (e) {
-      if (CODICI_CREDENZIALI.has(codiceAuth(e))) await fallito();
-      return erroreAuth(reply, e);
-    }
-    const { headers, response } = risultato;
-    await auditNuovaSessione(auth, response.token, () =>
-      auditAccesso(db, { azione: 'login', utenteId: response.user.id, ...meta }),
-    );
-    copiaCookie(reply, headers);
-    return reply.send({ utente: utentePubblico(response.user) });
-  });
+  app.post(
+    '/auth/registrazione',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Registrazione con email e password (apre la sessione)',
+        body: schemaRegistrazione,
+        response: { 201: schemaRispostaUtente, 400: schemaErrore, 409: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const { email, password, nome, cognome } = req.body;
+      let risultato;
+      try {
+        risultato = await auth.api.signUpEmail({
+          body: { email, password, name: nome, ...(cognome ? { cognome } : {}) },
+          headers: fromNodeHeaders(req.headers),
+          returnHeaders: true,
+        });
+      } catch (e) {
+        return erroreAuth(reply, e);
+      }
+      const { headers, response } = risultato;
+      await auditNuovaSessione(auth, response.token, () =>
+        auditAccesso(db, {
+          azione: 'registrazione',
+          utenteId: response.user.id,
+          ...metadatiRichiesta(req),
+        }),
+      );
+      copiaCookie(reply, headers);
+      return reply.code(201).send({ utente: utentePubblico(response.user) });
+    },
+  );
+
+  app.post(
+    '/auth/login',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Login con email e password',
+        body: schemaLogin,
+        response: { 200: schemaRispostaUtente, 401: schemaErrore },
+      },
+      // L'input non valido non diventa un 400: arriva all'handler, che risponde come a
+      // credenziali errate e registra il tentativo.
+      attachValidation: true,
+    },
+    async (req, reply) => {
+      const meta = metadatiRichiesta(req);
+      const fallito = () =>
+        auditAccesso(db, {
+          azione: 'login_fallito',
+          email: emailTentata(req.body as unknown),
+          ...meta,
+        });
+      // Anche un input malformato riceve la risposta generica: niente indizi sull'account.
+      if (req.validationError) {
+        await fallito();
+        return inviaErrore(reply, 401, 'CREDENZIALI_NON_VALIDE', MESSAGGIO_CREDENZIALI);
+      }
+      let risultato;
+      try {
+        risultato = await auth.api.signInEmail({
+          body: req.body,
+          headers: fromNodeHeaders(req.headers),
+          returnHeaders: true,
+        });
+      } catch (e) {
+        if (CODICI_CREDENZIALI.has(codiceAuth(e))) await fallito();
+        return erroreAuth(reply, e);
+      }
+      const { headers, response } = risultato;
+      await auditNuovaSessione(auth, response.token, () =>
+        auditAccesso(db, { azione: 'login', utenteId: response.user.id, ...meta }),
+      );
+      copiaCookie(reply, headers);
+      return reply.send({ utente: utentePubblico(response.user) });
+    },
+  );
 
   // Idempotente: senza sessione valida si limita a cancellare il cookie (e non scrive audit).
-  app.post('/auth/logout', async (req, reply) => {
-    const headersRichiesta = fromNodeHeaders(req.headers);
-    const sessione = await auth.api.getSession({ headers: headersRichiesta });
-    if (sessione) {
-      // Prima l'audit: se fallisce la sessione resta valida e il logout si può ripetere.
-      await auditAccesso(db, {
-        azione: 'logout',
-        utenteId: sessione.user.id,
-        ...metadatiRichiesta(req),
-      });
-      const { headers } = await auth.api.signOut({
-        headers: headersRichiesta,
+  app.post(
+    '/auth/logout',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Logout (idempotente)',
+        response: { 204: z.null().describe('Sessione chiusa') },
+      },
+    },
+    async (req, reply) => {
+      const headersRichiesta = fromNodeHeaders(req.headers);
+      const sessione = await auth.api.getSession({ headers: headersRichiesta });
+      if (sessione) {
+        // Prima l'audit: se fallisce la sessione resta valida e il logout si può ripetere.
+        await auditAccesso(db, {
+          azione: 'logout',
+          utenteId: sessione.user.id,
+          ...metadatiRichiesta(req),
+        });
+        const { headers } = await auth.api.signOut({
+          headers: headersRichiesta,
+          returnHeaders: true,
+        });
+        copiaCookie(reply, headers);
+      } else {
+        const ctx = await auth.$context;
+        const nome = ctx.authCookies.sessionToken.name;
+        void reply.header(
+          'set-cookie',
+          `${nome}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`,
+        );
+      }
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.get(
+    '/me',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Utente della sessione e membership attive',
+        security: [{ sessione: [] }],
+        response: { 200: schemaRispostaMe, 401: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const { headers, response } = await auth.api.getSession({
+        headers: fromNodeHeaders(req.headers),
         returnHeaders: true,
       });
+      if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       copiaCookie(reply, headers);
-    } else {
-      const ctx = await auth.$context;
-      const nome = ctx.authCookies.sessionToken.name;
-      void reply.header(
-        'set-cookie',
-        `${nome}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`,
-      );
-    }
-    return reply.code(204).send();
-  });
-
-  app.get('/me', async (req, reply) => {
-    const { headers, response } = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-      returnHeaders: true,
-    });
-    if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
-    copiaCookie(reply, headers);
-    const membership = await membershipAttive(db, response.user.id);
-    return reply.send({ utente: utentePubblico(response.user), membership });
-  });
+      const membership = await membershipAttive(db, response.user.id);
+      return reply.send({
+        utente: utentePubblico(response.user),
+        membership: membership.map((m) => ({ ...m, validoAl: m.validoAl?.toISOString() ?? null })),
+      });
+    },
+  );
 }

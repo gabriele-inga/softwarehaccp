@@ -97,13 +97,14 @@ Regole:
   - Test: cambio azienda ⇒ URL e contesto aggiornati; voce nascosta se permesso `nessuno`
 - Completata il: — · File: —
 
-### [ ] F-007 Client API tipizzato, OpenAPI e gestione errori · S
+### [x] F-007 Client API tipizzato, OpenAPI e gestione errori · S
 - Dipende da: F-003, F-006
 - Criteri di accettazione:
   - OpenAPI generato dagli schemi Zod (`/api/docs` solo in dev)
   - Client TanStack Query con tipi condivisi, header anti-CSRF, gestione uniforme di errori (401 → login, 403/404 → messaggi in italiano)
   - Test unitari del mapping degli errori
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/shared/src/api.ts`, `apps/api/src/{schemi,errori,app,config,main}.ts` (+ `schemi.test.ts`, `config.test.ts`), `apps/api/src/auth/rotte.ts`, `apps/api/src/tenant/ambito.ts`, `apps/web/src/api/{client,errori,query}.ts` (+ test), `apps/web/src/{accesso.ts,accesso.test.tsx,App.tsx,main.tsx,router.tsx}`, `apps/web/src/componenti/AvvisoErrore.tsx`, `apps/web/src/pagine/PaginaAccesso.tsx`, `apps/web/src/i18n/it.ts`, `.env.example`, `docs/06`
+- Nota: `/accesso` è un segnaposto (il login arriva con F-010) che riceve `?ritorno=` validato (solo percorsi interni). Variabile `API_DOCS` per forzare l'OpenAPI on/off.
 
 ### [ ] F-008 Job queue e scheduler (pg-boss) · S
 - Dipende da: F-002

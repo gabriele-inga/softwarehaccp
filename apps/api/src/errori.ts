@@ -1,8 +1,18 @@
+import type { CorpoErrore } from '@haccp/shared';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
 
-/** Corpo degli errori dell'API (docs/06). */
-export interface CorpoErrore {
-  errore: { codice: string; messaggio: string; dettagli?: unknown };
+/** Input che non rispetta lo schema Zod della rotta (body, query, params). */
+export class ErroreValidazione extends Error {
+  constructor(readonly zod: z.ZodError) {
+    super('Dati non validi');
+    this.name = 'ErroreValidazione';
+  }
+
+  /** Errori per campo, come in `dettagli` delle risposte 400 `VALIDAZIONE`. */
+  get dettagli(): unknown {
+    return z.flattenError(this.zod).fieldErrors;
+  }
 }
 
 /** Errore previsto da lanciare nei service: l'error handler lo traduce nel formato di docs/06. */
@@ -42,6 +52,9 @@ export function gestoreErrori(
 ): FastifyReply {
   if (errore instanceof ErroreApi) {
     return inviaErrore(reply, errore.stato, errore.codice, errore.message, errore.dettagli);
+  }
+  if (errore instanceof ErroreValidazione) {
+    return inviaErrore(reply, 400, 'VALIDAZIONE', errore.message, errore.dettagli);
   }
   if (errore.statusCode !== undefined && errore.statusCode >= 400 && errore.statusCode < 500) {
     return inviaErrore(reply, errore.statusCode, 'RICHIESTA_NON_VALIDA', 'Richiesta non valida');

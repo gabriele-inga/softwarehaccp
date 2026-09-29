@@ -1,0 +1,78 @@
+/**
+ * Errori delle chiamate all'API e loro traduzione uniforme per l'interfaccia (docs/06):
+ * 401 ⇒ ritorno all'accesso, gli altri ⇒ un messaggio in italiano (chiavi in `i18n/it.ts`).
+ */
+import type { it } from '../i18n/it.js';
+
+/** Errore di una chiamata: `stato` 0 = rete assente o server irraggiungibile. */
+export class ErroreApi extends Error {
+  constructor(
+    readonly stato: number,
+    readonly codice: string,
+    messaggio: string,
+    readonly dettagli?: unknown,
+  ) {
+    super(messaggio);
+    this.name = 'ErroreApi';
+  }
+}
+
+export type ChiaveErrore = keyof (typeof it)['errori'];
+
+export interface EsitoErrore {
+  /** `accesso`: sessione assente o scaduta, si torna alla pagina di accesso. */
+  azione: 'accesso' | 'messaggio';
+  chiave: ChiaveErrore;
+  /** Errori per campo delle risposte 400 `VALIDAZIONE`, da mostrare accanto ai campi. */
+  campi?: Record<string, string[]>;
+}
+
+function erroriPerCampo(dettagli: unknown): Record<string, string[]> | undefined {
+  if (typeof dettagli !== 'object' || dettagli === null || Array.isArray(dettagli)) return;
+  const campi = Object.fromEntries(
+    Object.entries(dettagli).filter(
+      (voce): voce is [string, string[]] =>
+        Array.isArray(voce[1]) && voce[1].every((m) => typeof m === 'string'),
+    ),
+  );
+  return Object.keys(campi).length > 0 ? campi : undefined;
+}
+
+/** Traduce qualsiasi errore (anche non dell'API) nell'azione e nel messaggio da mostrare. */
+export function mappaErrore(errore: unknown): EsitoErrore {
+  if (!(errore instanceof ErroreApi)) return { azione: 'messaggio', chiave: 'generico' };
+  const { stato, codice } = errore;
+  const messaggio = (chiave: ChiaveErrore): EsitoErrore => ({ azione: 'messaggio', chiave });
+
+  if (stato === 0) return messaggio('rete');
+  if (stato === 401) {
+    // Al login il 401 è la risposta alle credenziali, non una sessione scaduta.
+    return codice === 'CREDENZIALI_NON_VALIDE'
+      ? messaggio('credenziali')
+      : { azione: 'accesso', chiave: 'nonAutenticato' };
+  }
+  if (stato === 403) {
+    if (codice === 'TENANT_SOSPESO') return messaggio('tenantSospeso');
+    if (codice === 'CSRF') return messaggio('generico');
+    return messaggio('permessoNegato');
+  }
+  if (stato === 404) return messaggio('nonTrovato');
+  if (stato === 400 || stato === 422) {
+    const campi = erroriPerCampo(errore.dettagli);
+    return {
+      ...messaggio(stato === 422 ? 'regola' : 'validazione'),
+      ...(campi ? { campi } : {}),
+    };
+  }
+  if (stato === 409) {
+    return messaggio(codice === 'EMAIL_GIA_REGISTRATA' ? 'emailGiaRegistrata' : 'conflitto');
+  }
+  if (stato === 429) return messaggio('troppeRichieste');
+  if (stato >= 500) return messaggio('server');
+  return messaggio('generico');
+}
+
+/** Errori transitori per cui ha senso riprovare (rete assente, errori del server). */
+export function ritentabile(errore: unknown): boolean {
+  return errore instanceof ErroreApi && (errore.stato === 0 || errore.stato >= 500);
+}

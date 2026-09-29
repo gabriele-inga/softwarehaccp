@@ -17,7 +17,7 @@ async function violazioniGravi(percorso: string) {
 }
 
 describe('accessibilità (axe)', () => {
-  it.each(['/', '/registri', '/inesistente'])(
+  it.each(['/', '/registri', '/accesso', '/inesistente'])(
     'nessuna violazione grave in %s',
     async (percorso) => {
       expect(await violazioniGravi(percorso)).toEqual([]);

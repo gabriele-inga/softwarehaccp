@@ -4,6 +4,7 @@ import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 import { gestoreErrori } from '../errori.js';
+import { usaSchemiZod } from '../schemi.js';
 import { ambitoTenant, contesto, richiedi } from './ambito.js';
 
 const { app, admin, dipendenze, chiudi } = creaAppTest();
@@ -11,6 +12,7 @@ const { app, admin, dipendenze, chiudi } = creaAppTest();
 /** App di prova con rotte protette come quelle dei futuri moduli. */
 const prova = Fastify();
 prova.setErrorHandler(gestoreErrori);
+usaSchemiZod(prova);
 ambitoTenant(prova, dipendenze, (t) => {
   t.get<{ Params: { sedeId: string } }>('/sedi/:sedeId/registri', (req) => {
     richiedi(contesto(req), 'registri', 'scrittura', req.params.sedeId);

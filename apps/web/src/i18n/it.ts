@@ -36,4 +36,24 @@ export const it = {
     titolo: 'Pagina non trovata',
     testo: 'L’indirizzo richiesto non esiste o non è più disponibile.',
   },
+  accesso: {
+    titolo: 'Accedi',
+    testo: 'La pagina di accesso è in preparazione.',
+  },
+  // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
+  errori: {
+    rete: 'Connessione assente o server non raggiungibile. Controlla la rete e riprova.',
+    nonAutenticato: 'La sessione è scaduta: accedi di nuovo.',
+    credenziali: 'Email o password non corretti.',
+    permessoNegato: 'Non hai il permesso per questa operazione.',
+    tenantSospeso: 'L’account dell’azienda è sospeso: i dati sono consultabili in sola lettura.',
+    nonTrovato: 'Elemento non trovato: potrebbe essere stato eliminato o non essere accessibile.',
+    validazione: 'Alcuni dati non sono validi: controlla i campi evidenziati.',
+    regola: 'L’operazione non è consentita nello stato attuale.',
+    conflitto: 'I dati sono stati modificati nel frattempo: ricarica e riprova.',
+    emailGiaRegistrata: 'Esiste già un account con questa email.',
+    troppeRichieste: 'Troppi tentativi ravvicinati: attendi qualche istante e riprova.',
+    server: 'Si è verificato un errore imprevisto. Riprova tra poco.',
+    generico: 'Operazione non riuscita. Riprova.',
+  },
 } as const;

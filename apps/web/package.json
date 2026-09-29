@@ -14,13 +14,15 @@
   "dependencies": {
     "@haccp/shared": "workspace:^",
     "@haccp/ui": "workspace:^",
+    "@tanstack/react-query": "^5.104",
     "@tanstack/react-router": "^1.170.40",
     "i18next": "^26.4.2",
     "lucide-react": "^1.48.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-i18next": "^17.0.15",
-    "workbox-window": "^7.4.1"
+    "workbox-window": "^7.4.1",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",

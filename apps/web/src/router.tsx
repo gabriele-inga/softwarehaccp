@@ -4,7 +4,9 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { PERCORSO_ACCESSO, percorsoSicuro } from './accesso.js';
 import { Shell } from './componenti/Shell.js';
+import { PaginaAccesso } from './pagine/PaginaAccesso.js';
 import { PaginaDemo } from './pagine/PaginaDemo.js';
 import { PaginaInPreparazione } from './pagine/PaginaInPreparazione.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
@@ -38,7 +40,25 @@ const altro = createRoute({
   component: () => <PaginaInPreparazione sezione="altro" />,
 });
 
-const alberoRotte = radice.addChildren([inizio, registri, nonConformita, documenti, altro]);
+const accesso = createRoute({
+  getParentRoute: () => radice,
+  path: PERCORSO_ACCESSO,
+  component: PaginaAccesso,
+  // `ritorno`: pagina da riaprire dopo l'accesso (solo percorsi interni). La chiave va sempre
+  // restituita: la query grezza della radice si fonde con questa e altrimenti resterebbe.
+  validateSearch: (search: Record<string, unknown>): { ritorno: string | undefined } => ({
+    ritorno: percorsoSicuro(search['ritorno']),
+  }),
+});
+
+const alberoRotte = radice.addChildren([
+  inizio,
+  registri,
+  nonConformita,
+  documenti,
+  altro,
+  accesso,
+]);
 
 /** Crea il router; nei test si passa una memory history. */
 export function creaRouter(history?: RouterHistory) {

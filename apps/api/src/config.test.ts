@@ -15,7 +15,17 @@ describe('leggiConfigApi', () => {
       porta: 3000,
       dbUrl: base.DATABASE_URL,
       auth: { segreto: base.AUTH_SECRET, baseUrl: base.AUTH_BASE_URL },
+      documentazione: true,
     });
+  });
+
+  it("espone l'OpenAPI solo fuori produzione, salvo API_DOCS esplicito", () => {
+    const docs = (env: Record<string, string>) =>
+      leggiConfigApi({ ...base, ...env }).documentazione;
+    expect(docs({ NODE_ENV: 'production' })).toBe(false);
+    expect(docs({ NODE_ENV: 'production', API_DOCS: 'true' })).toBe(true);
+    expect(docs({ NODE_ENV: 'development', API_DOCS: 'false' })).toBe(false);
+    expect(() => docs({ API_DOCS: 'si' })).toThrow(/API_DOCS/);
   });
 
   it('rifiuta un AUTH_SECRET corto o mancante', () => {

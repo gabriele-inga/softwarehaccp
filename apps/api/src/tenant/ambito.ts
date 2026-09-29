@@ -13,6 +13,9 @@ import {
   CAPACITA,
   haCapacita,
   permessiAziendali,
+  schemaContesto,
+  schemaErrore,
+  schemaParametriTenant,
   verificaPermesso,
   type ContestoPermessi,
   type Funzionalita,
@@ -20,7 +23,7 @@ import {
 } from '@haccp/shared';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { z } from 'zod';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
 import { copiaCookie } from '../auth/rotte.js';
 import { metadatiRichiesta } from '../richiesta.js';
@@ -50,7 +53,6 @@ export interface DipendenzeAmbito {
 }
 
 const MESSAGGIO_NON_TROVATO = 'Risorsa non trovata';
-const schemaParametri = z.object({ tenantId: z.uuid() });
 const METODI_LETTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Contesto della richiesta; errore di programmazione se usato fuori da `/t/:tenantId`. */
@@ -101,7 +103,8 @@ export function ambitoTenant(
         if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
         copiaCookie(reply, headers);
 
-        const parametri = schemaParametri.safeParse(req.params);
+        // Validati qui (non dallo schema della rotta): un tenant non valido è un 404, non un 400.
+        const parametri = schemaParametriTenant.safeParse(req.params);
         if (!parametri.success) {
           return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
         }
@@ -135,18 +138,30 @@ export function ambitoTenant(
       });
 
       // Ruolo, ambito e permessi effettivi: la UI li usa solo per nascondere ciò che non serve.
-      t.get('/contesto', (req) => {
-        const ctx = contesto(req);
-        return {
-          membershipId: ctx.membershipId,
-          statoTenant: ctx.statoTenant,
-          soloLettura: ctx.statoTenant === 'sospeso',
-          ruolo: ctx.ruolo,
-          sedi: ctx.sedi,
-          permessi: permessiAziendali(ctx),
-          capacita: CAPACITA.filter((c) => haCapacita(ctx, c)),
-        };
-      });
+      t.withTypeProvider<ZodTypeProvider>().get(
+        '/contesto',
+        {
+          schema: {
+            tags: ['tenant'],
+            summary: "Ruolo, sedi e permessi effettivi dell'utente nell'azienda",
+            security: [{ sessione: [] }],
+            params: schemaParametriTenant,
+            response: { 200: schemaContesto, 401: schemaErrore, 404: schemaErrore },
+          },
+        },
+        (req) => {
+          const ctx = contesto(req);
+          return {
+            membershipId: ctx.membershipId,
+            statoTenant: ctx.statoTenant,
+            soloLettura: ctx.statoTenant === 'sospeso',
+            ruolo: ctx.ruolo,
+            sedi: ctx.sedi === '*' ? ('*' as const) : [...ctx.sedi],
+            permessi: permessiAziendali(ctx),
+            capacita: CAPACITA.filter((c) => haCapacita(ctx, c)),
+          };
+        },
+      );
 
       rotte(t);
       fatto();

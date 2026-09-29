@@ -11,7 +11,12 @@ const config = leggiConfigApi();
 const { db, chiudi } = creaDb(config.dbUrl);
 const auth = creaAuth({ db, segreto: config.auth.segreto, baseUrl: config.auth.baseUrl });
 
-const app = buildApp({ db, auth, fastify: { logger: true } });
+const app = buildApp({
+  db,
+  auth,
+  documentazione: config.documentazione,
+  fastify: { logger: true },
+});
 
 try {
   await app.listen({ host: config.host, port: config.porta });

@@ -8,6 +8,9 @@ const schemaEnv = z.object({
   AUTH_SECRET: z.string().min(32, { error: 'deve avere almeno 32 caratteri' }),
   /** Origine pubblica della web app (con il proxy `/api`), usata per link e controllo Origin. */
   AUTH_BASE_URL: z.url(),
+  NODE_ENV: z.string().optional(),
+  /** OpenAPI su `/api/docs`; se assente è attiva ovunque tranne con `NODE_ENV=production`. */
+  API_DOCS: z.enum(['true', 'false']).optional(),
 });
 
 export interface ConfigApi {
@@ -15,6 +18,7 @@ export interface ConfigApi {
   porta: number;
   dbUrl: string;
   auth: { segreto: string; baseUrl: string };
+  documentazione: boolean;
 }
 
 /** Legge e valida la configurazione dell'api dalle variabili d'ambiente. */
@@ -32,5 +36,6 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     porta: e.API_PORT,
     dbUrl: leggiConfigDb(env).url,
     auth: { segreto: e.AUTH_SECRET, baseUrl: e.AUTH_BASE_URL },
+    documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
   };
 }
