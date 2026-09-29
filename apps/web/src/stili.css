@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@haccp/ui/tema.css';
+
+/* I componenti condivisi stanno fuori da apps/web: Tailwind deve scansionarli. */
+@source '../../../packages/ui/src';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+}

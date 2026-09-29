@@ -25,7 +25,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 |---|---|---|
 | Linguaggio | TypeScript strict ovunque | Tipi condivisi client/server, un solo linguaggio |
 | Monorepo | pnpm workspaces (+ `corepack enable`) | Pacchetti condivisi (`shared`, `db`, `ui`) |
-| Frontend | React 19 + Vite + TanStack Router/Query, Tailwind + shadcn/ui (Radix, accessibile) | SPA leggera, PWA offline più semplice che con un framework SSR |
+| Frontend | React 19 + Vite + TanStack Router/Query, Tailwind + shadcn/ui (Radix, accessibile) | SPA leggera, PWA offline più semplice che con un framework SSR. Dettagli (F-006): Tailwind v4 con i token in `packages/ui/src/tema.css` (`@theme`: neutri, primario, stati ok/attenzione/critico con contrasto AA verificato da test); componenti in stile shadcn (cva + Radix Slot) in `packages/ui`; rotte definite in codice in `apps/web/src/router.tsx`; shell con sidebar (≥ md) e barra inferiore (max 5 voci) |
 | PWA | vite-plugin-pwa (Workbox), manifest, installabile | Una sola base di codice per smartphone, tablet e PC (Q-106) |
 | Offline | Coda IndexedDB (Dexie) per le registrazioni; ID UUID v7 generati dal client; endpoint idempotenti | Compilazione in cella frigo / cantina (Q-105) |
 | QR | `qrcode` (generazione PDF etichette), BarcodeDetector con fallback `@zxing/browser` (scansione) | Nessuna app nativa necessaria |
@@ -39,7 +39,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Code/job | pg-boss | Nessun Redis (Q-111) |
 | Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano | Semplice |
 | PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
-| i18n | i18next con namespace; solo `it` (Q-109) | Predisposto per altre lingue |
+| i18n | i18next con namespace; solo `it` (Q-109). Testi in `apps/web/src/i18n/it.ts` con chiavi tipizzate; un test (`testi-hardcoded.test.ts`) vieta testo JSX e `aria-label`/`title`/`alt`/`placeholder` letterali nei componenti | Predisposto per altre lingue |
 | Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD |
 | Lint | ESLint (typescript-eslint strict) + Prettier; `tsc --noEmit` | DoD |
 | Log | pino (JSON), request-id, nessun dato personale nei log oltre a user_id/tenant_id | GDPR |

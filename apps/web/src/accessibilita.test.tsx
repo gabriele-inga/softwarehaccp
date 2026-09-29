@@ -1,0 +1,26 @@
+import { cleanup } from '@testing-library/react';
+import axe from 'axe-core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { apriPagina } from './test/apri.js';
+
+afterEach(cleanup);
+
+// jsdom non calcola gli stili: il contrasto dei token è verificato in packages/ui (tema.test.ts).
+const OPZIONI: axe.RunOptions = { rules: { 'color-contrast': { enabled: false } } };
+
+async function violazioniGravi(percorso: string) {
+  await apriPagina(percorso);
+  const esito = await axe.run(document.documentElement, OPZIONI);
+  return esito.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`);
+}
+
+describe('accessibilità (axe)', () => {
+  it.each(['/', '/registri', '/inesistente'])(
+    'nessuna violazione grave in %s',
+    async (percorso) => {
+      expect(await violazioniGravi(percorso)).toEqual([]);
+    },
+  );
+});

@@ -1,0 +1,35 @@
+/*
+ * Design token dell'interfaccia (Tailwind v4, docs/07 "Linee guida UI").
+ * Neutri caldi + tre stati. Ogni stato va sempre mostrato con icona e testo
+ * (IndicatoreStato), mai con il solo colore. Coppie testo/sfondo con contrasto AA.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Neutri (grigi caldi) */
+  --color-neutro-50: #fafaf9;
+  --color-neutro-100: #f5f5f4;
+  --color-neutro-200: #e7e5e4;
+  --color-neutro-300: #d6d3d1;
+  --color-neutro-500: #78716c;
+  --color-neutro-600: #57534e;
+  --color-neutro-700: #44403c;
+  --color-neutro-900: #1c1917;
+
+  /* Azione primaria */
+  --color-primario: #0f766e;
+  --color-primario-scuro: #115e59;
+  --color-primario-testo: #ffffff;
+  --color-primario-tenue: #ccfbf1;
+
+  /* Stati: verde = ok/eseguito, giallo = attenzione/da fare, rosso = fuori limite/mancato */
+  --color-stato-ok: #166534;
+  --color-stato-ok-sfondo: #dcfce7;
+  --color-stato-attenzione: #854d0e;
+  --color-stato-attenzione-sfondo: #fef9c3;
+  --color-stato-critico: #991b1b;
+  --color-stato-critico-sfondo: #fee2e2;
+
+  /* Target touch minimo (docs/07: ≥ 48 px) */
+  --spacing-tocco: 3rem;
+}

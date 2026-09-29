@@ -1,6 +1,10 @@
-type ValoreClasse = string | false | null | undefined;
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-/** Unisce le classi CSS valide, ignorando quelle condizionali false/vuote. */
-export function classi(...valori: ValoreClasse[]): string {
-  return valori.filter((v): v is string => typeof v === 'string' && v.trim() !== '').join(' ');
+/**
+ * Unisce le classi CSS valide, ignorando quelle condizionali false/vuote,
+ * e risolve i conflitti tra utility Tailwind (vince l'ultima, come `cn` di shadcn/ui).
+ */
+export function classi(...valori: ClassValue[]): string {
+  return twMerge(clsx(valori));
 }

@@ -80,12 +80,21 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/db/migrations/0010_tenant_membro.sql`, `packages/db/src/{accessi,rls.test}.ts`, `apps/api/src/tenant/ambito.ts` (+ test), `docs/04`, `docs/05`, `docs/06`, `docs/10`
 - Nota: stato letto con un JOIN nella query della membership grazie alla policy di sola lettura `tenant_membro` (attiva solo senza `app.tenant_id`). Codice `TENANT_SOSPESO`; `/contesto` riporta `statoTenant` e `soloLettura`. Il periodo di sola lettura dopo la disdetta (Q-204) usa lo stato `sospeso`.
 
-### [ ] F-006 Shell frontend PWA · M
+### [x] F-006 Shell frontend PWA · M
 - Dipende da: F-001
 - Criteri di accettazione:
   - React + Vite + TanStack Router, Tailwind + shadcn/ui, design token (neutri + stati verde/giallo/rosso con icona e testo)
   - vite-plugin-pwa: manifest, service worker, installabile; i18next con locale `it` e nessun testo hardcoded nei componenti
   - Layout responsive: barra inferiore su mobile, sidebar su desktop; test axe senza violazioni gravi sulla pagina demo
+- Completata il: 2026-09-29 · File: `apps/web/src/{App,main,router,navigazione}.tsx?`, `apps/web/src/componenti/Shell.tsx`, `apps/web/src/pagine/*.tsx`, `apps/web/src/i18n/*`, `apps/web/src/stili.css`, `apps/web/src/test/{apri.tsx,setup.ts}`, `apps/web/src/{App,accessibilita}.test.tsx`, `apps/web/src/testi-hardcoded.test.ts`, `apps/web/{vite.config.ts,index.html,package.json}`, `apps/web/public/*`, `packages/ui/src/{classi,Pulsante,IndicatoreStato,index}.ts*`, `packages/ui/src/tema.css` (+ test), `docs/04`, `CLAUDE.md`
+- Nota: le voci di navigazione (Registri, NC, Documenti, Altro) portano a pagine "in preparazione" fuori da `/t/:t/`: vanno spostate sotto il tenant quando esiste la scelta dell'azienda (F-017/F-023). Il divieto di testo hardcoded è un test (AST TypeScript), non una regola ESLint (la config ESLint è protetta).
+
+### [ ] F-125 Selettore azienda/sede nell'intestazione della shell · S
+- Dipende da: F-006, F-007, F-119
+- Criteri di accettazione:
+  - Selettore azienda/sede sempre visibile in alto (docs/07 "Linee guida UI"), alimentato da `/me` e `/t/:t/contesto`; le rotte dei moduli sotto `/t/$tenantId/`
+  - Le voci della navigazione dipendono dal ruolo e dai permessi del contesto (nessuna voce per funzioni non consentite)
+  - Test: cambio azienda ⇒ URL e contesto aggiornati; voce nascosta se permesso `nessuno`
 - Completata il: — · File: —
 
 ### [ ] F-007 Client API tipizzato, OpenAPI e gestione errori · S
