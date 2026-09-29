@@ -1,3 +1,5 @@
+export * from './auth.js';
+
 /** Fuso orario di riferimento per finestre dei controlli e date mostrate all'utente. */
 export const FUSO_ORARIO = 'Europe/Rome';
 

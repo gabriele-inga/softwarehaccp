@@ -11,10 +11,10 @@ Convenzioni:
 ## 1. Identità e accessi
 | Tabella | Tipo | Colonne principali | Note |
 |---|---|---|---|
-| `utente` | 🌐 | id, email (unique, citext), nome, cognome, email_verificata, stato (`attivo`/`disattivato`/`pseudonimizzato`), creato_il | Gestita da Better Auth (nomi mappati) |
-| `sessione` | 🌐 | id, utente_id, token_hash, scade_il, ip, user_agent, dispositivo_id (opz.), tenant_attivo_id (opz.) | |
-| `account_auth` | 🌐 | id, utente_id, provider, password_hash (argon2id) | |
-| `verifica_auth` | 🌐 | id, identificatore, valore_hash, scade_il | Email/magic link/reset |
+| `utente` | 🌐 | id, email (unique, citext), nome, cognome, immagine (richiesta da Better Auth, non usata), email_verificata, stato (`attivo`/`disattivato`/`pseudonimizzato`), creato_il | Gestita da Better Auth (nomi mappati in `apps/api/src/auth/auth.ts`). Solo gli utenti `attivo` ottengono una sessione |
+| `sessione` | 🌐 | id, utente_id, token (unique), scade_il, ip, user_agent, creato_il, aggiornato_il; in seguito dispositivo_id (F-022), tenant_attivo_id (F-023) | `token` in chiaro perché Better Auth lo cerca per uguaglianza; il cookie contiene `token.firma` (HMAC con `AUTH_SECRET`), quindi il solo dump del DB non basta a impersonare (decisione F-003). Revoca = DELETE della riga |
+| `account_auth` | 🌐 | id, utente_id, account_id, provider (`credential` = email/password), password_hash (argon2id), access_token, refresh_token, id_token, access/refresh_token_scade_il, scope | Campi OAuth vuoti finché non c'è l'SSO (F-111). unique(provider, account_id) |
+| `verifica_auth` | 🌐 | id, identificatore, valore, scade_il | Email/magic link/reset (F-010) |
 | `due_fattori` | 🌐 | utente_id, segreto_cifrato, codici_backup_hash[] | TOTP |
 | `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano, feature_flags jsonb, stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id | *RLS: visibile solo il tenant corrente |
 | `membership` | 🏢* | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor (CHECK). *RLS: righe del tenant corrente + in sola lettura le proprie membership in tutti i tenant (`membership_propria`) |

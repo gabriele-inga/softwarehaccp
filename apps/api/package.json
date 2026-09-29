@@ -10,9 +10,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fastify": "^5.12.5"
+    "@haccp/db": "workspace:^",
+    "@haccp/shared": "workspace:^",
+    "@node-rs/argon2": "^2.2.1",
+    "better-auth": "1.7.6",
+    "fastify": "^5.12.5",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
+    "postgres": "^3.4.9",
     "tsx": "^4.23.15"
   }
 }

@@ -35,13 +35,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/db/src/{schema,client,contesto,amministrazione,config}.ts`, `packages/db/src/rls.test.ts`, `packages/db/migrations/000{0,1,2}_*.sql`, `packages/db/scripts/*`, `packages/db/test/setup-globale.ts`, `packages/db/{drizzle,vitest}.config.ts`, `.env.example`, `docs/04`, `docs/05`, `CLAUDE.md`
 - Nota: senza Docker, Postgres 16 reale via `embedded-postgres` (test e `pnpm db:locale`). `membership` ha la RLS (con lettura delle proprie membership via `withUtente`), diversamente dalla prima stesura di docs/04.
 
-### [ ] F-003 Autenticazione email/password e sessioni (backend) · M
+### [x] F-003 Autenticazione email/password e sessioni (backend) · M
 - Dipende da: F-002
 - Criteri di accettazione:
   - Better Auth integrato in Fastify: registrazione, login, logout, sessione su cookie httpOnly/Secure/SameSite=Lax, password argon2id (min 12 caratteri)
   - `GET /me` restituisce utente e membership attive (escluse quelle scadute/revocate)
   - Test di integrazione: login ok, password errata → 401 con messaggio generico, sessione revocata non valida
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `apps/api/src/{app,main,config,errori}.ts`, `apps/api/src/auth/{auth,rotte,password}.ts` (+ test), `apps/api/test/*`, `apps/api/vitest.config.ts`, `packages/db/src/{schema,accessi,index}.ts`, `packages/db/migrations/000{3_auth,4_grant_auth}.sql`, `packages/db/test/setup-globale.ts`, `packages/db/scripts/pg-embedded.ts`, `packages/shared/src/auth.ts`, `.env.example`, `docs/05`, `docs/06`
+- Nota: anche l'header anti-CSRF `X-Requested-With: haccp` è già imposto su tutte le mutazioni (F-082 resta per rate limit, header di sicurezza e password compromesse).
 
 ### [ ] F-004 Membership, ruoli e autorizzazione backend · M
 - Dipende da: F-003
@@ -57,6 +58,14 @@ Regole:
   - Tabella `audit_log` con RLS; `app_user` solo INSERT/SELECT; trigger che blocca UPDATE/DELETE
   - Funzione `audit(tx, ctx, {azione, entita, prima, dopo, motivo})` con diff dei campi, esclusione dei segreti, hash concatenato per tenant (lock advisory)
   - Test: l'audit viene scritto nella stessa transazione (rollback ⇒ nessun audit); la manomissione di una riga viene rilevata dalla verifica della catena
+- Completata il: — · File: —
+
+### [ ] F-121 Eventi di accesso nell'audit log · S
+- Dipende da: F-003, F-005
+- Criteri di accettazione:
+  - Registrazione, login riuscito/fallito e logout scritti nell'audit (docs/09 "Accessi"), senza password né token, con l'email solo per i tentativi falliti
+  - Gli eventi senza tenant finiscono in una catena di piattaforma separata o con `tenant_id` nullo, secondo il disegno di F-005
+  - Test: un login fallito lascia una riga di audit e nessuna sessione
 - Completata il: — · File: —
 
 ### [ ] F-006 Shell frontend PWA · M
@@ -81,6 +90,13 @@ Regole:
   - `apps/worker` avvia pg-boss; helper per job ricorrenti (cron) e job per tenant eseguiti dentro `withTenant`
   - Retry con backoff e dead-letter loggata
   - Test di integrazione: un job accodato viene eseguito una sola volta
+- Completata il: — · File: —
+
+### [ ] F-120 Pulizia periodica di sessioni e token di verifica scaduti · S
+- Dipende da: F-008
+- Criteri di accettazione:
+  - Job ricorrente che elimina da `sessione` e `verifica_auth` le righe scadute da più di N giorni (N configurabile, ESEMPIO 30 come in docs/10)
+  - Test: righe scadute oltre la soglia eliminate, sessioni valide e scadute da poco intatte
 - Completata il: — · File: —
 
 ### [ ] F-009 Invio email transazionali · S
@@ -157,6 +173,14 @@ Regole:
   - Creazione azienda (`POST /tenant`, chi crea diventa Admin) e modifica (ragione sociale, P.IVA, CF, tipologia di attività, logo)
   - Validazione **formale** di P.IVA e CF (checksum) senza verifiche esterne
   - Solo `anagrafica:G` può modificare (test 403); modifiche nell'audit log con prima/dopo; pagina usabile da smartphone
+- Completata il: — · File: —
+
+### [ ] F-119 Ragione sociale delle aziende in `/me` · S
+- Dipende da: F-017
+- Criteri di accettazione:
+  - `GET /me` restituisce per ogni membership anche ragione sociale e stato dell'azienda (serve al selettore azienda)
+  - La lettura avviene senza allargare la RLS di `tenant` dentro `withTenant` (es. funzione `SECURITY DEFINER` limitata alle membership attive dell'utente del contesto, o policy di sola lettura attiva solo senza `app.tenant_id`)
+  - Test: si vedono solo le aziende con membership attiva; dentro un contesto tenant resta visibile solo quel tenant
 - Completata il: — · File: —
 
 ### [ ] F-018 Sedi e locali · M

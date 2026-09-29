@@ -35,7 +35,28 @@ function portaLibera(): Promise<number> {
   });
 }
 
-export default async function setup(project: TestProject): Promise<() => Promise<void>> {
+/** Sostituisce il nome del database nell'URL applicativo con `<nome>_<suffisso>`. */
+function conSuffisso(url: string, suffisso: string | undefined): string {
+  if (!suffisso) return url;
+  const u = new URL(url);
+  u.pathname = `${u.pathname}_${suffisso}`;
+  return u.toString();
+}
+
+/**
+ * Crea il setup globale. `suffissoDb` dà a ogni pacchetto il proprio DB di test sullo stesso
+ * cluster (es. `haccp_test_api`): `pnpm -r test` esegue i pacchetti in parallelo.
+ */
+export function creaSetupGlobale(opzioni: { suffissoDb?: string } = {}) {
+  return (project: TestProject) => setup(project, opzioni.suffissoDb);
+}
+
+export default creaSetupGlobale();
+
+async function setup(
+  project: TestProject,
+  suffissoDb: string | undefined,
+): Promise<() => Promise<void>> {
   caricaEnv();
   let url = process.env.DATABASE_URL_TEST;
   let urlAdmin = process.env.DATABASE_ADMIN_URL;
@@ -55,6 +76,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
     urlAdmin = `postgres://postgres:postgres@127.0.0.1:${String(porta)}/postgres`;
   }
 
+  url = conSuffisso(url, suffissoDb);
   const { nomeDb, password } = leggiDestinazione(url);
   if (!nomeDb.includes('test')) {
     throw new Error(

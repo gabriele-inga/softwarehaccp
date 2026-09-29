@@ -1,0 +1,121 @@
+import { schema, utenteAttivo, type Db } from '@haccp/db';
+import { PASSWORD_MAX, PASSWORD_MIN } from '@haccp/shared';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError } from 'better-auth/api';
+import { hashPassword, verificaPassword } from './password.js';
+
+export interface OpzioniAuth {
+  db: Db;
+  segreto: string;
+  baseUrl: string;
+}
+
+/** Codice interno usato quando un utente disattivato/pseudonimizzato tenta l'accesso. */
+export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
+
+/**
+ * Better Auth self-hosted (Q-103) sulle tabelle `utente`, `sessione`, `account_auth`,
+ * `verifica_auth`. Non montiamo il suo handler HTTP: le rotte di `rotte.ts` chiamano
+ * `auth.api.*`, così path, validazione ed errori restano quelli di docs/06.
+ */
+export function creaAuth({ db, segreto, baseUrl }: OpzioniAuth) {
+  return betterAuth({
+    appName: 'HACCP',
+    secret: segreto,
+    baseURL: baseUrl,
+    basePath: '/api/v1/auth',
+    trustedOrigins: [baseUrl],
+    telemetry: { enabled: false },
+    // Il rate limit si applica a livello Fastify (F-082); quello interno vale solo per l'handler.
+    rateLimit: { enabled: false },
+    database: drizzleAdapter(db, {
+      provider: 'pg',
+      schema: {
+        user: schema.utente,
+        session: schema.sessione,
+        account: schema.accountAuth,
+        verification: schema.verificaAuth,
+      },
+    }),
+    user: {
+      fields: {
+        name: 'nome',
+        image: 'immagine',
+        emailVerified: 'emailVerificata',
+        createdAt: 'creatoIl',
+        updatedAt: 'aggiornatoIl',
+      },
+      additionalFields: {
+        cognome: { type: 'string', required: false, fieldName: 'cognome' },
+      },
+    },
+    session: {
+      fields: {
+        userId: 'utenteId',
+        expiresAt: 'scadeIl',
+        ipAddress: 'ip',
+        createdAt: 'creatoIl',
+        updatedAt: 'aggiornatoIl',
+      },
+      // Scadenza per inattività: ogni giorno di uso la sessione si rinnova per altri 7 giorni.
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+      // Niente cache nel cookie: una sessione revocata smette subito di valere.
+      cookieCache: { enabled: false },
+    },
+    account: {
+      fields: {
+        userId: 'utenteId',
+        providerId: 'provider',
+        password: 'passwordHash',
+        accessTokenExpiresAt: 'accessTokenScadeIl',
+        refreshTokenExpiresAt: 'refreshTokenScadeIl',
+        createdAt: 'creatoIl',
+        updatedAt: 'aggiornatoIl',
+      },
+    },
+    verification: {
+      fields: {
+        identifier: 'identificatore',
+        value: 'valore',
+        expiresAt: 'scadeIl',
+        createdAt: 'creatoIl',
+        updatedAt: 'aggiornatoIl',
+      },
+    },
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN,
+      maxPasswordLength: PASSWORD_MAX,
+      password: { hash: hashPassword, verify: verificaPassword },
+      // Verifica email e reset password arrivano con F-010 (richiedono l'invio email, F-009).
+      requireEmailVerification: false,
+      autoSignIn: true,
+    },
+    advanced: {
+      cookiePrefix: 'haccp',
+      // Cookie `__Secure-…; HttpOnly; Secure; SameSite=Lax` anche in sviluppo: i browser
+      // accettano i cookie Secure su http://localhost.
+      useSecureCookies: true,
+      defaultCookieAttributes: { httpOnly: true, secure: true, sameSite: 'lax' },
+      database: { generateId: 'uuid' },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (sessione) => {
+            if (!(await utenteAttivo(db, sessione.userId))) {
+              throw new APIError('UNAUTHORIZED', {
+                code: CODICE_UTENTE_NON_ATTIVO,
+                message: 'Utente non attivo',
+              });
+            }
+          },
+        },
+      },
+    },
+  });
+}
+
+export type Auth = ReturnType<typeof creaAuth>;

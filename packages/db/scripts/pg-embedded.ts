@@ -4,6 +4,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import EmbeddedPostgres from 'embedded-postgres';
 
@@ -27,14 +28,23 @@ export async function avviaPgEmbedded(
     user: o.utente,
     password: o.password,
     authMethod: 'scram-sha-256',
-    persistent: o.persistente,
+    // La cartella temporanea la eliminiamo noi: su Windows `postgres` la tiene occupata per
+    // qualche istante dopo lo stop e la rimozione immediata del pacchetto fallisce con EBUSY.
+    persistent: true,
     initdbFlags: ['--encoding=UTF8', '--locale=C'],
     onLog: (m) => log(String(m)),
     onError: (e) => log(String(e)),
   });
   if (!existsSync(join(o.cartella, 'PG_VERSION'))) await pg.initialise();
   await pg.start();
-  return { ferma: () => pg.stop() };
+  return {
+    ferma: async () => {
+      await pg.stop();
+      if (!o.persistente) {
+        await rm(o.cartella, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+      }
+    },
+  };
 }
 
 /**

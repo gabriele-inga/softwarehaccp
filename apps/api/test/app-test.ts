@@ -1,0 +1,51 @@
+/** App di test su PostgreSQL reale (ruolo `app_user`) + connessione superutente per preparare i dati. */
+import type {} from '@haccp/db/test/setup-globale';
+import { creaDb } from '@haccp/db';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
+import postgres from 'postgres';
+import { inject } from 'vitest';
+import { buildApp, HEADER_ANTI_CSRF } from '../src/app.js';
+import { creaAuth } from '../src/auth/auth.js';
+
+export interface AppTest {
+  app: FastifyInstance;
+  /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
+  admin: postgres.Sql;
+  chiudi: () => Promise<void>;
+}
+
+export function creaAppTest(): AppTest {
+  const { url, urlAdmin } = inject('dbTest');
+  const conn = creaDb(url, { max: 5 });
+  const auth = creaAuth({
+    db: conn.db,
+    segreto: 'segreto-dei-test-lungo-almeno-32-caratteri',
+    baseUrl: 'http://localhost:5173',
+  });
+  const app = buildApp({ db: conn.db, auth });
+  const urlAdminDb = new URL(urlAdmin);
+  urlAdminDb.pathname = new URL(url).pathname;
+  const admin = postgres(urlAdminDb.toString(), { max: 1, onnotice: () => undefined });
+  return {
+    app,
+    admin,
+    chiudi: async () => {
+      await app.close();
+      await conn.chiudi();
+      await admin.end({ timeout: 5 });
+    },
+  };
+}
+
+/** Header da aggiungere a ogni mutazione (anti-CSRF). */
+export const CSRF = { [HEADER_ANTI_CSRF.nome]: HEADER_ANTI_CSRF.valore };
+
+/** Coppie `nome=valore` dei cookie impostati da una risposta, pronte per l'header `cookie`. */
+export function cookieDi(res: LightMyRequestResponse): string {
+  const valore = res.headers['set-cookie'];
+  const elenco = Array.isArray(valore) ? valore : valore ? [valore] : [];
+  return elenco
+    .map((c) => c.split(';')[0] ?? '')
+    .filter((c) => !c.endsWith('='))
+    .join('; ');
+}

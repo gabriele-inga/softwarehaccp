@@ -1,6 +1,6 @@
 /**
  * Schema Drizzle (docs/05 §1–2). Le policy RLS, i ruoli e i GRANT non sono esprimibili qui:
- * stanno nella migrazione SQL personalizzata `migrations/0001_rls.sql`.
+ * stanno nelle migrazioni SQL personalizzate (`migrations/0002_rls.sql`, `0004_grant_auth.sql`).
  */
 import { sql } from 'drizzle-orm';
 import {
@@ -88,11 +88,82 @@ export const utente = pgTable('utente', {
   email: citext('email').notNull().unique(),
   nome: text('nome'),
   cognome: text('cognome'),
+  /** Richiesto da Better Auth (`user.image`); non usato dall'interfaccia. */
+  immagine: text('immagine'),
   emailVerificata: boolean('email_verificata').notNull().default(false),
   stato: statoUtente('stato').notNull().default('attivo'),
   creatoIl: creatoIl(),
   aggiornatoIl: aggiornatoIl(),
 });
+
+/*
+ * Tabelle di Better Auth (docs/04 "Auth"), globali e senza RLS: le usa solo il modulo auth
+ * dell'api, sempre filtrando per utente/token. Le proprietà JS sono mappate sui campi di
+ * Better Auth in `apps/api/src/auth/auth.ts`.
+ */
+
+/**
+ * Sessione su cookie. `token` è in chiaro perché Better Auth lo cerca per uguaglianza, ma il
+ * cookie contiene `token.firma` (HMAC con AUTH_SECRET): il solo dump del DB non basta a
+ * impersonare un utente.
+ */
+export const sessione = pgTable(
+  'sessione',
+  {
+    id: id(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id, { onDelete: 'cascade' }),
+    token: text('token').notNull().unique(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [index('sessione_utente_id_idx').on(t.utenteId)],
+);
+
+/** Credenziali per provider (`credential` = email/password con hash argon2id). */
+export const accountAuth = pgTable(
+  'account_auth',
+  {
+    id: id(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id, { onDelete: 'cascade' }),
+    accountId: text('account_id').notNull(),
+    provider: text('provider').notNull(),
+    passwordHash: text('password_hash'),
+    // Campi dei provider OAuth/OIDC (SSO, F-111): vuoti per email/password.
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenScadeIl: timestamp('access_token_scade_il', { withTimezone: true }),
+    refreshTokenScadeIl: timestamp('refresh_token_scade_il', { withTimezone: true }),
+    scope: text('scope'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('account_auth_provider_account_id_key').on(t.provider, t.accountId),
+    index('account_auth_utente_id_idx').on(t.utenteId),
+  ],
+);
+
+/** Token di verifica email / reset password / magic link (F-010). */
+export const verificaAuth = pgTable(
+  'verifica_auth',
+  {
+    id: id(),
+    identificatore: text('identificatore').notNull(),
+    valore: text('valore').notNull(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [index('verifica_auth_identificatore_idx').on(t.identificatore)],
+);
 
 export const membership = pgTable(
   'membership',
