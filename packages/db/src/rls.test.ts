@@ -91,7 +91,14 @@ describe('ruoli e configurazione RLS', () => {
           where col.table_schema = 'public' and col.table_name = c.relname
             and col.column_name = 'tenant_id'))
       order by 1`;
-    expect(tabelle.map((t) => t.nome)).toEqual(['membership', 'membership_sede', 'sede', 'tenant']);
+    expect(tabelle.map((t) => t.nome)).toEqual([
+      'audit_catena',
+      'audit_log',
+      'membership',
+      'membership_sede',
+      'sede',
+      'tenant',
+    ]);
     for (const t of tabelle)
       expect(t, t.nome).toMatchObject({ rls: true, force: true, policy: true });
   });

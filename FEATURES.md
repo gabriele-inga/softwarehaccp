@@ -53,13 +53,14 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/shared/src/permessi.ts` (+ test), `apps/api/src/tenant/ambito.ts` (+ test), `apps/api/src/{app,errori}.ts`, `apps/api/src/auth/rotte.ts`, `apps/api/test/app-test.ts`, `packages/db/src/{accessi,index,rls.test}.ts`, `packages/db/migrations/0005_membership_sede_propria.sql`, `docs/04`, `docs/05`, `docs/06`, `docs/08`
 - Nota: gli override (`permesso_override`) sono già gestiti dalla logica ma la tabella arriva con F-021 (per ora `ctx.override = []`). Nuova rotta `GET /t/:t/contesto` per la UI.
 
-### [ ] F-005 Audit log append-only con catena hash · M
+### [x] F-005 Audit log append-only con catena hash · M
 - Dipende da: F-002
 - Criteri di accettazione:
   - Tabella `audit_log` con RLS; `app_user` solo INSERT/SELECT; trigger che blocca UPDATE/DELETE
   - Funzione `audit(tx, ctx, {azione, entita, prima, dopo, motivo})` con diff dei campi, esclusione dei segreti, hash concatenato per tenant (lock advisory)
   - Test: l'audit viene scritto nella stessa transazione (rollback ⇒ nessun audit); la manomissione di una riga viene rilevata dalla verifica della catena
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/src/{audit,schema,index}.ts`, `packages/db/src/{audit,rls}.test.ts`, `packages/db/migrations/0006_audit_log_tabelle.sql`, `packages/db/migrations/0007_audit_log.sql`, `docs/05`, `docs/09`
+- Nota: catena calcolata dal trigger `audit_log_catena` (SECURITY DEFINER) con testa in `audit_catena`; ordine per `progressivo`. `tenant_id` è obbligatorio: gli eventi senza tenant di F-121 vanno progettati lì (catena di piattaforma separata). `audit()` non restituisce la riga (chi ha ambito sede limitato può non poterla rileggere).
 
 ### [ ] F-121 Eventi di accesso nell'audit log · S
 - Dipende da: F-003, F-005
@@ -106,6 +107,14 @@ Regole:
 - Criteri di accettazione:
   - Job ricorrente che elimina da `sessione` e `verifica_auth` le righe scadute da più di N giorni (N configurabile, ESEMPIO 30 come in docs/10)
   - Test: righe scadute oltre la soglia eliminate, sessioni valide e scadute da poco intatte
+- Completata il: — · File: —
+
+### [ ] F-123 Verifica periodica e ancoraggio esterno della catena di audit · S
+- Dipende da: F-005, F-008
+- Criteri di accettazione:
+  - Job settimanale (docs/09 "Garanzie" punto 3) che esegue `verificaCatenaAudit` per ogni tenant e, se trova un anello rotto, avvisa l'operatore piattaforma
+  - Lo stesso job salva la testa della catena (tenant, progressivo, hash, data) fuori dal DB applicativo (es. log/backup off-site), così una riscrittura coerente dell'intera catena da superutente resta rilevabile
+  - Test: catena manomessa ⇒ avviso generato; testa salvata confrontata con quella attuale ⇒ discrepanza rilevata
 - Completata il: — · File: —
 
 ### [ ] F-009 Invio email transazionali · S

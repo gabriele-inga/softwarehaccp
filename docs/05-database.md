@@ -88,7 +88,8 @@ Convenzioni:
 | `notifica_invio` | 🏢 | tenant_id, notifica_id, canale (`email`/`push`), stato, tentativi, errore | |
 | `preferenza_notifica` | 🌐 | utente_id, evento, canale, attiva, digest bool | |
 | `push_subscription` | 🌐 | utente_id, endpoint, chiavi jsonb | Pro |
-| `audit_log` | 🏢🔒 | id bigserial, tenant_id, sede_id, il, utente_id, dispositivo_id, azione (`crea`/`modifica`/`archivia`/`approva`/`accesso`/`export`/`login`…), entita_tipo, entita_id, prima jsonb, dopo jsonb, motivo, ip, user_agent, request_id, hash_prec, hash | Catena hash per tenant; UPDATE/DELETE revocati ad `app_user` + trigger |
+| `audit_log` | 🏢🔒 | id bigserial, tenant_id, progressivo, sede_id, il, utente_id, dispositivo_id, azione (`crea`/`modifica`/`archivia`/`approva`/`accesso`/`export`/`login`…), entita_tipo, entita_id, prima jsonb, dopo jsonb, motivo, ip, user_agent, request_id, hash_prec, hash | Catena hash per tenant (F-005): `il`, `progressivo` (1, 2, 3… per tenant, unique), `hash_prec` e `hash` li imposta il trigger `audit_log_catena` sotto lock advisory; l'ordine della catena è `progressivo`, non `id`. `app_user` solo INSERT/SELECT + trigger che blocca UPDATE/DELETE/TRUNCATE. RLS: `tenant_isolation`; in lettura `sede_scope` (righe senza sede solo con tutte le sedi); in scrittura sede nulla o consentita. `dispositivo_id` senza FK finché non c'è `dispositivo` (F-022) |
+| `audit_catena` | 🏢🔒 | tenant_id (PK), progressivo, hash | Testa della catena di ogni tenant, aggiornata solo dal trigger `SECURITY DEFINER`; nessun GRANT ad `app_user`. Serve a concatenare anche chi non vede tutte le righe per ambito sede e a rilevare la coda cancellata (`audit_catena_testa()`) |
 | `export_job` | 🏢 | tenant_id, richiesto_da, tipo, parametri jsonb, stato, file_id, errore, scade_il | |
 
 ## Relazioni chiave

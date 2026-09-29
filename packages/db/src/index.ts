@@ -8,4 +8,14 @@ export {
   type MembershipAttiva,
   type MembershipTenant,
 } from './accessi.js';
+export {
+  audit,
+  diffAudit,
+  eSegreto,
+  SEGRETO_OMESSO,
+  verificaCatenaAudit,
+  type EsitoVerificaAudit,
+  type MetadatiAudit,
+  type VoceAudit,
+} from './audit.js';
 export * as schema from './schema.js';

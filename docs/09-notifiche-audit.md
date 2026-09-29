@@ -54,6 +54,8 @@ evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
 `audit_log`: `il, tenant_id, sede_id, utente_id, dispositivo_id, azione, entita_tipo, entita_id, prima, dopo, motivo, ip, user_agent, request_id, hash_prec, hash`.
 - `prima`/`dopo`: solo i campi modificati (diff), **esclusi** segreti (hash di password/PIN, token).
 - `hash = SHA-256(hash_prec || JSON canonico della riga)`: catena **per tenant**, calcolata nella stessa transazione con un lock advisory per tenant.
+- Implementazione (F-005): l'applicazione scrive solo con `audit(tx, ctx, voce)` di `@haccp/db` dentro `withTenant`; hash, `progressivo` e `il` (ora del server) li calcola il trigger `audit_log_catena` con la funzione SQL `audit_hash` (JSON canonico = testo del `jsonb` della riga, `il` in UTC a microsecondi). I segreti (chiavi con password, token, secret/segreto, pin/pin_hash) diventano `[omesso]`: si vede che sono cambiati, mai il valore. `verificaCatenaAudit(db, ctx)` (contesto su tutte le sedi) restituisce il primo anello rotto con motivo `riga_alterata` / `catena_interrotta` / `coda_mancante`.
+- Limite noto: chi ha accesso da superutente al DB può riscrivere l'intera catena in modo coerente; per rilevarlo serve ancorare periodicamente la testa fuori dal DB (F-123).
 
 ### Garanzie
 1. Scrittura nella **stessa transazione** della modifica (niente modifica senza audit, niente audit senza modifica).

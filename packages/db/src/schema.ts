@@ -4,6 +4,8 @@
  */
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
+  bigserial,
   boolean,
   check,
   customType,
@@ -219,3 +221,60 @@ export const membershipSede = pgTable(
     index('membership_sede_tenant_sede_idx').on(t.tenantId, t.sedeId),
   ],
 );
+
+/*
+ * Audit log append-only (docs/09 parte B). `il`, `progressivo`, `hash_prec` e `hash` li
+ * imposta il trigger `audit_log_catena` (migrazione `0007_audit_log.sql`): l'applicazione
+ * scrive solo con `audit()` di `audit.ts`. `app_user` ha solo INSERT/SELECT.
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    /** Posizione nella catena del tenant (1, 2, 3…): l'ordine di `id` può differire sotto concorrenza. */
+    progressivo: bigint('progressivo', { mode: 'number' }).notNull(),
+    sedeId: uuid('sede_id'),
+    il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
+    utenteId: uuid('utente_id').references(() => utente.id),
+    /** Tablet condiviso (F-022): FK aggiunta quando esisterà la tabella `dispositivo`. */
+    dispositivoId: uuid('dispositivo_id'),
+    azione: text('azione').notNull(),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id'),
+    prima: jsonb('prima'),
+    dopo: jsonb('dopo'),
+    motivo: text('motivo'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    requestId: text('request_id'),
+    hashPrec: text('hash_prec'),
+    hash: text('hash').notNull(),
+  },
+  (t) => [
+    unique('audit_log_tenant_id_progressivo_key').on(t.tenantId, t.progressivo),
+    foreignKey({
+      name: 'audit_log_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('audit_log_tenant_il_idx').on(t.tenantId, t.il.desc()),
+    index('audit_log_tenant_entita_idx').on(t.tenantId, t.entitaTipo, t.entitaId),
+    index('audit_log_utente_id_idx').on(t.utenteId),
+  ],
+);
+
+/**
+ * Testa della catena di ogni tenant (ultimo progressivo e hash). La aggiorna solo il trigger
+ * di `audit_log` (SECURITY DEFINER): `app_user` non ha alcun GRANT. Permette di concatenare
+ * anche a chi, per ambito sede, non vede tutte le righe e di rilevare la coda cancellata.
+ */
+export const auditCatena = pgTable('audit_catena', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenant.id),
+  progressivo: bigint('progressivo', { mode: 'number' }).notNull(),
+  hash: text('hash').notNull(),
+});
