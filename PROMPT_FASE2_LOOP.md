@@ -5,7 +5,7 @@ Versione breve, da incollare in una sessione nuova (o da usare con `loop.sh`):
 ---
 
 Segui il protocollo di iterazione in `CLAUDE.md`.
-Leggi `FEATURES.md` e `PROGRESS.md`, implementa la prossima feature disponibile, verifica la Definition of Done, aggiorna i file di stato, fai commit e fermati.
+Leggi `FEATURES.md` e `PROGRESS.md` e implementa, una alla volta, fino a 5 feature disponibili: per ciascuna verifica la Definition of Done, aggiorna i file di stato e fai commit prima di passare alla successiva. Poi fermati.
 Se tutte le feature rimaste sono `[x]` o `[!]`, scrivi in `PROGRESS.md` il riepilogo finale e l'elenco delle domande che bloccano il resto, poi rispondi solo con la parola `BACKLOG_COMPLETATO`.
 
 ---

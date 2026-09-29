@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loop automatico: una sessione Claude Code nuova per ogni feature.
+# Loop automatico: una sessione Claude Code nuova ogni (fino a) 5 feature.
 # Si ferma quando Claude risponde BACKLOG_COMPLETATO, quando un giro
 # non produce commit, o dopo MAX_ITER iterazioni.
 #

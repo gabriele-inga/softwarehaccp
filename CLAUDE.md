@@ -8,11 +8,12 @@ Questo file viene letto automaticamente all'inizio di ogni sessione. Le regole q
 3. `DOMANDE_CONSULENTE.md` — requisiti normativi/di business aperti che non puoi decidere tu.
 4. `docs/` — documenti di progetto (architettura, schema DB, API, wireframe, permessi).
 
-## Protocollo di ogni iterazione (una feature alla volta)
+## Protocollo di ogni iterazione (fino a 5 feature, una alla volta)
+Un'iterazione completa **fino a 5 feature**, in sequenza: ogni feature segue per intero i passi 1–9 (DoD, stato, `PROGRESS.md`, commit) prima di passare alla successiva. Mai più feature `[~]` contemporaneamente.
 1. Leggi `FEATURES.md` e `PROGRESS.md` (ultime 3 voci).
 2. Scegli la **prima** feature con stato `[ ]` le cui dipendenze sono tutte `[x]`.
    - Salta quelle `[!]` (bloccate).
-   - Se nessuna è disponibile, scrivi il motivo in `PROGRESS.md` e fermati.
+   - Se nessuna è disponibile, scrivi il motivo in `PROGRESS.md` e fermati (anche prima di arrivare a 5).
 3. Segna la feature come `[~]` (in corso) in `FEATURES.md`.
 4. Implementala rispettando i documenti in `docs/`. Se serve cambiare architettura o schema, aggiorna prima il documento in `docs/` e annotalo in `PROGRESS.md`.
 5. Verifica la **Definition of Done** (sotto). Se un punto fallisce, correggi; non passare oltre.
@@ -20,7 +21,7 @@ Questo file viene letto automaticamente all'inizio di ogni sessione. Le regole q
 7. Aggiungi una voce in `PROGRESS.md` (formato sotto).
 8. Commit git con messaggio `feat(ID): descrizione`.
 9. Se durante il lavoro scopri nuove feature o sotto-attività necessarie, **aggiungile** a `FEATURES.md` con un nuovo ID e le dipendenze, non implementarle ora.
-10. Fermati. Una sola feature per iterazione.
+10. Se hai completato meno di 5 feature in questa iterazione, torna al passo 1 per la successiva; altrimenti fermati. Fermati prima se un punto della DoD non si riesce a sistemare o se il contesto sta per esaurirsi: meglio 3 feature finite che 5 a metà.
 
 ## Definition of Done
 - [ ] Codice compila, lint e typecheck passano

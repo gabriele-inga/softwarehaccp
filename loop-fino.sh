@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loop fino a un obiettivo: una sessione Claude Code nuova per ogni feature,
+# Loop fino a un obiettivo: una sessione Claude Code nuova ogni (fino a) 5 feature,
 # finché la feature OBIETTIVO non risulta [x] in FEATURES.md.
 # - Se Claude segnala il limite di sessione/uso, aspetta e riprova (non esce).
 # - Esce se un giro finisce senza commit per altri motivi, se risponde
