@@ -210,6 +210,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Risposta (2026-09-29):** provider non ancora deciso; **preferenza per il self-hosting su un server/computer del titolare sempre acceso**.
 - **Conseguenze adottate:** tutto containerizzato con Docker Compose e portabile su qualsiasi VPS UE senza modifiche. Stack self-hosted: Postgres, MinIO (S3 compatibile), Caddy (HTTPS), esposizione via Cloudflare Tunnel o port forwarding + DNS dinamico. **Backup off-site cifrato obbligatorio** (restic verso uno storage esterno), perché un singolo computer è un single point of failure. Dettagli e rischi in `docs/04-architettura.md`.
 - **Da decidere più avanti (Q-113):** come esporre il server (tunnel o IP pubblico), destinazione dei backup off-site, eventuale UPS.
+- **Conferma (2026-09-29):** il titolare conferma consapevolmente il **server locale singolo per iniziare**, pur sapendo che non è un'infrastruttura SaaS scalabile. La scalabilità resta garantita a livello applicativo (multi-tenant con RLS, container stateless, storage S3); il passaggio a VPS/cluster UE è rimandato a quando i clienti lo richiederanno (vedi F-117, F-118). Docker Desktop viene installato sulla macchina di sviluppo (Q-112).
 - **Domanda:** Dove ospitiamo? Qual è il budget mensile iniziale indicativo? Preferisci un PaaS gestito o una VM?
 - **Perché conta:** GDPR (dati in UE), costi, backup, operatività.
 - **Blocca:** architettura, backup, deploy.

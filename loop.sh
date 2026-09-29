@@ -17,7 +17,7 @@ for i in $(seq 1 "$MAX_ITER"); do
   # limitati a quelli elencati in --allowedTools. Adatta la lista al tuo stack.
   output="$(claude -p "$PROMPT" \
     --permission-mode acceptEdits \
-    --allowedTools "Read,Write,Edit,Glob,Grep,Bash(npm *),Bash(npx *),Bash(pnpm *),Bash(git add *),Bash(git commit *),Bash(git status),Bash(git diff *)" \
+    --allowedTools "Read,Write,Edit,Glob,Grep,Bash(npm *),Bash(npx *),Bash(pnpm *),Bash(git add *),Bash(git commit *),Bash(git status),Bash(git diff *),Bash(docker *)" \
     2>&1 | tee -a loop.log)"
 
   if grep -q "BACKLOG_COMPLETATO" <<<"$output"; then
