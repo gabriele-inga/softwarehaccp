@@ -131,12 +131,12 @@ Regole:
 - Completata il: 2026-09-29 · File: `packages/db/migrations/0011_tenant_da_elaborare.sql`, `packages/db/src/tenant-attivi.ts` (+ test), `apps/worker/src/{coda,worker}.ts`, `apps/worker/src/fan-out.test.ts`, `docs/05`
 - Nota: uso `jobSuTuttiITenant({ nome, cron, job, dati, finestraSecondi })`; registrare nel worker sia il job di fan-out sia il job per tenant.
 
-### [ ] F-127 Audit delle operazioni eseguite dai job di sistema · S
+### [x] F-127 Audit delle operazioni eseguite dai job di sistema · S
 - Dipende da: F-008, F-005
 - Criteri di accettazione:
   - I job per tenant girano con l'utente di sistema `UTENTE_SISTEMA` (uuid nullo), che non esiste in `utente`: `audit()` deve scrivere `utente_id` nullo e marcare l'attore come sistema (es. `metadati`/colonna `attore`) senza rompere la FK né la catena
   - Test: voce di audit scritta da un job con attore "sistema", catena valida
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/migrations/{0012_audit_attore,0013_audit_attore_catena}.sql`, `packages/db/src/{schema,contesto,audit,index}.ts` (+ `audit.test.ts`), `apps/worker/src/coda.ts` (+ `worker.test.ts`), `docs/05`, `docs/09`
 
 ### [ ] F-123 Verifica periodica e ancoraggio esterno della catena di audit · S
 - Dipende da: F-005, F-008, F-126

@@ -239,6 +239,8 @@ export const auditLog = pgTable(
     sedeId: uuid('sede_id'),
     il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
     utenteId: uuid('utente_id').references(() => utente.id),
+    /** Chi ha agito: `utente` (con `utente_id`) o `sistema` (job del worker, `utente_id` nullo; F-127). */
+    attore: text('attore').notNull().default('utente'),
     /** Tablet condiviso (F-022): FK aggiunta quando esisterà la tabella `dispositivo`. */
     dispositivoId: uuid('dispositivo_id'),
     azione: text('azione').notNull(),
@@ -255,6 +257,10 @@ export const auditLog = pgTable(
   },
   (t) => [
     unique('audit_log_tenant_id_progressivo_key').on(t.tenantId, t.progressivo),
+    check(
+      'audit_log_attore',
+      sql`(${t.attore} = 'utente' AND ${t.utenteId} IS NOT NULL) OR (${t.attore} = 'sistema' AND ${t.utenteId} IS NULL)`,
+    ),
     foreignKey({
       name: 'audit_log_sede_fk',
       columns: [t.tenantId, t.sedeId],

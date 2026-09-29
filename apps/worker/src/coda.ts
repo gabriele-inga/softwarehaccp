@@ -1,5 +1,12 @@
 import { createHash } from 'node:crypto';
-import { tenantDaElaborare, withTenant, type Db, type Tx } from '@haccp/db';
+import {
+  tenantDaElaborare,
+  UTENTE_SISTEMA,
+  withTenant,
+  type ContestoTenant,
+  type Db,
+  type Tx,
+} from '@haccp/db';
 import { z } from 'zod';
 import type { Log } from './log.js';
 
@@ -53,8 +60,13 @@ export interface DefinizioneJob<D = unknown> {
   ricorrenza?: { cron: string; dati: D };
 }
 
-/** Identità del contesto `withTenant` dei job di sistema: non corrisponde a nessun utente. */
-export const UTENTE_SISTEMA = '00000000-0000-0000-0000-000000000000';
+/** Identità del contesto `withTenant` dei job di sistema (da `@haccp/db`): nessun utente reale. */
+export { UTENTE_SISTEMA };
+
+/** Contesto `withTenant` dei job di sistema: da passare anche ad `audit()` (attore `sistema`). */
+export function contestoSistema(tenantId: string): ContestoTenant {
+  return { tenantId, userId: UTENTE_SISTEMA, sedi: '*' };
+}
 
 export const nomeDeadLetter = (nome: string): string => `${nome}__dead`;
 
@@ -78,10 +90,7 @@ export function jobPerTenant<D extends object>(
   return {
     ...resto,
     dati: z.intersection(z.object({ tenantId: z.uuid() }), dati),
-    esegui: (d, ctx) =>
-      withTenant(ctx.db, { tenantId: d.tenantId, userId: UTENTE_SISTEMA, sedi: '*' }, (tx) =>
-        esegui(tx, d, ctx),
-      ),
+    esegui: (d, ctx) => withTenant(ctx.db, contestoSistema(d.tenantId), (tx) => esegui(tx, d, ctx)),
   };
 }
 

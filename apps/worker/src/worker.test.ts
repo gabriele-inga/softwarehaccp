@@ -1,10 +1,10 @@
 /** Integrazione su PostgreSQL reale: coda pg-boss, ripetizioni, dead-letter e job per tenant (F-008). */
 import { randomUUID } from 'node:crypto';
-import { creaDb, type ConnessioneDb } from '@haccp/db';
+import { audit, creaDb, verificaCatenaAudit, type ConnessioneDb } from '@haccp/db';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
-import { definisciJob, jobPerTenant, nomeDeadLetter } from './coda.js';
+import { contestoSistema, definisciJob, jobPerTenant, nomeDeadLetter } from './coda.js';
 import type { Livello } from './log.js';
 import { avviaWorker, type OpzioniWorker, type Worker } from './worker.js';
 
@@ -209,6 +209,33 @@ describe('coda dei job', () => {
     );
 
     await expect(w.accoda(job, { tenantId: 'non-un-uuid', motivo: 'x' })).rejects.toThrow();
+  });
+
+  it("un job per tenant scrive nell'audit come sistema, nella catena del tenant", async () => {
+    let fatto = false;
+    const job = jobPerTenant({
+      nome: nomeCoda('audit'),
+      dati: z.object({ azione: z.literal('pulizia') }),
+      esegui: async (tx, dati) => {
+        await audit(tx, contestoSistema(dati.tenantId), {
+          azione: dati.azione,
+          entitaTipo: 'prova',
+          dopo: { eseguito: true },
+        });
+        fatto = true;
+      },
+    });
+    const w = await avvia({ jobs: [job] });
+    await w.accoda(job, { tenantId: A, azione: 'pulizia' });
+    await attendi(() => fatto);
+
+    const righeAudit = await admin<{ utente_id: string | null; attore: string; azione: string }[]>`
+      select utente_id, attore, azione from audit_log where tenant_id = ${A}`;
+    expect(righeAudit).toEqual([{ utente_id: null, attore: 'sistema', azione: 'pulizia' }]);
+    expect(await verificaCatenaAudit(conn.db, contestoSistema(A))).toEqual({
+      valida: true,
+      righe: 1,
+    });
   });
 
   it('registra la ricorrenza con cron nel fuso Europe/Rome e la rimuove se tolta', async () => {

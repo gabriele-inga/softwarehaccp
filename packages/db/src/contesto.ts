@@ -2,6 +2,12 @@ import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db, Tx } from './client.js';
 
+/**
+ * Utente del contesto dei job di sistema del worker (uuid nullo, non esiste in `utente`).
+ * Le voci di audit scritte con questo contesto hanno `attore = 'sistema'` e `utente_id` nullo.
+ */
+export const UTENTE_SISTEMA = '00000000-0000-0000-0000-000000000000';
+
 /** Contesto RLS di una richiesta (sottoinsieme del `ctx` di docs/04). */
 export interface ContestoTenant {
   tenantId: string;

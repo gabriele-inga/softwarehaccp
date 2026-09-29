@@ -1,0 +1,2 @@
+ALTER TABLE "audit_log" ADD COLUMN "attore" text DEFAULT 'utente' NOT NULL;--> statement-breakpoint
+ALTER TABLE "audit_log" ADD CONSTRAINT "audit_log_attore" CHECK (("audit_log"."attore" = 'utente' AND "audit_log"."utente_id" IS NOT NULL) OR ("audit_log"."attore" = 'sistema' AND "audit_log"."utente_id" IS NULL));

@@ -5,7 +5,7 @@
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db, Tx } from './client.js';
-import { withTenant, type ContestoTenant } from './contesto.js';
+import { UTENTE_SISTEMA, withTenant, type ContestoTenant } from './contesto.js';
 
 type Oggetto = Record<string, unknown>;
 
@@ -138,11 +138,13 @@ export async function audit(
   const c = schemaContesto.parse(ctx);
   const diff = diffAudit(voce.prima, voce.dopo);
   const json = (x: Oggetto | null) => (x === null ? null : JSON.stringify(x));
+  const sistema = c.userId === UTENTE_SISTEMA;
   // progressivo e hash sono segnaposto: li imposta il trigger audit_log_catena (anche `il`).
   await tx.execute(sql`
-    insert into audit_log (tenant_id, sede_id, utente_id, dispositivo_id, azione, entita_tipo,
-      entita_id, prima, dopo, motivo, ip, user_agent, request_id, progressivo, hash)
-    values (${c.tenantId}, ${v.sedeId ?? null}, ${c.userId}, ${c.dispositivoId ?? null},
+    insert into audit_log (tenant_id, sede_id, utente_id, attore, dispositivo_id, azione,
+      entita_tipo, entita_id, prima, dopo, motivo, ip, user_agent, request_id, progressivo, hash)
+    values (${c.tenantId}, ${v.sedeId ?? null}, ${sistema ? null : c.userId},
+      ${sistema ? 'sistema' : 'utente'}, ${c.dispositivoId ?? null},
       ${v.azione}, ${v.entitaTipo}, ${v.entitaId ?? null}, ${json(diff.prima)}::jsonb,
       ${json(diff.dopo)}::jsonb, ${v.motivo ?? null}, ${c.ip ?? null}, ${c.userAgent ?? null},
       ${c.requestId ?? null}, 0, '')`);

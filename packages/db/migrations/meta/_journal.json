@@ -85,6 +85,20 @@
       "when": 1790721251358,
       "tag": "0011_tenant_da_elaborare",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1790723619351,
+      "tag": "0012_audit_attore",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790723620464,
+      "tag": "0013_audit_attore_catena",
+      "breakpoints": true
     }
   ]
 }

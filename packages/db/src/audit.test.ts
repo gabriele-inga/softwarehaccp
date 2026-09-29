@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { leggiDestinazione, urlAdminPer } from './amministrazione.js';
 import { audit, diffAudit, eSegreto, SEGRETO_OMESSO, verificaCatenaAudit } from './audit.js';
 import { creaDb, type ConnessioneDb } from './client.js';
-import { withTenant, type ContestoTenant } from './contesto.js';
+import { UTENTE_SISTEMA, withTenant, type ContestoTenant } from './contesto.js';
 import { sede } from './schema.js';
 
 describe('diffAudit', () => {
@@ -408,5 +408,74 @@ describe('audit: isolamento tenant e sede', () => {
     // La catena continua anche se chi scrive non vede tutte le righe.
     expect((await righe(t.tenantId)).map((r) => r.progressivo)).toEqual(['1', '2', '3']);
     expect(await verificaCatenaAudit(conn.db, t.ctx)).toEqual({ valida: true, righe: 3 });
+  });
+});
+
+describe('audit: attore sistema (F-127)', () => {
+  it('nel contesto di sistema scrive utente_id nullo e attore sistema, catena valida', async () => {
+    const t = await nuovoTenant();
+    await scrivi(t.ctx, 1);
+    const sistema: ContestoTenant = { tenantId: t.tenantId, userId: UTENTE_SISTEMA, sedi: '*' };
+    await scrivi(sistema, 2);
+    await scrivi(t.ctx, 1);
+
+    const r = await admin<{ utente_id: string | null; attore: string }[]>`
+      select utente_id, attore from audit_log where tenant_id = ${t.tenantId} order by progressivo`;
+    expect(r).toEqual([
+      { utente_id: t.utente, attore: 'utente' },
+      { utente_id: null, attore: 'sistema' },
+      { utente_id: null, attore: 'sistema' },
+      { utente_id: t.utente, attore: 'utente' },
+    ]);
+    expect(await verificaCatenaAudit(conn.db, t.ctx)).toEqual({ valida: true, righe: 4 });
+  });
+
+  it("l'hash delle righe utente non dipende dalla nuova colonna", async () => {
+    const t = await nuovoTenant();
+    await scrivi(t.ctx, 1);
+    // Stessa formula della 0007 (senza `attore`): le righe già scritte restano valide.
+    const [r] = await admin<{ uguale: boolean }[]>`
+      select a.hash = encode(sha256(convert_to(coalesce(a.hash_prec, '') || jsonb_build_object(
+        'tenant_id', a.tenant_id, 'progressivo', a.progressivo,
+        'il', to_char(a.il AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'sede_id', a.sede_id, 'utente_id', a.utente_id, 'dispositivo_id', a.dispositivo_id,
+        'azione', a.azione, 'entita_tipo', a.entita_tipo, 'entita_id', a.entita_id,
+        'prima', a.prima, 'dopo', a.dopo, 'motivo', a.motivo, 'ip', a.ip,
+        'user_agent', a.user_agent, 'request_id', a.request_id)::text, 'UTF8')), 'hex') as uguale
+      from audit_log a where a.tenant_id = ${t.tenantId}`;
+    expect(r?.uguale).toBe(true);
+  });
+
+  it("cambiare l'attore di una riga rompe la catena", async () => {
+    const t = await nuovoTenant();
+    const sistema: ContestoTenant = { tenantId: t.tenantId, userId: UTENTE_SISTEMA, sedi: '*' };
+    await scrivi(sistema, 2);
+    await manometti(
+      (s) =>
+        s`update audit_log set attore = 'utente', utente_id = ${t.utente}
+          where tenant_id = ${t.tenantId} and progressivo = 1`,
+    );
+    expect(await verificaCatenaAudit(conn.db, t.ctx)).toMatchObject({
+      valida: false,
+      primoAnelloRotto: 1,
+      motivo: 'riga_alterata',
+    });
+  });
+
+  it('un utente non può scrivere come sistema, né il sistema come utente', async () => {
+    const t = await nuovoTenant();
+    const fintoSistema = withTenant(conn.db, t.ctx, (tx) =>
+      tx.execute(sql`insert into audit_log (tenant_id, utente_id, attore, azione, entita_tipo,
+        progressivo, hash) values (${t.tenantId}, null, 'sistema', 'modifica', 'prova', 0, '')`),
+    );
+    expect(await erroreDi(fintoSistema)).toMatch(/attore sistema/);
+
+    const sistema: ContestoTenant = { tenantId: t.tenantId, userId: UTENTE_SISTEMA, sedi: '*' };
+    const sistemaSenzaAttore = withTenant(conn.db, sistema, (tx) =>
+      tx.execute(sql`insert into audit_log (tenant_id, utente_id, attore, azione, entita_tipo,
+        progressivo, hash) values (${t.tenantId}, null, 'utente', 'modifica', 'prova', 0, '')`),
+    );
+    expect(await erroreDi(sistemaSenzaAttore)).toMatch(/audit_log_attore/);
+    expect(await righe(t.tenantId)).toEqual([]);
   });
 });
