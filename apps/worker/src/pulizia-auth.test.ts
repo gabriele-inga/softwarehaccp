@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { creaDb, type ConnessioneDb } from '@haccp/db';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { leggiConfigWorker } from './config.js';
 import { creaJobs } from './jobs.js';
 import { CRON_PULIZIA_AUTH, jobPuliziaAuth, NOME_PULIZIA_AUTH } from './pulizia-auth.js';
 import { avviaWorker } from './worker.js';
@@ -26,7 +27,7 @@ afterAll(async () => {
 
 describe('job pulizia-auth', () => {
   it('è registrato dal worker con la soglia della configurazione', () => {
-    const [job] = creaJobs({ puliziaAuthGiorni: 45 });
+    const [job] = creaJobs({ ...leggiConfigWorker({}), puliziaAuthGiorni: 45 });
     expect(job?.nome).toBe(NOME_PULIZIA_AUTH);
     expect(job?.ricorrenza).toEqual({ cron: CRON_PULIZIA_AUTH, dati: {} });
   });

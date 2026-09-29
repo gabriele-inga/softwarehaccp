@@ -10,11 +10,14 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "postgres": "^3.4.9",
     "tsx": "^4.23.15"
   },
   "dependencies": {
     "@haccp/db": "workspace:^",
+    "@haccp/shared": "workspace:^",
+    "nodemailer": "^10.0.12",
     "pg-boss": "^12.35.0",
     "zod": "^4.6.5"
   }

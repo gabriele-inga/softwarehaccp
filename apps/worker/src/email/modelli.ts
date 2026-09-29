@@ -1,0 +1,109 @@
+/**
+ * Modelli delle email transazionali in italiano (F-009). Corpo essenziale: titolo, poche righe e
+ * un link all'app, nessun dato sensibile (docs/09). Nessuna dicitura di certificazione o di
+ * conformità garantita (CLAUDE.md).
+ */
+import type { ModelloEmail } from '@haccp/shared';
+import { z } from 'zod';
+
+export const NOME_PRODOTTO = 'Registri HACCP';
+
+export interface EmailComposta {
+  oggetto: string;
+  testo: string;
+  html: string;
+}
+
+interface Contenuto {
+  oggetto: string;
+  titolo: string;
+  paragrafi: string[];
+  azione?: { etichetta: string; percorso: string };
+}
+
+interface Modello<P> {
+  parametri: z.ZodType<P>;
+  componi(parametri: P): Contenuto;
+}
+
+const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
+  prova: {
+    parametri: z.object({}).strict(),
+    componi: () => ({
+      oggetto: `Email di prova da ${NOME_PRODOTTO}`,
+      titolo: 'Configurazione email funzionante',
+      paragrafi: [
+        `Questa è un'email di prova: se la stai leggendo, l'invio delle email di ${NOME_PRODOTTO} funziona.`,
+      ],
+      azione: { etichetta: "Apri l'app", percorso: '/' },
+    }),
+  },
+};
+
+export const PIE_DI_PAGINA = `Email automatica di ${NOME_PRODOTTO}: non rispondere a questo messaggio.`;
+
+const PERCORSO_INTERNO = /^\/(?!\/)[^\s\\]*$/;
+
+/** Link assoluto verso un percorso interno dell'app (mai verso altri siti). */
+export function collegamento(urlBase: string, percorso: string): string {
+  if (!PERCORSO_INTERNO.test(percorso)) throw new Error(`Percorso non interno: "${percorso}"`);
+  const base = new URL(urlBase);
+  const url = new URL(percorso, base);
+  if (url.origin !== base.origin) throw new Error(`Percorso non interno: "${percorso}"`);
+  return url.toString();
+}
+
+function escapa(testo: string): string {
+  return testo
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+/** Layout comune: HTML semplice e leggibile anche da smartphone, più la versione solo testo. */
+function impagina(c: Contenuto, urlBase: string): EmailComposta {
+  const link = c.azione ? collegamento(urlBase, c.azione.percorso) : null;
+  const testo = [
+    c.titolo,
+    '',
+    ...c.paragrafi.flatMap((p) => [p, '']),
+    ...(link && c.azione ? [`${c.azione.etichetta}: ${link}`, ''] : []),
+    '—',
+    PIE_DI_PAGINA,
+  ].join('\n');
+  const html = `<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapa(c.oggetto)}</title></head>
+<body style="margin:0;padding:0;background:#f5f3ef;font-family:Arial,Helvetica,sans-serif;color:#1f1d1a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:8px">
+<tr><td style="padding:24px">
+<p style="margin:0 0 16px;font-size:14px;color:#5c574f">${escapa(NOME_PRODOTTO)}</p>
+<h1 style="margin:0 0 16px;font-size:20px;line-height:1.3">${escapa(c.titolo)}</h1>
+${c.paragrafi.map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapa(p)}</p>`).join('\n')}
+${
+  link && c.azione
+    ? `<p style="margin:24px 0"><a href="${escapa(link)}" style="display:inline-block;padding:12px 20px;background:#1f5f8b;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px">${escapa(c.azione.etichetta)}</a></p>
+<p style="margin:0 0 16px;font-size:13px;color:#5c574f">Se il pulsante non funziona, copia questo indirizzo nel browser: ${escapa(link)}</p>`
+    : ''
+}
+</td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #e6e1d8;font-size:12px;color:#5c574f">${escapa(PIE_DI_PAGINA)}</td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>`;
+  return { oggetto: c.oggetto, testo, html };
+}
+
+/** Compone l'email del modello con i parametri validati. */
+export function componiEmail(
+  modello: ModelloEmail,
+  parametri: Record<string, string>,
+  urlBase: string,
+): EmailComposta {
+  const m = MODELLI[modello];
+  return impagina(m.componi(m.parametri.parse(parametri)), urlBase);
+}

@@ -91,3 +91,15 @@ export async function utenteAttivo(db: Db, utenteId: string): Promise<boolean> {
     .where(eq(utente.id, utenteId));
   return riga?.stato === 'attivo';
 }
+
+/**
+ * Indirizzo email di un utente **attivo**, letto al momento dell'invio di un'email (F-009);
+ * `null` se l'utente non esiste o non è attivo. Tabella globale senza RLS (docs/04).
+ */
+export async function emailUtenteAttivo(db: Db, utenteId: string): Promise<string | null> {
+  const [riga] = await db
+    .select({ email: utente.email, stato: utente.stato })
+    .from(utente)
+    .where(eq(utente.id, utenteId));
+  return riga?.stato === 'attivo' ? riga.email : null;
+}

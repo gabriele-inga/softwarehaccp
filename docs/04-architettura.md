@@ -37,7 +37,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Autorizzazione | RBAC + override per sede in `packages/shared/src/permessi.ts`, verificato nel service | Una sola fonte di verità, testabile |
 | Storage | MinIO (S3 compatibile) in self-hosting; qualsiasi S3 UE su VPS. URL firmati a scadenza breve; SHA-256 salvato | Portabile |
 | Code/job | pg-boss | Nessun Redis (Q-111) |
-| Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano | Semplice |
+| Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano. Invio **solo dal worker** con il job `email` (F-009): i dati in coda sono `{ modello, destinatario: { utenteId }, parametri }`, l'indirizzo si legge dal DB all'invio (utente attivo) | Semplice |
 | PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
 | i18n | i18next con namespace; solo `it` (Q-109). Testi in `apps/web/src/i18n/it.ts` con chiavi tipizzate; un test (`testi-hardcoded.test.ts`) vieta testo JSX e `aria-label`/`title`/`alt`/`placeholder` letterali nei componenti | Predisposto per altre lingue |
 | Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD |

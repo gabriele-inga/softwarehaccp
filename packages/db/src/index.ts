@@ -3,6 +3,7 @@ export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
 export { SCHEMA_CODA } from './coda.js';
 export { UTENTE_SISTEMA, withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {
+  emailUtenteAttivo,
   membershipAttive,
   membershipNelTenant,
   utenteAttivo,

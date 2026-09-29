@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { leggiConfigWorker } from './config.js';
 
 describe('leggiConfigWorker', () => {
-  it('usa 30 giorni (ESEMPIO) se la variabile manca', () => {
-    expect(leggiConfigWorker({})).toEqual({ puliziaAuthGiorni: 30 });
+  it('usa i default di sviluppo se le variabili mancano', () => {
+    expect(leggiConfigWorker({})).toEqual({
+      puliziaAuthGiorni: 30,
+      email: {
+        smtpUrl: 'smtp://127.0.0.1:1025',
+        mittente: 'Registri HACCP <noreply@localhost>',
+        urlBase: 'http://localhost:5173',
+      },
+    });
   });
 
   it('legge una soglia personalizzata', () => {
-    expect(leggiConfigWorker({ PULIZIA_AUTH_GIORNI: '90' })).toEqual({ puliziaAuthGiorni: 90 });
+    expect(leggiConfigWorker({ PULIZIA_AUTH_GIORNI: '90' }).puliziaAuthGiorni).toBe(90);
   });
 
   it.each(['0', '-5', '1.5', 'trenta'])('rifiuta PULIZIA_AUTH_GIORNI=%s', (valore) => {
@@ -15,10 +22,29 @@ describe('leggiConfigWorker', () => {
   });
 
   it('legge la cartella delle ancore di audit, se indicata', () => {
-    expect(leggiConfigWorker({ ANCORAGGIO_AUDIT_DIR: '/srv/ancore' })).toEqual({
-      puliziaAuthGiorni: 30,
-      ancoraggioCartella: '/srv/ancore',
-    });
+    expect(leggiConfigWorker({ ANCORAGGIO_AUDIT_DIR: '/srv/ancore' }).ancoraggioCartella).toBe(
+      '/srv/ancore',
+    );
     expect(() => leggiConfigWorker({ ANCORAGGIO_AUDIT_DIR: '  ' })).toThrow(/ANCORAGGIO_AUDIT_DIR/);
+  });
+
+  it('legge la configurazione email e rifiuta URL SMTP non validi', () => {
+    const env = {
+      SMTP_URL: 'smtps://utente:segreto@smtp.esempio.it:465',
+      EMAIL_MITTENTE: 'Registri HACCP <noreply@esempio.it>',
+      AUTH_BASE_URL: 'https://app.esempio.it',
+    };
+    expect(leggiConfigWorker(env).email).toEqual({
+      smtpUrl: env.SMTP_URL,
+      mittente: env.EMAIL_MITTENTE,
+      urlBase: env.AUTH_BASE_URL,
+    });
+    expect(() => leggiConfigWorker({ SMTP_URL: 'http://smtp.esempio.it' })).toThrow(/SMTP_URL/);
+  });
+
+  it('in produzione SMTP, mittente e URL pubblico sono obbligatori', () => {
+    expect(() => leggiConfigWorker({ NODE_ENV: 'production' })).toThrow(
+      /SMTP_URL.*EMAIL_MITTENTE.*AUTH_BASE_URL/,
+    );
   });
 });

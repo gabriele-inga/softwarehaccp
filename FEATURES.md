@@ -154,13 +154,14 @@ Regole:
   - Test con Mailpit/transport finto: catena manomessa ⇒ email inviata; catena integra ⇒ nessuna email
 - Completata il: — · File: —
 
-### [ ] F-009 Invio email transazionali · S
+### [x] F-009 Invio email transazionali · S
 - Dipende da: F-008
 - Criteri di accettazione:
   - Nodemailer via SMTP configurabile; Mailpit in `docker-compose.dev.yml`
   - Template base in italiano (layout, footer senza diciture di certificazione) e invio tramite job
   - Test: l'email arriva a Mailpit (o a un trasporto mock) con oggetto e link corretti
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/shared/src/email.ts`, `packages/db/src/accessi.ts`, `apps/worker/src/email/{modelli,invio}.ts` (+ `email.test.ts`), `apps/worker/src/{config,jobs}.ts` (+ test), `infra/docker-compose.dev.yml`, `.env.example`, `docs/04`
+- Nota: per inviare un'email si accoda un job `email` con `schemaJobEmail` di `@haccp/shared`; per un nuovo tipo di email si aggiunge il modello in `MODELLI_EMAIL` e in `apps/worker/src/email/modelli.ts`.
 
 ### [ ] F-010 UI accesso: login, logout, registrazione, recupero password · S
 - Dipende da: F-007, F-009

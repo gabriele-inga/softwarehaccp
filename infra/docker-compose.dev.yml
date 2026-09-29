@@ -1,5 +1,5 @@
 # Servizi di sviluppo e test. Avvio: docker compose -f infra/docker-compose.dev.yml up -d
-# MinIO (F-012) e Mailpit (F-009) verranno aggiunti dalle rispettive feature.
+# MinIO (F-012) verrà aggiunto dalla rispettiva feature.
 name: haccp-dev
 
 services:
@@ -19,6 +19,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Email di sviluppo (F-009): SMTP su :1025, interfaccia web su http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
 
 volumes:
   pgdata:
