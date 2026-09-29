@@ -115,12 +115,12 @@ Regole:
 - Completata il: 2026-09-29 · File: `apps/worker/src/{worker,coda,log,jobs,main}.ts`, `apps/worker/src/worker.test.ts`, `apps/worker/{vitest.config.ts,test/setup-globale.ts}`, `packages/db/src/{coda,amministrazione,index}.ts`, `packages/db/scripts/pg-embedded.ts`, `docs/05`
 - Nota: schema `pgboss` installato da `db:migrate` come `app_owner`; a runtime `app_user` ha solo DML. Nuovi job: definirli con `definisciJob`/`jobPerTenant` e aggiungerli a `apps/worker/src/jobs.ts`.
 
-### [ ] F-120 Pulizia periodica di sessioni e token di verifica scaduti · S
+### [x] F-120 Pulizia periodica di sessioni e token di verifica scaduti · S
 - Dipende da: F-008
 - Criteri di accettazione:
   - Job ricorrente che elimina da `sessione` e `verifica_auth` le righe scadute da più di N giorni (N configurabile, ESEMPIO 30 come in docs/10)
   - Test: righe scadute oltre la soglia eliminate, sessioni valide e scadute da poco intatte
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/db/src/pulizia.ts` (+ test), `packages/db/src/index.ts`, `apps/worker/src/{pulizia-auth,config,jobs,main}.ts` (+ `pulizia-auth.test.ts`, `config.test.ts`), `.env.example`, `docs/10`
 
 ### [ ] F-126 Job ricorrenti estesi a tutti i tenant (fan-out) · S
 - Dipende da: F-008

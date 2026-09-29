@@ -27,4 +27,5 @@ export {
   type EsitoVerificaAccessi,
   type EventoAccesso,
 } from './audit-accessi.js';
+export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export * as schema from './schema.js';

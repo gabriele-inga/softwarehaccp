@@ -33,7 +33,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 |---|---|---|
 | Registrazioni, NC, piano, documenti HACCP | **Nessuna cancellazione automatica** | Q-005 aperta: la durata la definisce il consulente/legale, poi diventa configurabile per tipo (F-106) |
 | Audit log | Nessuna cancellazione automatica | Q-005 |
-| Sessioni scadute, token | Eliminati dopo 30 giorni (ESEMPIO) | tecnico |
+| Sessioni scadute, token | Eliminati dopo 30 giorni (ESEMPIO) dal job notturno `pulizia-auth` del worker (F-120), soglia `PULIZIA_AUTH_GIORNI` | tecnico |
 | Log applicativi | 90 giorni (ESEMPIO) | tecnico |
 | Export generati | Link valido 7 giorni, file eliminato dopo 30 (ESEMPIO) | tecnico |
 | Tenant disdetto | Sola lettura per N giorni → export → cancellazione (Q-204). Tecnicamente (F-122): il periodo di sola lettura usa lo stato `sospeso`; `disdetto` = servizio cessato, tenant inaccessibile in attesa della cancellazione | da confermare |

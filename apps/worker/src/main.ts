@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { creaDb, leggiConfigDb } from '@haccp/db';
-import { JOBS } from './jobs.js';
+import { leggiConfigWorker } from './config.js';
+import { creaJobs } from './jobs.js';
 import { descriviErrore, logConsole } from './log.js';
 import { avviaWorker, type Worker } from './worker.js';
 
@@ -8,11 +9,12 @@ const fileEnv = new URL('../../../.env', import.meta.url);
 if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
 
 const { url } = leggiConfigDb();
+const config = leggiConfigWorker();
 const { db, chiudi } = creaDb(url, { max: 5 });
 
 let worker: Worker;
 try {
-  worker = await avviaWorker({ url, db, jobs: JOBS });
+  worker = await avviaWorker({ url, db, jobs: creaJobs(config) });
 } catch (e) {
   logConsole('errore', 'avvio del worker fallito (schema della coda installato? pnpm db:migrate)', {
     ...descriviErrore(e),
