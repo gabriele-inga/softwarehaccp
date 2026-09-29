@@ -26,6 +26,11 @@ interface Modello<P> {
   componi(parametri: P): Contenuto;
 }
 
+const TIPI_ALLARME: Record<string, string> = {
+  catena_rotta: 'anello della catena non valido',
+  ancora_discordante: "la catena non corrisponde più all'ultima testa salvata fuori dal database",
+};
+
 const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
   prova: {
     parametri: z.object({}).strict(),
@@ -36,6 +41,24 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
         `Questa è un'email di prova: se la stai leggendo, l'invio delle email di ${NOME_PRODOTTO} funziona.`,
       ],
       azione: { etichetta: "Apri l'app", percorso: '/' },
+    }),
+  },
+  // F-128: all'operatore piattaforma. Solo catena, progressivo e tipo: nessun dato personale.
+  allarme_audit: {
+    parametri: z
+      .object({
+        tipo: z.enum(['catena_rotta', 'ancora_discordante']),
+        catena: z.string().regex(/^(accessi|tenant-[0-9a-f-]{36})$/),
+        progressivo: z.string().regex(/^[1-9][0-9]{0,18}$/),
+      })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `[${NOME_PRODOTTO}] Allarme integrità audit: ${p.catena ?? ''}`,
+      titolo: 'Allarme di integrità del registro di audit',
+      paragrafi: [
+        `La verifica periodica ha trovato un problema nella catena "${p.catena ?? ''}": ${TIPI_ALLARME[p.tipo ?? ''] ?? ''} (progressivo ${p.progressivo ?? ''}).`,
+        'Controlla i log del worker ("ALLARME integrità audit") e l\'archivio delle ancore. L\'avviso si ripete a ogni verifica finché il problema resta.',
+      ],
     }),
   },
 };

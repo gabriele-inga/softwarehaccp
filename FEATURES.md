@@ -146,13 +146,13 @@ Regole:
   - Test: catena manomessa ⇒ avviso generato; testa salvata confrontata con quella attuale ⇒ discrepanza rilevata
 - Completata il: 2026-09-29 · File: `packages/db/migrations/0014_audit_ancoraggio.sql`, `packages/db/src/{ancoraggio,index}.ts`, `apps/worker/src/{verifica-audit,archivio-ancore,jobs,config,coda}.ts` (+ `verifica-audit.test.ts`, `config.test.ts`), `.env.example`, `.gitignore`, `docs/04`, `docs/09`
 
-### [ ] F-128 Email all'operatore piattaforma per gli allarmi di integrità dell'audit · S
+### [x] F-128 Email all'operatore piattaforma per gli allarmi di integrità dell'audit · S
 - Dipende da: F-009, F-123
 - Criteri di accettazione:
   - Implementazione di `Avvisa` (F-123) che, oltre al log, invia un'email all'indirizzo dell'operatore piattaforma configurato (`OPERATORE_EMAIL`), senza dati personali (solo catena, progressivo, tipo di problema)
   - Un solo invio per allarme e per settimana (idempotente), errori di invio ritentati dalla coda
   - Test con Mailpit/transport finto: catena manomessa ⇒ email inviata; catena integra ⇒ nessuna email
-- Completata il: — · File: —
+- Completata il: 2026-09-29 · File: `packages/shared/src/email.ts`, `apps/worker/src/{verifica-audit,jobs,config}.ts`, `apps/worker/src/email/{modelli,invio}.ts`, `apps/worker/src/allarme-audit.test.ts`, `apps/worker/vitest.config.ts`, `.env.example`, `docs/09`
 
 ### [x] F-009 Invio email transazionali · S
 - Dipende da: F-008

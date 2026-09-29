@@ -10,6 +10,8 @@ export interface OpzioniEmail {
   mittente: string;
   /** Origine pubblica dell'app, per i link (`AUTH_BASE_URL`). */
   urlBase: string;
+  /** Indirizzo dell'operatore piattaforma (`OPERATORE_EMAIL`), per gli allarmi (F-128). */
+  operatore?: string;
 }
 
 /**
@@ -22,13 +24,19 @@ export function jobEmail(o: OpzioniEmail): DefinizioneJob<ReturnType<typeof sche
     nome: CODA_EMAIL,
     dati: schemaJobEmail,
     esegui: async (dati, { db, log }) => {
-      const { utenteId } = dati.destinatario;
-      const a = await emailUtenteAttivo(db, utenteId);
+      const d = dati.destinatario;
+      const idLog = d.tipo === 'utente' ? { utenteId: d.utenteId } : { destinatario: 'operatore' };
+      const a =
+        d.tipo === 'utente' ? await emailUtenteAttivo(db, d.utenteId) : (o.operatore ?? null);
       if (a === null) {
-        log('info', 'email non inviata: destinatario inesistente o non attivo', {
-          modello: dati.modello,
-          utenteId,
-        });
+        log(
+          d.tipo === 'operatore' ? 'errore' : 'info',
+          'email non inviata: destinatario inesistente, non attivo o non configurato',
+          {
+            modello: dati.modello,
+            ...idLog,
+          },
+        );
         return;
       }
       const email = componiEmail(dati.modello, dati.parametri, o.urlBase);
@@ -39,7 +47,7 @@ export function jobEmail(o: OpzioniEmail): DefinizioneJob<ReturnType<typeof sche
         text: email.testo,
         html: email.html,
       })) as { messageId?: string };
-      log('info', 'email inviata', { modello: dati.modello, utenteId, messageId: info.messageId });
+      log('info', 'email inviata', { modello: dati.modello, ...idLog, messageId: info.messageId });
     },
   });
 }

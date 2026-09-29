@@ -9,8 +9,15 @@ import {
 } from '@haccp/db';
 import { z } from 'zod';
 import { catenaTenant, type ArchivioAncore } from './archivio-ancore.js';
-import { contestoSistema, definisciJob, jobSuTuttiITenant, type DefinizioneJob } from './coda.js';
-import type { Log } from './log.js';
+import type { jobEmail } from './email/invio.js';
+import {
+  contestoSistema,
+  definisciJob,
+  idDeterministico,
+  jobSuTuttiITenant,
+  type ContestoJob,
+  type DefinizioneJob,
+} from './coda.js';
 
 /** Ogni lunedì alle 04:15 (Europe/Rome), fuori dalle ore di servizio (docs/09 "Garanzie" 3). */
 export const CRON_VERIFICA_AUDIT = '15 4 * * 1';
@@ -33,14 +40,47 @@ export type AvvisoIntegrita =
       hashAttuale: string | null;
     };
 
+type ContestoAvviso = Pick<ContestoJob, 'log' | 'accoda'>;
+
 /** Segnala all'operatore piattaforma un problema di integrità dell'audit. */
-export type Avvisa = (avviso: AvvisoIntegrita, log: Log) => Promise<void>;
+export type Avvisa = (avviso: AvvisoIntegrita, ctx: ContestoAvviso) => Promise<void>;
 
 /** Default: riga di log `errore` riconoscibile, da cui parte l'allarme del monitoraggio. */
-export const avvisaNelLog: Avvisa = (avviso, log) => {
+export const avvisaNelLog: Avvisa = (avviso, { log }) => {
   log('errore', 'ALLARME integrità audit', { ...avviso });
   return Promise.resolve();
 };
+
+const SETTIMANA_MS = 7 * 86_400_000;
+
+/**
+ * F-128: oltre al log, email all'operatore piattaforma (modello `allarme_audit`, solo catena,
+ * tipo e progressivo). Una sola email per allarme e per settimana: l'id del job dipende da catena,
+ * tipo, progressivo e settimana; gli errori SMTP li ripete la coda `email`.
+ */
+export function avvisaOperatore(
+  email: ReturnType<typeof jobEmail>,
+  adesso: () => Date = () => new Date(),
+): Avvisa {
+  return async (avviso, ctx) => {
+    await avvisaNelLog(avviso, ctx);
+    const progressivo =
+      avviso.tipo === 'catena_rotta' ? avviso.primoAnelloRotto : avviso.progressivo;
+    const settimana = Math.floor(adesso().getTime() / SETTIMANA_MS);
+    const id = idDeterministico(
+      `allarme-audit|${avviso.catena}|${avviso.tipo}|${String(progressivo)}|${String(settimana)}`,
+    );
+    await ctx.accoda(
+      email,
+      {
+        modello: 'allarme_audit',
+        destinatario: { tipo: 'operatore' },
+        parametri: { tipo: avviso.tipo, catena: avviso.catena, progressivo: String(progressivo) },
+      },
+      { id },
+    );
+  };
+}
 
 interface Catena {
   nome: string;
@@ -62,7 +102,12 @@ interface Dipendenze {
  * testa. Con un problema la testa **non** viene salvata: l'ancora buona resta il riferimento e
  * l'allarme si ripete a ogni esecuzione finché qualcuno non interviene.
  */
-export async function verificaEAncora(c: Catena, d: Dipendenze, log: Log): Promise<boolean> {
+export async function verificaEAncora(
+  c: Catena,
+  d: Dipendenze,
+  ctx: ContestoAvviso,
+): Promise<boolean> {
+  const { log } = ctx;
   const avvisa = d.avvisa ?? avvisaNelLog;
   let integra = true;
 
@@ -76,7 +121,7 @@ export async function verificaEAncora(c: Catena, d: Dipendenze, log: Log): Promi
         primoAnelloRotto: esito.primoAnelloRotto,
         motivo: esito.motivo,
       },
-      log,
+      ctx,
     );
   }
 
@@ -93,7 +138,7 @@ export async function verificaEAncora(c: Catena, d: Dipendenze, log: Log): Promi
           hashAncorato: ancora.hash,
           hashAttuale: attuale,
         },
-        log,
+        ctx,
       );
     }
   }
@@ -121,7 +166,8 @@ export function jobVerificaAudit(d: Dipendenze): DefinizioneJob[] {
   const perTenant = definisciJob({
     nome: NOME_VERIFICA_AUDIT_TENANT,
     dati: z.object({ tenantId: z.uuid() }),
-    esegui: async ({ tenantId }, { db, log }) => {
+    esegui: async ({ tenantId }, ctxJob) => {
+      const { db } = ctxJob;
       const ctx = contestoSistema(tenantId);
       await verificaEAncora(
         {
@@ -131,7 +177,7 @@ export function jobVerificaAudit(d: Dipendenze): DefinizioneJob[] {
           hashA: (p) => hashCatenaAuditA(db, ctx, p),
         },
         d,
-        log,
+        ctxJob,
       );
     },
   });
@@ -146,7 +192,8 @@ export function jobVerificaAudit(d: Dipendenze): DefinizioneJob[] {
     nome: NOME_VERIFICA_AUDIT_ACCESSI,
     dati: z.object({}).strict(),
     ricorrenza: { cron: CRON_VERIFICA_AUDIT, dati: {} },
-    esegui: async (_, { db, log }) => {
+    esegui: async (_, ctxJob) => {
+      const { db } = ctxJob;
       await verificaEAncora(
         {
           nome: 'accessi',
@@ -155,7 +202,7 @@ export function jobVerificaAudit(d: Dipendenze): DefinizioneJob[] {
           hashA: (p) => hashCatenaAccessiA(db, p),
         },
         d,
-        log,
+        ctxJob,
       );
     },
   });

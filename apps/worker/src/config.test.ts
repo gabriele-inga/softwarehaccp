@@ -40,11 +40,17 @@ describe('leggiConfigWorker', () => {
       urlBase: env.AUTH_BASE_URL,
     });
     expect(() => leggiConfigWorker({ SMTP_URL: 'http://smtp.esempio.it' })).toThrow(/SMTP_URL/);
+    expect(leggiConfigWorker({ OPERATORE_EMAIL: 'ops@esempio.it' }).email.operatore).toBe(
+      'ops@esempio.it',
+    );
+    expect(() => leggiConfigWorker({ OPERATORE_EMAIL: 'non-una-email' })).toThrow(
+      /OPERATORE_EMAIL/,
+    );
   });
 
   it('in produzione SMTP, mittente e URL pubblico sono obbligatori', () => {
     expect(() => leggiConfigWorker({ NODE_ENV: 'production' })).toThrow(
-      /SMTP_URL.*EMAIL_MITTENTE.*AUTH_BASE_URL/,
+      /SMTP_URL.*EMAIL_MITTENTE.*AUTH_BASE_URL.*OPERATORE_EMAIL/,
     );
   });
 });
