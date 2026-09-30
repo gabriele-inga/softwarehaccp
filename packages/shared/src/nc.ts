@@ -98,7 +98,17 @@ export type ModificaNc = z.input<typeof schemaModificaNc>;
 export const schemaTransizioneNc = z.object({
   a: z.enum(STATI_NC),
   nota: testo(1000).nullable().optional(),
+  /** F-053: per chiudere, la firma (F-035) apposta da chi chiude sulla NC con azione `chiude`. */
+  firmaId: z.uuid().optional(),
 });
+
+/** F-053: esito della verifica di efficacia (solo in `in_verifica`). */
+export const ESITI_VERIFICA = ['efficace', 'non_efficace'] as const;
+export const schemaVerificaNc = z.object({
+  esito: z.enum(ESITI_VERIFICA),
+  nota: testo(1000).nullable().optional(),
+});
+export type VerificaNc = z.input<typeof schemaVerificaNc>;
 export type TransizioneNc = z.input<typeof schemaTransizioneNc>;
 
 const persona = z.object({ id: z.uuid(), nome: z.string() });
@@ -123,8 +133,18 @@ export const schemaNc = z
     azioneCorrettiva: z.string().nullable(),
     scadenzaAzione: z.iso.date().nullable(),
     chiusaIl: z.iso.datetime({ offset: true }).nullable(),
+    /** F-053: verifica di efficacia e firma di chiusura. */
+    esitoVerifica: z.enum(ESITI_VERIFICA).nullable(),
+    verificataDa: persona.nullable(),
+    verificataIl: z.iso.datetime({ offset: true }).nullable(),
+    firmaChiusuraId: z.uuid().nullable(),
     /** Cosa può fare chi chiede: modificare i campi e verso quali stati portarla. */
-    permessi: z.object({ modifica: z.boolean(), transizioni: z.array(z.enum(STATI_NC)) }),
+    permessi: z.object({
+      modifica: z.boolean(),
+      transizioni: z.array(z.enum(STATI_NC)),
+      /** Può registrare la verifica di efficacia (gestione o flag `A`, stato `in_verifica`). */
+      verifica: z.boolean(),
+    }),
   })
   .meta({ id: 'NonConformita' });
 export type NonConformita = z.infer<typeof schemaNc>;

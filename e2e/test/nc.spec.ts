@@ -58,7 +58,14 @@ test('Non conformità: apertura manuale e chiusura', async ({ page }, info) => {
   await expect(storicoNc.getByText('Cerniera ordinata')).toBeVisible();
   await expect(storicoNc.getByRole('link', { name: 'verbale.pdf' })).toBeVisible();
   await page.getByRole('button', { name: 'Manda in verifica' }).click();
+  const verifica = page.getByRole('region', { name: 'Verifica di efficacia' });
+  await verifica.getByLabel('Efficace', { exact: true }).check();
+  await verifica.getByRole('button', { name: 'Registra la verifica' }).click();
   await page.getByRole('button', { name: 'Chiudi la non conformità' }).click();
+  await page.getByLabel(/Confermo di aver verificato/).check();
+  await page.getByLabel('La tua password').fill(demo.password);
+  await page.getByRole('button', { name: 'Firma', exact: true }).click();
+  await expect(page.getByText(/contenuto invariato dalla firma/)).toBeVisible();
   await expect(page.getByText('Chiusa', { exact: true }).first()).toBeVisible();
   const storico = page.getByRole('region', { name: 'Storico' });
   await expect(storico.getByText('Da “In verifica” a “Chiusa”')).toBeVisible();

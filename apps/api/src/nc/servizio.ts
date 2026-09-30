@@ -115,6 +115,7 @@ export function permessiNc(ctx: ContestoRichiesta, nc: RigaNc) {
   return {
     gestione,
     responsabile,
+    verifica: stato === 'in_verifica' && (gestione || approva),
     modifica:
       !finale && (gestione || (scrittura && (responsabile || nc.rilevataDa === ctx.userId))),
     transizioni: finale
@@ -133,7 +134,11 @@ export async function ncPubbliche(
 ): Promise<NonConformita[]> {
   const nomi = await nomiUtenti(
     tx,
-    righe.flatMap((r) => [r.rilevataDa, ...(r.responsabileId ? [r.responsabileId] : [])]),
+    righe.flatMap((r) => [
+      r.rilevataDa,
+      ...(r.responsabileId ? [r.responsabileId] : []),
+      ...(r.verificataDa ? [r.verificataDa] : []),
+    ]),
   );
   const gravita = new Map<string, RigaGravita>(
     (await elencoGravita(tx, true)).map((g) => [g.id, g]),
@@ -167,7 +172,15 @@ export async function ncPubbliche(
       azioneCorrettiva: r.azioneCorrettiva,
       scadenzaAzione: r.scadenzaAzione,
       chiusaIl: r.chiusaIl ? r.chiusaIl.toISOString() : null,
-      permessi: { modifica: p.modifica, transizioni: [...p.transizioni] },
+      esitoVerifica: (r.esitoVerifica as 'efficace' | 'non_efficace' | null) ?? null,
+      verificataDa: r.verificataDa ? persona(r.verificataDa) : null,
+      verificataIl: r.verificataIl ? r.verificataIl.toISOString() : null,
+      firmaChiusuraId: r.firmaChiusuraId,
+      permessi: {
+        modifica: p.modifica,
+        transizioni: [...p.transizioni],
+        verifica: p.verifica,
+      },
     };
   });
 }

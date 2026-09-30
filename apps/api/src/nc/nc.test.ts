@@ -40,7 +40,7 @@ describe('non conformità', () => {
       stato: 'aperta',
       origine: 'manuale',
       rilevataDa: { nome: 'Ahmed' },
-      permessi: { modifica: true, transizioni: [] },
+      permessi: { modifica: true, transizioni: [], verifica: false },
     });
     // Aperture concorrenti: numeri tutti diversi e consecutivi.
     const altre = await Promise.all([1, 2, 3, 4].map(() => apri(amministratore)));
@@ -107,12 +107,55 @@ describe('non conformità', () => {
     expect(res.json<Nc>().permessi.transizioni).toEqual(['in_trattamento']);
     expect((await passa(consulente, nc.id, 'chiusa')).statusCode).toBe(403);
 
-    // Verifica non efficace ⇒ di nuovo in trattamento; poi chiusura con il flag A.
-    expect((await passa(responsabile, nc.id, 'in_trattamento')).statusCode).toBe(200);
-    expect((await passa(responsabile, nc.id, 'in_verifica')).statusCode).toBe(200);
-    res = await passa(responsabile, nc.id, 'chiusa');
-    expect(res.json()).toMatchObject({ stato: 'chiusa', chiusaIl: expect.any(String) });
-    expect(res.json<Nc>().permessi).toEqual({ modifica: false, transizioni: [] });
+    // F-053: la consulente (senza A né gestione) non registra la verifica.
+    expect(
+      (await chiama('POST', `${t}/nc/${nc.id}/verifica`, consulente, { esito: 'efficace' }))
+        .statusCode,
+    ).toBe(403);
+    // Verifica non efficace ⇒ di nuovo in trattamento.
+    res = await chiama('POST', `${t}/nc/${nc.id}/verifica`, responsabile, {
+      esito: 'non_efficace',
+      nota: 'La temperatura è risalita',
+    });
+    expect(res.json()).toMatchObject({ stato: 'in_trattamento', esitoVerifica: 'non_efficace' });
+    expect((await passa(responsabile, nc.id, 'in_verifica')).json()).toMatchObject({
+      esitoVerifica: null,
+    });
+    // Senza verifica efficace non si chiude, nemmeno con la firma.
+    expect(codiceErrore(await passa(responsabile, nc.id, 'chiusa'))).toBe('VERIFICA_NON_EFFICACE');
+    res = await chiama('POST', `${t}/nc/${nc.id}/verifica`, responsabile, { esito: 'efficace' });
+    expect(res.json()).toMatchObject({
+      stato: 'in_verifica',
+      esitoVerifica: 'efficace',
+      verificataDa: { id: responsabile.id },
+    });
+    // Senza firma, o con la firma di un altro, non si chiude.
+    expect(codiceErrore(await passa(responsabile, nc.id, 'chiusa'))).toBe('FIRMA_OBBLIGATORIA');
+    const firma = async (u: Utente, azione = 'chiude') =>
+      (
+        await chiama('POST', `${t}/firme`, u, {
+          entitaTipo: 'non_conformita',
+          entitaId: nc.id,
+          azione,
+          password: 'una-password-lunga-1',
+        })
+      ).json<{ id: string }>().id;
+    const chiudi = (u: Utente, firmaId: string) =>
+      chiama('POST', `${t}/nc/${nc.id}/transizioni`, u, { a: 'chiusa', firmaId });
+    expect(codiceErrore(await chiudi(responsabile, await firma(consulente)))).toBe(
+      'FIRMA_OBBLIGATORIA',
+    );
+    expect(codiceErrore(await chiudi(responsabile, await firma(responsabile, 'conferma')))).toBe(
+      'FIRMA_OBBLIGATORIA',
+    );
+    const firmaId = await firma(responsabile);
+    res = await chiudi(responsabile, firmaId);
+    expect(res.json()).toMatchObject({
+      stato: 'chiusa',
+      chiusaIl: expect.any(String),
+      firmaChiusuraId: firmaId,
+    });
+    expect(res.json<Nc>().permessi).toEqual({ modifica: false, transizioni: [], verifica: false });
     expect(
       (await chiama('PATCH', `${t}/nc/${nc.id}`, responsabile, { causa: 'x' })).statusCode,
     ).toBe(403);
@@ -131,8 +174,10 @@ describe('non conformità', () => {
       'stato:in_trattamento',
       'modificata',
       'stato:in_verifica',
+      'modificata',
       'stato:in_trattamento',
       'stato:in_verifica',
+      'modificata',
       'stato:chiusa',
     ]);
     const stati = await admin<{ azione: string }[]>`

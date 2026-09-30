@@ -299,3 +299,9 @@
 - Decisioni: la password si chiede sempre (più prudente della soglia di N minuti). L'E2E della firma arriva con F-053, che la usa nella chiusura delle NC.
 - Problemi / debito tecnico: nessun limite di tentativi sulla password di firma (da coprire con F-082).
 - Prossima feature suggerita: F-053
+
+## 2026-09-30 — F-053 Azione correttiva, verifica efficacia, chiusura con firma
+- Fatto: `POST /t/:t/nc/:id/verifica` (solo `in_verifica`, con `nc: gestione` o flag `A`): esito **efficace** o **non efficace** con nota, chi e quando; non efficace riporta la NC **in trattamento**; rimandarla in verifica azzera l'esito precedente. La **chiusura** richiede verifica efficace e il `firmaId` di una firma elettronica semplice (F-035) con azione `chiude`, apposta da chi chiude su quella NC e con hash ancora corrispondente; la firma resta collegata (`firma_chiusura_id`) e nello storico. Causa, azione correttiva, responsabile e scadenza c'erano già (F-051). Web (W-05): sezione "Verifica di efficacia", "Chiudi la non conformità" solo dopo una verifica efficace e con il modulo di firma (riepilogo, conferma, password, disegno facoltativo), esito della verifica e controllo della firma ("contenuto invariato dalla firma" o avviso se cambiato). Test: api (consulente senza A non verifica, non efficace ⇒ in trattamento, **niente chiusura senza verifica efficace, senza firma, con la firma di un altro o con azione diversa**, chiusura con firma collegata, storico), web (verifica e chiusura firmata), **E2E desktop e mobile** con la Responsabile demo. Verificati: lint, typecheck, test, `pnpm e2e` (34).
+- Decisioni: la verifica la registra chi ha gestione o il flag `A` (Responsabile, Amministratore); la chiusura resta al flag `A` (Q-019).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-020

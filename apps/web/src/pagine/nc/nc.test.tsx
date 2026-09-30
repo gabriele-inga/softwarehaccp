@@ -72,6 +72,7 @@ const sede = {
 
 const N1 = 'e10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const G1 = 'f10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const F1 = 'f20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const gravita = { id: G1, nome: 'Maggiore', ordine: 0, colore: 'rosso' };
 const nc = (extra: object = {}) => ({
   id: N1,
@@ -92,7 +93,15 @@ const nc = (extra: object = {}) => ({
   azioneCorrettiva: null,
   scadenzaAzione: null,
   chiusaIl: null,
-  permessi: { modifica: true, transizioni: ['in_trattamento', 'annullata'] },
+  esitoVerifica: null as string | null,
+  verificataDa: null,
+  verificataIl: null,
+  firmaChiusuraId: null as string | null,
+  permessi: {
+    modifica: true,
+    transizioni: ['in_trattamento', 'annullata'],
+    verifica: false,
+  },
   ...extra,
 });
 
@@ -128,6 +137,27 @@ function rispondi(livello = 'gestione') {
         };
         return json(corrente);
       },
+      [`POST /nc/${N1}/verifica`]: () => {
+        corrente = { ...corrente, esitoVerifica: String(corpo?.esito) };
+        return json(corrente);
+      },
+      'POST /firme': () =>
+        json(
+          {
+            id: F1,
+            entitaTipo: 'non_conformita',
+            entitaId: N1,
+            azione: 'chiude',
+            utente: { id: me.utente.id, nome: 'Giulia' },
+            firmataIl: '2026-01-15T10:00:00.000Z',
+            metodo: 'conferma_autenticata',
+            hashContenuto: 'a'.repeat(64),
+            immagineFileId: null,
+          },
+          201,
+        ),
+      [`GET /firme/${F1}/verifica`]: () =>
+        json({ valida: true, hashFirmato: 'a'.repeat(64), hashAttuale: 'a'.repeat(64) }),
       [`POST /nc/${N1}/commenti`]: () => {
         eventi = [
           ...eventi,
@@ -156,7 +186,7 @@ function rispondi(livello = 'gestione') {
         corrente = {
           ...corrente,
           stato: String(corpo?.a),
-          permessi: { modifica: true, transizioni: ['in_verifica', 'annullata'] },
+          permessi: { modifica: true, transizioni: ['in_verifica', 'annullata'], verifica: false },
         };
         return json(corrente);
       },
@@ -252,7 +282,7 @@ describe('non conformità', () => {
     corrente = nc({
       stato: 'chiusa',
       causa: 'Usura',
-      permessi: { modifica: false, transizioni: [] },
+      permessi: { modifica: false, transizioni: [], verifica: false },
     });
     rispondi();
     await apriPagina(`/t/${T}/nc/${N1}`);
@@ -281,5 +311,47 @@ describe('non conformità', () => {
     expect(
       await screen.findByText('Nessuna non conformità da gestire in questa sede.'),
     ).toBeDefined();
+  });
+
+  it('F-053: verifica efficace, poi chiusura con firma (password) e firma verificata', async () => {
+    corrente = nc({
+      stato: 'in_verifica',
+      azioneCorrettiva: 'Guarnizione sostituita',
+      permessi: {
+        modifica: true,
+        transizioni: ['chiusa', 'in_trattamento', 'annullata'],
+        verifica: true,
+      },
+    });
+    rispondi();
+    await apriPagina(`/t/${T}/nc/${N1}`);
+    await screen.findByRole('heading', { level: 1, name: 'NC-2026-0001' });
+    // Prima della verifica efficace non si offre la chiusura.
+    expect(screen.queryByRole('button', { name: 'Chiudi la non conformità' })).toBeNull();
+    const verifica = screen.getByRole('region', { name: 'Verifica di efficacia' });
+    fireEvent.click(within(verifica).getByLabelText('Efficace'));
+    fireEvent.click(within(verifica).getByRole('button', { name: 'Registra la verifica' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chiudi la non conformità' }));
+    expect(screen.getByText(/Azione correttiva: Guarnizione sostituita/)).toBeDefined();
+    fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));
+    fireEvent.change(screen.getByLabelText('La tua password'), { target: { value: 'segreta' } });
+    corrente = {
+      ...corrente,
+      stato: 'chiusa',
+      firmaChiusuraId: F1,
+      permessi: { modifica: false, transizioni: [], verifica: false },
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Firma' }));
+    await waitFor(() => {
+      expect(corpi.at(-1)).toEqual({
+        k: `POST /nc/${N1}/transizioni`,
+        corpo: { a: 'chiusa', nota: null, firmaId: F1 },
+      });
+    });
+    expect(corpi.find((c) => c.k === `POST /nc/${N1}/verifica`)?.corpo).toEqual({
+      esito: 'efficace',
+      nota: null,
+    });
+    expect(await screen.findByText(/contenuto invariato dalla firma/)).toBeDefined();
   });
 });

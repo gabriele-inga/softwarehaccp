@@ -8,6 +8,8 @@ import {
   type ModificaNc,
   type NuovaNc,
   type TransizioneNc,
+  type VerificaNc,
+  schemaVerificaFirma,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
@@ -130,5 +132,28 @@ export function useAllegatoNc(tenantId: string, ncId: string, sedeId: string) {
     onSuccess: (d) => {
       queryClient.setQueryData(queryNc(tenantId, ncId).queryKey, d);
     },
+  });
+}
+
+/** F-053: verifica di efficacia (non efficace ⇒ torna in trattamento). */
+export function useVerificaNc(tenantId: string, ncId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dati: VerificaNc) =>
+      api.post(`${t(tenantId)}/nc/${encodeURIComponent(ncId)}/verifica`, dati, schemaNc),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiaviNc.tutte(tenantId) }),
+  });
+}
+
+/** F-053: la firma di chiusura corrisponde ancora al contenuto della NC? */
+export function queryVerificaFirma(tenantId: string, firmaId: string) {
+  return queryOptions({
+    queryKey: [...chiaviNc.tutte(tenantId), 'firma', firmaId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/firme/${encodeURIComponent(firmaId)}/verifica`,
+        schemaVerificaFirma,
+        signal,
+      ),
   });
 }

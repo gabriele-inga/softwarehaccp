@@ -664,13 +664,13 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Una correzione che rende fuori limite una registrazione nei limiti apre la NC automatica (se il punto lo prevede e la catena non ne ha già una); da definire con il consulente se una correzione che rientra nei limiti debba proporre l'annullamento della NC (Q-019)
   - Test: correzione fuori limite ⇒ una sola NC per catena
 
-### [ ] F-053 Azione correttiva, verifica efficacia, chiusura con firma · M
+### [x] F-053 Azione correttiva, verifica efficacia, chiusura con firma · M
 - Dipende da: F-051, F-035
 - Criteri di accettazione:
   - Campi causa, azione correttiva, responsabile, scadenza dell'azione; verifica efficace/non efficace
   - Chiusura solo con verifica "efficace" + firma di chi ha il flag `A`; "non efficace" riporta a `in_trattamento`
   - Pagina W-05 su mobile; test della regola di chiusura
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/nc.ts`, `apps/api/src/nc/{rotte,servizio}.ts` (+ test), `apps/web/src/pagine/nc/PaginaDettaglioNc.tsx` (+ test), `apps/web/src/api/{nc,errori}.ts`, `apps/web/src/i18n/it.ts`, `e2e/test/nc.spec.ts`, `docs/06`
 
 ### [x] F-054 Allegati e storico NC · S
 - Dipende da: F-051, F-012

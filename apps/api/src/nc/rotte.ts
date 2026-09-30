@@ -9,6 +9,7 @@ import {
   elencoNc,
   eventiNc,
   leggiFile,
+  leggiFirma,
   leggiNc,
   leggiPunto,
   leggiSede,
@@ -34,6 +35,7 @@ import {
   schemaNuovaNc,
   schemaParametriSede,
   schemaTransizioneNc,
+  schemaVerificaNc,
   transizioneValida,
   TIPI_EVENTO_NC,
   type StatoNc,
@@ -49,6 +51,7 @@ import {
   richiedi,
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
+import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
 import { apriNc, controllaGravita, ncPubbliche, permessiNc } from './servizio.js';
 
 const parametriNc = z.object({ tenantId: z.uuid(), ncId: z.uuid() });
@@ -80,6 +83,50 @@ const pubblica = async (tx: Tx, ctx: ContestoRichiesta, nc: RigaNc) => {
 
 export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  /** Passaggio di stato già autorizzato: aggiorna, evento `stato`, audit. */
+  const passaStato = async (
+    tx: Tx,
+    ctx: ContestoRichiesta,
+    prima: RigaNc,
+    a: StatoNc,
+    nota: string | null,
+    firmaChiusuraId: string | null,
+  ): Promise<RigaNc> => {
+    const da = prima.stato as StatoNc;
+    const dopo = await modificaNc(tx, prima.id, {
+      stato: a,
+      chiusaIl: a === 'chiusa' ? new Date() : prima.chiusaIl,
+      ...(firmaChiusuraId ? { firmaChiusuraId } : {}),
+      // Una nuova verifica riparte da zero.
+      ...(a === 'in_verifica'
+        ? { esitoVerifica: null, verificataDa: null, verificataIl: null }
+        : {}),
+    });
+    if (!dopo) throw nonTrovata();
+    await aggiungiEventoNc(tx, {
+      tenantId: ctx.tenantId,
+      sedeId: prima.sedeId,
+      ncId: prima.id,
+      tipo: 'stato',
+      dati: {
+        da,
+        a,
+        ...(nota ? { nota } : {}),
+        ...(firmaChiusuraId ? { firmaId: firmaChiusuraId } : {}),
+      },
+      utenteId: ctx.userId,
+    });
+    await audit(tx, contestoAudit(ctx), {
+      azione: 'stato',
+      entitaTipo: 'non_conformita',
+      entitaId: prima.id,
+      sedeId: prima.sedeId,
+      prima: { stato: da },
+      dopo: { stato: a, nota, firmaChiusuraId },
+    });
+    return dopo;
+  };
 
   /** Dettaglio con lo storico leggibile (`nc_evento`). */
   const dettaglio = (ctx: ContestoRichiesta, id: string) =>
@@ -281,7 +328,7 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
     },
     async (req) => {
       const ctx = contesto(req);
-      const { a, nota } = req.body;
+      const { a, nota, firmaId } = req.body;
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await ncLeggibile(tx, ctx, req.params.ncId);
         const da = prima.stato as StatoNc;
@@ -289,27 +336,93 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
           throw new ErroreApi(422, 'TRANSIZIONE_NON_VALIDA', `Da “${da}” non si passa a “${a}”`);
         }
         if (!permessiNc(ctx, prima).transizioni.includes(a)) throw negato();
-        const dopo = await modificaNc(tx, prima.id, {
-          stato: a,
-          chiusaIl: a === 'chiusa' ? new Date() : prima.chiusaIl,
+        let firmaChiusuraId: string | null = null;
+        if (a === 'chiusa') {
+          // F-053: si chiude solo dopo una verifica efficace, con la propria firma sulla NC.
+          if (prima.esitoVerifica !== 'efficace') {
+            throw new ErroreApi(
+              422,
+              'VERIFICA_NON_EFFICACE',
+              'Serve una verifica di efficacia con esito efficace',
+            );
+          }
+          const f = firmaId ? await leggiFirma(tx, firmaId) : null;
+          const contenuto = await contenutoFirmabile(tx, 'non_conformita', prima.id);
+          if (
+            !f ||
+            f.entitaTipo !== 'non_conformita' ||
+            f.entitaId !== prima.id ||
+            f.azione !== 'chiude' ||
+            f.utenteId !== ctx.userId ||
+            !contenuto ||
+            f.hashContenuto !== hashCanonico(contenuto.contenuto)
+          ) {
+            throw new ErroreApi(
+              422,
+              'FIRMA_OBBLIGATORIA',
+              'Per chiudere serve la tua firma sulla non conformità',
+            );
+          }
+          firmaChiusuraId = f.id;
+        }
+        return pubblica(
+          tx,
+          ctx,
+          await passaStato(tx, ctx, prima, a, nota ?? null, firmaChiusuraId),
+        );
+      });
+    },
+  );
+
+  app.post(
+    '/nc/:ncId/verifica',
+    {
+      schema: {
+        tags: ['nc'],
+        summary:
+          'Verifica di efficacia: efficace (si può chiudere) o non efficace (torna in trattamento)',
+        security: [{ sessione: [] }],
+        params: parametriNc,
+        body: schemaVerificaNc,
+        response: { 200: schemaNc, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { esito, nota } = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const prima = await ncLeggibile(tx, ctx, req.params.ncId);
+        if (prima.stato !== 'in_verifica') {
+          throw new ErroreApi(422, 'TRANSIZIONE_NON_VALIDA', 'La non conformità non è in verifica');
+        }
+        if (!permessiNc(ctx, prima).verifica) throw negato();
+        const verificata = await modificaNc(tx, prima.id, {
+          esitoVerifica: esito,
+          verificataDa: ctx.userId,
+          verificataIl: new Date(),
         });
-        if (!dopo) throw nonTrovata();
+        if (!verificata) throw nonTrovata();
         await aggiungiEventoNc(tx, {
           tenantId: ctx.tenantId,
           sedeId: prima.sedeId,
           ncId: prima.id,
-          tipo: 'stato',
-          dati: { da, a, ...(nota ? { nota } : {}) },
+          tipo: 'modificata',
+          dati: { campi: ['esitoVerifica'], esito, ...(nota ? { nota } : {}) },
           utenteId: ctx.userId,
         });
         await audit(tx, contestoAudit(ctx), {
-          azione: 'stato',
+          azione: 'verifica',
           entitaTipo: 'non_conformita',
           entitaId: prima.id,
           sedeId: prima.sedeId,
-          prima: { stato: da },
-          dopo: { stato: a, nota: nota ?? null },
+          prima: { esitoVerifica: prima.esitoVerifica },
+          dopo: { esitoVerifica: esito, nota: nota ?? null },
         });
+        // Non efficace ⇒ di nuovo in trattamento (docs/07 W-05).
+        const dopo =
+          esito === 'non_efficace'
+            ? await passaStato(tx, ctx, verificata, 'in_trattamento', nota ?? null, null)
+            : verificata;
         return pubblica(tx, ctx, dopo);
       });
     },

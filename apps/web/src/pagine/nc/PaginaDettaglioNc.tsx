@@ -6,7 +6,7 @@ import {
   type NonConformita,
   type StatoNc,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { IndicatoreStato, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft, Paperclip } from 'lucide-react';
@@ -18,9 +18,12 @@ import {
   queryNc,
   useAllegatoNc,
   useCommentoNc,
+  queryVerificaFirma,
   useModificaNc,
   useTransizioneNc,
+  useVerificaNc,
 } from '../../api/nc.js';
+import { Firma } from '../../componenti/Firma.js';
 import { Miniatura } from '../compila/CampoFoto.js';
 import { queryContesto, querySessione } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -40,6 +43,7 @@ const CAMPI_NC = [
   'causa',
   'azioneCorrettiva',
   'scadenzaAzione',
+  'esitoVerifica',
 ] as const;
 /** Valore letto dallo storico (JSON libero) se è uno di quelli attesi. */
 const tra = <T extends string>(ammessi: readonly T[], v: unknown): T | undefined =>
@@ -67,18 +71,27 @@ function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConformita }) 
   const passa = useTransizioneNc(tenantId, nc.id);
   const etichetta = useEtichettaAzione();
   const [nota, setNota] = useState('');
+  const [firmando, setFirmando] = useState(false);
   if (nc.permessi.transizioni.length === 0) return null;
+  // F-053: la chiusura si offre solo dopo una verifica efficace.
+  const transizioni = nc.permessi.transizioni.filter(
+    (a) => a !== 'chiusa' || nc.esitoVerifica === 'efficace',
+  );
   return (
     <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-label={t('cambiaStato')}>
       <h2 className="text-lg font-semibold">{t('cambiaStato')}</h2>
       <AreaTesto etichetta={t('nota')} valore={nota} onValore={setNota} />
       <div className="flex flex-wrap gap-2">
-        {nc.permessi.transizioni.map((a) => (
+        {transizioni.map((a) => (
           <Pulsante
             key={a}
             variante={a === 'annullata' ? 'secondario' : 'primario'}
             disabled={passa.isPending}
             onClick={() => {
+              if (a === 'chiusa') {
+                setFirmando(true);
+                return;
+              }
               passa.mutate(
                 { a, nota: nota.trim() || null },
                 {
@@ -93,8 +106,106 @@ function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConformita }) 
           </Pulsante>
         ))}
       </div>
+      {firmando ? (
+        <Firma
+          tenantId={tenantId}
+          sedeId={nc.sedeId}
+          entitaTipo="non_conformita"
+          entitaId={nc.id}
+          azione="chiude"
+          riepilogo={t('riepilogoChiusura', {
+            codice: nc.codice,
+            titolo: nc.titolo,
+            azione: nc.azioneCorrettiva ?? '—',
+          })}
+          onFirmata={(f) => {
+            passa.mutate(
+              { a: 'chiusa', nota: nota.trim() || null, firmaId: f.id },
+              {
+                onSuccess: () => {
+                  setFirmando(false);
+                },
+              },
+            );
+          }}
+        />
+      ) : null}
       {passa.error ? <AvvisoErrore errore={passa.error} /> : null}
     </section>
+  );
+}
+
+/** F-053: verifica di efficacia dell'azione correttiva (in verifica, gestione o flag `A`). */
+function Verifica({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
+  const { t } = useTranslation('nc');
+  const verifica = useVerificaNc(tenantId, nc.id);
+  const [esito, setEsito] = useState<'efficace' | 'non_efficace' | ''>('');
+  const [nota, setNota] = useState('');
+  return (
+    <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-label={t('verifica')}>
+      <h2 className="text-lg font-semibold">{t('verifica')}</h2>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="sr-only">{t('verifica')}</legend>
+        {(['efficace', 'non_efficace'] as const).map((e) => (
+          <label key={e} className="flex min-h-tocco items-center gap-3">
+            <input
+              type="radio"
+              name="esito-verifica"
+              className="size-5"
+              checked={esito === e}
+              onChange={() => {
+                setEsito(e);
+              }}
+            />
+            <span>{t(`esiti.${e}`)}</span>
+          </label>
+        ))}
+      </fieldset>
+      <AreaTesto etichetta={t('notaVerifica')} valore={nota} onValore={setNota} />
+      <Pulsante
+        disabled={!esito || verifica.isPending}
+        onClick={() => {
+          if (esito) verifica.mutate({ esito, nota: nota.trim() || null });
+        }}
+      >
+        {t('registraVerifica')}
+      </Pulsante>
+      {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
+    </section>
+  );
+}
+
+/** F-053: esito della verifica e, se chiusa, controllo della firma di chiusura. */
+function EsitoVerifica({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
+  const { t } = useTranslation('nc');
+  const firma = useQuery({
+    ...queryVerificaFirma(tenantId, nc.firmaChiusuraId ?? ''),
+    enabled: nc.firmaChiusuraId !== null,
+  });
+  if (!nc.esitoVerifica && !nc.firmaChiusuraId) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-white p-4">
+      {nc.esitoVerifica ? (
+        <p>
+          {t('esitoVerifica', {
+            esito: t(`esiti.${nc.esitoVerifica}`),
+            nome: nc.verificataDa?.nome ?? '',
+            quando: nc.verificataIl ? dataOraNc(nc.verificataIl) : '',
+          })}
+        </p>
+      ) : null}
+      {firma.data ? (
+        firma.data.valida ? (
+          <IndicatoreStato stato="ok" className="self-start">
+            {t('firmaValida')}
+          </IndicatoreStato>
+        ) : (
+          <IndicatoreStato stato="critico" className="self-start">
+            {t('firmaNonValida')}
+          </IndicatoreStato>
+        )
+      ) : null}
+    </div>
   );
 }
 
@@ -412,6 +523,8 @@ export function PaginaDettaglioNc() {
               {t('vediRegistrazione')}
             </Link>
           ) : null}
+          <EsitoVerifica tenantId={tenantId} nc={nc} />
+          {nc.permessi.verifica ? <Verifica tenantId={tenantId} nc={nc} /> : null}
           <Transizioni tenantId={tenantId} nc={nc} />
           {scrive && nc.stato !== 'chiusa' && nc.stato !== 'annullata' ? (
             <CommentiAllegati tenantId={tenantId} nc={nc} />
