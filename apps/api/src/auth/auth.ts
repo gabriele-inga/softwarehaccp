@@ -1,5 +1,5 @@
 import { auditAccesso, schema, utenteAttivo, type Db } from '@haccp/db';
-import { PASSWORD_MAX, PASSWORD_MIN, type JobEmail } from '@haccp/shared';
+import { PASSWORD_MAX, PASSWORD_MIN, VALIDITA_LINK_ORE, type JobEmail } from '@haccp/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
@@ -15,9 +15,9 @@ export interface OpzioniAuth {
   accodaEmail: AccodaEmail;
 }
 
-/** Validità dei link monouso (secondi). Parametri tecnici di sicurezza, non valori HACCP. */
-export const SCADENZA_RESET_PASSWORD = 60 * 60;
-export const SCADENZA_VERIFICA_EMAIL = 60 * 60 * 24;
+/** Validità dei link monouso in secondi, da `VALIDITA_LINK_ORE` (unico punto, F-129). */
+export const SCADENZA_RESET_PASSWORD = VALIDITA_LINK_ORE.resetPassword * 3600;
+export const SCADENZA_VERIFICA_EMAIL = VALIDITA_LINK_ORE.verificaEmail * 3600;
 
 /** Codice interno usato quando un utente disattivato/pseudonimizzato tenta l'accesso. */
 export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';

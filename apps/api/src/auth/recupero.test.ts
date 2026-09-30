@@ -64,6 +64,49 @@ describe('verifica email', () => {
   });
 });
 
+describe('reinvio del link di verifica (F-129)', () => {
+  it('accoda di nuovo il link di verifica, che conferma l’indirizzo', async () => {
+    const u = await registrato();
+    const diUtente = () =>
+      accodate.filter(
+        (j) =>
+          j.modello === 'verifica_email' &&
+          j.destinatario.tipo === 'utente' &&
+          j.destinatario.utenteId === u.id,
+      ).length;
+    expect(diUtente()).toBe(1);
+    expect((await post('/auth/email/reinvia', {}, u.cookie)).statusCode).toBe(204);
+    expect(diUtente()).toBe(2);
+    const token = tokenDi(u.id, 'verifica_email');
+    expect((await post('/auth/email/verifica', { token })).statusCode).toBe(204);
+  });
+
+  it('limita i reinvii ravvicinati dello stesso utente', async () => {
+    const u = await registrato();
+    expect((await post('/auth/email/reinvia', {}, u.cookie)).statusCode).toBe(204);
+    const conteggio = accodate.length;
+    const res = await post('/auth/email/reinvia', {}, u.cookie);
+    expect(res.statusCode).toBe(429);
+    expect(res.json<{ errore: { codice: string } }>().errore.codice).toBe('TROPPE_RICHIESTE');
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+    expect(accodate.length).toBe(conteggio);
+  });
+
+  it('email già verificata ⇒ 409 e nessuna email', async () => {
+    const u = await registrato();
+    await post('/auth/email/verifica', { token: tokenDi(u.id, 'verifica_email') });
+    const conteggio = accodate.length;
+    const res = await post('/auth/email/reinvia', {}, u.cookie);
+    expect(res.statusCode).toBe(409);
+    expect(res.json<{ errore: { codice: string } }>().errore.codice).toBe('EMAIL_GIA_VERIFICATA');
+    expect(accodate.length).toBe(conteggio);
+  });
+
+  it('senza sessione ⇒ 401', async () => {
+    expect((await post('/auth/email/reinvia', {})).statusCode).toBe(401);
+  });
+});
+
 describe('recupero password', () => {
   it('reimposta la password con il link, una sola volta, e chiude le sessioni', async () => {
     const u = await registrato();

@@ -1,8 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
+import { chiaviQuery } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk, RiquadroAccesso } from './comune.js';
 
@@ -11,8 +12,11 @@ const rotta = getRouteApi('/verifica-email');
 export function PaginaVerificaEmail() {
   const { t } = useTranslation('verificaEmail');
   const { token } = rotta.useSearch();
+  const queryClient = useQueryClient();
   const verifica = useMutation({
     mutationFn: (valore: string) => api.post('/auth/email/verifica', { token: valore }),
+    // L'avviso "email non confermata" della shell sparisce.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiaviQuery.me }),
   });
   const { mutate } = verifica;
 

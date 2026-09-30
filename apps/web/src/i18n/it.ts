@@ -6,6 +6,8 @@ export const it = {
     vaiAlContenuto: 'Vai al contenuto',
     navigazionePrincipale: 'Navigazione principale',
     navigazioneRapida: 'Navigazione rapida',
+    durataOre_one: '{{count}} ora',
+    durataOre_other: '{{count}} ore',
   },
   nav: {
     inizio: 'Inizio',
@@ -69,7 +71,7 @@ export const it = {
     invia: 'Invia il collegamento',
     inCorso: 'Invio in corso…',
     inviato:
-      'Se l’indirizzo corrisponde a un account, riceverai a breve un’email con il collegamento. Il collegamento vale 1 ora e si può usare una sola volta.',
+      'Se l’indirizzo corrisponde a un account, riceverai a breve un’email con il collegamento. Il collegamento vale {{durata}} e si può usare una sola volta.',
     tornaAccesso: 'Torna all’accesso',
   },
   nuovaPassword: {
@@ -93,6 +95,15 @@ export const it = {
     completata: 'Indirizzo email confermato. Grazie!',
     mancaCollegamento: 'Collegamento incompleto: apri di nuovo il link ricevuto via email.',
     vaiInizio: 'Vai all’inizio',
+  },
+  // F-129: avviso nella shell per chi non ha ancora confermato l'email.
+  emailNonConfermata: {
+    testo:
+      'Non hai ancora confermato il tuo indirizzo email: apri il collegamento che ti abbiamo inviato.',
+    invia: 'Invia di nuovo',
+    inCorso: 'Invio in corso…',
+    inviata:
+      'Ti abbiamo inviato un nuovo collegamento: vale {{durata}}. Controlla anche la posta indesiderata.',
   },
   // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
   errori: {

@@ -2,7 +2,7 @@
 import { schemaContesto, schemaRispostaMe } from '@haccp/shared';
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
-import { mappaErrore, ritentabile } from './errori.js';
+import { ErroreApi, mappaErrore, ritentabile } from './errori.js';
 
 const TENTATIVI_MASSIMI = 2;
 
@@ -32,6 +32,8 @@ export function creaQueryClient({ suNonAutenticato }: OpzioniQueryClient): Query
 
 export const chiaviQuery = {
   me: ['me'] as const,
+  /** Sotto `me`: invalidare `me` aggiorna anche questa. */
+  sessione: ['me', 'sessione'] as const,
   contesto: (tenantId: string) => ['t', tenantId, 'contesto'] as const,
 };
 
@@ -39,6 +41,23 @@ export const chiaviQuery = {
 export const queryMe = queryOptions({
   queryKey: chiaviQuery.me,
   queryFn: ({ signal }) => api.get('/me', schemaRispostaMe, signal),
+});
+
+/**
+ * Utente della sessione, se c'è (F-129): senza sessione restituisce `null` invece di un 401,
+ * così chi la usa (es. la shell) non porta alla pagina di accesso.
+ */
+export const querySessione = queryOptions({
+  queryKey: chiaviQuery.sessione,
+  queryFn: async ({ signal }) => {
+    try {
+      return await api.get('/me', schemaRispostaMe, signal);
+    } catch (e) {
+      if (e instanceof ErroreApi && e.stato === 401) return null;
+      throw e;
+    }
+  },
+  retry: false,
 });
 
 /** Ruolo, sedi e permessi effettivi nell'azienda `tenantId`. */

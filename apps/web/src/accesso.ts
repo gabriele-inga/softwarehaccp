@@ -20,3 +20,12 @@ export function vaiAllAccesso(router: ReturnType<typeof creaRouter>): void {
   if (pathname === PERCORSO_ACCESSO) return;
   void router.navigate({ to: PERCORSO_ACCESSO, search: { ritorno: percorsoSicuro(href) } });
 }
+
+/** Pagine di accesso e dei link ricevuti via email: aperte senza sessione, fuori dagli avvisi. */
+export const PERCORSI_ACCESSO: readonly string[] = [
+  PERCORSO_ACCESSO,
+  '/registrati',
+  '/recupero-password',
+  '/nuova-password',
+  '/verifica-email',
+];

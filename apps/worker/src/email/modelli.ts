@@ -3,7 +3,7 @@
  * un link all'app, nessun dato sensibile (docs/09). Nessuna dicitura di certificazione o di
  * conformità garantita (CLAUDE.md).
  */
-import type { ModelloEmail } from '@haccp/shared';
+import { VALIDITA_LINK_ORE, type ModelloEmail } from '@haccp/shared';
 import { z } from 'zod';
 
 export const NOME_PRODOTTO = 'Registri HACCP';
@@ -37,6 +37,9 @@ const TOKEN = z.string().regex(/^[A-Za-z0-9._-]{16,2048}$/);
 const conToken = (percorso: string, token: string | undefined) =>
   `${percorso}?token=${encodeURIComponent(token ?? '')}`;
 
+/** "1 ora", "24 ore". */
+const ore = (n: number): string => `${String(n)} ${n === 1 ? 'ora' : 'ore'}`;
+
 const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
   prova: {
     parametri: z.object({}).strict(),
@@ -57,7 +60,7 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       titolo: 'Conferma il tuo indirizzo email',
       paragrafi: [
         `Hai creato un account su ${NOME_PRODOTTO}. Per confermare che questo indirizzo è tuo, apri il collegamento qui sotto.`,
-        'Il collegamento vale 24 ore. Se non hai creato tu l’account, ignora questa email.',
+        `Il collegamento vale ${ore(VALIDITA_LINK_ORE.verificaEmail)}. Se non hai creato tu l’account, ignora questa email.`,
       ],
       azione: { etichetta: 'Conferma email', percorso: conToken('/verifica-email', p.token) },
     }),
@@ -70,7 +73,7 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       titolo: 'Reimposta la password',
       paragrafi: [
         'Abbiamo ricevuto una richiesta di reimpostare la password del tuo account.',
-        'Il collegamento vale 1 ora e si può usare una sola volta. Se non hai fatto tu la richiesta, ignora questa email: la password attuale resta valida.',
+        `Il collegamento vale ${ore(VALIDITA_LINK_ORE.resetPassword)} e si può usare una sola volta. Se non hai fatto tu la richiesta, ignora questa email: la password attuale resta valida.`,
       ],
       azione: {
         etichetta: 'Scegli una nuova password',

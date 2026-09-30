@@ -1,4 +1,8 @@
-import { schemaRecuperoPassword, type DatiRecuperoPassword } from '@haccp/shared';
+import {
+  schemaRecuperoPassword,
+  VALIDITA_LINK_ORE,
+  type DatiRecuperoPassword,
+} from '@haccp/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -16,7 +20,7 @@ import {
 } from './comune.js';
 
 export function PaginaRecuperoPassword() {
-  const { t } = useTranslation('recupero');
+  const { t } = useTranslation(['recupero', 'comune']);
   const [campi, setCampi] = useState<ErroriCampi>({});
   const richiedi = useMutation({
     mutationFn: (dati: DatiRecuperoPassword) => api.post('/auth/password/recupero', dati),
@@ -36,7 +40,11 @@ export function PaginaRecuperoPassword() {
   return (
     <RiquadroAccesso titolo={t('titolo')} introduzione={t('introduzione')}>
       {richiedi.isSuccess ? (
-        <AvvisoOk>{t('inviato')}</AvvisoOk>
+        <AvvisoOk>
+          {t('inviato', {
+            durata: t('comune:durataOre', { count: VALIDITA_LINK_ORE.resetPassword }),
+          })}
+        </AvvisoOk>
       ) : (
         <>
           {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}

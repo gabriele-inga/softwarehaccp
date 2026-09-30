@@ -1,12 +1,15 @@
-import { Link, Outlet } from '@tanstack/react-router';
+import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { PERCORSI_ACCESSO } from '../accesso.js';
 import { VOCI_NAVIGAZIONE } from '../navigazione.js';
+import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
 
 const ID_CONTENUTO = 'contenuto';
 
 /** Layout dell'app: sidebar su desktop (≥ md), barra inferiore su mobile. */
 export function Shell() {
   const { t } = useTranslation(['comune', 'nav']);
+  const percorso = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <div className="min-h-dvh bg-neutro-50 font-sans text-base text-neutro-900 md:flex">
@@ -44,6 +47,7 @@ export function Shell() {
 
         {/* pb: spazio per la barra inferiore fissa su mobile */}
         <main id={ID_CONTENUTO} tabIndex={-1} className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
+          {PERCORSI_ACCESSO.includes(percorso) ? null : <AvvisoEmailNonConfermata />}
           <Outlet />
         </main>
       </div>

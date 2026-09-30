@@ -1,5 +1,6 @@
 import { auditAccesso, membershipAttive, type Db } from '@haccp/db';
 import {
+  ATTESA_REINVIO_VERIFICA_SECONDI,
   schemaErrore,
   schemaLogin,
   schemaNuovaPassword,
@@ -270,6 +271,56 @@ export function rotteAuth(istanza: FastifyInstance, { db, auth }: DipendenzeAuth
       } catch (e) {
         return erroreAuth(reply, e);
       }
+      return reply.code(204).send(null);
+    },
+  );
+
+  // F-129. Una richiesta per utente ogni ATTESA_REINVIO_VERIFICA_SECONDI. Il limite è in memoria
+  // (per istanza): il rate limit condiviso tra istanze arriva con F-082.
+  const ultimoReinvio = new Map<string, number>();
+  app.post(
+    '/auth/email/reinvia',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: "Invia di nuovo il link per confermare l'email dell'utente della sessione",
+        security: [{ sessione: [] }],
+        response: {
+          204: z.null().describe('Email accodata'),
+          401: schemaErrore,
+          409: schemaErrore,
+          429: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const headers = fromNodeHeaders(req.headers);
+      const sessione = await auth.api.getSession({ headers });
+      if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      const { user } = sessione;
+      if (user.emailVerified) {
+        return inviaErrore(reply, 409, 'EMAIL_GIA_VERIFICATA', "L'email è già confermata");
+      }
+      const adesso = Date.now();
+      const attesaMs = ATTESA_REINVIO_VERIFICA_SECONDI * 1000;
+      const precedente = ultimoReinvio.get(user.id);
+      if (precedente !== undefined && adesso - precedente < attesaMs) {
+        void reply.header(
+          'retry-after',
+          String(Math.ceil((precedente + attesaMs - adesso) / 1000)),
+        );
+        return inviaErrore(
+          reply,
+          429,
+          'TROPPE_RICHIESTE',
+          'Attendi prima di richiedere un nuovo invio',
+        );
+      }
+      for (const [id, quando] of ultimoReinvio) {
+        if (adesso - quando >= attesaMs) ultimoReinvio.delete(id);
+      }
+      ultimoReinvio.set(user.id, adesso);
+      await auth.api.sendVerificationEmail({ body: { email: user.email }, headers });
       return reply.code(204).send(null);
     },
   );
