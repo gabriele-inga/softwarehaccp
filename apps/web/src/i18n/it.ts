@@ -32,6 +32,7 @@ export const it = {
   },
   // F-032: controlli di oggi (docs/07 W-01).
   oggi: {
+    scansiona: 'Scansiona QR',
     pulizieInsieme_one: 'Segna la pulizia da fare',
     pulizieInsieme_other: 'Segna insieme le {{count}} pulizie da fare',
     titolo: 'Controlli di oggi',
@@ -348,6 +349,21 @@ export const it = {
     perDipendenti: 'visibile ai dipendenti',
     modificaCategoria: 'Modifica {{nome}}',
     nuovaCategoria: 'Nuova categoria',
+  },
+  qr: {
+    titolo: 'Codice QR',
+    apertura: 'Apertura del punto di controllo…',
+    nonValido:
+      'Questo codice QR non corrisponde a un punto che puoi compilare: controlla di essere nell’azienda giusta.',
+    home: 'Vai alla pagina iniziale',
+    scansiona: 'Scansiona un QR',
+    indietro: 'Torna ai controlli di oggi',
+    istruzioni: 'Inquadra il codice QR dell’etichetta sul punto di controllo.',
+    anteprima: 'Anteprima della fotocamera',
+    fotocamera:
+      'Fotocamera non disponibile: consenti l’accesso alla fotocamera nelle impostazioni del browser.',
+    codiceNonValido: 'Questo codice non è un’etichetta di un punto di controllo.',
+    etichette: 'Stampa le etichette QR (PDF)',
   },
   pulizie: {
     titolo: 'Pulizie da fare',

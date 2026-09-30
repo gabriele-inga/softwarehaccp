@@ -28,6 +28,8 @@ import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
+import { PaginaQr } from './pagine/qr/PaginaQr.js';
+import { PaginaScansiona } from './pagine/qr/PaginaScansiona.js';
 import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
 import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
 import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
@@ -128,7 +130,14 @@ const creaAzienda = createRoute({
 });
 
 // Area di un'azienda (F-125): le pagine dei moduli stanno sotto `/t/$tenantId/`.
+// F-036: link dei QR dei punti e scansione in-app.
+const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
+const scansiona = createRoute({
+  getParentRoute: () => tenant,
+  path: '/scansiona',
+  component: PaginaScansiona,
+});
 const inizioAzienda = createRoute({
   getParentRoute: () => tenant,
   path: '/',
@@ -267,6 +276,7 @@ const alberoRotte = radice.addChildren([
   verificaEmail,
   dueFattori,
   creaAzienda,
+  qr,
   tenant.addChildren([
     inizioAzienda,
     registri,
@@ -282,6 +292,7 @@ const alberoRotte = radice.addChildren([
     impostazioniFornitori,
     impostazioniPianoPulizie,
     pulizie,
+    scansiona,
     altro,
     compila,
     impostazioniAzienda,

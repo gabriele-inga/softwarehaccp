@@ -87,6 +87,7 @@ export {
   creaPunto,
   elencoPunti,
   leggiPunto,
+  puntoDaQr,
   modificaPunto,
   type CampiPunto,
   type RigaPunto,

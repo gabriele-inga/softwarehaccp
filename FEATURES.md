@@ -529,13 +529,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0038_firma,0039_firma_rls}.sql`, `packages/db/src/{firme,schema}.ts`, `packages/shared/src/firme.ts` (+ test), `apps/api/src/firme/{servizio,rotte}.ts` (+ test), `apps/web/src/componenti/Firma.tsx` (+ test), `apps/web/src/api/{firme,errori}.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
 - Nota: la password si chiede sempre (più severo di "se la sessione è più vecchia di N minuti"); usata nell'interfaccia dalla chiusura delle NC (F-053)
 
-### [ ] F-036 QR code dei punti di controllo · M
+### [x] F-036 QR code dei punti di controllo · M
 - Dipende da: F-033
 - Criteri di accettazione:
   - PDF di etichette stampabili (A4, più etichette per foglio) con nome del punto e QR con token opaco
   - Scansione in-app (BarcodeDetector con fallback zxing) → apre il form; `GET /qr/:token` rispetta i permessi (404 se non accessibile)
   - Test: un token di un altro tenant non apre nulla
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/api/src/registri/qr.ts` (+ test), `apps/api/src/{app,main}.ts`, `packages/db/src/punti.ts`, `apps/web/src/pagine/qr/*` (+ test), `apps/web/src/pagine/{PaginaOggi,punti/PaginaPunti}.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{qr.spec,fixture}.ts`, `docs/06`; dipendenze `pdf-lib` (api), `@zxing/browser` (web)
 
 ### [ ] F-037 Offline base: coda e sincronizzazione · L
 - Dipende da: F-033

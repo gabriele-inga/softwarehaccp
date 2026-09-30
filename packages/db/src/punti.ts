@@ -32,6 +32,12 @@ export async function leggiPunto(tx: Tx, id: string): Promise<RigaPunto | null> 
   return r ?? null;
 }
 
+/** F-036: punto dal token del QR (RLS: solo del tenant e delle sedi del contesto). */
+export async function puntoDaQr(tx: Tx, token: string): Promise<RigaPunto | null> {
+  const [r] = await tx.select().from(puntoControllo).where(eq(puntoControllo.qrToken, token));
+  return r ?? null;
+}
+
 export async function creaPunto(
   tx: Tx,
   o: CampiPunto & { tenantId: string; sedeId: string; modelloId: string },

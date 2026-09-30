@@ -2,7 +2,7 @@ import { formattaData, type Oggi } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, QrCode } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
@@ -109,7 +109,17 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+          <Link
+            to="/t/$tenantId/scansiona"
+            params={{ tenantId }}
+            className="flex min-h-tocco items-center gap-2 rounded-lg border border-neutro-300 bg-white px-3 font-medium"
+          >
+            <QrCode aria-hidden="true" className="size-5" />
+            {t('scansiona')}
+          </Link>
+        </div>
         <p className="text-neutro-700">
           {t('saluto', { nome: sessione.data?.utente.nome ?? '', data: formattaData(new Date()) })}
         </p>

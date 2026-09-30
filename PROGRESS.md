@@ -365,3 +365,9 @@
 - Decisioni: la compilazione multipla riusa `POST …/registrazioni` (idempotente, con id del client) invece di una rotta batch; la frequenza si modifica sul punto di controllo (editor esistente).
 - Problemi / debito tecnico: modifica e disattivazione della voce passano dal punto collegato (nessuna PATCH sulla voce: nuova feature F-155 se servirà cambiare superficie/prodotto/metodo).
 - Prossima feature suggerita: F-036
+
+## 2026-09-30 — F-036 QR code dei punti di controllo
+- Fatto: `GET /t/:t/sedi/:s/punti-controllo/etichette.pdf` (pdf-lib + qrcode): A4 con 10 etichette per foglio (bordo di taglio, QR verso `AUTH_BASE_URL/q/<qr_token>`, nome del punto, locale, istruzione), solo punti attivi o quelli indicati; `GET /t/:t/qr/:token` risolve il token opaco solo per un punto attivo del tenant e di una sede in cui si può compilare, altrimenti 404. Web: rotta `/q/$token` (senza sessione passa dall'accesso e torna; prova le aziende dell'utente partendo dall'ultima usata, sceglie la sede del punto e apre il form di compilazione), pagina "Scansiona un QR" da "Oggi" con `BarcodeDetector` e fallback `@zxing/browser` (caricato solo se serve), link "Stampa le etichette QR (PDF)" nei punti di controllo. Test api (ambito di sede e permesso, auditor, token di un altro tenant, punto disattivato, PDF di 2 pagine con 11 punti, dipendente 403), web (lettura del token, ricerca tra aziende, QR non accessibile, scansione simulata, axe), E2E (PDF e link del QR con accesso, 50).
+- Decisioni: rotta di risoluzione dentro `/t/:t` (RLS e permessi del contesto) invece di una rotta globale: il client prova le aziende dell'utente (docs/06 aggiornato). `urlApp` passato a `buildApp` (in produzione `AUTH_BASE_URL`).
+- Problemi / debito tecnico: la scansione reale con la fotocamera non è coperta dall'E2E (nessuna fotocamera nel browser di test).
+- Prossima feature suggerita: F-066

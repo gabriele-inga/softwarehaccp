@@ -1,6 +1,7 @@
 import { schemaElencoPunti } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { BASE_API } from '../../api/client.js';
 import { ChevronRight } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -119,6 +120,7 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
 /** F-137: punti di controllo della sede corrente, con stato della configurazione. */
 export function PaginaPunti() {
   const { t } = useTranslation('punti');
+  const { t: tQr } = useTranslation('qr');
   const { tenantId } = rotta.useParams();
   const { sede, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
@@ -135,6 +137,15 @@ export function PaginaPunti() {
       {caricate && !sede ? <p>{t('nessunaSede')}</p> : null}
       {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
       {punti.data?.punti.length === 0 ? <p>{t('nessuno')}</p> : null}
+      {sede && (punti.data?.punti.length ?? 0) > 0 ? (
+        <a
+          href={`${BASE_API}/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sede.id)}/punti-controllo/etichette.pdf`}
+          download
+          className="min-h-tocco content-center self-start font-semibold underline"
+        >
+          {tQr('etichette')}
+        </a>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {punti.data?.punti.map((p) => (
           <li key={p.id}>

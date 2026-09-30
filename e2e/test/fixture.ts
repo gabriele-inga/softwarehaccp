@@ -94,6 +94,13 @@ class Dati {
       on conflict do nothing`;
   }
 
+  /** F-036: token del QR di un punto demo. */
+  async qrToken(puntoNome: string, tenantId: string): Promise<string> {
+    const [r] = await this.sql<{ qr_token: string }[]>`
+      select qr_token from punto_controllo where tenant_id = ${tenantId} and nome = ${puntoNome}`;
+    return r?.qr_token ?? '';
+  }
+
   /** Conteggi per la verifica dell'idempotenza dei dati demo. */
   async conta(sql: string): Promise<number> {
     const [r] = await this.sql.unsafe<{ n: number }[]>(sql);

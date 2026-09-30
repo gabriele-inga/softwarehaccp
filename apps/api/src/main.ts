@@ -40,6 +40,7 @@ const app = buildApp({
   db,
   auth,
   accodaEmail,
+  urlApp: config.auth.baseUrl,
   chiaveDueFattori: config.chiaveDueFattori,
   archivio:
     config.storage.tipo === 's3'

@@ -1,0 +1,82 @@
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PERCORSO_ACCESSO } from '../../accesso.js';
+import { api } from '../../api/client.js';
+import { ErroreApi } from '../../api/errori.js';
+import { querySessione } from '../../api/query.js';
+import { scegliSede } from '../../api/sede-corrente.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ultimaAzienda } from '../../navigazione.js';
+
+const rotta = getRouteApi('/q/$token');
+const schemaQr = z.object({ sedeId: z.uuid(), puntoId: z.uuid(), nome: z.string() });
+
+/**
+ * F-036: link del QR di un punto. Il token si cerca nelle aziende dell'utente (prima l'ultima
+ * usata); trovato ⇒ si apre il form di compilazione sulla sede del punto, altrimenti un avviso.
+ */
+export function PaginaQr() {
+  const { t } = useTranslation('qr');
+  const { token } = rotta.useParams();
+  const navigate = useNavigate();
+  const sessione = useQuery(querySessione);
+  const aziende = (sessione.data?.membership ?? []).map((m) => m.tenantId);
+  const preferita = ultimaAzienda();
+  const ordine = [...aziende].sort((a, b) => (a === preferita ? -1 : b === preferita ? 1 : 0));
+  const risolto = useQuery({
+    queryKey: ['qr', token, ordine],
+    enabled: sessione.isSuccess && sessione.data !== null,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      for (const tenantId of ordine) {
+        try {
+          const r = await api.get(
+            `/t/${encodeURIComponent(tenantId)}/qr/${encodeURIComponent(token)}`,
+            schemaQr,
+            signal,
+          );
+          return { tenantId, ...r };
+        } catch (e) {
+          if (!(e instanceof ErroreApi) || (e.stato !== 404 && e.stato !== 403)) throw e;
+        }
+      }
+      return null;
+    },
+  });
+  const trovato = risolto.data;
+  // Senza sessione: accesso e poi di nuovo qui.
+  const senzaSessione = sessione.isSuccess && !sessione.isFetching && sessione.data === null;
+  useEffect(() => {
+    if (senzaSessione)
+      void navigate({ to: PERCORSO_ACCESSO, search: { ritorno: `/q/${token}` }, replace: true });
+  }, [senzaSessione, navigate, token]);
+  useEffect(() => {
+    if (!trovato) return;
+    scegliSede(trovato.tenantId, trovato.sedeId);
+    void navigate({
+      to: '/t/$tenantId/compila/$puntoId',
+      params: { tenantId: trovato.tenantId, puntoId: trovato.puntoId },
+      replace: true,
+    });
+  }, [trovato, navigate]);
+
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-4">
+      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+      {risolto.error ? <AvvisoErrore errore={risolto.error} /> : null}
+      {risolto.isSuccess && trovato === null ? (
+        <>
+          <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('nonValido')}</p>
+          <Link to="/" className="min-h-tocco content-center underline">
+            {t('home')}
+          </Link>
+        </>
+      ) : (
+        <p role="status">{t('apertura')}</p>
+      )}
+    </div>
+  );
+}

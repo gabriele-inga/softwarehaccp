@@ -11,6 +11,7 @@ import { rotteDashboard } from './dashboard/rotte.js';
 import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteFornitori } from './fornitori/rotte.js';
 import { rottePianoPulizie } from './registri/piano-pulizie.js';
+import { rotteQr } from './registri/qr.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
@@ -36,6 +37,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   documentazione?: boolean;
   /** F-020: accodamento delle email (inviti). Senza, gli inviti si creano ma non si spediscono. */
   accodaEmail?: AccodaEmail;
+  /** F-036: indirizzo dell'app web (per i QR delle etichette). */
+  urlApp?: string;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -49,6 +52,7 @@ export function buildApp({
   archivio,
   dimensioneMaxFile = DIMENSIONE_MAX_FILE_DEFAULT,
   accodaEmail = () => Promise.resolve(),
+  urlApp = 'http://localhost:5173',
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -88,6 +92,7 @@ export function buildApp({
         rotteDocumenti(t, dipendenze);
         rotteFornitori(t, dipendenze);
         rottePianoPulizie(t, dipendenze);
+        rotteQr(t, { db: dipendenze.db, urlApp });
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
