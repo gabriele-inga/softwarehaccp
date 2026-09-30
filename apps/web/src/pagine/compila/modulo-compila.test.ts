@@ -3,6 +3,7 @@ import type { CampoModello } from '@haccp/shared';
 import { describe, expect, it } from 'vitest';
 import {
   digita,
+  dimensioniRidotte,
   mancanti,
   normalizzaTesto,
   numeroDaTesto,
@@ -90,5 +91,17 @@ describe('valori e campi mancanti', () => {
       { tipo: 'atteso', valore: 'si' },
     ]);
     expect(partiLimite(campi[1] as CampoModello, undefined)).toEqual([]);
+  });
+
+  it('foto (F-034): ridimensionamento proporzionale e valori', () => {
+    expect(dimensioniRidotte(4000, 3000)).toEqual({ larghezza: 1600, altezza: 1200 });
+    expect(dimensioniRidotte(3000, 4000)).toEqual({ larghezza: 1200, altezza: 1600 });
+    expect(dimensioniRidotte(800, 600)).toEqual({ larghezza: 800, altezza: 600 });
+    expect(valoriDaStato(campi, { t: '3', ok: true, foto: ['x'] })).toEqual({
+      t: 3,
+      ok: true,
+      foto: ['x'],
+    });
+    expect(valoriDaStato(campi, { t: '3', ok: true, foto: [] })).toEqual({ t: 3, ok: true });
   });
 });

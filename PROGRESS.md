@@ -281,3 +281,9 @@
 - Decisioni: nessuna feature nuova; il percorso demo è già completo su `master`.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-034
+
+## 2026-09-30 — F-034 Foto sulle registrazioni
+- Fatto: il campo foto dei modelli ora compare nel form di compilazione e di correzione: **"Scatta foto"** (fotocamera posteriore) e **"Dalla galleria"** (più foto), compressione lato client in JPEG entro 1600 px di lato (parametro tecnico, non HACCP; se il browser non decodifica l'immagine si carica l'originale), caricamento immediato con l'upload in due fasi di F-012 sulla sede corrente, anteprime con "Togli la foto", massimo 10, avviso **"non fotografare persone"**. Le foto compaiono come miniature nel dettaglio della registrazione (URL firmati). Dopo la conferma, collegamento "Vedi la registrazione". L'api (F-030) accettava già solo file caricati della stessa sede e funzionalità: aggiunto il test. Test: modulo (ridimensionamento, valori), web (avviso, caricamento, anteprima, rimozione, invio), api (**foto di un'altra sede o azienda o inesistente rifiutata**), **E2E desktop e mobile**. Verificati: lint, typecheck, test, `pnpm e2e` (34).
+- Decisioni: nessuna foto nei dati demo (si provano dalla demo stessa).
+- Problemi / debito tecnico: nessuna pulizia delle foto caricate e poi tolte prima della conferma (F-131).
+- Prossima feature suggerita: F-054

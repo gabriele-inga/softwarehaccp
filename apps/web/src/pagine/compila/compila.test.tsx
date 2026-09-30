@@ -19,6 +19,7 @@ afterEach(() => {
 const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const NC = 'b10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const FOTO = 'b20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P1 = '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const C1 = 'aa0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const json = (corpo: unknown, status = 200) =>
@@ -108,6 +109,30 @@ function rispondi(dati: object = compilazione) {
       'GET /contesto': () => json(contesto),
       'GET /sedi': () => json({ sedi: [sede] }),
       [`GET /sedi/${S}/punti-controllo/${P1}/compilazione`]: () => json(dati),
+      'POST /file/upload-url': () =>
+        json(
+          {
+            fileId: FOTO,
+            url: 'http://storage.test/put',
+            headers: { 'content-type': 'image/jpeg' },
+            scadeIl: new Date().toISOString(),
+          },
+          201,
+        ),
+      'PUT http://storage.test/put': () => new Response(null, { status: 200 }),
+      [`POST /file/${FOTO}/conferma`]: () =>
+        json({
+          id: FOTO,
+          sedeId: S,
+          funzionalita: 'registri',
+          nome: 'frigo.jpg',
+          mime: 'image/jpeg',
+          dimensione: 4,
+          sha256: 'a'.repeat(64),
+          caricatoIl: new Date().toISOString(),
+        }),
+      [`GET /file/${FOTO}/download`]: () =>
+        json({ url: 'http://storage.test/frigo.jpg', scadeIl: new Date().toISOString() }),
       [`POST /sedi/${S}/registrazioni`]: () => {
         const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>;
         inviate.push(corpo);
@@ -144,8 +169,6 @@ describe('compilazione rapida', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
     expect(screen.getByText(/min 0 °C · max 4 °C/)).toBeDefined();
     expect(screen.getByText('Valori di ESEMPIO – da definire dal consulente HACCP')).toBeDefined();
-    // La foto arriva con F-034: nessun campo foto nel form.
-    expect(screen.queryByText('Foto')).toBeNull();
     tasto('3');
     tasto('Virgola');
     tasto('5');
@@ -221,5 +244,29 @@ describe('compilazione rapida', () => {
     await apriPagina(`/t/${T}/compila/${P1}`);
     expect(await screen.findByText(/non ha ancora limiti e frequenza definiti/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
+  });
+
+  it('foto (F-034): avviso, caricamento, anteprima, rimozione e invio con la registrazione', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    expect(screen.getByText(/non fotografare persone/)).toBeDefined();
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'frigo.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(screen.getByLabelText('Dalla galleria'), { target: { files: [file] } });
+    await waitFor(() => {
+      expect(screen.getByRole('img', { name: 'Foto 1' }).getAttribute('src')).toBe(
+        'http://storage.test/frigo.jpg',
+      );
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Togli la foto 1' }));
+    expect(screen.queryByRole('img', { name: 'Foto 1' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Scatta foto'), { target: { files: [file] } });
+    await screen.findByRole('img', { name: 'Foto 1' });
+    tasto('3');
+    tasto('Conferma');
+    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(inviate[0]).toMatchObject({ valori: { temperatura: 3, foto: [FOTO] } });
   });
 });

@@ -35,6 +35,13 @@ function Esito({
         <span aria-hidden="true">{fuori ? '✕' : '✓'}</span>
         <p>{fuori ? t('salvataFuoriLimite') : t('salvataNelLimiti')}</p>
       </div>
+      <Link
+        to="/t/$tenantId/registri/$registrazioneId"
+        params={{ tenantId, registrazioneId: esito.id }}
+        className="min-h-tocco content-center self-start underline"
+      >
+        {t('vediRegistrazione')}
+      </Link>
       {esito.ncId ? (
         <p className="flex flex-wrap items-center gap-2">
           <span>{t('ncAperta')}</span>
@@ -73,6 +80,7 @@ function Modulo({
   const [id] = useState(() => crypto.randomUUID());
   return (
     <ModuloCompilazione
+      tenantId={tenantId}
       dati={dati}
       inCorso={registra.isPending}
       errore={registra.error}

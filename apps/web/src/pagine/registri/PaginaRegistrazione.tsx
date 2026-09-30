@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { queryCompilazione, queryVersioni, useCorreggi } from '../../api/registrazioni.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { Miniatura } from '../compila/CampoFoto.js';
 import { ModuloCompilazione } from '../compila/ModuloCompilazione.js';
 import { statoDaValori } from '../compila/modulo-compila.js';
 import { dataOra, StatoEsito } from './PaginaRegistri.js';
@@ -15,7 +16,15 @@ import { Valori } from './Valori.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri/$registrazioneId');
 
-function Versione({ v, campi }: { v: VersioneRegistrazione; campi: Versioni['campi'] }) {
+function Versione({
+  tenantId,
+  v,
+  campi,
+}: {
+  tenantId: string;
+  v: VersioneRegistrazione;
+  campi: Versioni['campi'];
+}) {
   const { t } = useTranslation('registri');
   return (
     <li
@@ -32,6 +41,26 @@ function Versione({ v, campi }: { v: VersioneRegistrazione; campi: Versioni['cam
         <StatoEsito esito={v.esito} />
       </div>
       <Valori campi={campi} valori={v.valori} fuoriLimite={v.fuoriLimite} />
+      {campi
+        .filter((c) => c.tipo === 'foto')
+        .flatMap((c) => {
+          const ids = v.valori[c.chiave];
+          return Array.isArray(ids) && ids.length > 0
+            ? [
+                <ul key={c.chiave} className="flex flex-wrap gap-2" aria-label={c.etichetta}>
+                  {ids.map((id, i) => (
+                    <li key={String(id)}>
+                      <Miniatura
+                        tenantId={tenantId}
+                        fileId={String(id)}
+                        etichetta={`${c.etichetta} ${String(i + 1)}`}
+                      />
+                    </li>
+                  ))}
+                </ul>,
+              ]
+            : [];
+        })}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {v.azioneCorrettiva ? (
           <>
@@ -88,6 +117,7 @@ function Correzione({
   if (!compilazione.data) return null;
   return (
     <ModuloCompilazione
+      tenantId={tenantId}
       // La correzione usa la versione del modello compilata dall'originale.
       dati={{ ...compilazione.data, campi: dati.campi }}
       iniziali={{
@@ -185,7 +215,7 @@ export function PaginaRegistrazione() {
           ) : null}
           <ol className="flex flex-col-reverse gap-3" aria-label={t('versioni')}>
             {d.versioni.map((v) => (
-              <Versione key={v.id} v={v} campi={d.campi} />
+              <Versione key={v.id} tenantId={tenantId} v={v} campi={d.campi} />
             ))}
           </ol>
         </>

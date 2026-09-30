@@ -497,13 +497,14 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
 - Completata il: 2026-09-30 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/compila/{PaginaCompila.tsx,modulo-compila.ts}` (+ test), `apps/web/src/api/{registrazioni,errori}.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/compila.spec.ts`, `apps/api/src/auth/due-fattori/due-fattori.test.ts`, `docs/06`
 - Nota: i campi foto e firma del modello non compaiono ancora nel form (F-034, F-035)
 
-### [~] F-034 Foto sulle registrazioni · S
+### [x] F-034 Foto sulle registrazioni · S
 - Dipende da: F-033, F-012
 - Criteri di accettazione:
   - Scatto da fotocamera o galleria, compressione lato client (max ESEMPIO 1600 px), anteprima e rimozione prima di confermare
   - Allegati visibili nel dettaglio della registrazione; avviso "Non fotografare persone"
   - Test: foto allegata solo a una registrazione dello stesso tenant
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/web/src/pagine/compila/{CampoFoto,ModuloCompilazione,PaginaCompila}.tsx`, `apps/web/src/pagine/compila/modulo-compila.ts` (+ test), `apps/web/src/pagine/registri/PaginaRegistrazione.tsx`, `apps/web/src/i18n/it.ts`, `apps/api/src/registri/foto.test.ts`, `e2e/test/foto.spec.ts`
+- Nota: niente foto nei dati demo (si aggiungono dalla demo stessa)
 
 ### [ ] F-035 Firma elettronica semplice · M
 - Dipende da: F-012, F-005

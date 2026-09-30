@@ -89,6 +89,13 @@ export const it = {
     vediNc: 'Vedi la non conformità',
     nuova: 'Nuova registrazione',
     motivoCorrezione: 'Motivo della correzione (obbligatorio)',
+    vediRegistrazione: 'Vedi la registrazione',
+    fotoPersone: 'Fotografa solo prodotti, attrezzature e documenti: non fotografare persone.',
+    foto: 'Foto {{n}}',
+    rimuoviFoto: 'Togli la foto {{n}}',
+    caricamentoFoto: 'Caricamento della foto…',
+    scattaFoto: 'Scatta foto',
+    dallaGalleria: 'Dalla galleria',
     salvaCorrezione: 'Salva la correzione',
   },
   registri: {

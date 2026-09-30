@@ -45,7 +45,19 @@ export type ValoreStato = string | boolean | string[] | undefined;
 export type StatoCompilazione = Record<string, ValoreStato>;
 
 /** I tipi che il form sa compilare (foto e firma arrivano con F-034 e F-035). */
-export const campoSupportato = (c: CampoModello) => c.tipo !== 'foto' && c.tipo !== 'firma';
+/** I tipi che il form sa compilare (la firma arriva con F-035). */
+export const campoSupportato = (c: CampoModello) => c.tipo !== 'firma';
+
+/** Parametro tecnico (non HACCP): lato massimo delle foto dopo la compressione, in pixel. */
+export const LATO_MAX_FOTO = 1600;
+/** Numero massimo di foto per campo (come lo schema dei valori). */
+export const MAX_FOTO = 10;
+
+/** Dimensioni ridotte per stare entro `lato` mantenendo le proporzioni (mai ingrandite). */
+export function dimensioniRidotte(larghezza: number, altezza: number, lato = LATO_MAX_FOTO) {
+  const fattore = Math.min(1, lato / Math.max(larghezza, altezza));
+  return { larghezza: Math.round(larghezza * fattore), altezza: Math.round(altezza * fattore) };
+}
 
 /** Valori da inviare all'api: si omettono i campi vuoti o non supportati. */
 export function valoriDaStato(
@@ -61,7 +73,7 @@ export function valoriDaStato(
       if (n !== null) valori[c.chiave] = n;
     } else if (c.tipo === 'si_no') {
       if (typeof v === 'boolean') valori[c.chiave] = v;
-    } else if (c.tipo === 'scelta_multipla') {
+    } else if (c.tipo === 'scelta_multipla' || c.tipo === 'foto') {
       if (Array.isArray(v) && v.length > 0) valori[c.chiave] = v;
     } else if (typeof v === 'string' && v.trim() !== '') {
       valori[c.chiave] = c.tipo === 'testo' ? v.trim() : v;
@@ -103,7 +115,7 @@ export function statoDaValori(
     const v = valori[c.chiave];
     if (c.tipo === 'numero' && typeof v === 'number') stato[c.chiave] = formattaNumero(v);
     else if (c.tipo === 'si_no' && typeof v === 'boolean') stato[c.chiave] = v;
-    else if (c.tipo === 'scelta_multipla' && Array.isArray(v))
+    else if ((c.tipo === 'scelta_multipla' || c.tipo === 'foto') && Array.isArray(v))
       stato[c.chiave] = v.filter((x): x is string => typeof x === 'string');
     else if (typeof v === 'string') stato[c.chiave] = v;
   }

@@ -8,6 +8,7 @@ import { Delete } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { CampoFoto } from './CampoFoto.js';
 import { InviaModulo } from '../accesso/comune.js';
 import {
   campoSupportato,
@@ -297,6 +298,7 @@ export interface DatiConfermati {
 }
 
 export function ModuloCompilazione({
+  tenantId,
   dati,
   iniziali,
   conMotivo = false,
@@ -304,6 +306,7 @@ export function ModuloCompilazione({
   errore,
   onConferma,
 }: {
+  tenantId: string;
   dati: Compilazione;
   /** Valori di partenza (correzione di una registrazione). */
   iniziali?: { stato: StatoCompilazione; azione: string | null };
@@ -373,6 +376,16 @@ export function ModuloCompilazione({
                 setAttivo(c.chiave);
               }}
               onTesto={(v) => {
+                imposta(c.chiave, v);
+              }}
+            />
+          ) : c.tipo === 'foto' ? (
+            <CampoFoto
+              tenantId={tenantId}
+              sedeId={dati.sedeId}
+              etichetta={`${c.etichetta}${c.obbligatorio ? '' : ` ${t('facoltativo')}`}`}
+              valore={Array.isArray(stato[c.chiave]) ? (stato[c.chiave] as string[]) : []}
+              onValore={(v) => {
                 imposta(c.chiave, v);
               }}
             />
