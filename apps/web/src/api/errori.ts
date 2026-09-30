@@ -69,6 +69,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
   if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 422 && codice === 'LIMITI_NON_VALIDI') return messaggio('limitiNonValidi');
+  if (stato === 422 && codice === 'CATEGORIA_NON_VALIDA') return messaggio('categoriaNonValida');
   if (stato === 422 && codice === 'ULTIMO_ADMIN') return messaggio('ultimoAdmin');
   if (stato === 422 && (codice === 'INVITO_SCADUTO' || codice === 'INVITO_USATO'))
     return messaggio('invitoNonValido');

@@ -1,0 +1,119 @@
+/**
+ * Archivio documenti (F-055…F-058). Categorie configurabili dall'azienda: preavviso di scadenza
+ * e approvazione non hanno valori di default.
+ */
+import { z } from 'zod';
+
+export const STATI_SCADENZA = ['nessuna', 'valido', 'in_scadenza', 'scaduto'] as const;
+export type StatoScadenza = (typeof STATI_SCADENZA)[number];
+
+const giorni = (data: string) => {
+  const [a, m, g] = data.split('-').map(Number) as [number, number, number];
+  return Date.UTC(a, m - 1, g) / 86_400_000;
+};
+
+/**
+ * Stato della scadenza (date locali `YYYY-MM-DD`): valido fino al giorno di scadenza compreso;
+ * "in scadenza" quando mancano al massimo `preavvisoGiorni` giorni (solo se il preavviso è
+ * configurato); scaduto dal giorno dopo.
+ */
+export function statoScadenza(
+  scadenza: string | null,
+  preavvisoGiorni: number | null,
+  oggi: string,
+): StatoScadenza {
+  if (!scadenza) return 'nessuna';
+  const mancano = giorni(scadenza) - giorni(oggi);
+  if (mancano < 0) return 'scaduto';
+  if (preavvisoGiorni !== null && mancano <= preavvisoGiorni) return 'in_scadenza';
+  return 'valido';
+}
+
+const testo = (max: number) => z.string().trim().max(max);
+
+export const schemaCategoriaDocumento = z
+  .object({
+    id: z.uuid(),
+    nome: z.string(),
+    richiedeApprovazione: z.boolean(),
+    preavvisoScadenzaGiorni: z.number().int().nullable(),
+    visibileDipendenti: z.boolean(),
+    attiva: z.boolean(),
+  })
+  .meta({ id: 'CategoriaDocumento' });
+export type CategoriaDocumento = z.infer<typeof schemaCategoriaDocumento>;
+
+export const schemaDatiCategoria = z.object({
+  nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
+  richiedeApprovazione: z.boolean().optional(),
+  preavvisoScadenzaGiorni: z.number().int().min(1).max(365).nullable().optional(),
+  visibileDipendenti: z.boolean().optional(),
+  attiva: z.boolean().optional(),
+});
+export type DatiCategoria = z.input<typeof schemaDatiCategoria>;
+
+export const schemaVersioneDocumento = z.object({
+  id: z.uuid(),
+  numero: z.number().int(),
+  fileId: z.uuid(),
+  nomeFile: z.string(),
+  note: z.string().nullable(),
+  caricataDa: z.object({ id: z.uuid(), nome: z.string() }),
+  caricataIl: z.iso.datetime({ offset: true }),
+  stato: z.enum(['bozza', 'approvata', 'rifiutata']),
+  corrente: z.boolean(),
+});
+
+export const schemaDocumento = z
+  .object({
+    id: z.uuid(),
+    sedeId: z.uuid().nullable(),
+    categoria: z.object({ id: z.uuid(), nome: z.string() }),
+    titolo: z.string(),
+    descrizione: z.string().nullable(),
+    scadenza: z.iso.date().nullable(),
+    statoScadenza: z.enum(STATI_SCADENZA),
+    stato: z.enum(['attivo', 'archiviato']),
+    versioneCorrente: schemaVersioneDocumento.nullable(),
+    modificabile: z.boolean(),
+  })
+  .meta({ id: 'Documento' });
+export type Documento = z.infer<typeof schemaDocumento>;
+
+export const schemaDettaglioDocumento = z.object({
+  documento: schemaDocumento,
+  versioni: z.array(schemaVersioneDocumento),
+});
+
+export const schemaNuovoDocumento = z.object({
+  titolo: testo(200).min(1, { error: 'Campo obbligatorio' }),
+  descrizione: testo(2000).nullable().optional(),
+  categoriaId: z.uuid(),
+  /** `null` = documento aziendale. */
+  sedeId: z.uuid().nullable(),
+  scadenza: z.iso.date().nullable().optional(),
+  fileId: z.uuid(),
+  note: testo(1000).nullable().optional(),
+});
+export type NuovoDocumento = z.input<typeof schemaNuovoDocumento>;
+
+export const schemaModificaDocumento = z.object({
+  titolo: testo(200).min(1).optional(),
+  descrizione: testo(2000).nullable().optional(),
+  categoriaId: z.uuid().optional(),
+  scadenza: z.iso.date().nullable().optional(),
+  stato: z.enum(['attivo', 'archiviato']).optional(),
+});
+
+export const schemaFiltriDocumenti = z.object({
+  q: z.string().trim().max(100).optional(),
+  categoria: z.uuid().optional(),
+  /** `aziendali` oppure l'id di una sede (con i documenti aziendali). */
+  sede: z.union([z.uuid(), z.literal('aziendali')]).optional(),
+  scadenza: z.enum(STATI_SCADENZA).optional(),
+  archiviati: z.stringbool().optional(),
+});
+export type FiltriDocumenti = z.input<typeof schemaFiltriDocumenti>;
+
+export const schemaElencoDocumenti = z.object({ documenti: z.array(schemaDocumento) });
+export const schemaElencoCategorie = z.object({ categorie: z.array(schemaCategoriaDocumento) });

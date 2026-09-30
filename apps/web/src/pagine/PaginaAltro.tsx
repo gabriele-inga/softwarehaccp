@@ -45,7 +45,8 @@ export function PaginaAltro() {
       (permessi.anagrafica.livello !== 'nessuno' ||
         permessi.config_registri.livello !== 'nessuno' ||
         permessi.nc.livello === 'gestione' ||
-        permessi.utenti.livello !== 'nessuno') ? (
+        permessi.utenti.livello !== 'nessuno' ||
+        permessi.documenti.livello === 'gestione') ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t('impostazioni')}</h2>
           {permessi.anagrafica.livello === 'nessuno' ? null : (
@@ -84,6 +85,15 @@ export function PaginaAltro() {
               <Voce>{t('persone')}</Voce>
             </Link>
           )}
+          {permessi.documenti.livello === 'gestione' ? (
+            <Link
+              to="/t/$tenantId/impostazioni/categorie-documento"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('categorieDocumento')}</Voce>
+            </Link>
+          ) : null}
           {permessi.nc.livello === 'gestione' ? (
             <Link
               to="/t/$tenantId/impostazioni/gravita"

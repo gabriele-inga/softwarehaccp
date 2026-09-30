@@ -7,6 +7,7 @@ import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
 import type { AccodaEmail } from './auth/auth.js';
+import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
@@ -81,6 +82,7 @@ export function buildApp({
         rotteGravita(t, dipendenze);
         rotteNc(t, dipendenze);
         rotteFirme(t, dipendenze);
+        rotteDocumenti(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
       });

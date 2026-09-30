@@ -1,6 +1,7 @@
 export * from './anagrafica.js';
 export * from './api.js';
 export * from './auth.js';
+export * from './documenti.js';
 export * from './email.js';
 export * from './firme.js';
 export * from './permessi.js';

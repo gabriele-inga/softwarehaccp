@@ -928,3 +928,107 @@ export const invito = pgTable(
     index('invito_tenant_email_idx').on(t.tenantId, t.email),
   ],
 );
+
+/** F-055: categorie dei documenti (configurabili: preavviso e approvazione, nessun default). */
+export const categoriaDocumento = pgTable(
+  'categoria_documento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    richiedeApprovazione: boolean('richiede_approvazione').notNull().default(false),
+    preavvisoScadenzaGiorni: integer('preavviso_scadenza_giorni'),
+    /** docs/08: il Dipendente vede solo le categorie visibili ai dipendenti. */
+    visibileDipendenti: boolean('visibile_dipendenti').notNull().default(false),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('categoria_documento_tenant_id_id_key').on(t.tenantId, t.id),
+    check(
+      'categoria_documento_preavviso',
+      sql`${t.preavvisoScadenzaGiorni} IS NULL OR ${t.preavvisoScadenzaGiorni} BETWEEN 1 AND 365`,
+    ),
+  ],
+);
+
+/** F-055: documenti aziendali (`sede_id` nullo) o di una sede. */
+export const documento = pgTable(
+  'documento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    categoriaId: uuid('categoria_id').notNull(),
+    titolo: text('titolo').notNull(),
+    descrizione: text('descrizione'),
+    scadenza: date('scadenza'),
+    versioneCorrenteId: uuid('versione_corrente_id'),
+    stato: text('stato').notNull().default('attivo'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('documento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'documento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'documento_categoria_fk',
+      columns: [t.tenantId, t.categoriaId],
+      foreignColumns: [categoriaDocumento.tenantId, categoriaDocumento.id],
+    }),
+    index('documento_scadenza_idx').on(t.tenantId, t.scadenza),
+    check('documento_stato', sql`${t.stato} IN ('attivo', 'archiviato')`),
+  ],
+);
+
+/** F-055/F-056: versioni di un documento (mai eliminate). */
+export const documentoVersione = pgTable(
+  'documento_versione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    documentoId: uuid('documento_id').notNull(),
+    numero: integer('numero').notNull(),
+    fileId: uuid('file_id').notNull(),
+    note: text('note'),
+    caricataDa: uuid('caricata_da')
+      .notNull()
+      .references(() => utente.id),
+    caricataIl: timestamp('caricata_il', { withTimezone: true }).notNull().defaultNow(),
+    stato: text('stato').notNull(),
+    approvataDa: uuid('approvata_da').references(() => utente.id),
+    approvataIl: timestamp('approvata_il', { withTimezone: true }),
+    notaRifiuto: text('nota_rifiuto'),
+    firmaId: uuid('firma_id'),
+  },
+  (t) => [
+    unique('documento_versione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('documento_versione_numero_key').on(t.documentoId, t.numero),
+    foreignKey({
+      name: 'documento_versione_documento_fk',
+      columns: [t.tenantId, t.documentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+    foreignKey({
+      name: 'documento_versione_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check('documento_versione_stato', sql`${t.stato} IN ('bozza', 'approvata', 'rifiutata')`),
+  ],
+);

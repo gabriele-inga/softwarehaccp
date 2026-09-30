@@ -5,7 +5,7 @@
  * F-020). Idempotente: se i dati ci sono già restituisce le credenziali salvate.
  * Mai in produzione.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import postgres from 'postgres';
@@ -73,6 +73,70 @@ class Api {
     const testo = await res.text();
     return { corpo: (testo ? JSON.parse(testo) : undefined) as T, cookie: cookieRisposta };
   }
+
+  /** F-055: caricamento di un file in due fasi (URL firmato, PUT, conferma). */
+  async carica(
+    t: string,
+    cookie: string,
+    f: {
+      nome: string;
+      mime: string;
+      contenuto: Buffer;
+      funzionalita: string;
+      sedeId: string | null;
+    },
+  ): Promise<string> {
+    const avvio = await this.chiama<{
+      fileId: string;
+      url: string;
+      headers: Record<string, string>;
+    }>(
+      'POST',
+      `${t}/file/upload-url`,
+      {
+        nome: f.nome,
+        mime: f.mime,
+        dimensione: f.contenuto.length,
+        sha256: createHash('sha256').update(f.contenuto).digest('hex'),
+        funzionalita: f.funzionalita,
+        sedeId: f.sedeId,
+      },
+      cookie,
+    );
+    // L'URL punta all'origine pubblica: si passa direttamente all'api.
+    const url = new URL(avvio.corpo.url);
+    const put = await fetch(`${this.o.urlApi}${url.pathname}${url.search}`, {
+      method: 'PUT',
+      headers: avvio.corpo.headers,
+      body: new Uint8Array(f.contenuto),
+    });
+    if (!put.ok) throw new Error(`PUT file: ${String(put.status)}`);
+    await this.chiama('POST', `${t}/file/${avvio.corpo.fileId}/conferma`, undefined, cookie);
+    return avvio.corpo.fileId;
+  }
+}
+
+/** Un PDF minimo con una riga di testo (solo per la demo). */
+function pdfDemo(testo: string): Buffer {
+  const flusso = `BT /F1 14 Tf 60 780 Td (${testo.replace(/[()\\]/g, '')}) Tj ET`;
+  const oggetti = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${String(flusso.length)} >>\nstream\n${flusso}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let corpo = '%PDF-1.4\n';
+  const posizioni: number[] = [];
+  oggetti.forEach((o, i) => {
+    posizioni.push(corpo.length);
+    corpo += `${String(i + 1)} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = corpo.length;
+  corpo += `xref\n0 ${String(oggetti.length + 1)}\n0000000000 65535 f \n`;
+  for (const p of posizioni) corpo += `${String(p).padStart(10, '0')} 00000 n \n`;
+  corpo += `trailer\n<< /Size ${String(oggetti.length + 1)} /Root 1 0 R >>\nstartxref\n${String(xref)}\n%%EOF\n`;
+  return Buffer.from(corpo, 'latin1');
 }
 
 async function attivaDueFattori(api: Api, cookie: string) {
@@ -212,6 +276,43 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       marco,
     );
     const gravitaMaggiore = gravita.corpo.gravita.find((g) => g.nome === 'Maggiore')?.id ?? null;
+
+    // F-055: categorie e documenti di esempio. ESEMPIO – preavvisi da definire con il consulente.
+    const categoria = async (corpo: object) =>
+      (await api.chiama<{ id: string }>('POST', `${t}/categorie-documento`, corpo, marco)).corpo.id;
+    const contratti = await categoria({ nome: 'Contratti e servizi', preavvisoScadenzaGiorni: 30 });
+    const procedure = await categoria({ nome: 'Procedure', visibileDipendenti: true });
+    const dataTra = (giorni: number) =>
+      new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+    for (const d of [
+      {
+        titolo: 'Contratto di disinfestazione',
+        categoriaId: contratti,
+        sedeId: null,
+        scadenza: dataTra(20),
+      },
+      {
+        titolo: 'Contratto manutenzione frigoriferi',
+        categoriaId: contratti,
+        sedeId: null,
+        scadenza: dataTra(200),
+      },
+      {
+        titolo: 'Procedura di pulizia della cucina',
+        categoriaId: procedure,
+        sedeId,
+        scadenza: null,
+      },
+    ]) {
+      const fileId = await api.carica(t, marco, {
+        nome: `${d.titolo}.pdf`,
+        mime: 'application/pdf',
+        contenuto: pdfDemo(`${d.titolo} - documento di esempio`),
+        funzionalita: 'documenti',
+        sedeId: d.sedeId,
+      });
+      await api.chiama('POST', `${t}/documenti`, { ...d, fileId }, marco);
+    }
 
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
     await api.chiama(

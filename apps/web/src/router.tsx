@@ -23,6 +23,10 @@ import { PaginaDettaglioNc } from './pagine/nc/PaginaDettaglioNc.js';
 import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
 import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
+import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
+import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
+import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
+import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
 import { PaginaInvito } from './pagine/persone/PaginaInvito.js';
 import { PaginaPersone } from './pagine/persone/PaginaPersone.js';
@@ -35,7 +39,6 @@ import { PaginaSedi } from './pagine/sedi/PaginaSedi.js';
 import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
-import { PaginaInPreparazione } from './pagine/PaginaInPreparazione.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
 const radice = createRootRoute({
@@ -154,10 +157,26 @@ const dettaglioNc = createRoute({
   path: '/nc/$ncId',
   component: PaginaDettaglioNc,
 });
+// F-055: archivio documenti.
 const documenti = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti',
-  component: () => <PaginaInPreparazione sezione="documenti" />,
+  component: PaginaDocumenti,
+});
+const nuovoDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/nuovo',
+  component: PaginaNuovoDocumento,
+});
+const dettaglioDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/$documentoId',
+  component: PaginaDocumento,
+});
+const impostazioniCategorie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/categorie-documento',
+  component: PaginaCategorie,
 });
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02).
@@ -226,6 +245,9 @@ const alberoRotte = radice.addChildren([
     nuovaNc,
     dettaglioNc,
     documenti,
+    nuovoDocumento,
+    dettaglioDocumento,
+    impostazioniCategorie,
     altro,
     compila,
     impostazioniAzienda,

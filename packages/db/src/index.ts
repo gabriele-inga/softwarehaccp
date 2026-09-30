@@ -154,6 +154,22 @@ export {
   type Membro,
   type RigaInvito,
 } from './persone.js';
+export {
+  aggiungiVersione,
+  creaCategoria,
+  creaDocumento,
+  elencoCategorie,
+  elencoDocumenti,
+  leggiCategoria,
+  leggiDocumento,
+  modificaCategoria,
+  modificaDocumento,
+  versioniDocumento,
+  type FiltriDocumentiDb,
+  type RigaCategoria,
+  type RigaDocumento,
+  type RigaVersioneDocumento,
+} from './documenti.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

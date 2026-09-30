@@ -681,13 +681,14 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Elenco NC con filtri (stato, gravità, sede, periodo); test di isolamento sede
 - Completata il: 2026-09-30 · File: `packages/shared/src/nc.ts`, `packages/db/src/nc.ts`, `apps/api/src/nc/rotte.ts` (+ `allegati.test.ts`), `apps/web/src/pagine/nc/{PaginaNc,PaginaDettaglioNc}.tsx` (+ test), `apps/web/src/api/nc.ts`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/nc.spec.ts`, `docs/06`
 
-### [ ] F-055 Archivio documenti · M
+### [x] F-055 Archivio documenti · M
 - Dipende da: F-012
 - Criteri di accettazione:
   - Categorie configurabili (con preavviso di scadenza e flag di approvazione) e documenti aziendali o per sede
   - Ricerca per titolo, filtri per categoria/sede/scadenza; download con audit
   - Test di isolamento tenant e sede
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0042_documenti,0043_documenti_rls}.sql`, `packages/db/src/{documenti,schema}.ts`, `packages/shared/src/documenti.ts` (+ test), `apps/api/src/documenti/rotte.ts` (+ test), `apps/web/src/pagine/documenti/*` (+ test), `apps/web/src/api/documenti.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/documenti.spec.ts`, `docs/06`
+- Nota: stato della scadenza (valido / in scadenza / scaduto) già calcolato qui; F-057 aggiunge `GET /scadenze` unificato
 
 ### [ ] F-056 Versionamento documenti · S
 - Dipende da: F-055

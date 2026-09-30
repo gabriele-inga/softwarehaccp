@@ -1,0 +1,404 @@
+/**
+ * Archivio documenti (F-055, docs/06): categorie configurabili, documenti aziendali o di sede con
+ * il file della prima versione, ricerca e filtri (anche per stato della scadenza). Il download
+ * passa dalla rotta dei file (URL firmato + audit). Il Dipendente vede solo le categorie
+ * visibili ai dipendenti (docs/08).
+ */
+import {
+  aggiungiVersione,
+  audit,
+  creaCategoria,
+  creaDocumento,
+  elencoCategorie,
+  elencoDocumenti,
+  leggiCategoria,
+  leggiDocumento,
+  leggiFile,
+  leggiSede,
+  modificaCategoria,
+  modificaDocumento,
+  nomiUtenti,
+  versioniDocumento,
+  withTenant,
+  type Db,
+  type RigaCategoria,
+  type RigaDocumento,
+  type RigaVersioneDocumento,
+  type Tx,
+} from '@haccp/db';
+import {
+  can,
+  dataLocale,
+  schemaCategoriaDocumento,
+  schemaDatiCategoria,
+  schemaDettaglioDocumento,
+  schemaDocumento,
+  schemaElencoCategorie,
+  schemaElencoDocumenti,
+  schemaErrore,
+  schemaFiltriDocumenti,
+  schemaModificaDocumento,
+  schemaNuovoDocumento,
+  schemaParametriTenant,
+  statoScadenza,
+  type Documento,
+} from '@haccp/shared';
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { ErroreApi } from '../errori.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  type ContestoRichiesta,
+} from '../tenant/ambito.js';
+
+const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
+const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+const parametriDocumento = z.object({ tenantId: z.uuid(), documentoId: z.uuid() });
+const parametriCategoria = z.object({ tenantId: z.uuid(), categoriaId: z.uuid() });
+
+const categoriaPubblica = (c: RigaCategoria) => ({
+  id: c.id,
+  nome: c.nome,
+  richiedeApprovazione: c.richiedeApprovazione,
+  preavvisoScadenzaGiorni: c.preavvisoScadenzaGiorni,
+  visibileDipendenti: c.visibileDipendenti,
+  attiva: c.attiva,
+});
+
+/** Categorie che chi chiede può vedere (il Dipendente solo quelle visibili ai dipendenti). */
+const categorieVisibili = (ctx: ContestoRichiesta, categorie: RigaCategoria[]) =>
+  ctx.ruolo === 'dipendente' ? categorie.filter((c) => c.visibileDipendenti) : categorie;
+
+/** Scrittura sulla sede del documento, o aziendale per i documenti senza sede. */
+const puoScrivere = (ctx: ContestoRichiesta, sedeId: string | null) =>
+  can(ctx, 'documenti', 'scrittura', sedeId);
+
+export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): void {
+  const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  async function pubblici(
+    tx: Tx,
+    ctx: ContestoRichiesta,
+    righe: RigaDocumento[],
+    categorie: RigaCategoria[],
+  ): Promise<Documento[]> {
+    const oggi = dataLocale(new Date());
+    const correnti = new Map<string, RigaVersioneDocumento>();
+    for (const d of righe) {
+      if (!d.versioneCorrenteId) continue;
+      const v = (await versioniDocumento(tx, d.id)).find((x) => x.id === d.versioneCorrenteId);
+      if (v) correnti.set(d.id, v);
+    }
+    const nomi = await nomiUtenti(
+      tx,
+      [...correnti.values()].map((v) => v.caricataDa),
+    );
+    return righe.map((d) => {
+      const c = categorie.find((x) => x.id === d.categoriaId);
+      const v = correnti.get(d.id);
+      return {
+        id: d.id,
+        sedeId: d.sedeId,
+        categoria: { id: d.categoriaId, nome: c?.nome ?? '' },
+        titolo: d.titolo,
+        descrizione: d.descrizione,
+        scadenza: d.scadenza,
+        statoScadenza: statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi),
+        stato: d.stato as 'attivo' | 'archiviato',
+        versioneCorrente: v ? versionePubblica(v, nomi, d.versioneCorrenteId) : null,
+        modificabile: puoScrivere(ctx, d.sedeId),
+      };
+    });
+  }
+
+  const versionePubblica = (
+    v: RigaVersioneDocumento,
+    nomi: Map<string, string>,
+    corrente: string | null,
+  ) => ({
+    id: v.id,
+    numero: v.numero,
+    fileId: v.fileId,
+    nomeFile: v.nomeFile,
+    note: v.note,
+    caricataDa: { id: v.caricataDa, nome: nomi.get(v.caricataDa) ?? '' },
+    caricataIl: v.caricataIl.toISOString(),
+    stato: v.stato as 'bozza' | 'approvata' | 'rifiutata',
+    corrente: v.id === corrente,
+  });
+
+  /** Documento visibile a chi chiede (RLS di sede + categorie del Dipendente), altrimenti 404. */
+  async function documentoVisibile(tx: Tx, ctx: ContestoRichiesta, id: string) {
+    const d = await leggiDocumento(tx, id);
+    if (!d) throw nonTrovato();
+    richiedi(ctx, 'documenti', 'lettura', d.sedeId);
+    const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
+    if (!categorie.some((c) => c.id === d.categoriaId)) throw nonTrovato();
+    return { d, categorie };
+  }
+
+  app.get(
+    '/categorie-documento',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Categorie dei documenti',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: schemaElencoCategorie, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'documenti', 'lettura');
+      const righe = await withTenant(db, contestoDb(ctx), (tx) => elencoCategorie(tx));
+      return { categorie: categorieVisibili(ctx, righe).map(categoriaPubblica) };
+    },
+  );
+
+  app.post(
+    '/categorie-documento',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Nuova categoria (preavviso e approvazione configurabili)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaDatiCategoria,
+        response: { 201: schemaCategoriaDocumento, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'documenti', 'gestione');
+      const b = req.body;
+      const c = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const nuova = await creaCategoria(tx, {
+          tenantId: ctx.tenantId,
+          nome: b.nome,
+          richiedeApprovazione: b.richiedeApprovazione ?? false,
+          preavvisoScadenzaGiorni: b.preavvisoScadenzaGiorni ?? null,
+          visibileDipendenti: b.visibileDipendenti ?? false,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'crea',
+          entitaTipo: 'categoria_documento',
+          entitaId: nuova.id,
+          dopo: categoriaPubblica(nuova),
+        });
+        return nuova;
+      });
+      return reply.code(201).send(categoriaPubblica(c));
+    },
+  );
+
+  app.patch(
+    '/categorie-documento/:categoriaId',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Modifica una categoria',
+        security: [{ sessione: [] }],
+        params: parametriCategoria,
+        body: schemaDatiCategoria.partial(),
+        response: { 200: schemaCategoriaDocumento, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'documenti', 'gestione');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const prima = await leggiCategoria(tx, req.params.categoriaId);
+        if (!prima) throw nonTrovato();
+        const dopo = await modificaCategoria(tx, prima.id, req.body);
+        if (!dopo) throw nonTrovato();
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'modifica',
+          entitaTipo: 'categoria_documento',
+          entitaId: prima.id,
+          prima: categoriaPubblica(prima),
+          dopo: categoriaPubblica(dopo),
+        });
+        return categoriaPubblica(dopo);
+      });
+    },
+  );
+
+  app.get(
+    '/documenti',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Archivio: ricerca per titolo, filtri per categoria, sede e scadenza',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        querystring: schemaFiltriDocumenti,
+        response: { 200: schemaElencoDocumenti, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const q = req.query;
+      richiedi(ctx, 'documenti', 'lettura', q.sede && q.sede !== 'aziendali' ? q.sede : undefined);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
+        const righe = await elencoDocumenti(tx, {
+          q: q.q,
+          categoriaId: q.categoria,
+          sede: q.sede,
+          archiviati: q.archiviati,
+          soloCategorie: categorie.map((c) => c.id),
+        });
+        const documenti = await pubblici(tx, ctx, righe, categorie);
+        return {
+          documenti: q.scadenza
+            ? documenti.filter((d) => d.statoScadenza === q.scadenza)
+            : documenti,
+        };
+      });
+    },
+  );
+
+  app.post(
+    '/documenti',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Nuovo documento con il file della prima versione',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaNuovoDocumento,
+        response: { 201: schemaDocumento, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const b = req.body;
+      richiedi(ctx, 'documenti', 'scrittura', b.sedeId);
+      const doc = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (b.sedeId && !(await leggiSede(tx, b.sedeId))) throw nonTrovato();
+        const categoria = await leggiCategoria(tx, b.categoriaId);
+        if (!categoria?.attiva) {
+          throw new ErroreApi(422, 'CATEGORIA_NON_VALIDA', 'Categoria non valida');
+        }
+        const f = await leggiFile(tx, b.fileId);
+        if (f?.stato !== 'caricato' || f.funzionalita !== 'documenti' || f.sedeId !== b.sedeId) {
+          throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
+        }
+        const nuovo = await creaDocumento(tx, {
+          tenantId: ctx.tenantId,
+          sedeId: b.sedeId,
+          categoriaId: categoria.id,
+          titolo: b.titolo,
+          descrizione: b.descrizione ?? null,
+          scadenza: b.scadenza ?? null,
+          creatoDa: ctx.userId,
+        });
+        // Se la categoria richiede l'approvazione la prima versione nasce in bozza (F-058).
+        const versione = await aggiungiVersione(tx, {
+          tenantId: ctx.tenantId,
+          sedeId: b.sedeId,
+          documentoId: nuovo.id,
+          fileId: f.id,
+          note: b.note ?? null,
+          caricataDa: ctx.userId,
+          stato: categoria.richiedeApprovazione ? 'bozza' : 'approvata',
+        });
+        const finale = categoria.richiedeApprovazione
+          ? nuovo
+          : ((await modificaDocumento(tx, nuovo.id, { versioneCorrenteId: versione.id })) ?? nuovo);
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'crea',
+          entitaTipo: 'documento',
+          entitaId: nuovo.id,
+          sedeId: b.sedeId,
+          dopo: {
+            titolo: b.titolo,
+            categoriaId: categoria.id,
+            scadenza: b.scadenza ?? null,
+            versione: versione.numero,
+            fileId: f.id,
+            statoVersione: versione.stato,
+          },
+        });
+        const [pubblico] = await pubblici(tx, ctx, [finale], await elencoCategorie(tx));
+        if (!pubblico) throw nonTrovato();
+        return pubblico;
+      });
+      return reply.code(201).send(doc);
+    },
+  );
+
+  app.get(
+    '/documenti/:documentoId',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Documento con le versioni',
+        security: [{ sessione: [] }],
+        params: parametriDocumento,
+        response: { 200: schemaDettaglioDocumento, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const { d, categorie } = await documentoVisibile(tx, ctx, req.params.documentoId);
+        const [documento] = await pubblici(tx, ctx, [d], categorie);
+        if (!documento) throw nonTrovato();
+        const versioni = await versioniDocumento(tx, d.id);
+        const nomi = await nomiUtenti(
+          tx,
+          versioni.map((v) => v.caricataDa),
+        );
+        return {
+          documento,
+          versioni: versioni.map((v) => versionePubblica(v, nomi, d.versioneCorrenteId)),
+        };
+      });
+    },
+  );
+
+  app.patch(
+    '/documenti/:documentoId',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Modifica titolo, descrizione, categoria, scadenza o archivia',
+        security: [{ sessione: [] }],
+        params: parametriDocumento,
+        body: schemaModificaDocumento,
+        response: { 200: schemaDocumento, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const b = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const { d } = await documentoVisibile(tx, ctx, req.params.documentoId);
+        richiedi(ctx, 'documenti', 'scrittura', d.sedeId);
+        if (b.categoriaId && !(await leggiCategoria(tx, b.categoriaId))?.attiva) {
+          throw new ErroreApi(422, 'CATEGORIA_NON_VALIDA', 'Categoria non valida');
+        }
+        const dopo = await modificaDocumento(tx, d.id, b);
+        if (!dopo) throw nonTrovato();
+        const campi = Object.keys(b) as (keyof typeof b)[];
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'modifica',
+          entitaTipo: 'documento',
+          entitaId: d.id,
+          sedeId: d.sedeId,
+          prima: Object.fromEntries(campi.map((k) => [k, d[k]])),
+          dopo: Object.fromEntries(campi.map((k) => [k, dopo[k]])),
+        });
+        const [pubblico] = await pubblici(tx, ctx, [dopo], await elencoCategorie(tx));
+        if (!pubblico) throw nonTrovato();
+        return pubblico;
+      });
+    },
+  );
+}

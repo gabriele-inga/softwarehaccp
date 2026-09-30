@@ -14,7 +14,7 @@ interface Elenco {
 
 describe('gravità delle NC', () => {
   it('nessun elenco imposto; sostituzione con ordine, rinomina, rimozione (disattivata) e audit', async () => {
-    const { t, s1, amministratore } = await azienda();
+    const { t, tenantId, s1, amministratore } = await azienda();
     expect((await chiama('GET', `${t}/gravita-nc`, amministratore)).json()).toEqual({
       gravita: [],
     });
@@ -73,7 +73,8 @@ describe('gravità delle NC', () => {
     const voci = await admin<
       { prima: { gravita: { nome: string }[] }; dopo: { gravita: { nome: string }[] } }[]
     >`
-      select prima, dopo from audit_log where entita_tipo = 'gravita_nc' order by id desc limit 1`;
+      select prima, dopo from audit_log where entita_tipo = 'gravita_nc' and tenant_id = ${tenantId}
+      order by progressivo desc limit 1`;
     expect(voci[0]?.prima.gravita.map((g) => g.nome)).toEqual(['Minore', 'Maggiore']);
     expect(voci[0]?.dopo.gravita.map((g) => g.nome)).toEqual(['Critica', 'Lieve']);
 
