@@ -317,3 +317,9 @@
 - Decisioni: il filtro per scadenza si applica dopo il calcolo (per categoria) invece che in SQL: al massimo 500 documenti per pagina. Rimossa la pagina segnaposto "in preparazione" (tutte le sezioni ora esistono).
 - Problemi / debito tecnico: nessuna paginazione dell'archivio oltre 500 documenti.
 - Prossima feature suggerita: F-057
+
+## 2026-09-30 — F-057 Scadenze documenti
+- Fatto: `GET /t/:t/scadenze?sede=` unificato (per ora i documenti attivi): solo elementi **in scadenza** (entro il preavviso della categoria, se configurato) o **scaduti**, dalla scadenza più vicina, nell'ambito di sede e con la visibilità delle categorie per il Dipendente. Lo stato è calcolato da `statoScadenza` (F-055) nel fuso dell'app. Web: riquadro **"In scadenza o scaduti"** in cima ai Documenti. Test: api (bordi: oggi e preavviso esatto in scadenza, un giorno oltre valido, senza preavviso mai "in scadenza", scaduti, filtro sede, **consulente di un'altra sede non vede e 404 sulla sede fuori ambito**), shared (bordi), web, E2E aggiornato. Test dei documenti ora con le date del fuso dell'app (niente sorprese a mezzanotte UTC). Verificati: lint, typecheck, test, `pnpm e2e` (40).
+- Decisioni: nessun job di notifica qui (F-070 per gli alert di scadenza).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-072

@@ -35,6 +35,8 @@ import {
   schemaDocumento,
   schemaElencoCategorie,
   schemaElencoDocumenti,
+  schemaElencoScadenze,
+  schemaFiltriScadenze,
   schemaErrore,
   schemaFiltriDocumenti,
   schemaModificaDocumento,
@@ -398,6 +400,53 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         const [pubblico] = await pubblici(tx, ctx, [dopo], await elencoCategorie(tx));
         if (!pubblico) throw nonTrovato();
         return pubblico;
+      });
+    },
+  );
+
+  // F-057: scadenze unificate (per ora i documenti attivi con versione in vigore o in bozza),
+  // solo quelle in scadenza o scadute, dalla più vicina.
+  app.get(
+    '/scadenze',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Scadenze in arrivo o passate (documenti)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        querystring: schemaFiltriScadenze,
+        response: { 200: schemaElencoScadenze, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sede } = req.query;
+      richiedi(ctx, 'documenti', 'lettura', sede);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
+        const oggi = dataLocale(new Date());
+        const righe = await elencoDocumenti(tx, {
+          sede,
+          soloCategorie: categorie.map((c) => c.id),
+        });
+        const scadenze = righe.flatMap((d) => {
+          const c = categorie.find((x) => x.id === d.categoriaId);
+          const stato = statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi);
+          return d.scadenza && (stato === 'in_scadenza' || stato === 'scaduto')
+            ? [
+                {
+                  tipo: 'documento' as const,
+                  id: d.id,
+                  titolo: d.titolo,
+                  sedeId: d.sedeId,
+                  scadenza: d.scadenza,
+                  stato,
+                },
+              ]
+            : [];
+        });
+        scadenze.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
+        return { scadenze };
       });
     },
   );

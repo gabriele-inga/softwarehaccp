@@ -10,6 +10,11 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   await page.getByRole('link', { name: 'Documenti', exact: true }).first().click();
+  await expect(
+    page
+      .getByRole('region', { name: 'In scadenza o scaduti' })
+      .getByText('Contratto di disinfestazione'),
+  ).toBeVisible();
   const contratto = page.getByRole('link', { name: 'Apri Contratto di disinfestazione' });
   await expect(contratto).toContainText('in scadenza');
   await contratto.click();

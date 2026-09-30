@@ -245,6 +245,7 @@ export const it = {
       scaduto: 'scaduto il {{data}}',
     },
     soloAziendali: 'Solo documenti aziendali',
+    daRinnovare: 'In scadenza o scaduti',
     nessuno: 'Nessun documento con questi filtri.',
     apri: 'Apri {{titolo}}',
     aziendale: 'aziendale',

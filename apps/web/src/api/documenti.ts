@@ -5,6 +5,7 @@ import {
   schemaDocumento,
   schemaElencoCategorie,
   schemaElencoDocumenti,
+  schemaElencoScadenze,
   type DatiCategoria,
   type FiltriDocumenti,
   type NuovoDocumento,
@@ -96,5 +97,18 @@ export function useSalvaCategoria(tenantId: string) {
           )
         : api.post(`${t(tenantId)}/categorie-documento`, dati, schemaCategoriaDocumento),
     onSuccess: aggiorna,
+  });
+}
+
+/** F-057: scadenze in arrivo o passate (sede corrente e aziendali). */
+export function queryScadenze(tenantId: string, sedeId: string | undefined) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), 'scadenze', sedeId ?? ''] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/scadenze${sedeId ? `?sede=${encodeURIComponent(sedeId)}` : ''}`,
+        schemaElencoScadenze,
+        signal,
+      ),
   });
 }

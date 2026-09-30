@@ -698,13 +698,13 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Test: la versione corrente cambia solo all'approvazione se la categoria la richiede
 - Completata il: — · File: —
 
-### [ ] F-057 Scadenze documenti · S
+### [x] F-057 Scadenze documenti · S
 - Dipende da: F-055
 - Criteri di accettazione:
   - Data di scadenza facoltativa; stato calcolato valido / in scadenza (entro il preavviso) / scaduto
   - `GET /scadenze` unificato (documenti; gli altri tipi si aggiungono in F-059 e F-048)
   - Test del calcolo dello stato ai bordi (giorno stesso, preavviso esatto)
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/documenti.ts` (+ test), `apps/api/src/documenti/rotte.ts` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx` (+ test), `apps/web/src/api/documenti.ts`, `apps/web/src/i18n/it.ts`, `e2e/test/documenti.spec.ts`, `docs/06`
 
 ### [ ] F-058 Approvazione documenti con firma · S
 - Dipende da: F-056, F-035

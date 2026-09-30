@@ -1,5 +1,6 @@
 /** Archivio documenti (F-055) su PostgreSQL reale: categorie, ricerca, scadenze, ambito, audit. */
 import { createHash } from 'node:crypto';
+import { dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
@@ -29,10 +30,8 @@ async function carica(u: Utente, t: string, sedeId: string | null) {
   return fileId;
 }
 
-const oggiPiu = (giorni: number) => {
-  const d = new Date(Date.now() + giorni * 86_400_000);
-  return d.toISOString().slice(0, 10);
-};
+// Giorni di calendario nel fuso dell'app (non UTC): niente sorprese vicino alla mezzanotte.
+const oggiPiu = (giorni: number) => dataLocale(new Date(Date.now() + giorni * 86_400_000));
 
 interface Documento {
   id: string;
@@ -167,5 +166,58 @@ describe('archivio documenti', () => {
     expect(
       (await chiama('POST', `${t}/categorie-documento`, consulente, { nome: 'x' })).statusCode,
     ).toBe(403);
+  });
+
+  it('scadenze (F-057): solo in scadenza o scadute, dalla più vicina, nell’ambito', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const cat = async (preavviso: number | null) =>
+      (
+        await chiama('POST', `${t}/categorie-documento`, amministratore, {
+          nome: `C${String(preavviso)}`,
+          preavvisoScadenzaGiorni: preavviso,
+        })
+      ).json<{ id: string }>().id;
+    // ESEMPIO – preavviso di 30 giorni usato solo per provare il meccanismo.
+    const con = await cat(30);
+    const senza = await cat(null);
+    const doc = async (
+      titolo: string,
+      categoriaId: string,
+      sedeId: string | null,
+      giorni: number,
+    ) =>
+      chiama('POST', `${t}/documenti`, amministratore, {
+        titolo,
+        categoriaId,
+        sedeId,
+        scadenza: oggiPiu(giorni),
+        fileId: await carica(amministratore, t, sedeId),
+      });
+    await doc('Oggi', con, null, 0);
+    await doc('Tra 30 giorni', con, null, 30);
+    await doc('Tra 31 giorni', con, null, 31);
+    await doc('Senza preavviso tra 5', senza, null, 5);
+    await doc('Scaduto sede 2', senza, s2, -3);
+    await doc('Scaduto sede 1', senza, s1, -1);
+    const elenco = async (u: Utente, q = '') =>
+      (await chiama('GET', `${t}/scadenze${q}`, u))
+        .json<{
+          scadenze: { titolo: string; stato: string }[];
+        }>()
+        .scadenze.map((x) => `${x.titolo}:${x.stato}`);
+    expect(await elenco(amministratore)).toEqual([
+      'Scaduto sede 2:scaduto',
+      'Scaduto sede 1:scaduto',
+      'Oggi:in_scadenza',
+      'Tra 30 giorni:in_scadenza',
+    ]);
+    expect(await elenco(amministratore, `?sede=${s1}`)).toEqual([
+      'Scaduto sede 1:scaduto',
+      'Oggi:in_scadenza',
+      'Tra 30 giorni:in_scadenza',
+    ]);
+    const consulente = await membro('consulente', [s1]);
+    expect(await elenco(consulente)).not.toContain('Scaduto sede 2:scaduto');
+    expect((await chiama('GET', `${t}/scadenze?sede=${s2}`, consulente)).statusCode).toBe(404);
   });
 });

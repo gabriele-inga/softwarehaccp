@@ -5,7 +5,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryCategorie, queryDocumenti } from '../../api/documenti.js';
+import { queryCategorie, queryDocumenti, queryScadenze } from '../../api/documenti.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -33,6 +33,7 @@ export function PaginaDocumenti() {
       scadenza: scadenza || undefined,
     }),
   );
+  const scadenze = useQuery(queryScadenze(tenantId, sede?.id));
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.documenti.livello ?? '',
   );
@@ -107,6 +108,28 @@ export function PaginaDocumenti() {
           <span>{t('soloAziendali')}</span>
         </label>
       </div>
+      {scadenze.data && scadenze.data.scadenze.length > 0 ? (
+        <section
+          className="flex flex-col gap-2 rounded-lg bg-white p-3"
+          aria-label={t('daRinnovare')}
+        >
+          <h2 className="font-semibold">{t('daRinnovare')}</h2>
+          <ul className="flex flex-col gap-1">
+            {scadenze.data.scadenze.map((s) => (
+              <li key={s.id}>
+                <Link
+                  to="/t/$tenantId/documenti/$documentoId"
+                  params={{ tenantId, documentoId: s.id }}
+                  className="flex min-h-tocco flex-wrap items-center gap-2"
+                >
+                  <span className="underline">{s.titolo}</span>
+                  <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
       {elenco.data?.documenti.length === 0 ? <p>{t('nessuno')}</p> : null}
       <ul className="flex flex-col gap-2">

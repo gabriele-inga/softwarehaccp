@@ -93,6 +93,7 @@
 | GET | `/t/:t/file/:id` · `/t/:t/file/:id/download` | Metadati; URL firmato di 5 minuti per scaricare (`Content-Disposition: attachment`), evento `scarica` nell'audit. File di altri tenant, di sedi fuori ambito o non confermati → 404 | lettura sulla `funzionalita` | |
 | GET | `/t/:t/file/:id/download` | URL firmato a scadenza breve | lettura dell'entità | ✓ (accesso) |
 | GET/POST/PATCH | `/t/:t/documenti[/:id]` · POST `…/versioni` · POST `…/versioni/:v/approva` | Archivio (F-055): `?q=&categoria=&sede=(id|aziendali)&scadenza=(valido|in_scadenza|scaduto)&archiviati=`; creazione con `fileId` (funzionalità `documenti`, stessa sede o aziendale) = versione 1, in bozza se la categoria richiede approvazione; `statoScadenza` calcolato con il preavviso della categoria; il Dipendente vede solo le categorie visibili ai dipendenti; download dalla rotta dei file. Versioni e approvazione: F-056, F-058 | documenti | ✓ |
+| GET | `/t/:t/scadenze?sede=` | F-057: scadenze in arrivo (entro il preavviso della categoria) o passate, dalla più vicina `{scadenze:[{tipo, id, titolo, sedeId, scadenza, stato}]}`; oggi solo documenti (formazione e manutenzioni con F-059/F-048) | documenti:lettura | — |
 | GET/POST/PATCH | `/t/:t/categorie-documento[/:id]` | Categorie, preavviso | documenti:gestione | ✓ |
 | GET/POST/PATCH | `/t/:t/addetti/:a/attestati[/:id]` | Formazione | formazione | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/manutenzioni/piani[/:id]` · POST `…/interventi` | Manutenzioni | manutenzioni | ✓ |
