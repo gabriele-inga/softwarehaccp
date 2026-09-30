@@ -130,6 +130,13 @@ export {
   type RigaEventoNc,
   type RigaNc,
 } from './nc.js';
+export {
+  firmeDiEntita,
+  hashPasswordUtente,
+  inserisciFirma,
+  leggiFirma,
+  type RigaFirma,
+} from './firme.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

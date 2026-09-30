@@ -221,6 +221,18 @@ export const it = {
       allegato: 'Allegato',
     },
   },
+  firma: {
+    titolo: 'Firma elettronica semplice',
+    confermo: 'Confermo di aver verificato il contenuto e di firmarlo con il mio account.',
+    password: 'La tua password',
+    aiutoPassword: 'Serve a confermare che sei tu a firmare.',
+    aggiungiDisegno: 'Aggiungi anche la firma disegnata (facoltativa)',
+    areaDisegno: 'Area per disegnare la firma',
+    cancellaDisegno: 'Cancella il disegno',
+    nota: 'Vengono registrati il tuo nome, la data e l’ora e un’impronta del contenuto: se il contenuto cambia dopo la firma, la verifica lo segnala.',
+    firma: 'Firma',
+    inCorso: 'Firma in corso…',
+  },
   gravita: {
     titolo: 'Gravità delle non conformità',
     avviso:
@@ -519,6 +531,7 @@ export const it = {
     fuoriFinestra:
       'Il tempo per correggere è scaduto: serve un responsabile con il permesso di approvazione.',
     nonPropria: 'Puoi correggere solo le registrazioni fatte da te.',
+    passwordFirma: 'Password non corretta: la firma non è stata apposta.',
     giaCorretta: 'La registrazione è già stata corretta: ricarica per vedere l’ultima versione.',
     server: 'Si è verificato un errore imprevisto. Riprova tra poco.',
     generico: 'Operazione non riuscita. Riprova.',

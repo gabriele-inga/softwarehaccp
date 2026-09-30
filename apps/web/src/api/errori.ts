@@ -58,6 +58,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     if (codice === 'DUE_FATTORI_DA_ATTIVARE') return messaggio('dueFattoriDaAttivare');
     if (codice === 'FUORI_FINESTRA_CORREZIONE') return messaggio('fuoriFinestra');
     if (codice === 'NON_PROPRIA') return messaggio('nonPropria');
+    if (codice === 'RIAUTENTICAZIONE_FALLITA') return messaggio('passwordFirma');
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');

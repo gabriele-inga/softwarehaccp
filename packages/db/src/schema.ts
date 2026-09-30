@@ -857,3 +857,40 @@ export const ncEvento = pgTable(
     ),
   ],
 );
+
+/**
+ * F-035 (Q-016): firma elettronica semplice, append-only. `hash_contenuto` è lo SHA-256 del
+ * JSON canonico dell'entità firmata: se il contenuto cambia, la verifica fallisce.
+ */
+export const firma = pgTable(
+  'firma',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id').notNull(),
+    azione: text('azione').notNull(),
+    hashContenuto: text('hash_contenuto').notNull(),
+    firmataIl: timestamp('firmata_il', { withTimezone: true }).notNull().defaultNow(),
+    metodo: text('metodo').notNull(),
+    immagineFileId: uuid('immagine_file_id'),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+  },
+  (t) => [
+    unique('firma_tenant_id_id_key').on(t.tenantId, t.id),
+    index('firma_entita_idx').on(t.tenantId, t.entitaTipo, t.entitaId),
+    check('firma_azione', sql`${t.azione} IN ('approva', 'chiude', 'conferma')`),
+    check('firma_metodo', sql`${t.metodo} IN ('conferma_autenticata', 'grafometrica')`),
+    foreignKey({
+      name: 'firma_immagine_fk',
+      columns: [t.tenantId, t.immagineFileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+  ],
+);

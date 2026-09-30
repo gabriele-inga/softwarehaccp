@@ -267,6 +267,20 @@
       "when": 1790787805785,
       "tag": "0037_non_conformita_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790795046636,
+      "tag": "0038_firma",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1790795047597,
+      "tag": "0039_firma_rls",
+      "breakpoints": true
     }
   ]
 }

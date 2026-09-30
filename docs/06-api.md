@@ -116,3 +116,9 @@
 - API pubblica con token di servizio per tenant: `/api/public/v1/…` (sottoinsieme in sola lettura + ingestion delle registrazioni).
 - `POST /api/public/v1/sensori/:deviceId/letture` (Q-107).
 - SSO: `/auth/sso/:provider`.
+
+### Firme (F-035)
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| POST | `/t/:t/firme` | Firma elettronica semplice `{entitaTipo, entitaId, azione, password, immagineFileId?}` → 201; password errata → 403 `RIAUTENTICAZIONE_FALLITA`; hash SHA-256 del JSON canonico dei dati di sostanza dell'entità (non stato né orari di processo); riga append-only | lettura dell'entità firmata | ✓ |
+| GET | `/t/:t/firme/:id/verifica` | `{valida, hashFirmato, hashAttuale}` | lettura dell'entità | — |

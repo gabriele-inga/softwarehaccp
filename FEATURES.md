@@ -506,13 +506,14 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
 - Completata il: 2026-09-30 · File: `apps/web/src/pagine/compila/{CampoFoto,ModuloCompilazione,PaginaCompila}.tsx`, `apps/web/src/pagine/compila/modulo-compila.ts` (+ test), `apps/web/src/pagine/registri/PaginaRegistrazione.tsx`, `apps/web/src/i18n/it.ts`, `apps/api/src/registri/foto.test.ts`, `e2e/test/foto.spec.ts`
 - Nota: niente foto nei dati demo (si aggiungono dalla demo stessa)
 
-### [ ] F-035 Firma elettronica semplice · M
+### [x] F-035 Firma elettronica semplice · M
 - Dipende da: F-012, F-005
 - Criteri di accettazione:
   - Tabella `firma` append-only; `POST /firme` calcola lo SHA-256 del JSON canonico dell'entità e richiede la ri-autenticazione (password/PIN) se la sessione è più vecchia di N minuti
   - Componente UI con conferma e firma grafometrica facoltativa (canvas → PNG)
   - Test: firma su un contenuto poi modificato → la verifica dell'hash fallisce; in UI mai "firma digitale/qualificata"
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0038_firma,0039_firma_rls}.sql`, `packages/db/src/{firme,schema}.ts`, `packages/shared/src/firme.ts` (+ test), `apps/api/src/firme/{servizio,rotte}.ts` (+ test), `apps/web/src/componenti/Firma.tsx` (+ test), `apps/web/src/api/{firme,errori}.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
+- Nota: la password si chiede sempre (più severo di "se la sessione è più vecchia di N minuti"); usata nell'interfaccia dalla chiusura delle NC (F-053)
 
 ### [ ] F-036 QR code dei punti di controllo · M
 - Dipende da: F-033

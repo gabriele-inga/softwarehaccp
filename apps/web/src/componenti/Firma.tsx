@@ -1,0 +1,171 @@
+import type { EntitaFirmabile, Firma as DatiFirma } from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
+import { useId, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useFirma } from '../api/firme.js';
+import { InviaModulo } from '../pagine/accesso/comune.js';
+import { AvvisoErrore } from './AvvisoErrore.js';
+import { Campo } from './Campo.js';
+
+/** Area per disegnare la firma (facoltativa): mouse, dito o penna. */
+function AreaDisegno({ onCambia }: { onCambia: (vuota: boolean) => void }) {
+  const { t } = useTranslation('firma');
+  const tela = useRef<HTMLCanvasElement>(null);
+  const disegna = useRef(false);
+  const punto = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return {
+      x: ((e.clientX - r.left) / r.width) * e.currentTarget.width,
+      y: ((e.clientY - r.top) / r.height) * e.currentTarget.height,
+    };
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <canvas
+        ref={tela}
+        width={600}
+        height={200}
+        role="img"
+        aria-label={t('areaDisegno')}
+        className="h-32 w-full touch-none rounded-md border border-neutro-300 bg-white"
+        onPointerDown={(e) => {
+          const c = e.currentTarget.getContext('2d');
+          if (!c) return;
+          disegna.current = true;
+          const p = punto(e);
+          c.lineWidth = 3;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+        }}
+        onPointerMove={(e) => {
+          if (!disegna.current) return;
+          const c = e.currentTarget.getContext('2d');
+          const p = punto(e);
+          c?.lineTo(p.x, p.y);
+          c?.stroke();
+          onCambia(false);
+        }}
+        onPointerUp={() => {
+          disegna.current = false;
+        }}
+      />
+      <Pulsante
+        variante="fantasma"
+        className="self-start"
+        onClick={() => {
+          const c = tela.current;
+          c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+          onCambia(true);
+        }}
+      >
+        {t('cancellaDisegno')}
+      </Pulsante>
+    </div>
+  );
+}
+
+/**
+ * F-035: firma elettronica semplice (Q-016): riepilogo di cosa si firma, conferma, password e
+ * firma disegnata facoltativa. Mai "firma digitale" o "qualificata".
+ */
+export function Firma({
+  tenantId,
+  sedeId,
+  entitaTipo,
+  entitaId,
+  azione,
+  riepilogo,
+  onFirmata,
+}: {
+  tenantId: string;
+  sedeId: string | null;
+  entitaTipo: EntitaFirmabile;
+  entitaId: string;
+  azione: 'approva' | 'chiude' | 'conferma';
+  riepilogo: string;
+  onFirmata: (f: DatiFirma) => void;
+}) {
+  const { t } = useTranslation('firma');
+  const idConferma = useId();
+  const firma = useFirma(tenantId);
+  const [password, setPassword] = useState('');
+  const [confermo, setConfermo] = useState(false);
+  const [vuota, setVuota] = useState(true);
+  const [disegnare, setDisegnare] = useState(false);
+  const contenitore = useRef<HTMLDivElement>(null);
+
+  async function invia(e: FormEvent) {
+    e.preventDefault();
+    if (!confermo || !password) return;
+    const tela = contenitore.current?.querySelector('canvas');
+    const disegno =
+      disegnare && !vuota && tela
+        ? await new Promise<Blob | null>((ok) => {
+            tela.toBlob(ok, 'image/png');
+          })
+        : null;
+    firma.mutate(
+      { entitaTipo, entitaId, azione, password, disegno, sedeId },
+      { onSuccess: onFirmata },
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => void invia(e)}
+      className="flex flex-col gap-3 rounded-lg border-2 border-primario bg-white p-4"
+    >
+      <h3 className="text-lg font-semibold">{t('titolo')}</h3>
+      <p className="whitespace-pre-line text-sm">{riepilogo}</p>
+      <label htmlFor={idConferma} className="flex min-h-tocco items-center gap-3">
+        <input
+          id={idConferma}
+          type="checkbox"
+          className="size-5"
+          checked={confermo}
+          onChange={(e) => {
+            setConfermo(e.target.checked);
+          }}
+        />
+        <span>{t('confermo')}</span>
+      </label>
+      <Campo
+        etichetta={t('password')}
+        aiuto={t('aiutoPassword')}
+        type="password"
+        autoComplete="current-password"
+        value={password}
+        onChange={(e) => {
+          setPassword(e.target.value);
+        }}
+      />
+      <label className="flex min-h-tocco items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={disegnare}
+          onChange={(e) => {
+            setDisegnare(e.target.checked);
+          }}
+        />
+        <span>{t('aggiungiDisegno')}</span>
+      </label>
+      {disegnare ? (
+        <div ref={contenitore}>
+          <AreaDisegno onCambia={setVuota} />
+        </div>
+      ) : null}
+      <p className="text-sm text-neutro-700">{t('nota')}</p>
+      {firma.error ? <AvvisoErrore errore={firma.error} /> : null}
+      {confermo && password ? (
+        <InviaModulo inCorso={firma.isPending} testo={t('firma')} testoInCorso={t('inCorso')} />
+      ) : (
+        <Pulsante type="submit" className="w-full" disabled>
+          {t('firma')}
+        </Pulsante>
+      )}
+    </form>
+  );
+}

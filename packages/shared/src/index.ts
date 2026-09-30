@@ -2,6 +2,7 @@ export * from './anagrafica.js';
 export * from './api.js';
 export * from './auth.js';
 export * from './email.js';
+export * from './firme.js';
 export * from './permessi.js';
 export * from './pianificazione.js';
 export * from './nc.js';

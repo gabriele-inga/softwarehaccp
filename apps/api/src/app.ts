@@ -6,6 +6,7 @@ import { gestoreErrori, inviaErrore } from './errori.js';
 import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
+import { rotteFirme } from './firme/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
 import { rotteNc } from './nc/rotte.js';
 import { rotteModelli } from './registri/modelli.js';
@@ -73,6 +74,7 @@ export function buildApp({
         rotteRegistrazioni(t, dipendenze);
         rotteGravita(t, dipendenze);
         rotteNc(t, dipendenze);
+        rotteFirme(t, dipendenze);
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
       });
       fatto();

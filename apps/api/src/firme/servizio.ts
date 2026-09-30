@@ -1,0 +1,115 @@
+/**
+ * Firma elettronica semplice (F-035, Q-016): ri-autenticazione con la password, SHA-256 del
+ * JSON canonico dell'entità, riga append-only e audit. Usata dalle rotte e dalla chiusura
+ * delle NC (F-053).
+ */
+import { createHash } from 'node:crypto';
+import {
+  audit,
+  hashPasswordUtente,
+  inserisciFirma,
+  leggiFile,
+  leggiNc,
+  type Db,
+  type RigaFirma,
+  type Tx,
+} from '@haccp/db';
+import { jsonCanonico, type EntitaFirmabile, type Funzionalita } from '@haccp/shared';
+import { verificaPassword } from '../auth/password.js';
+import { ErroreApi } from '../errori.js';
+import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
+
+export const hashCanonico = (v: unknown) =>
+  createHash('sha256').update(jsonCanonico(v), 'utf8').digest('hex');
+
+/**
+ * Contenuto firmabile di un'entità: solo i dati di sostanza (non stato né orari di processo),
+ * così la firma resta verificabile anche dopo il passaggio di stato che la segue.
+ */
+export async function contenutoFirmabile(
+  tx: Tx,
+  tipo: EntitaFirmabile,
+  id: string,
+): Promise<{ sedeId: string | null; funzionalita: Funzionalita; contenuto: unknown } | null> {
+  switch (tipo) {
+    case 'non_conformita': {
+      const nc = await leggiNc(tx, id);
+      if (!nc) return null;
+      return {
+        sedeId: nc.sedeId,
+        funzionalita: 'nc',
+        contenuto: {
+          id: nc.id,
+          codice: nc.codice,
+          titolo: nc.titolo,
+          descrizione: nc.descrizione,
+          azioneImmediata: nc.azioneImmediata,
+          gravitaId: nc.gravitaId,
+          responsabileId: nc.responsabileId,
+          causa: nc.causa,
+          azioneCorrettiva: nc.azioneCorrettiva,
+          scadenzaAzione: nc.scadenzaAzione,
+          esitoVerifica: nc.esitoVerifica,
+        },
+      };
+    }
+  }
+}
+
+/** La password è quella dell'utente? Altrimenti 403 `RIAUTENTICAZIONE_FALLITA`. */
+export async function riautentica(db: Db, utenteId: string, password: string): Promise<void> {
+  const hash = await hashPasswordUtente(db, utenteId);
+  if (!hash || !(await verificaPassword({ hash, password }))) {
+    throw new ErroreApi(
+      403,
+      'RIAUTENTICAZIONE_FALLITA',
+      'Password non corretta: firma non apposta',
+    );
+  }
+}
+
+export interface DatiFirma {
+  entitaTipo: EntitaFirmabile;
+  entitaId: string;
+  azione: 'approva' | 'chiude' | 'conferma';
+  immagineFileId?: string | null | undefined;
+  ip: string;
+  userAgent: string | null;
+}
+
+/** Firma nella transazione `tx` (la password va verificata prima con `riautentica`). */
+export async function firmaEntita(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  d: DatiFirma,
+): Promise<RigaFirma> {
+  const c = await contenutoFirmabile(tx, d.entitaTipo, d.entitaId);
+  if (!c) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+  richiedi(ctx, c.funzionalita, 'lettura', c.sedeId);
+  if (d.immagineFileId) {
+    const f = await leggiFile(tx, d.immagineFileId);
+    if (f?.stato !== 'caricato' || f.mime !== 'image/png') {
+      throw new ErroreApi(422, 'FILE_NON_VALIDO', 'Immagine della firma non valida');
+    }
+  }
+  const riga = await inserisciFirma(tx, {
+    tenantId: ctx.tenantId,
+    utenteId: ctx.userId,
+    entitaTipo: d.entitaTipo,
+    entitaId: d.entitaId,
+    azione: d.azione,
+    hashContenuto: hashCanonico(c.contenuto),
+    metodo: d.immagineFileId ? 'grafometrica' : 'conferma_autenticata',
+    immagineFileId: d.immagineFileId ?? null,
+    ip: d.ip,
+    userAgent: d.userAgent,
+  });
+  await audit(tx, contestoAudit(ctx), {
+    azione: 'firma',
+    entitaTipo: d.entitaTipo,
+    entitaId: d.entitaId,
+    sedeId: c.sedeId,
+    dopo: { firmaId: riga.id, azione: d.azione, hash: riga.hashContenuto, metodo: riga.metodo },
+  });
+  return riga;
+}

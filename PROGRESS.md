@@ -293,3 +293,9 @@
 - Decisioni: commenti e allegati sono eventi di `nc_evento` (nessuna tabella nuova): lo storico è unico e append-only.
 - Problemi / debito tecnico: niente rimozione di un allegato (per scelta: storico immutabile).
 - Prossima feature suggerita: F-035
+
+## 2026-09-30 — F-035 Firma elettronica semplice
+- Fatto: tabella `firma` (migrazioni `0038`/`0039`: RLS tenant, `app_user` solo INSERT/SELECT, CHECK su azione e metodo, FK composta all'immagine). `POST /t/:t/firme` con **ri-autenticazione tramite password**, SHA-256 del **JSON canonico** (`jsonCanonico` in shared: chiavi ordinate) dei dati di sostanza dell'entità (per ora la NC; stato e orari di processo esclusi, così la firma resta verificabile dopo il passaggio di stato), firma disegnata facoltativa (PNG caricato), IP e user agent, audit `firma`. `GET /t/:t/firme/:id/verifica` confronta l'hash attuale con quello firmato. Web: componente `Firma` con riepilogo, conferma esplicita, password, firma disegnata a schermo facoltativa (canvas → PNG), nota su cosa viene registrato; mai "firma digitale/qualificata". Test: shared (JSON canonico), api (**password errata 403**, verifica valida, passaggio di stato non la invalida, **modifica dopo la firma ⇒ verifica fallita**, audit, solo INSERT/SELECT, isolamento tenant e sede), web (conferma e password obbligatorie, invio, password errata, nessun "digitale/qualificata"). Verificati: lint, typecheck, test.
+- Decisioni: la password si chiede sempre (più prudente della soglia di N minuti). L'E2E della firma arriva con F-053, che la usa nella chiusura delle NC.
+- Problemi / debito tecnico: nessun limite di tentativi sulla password di firma (da coprire con F-082).
+- Prossima feature suggerita: F-053
