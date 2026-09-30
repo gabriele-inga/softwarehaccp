@@ -4,6 +4,7 @@
  * nell'audit log.
  */
 import {
+  accodaNotifica,
   aggiungiEventoNc,
   audit,
   elencoNc,
@@ -296,6 +297,20 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
             tipo: 'assegnata',
             dati: { responsabileId: dopo.responsabileId },
           });
+          // F-066: notifica al nuovo responsabile (se non si è assegnata da sé).
+          if (dopo.responsabileId) {
+            await accodaNotifica(tx, {
+              tenantId: ctx.tenantId,
+              sedeId: prima.sedeId,
+              evento: 'nc.assegnata',
+              chiave: `nc:${prima.id}:assegnata:${dopo.responsabileId}`,
+              titolo: `Non conformità ${prima.codice} assegnata a te`,
+              corpo: prima.titolo,
+              link: `/t/${ctx.tenantId}/nc/${prima.id}`,
+              utenti: [dopo.responsabileId],
+              escludi: [ctx.userId],
+            });
+          }
         }
         const altri = cambiati.filter((k) => k !== 'responsabileId');
         if (altri.length > 0) {

@@ -112,6 +112,8 @@ describe('ruoli e configurazione RLS', () => {
       'nc_contatore',
       'nc_evento',
       'non_conformita',
+      'notifica',
+      'notifica_outbox',
       'punto_controllo',
       'registrazione',
       'sede',

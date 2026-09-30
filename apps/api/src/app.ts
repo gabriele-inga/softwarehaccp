@@ -12,6 +12,7 @@ import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteFornitori } from './fornitori/rotte.js';
 import { rottePianoPulizie } from './registri/piano-pulizie.js';
 import { rotteQr } from './registri/qr.js';
+import { rotteNotifiche } from './notifiche/rotte.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
@@ -93,6 +94,7 @@ export function buildApp({
         rotteFornitori(t, dipendenze);
         rottePianoPulizie(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
+        rotteNotifiche(t, dipendenze);
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });

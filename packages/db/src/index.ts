@@ -174,6 +174,15 @@ export {
   type RigaVersioneDocumento,
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export {
+  accodaNotifica,
+  contaNonLette,
+  notificheUtente,
+  segnaLette,
+  smistaNotifiche,
+  type NuovaNotifica,
+  type RigaNotifica,
+} from './notifiche.js';
 export { creaVocePulizie, vociPianoPulizie, type RigaVocePulizie } from './piano-pulizie.js';
 export {
   creaFornitore,

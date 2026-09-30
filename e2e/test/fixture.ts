@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import { creaDb, smistaNotifiche, UTENTE_SISTEMA, withTenant } from '@haccp/db';
 import postgres from 'postgres';
 import type { DatiDemo } from '@haccp/demo/dati';
 import { FILE_DEMO, FILE_STATO, type StatoDb } from '../ambiente.js';
@@ -92,6 +93,19 @@ class Dati {
       select tenant_id, sede_id, id, date_trunc('minute', now()) - interval '10 minutes', date_trunc('minute', now()) + interval '50 minutes'
       from punto_controllo where tenant_id = ${tenantId} and nome = ${puntoNome}
       on conflict do nothing`;
+  }
+
+  /** F-066: esegue subito lo smistamento delle notifiche del tenant (come il job del worker). */
+  async smistaNotifiche(tenantId: string): Promise<void> {
+    const stato = JSON.parse(readFileSync(FILE_STATO, 'utf8')) as StatoDb;
+    const conn = creaDb(stato.urlAdmin, { max: 1 });
+    try {
+      await withTenant(conn.db, { tenantId, userId: UTENTE_SISTEMA, sedi: '*' }, (tx) =>
+        smistaNotifiche(tx),
+      );
+    } finally {
+      await conn.chiudi();
+    }
   }
 
   /** F-036: token del QR di un punto demo. */

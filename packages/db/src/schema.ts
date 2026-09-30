@@ -1099,3 +1099,60 @@ export const vocePianoPulizie = pgTable(
     }),
   ],
 );
+
+/**
+ * F-066 (docs/09): outbox delle notifiche, scritta nella stessa transazione dell'evento; il job
+ * `notifiche-smista` risolve i destinatari (ruoli/utenti, ambito di sede) e la segna elaborata.
+ */
+export const notificaOutbox = pgTable(
+  'notifica_outbox',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    evento: text('evento').notNull(),
+    chiave: text('chiave').notNull(),
+    titolo: text('titolo').notNull(),
+    corpo: text('corpo'),
+    link: text('link').notNull(),
+    /** `{ruoli: string[], utenti: string[], escludi: string[]}` */
+    destinatari: jsonb('destinatari').notNull(),
+    creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
+    elaborataIl: timestamp('elaborata_il', { withTimezone: true }),
+  },
+  (t) => [
+    unique('notifica_outbox_tenant_id_id_key').on(t.tenantId, t.id),
+    index('notifica_outbox_da_elaborare_idx')
+      .on(t.tenantId, t.creataIl)
+      .where(sql`elaborata_il IS NULL`),
+  ],
+);
+
+/** F-066: notifica in-app di un utente; `chiave_dedup` evita i doppioni per utente. */
+export const notifica = pgTable(
+  'notifica',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    sedeId: uuid('sede_id'),
+    evento: text('evento').notNull(),
+    titolo: text('titolo').notNull(),
+    corpo: text('corpo'),
+    link: text('link').notNull(),
+    chiaveDedup: text('chiave_dedup').notNull(),
+    lettaIl: timestamp('letta_il', { withTimezone: true }),
+    creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('notifica_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('notifica_utente_chiave_key').on(t.utenteId, t.chiaveDedup),
+    index('notifica_utente_idx').on(t.tenantId, t.utenteId, t.creataIl),
+  ],
+);

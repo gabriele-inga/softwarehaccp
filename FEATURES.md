@@ -799,13 +799,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 
 ## MVP-5 — Notifiche e dashboard
 
-### [ ] F-066 Centro notifiche in-app · M
+### [x] F-066 Centro notifiche in-app · M
 - Dipende da: F-004, F-006, F-008
 - Criteri di accettazione:
   - Tabella `notifica` con dedup (utente, chiave); badge con contatore, lista, segna come letta/tutte lette, link profondo
   - Outbox + job `notifiche.smista` che risolve i destinatari rispettando permessi e ambito sede
   - Test: nessuna notifica a un utente senza accesso alla sede; niente duplicati
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0049_notifiche,0050_notifiche_rls}.sql`, `packages/db/src/{notifiche,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/api/src/notifiche/rotte.ts` (+ test), `apps/api/src/{registri/registrazioni,nc/servizio,nc/rotte}.ts`, `apps/worker/src/notifiche.ts` (+ test), `apps/web/src/componenti/{Campanella,Shell}.tsx`, `apps/web/src/pagine/notifiche/*` (+ test), `apps/web/src/api/notifiche.ts`, `e2e/test/{notifiche.spec,fixture}.ts`, `docs/06`, `docs/09`
 
 ### [ ] F-067 Regole di notifica configurabili · M
 - Dipende da: F-066

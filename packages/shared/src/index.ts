@@ -5,6 +5,7 @@ export * from './dashboard.js';
 export * from './documenti.js';
 export * from './fornitori.js';
 export * from './piano-pulizie.js';
+export * from './notifiche.js';
 export * from './email.js';
 export * from './firme.js';
 export * from './permessi.js';

@@ -344,6 +344,20 @@
       "when": 1790808535702,
       "tag": "0048_piano_pulizie_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1790809970843,
+      "tag": "0049_notifiche",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1790809971963,
+      "tag": "0050_notifiche_rls",
+      "breakpoints": true
     }
   ]
 }

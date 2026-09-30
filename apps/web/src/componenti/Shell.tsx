@@ -6,6 +6,7 @@ import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA, PERCORSO_DUE_FATTORI } from '.
 import { queryContesto } from '../api/query.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
+import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { ObbligoDueFattori } from './ObbligoDueFattori.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
@@ -114,6 +115,7 @@ export function Shell() {
           ) : (
             <p className="text-lg font-bold text-primario">{t('nomeApp')}</p>
           )}
+          {tenantId ? <Campanella tenantId={tenantId} /> : null}
         </header>
 
         {/* pb: spazio per la barra inferiore fissa su mobile */}

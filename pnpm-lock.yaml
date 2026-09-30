@@ -215,6 +215,9 @@ importers:
 
   e2e:
     devDependencies:
+      '@haccp/db':
+        specifier: workspace:^
+        version: link:../packages/db
       '@haccp/demo':
         specifier: workspace:^
         version: link:../demo

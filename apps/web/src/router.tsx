@@ -28,6 +28,7 @@ import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
+import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaQr } from './pagine/qr/PaginaQr.js';
 import { PaginaScansiona } from './pagine/qr/PaginaScansiona.js';
 import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
@@ -133,6 +134,12 @@ const creaAzienda = createRoute({
 // F-036: link dei QR dei punti e scansione in-app.
 const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
+// F-066: centro notifiche.
+const notifiche = createRoute({
+  getParentRoute: () => tenant,
+  path: '/notifiche',
+  component: PaginaNotifiche,
+});
 const scansiona = createRoute({
   getParentRoute: () => tenant,
   path: '/scansiona',
@@ -293,6 +300,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPianoPulizie,
     pulizie,
     scansiona,
+    notifiche,
     altro,
     compila,
     impostazioniAzienda,

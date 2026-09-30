@@ -5,6 +5,7 @@
  * e "inserimento tardivo" oltre la soglia della sede (Q-007). La riga è immutabile (Q-006).
  */
 import {
+  accodaNotifica,
   audit,
   campiVersione,
   catenaVersioni,
@@ -470,6 +471,26 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             rilevataIl: eseguitaIl,
           });
           ncId = nc?.id ?? null;
+        }
+        // F-066 (docs/09): valore fuori limite ⇒ notifica a responsabili HACCP e amministratori
+        // della sede (solo per punti configurati).
+        if (risultato === 'non_conforme' && punto.configurato) {
+          await accodaNotifica(tx, {
+            tenantId: ctx.tenantId,
+            sedeId,
+            evento: 'valore.fuori_limite',
+            chiave: `reg:${b.id}`,
+            titolo: `Fuori limite: ${punto.nome}`,
+            corpo: descriviFuoriLimite(
+              campi,
+              valori,
+              schemaLimiti.parse(punto.limiti),
+              fuoriLimite,
+            ),
+            link: `/t/${ctx.tenantId}/registri/${b.id}`,
+            ruoli: ['responsabile_haccp', 'admin'],
+            escludi: [ctx.userId],
+          });
         }
         return { ...salvata, ncId };
       });

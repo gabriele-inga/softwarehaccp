@@ -3,6 +3,7 @@
  * singola NC. Usato dalle rotte delle NC e dalla NC automatica delle registrazioni (F-052).
  */
 import {
+  accodaNotifica,
   aggiungiEventoNc,
   audit,
   elencoGravita,
@@ -96,6 +97,18 @@ export async function apriNc(
       registrazioneId: nc.registrazioneId,
       azioneImmediata: nc.azioneImmediata,
     },
+  });
+  // F-066 (docs/09): NC aperta ⇒ notifica ai responsabili HACCP della sede (non a chi l'ha aperta).
+  await accodaNotifica(tx, {
+    tenantId: ctx.tenantId,
+    sedeId: nc.sedeId,
+    evento: 'nc.aperta',
+    chiave: `nc:${nc.id}:aperta`,
+    titolo: `Nuova non conformità ${codice}`,
+    corpo: nc.titolo,
+    link: `/t/${ctx.tenantId}/nc/${nc.id}`,
+    ruoli: ['responsabile_haccp'],
+    escludi: [ctx.userId],
   });
   return nc;
 }

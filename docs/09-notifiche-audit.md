@@ -31,6 +31,7 @@ evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
 ```
 - **Digest giornaliero** email (ora configurabile per utente, default 18:00 ESEMPIO): riepilogo per azienda/sede. Un consulente riceve un solo digest per tutti i clienti.
 - Email: testo in italiano, **nessun dato sensibile nel corpo** oltre al necessario (titolo + link all'app), link di disiscrizione dal digest.
+- **Implementato (F-066):** tabelle `notifica_outbox` (scritta nella transazione dell'evento con `accodaNotifica`) e `notifica` (unique `utente_id, chiave_dedup`; RLS: ognuno vede solo le proprie, il contesto di sistema del worker le crea); job `notifiche-smista` ogni minuto per tenant: destinatari = membership attive e valide con i ruoli o gli utenti dell'evento, con la sede nell'ambito, escluso l'autore. Eventi collegati: `valore.fuori_limite` (Resp. HACCP + Admin, solo punti configurati), `nc.aperta` (Resp. HACCP), `nc.assegnata` (il nuovo responsabile). Regole configurabili, email e digest: F-067 e successive.
 - Il centro notifiche in-app mostra badge del contatore, filtri (non lette/tutte), link profondo alla risorsa; "segna tutte come lette".
 - Sulla dashboard gli alert attivi sono **derivati dallo stato** (NC aperte, mancati, scadenze), non dalle notifiche: se una notifica viene letta, il problema resta visibile finché non è risolto.
 - Nessuna notifica per punti di controllo con `configurato = false` (tranne `configurazione.incompleta`).

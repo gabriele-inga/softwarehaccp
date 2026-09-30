@@ -5,6 +5,7 @@ import type { DefinizioneJob } from './coda.js';
 import { SMTP_CONSOLE, type ConfigWorker } from './config.js';
 import { trasportoConsole } from './email/console.js';
 import { jobEmail } from './email/invio.js';
+import { jobNotifiche } from './notifiche.js';
 import { jobPianificazione } from './pianificazione.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
@@ -23,6 +24,7 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
   return [
     jobPuliziaAuth(config.puliziaAuthGiorni),
     ...jobPianificazione(),
+    ...jobNotifiche(),
     ...jobVerificaAudit({ archivio, avvisa: avvisaOperatore(email) }),
     email as DefinizioneJob,
   ];
