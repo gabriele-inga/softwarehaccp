@@ -59,6 +59,21 @@ export {
   type CampiAzienda,
   type RigaAzienda,
 } from './azienda.js';
+export {
+  contaSediAttive,
+  creaLocale,
+  creaSede,
+  elencoLocali,
+  elencoSedi,
+  leggiLocale,
+  leggiSede,
+  modificaLocale,
+  modificaSede,
+  riordinaLocali,
+  type CampiSede,
+  type RigaLocale,
+  type RigaSede,
+} from './sedi.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

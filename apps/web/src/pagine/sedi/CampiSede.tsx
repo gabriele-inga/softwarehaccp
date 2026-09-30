@@ -1,0 +1,50 @@
+import type { Sede } from '@haccp/shared';
+import { useTranslation } from 'react-i18next';
+import { Campo } from '../../componenti/Campo.js';
+import type { ErroriCampi } from '../accesso/comune.js';
+
+export function CampiSede({
+  errori,
+  valori,
+  disabilitati = false,
+}: {
+  errori: ErroriCampi;
+  valori?: Sede;
+  disabilitati?: boolean;
+}) {
+  const { t } = useTranslation('sedi');
+  const campo = (
+    nome: 'indirizzo' | 'comune' | 'provincia' | 'cap' | 'numeroRegistrazione' | 'telefono',
+    extra: Partial<Parameters<typeof Campo>[0]> = {},
+  ) => (
+    <Campo
+      etichetta={t(nome)}
+      name={nome}
+      defaultValue={valori?.[nome] ?? ''}
+      disabled={disabilitati}
+      errori={errori[nome]}
+      {...extra}
+    />
+  );
+  return (
+    <>
+      <Campo
+        etichetta={t('nome')}
+        aiuto={t('aiutoNome')}
+        name="nome"
+        required
+        defaultValue={valori?.nome}
+        disabled={disabilitati}
+        errori={errori['nome']}
+      />
+      {campo('indirizzo', { autoComplete: 'street-address' })}
+      <div className="grid grid-cols-[1fr_6rem] gap-3">
+        {campo('comune', { autoComplete: 'address-level2' })}
+        {campo('provincia', { maxLength: 2, autoCapitalize: 'characters' })}
+      </div>
+      {campo('cap', { inputMode: 'numeric', maxLength: 5, autoComplete: 'postal-code' })}
+      {campo('numeroRegistrazione')}
+      {campo('telefono', { type: 'tel', autoComplete: 'tel' })}
+    </>
+  );
+}

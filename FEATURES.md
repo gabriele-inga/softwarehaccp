@@ -346,14 +346,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `packages/db/src/accessi.ts` (+ `azienda.test.ts`), `packages/shared/src/api.ts`, `apps/api/src/auth/auth.test.ts`, test web con i nuovi campi, `docs/06`
 - Nota: la policy `tenant_membro` (F-122, migrazione `0010`) già soddisfa il secondo criterio e i relativi test RLS; resta da esporre ragione sociale e stato in `/me` ed escludere (o marcare) i tenant `disdetto`, coerentemente con l'ambito `/t/` che per essi risponde 404.
 
-### [ ] F-018 Sedi e locali · M
+### [x] F-018 Sedi e locali · M
 - Dipende da: F-017
 - Criteri di accettazione:
   - CRUD sedi (con archiviazione, mai cancellazione) e locali/aree ordinabili
   - Numero di sedi limitato dal piano (F-013) con messaggio chiaro
   - Selettore della sede nell'intestazione accanto a quello dell'azienda (da F-125), con le sole sedi dell'ambito dell'utente
   - Test cross-tenant e di ambito sede (utente limitato a sede A non vede la sede B); audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0022_locale,0023_locale_rls}.sql`, `packages/db/src/{sedi,schema}.ts` (+ test), `packages/shared/src/sedi.ts`, `apps/api/src/sedi/rotte.ts` (+ test), `apps/api/src/tenant/ambito.ts` (`contestoAudit`), `apps/web/src/pagine/sedi/*`, `apps/web/src/api/{query,sede-corrente}.ts`, `apps/web/src/componenti/{SelettoreSede,Shell}.tsx`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-019 Addetti · S
 - Dipende da: F-018

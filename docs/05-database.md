@@ -27,7 +27,7 @@ Convenzioni:
 | Tabella | Tipo | Colonne principali |
 |---|---|---|
 | `sede` | 🏢 | tenant_id, nome, indirizzo, comune, provincia, cap, numero_registrazione (testo libero), telefono, archiviata_il |
-| `locale` | 📍 | tenant_id, sede_id, nome, descrizione, ordine |
+| `locale` | 📍 | tenant_id, sede_id, nome, ordine, archiviato_il | F-018: RLS `tenant_isolation` + `sede_scope`; FK composta con la sede; si archivia, non si cancella (niente `descrizione` per ora) |
 | `addetto` | 🏢 | tenant_id, utente_id (opz.), nome, cognome, mansione, attivo, data_cessazione (opz.) — sedi via `addetto_sede` |
 | `addetto_sede` | 🏢 | tenant_id, addetto_id, sede_id |
 | `responsabile_haccp` | 🏢 | tenant_id, sede_id (null = aziendale), addetto_id, dal, al (opz.) — storico dei responsabili |

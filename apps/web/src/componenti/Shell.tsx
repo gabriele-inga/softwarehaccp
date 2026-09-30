@@ -9,6 +9,7 @@ import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { ObbligoDueFattori } from './ObbligoDueFattori.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
+import { SelettoreSede } from './SelettoreSede.js';
 
 const ID_CONTENUTO = 'contenuto';
 
@@ -106,7 +107,10 @@ export function Shell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex min-h-tocco items-center gap-3 border-b border-neutro-200 bg-white px-4">
           {tenantId ? (
-            <SelettoreAzienda tenantId={tenantId} />
+            <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 py-1">
+              <SelettoreAzienda tenantId={tenantId} />
+              <SelettoreSede tenantId={tenantId} />
+            </div>
           ) : (
             <p className="text-lg font-bold text-primario">{t('nomeApp')}</p>
           )}

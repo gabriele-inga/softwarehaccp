@@ -77,6 +77,11 @@ export function contestoDb(ctx: ContestoRichiesta): ContestoTenant {
   return { tenantId: ctx.tenantId, userId: ctx.userId, sedi: ctx.sedi };
 }
 
+/** Contesto per `audit()`: RLS + metadati della richiesta (ip, user agent, request id). */
+export function contestoAudit(ctx: ContestoRichiesta) {
+  return { ...contestoDb(ctx), ip: ctx.ip, userAgent: ctx.userAgent, requestId: ctx.requestId };
+}
+
 /**
  * Da chiamare nel service prima di ogni operazione. Sede fuori ambito ⇒ 404 (come una risorsa
  * inesistente); permesso insufficiente ⇒ 403 `PERMESSO_NEGATO`.

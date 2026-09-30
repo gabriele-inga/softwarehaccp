@@ -62,6 +62,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 400 && codice === 'COLLEGAMENTO_NON_VALIDO')
     return messaggio('collegamentoNonValido');
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
+  if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 400 || stato === 422) {
     const campi = erroriPerCampo(errore.dettagli);
     return {

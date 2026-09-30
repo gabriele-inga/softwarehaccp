@@ -22,6 +22,7 @@ describe('accessibilità (axe)', () => {
     '/t/3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
     '/t/3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/registri',
     '/t/3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/altro',
+    '/t/3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/impostazioni/sedi',
     '/accedi',
     '/registrati',
     '/recupero-password',

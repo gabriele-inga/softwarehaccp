@@ -1,5 +1,12 @@
 /** TanStack Query: client con gestione uniforme degli errori e query condivise tra le pagine. */
-import { schemaAzienda, schemaContesto, schemaRispostaMe } from '@haccp/shared';
+import {
+  schemaAzienda,
+  schemaContesto,
+  schemaElencoLocali,
+  schemaElencoSedi,
+  schemaRispostaMe,
+  schemaSede,
+} from '@haccp/shared';
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
 import { ErroreApi, mappaErrore, ritentabile } from './errori.js';
@@ -36,6 +43,9 @@ export const chiaviQuery = {
   sessione: ['me', 'sessione'] as const,
   contesto: (tenantId: string) => ['t', tenantId, 'contesto'] as const,
   azienda: (tenantId: string) => ['t', tenantId, 'azienda'] as const,
+  sedi: (tenantId: string) => ['t', tenantId, 'sedi'] as const,
+  sede: (tenantId: string, sedeId: string) => ['t', tenantId, 'sedi', sedeId] as const,
+  locali: (tenantId: string, sedeId: string) => ['t', tenantId, 'sedi', sedeId, 'locali'] as const,
 };
 
 /** Utente della sessione e membership attive. */
@@ -76,5 +86,40 @@ export function queryAzienda(tenantId: string) {
     queryKey: chiaviQuery.azienda(tenantId),
     queryFn: ({ signal }) =>
       api.get(`/t/${encodeURIComponent(tenantId)}/azienda`, schemaAzienda, signal),
+  });
+}
+
+const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
+
+/** F-018: sedi dell'ambito (con `archiviate` anche quelle archiviate, se consentito). */
+export function querySedi(tenantId: string, archiviate = false) {
+  return queryOptions({
+    queryKey: [...chiaviQuery.sedi(tenantId), { archiviate }] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi${archiviate ? '?archiviate=true' : ''}`,
+        schemaElencoSedi,
+        signal,
+      ),
+  });
+}
+
+export function querySede(tenantId: string, sedeId: string) {
+  return queryOptions({
+    queryKey: chiaviQuery.sede(tenantId, sedeId),
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}`, schemaSede, signal),
+  });
+}
+
+export function queryLocali(tenantId: string, sedeId: string) {
+  return queryOptions({
+    queryKey: chiaviQuery.locali(tenantId, sedeId),
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/locali`,
+        schemaElencoLocali,
+        signal,
+      ),
   });
 }

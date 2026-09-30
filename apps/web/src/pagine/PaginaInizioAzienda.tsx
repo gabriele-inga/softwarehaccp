@@ -2,7 +2,8 @@ import { formattaData } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { querySessione } from '../api/query.js';
+import { queryContesto, querySessione } from '../api/query.js';
+import { useSedeCorrente } from '../api/sede-corrente.js';
 
 const rotta = getRouteApi('/t/$tenantId/');
 
@@ -12,6 +13,11 @@ export function PaginaInizioAzienda() {
   const { tenantId } = rotta.useParams();
   const { data } = useQuery(querySessione);
   const azienda = data?.membership.find((m) => m.tenantId === tenantId);
+  const { sedi, caricate } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const puoCreareSedi =
+    contesto.data?.sedi === '*' &&
+    ['scrittura', 'gestione'].includes(contesto.data.permessi.anagrafica.livello);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -19,6 +25,18 @@ export function PaginaInizioAzienda() {
       <p className="text-neutro-700">
         {t('saluto', { nome: data?.utente.nome ?? '' })} · {formattaData(new Date())}
       </p>
+      {caricate && sedi.length === 0 && puoCreareSedi ? (
+        <div className="flex flex-col gap-2 rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+          <p>{t('primaSede')}</p>
+          <Link
+            to="/t/$tenantId/impostazioni/sedi"
+            params={{ tenantId }}
+            className="min-h-tocco content-center font-semibold underline"
+          >
+            {t('aggiungiPrima')}
+          </Link>
+        </div>
+      ) : null}
       <p className="text-neutro-700">{t('introduzione')}</p>
       <Link
         to="/t/$tenantId/altro"

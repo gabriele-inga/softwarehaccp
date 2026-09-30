@@ -34,8 +34,8 @@
 |---|---|---|---|---|
 | POST | `/tenant` | Crea azienda (chi la crea diventa admin, F-017): `{ragioneSociale, piva?, codiceFiscale?, tipologiaAttivita?}` con controllo formale di P.IVA e CF → 201 azienda; evento `crea` | autenticato | ✓ |
 | GET/PATCH | `/t/:t/azienda` | Anagrafica; PATCH parziale, `logoFileId` = immagine PNG/JPEG/WebP già caricata dello stesso tenant (altrimenti 422 `LOGO_NON_VALIDO`), `null` la toglie; evento `modifica` con i soli campi cambiati | anagrafica:lettura/gestione | ✓ |
-| GET/POST | `/t/:t/sedi` · GET/PATCH `/t/:t/sedi/:s` · POST `…/archivia` | Sedi | anagrafica | ✓ |
-| GET/POST/PATCH | `/t/:t/sedi/:s/locali[/:id]` | Locali/aree | anagrafica | ✓ |
+| GET/POST | `/t/:t/sedi` · GET/PATCH `/t/:t/sedi/:s` · POST `…/archivia` · `…/ripristina` | Sedi (F-018). GET: sedi dell'ambito per ogni membro (solo `id`/`nome` senza `anagrafica: lettura`, per il selettore). POST: `anagrafica: scrittura` e accesso a tutte le sedi; oltre `limiti.sedi` del piano (anche ripristinando) → 422 `LIMITE_PIANO` | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/sedi/:s/locali[/:id]` · PUT `…/locali/ordine` | Locali/aree (F-018): creati in coda, PATCH `{nome?, archiviato?}`, ordine con l'elenco completo dei locali attivi (altrimenti 422 `ORDINE_NON_VALIDO`). GET per ogni membro con la sede nell'ambito | anagrafica:scrittura per modificare | ✓ |
 | GET/POST/PATCH | `/t/:t/addetti[/:id]` | Addetti | anagrafica | ✓ |
 | GET/POST/PATCH | `/t/:t/fornitori[/:id]` | Fornitori | anagrafica | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/attrezzature[/:id]` | Attrezzature | manutenzioni | ✓ |

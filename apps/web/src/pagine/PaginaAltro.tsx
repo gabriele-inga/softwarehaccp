@@ -47,6 +47,9 @@ export function PaginaAltro() {
           <Link to="/t/$tenantId/impostazioni/azienda" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('datiAzienda')}</Voce>
           </Link>
+          <Link to="/t/$tenantId/impostazioni/sedi" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('sedi')}</Voce>
+          </Link>
         </section>
       ) : null}
       <section className="flex flex-col gap-2">

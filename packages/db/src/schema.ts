@@ -11,6 +11,7 @@ import {
   customType,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -88,6 +89,35 @@ export const sede = pgTable(
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [unique('sede_tenant_id_id_key').on(t.tenantId, t.id)],
+);
+
+/**
+ * Locali/aree di una sede (F-018: cucina, magazzino, sala…), ordinabili; si archiviano, non si
+ * cancellano. RLS: tenant + sede in ambito.
+ */
+export const locale = pgTable(
+  'locale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    nome: text('nome').notNull(),
+    ordine: integer('ordine').notNull().default(0),
+    archiviatoIl: timestamp('archiviato_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('locale_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'locale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('locale_sede_idx').on(t.tenantId, t.sedeId, t.ordine),
+  ],
 );
 
 /** Utente globale (una persona può appartenere a più aziende). Nessuna RLS. */

@@ -155,6 +155,20 @@
       "when": 1790730571368,
       "tag": "0021_tenant_logo_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1790732129791,
+      "tag": "0022_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1790732130932,
+      "tag": "0023_locale_rls",
+      "breakpoints": true
     }
   ]
 }
