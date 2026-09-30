@@ -51,7 +51,7 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
 7. F-057 Scadenze documenti
 8. F-072 Dashboard responsabile/admin
 
-### ★ Percorso prioritario 3 — Demo ricca (dal 2026-09-30)
+### ★ Percorso prioritario 3 — Demo ricca (dal 2026-09-30, esaurito il 2026-09-30)
 
 Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (percorso 2 esaurito). Stessa regola dei percorsi precedenti.
 
