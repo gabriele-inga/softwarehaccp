@@ -282,6 +282,17 @@ export const it = {
     aziendale: 'aziendale',
     diSede: 'della sede',
     inApprovazione: 'in attesa di approvazione',
+    rifiutata: 'rifiutata',
+    nuovaVersione: 'Carica una nuova versione',
+    spiegazioneVersione:
+      'Le versioni precedenti restano consultabili e scaricabili: non vengono mai eliminate.',
+    spiegazioneApprovazione:
+      'Questa categoria richiede l’approvazione: la versione in vigore resta la stessa finché la nuova non viene approvata.',
+    nuovaScadenza: 'Nuova scadenza (facoltativa)',
+    salvaVersione: 'Salva la nuova versione',
+    versioneSalvata: 'Nuova versione salvata.',
+    versioneInAttesa: 'Nuova versione salvata: è in attesa di approvazione.',
+    annulla: 'Annulla',
     torna: 'Torna ai documenti',
     documento: 'Documento',
     primaCategoria: 'Serve almeno una categoria: chiedi a chi gestisce i documenti di crearla.',

@@ -311,7 +311,28 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         funzionalita: 'documenti',
         sedeId: d.sedeId,
       });
-      await api.chiama('POST', `${t}/documenti`, { ...d, fileId }, marco);
+      const doc = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/documenti`,
+        { ...d, fileId },
+        marco,
+      );
+      // F-056: la procedura ha una seconda versione (la prima resta consultabile).
+      if (d.categoriaId === procedure) {
+        const nuovoFile = await api.carica(t, marco, {
+          nome: `${d.titolo} (rev. 2).pdf`,
+          mime: 'application/pdf',
+          contenuto: pdfDemo(`${d.titolo} - revisione 2 di esempio`),
+          funzionalita: 'documenti',
+          sedeId: d.sedeId,
+        });
+        await api.chiama(
+          'POST',
+          `${t}/documenti/${doc.corpo.id}/versioni`,
+          { fileId: nuovoFile, note: 'Aggiunta la sanificazione delle cappe' },
+          marco,
+        );
+      }
     }
 
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).

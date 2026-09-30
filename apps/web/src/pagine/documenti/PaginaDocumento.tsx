@@ -2,20 +2,28 @@ import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryDocumento, useModificaDocumento } from '../../api/documenti.js';
+import { queryCategorie, queryDocumento, useModificaDocumento } from '../../api/documenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData, Scarica, StatoScadenzaDoc } from './comune.js';
+import { NuovaVersione } from './NuovaVersione.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/$documentoId');
 
-/** F-055: dettaglio del documento con le versioni e il download. */
+/** F-055: dettaglio del documento con le versioni e il download; F-056: nuova versione. */
 export function PaginaDocumento() {
   const { t } = useTranslation('documenti');
   const { tenantId, documentoId } = rotta.useParams();
   const dettaglio = useQuery(queryDocumento(tenantId, documentoId));
   const modifica = useModificaDocumento(tenantId, documentoId);
+  const categorie = useQuery(queryCategorie(tenantId));
+  const [caricando, setCaricando] = useState(false);
+  const [salvata, setSalvata] = useState<'bozza' | 'approvata' | 'rifiutata' | null>(null);
   const d = dettaglio.data?.documento;
+  const conApprovazione =
+    categorie.data?.categorie.find((c) => c.id === d?.categoria.id)?.richiedeApprovazione ?? false;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -43,6 +51,38 @@ export function PaginaDocumento() {
           <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
           {d.descrizione ? <p className="whitespace-pre-line">{d.descrizione}</p> : null}
           {d.stato === 'archiviato' ? <p>{t('archiviato')}</p> : null}
+          {salvata ? (
+            <AvvisoOk>
+              {salvata === 'bozza' ? t('versioneInAttesa') : t('versioneSalvata')}
+            </AvvisoOk>
+          ) : null}
+          {d.modificabile && d.stato === 'attivo' ? (
+            caricando ? (
+              <NuovaVersione
+                tenantId={tenantId}
+                documentoId={documentoId}
+                sedeId={d.sedeId}
+                conApprovazione={conApprovazione}
+                onFatto={(stato) => {
+                  setCaricando(false);
+                  setSalvata(stato);
+                }}
+                onAnnulla={() => {
+                  setCaricando(false);
+                }}
+              />
+            ) : (
+              <Pulsante
+                className="self-start"
+                onClick={() => {
+                  setCaricando(true);
+                  setSalvata(null);
+                }}
+              >
+                {t('nuovaVersione')}
+              </Pulsante>
+            )
+          ) : null}
           <section className="flex flex-col gap-2" aria-label={t('versioni')}>
             <h2 className="text-lg font-semibold">{t('versioni')}</h2>
             <ul className="flex flex-col gap-2">
@@ -52,6 +92,7 @@ export function PaginaDocumento() {
                     {t('versione', { n: v.numero })}
                     {v.corrente ? ` · ${t('corrente')}` : ''}
                     {v.stato === 'bozza' ? ` · ${t('inApprovazione')}` : ''}
+                    {v.stato === 'rifiutata' ? ` · ${t('rifiutata')}` : ''}
                   </span>
                   <Scarica tenantId={tenantId} fileId={v.fileId} nome={v.nomeFile} />
                   <span className="text-sm text-neutro-700">

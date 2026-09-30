@@ -1,4 +1,4 @@
-/** E2E (F-055): archivio documenti con i dati demo; nuovo documento con PDF. */
+/** E2E (F-055, F-056): archivio documenti con i dati demo; nuovo documento e nuova versione. */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) => {
@@ -33,6 +33,22 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   await page.getByRole('button', { name: 'Salva il documento' }).click();
   await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Scarica attestato.pdf' })).toBeVisible();
+
+  // F-056: nuova versione; la precedente resta scaricabile.
+  await page.getByRole('button', { name: 'Carica una nuova versione' }).click();
+  await page.getByLabel('File (PDF o immagine)').setInputFiles({
+    name: 'attestato-2.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\nattestato aggiornato'),
+  });
+  await page.getByLabel('Note (facoltative)').fill('Rinnovo');
+  await page.getByRole('button', { name: 'Salva la nuova versione' }).click();
+  await expect(page.getByText('Nuova versione salvata.')).toBeVisible();
+  const versioni = page.getByRole('region', { name: 'Versioni' });
+  await expect(versioni.getByText('Versione 2 · in vigore')).toBeVisible();
+  await expect(versioni.getByText('Versione 1', { exact: true })).toBeVisible();
+  await expect(versioni.getByRole('link', { name: 'Scarica attestato.pdf' })).toBeVisible();
+  await expect(versioni.getByRole('link', { name: 'Scarica attestato-2.pdf' })).toBeVisible();
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,
     finestra: window.innerWidth,

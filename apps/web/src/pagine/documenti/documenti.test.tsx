@@ -112,6 +112,8 @@ function rispondi(livello = 'gestione') {
     ruolo: 'admin',
     permessi: { ...contesto.permessi, documenti: { livello, approvazione: true } },
   };
+  // Come l'api: modificabile solo con la scrittura sui documenti.
+  const doc = { ...documento, modificabile: livello !== 'lettura' };
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     richieste.push(k);
@@ -125,7 +127,7 @@ function rispondi(livello = 'gestione') {
       'GET /categorie-documento': () => json({ categorie: [categoria] }),
       'POST /categorie-documento': () =>
         json({ ...categoria, id: 'c20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', nome: 'Procedure' }, 201),
-      'GET /documenti': () => json({ documenti: [documento] }),
+      'GET /documenti': () => json({ documenti: [doc] }),
       'GET /scadenze': () =>
         json({
           scadenze: [
@@ -139,7 +141,7 @@ function rispondi(livello = 'gestione') {
             },
           ],
         }),
-      [`GET /documenti/${D1}`]: () => json({ documento, versioni: [versione] }),
+      [`GET /documenti/${D1}`]: () => json({ documento: doc, versioni: [versione] }),
       'POST /file/upload-url': () =>
         json(
           {
@@ -165,6 +167,8 @@ function rispondi(livello = 'gestione') {
       [`GET /file/${F1}/download`]: () =>
         json({ url: 'http://storage.test/contratto.pdf', scadeIl: new Date().toISOString() }),
       'POST /documenti': () => json(documento, 201),
+      [`POST /documenti/${D1}/versioni`]: () =>
+        json({ ...versione, id: 'e20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', numero: 2 }, 201),
     };
     const g = mappa[k] ?? mappa[percorso];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -252,5 +256,38 @@ describe('documenti', () => {
     await apriPagina(`/t/${T}/documenti`);
     await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' });
     expect(screen.queryByRole('link', { name: 'Nuovo documento' })).toBeNull();
+  });
+
+  it('nuova versione (F-056): file obbligatorio, note e nuova scadenza', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/${D1}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Carica una nuova versione' }));
+    const sezione = screen.getByRole('region', { name: 'Carica una nuova versione' });
+    expect(within(sezione).getByText(/non vengono mai eliminate/)).toBeDefined();
+    fireEvent.click(within(sezione).getByRole('button', { name: 'Salva la nuova versione' }));
+    expect(await within(sezione).findByText('Campo obbligatorio')).toBeDefined();
+    fireEvent.change(within(sezione).getByLabelText('File (PDF o immagine)'), {
+      target: { files: [new File(['%PDF'], 'contratto-2027.pdf', { type: 'application/pdf' })] },
+    });
+    fireEvent.change(within(sezione).getByLabelText('Nuova scadenza (facoltativa)'), {
+      target: { value: '2027-10-10' },
+    });
+    fireEvent.change(within(sezione).getByLabelText('Note (facoltative)'), {
+      target: { value: 'Rinnovo annuale' },
+    });
+    fireEvent.click(within(sezione).getByRole('button', { name: 'Salva la nuova versione' }));
+    expect(await screen.findByText('Nuova versione salvata.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `POST /documenti/${D1}/versioni`)?.corpo).toEqual({
+      note: 'Rinnovo annuale',
+      scadenza: '2027-10-10',
+      fileId: F1,
+    });
+  });
+
+  it('solo lettura: nel dettaglio nessuna nuova versione', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/documenti/${D1}`);
+    await screen.findByRole('link', { name: 'Scarica contratto.pdf' });
+    expect(screen.queryByRole('button', { name: 'Carica una nuova versione' })).toBeNull();
   });
 });

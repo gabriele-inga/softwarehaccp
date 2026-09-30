@@ -97,6 +97,15 @@ export const schemaNuovoDocumento = z.object({
 });
 export type NuovoDocumento = z.input<typeof schemaNuovoDocumento>;
 
+/** F-056: nuova versione sullo stesso documento (eventualmente con la nuova scadenza). */
+export const schemaNuovaVersioneDocumento = z.object({
+  fileId: z.uuid(),
+  note: testo(1000).nullable().optional(),
+  /** Se presente aggiorna la scadenza del documento (`null` = nessuna scadenza). */
+  scadenza: z.iso.date().nullable().optional(),
+});
+export type NuovaVersioneDocumento = z.input<typeof schemaNuovaVersioneDocumento>;
+
 export const schemaModificaDocumento = z.object({
   titolo: testo(200).min(1).optional(),
   descrizione: testo(2000).nullable().optional(),

@@ -40,7 +40,9 @@ import {
   schemaErrore,
   schemaFiltriDocumenti,
   schemaModificaDocumento,
+  schemaNuovaVersioneDocumento,
   schemaNuovoDocumento,
+  schemaVersioneDocumento,
   schemaParametriTenant,
   statoScadenza,
   type Documento,
@@ -57,7 +59,13 @@ import {
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
 
-const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
+const errori = {
+  400: schemaErrore,
+  403: schemaErrore,
+  404: schemaErrore,
+  409: schemaErrore,
+  422: schemaErrore,
+};
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const parametriDocumento = z.object({ tenantId: z.uuid(), documentoId: z.uuid() });
 const parametriCategoria = z.object({ tenantId: z.uuid(), categoriaId: z.uuid() });
@@ -377,7 +385,10 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         const { d, categorie } = await documentoVisibile(tx, ctx, req.params.documentoId);
         const [documento] = await pubblici(tx, ctx, [d], categorie);
         if (!documento) throw nonTrovato();
-        const versioni = await versioniDocumento(tx, d.id);
+        // Chi non può scrivere vede solo le versioni approvate (non le bozze né le rifiutate).
+        const versioni = (await versioniDocumento(tx, d.id)).filter(
+          (v) => documento.modificabile || v.stato === 'approvata',
+        );
         const nomi = await nomiUtenti(
           tx,
           versioni.map((v) => v.caricataDa),
@@ -426,6 +437,86 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         if (!pubblico) throw nonTrovato();
         return pubblico;
       });
+    },
+  );
+
+  // F-056: nuova versione. Le precedenti restano consultabili e scaricabili (mai eliminate); se
+  // la categoria richiede l'approvazione la versione nasce in bozza e quella in vigore non cambia
+  // fino all'approvazione (F-058).
+  app.post(
+    '/documenti/:documentoId/versioni',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Nuova versione del documento (in bozza se la categoria richiede approvazione)',
+        security: [{ sessione: [] }],
+        params: parametriDocumento,
+        body: schemaNuovaVersioneDocumento,
+        response: { 201: schemaVersioneDocumento, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const b = req.body;
+      const versione = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const { d, categorie } = await documentoVisibile(tx, ctx, req.params.documentoId);
+        richiedi(ctx, 'documenti', 'scrittura', d.sedeId);
+        if (d.stato !== 'attivo') {
+          throw new ErroreApi(422, 'DOCUMENTO_ARCHIVIATO', 'Il documento è archiviato');
+        }
+        const categoria = categorie.find((c) => c.id === d.categoriaId);
+        const conApprovazione = categoria?.richiedeApprovazione ?? false;
+        const esistenti = await versioniDocumento(tx, d.id);
+        if (conApprovazione && esistenti.some((v) => v.stato === 'bozza')) {
+          throw new ErroreApi(
+            409,
+            'VERSIONE_IN_APPROVAZIONE',
+            'C’è già una versione in attesa di approvazione',
+          );
+        }
+        const f = await leggiFile(tx, b.fileId);
+        if (f?.stato !== 'caricato' || f.funzionalita !== 'documenti' || f.sedeId !== d.sedeId) {
+          throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
+        }
+        const nuova = await aggiungiVersione(tx, {
+          tenantId: ctx.tenantId,
+          sedeId: d.sedeId,
+          documentoId: d.id,
+          fileId: f.id,
+          note: b.note ?? null,
+          caricataDa: ctx.userId,
+          stato: conApprovazione ? 'bozza' : 'approvata',
+        });
+        const campi = {
+          ...(conApprovazione ? {} : { versioneCorrenteId: nuova.id }),
+          ...(b.scadenza !== undefined ? { scadenza: b.scadenza } : {}),
+        };
+        const dopo =
+          Object.keys(campi).length > 0 ? ((await modificaDocumento(tx, d.id, campi)) ?? d) : d;
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'crea',
+          entitaTipo: 'documento_versione',
+          entitaId: nuova.id,
+          sedeId: d.sedeId,
+          prima: { versioneCorrenteId: d.versioneCorrenteId, scadenza: d.scadenza },
+          dopo: {
+            documentoId: d.id,
+            numero: nuova.numero,
+            fileId: f.id,
+            stato: nuova.stato,
+            versioneCorrenteId: dopo.versioneCorrenteId,
+            scadenza: dopo.scadenza,
+          },
+        });
+        const [conNome] = (await versioniDocumento(tx, d.id)).filter((v) => v.id === nuova.id);
+        if (!conNome) throw nonTrovato();
+        return versionePubblica(
+          conNome,
+          await nomiUtenti(tx, [ctx.userId]),
+          dopo.versioneCorrenteId,
+        );
+      });
+      return reply.code(201).send(versione);
     },
   );
 

@@ -6,6 +6,8 @@ import {
   schemaElencoCategorie,
   schemaElencoDocumenti,
   schemaElencoScadenze,
+  schemaVersioneDocumento,
+  type NuovaVersioneDocumento,
   type DatiCategoria,
   type FiltriDocumenti,
   type NuovoDocumento,
@@ -70,6 +72,25 @@ export function useNuovoDocumento(tenantId: string) {
         `${t(tenantId)}/documenti`,
         { ...dati, fileId: caricato.id },
         schemaDocumento,
+      );
+    },
+    onSuccess: aggiorna,
+  });
+}
+
+/** F-056: nuova versione (file caricato nella sede del documento). */
+export function useNuovaVersione(tenantId: string, id: string, sedeId: string | null) {
+  const aggiorna = useAggiorna(tenantId);
+  return useMutation({
+    mutationFn: async ({
+      file,
+      ...dati
+    }: Omit<NuovaVersioneDocumento, 'fileId'> & { file: File }) => {
+      const caricato = await caricaFile(tenantId, file, { funzionalita: 'documenti', sedeId });
+      return api.post(
+        `${t(tenantId)}/documenti/${encodeURIComponent(id)}/versioni`,
+        { ...dati, fileId: caricato.id },
+        schemaVersioneDocumento,
       );
     },
     onSuccess: aggiorna,

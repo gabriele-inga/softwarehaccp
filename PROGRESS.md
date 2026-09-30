@@ -335,3 +335,9 @@
 - Decisioni: una registrazione tardiva conta tra gli eseguiti ma non nell'indice.
 - Problemi / debito tecnico: due test api dipendevano dall'ora (subito dopo la mezzanotte di Roma e attorno al cambio d'ora): `oggiPiu` ora somma giorni di calendario e il controllo mancato del test "oggi" è di un'ora fa. Tutti i test passano; `pnpm e2e` 42.
 - Prossima feature suggerita: F-056
+
+## 2026-09-30 — F-056 Versionamento documenti
+- Fatto: `POST /t/:t/documenti/:id/versioni {fileId, note?, scadenza?}` con numero progressivo (lock sul documento), file della stessa sede del documento, audit `documento_versione` con prima/dopo (versione in vigore e scadenza). Senza approvazione la nuova versione entra subito in vigore; se la categoria richiede l'approvazione nasce in bozza, la versione in vigore non cambia e ne è ammessa una sola in attesa (`409 VERSIONE_IN_APPROVAZIONE`). Documento archiviato ⇒ `422`. Chi non può scrivere vede solo le versioni approvate. Web: "Carica una nuova versione" nel dettaglio (file, nuova scadenza, note), nota che le versioni precedenti restano consultabili, avviso per le categorie con approvazione. Demo: la procedura di pulizia ha la revisione 2. Test api (progressivi, corrente, bozza, dipendente, sedi, altra azienda, archiviato, audit), web, E2E desktop e mobile (42).
+- Decisioni: la nuova scadenza è facoltativa sulla nuova versione (di solito il rinnovo di un contratto porta una nuova data).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-058

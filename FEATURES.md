@@ -703,13 +703,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0042_documenti,0043_documenti_rls}.sql`, `packages/db/src/{documenti,schema}.ts`, `packages/shared/src/documenti.ts` (+ test), `apps/api/src/documenti/rotte.ts` (+ test), `apps/web/src/pagine/documenti/*` (+ test), `apps/web/src/api/documenti.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/documenti.spec.ts`, `docs/06`
 - Nota: stato della scadenza (valido / in scadenza / scaduto) già calcolato qui; F-057 aggiunge `GET /scadenze` unificato
 
-### [ ] F-056 Versionamento documenti · S
+### [x] F-056 Versionamento documenti · S
 - Dipende da: F-055
 - Criteri di accettazione:
   - Nuova versione sullo stesso documento; versioni precedenti consultabili e scaricabili, mai eliminate
   - Numero di versione progressivo, autore, data, note
   - Test: la versione corrente cambia solo all'approvazione se la categoria la richiede
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/documenti.ts`, `apps/api/src/documenti/rotte.ts` (+ test), `apps/web/src/pagine/documenti/{NuovaVersione,PaginaDocumento}.tsx` (+ test), `apps/web/src/api/documenti.ts`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/documenti.spec.ts`, `docs/06`
 
 ### [x] F-057 Scadenze documenti · S
 - Dipende da: F-055
