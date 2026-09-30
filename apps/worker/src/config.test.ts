@@ -6,7 +6,7 @@ describe('leggiConfigWorker', () => {
     expect(leggiConfigWorker({})).toEqual({
       puliziaAuthGiorni: 30,
       email: {
-        smtpUrl: 'smtp://127.0.0.1:1025',
+        smtpUrl: 'console://',
         mittente: 'Registri HACCP <noreply@localhost>',
         urlBase: 'http://localhost:5173',
       },
@@ -46,6 +46,19 @@ describe('leggiConfigWorker', () => {
     expect(() => leggiConfigWorker({ OPERATORE_EMAIL: 'non-una-email' })).toThrow(
       /OPERATORE_EMAIL/,
     );
+  });
+
+  it('console:// ammesso solo fuori produzione (F-133)', () => {
+    expect(leggiConfigWorker({ SMTP_URL: 'console://' }).email.smtpUrl).toBe('console://');
+    expect(() =>
+      leggiConfigWorker({
+        NODE_ENV: 'production',
+        SMTP_URL: 'console://',
+        EMAIL_MITTENTE: 'x <a@b.it>',
+        AUTH_BASE_URL: 'https://app.esempio.it',
+        OPERATORE_EMAIL: 'op@esempio.it',
+      }),
+    ).toThrow(/console:\/\/ non ammesso/);
   });
 
   it('in produzione SMTP, mittente e URL pubblico sono obbligatori', () => {

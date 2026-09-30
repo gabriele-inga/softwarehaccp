@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { createTransport } from 'nodemailer';
 import { archivioSuFile } from './archivio-ancore.js';
 import type { DefinizioneJob } from './coda.js';
-import type { ConfigWorker } from './config.js';
+import { SMTP_CONSOLE, type ConfigWorker } from './config.js';
+import { trasportoConsole } from './email/console.js';
 import { jobEmail } from './email/invio.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
@@ -16,7 +17,8 @@ export const CARTELLA_ANCORE_DEFAULT = fileURLToPath(
 export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
   const archivio = archivioSuFile(config.ancoraggioCartella ?? CARTELLA_ANCORE_DEFAULT);
   const { smtpUrl, ...opzioniEmail } = config.email;
-  const email = jobEmail({ trasporto: createTransport(smtpUrl), ...opzioniEmail });
+  const trasporto = smtpUrl === SMTP_CONSOLE ? trasportoConsole() : createTransport(smtpUrl);
+  const email = jobEmail({ trasporto, ...opzioniEmail });
   return [
     jobPuliziaAuth(config.puliziaAuthGiorni),
     ...jobVerificaAudit({ archivio, avvisa: avvisaOperatore(email) }),

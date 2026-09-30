@@ -143,3 +143,9 @@
 - Decisioni: il percorso anticipa feature già in backlog senza cambiarne i criteri; il seed completo F-086 resta dov'è, F-136 è il sottoinsieme che cresce con le feature del percorso. Esecuzione locale senza Docker come requisito della demo (Docker non è installato sulla macchina di sviluppo, Q-112).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-133
+
+## 2026-09-30 — F-133 Email di sviluppo senza Docker
+- Fatto: trasporto `trasportoConsole` (`apps/worker/src/email/console.ts`) che invece di inviare stampa nel terminale del worker destinatario, oggetto e testo con i collegamenti; attivo con `SMTP_URL=console://`, ora default quando `SMTP_URL` manca fuori produzione e valore di `.env.example`. In produzione `console://` è rifiutato all'avvio (oltre all'obbligo già esistente di SMTP, mittente, URL e operatore). Test: stampa della verifica email con il link e senza HTML; config (default, rifiuto in produzione). Verificati: lint, typecheck, test del worker.
+- Decisioni: si stampa il testo semplice (già contiene i link completi) e non l'HTML. Chi usa Docker resta libero di puntare a Mailpit.
+- Problemi / debito tecnico: chi ha già un `.env` con `SMTP_URL=smtp://127.0.0.1:1025` senza Mailpit deve cambiarlo in `console://` (le email altrimenti restano in ripetizione nella coda).
+- Prossima feature suggerita: F-134

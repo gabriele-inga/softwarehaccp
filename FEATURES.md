@@ -233,13 +233,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: oltre il limite ⇒ 422; piano senza limite ⇒ nessun blocco
 - Completata il: — · File: —
 
-### [ ] F-133 Email di sviluppo senza Docker · S
+### [x] F-133 Email di sviluppo senza Docker · S
 - Dipende da: F-009
 - Criteri di accettazione:
   - Fuori produzione, con `SMTP_URL=console://` (default quando `SMTP_URL` manca in sviluppo) il worker non invia: stampa nel terminale destinatario, oggetto, testo e **collegamento** dell'email, così verifica email e recupero password si provano senza Mailpit
   - In produzione `console://` è rifiutato all'avvio
   - Test: modello `verifica_email` stampato con il link; configurazione rifiutata in produzione
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/worker/src/email/console.ts` (+ test), `apps/worker/src/{config,jobs}.ts`, `apps/worker/src/config.test.ts`, `.env.example`
 
 ### [ ] F-134 Storage locale su disco per sviluppo e demo · S
 - Dipende da: F-012
