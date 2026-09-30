@@ -18,6 +18,12 @@ pnpm demo
 
 Poi apri <http://localhost:5173>.
 
+**Aggiornare la copia sul tuo computer.** Il codice nuovo arriva solo con `git pull` (dalla cartella
+del progetto, sul ramo `master`), seguito da `pnpm install`. Il banner di `pnpm demo` mostra la
+versione in esecuzione (es. `versione 518a3f6 del 30/09/2026`): deve coincidere con l'ultimo commit
+su GitHub. Se vedi ancora la vecchia pagina "Benvenuto… le sezioni si attiveranno man mano", stai
+usando una copia vecchia: fai `git pull` e riavvia `pnpm demo` (non `pnpm dev`).
+
 - Al primo avvio vengono caricati i **dati demo**: l'azienda "Trattoria da Esempio S.r.l." con la
   sede "Via Roma 1" (Cucina, Magazzino, Sala, Bar) e quattro utenti, tutti con password
   `demo-haccp-2026`:

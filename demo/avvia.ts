@@ -3,6 +3,7 @@
  * provare l'applicazione. Dati conservati in `.demo/` tra un avvio e l'altro
  * (`pnpm demo:reset` per ripartire da zero). Ctrl+C per fermare.
  */
+import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { avviaAmbiente, RADICE } from './ambiente.js';
@@ -35,9 +36,24 @@ try {
   riepilogo = `  Dati demo non caricati: ${e instanceof Error ? e.message : String(e)}`;
 }
 
+/** Versione del codice in esecuzione (per capire se la copia locale è aggiornata). */
+function versione(): string {
+  try {
+    return execFileSync(
+      'git',
+      ['log', '-1', '--format=%h del %cd', '--date=format:%d/%m/%Y %H:%M'],
+      {
+        encoding: 'utf8',
+      },
+    ).trim();
+  } catch {
+    return 'sconosciuta';
+  }
+}
+
 console.log(`
 ══════════════════════════════════════════════════════════════════════
-  Registri HACCP — demo locale pronta
+  Registri HACCP — demo locale pronta (versione ${versione()})
   Apri ${ambiente.urlWeb}  (per la vista smartphone: strumenti per sviluppatori del browser)
 
   Azienda demo: Trattoria da Esempio S.r.l. (sede Via Roma 1)

@@ -10,6 +10,19 @@ import { creaRouter } from './router.js';
 const radice = document.getElementById('root');
 if (!radice) throw new Error('Elemento #root mancante in index.html');
 
+// In sviluppo e nella demo nessun service worker: uno rimasto da una build precedente
+// servirebbe una versione vecchia dell'app al posto di quella del codice attuale.
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistrations().then(async (registrazioni) => {
+    if (registrazioni.length === 0) return;
+    await Promise.all(registrazioni.map((r) => r.unregister()));
+    if ('caches' in window) {
+      await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    }
+    window.location.reload();
+  });
+}
+
 const router = creaRouter();
 const queryClient = creaQueryClient({ suNonAutenticato: () => vaiAllAccesso(router) });
 

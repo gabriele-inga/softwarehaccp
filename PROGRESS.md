@@ -275,3 +275,9 @@
 - Decisioni: non si riprendono le promesse del concorrente ("piena conformità", "a prova di NAS"): vietate da `CLAUDE.md` e Q-022. Già coperti dal piano: notifiche per controlli e sanificazioni non eseguite (F-068/F-070), dashboard (F-072), registri e storico, NC automatiche, archivio documenti (F-055), pacchetto ispezione (F-079). Il nome "Panic Mode" è un marchio del concorrente: da noi "Modalità ispezione".
 - Problemi / debito tecnico: bloccate `[!]` F-141 e F-151 (Q-114), F-144 (Q-014, Q-026), F-153 (Q-205), F-154 (Q-202/203); F-149/F-150 dipendono da F-113, ancora bloccata da Q-107.
 - Prossima feature suggerita: F-034 (ordine normale del backlog)
+
+## 2026-09-30 — Supporto: demo locale che mostra una versione vecchia
+- Fatto: l'utente vedeva ancora la pagina "Benvenuto" di F-006 (rimossa con F-125), segno di una copia locale non aggiornata. Il banner di `pnpm demo` ora mostra commit e data della versione in esecuzione; in sviluppo/demo l'app elimina eventuali service worker e cache rimasti da una build precedente e si ricarica; README con le istruzioni di aggiornamento (`git pull`, `pnpm install`, `pnpm demo`).
+- Decisioni: nessuna feature nuova; il percorso demo è già completo su `master`.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-034
