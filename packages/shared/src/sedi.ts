@@ -16,6 +16,14 @@ const nome = z
   .min(1, { error: 'Campo obbligatorio' })
   .max(120, { error: 'Al massimo 120 caratteri' });
 
+/** Minuti facoltativi (vuoto ⇒ nessun valore), fino a una settimana. */
+const minuti = z
+  .union([z.number(), z.string()])
+  .transform((v) => (v === '' ? null : Number(v)))
+  .pipe(z.number().int({ error: 'Numero intero di minuti' }).min(1).max(10080).nullable())
+  .nullable()
+  .optional();
+
 export const schemaDatiSede = z.object({
   nome,
   indirizzo: testo(200),
@@ -52,12 +60,12 @@ export const schemaDatiSede = z.object({
    * F-030 (Q-007): minuti oltre i quali una registrazione è "inserimento tardivo" e richiede il
    * motivo. Nessun default: vuota ⇒ nessuna marcatura.
    */
-  sogliaTardivaMinuti: z
-    .union([z.number(), z.string()])
-    .transform((v) => (v === '' ? null : Number(v)))
-    .pipe(z.number().int({ error: 'Numero intero di minuti' }).min(1).max(10080).nullable())
-    .nullable()
-    .optional(),
+  sogliaTardivaMinuti: minuti,
+  /**
+   * F-031 (Q-006): minuti dalla ricezione entro cui una registrazione si corregge senza
+   * approvazione. Nessun default: vuota ⇒ ogni correzione richiede il flag `A`.
+   */
+  finestraCorrezioneMinuti: minuti,
 });
 export type DatiSede = z.input<typeof schemaDatiSede>;
 export const schemaModificaSede = schemaDatiSede.partial();
@@ -73,6 +81,7 @@ export const schemaSede = z
     numeroRegistrazione: z.string().nullable(),
     telefono: z.string().nullable(),
     sogliaTardivaMinuti: z.number().int().nullable(),
+    finestraCorrezioneMinuti: z.number().int().nullable(),
     archiviata: z.boolean(),
   })
   .meta({ id: 'Sede' });

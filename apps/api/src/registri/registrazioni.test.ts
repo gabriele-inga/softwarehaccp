@@ -294,4 +294,121 @@ describe('registrazioni', () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it('correzioni (F-031): finestra della sede, solo proprie, flag A oltre la finestra, versioni e audit', async () => {
+    const { t, s1, puntoId, amministratore, membro } = await preparazione();
+    const dipendente = await membro('dipendente', [s1]);
+    const collega = await membro('dipendente', [s1]);
+    const responsabile = await membro('responsabile_haccp', '*');
+    const originale = (await registra(dipendente, `${t}/sedi/${s1}/registrazioni`, puntoId)).json<{
+      id: string;
+    }>().id;
+    const correggi = (u: Utente, id: string, extra: object = {}) =>
+      chiama('POST', `${t}/registrazioni/${id}/correzioni`, u, {
+        id: randomUUID(),
+        valori: { temperatura: 2.8 },
+        motivo: 'Letto il termometro sbagliato',
+        ...extra,
+      });
+
+    // Nessuna finestra configurata: senza il flag A non si corregge.
+    let res = await correggi(dipendente, originale);
+    expect(res.statusCode).toBe(403);
+    expect(codice(res)).toBe('FUORI_FINESTRA_CORREZIONE');
+
+    // ESEMPIO – da definire dal consulente HACCP: finestra usata solo per provare il meccanismo.
+    await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { finestraCorrezioneMinuti: 60 });
+    expect((await correggi(dipendente, originale, { motivo: '' })).statusCode).toBe(400);
+    res = await correggi(collega, originale);
+    expect(res.statusCode).toBe(403);
+    expect(codice(res)).toBe('NON_PROPRIA');
+
+    const corpo = {
+      id: randomUUID(),
+      valori: { temperatura: 2.8 },
+      motivo: 'Letto il termometro sbagliato',
+    };
+    res = await chiama('POST', `${t}/registrazioni/${originale}/correzioni`, dipendente, corpo);
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ id: corpo.id, esito: 'conforme' });
+    const ripetuta = await chiama(
+      'POST',
+      `${t}/registrazioni/${originale}/correzioni`,
+      dipendente,
+      corpo,
+    );
+    expect(ripetuta.statusCode).toBe(200);
+    // La versione sostituita non si corregge più.
+    res = await correggi(dipendente, originale);
+    expect(res.statusCode).toBe(409);
+    expect(codice(res)).toBe('GIA_CORRETTA');
+
+    const versioni = await chiama('GET', `${t}/registrazioni/${originale}/versioni`, dipendente);
+    expect(versioni.statusCode).toBe(200);
+    expect(versioni.json()).toMatchObject({
+      puntoNome: 'Frigo',
+      correggibile: true,
+      versioni: [
+        { id: originale, versione: 1, sostituita: true, valori: { temperatura: 3.2 } },
+        {
+          id: corpo.id,
+          versione: 2,
+          sostituita: false,
+          sostituisceId: originale,
+          valori: { temperatura: 2.8 },
+          motivoCorrezione: 'Letto il termometro sbagliato',
+        },
+      ],
+    });
+    const [voce] = await admin<{ azione: string; prima: object; dopo: object }[]>`
+      select azione, prima, dopo from audit_log where entita_id = ${corpo.id}`;
+    expect(voce).toMatchObject({
+      azione: 'correggi',
+      prima: { id: originale, valori: { temperatura: 3.2 } },
+      dopo: { valori: { temperatura: 2.8 }, motivo: 'Letto il termometro sbagliato' },
+    });
+    // Nessuna modifica diretta, nemmeno dal superutente.
+    await expect(
+      admin`update registrazione set valori = '{}' where id = ${originale}`,
+    ).rejects.toThrow();
+
+    // Fuori limite nella correzione: azione correttiva obbligatoria.
+    res = await correggi(dipendente, corpo.id, { valori: { temperatura: 9 } });
+    expect(codice(res)).toBe('AZIONE_CORRETTIVA_OBBLIGATORIA');
+
+    // Finestra tolta: il dipendente no, il Responsabile (flag A) sì, anche se non è sua.
+    await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { finestraCorrezioneMinuti: null });
+    expect(
+      (await chiama('GET', `${t}/registrazioni/${originale}/versioni`, dipendente)).json<{
+        correggibile: boolean;
+      }>().correggibile,
+    ).toBe(false);
+    expect(codice(await correggi(dipendente, corpo.id))).toBe('FUORI_FINESTRA_CORREZIONE');
+    expect((await correggi(responsabile, corpo.id)).statusCode).toBe(201);
+  });
+
+  it('correzioni: ambito della sede e altro tenant ⇒ 404', async () => {
+    const { t, s1, s2, puntoId, membro } = await preparazione();
+    const dipendente = await membro('dipendente', [s1]);
+    const altroSede = await membro('dipendente', [s2]);
+    const id = (await registra(dipendente, `${t}/sedi/${s1}/registrazioni`, puntoId)).json<{
+      id: string;
+    }>().id;
+    const correggi = (u: Utente, base: string) =>
+      chiama('POST', `${base}/registrazioni/${id}/correzioni`, u, {
+        id: randomUUID(),
+        valori: { temperatura: 2.8 },
+        motivo: 'x',
+      });
+    expect((await correggi(altroSede, t)).statusCode).toBe(404);
+    expect((await chiama('GET', `${t}/registrazioni/${id}/versioni`, altroSede)).statusCode).toBe(
+      404,
+    );
+    const altro = await preparazione();
+    expect((await correggi(altro.amministratore, altro.t)).statusCode).toBe(404);
+    expect(
+      (await chiama('GET', `${altro.t}/registrazioni/${id}/versioni`, altro.amministratore))
+        .statusCode,
+    ).toBe(404);
+  });
 });

@@ -457,13 +457,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Immutabilità (trigger) + hash della registrazione; audit log; test di permesso e di isolamento tenant/sede
 - Completata il: 2026-09-30 · File: `packages/shared/src/{registrazioni,sedi,pianificazione}.ts`, `packages/db/migrations/{0031_registrazione,0032_registrazione_rls}.sql`, `packages/db/src/{registrazioni,pianificazione,sedi,schema}.ts` (+ test), `apps/api/src/registri/registrazioni.ts` (+ test), `apps/api/src/sedi/rotte.ts`, `apps/web/src/pagine/sedi/CampiSede.tsx`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
 
-### [ ] F-031 Correzione registrazione versionata · S
+### [x] F-031 Correzione registrazione versionata · S
 - Dipende da: F-030
 - Criteri di accettazione:
   - `POST /registrazioni/:id/correzioni` crea una nuova versione con `sostituisce_id` e motivo obbligatorio; l'originale resta consultabile
   - Finestra di correzione configurabile per sede (default ESEMPIO); oltre la finestra serve il flag `A`
   - Test: UPDATE diretto bloccato; correzione fuori finestra senza A → 403; audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/0033_correzioni.sql`, `packages/db/src/{registrazioni,schema,sedi}.ts` (+ test), `packages/shared/src/{registrazioni,sedi}.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/api/src/sedi/rotte.ts`, `apps/web/src/pagine/sedi/CampiSede.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
+- Nota: il pulsante "Correggi" e la catena delle versioni in interfaccia arrivano con lo storico (F-049)
 
 ### [x] F-032 Schermata "Oggi" operatore · M
 - Dipende da: F-029, F-030

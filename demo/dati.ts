@@ -141,7 +141,12 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
     const sede = await api.chiama<{ id: string }>(
       'POST',
       `${t}/sedi`,
-      { nome: 'Via Roma 1', indirizzo: 'Via Roma 1' },
+      {
+        nome: 'Via Roma 1',
+        indirizzo: 'Via Roma 1',
+        // ESEMPIO – da definire dal consulente HACCP: finestra per le correzioni (F-031).
+        finestraCorrezioneMinuti: 60,
+      },
       marco,
     );
     const sedeId = sede.corpo.id;

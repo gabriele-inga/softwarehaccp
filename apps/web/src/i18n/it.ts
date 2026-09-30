@@ -259,6 +259,9 @@ export const it = {
     sogliaTardiva: 'Inserimento tardivo dopo (minuti, facoltativo)',
     aiutoSogliaTardiva:
       'Oltre questo tempo tra l’esecuzione del controllo e la registrazione servirà un motivo. Da definire con il consulente HACCP; vuoto = nessuna soglia.',
+    finestraCorrezione: 'Correzioni consentite entro (minuti, facoltativo)',
+    aiutoFinestraCorrezione:
+      'Entro questo tempo dall’invio chi ha registrato può correggere; dopo serve chi ha il permesso di approvazione. Da definire con il consulente HACCP; vuoto = ogni correzione va approvata.',
     crea: 'Aggiungi la sede',
     salva: 'Salva la sede',
     inCorso: 'Salvataggio in corso…',

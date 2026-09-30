@@ -1,7 +1,7 @@
 /** Registrazioni (F-030): query da usare dentro `withTenant` (RLS: tenant + sede). */
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { controlloAtteso, locale, puntoControllo, registrazione, sede } from './schema.js';
+import { controlloAtteso, locale, puntoControllo, registrazione, sede, utente } from './schema.js';
 
 export type RigaRegistrazione = typeof registrazione.$inferSelect;
 export type NuovaRigaRegistrazione = Omit<typeof registrazione.$inferInsert, 'hash' | 'ricevutaIl'>;
@@ -25,6 +25,45 @@ export async function inserisciRegistrazione(
   if (!esistente) throw new Error('registrazione con id già usato in un altro contesto');
   return { nuova: false, riga: esistente };
 }
+
+/** F-031: versione che corregge `id`, se esiste (al massimo una: vincolo unico). */
+export async function correzioneDi(tx: Tx, id: string): Promise<RigaRegistrazione | null> {
+  const [r] = await tx.select().from(registrazione).where(eq(registrazione.sostituisceId, id));
+  return r ?? null;
+}
+
+/**
+ * F-031: tutte le versioni della catena che contiene `id`, dalla prima alla più recente
+ * (vuota se la registrazione non esiste o non è visibile).
+ */
+export async function catenaVersioni(tx: Tx, id: string): Promise<RigaRegistrazione[]> {
+  let corrente = await leggiRegistrazione(tx, id);
+  if (!corrente) return [];
+  while (corrente.sostituisceId) {
+    const prima = await leggiRegistrazione(tx, corrente.sostituisceId);
+    if (!prima) break;
+    corrente = prima;
+  }
+  const catena = [corrente];
+  for (let dopo = await correzioneDi(tx, corrente.id); dopo; dopo = await correzioneDi(tx, dopo.id))
+    catena.push(dopo);
+  return catena;
+}
+
+/**
+ * F-031: inserisce una correzione (nuova versione). `null` se un'altra correzione della stessa
+ * versione è arrivata prima (vincolo unico su `sostituisce_id`) o l'id è già usato.
+ */
+export async function inserisciCorrezione(
+  tx: Tx,
+  riga: NuovaRigaRegistrazione & { sostituisceId: string; motivoCorrezione: string },
+): Promise<RigaRegistrazione | null> {
+  const [inserita] = await tx.insert(registrazione).values(riga).onConflictDoNothing().returning();
+  return inserita ?? null;
+}
+
+/** Condizione SQL: la registrazione è la versione più recente (nessuno la corregge). */
+export const versioneCorrente = sql`not exists (select 1 from ${registrazione} as r2 where r2.sostituisce_id = ${registrazione.id})`;
 
 /**
  * Controllo atteso del punto la cui finestra contiene `eseguitaIl` e non ancora eseguito
@@ -112,6 +151,7 @@ export async function oggiDellaSede(tx: Tx, sedeId: string, da: Date, a: Date) {
         eq(registrazione.sedeId, sedeId),
         gte(registrazione.eseguitaIl, da),
         lt(registrazione.eseguitaIl, a),
+        versioneCorrente,
       ),
     )
     .orderBy(desc(registrazione.eseguitaIl));
@@ -129,4 +169,16 @@ export async function oggiDellaSede(tx: Tx, sedeId: string, da: Date, a: Date) {
     )
     .orderBy(asc(puntoControllo.nome));
   return { controlli, fatti, aEvento };
+}
+
+/** Nomi leggibili degli utenti (nome e cognome, altrimenti l'email) per lo storico. */
+export async function nomiUtenti(tx: Tx, ids: readonly string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const righe = await tx
+    .select({ id: utente.id, nome: utente.nome, cognome: utente.cognome, email: utente.email })
+    .from(utente)
+    .where(inArray(utente.id, [...new Set(ids)]));
+  return new Map(
+    righe.map((u) => [u.id, [u.nome, u.cognome].filter(Boolean).join(' ') || u.email]),
+  );
 }

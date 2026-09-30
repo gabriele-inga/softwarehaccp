@@ -104,6 +104,7 @@ const sede = {
   numeroRegistrazione: null,
   telefono: null,
   sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
   archiviata: false,
 };
 

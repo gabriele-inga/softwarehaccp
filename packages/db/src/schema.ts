@@ -87,6 +87,11 @@ export const sede = pgTable(
     archiviataIl: timestamp('archiviata_il', { withTimezone: true }),
     /** F-030 (Q-007): oltre questi minuti tra esecuzione e invio è un inserimento tardivo. */
     sogliaTardivaMinuti: integer('soglia_tardiva_minuti'),
+    /**
+     * F-031 (Q-006): minuti dalla ricezione entro cui chi registra può correggere. Nessun
+     * default: vuota ⇒ ogni correzione richiede il flag `A`.
+     */
+    finestraCorrezioneMinuti: integer('finestra_correzione_minuti'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
@@ -347,6 +352,12 @@ export const registrazione = pgTable(
     index('registrazione_sede_eseguita_idx').on(t.tenantId, t.sedeId, t.eseguitaIl),
     index('registrazione_punto_idx').on(t.puntoControlloId, t.eseguitaIl),
     index('registrazione_eseguita_da_idx').on(t.eseguitaDa),
+    // F-031: una versione si corregge una sola volta (la catena resta lineare).
+    unique('registrazione_sostituisce_unica').on(t.sostituisceId),
+    check(
+      'registrazione_correzione_motivata',
+      sql`${t.sostituisceId} IS NULL OR ${t.motivoCorrezione} IS NOT NULL`,
+    ),
     check(
       'registrazione_esito',
       sql`${t.esito} IN ('conforme', 'non_conforme', 'non_applicabile')`,

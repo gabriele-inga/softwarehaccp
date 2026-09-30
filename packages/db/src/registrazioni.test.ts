@@ -5,7 +5,13 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { leggiDestinazione, urlAdminPer } from './amministrazione.js';
 import { creaDb, type ConnessioneDb } from './client.js';
 import { withTenant, type ContestoTenant } from './contesto.js';
-import { inserisciRegistrazione, leggiRegistrazione } from './registrazioni.js';
+import {
+  catenaVersioni,
+  inserisciCorrezione,
+  inserisciRegistrazione,
+  leggiRegistrazione,
+  oggiDellaSede,
+} from './registrazioni.js';
 
 const { url, urlAdmin } = inject('dbTest');
 let admin: postgres.Sql;
@@ -99,5 +105,56 @@ describe('registrazioni', () => {
     await expect(
       withTenant(conn.db, ctx(A, [S2]), (tx) => inserisciRegistrazione(tx, riga())),
     ).rejects.toThrow();
+  });
+
+  it('correzioni (F-031): catena lineare, motivo obbligatorio, una sola correzione per versione', async () => {
+    const { riga: r1 } = await withTenant(conn.db, ctx(A), (tx) =>
+      inserisciRegistrazione(tx, riga()),
+    );
+    const correzione = (
+      sostituisceId: string,
+      versione: number,
+      motivo = 'Valore digitato male',
+    ) => ({
+      ...riga(),
+      valori: { temperatura: 2.5 },
+      versione,
+      sostituisceId,
+      motivoCorrezione: motivo,
+    });
+    const r2 = await withTenant(conn.db, ctx(A), (tx) =>
+      inserisciCorrezione(tx, correzione(r1.id, 2)),
+    );
+    expect(r2?.sostituisceId).toBe(r1.id);
+    // Seconda correzione della stessa versione: rifiutata (null), la catena resta lineare.
+    expect(
+      await withTenant(conn.db, ctx(A), (tx) => inserisciCorrezione(tx, correzione(r1.id, 2))),
+    ).toBeNull();
+    const r3 = await withTenant(conn.db, ctx(A), (tx) =>
+      inserisciCorrezione(tx, correzione(r2?.id ?? '', 3)),
+    );
+    for (const id of [r1.id, r2?.id ?? '', r3?.id ?? '']) {
+      const catena = await withTenant(conn.db, ctx(A), (tx) => catenaVersioni(tx, id));
+      expect(catena.map((r) => r.versione)).toEqual([1, 2, 3]);
+    }
+    // L'originale resta com'era.
+    expect(
+      (await withTenant(conn.db, ctx(A), (tx) => leggiRegistrazione(tx, r1.id)))?.valori,
+    ).toEqual({ temperatura: 3.5 });
+    // "Oggi" mostra solo la versione corrente.
+    const oggi = await withTenant(conn.db, ctx(A), (tx) =>
+      oggiDellaSede(tx, S, new Date('2026-01-15T00:00:00Z'), new Date('2026-01-16T00:00:00Z')),
+    );
+    const fatti = oggi.fatti.map((f) => f.registrazioneId);
+    expect(fatti).toContain(r3?.id);
+    expect(fatti).not.toContain(r1.id);
+    expect(fatti).not.toContain(r2?.id);
+    // Correzione senza motivo: vincolo del DB.
+    await expect(
+      admin`insert into registrazione (id, tenant_id, sede_id, punto_controllo_id, modello_id, modello_versione, eseguita_il, eseguita_da, valori, esito, sostituisce_id)
+        values (${randomUUID()}, ${A}, ${S}, ${P}, ${M}, 1, now(), ${U}, '{}', 'conforme', ${r3?.id ?? ''})`,
+    ).rejects.toThrow();
+    // Altro tenant: la catena non è visibile.
+    expect(await withTenant(conn.db, ctx(B), (tx) => catenaVersioni(tx, r1.id))).toEqual([]);
   });
 });

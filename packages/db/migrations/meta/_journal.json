@@ -232,6 +232,13 @@
       "when": 1790734624330,
       "tag": "0032_registrazione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1790786129089,
+      "tag": "0033_correzioni",
+      "breakpoints": true
     }
   ]
 }

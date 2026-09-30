@@ -54,6 +54,15 @@ export function CampiSede({
         disabled={disabilitati}
         errori={errori['sogliaTardivaMinuti']}
       />
+      <Campo
+        etichetta={t('finestraCorrezione')}
+        aiuto={t('aiutoFinestraCorrezione')}
+        name="finestraCorrezioneMinuti"
+        inputMode="numeric"
+        defaultValue={valori?.finestraCorrezioneMinuti ?? ''}
+        disabled={disabilitati}
+        errori={errori['finestraCorrezioneMinuti']}
+      />
     </>
   );
 }

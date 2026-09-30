@@ -93,3 +93,54 @@ export const schemaCompilazione = z
   })
   .meta({ id: 'Compilazione' });
 export type Compilazione = z.infer<typeof schemaCompilazione>;
+
+/**
+ * F-031 (Q-006): correzione = nuova versione con motivo obbligatorio; l'originale resta. Si
+ * reinviano tutti i valori (stessa versione del modello compilata dall'originale).
+ */
+export const schemaCorrezione = z.object({
+  /** Id della nuova versione, generato dal client (idempotenza). */
+  id: z.uuid(),
+  valori: z.record(z.string(), z.unknown()),
+  azioneCorrettiva: z.string().trim().min(1).max(500).nullable().optional(),
+  note: z.string().trim().max(1000).nullable().optional(),
+  motivo: z.string().trim().min(1, { error: 'Indica il motivo della correzione' }).max(500),
+});
+export type DatiCorrezione = z.input<typeof schemaCorrezione>;
+
+/** Una versione di una registrazione (storico e catena delle correzioni). */
+export const schemaVersioneRegistrazione = z
+  .object({
+    id: z.uuid(),
+    versione: z.number().int(),
+    sostituisceId: z.uuid().nullable(),
+    /** Esiste una versione più recente che la corregge. */
+    sostituita: z.boolean(),
+    puntoId: z.uuid(),
+    sedeId: z.uuid(),
+    eseguitaIl: z.iso.datetime({ offset: true }),
+    ricevutaIl: z.iso.datetime({ offset: true }),
+    eseguitaDa: z.object({ id: z.uuid(), nome: z.string() }),
+    valori: z.record(z.string(), z.unknown()),
+    esito: z.enum(ESITI),
+    fuoriLimite: z.array(z.string()),
+    azioneCorrettiva: z.string().nullable(),
+    note: z.string().nullable(),
+    tardiva: z.boolean(),
+    motivoRitardo: z.string().nullable(),
+    offline: z.boolean(),
+    motivoCorrezione: z.string().nullable(),
+    hash: z.string(),
+  })
+  .meta({ id: 'VersioneRegistrazione' });
+export type VersioneRegistrazione = z.infer<typeof schemaVersioneRegistrazione>;
+
+export const schemaVersioni = z.object({
+  /** Campi della versione del modello compilata (per mostrare etichette e unità). */
+  campi: z.array(schemaCampo),
+  puntoNome: z.string(),
+  versioni: z.array(schemaVersioneRegistrazione),
+  /** Chi chiede può correggere l'ultima versione ora (finestra, proprietà, flag `A`). */
+  correggibile: z.boolean(),
+});
+export type Versioni = z.infer<typeof schemaVersioni>;

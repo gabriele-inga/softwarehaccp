@@ -6,7 +6,11 @@
  */
 import {
   audit,
+  campiVersione,
+  catenaVersioni,
   controlloDaCollegare,
+  correzioneDi,
+  inserisciCorrezione,
   inserisciRegistrazione,
   leggiFile,
   leggiLocale,
@@ -14,18 +18,22 @@ import {
   leggiPunto,
   leggiRegistrazione,
   leggiSede,
+  nomiUtenti,
   oggiDellaSede,
   segnaEseguito,
   sogliaTardiva,
   withTenant,
   type Db,
   type RigaRegistrazione,
+  type Tx,
 } from '@haccp/db';
 import {
+  can,
   dataLocale,
   giornoLocale,
   schemaCampo,
   schemaCompilazione,
+  schemaCorrezione,
   schemaErrore,
   schemaEsitoRegistrazione,
   schemaLimiti,
@@ -34,15 +42,24 @@ import {
   schemaParametriPunto,
   schemaParametriSede,
   schemaValori,
+  schemaVersioni,
   TOLLERANZA_FUTURO_MINUTI,
   valutaLimiti,
+  type CampoModello,
   type EsitoRegistrazione,
+  type VersioneRegistrazione,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
-import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  type ContestoRichiesta,
+} from '../tenant/ambito.js';
 
 const regola = (codice: string, messaggio: string, dettagli?: unknown) =>
   new ErroreApi(422, codice, messaggio, dettagli);
@@ -55,6 +72,65 @@ function esitoPubblico(r: RigaRegistrazione): EsitoRegistrazione {
     tardiva: r.tardiva,
     controlloAttesoId: r.controlloAttesoId,
     ncId: null,
+  };
+}
+
+const nonTrovata = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+const parametriRegistrazione = z.object({ tenantId: z.uuid(), registrazioneId: z.uuid() });
+
+/**
+ * F-031 (docs/08, Q-006): chi registra corregge le **proprie** registrazioni entro la finestra
+ * della sede; chi ha `gestione` anche quelle degli altri; oltre la finestra (o senza finestra
+ * configurata) serve il flag `A`, che vale anche per le registrazioni altrui.
+ */
+function regolaCorrezione(
+  ctx: ContestoRichiesta,
+  prima: RigaRegistrazione,
+  finestraMinuti: number | null,
+  adesso: Date,
+): 'consentita' | 'fuori_finestra' | 'non_propria' | 'negata' {
+  if (!can(ctx, 'registri', 'scrittura', prima.sedeId)) return 'negata';
+  if (can(ctx, 'registri', 'approvazione', prima.sedeId)) return 'consentita';
+  const entro =
+    finestraMinuti !== null &&
+    adesso.getTime() - prima.ricevutaIl.getTime() <= finestraMinuti * 60_000;
+  if (!entro) return 'fuori_finestra';
+  if (prima.eseguitaDa !== ctx.userId && !can(ctx, 'registri', 'gestione', prima.sedeId))
+    return 'non_propria';
+  return 'consentita';
+}
+
+async function campiCompilati(tx: Tx, r: RigaRegistrazione): Promise<CampoModello[]> {
+  return z
+    .array(schemaCampo)
+    .parse((await campiVersione(tx, r.modelloId, r.modelloVersione)) ?? []);
+}
+
+function versionePubblica(
+  r: RigaRegistrazione,
+  sostituita: boolean,
+  nomi: Map<string, string>,
+): VersioneRegistrazione {
+  return {
+    id: r.id,
+    versione: r.versione,
+    sostituisceId: r.sostituisceId,
+    sostituita,
+    puntoId: r.puntoControlloId,
+    sedeId: r.sedeId,
+    eseguitaIl: r.eseguitaIl.toISOString(),
+    ricevutaIl: r.ricevutaIl.toISOString(),
+    eseguitaDa: { id: r.eseguitaDa, nome: nomi.get(r.eseguitaDa) ?? '' },
+    valori: r.valori as Record<string, unknown>,
+    esito: r.esito as VersioneRegistrazione['esito'],
+    fuoriLimite: r.campiFuoriLimite,
+    azioneCorrettiva: r.azioneCorrettiva,
+    note: r.note,
+    tardiva: r.tardiva,
+    motivoRitardo: r.motivoRitardo,
+    offline: r.offline,
+    motivoCorrezione: r.motivoCorrezione,
+    hash: r.hash,
   };
 }
 
@@ -307,6 +383,210 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           });
         }
         return salvata;
+      });
+      return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga));
+    },
+  );
+
+  // F-031: catena delle versioni (l'originale resta consultabile) e possibilità di correggere.
+  app.get(
+    '/registrazioni/:registrazioneId/versioni',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Versioni di una registrazione, dalla prima alla più recente',
+        security: [{ sessione: [] }],
+        params: parametriRegistrazione,
+        response: { 200: schemaVersioni, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const adesso = new Date();
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const catena = await catenaVersioni(tx, req.params.registrazioneId);
+        const prima = catena[0];
+        const ultima = catena.at(-1);
+        if (!prima || !ultima) throw nonTrovata();
+        richiedi(ctx, 'registri', 'lettura', prima.sedeId);
+        const punto = await leggiPunto(tx, prima.puntoControlloId);
+        const sede = await leggiSede(tx, prima.sedeId);
+        const nomi = await nomiUtenti(
+          tx,
+          catena.map((r) => r.eseguitaDa),
+        );
+        return {
+          campi: await campiCompilati(tx, prima),
+          puntoNome: punto?.nome ?? '',
+          versioni: catena.map((r) => versionePubblica(r, r !== ultima, nomi)),
+          correggibile:
+            regolaCorrezione(ctx, prima, sede?.finestraCorrezioneMinuti ?? null, adesso) ===
+            'consentita',
+        };
+      });
+    },
+  );
+
+  app.post(
+    '/registrazioni/:registrazioneId/correzioni',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Correzione: nuova versione con motivo (l’originale resta)',
+        security: [{ sessione: [] }],
+        params: parametriRegistrazione,
+        body: schemaCorrezione,
+        response: {
+          200: schemaEsitoRegistrazione,
+          201: schemaEsitoRegistrazione,
+          400: schemaErrore,
+          403: schemaErrore,
+          404: schemaErrore,
+          409: schemaErrore,
+          422: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const b = req.body;
+      const { registrazioneId } = req.params;
+      const adesso = new Date();
+      const esito = await withTenant(db, contestoDb(ctx), async (tx) => {
+        // Invio ripetuto della stessa correzione: si restituisce quanto già salvato.
+        const esistente = await leggiRegistrazione(tx, b.id);
+        if (esistente) {
+          if (esistente.sostituisceId !== registrazioneId) {
+            throw new ErroreApi(
+              409,
+              'ID_GIA_USATO',
+              'Identificativo già usato per un’altra registrazione',
+            );
+          }
+          return { nuova: false, riga: esistente };
+        }
+        const daCorreggere = await leggiRegistrazione(tx, registrazioneId);
+        if (!daCorreggere) throw nonTrovata();
+        richiedi(ctx, 'registri', 'scrittura', daCorreggere.sedeId);
+        if (await correzioneDi(tx, daCorreggere.id)) {
+          throw new ErroreApi(
+            409,
+            'GIA_CORRETTA',
+            'La registrazione ha già una versione più recente',
+          );
+        }
+        const [prima] = await catenaVersioni(tx, daCorreggere.id);
+        if (!prima) throw nonTrovata();
+        const sede = await leggiSede(tx, daCorreggere.sedeId);
+        const regola = regolaCorrezione(ctx, prima, sede?.finestraCorrezioneMinuti ?? null, adesso);
+        if (regola === 'negata') {
+          throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');
+        }
+        if (regola === 'fuori_finestra') {
+          throw new ErroreApi(
+            403,
+            'FUORI_FINESTRA_CORREZIONE',
+            'Tempo per correggere scaduto: serve l’approvazione di un responsabile',
+          );
+        }
+        if (regola === 'non_propria') {
+          throw new ErroreApi(403, 'NON_PROPRIA', 'Puoi correggere solo le tue registrazioni');
+        }
+
+        // Stessa versione del modello dell'originale; limiti attuali del punto.
+        const campi = await campiCompilati(tx, daCorreggere);
+        const letti = schemaValori(campi).safeParse(b.valori);
+        if (!letti.success) {
+          throw new ErroreApi(
+            400,
+            'VALIDAZIONE',
+            'Valori non validi',
+            z.flattenError(letti.error).fieldErrors,
+          );
+        }
+        const valori = letti.data as Record<string, unknown>;
+        for (const c of campi.filter((x) => x.tipo === 'foto')) {
+          for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
+            const f = await leggiFile(tx, fileId);
+            if (
+              f?.stato !== 'caricato' ||
+              f.funzionalita !== 'registri' ||
+              f.sedeId !== daCorreggere.sedeId
+            ) {
+              throw new ErroreApi(422, 'FOTO_NON_VALIDA', 'Foto non caricata o di un’altra sede');
+            }
+          }
+        }
+        const punto = await leggiPunto(tx, daCorreggere.puntoControlloId);
+        const { esito: risultato, fuoriLimite } = valutaLimiti(
+          campi,
+          valori,
+          schemaLimiti.parse(punto?.limiti ?? {}),
+        );
+        const azioneCorrettiva = b.azioneCorrettiva ?? null;
+        if (risultato === 'non_conforme' && !azioneCorrettiva) {
+          throw new ErroreApi(
+            422,
+            'AZIONE_CORRETTIVA_OBBLIGATORIA',
+            'Valore fuori limite: indica l’azione correttiva',
+            { fuoriLimite },
+          );
+        }
+        const nuova = await inserisciCorrezione(tx, {
+          id: b.id,
+          tenantId: ctx.tenantId,
+          sedeId: daCorreggere.sedeId,
+          puntoControlloId: daCorreggere.puntoControlloId,
+          modelloId: daCorreggere.modelloId,
+          modelloVersione: daCorreggere.modelloVersione,
+          controlloAttesoId: daCorreggere.controlloAttesoId,
+          // L'orario del controllo non cambia; l'autore della versione è chi corregge.
+          eseguitaIl: daCorreggere.eseguitaIl,
+          eseguitaDa: ctx.userId,
+          valori,
+          esito: risultato,
+          campiFuoriLimite: fuoriLimite,
+          azioneCorrettiva,
+          note: b.note ?? null,
+          tardiva: daCorreggere.tardiva,
+          motivoRitardo: daCorreggere.motivoRitardo,
+          offline: false,
+          versione: daCorreggere.versione + 1,
+          sostituisceId: daCorreggere.id,
+          motivoCorrezione: b.motivo,
+        });
+        if (!nuova) {
+          throw new ErroreApi(
+            409,
+            'GIA_CORRETTA',
+            'La registrazione ha già una versione più recente',
+          );
+        }
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'correggi',
+          entitaTipo: 'registrazione',
+          entitaId: nuova.id,
+          sedeId: nuova.sedeId,
+          prima: {
+            id: daCorreggere.id,
+            versione: daCorreggere.versione,
+            valori: daCorreggere.valori,
+            esito: daCorreggere.esito,
+            azioneCorrettiva: daCorreggere.azioneCorrettiva,
+            note: daCorreggere.note,
+          },
+          dopo: {
+            id: nuova.id,
+            versione: nuova.versione,
+            valori,
+            esito: risultato,
+            azioneCorrettiva,
+            note: nuova.note,
+            motivo: b.motivo,
+            hash: nuova.hash,
+          },
+        });
+        return { nuova: true, riga: nuova };
       });
       return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga));
     },

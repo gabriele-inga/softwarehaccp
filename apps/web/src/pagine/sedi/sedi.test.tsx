@@ -30,6 +30,7 @@ const sede = (id: string, nome: string) => ({
   numeroRegistrazione: null,
   telefono: null,
   sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
   archiviata: false,
 });
 const locale = (id: string, nome: string, ordine: number) => ({

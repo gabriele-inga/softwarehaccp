@@ -105,6 +105,11 @@ export {
   oggiDellaSede,
   segnaEseguito,
   sogliaTardiva,
+  catenaVersioni,
+  correzioneDi,
+  inserisciCorrezione,
+  nomiUtenti,
+  versioneCorrente,
   type NuovaRigaRegistrazione,
   type RigaRegistrazione,
 } from './registrazioni.js';
