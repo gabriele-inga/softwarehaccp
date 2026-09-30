@@ -197,6 +197,14 @@ Regole:
   - Test: file in attesa vecchio eliminato (storage e DB), file recente e file confermati intatti
 - Completata il: — · File: —
 
+### [ ] F-132 Limite di storage del piano sui caricamenti · S
+- Dipende da: F-012, F-013
+- Criteri di accettazione:
+  - `upload-url` rifiuta con 422 `LIMITE_PIANO` un file che porterebbe lo spazio usato dall'azienda oltre `limiti.storageGb` del piano (somma dei file caricati e in attesa, calcolata su tutto il tenant anche per chi vede solo alcune sedi)
+  - Spazio usato e limite esposti per la UI
+  - Test: oltre il limite ⇒ 422; piano senza limite ⇒ nessun blocco
+- Completata il: — · File: —
+
 ### [x] F-011 2FA TOTP per Amministratore e Consulente · S
 - Dipende da: F-010, F-004
 - Criteri di accettazione:
@@ -214,13 +222,13 @@ Regole:
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0018_file_allegato,0019_file_allegato_rls}.sql`, `packages/db/src/{file,schema}.ts` (+ `file.test.ts`, `rls.test.ts`), `packages/shared/src/api.ts`, `apps/api/src/file/{archivio,rotte,tipi}.ts` (+ test), `apps/api/src/{app,config,main}.ts`, `apps/api/test/{app-test,archivio-memoria}.ts`, `infra/docker-compose.dev.yml`, `.env.example`, `docs/04`, `docs/05`, `docs/06`
 - Nota: MinIO nella compose non provato (Docker assente, Q-112); l'adattatore S3 è verificato contro un server S3 finto in-process
 
-### [ ] F-013 Feature flag per tenant e piano · S
+### [x] F-013 Feature flag per tenant e piano · S
 - Dipende da: F-004
 - Criteri di accettazione:
   - `tenant.piano` + `feature_flags` con helper `haFunzione(ctx, flag)` lato server e hook lato client
   - Limiti ESEMPIO per piano (sedi, storage) in un unico file di configurazione marcato `// ESEMPIO – da definire (Q-203)`
   - Test: endpoint di una funzione non inclusa → 403 con codice `FUNZIONE_NON_INCLUSA`
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/piani.ts` (+ test), `packages/shared/src/api.ts`, `packages/db/migrations/0020_tenant_piano.sql`, `packages/db/src/{schema,accessi}.ts`, `apps/api/src/tenant/ambito.ts` (+ test), `apps/web/src/api/funzioni.ts` (+ test), `docs/05`, `docs/06`, `docs/11`
 
 ### [ ] F-014 Setup test E2E (Playwright) · S
 - Dipende da: F-010

@@ -11,7 +11,14 @@ import {
 } from '@haccp/db';
 import {
   CAPACITA,
+  CONFIG_PIANI,
+  funzioniEffettive,
   haCapacita,
+  haFunzione,
+  pianoDi,
+  schemaFeatureFlags,
+  type Funzione,
+  type Piano,
   permessiAziendali,
   schemaContesto,
   schemaErrore,
@@ -36,6 +43,9 @@ export interface ContestoRichiesta extends ContestoPermessi {
   membershipId: string;
   /** Mai `disdetto` (⇒ 404); con `sospeso` passano solo le richieste di lettura. */
   statoTenant: MembershipTenant['statoTenant'];
+  /** F-013: piano del tenant e funzioni incluse (piano ± eccezioni del tenant). */
+  piano: Piano;
+  funzioni: readonly Funzione[];
   ip: string;
   userAgent: string | null;
   requestId: string;
@@ -81,6 +91,20 @@ export function richiedi(
   if (esito === 'fuori_ambito') throw new ErroreApi(404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
   if (esito === 'negato') {
     throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');
+  }
+}
+
+/** F-013: funzione non inclusa nel piano dell'azienda ⇒ 403 `FUNZIONE_NON_INCLUSA`. */
+export function richiediFunzione(ctx: ContestoRichiesta, funzione: Funzione): void {
+  if (!haFunzione(ctx, funzione)) {
+    throw new ErroreApi(
+      403,
+      'FUNZIONE_NON_INCLUSA',
+      'Funzione non inclusa nel piano dell’azienda',
+      {
+        funzione,
+      },
+    );
   }
 }
 
@@ -137,7 +161,10 @@ export function ambitoTenant(
           );
         }
 
+        const piano = pianoDi(m.piano);
         req.ctx = {
+          piano,
+          funzioni: funzioniEffettive(piano, schemaFeatureFlags.parse(m.featureFlags)),
           userId: response.user.id,
           tenantId,
           membershipId: m.id,
@@ -172,6 +199,9 @@ export function ambitoTenant(
             sedi: ctx.sedi === '*' ? ('*' as const) : [...ctx.sedi],
             permessi: permessiAziendali(ctx),
             capacita: CAPACITA.filter((c) => haCapacita(ctx, c)),
+            piano: ctx.piano,
+            funzioni: [...ctx.funzioni],
+            limiti: CONFIG_PIANI[ctx.piano].limiti,
           };
         },
       );

@@ -47,6 +47,9 @@ export interface MembershipTenant {
   sedi: string[] | '*';
   /** Stato del tenant: l'api decide accesso (`disdetto`) e sola lettura (`sospeso`). */
   statoTenant: (typeof tenant.stato.enumValues)[number];
+  /** F-013: piano e eccezioni per azienda (validati dall'api con `@haccp/shared`). */
+  piano: string;
+  featureFlags: unknown;
 }
 
 /**
@@ -66,6 +69,8 @@ export function membershipNelTenant(
         ruolo: membership.ruolo,
         tutteLeSedi: membership.tutteLeSedi,
         statoTenant: tenant.stato,
+        piano: tenant.piano,
+        featureFlags: tenant.featureFlags,
       })
       .from(membership)
       .innerJoin(tenant, eq(tenant.id, membership.tenantId))
@@ -73,7 +78,13 @@ export function membershipNelTenant(
         and(eq(membership.utenteId, utenteId), eq(membership.tenantId, tenantId), attivaOra()),
       );
     if (!m) return null;
-    const base = { id: m.id, ruolo: m.ruolo, statoTenant: m.statoTenant };
+    const base = {
+      id: m.id,
+      ruolo: m.ruolo,
+      statoTenant: m.statoTenant,
+      piano: m.piano,
+      featureFlags: m.featureFlags,
+    };
     if (m.tutteLeSedi) return { ...base, sedi: '*' };
     const righe = await tx
       .select({ sedeId: membershipSede.sedeId })

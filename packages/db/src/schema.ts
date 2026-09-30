@@ -48,20 +48,26 @@ export const statoMembership = pgEnum('stato_membership', [
 ]);
 
 /** Azienda cliente (= tenant). RLS: visibile solo il tenant del contesto. */
-export const tenant = pgTable('tenant', {
-  id: id(),
-  ragioneSociale: text('ragione_sociale').notNull(),
-  piva: text('piva'),
-  codiceFiscale: text('codice_fiscale'),
-  tipologiaAttivita: text('tipologia_attivita'),
-  /** Valori e limiti dei piani definiti in F-013 (Q-203). */
-  piano: text('piano'),
-  featureFlags: jsonb('feature_flags').notNull().default({}),
-  stato: statoTenant('stato').notNull().default('prova'),
-  logoFileId: uuid('logo_file_id'),
-  creatoIl: creatoIl(),
-  aggiornatoIl: aggiornatoIl(),
-});
+export const tenant = pgTable(
+  'tenant',
+  {
+    id: id(),
+    ragioneSociale: text('ragione_sociale').notNull(),
+    piva: text('piva'),
+    codiceFiscale: text('codice_fiscale'),
+    tipologiaAttivita: text('tipologia_attivita'),
+    /** Piano commerciale (F-013): funzioni e limiti in `CONFIG_PIANI` di `@haccp/shared` (Q-203). */
+    piano: text('piano').notNull().default('base'),
+    /** Eccezioni per azienda: `{ "<funzione>": true | false }` (`schemaFeatureFlags`). */
+    featureFlags: jsonb('feature_flags').notNull().default({}),
+    stato: statoTenant('stato').notNull().default('prova'),
+    logoFileId: uuid('logo_file_id'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  // Stessi valori di `PIANI` in `@haccp/shared`.
+  (t) => [check('tenant_piano', sql`${t.piano} IN ('base', 'pro', 'enterprise')`)],
+);
 
 export const sede = pgTable(
   'sede',

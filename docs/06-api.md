@@ -23,7 +23,7 @@
 | POST | `/auth/2fa/conferma` | `{codice}` (primo codice dell'app) ⇒ `{codiciBackup: string[10]}` mostrati una sola volta; evento `due_fattori_attivata`; codice errato ⇒ 400 `CODICE_NON_VALIDO` | sessione |
 | POST | `/auth/2fa/verifica` | Seconda fase del login: `{codice}` (6 cifre o codice di backup) con il cookie di sfida ⇒ sessione + `{esito: "accesso", …}`; errato ⇒ 400 `CODICE_NON_VALIDO` + evento `due_fattori_fallito`; sfida assente/scaduta/usata o 5 codici errati ⇒ 401 `SFIDA_NON_VALIDA` | cookie di sfida |
 | POST | `/auth/2fa/disattiva` | `{codice}` ⇒ 204 + evento `due_fattori_disattivata`; ruolo che la richiede ⇒ 422 `DUE_FATTORI_OBBLIGATORIA`; non attiva ⇒ 409 | sessione |
-| GET | `/t/:t/contesto` | Ruolo, ambito sedi, permessi effettivi aziendali e capacità della propria membership (per la UI, che nasconde soltanto). Non membro / membership non attiva o scaduta → 404 | membro attivo |
+| GET | `/t/:t/contesto` | Ruolo, ambito sedi, permessi effettivi aziendali e capacità della propria membership, più piano, funzioni incluse e limiti dell'azienda (F-013) (per la UI, che nasconde soltanto). Una rotta di una funzione non inclusa risponde 403 `FUNZIONE_NON_INCLUSA` (`richiediFunzione`). Non membro / membership non attiva o scaduta → 404 | membro attivo |
 | GET | `/me` | Utente e membership attive (`{id, tenantId, ruolo, tutteLeSedi, validoAl}`: stato `attivo` e dentro il periodo di validità); `dueFattori: {richiesta, attiva}` (F-011); ragione sociale in F-119, preferenze in seguito | autenticato |
 | POST | `/dispositivi/abbina` | Abbina un tablet a una sede con codice monouso → token dispositivo | — (codice generato da admin) |
 | GET | `/dispositivi/utenti` | Elenco utenti selezionabili sul dispositivo (solo nome) | token dispositivo |

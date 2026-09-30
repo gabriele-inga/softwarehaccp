@@ -1,6 +1,8 @@
 # 11 — Piani (MVP, Pro, Enterprise), roadmap, complessità
 
 > I limiti commerciali e i prezzi sono **esempi** in attesa di Q-202/Q-203. Tecnicamente ogni piano è un insieme di *feature flag* per tenant (F-013).
+>
+> Implementazione (F-013): unico file `packages/shared/src/piani.ts` (`CONFIG_PIANI`, marcato ESEMPIO – Q-203) con funzioni e limiti per piano; `tenant.piano` + eccezioni in `tenant.feature_flags`; lato server `richiediFunzione(ctx, funzione)` (403 `FUNZIONE_NON_INCLUSA`), lato client `useFunzione(tenantId, funzione)`. Le funzioni del nucleo MVP non sono flag.
 
 ## MVP (Base) — indispensabile per usarlo davvero in un ristorante
 - Anagrafica azienda, sedi, locali, addetti, fornitori semplici, attrezzature.

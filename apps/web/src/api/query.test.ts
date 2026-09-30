@@ -63,6 +63,9 @@ describe('query condivise', () => {
       FUNZIONALITA.map((f) => [f, { livello: 'gestione', approvazione: true }]),
     ),
     capacita: ['export_completo'],
+    piano: 'base',
+    funzioni: [],
+    limiti: { sedi: 1, storageGb: 5 },
   };
 
   function rispondi(corpo: unknown) {

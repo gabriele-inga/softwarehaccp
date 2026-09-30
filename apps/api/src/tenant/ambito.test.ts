@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
 import { gestoreErrori } from '../errori.js';
 import { usaSchemiZod } from '../schemi.js';
-import { ambitoTenant, contesto, richiedi } from './ambito.js';
+import { ambitoTenant, contesto, richiedi, richiediFunzione } from './ambito.js';
 
 const { app, admin, dipendenze, chiudi } = creaAppTest();
 
@@ -24,6 +24,10 @@ ambitoTenant(prova, dipendenze, (t) => {
   });
   t.get('/piano/approva', (req) => {
     richiedi(contesto(req), 'piano', 'approvazione');
+    return { ok: true };
+  });
+  t.get('/report-avanzati', (req) => {
+    richiediFunzione(contesto(req), 'report_avanzati');
     return { ok: true };
   });
   t.get('/registri', () => ({ ok: true }));
@@ -277,5 +281,41 @@ describe('autorizzazione nei service (`richiedi`)', () => {
     const altro = await nuovoTenant();
     const res = await getProva(`/t/${altro.id}/sedi/${altro.sedeA}/registri`, titolare.cookie);
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('funzioni del piano (F-013)', () => {
+  it('funzione non inclusa → 403 FUNZIONE_NON_INCLUSA; piano e eccezioni del tenant', async () => {
+    const t = await nuovoTenant();
+    const u = await nuovoUtente();
+    await membro(u.id, t.id, { ruolo: 'admin' });
+    const report = () => getProva(`/t/${t.id}/report-avanzati`, u.cookie);
+
+    const base = await report();
+    expect(base.statusCode).toBe(403);
+    expect(base.json()).toMatchObject({
+      errore: { codice: 'FUNZIONE_NON_INCLUSA', dettagli: { funzione: 'report_avanzati' } },
+    });
+    const contestoBase = (await getContesto(t.id, u.cookie)).json<Record<string, unknown>>();
+    expect(contestoBase).toMatchObject({
+      piano: 'base',
+      funzioni: [],
+      limiti: { sedi: 1, storageGb: 5 },
+    });
+
+    await admin`update tenant set piano = 'pro' where id = ${t.id}`;
+    expect((await report()).statusCode).toBe(200);
+    expect((await getContesto(t.id, u.cookie)).json()).toMatchObject({ piano: 'pro' });
+
+    // Eccezione del tenant: spenta anche se il piano la prevede…
+    await admin`update tenant set feature_flags = ${admin.json({ report_avanzati: false })} where id = ${t.id}`;
+    expect((await report()).statusCode).toBe(403);
+    // …o accesa anche se il piano non la prevede.
+    await admin`update tenant set piano = 'base', feature_flags = ${admin.json({ report_avanzati: true, x: 1 })} where id = ${t.id}`;
+    expect((await report()).statusCode).toBe(200);
+    expect((await getContesto(t.id, u.cookie)).json()).toMatchObject({
+      piano: 'base',
+      funzioni: ['report_avanzati'],
+    });
   });
 });

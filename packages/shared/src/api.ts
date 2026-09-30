@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { CAPACITA, FUNZIONALITA, LIVELLI, RUOLI } from './permessi.js';
+import { FUNZIONI, PIANI } from './piani.js';
 
 /** Header obbligatorio sulle mutazioni (docs/06): un form di un altro sito non può impostarlo. */
 export const HEADER_ANTI_CSRF = { nome: 'x-requested-with', valore: 'haccp' } as const;
@@ -102,6 +103,10 @@ export const schemaContesto = z
     sedi: z.union([z.literal('*'), z.array(z.uuid())]),
     permessi: z.record(z.enum(FUNZIONALITA), schemaPermesso),
     capacita: z.array(z.enum(CAPACITA)),
+    /** F-013: piano, funzioni incluse e limiti dell'azienda. */
+    piano: z.enum(PIANI),
+    funzioni: z.array(z.enum(FUNZIONI)),
+    limiti: z.object({ sedi: z.number().int().nullable(), storageGb: z.number().nullable() }),
   })
   .meta({ id: 'Contesto' });
 export type RispostaContesto = z.infer<typeof schemaContesto>;

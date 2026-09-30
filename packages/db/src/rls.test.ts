@@ -281,6 +281,8 @@ describe('contesto utente e vincoli', () => {
       ruolo: 'dipendente',
       sedi: [SEDE_A2],
       statoTenant: 'prova',
+      piano: 'base',
+      featureFlags: {},
     });
     expect(await membershipNelTenant(conn.db, UTENTE_MULTI, B)).toMatchObject({
       ruolo: 'consulente',
@@ -311,5 +313,12 @@ describe('contesto utente e vincoli', () => {
     const msg = await erroreDi(admin`
       insert into membership (utente_id, tenant_id, ruolo) values (${UTENTE_B}, ${A}, 'auditor')`);
     expect(msg).toMatch(/membership_auditor_scadenza/);
+  });
+
+  it('piano del tenant: default base, valori non previsti rifiutati (F-013)', async () => {
+    const [t] = await admin<{ piano: string }[]>`select piano from tenant where id = ${A}`;
+    expect(t?.piano).toBe('base');
+    const msg = await erroreDi(admin`update tenant set piano = 'platino' where id = ${A}`);
+    expect(msg).toMatch(/tenant_piano/);
   });
 });
