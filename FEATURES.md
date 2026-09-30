@@ -5,10 +5,38 @@ Complessità: **S** ≈ ≤ 2 h · **M** ≈ mezza giornata · **L** ≈ una gio
 
 Regole:
 - Ogni feature deve essere implementabile in **una sessione** (indicativamente < 1 giorno di lavoro). Se è più grande, spezzala.
-- Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte.
+- Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte, **dando precedenza al "Percorso prioritario"** qui sotto finché ha feature disponibili.
 - Le feature si aggiungono, non si cancellano. Se una diventa inutile: `[x] ANNULLATA – motivo`.
 - **Regola `[!]`:** una feature è bloccata solo se richiede una scelta normativa/professionale non ancora presa. Se la feature si limita a rendere un valore **configurabile** (senza fissarlo), non è bloccata: la configurabilità è la risposta di default (vedi `DOMANDE_CONSULENTE.md`).
 - Riferimenti: architettura `docs/04`, schema `docs/05`, API `docs/06`, UI `docs/07`, permessi `docs/08`, notifiche/audit `docs/09`, sicurezza `docs/10`.
+
+## ★ Percorso prioritario — Demo locale
+
+Obiettivo: una **prima demo usabile su `localhost`, senza Docker**, con un solo comando (`pnpm demo`): si accede con utenti dimostrativi, si sceglie azienda e sede, si configurano i punti di controllo, si compila un controllo di temperatura dalla schermata "Oggi", si consulta lo storico e si gestisce la non conformità che nasce da un valore fuori limite.
+
+Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfatte, il loop prende **la prima di questo elenco** (anche se nel backlog sotto viene dopo); quando il percorso è esaurito o bloccato si torna all'ordine normale del backlog. Da F-136 in poi ogni feature del percorso che aggiunge dati mostrabili estende anche i dati demo (`pnpm demo:dati`) e, se aggiunge una pagina, un test E2E.
+
+1. F-133 Email di sviluppo senza Docker
+2. F-134 Storage locale su disco per sviluppo e demo
+3. F-135 Comando unico `pnpm demo`
+4. F-017 Anagrafica azienda
+5. F-119 Ragione sociale delle aziende in `/me`
+6. F-125 Selettore azienda/sede nell'intestazione della shell
+7. F-018 Sedi e locali
+8. F-136 Dati demo locali
+9. F-026 Motore modelli di registro (backend)
+10. F-028 Punti di controllo per sede
+11. F-039 Template: temperature frigoriferi e congelatori
+12. F-137 Pagine di configurazione dei punti di controllo
+13. F-029 Pianificazione: controlli attesi e mancati
+14. F-030 API registrazione
+15. F-032 Schermata "Oggi" operatore
+16. F-033 Compilazione rapida mobile
+17. F-031 Correzione registrazione versionata
+18. F-049 Consultazione registri
+19. F-050 Gravità NC configurabili
+20. F-051 Non conformità: apertura manuale e workflow
+21. F-052 NC automatica da registrazione fuori limite
 
 ---
 
@@ -205,6 +233,46 @@ Regole:
   - Test: oltre il limite ⇒ 422; piano senza limite ⇒ nessun blocco
 - Completata il: — · File: —
 
+### [ ] F-133 Email di sviluppo senza Docker · S
+- Dipende da: F-009
+- Criteri di accettazione:
+  - Fuori produzione, con `SMTP_URL=console://` (default quando `SMTP_URL` manca in sviluppo) il worker non invia: stampa nel terminale destinatario, oggetto, testo e **collegamento** dell'email, così verifica email e recupero password si provano senza Mailpit
+  - In produzione `console://` è rifiutato all'avvio
+  - Test: modello `verifica_email` stampato con il link; configurazione rifiutata in produzione
+- Completata il: — · File: —
+
+### [ ] F-134 Storage locale su disco per sviluppo e demo · S
+- Dipende da: F-012
+- Criteri di accettazione:
+  - Implementazione di `ArchivioFile` su una cartella locale (`FILE_CARTELLA`, default `.file-locali/`), usata fuori produzione quando `S3_ENDPOINT` non è impostato; le variabili `S3_*` diventano facoltative in sviluppo
+  - URL firmati (HMAC, scadenza ≤ 5 min) serviti dall'api stessa per PUT e GET, con gli stessi controlli dell'S3 (tipo firmato, scadenza, niente path traversal)
+  - Test: caricamento e scaricamento completi, URL scaduto o manomesso rifiutato, chiave con `..` rifiutata; in produzione lo storage locale non si attiva
+- Completata il: — · File: —
+
+### [ ] F-135 Comando unico `pnpm demo` · S
+- Dipende da: F-133, F-134
+- Criteri di accettazione:
+  - `pnpm demo` avvia senza Docker PostgreSQL embedded (dati persistenti in `.pgdata-demo/`), applica le migrazioni, carica i dati demo se disponibili e avvia api, worker e web; stampa l'indirizzo e le credenziali demo
+  - Nessun `.env` richiesto: valori di sviluppo impostati dal comando (mai usabile con `NODE_ENV=production`); `pnpm demo:reset` riparte da zero
+  - Documentato in `README.md` ("Provare la demo in locale") e in CLAUDE.md; E2E che avvia l'ambiente demo e fa login
+- Completata il: — · File: —
+
+### [ ] F-136 Dati demo locali · S
+- Dipende da: F-135, F-018
+- Criteri di accettazione:
+  - `pnpm demo:dati` (chiamato da `pnpm demo`, idempotente, rifiutato in produzione) crea "Trattoria da Esempio" (docs/03) con una sede e i locali, e utenti demo con password note: Amministratore (2FA già attiva, segreto TOTP e codici di backup stampati per aggiungerla all'app), Responsabile HACCP, Dipendente, Consulente
+  - Le feature successive del percorso demo lo estendono con i propri dati (punti di controllo, registrazioni, NC); ogni valore HACCP è marcato `// ESEMPIO – da definire dal consulente HACCP` e mostrato come "ESEMPIO" in UI
+  - Test: doppia esecuzione senza duplicati; login E2E con ciascun utente demo
+- Completata il: — · File: —
+
+### [ ] F-137 Pagine di configurazione dei punti di controllo · M
+- Dipende da: F-028, F-039, F-125
+- Criteri di accettazione:
+  - Pagine per chi ha `config_registri:G`: elenco punti di controllo della sede con badge "Configurazione incompleta", creazione da template (anche guidata per più apparecchi), modifica di limiti, frequenza e azioni correttive; nessun valore precompilato
+  - Avviso in pagina che limiti e frequenze vanno definiti dal consulente HACCP
+  - Test: Dipendente senza accesso (voce assente e 403 dall'api); E2E mobile di creazione e configurazione di un punto
+- Completata il: — · File: —
+
 ### [x] F-011 2FA TOTP per Amministratore e Consulente · S
 - Dipende da: F-010, F-004
 - Criteri di accettazione:
@@ -264,6 +332,7 @@ Regole:
   - Creazione azienda (`POST /tenant`, chi crea diventa Admin) e modifica (ragione sociale, P.IVA, CF, tipologia di attività, logo)
   - Validazione **formale** di P.IVA e CF (checksum) senza verifiche esterne
   - Solo `anagrafica:G` può modificare (test 403); modifiche nell'audit log con prima/dopo; pagina usabile da smartphone
+  - Chi accede senza aziende vede la pagina "Crea la tua azienda" (percorso demo; il wizard completo resta F-025)
 - Completata il: — · File: —
 
 ### [ ] F-119 Ragione sociale delle aziende in `/me` · S

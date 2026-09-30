@@ -137,3 +137,9 @@
 - Decisioni: E2E fuori da `pnpm test` (servono browser e ~15 s di avvio): si lanciano con `pnpm e2e` e andranno in CI con F-016. Porte fisse diverse da quelle di `pnpm dev`, così possono girare insieme; il DB invece usa una porta libera, scritta in `e2e/.stato/db.json` per le fixture. Playwright fissato alla 1.56.1 (compatibile con il Chromium preinstallato nel container cloud); altrove serve `playwright install chromium`. Solo Chromium per ora (Safari/WebKit da valutare per iPhone).
 - Problemi / debito tecnico: la creazione dell'azienda nelle fixture passa dal DB: da sostituire con la rotta quando arriva (F-017/F-020). Lo storage non è avviato negli E2E (i test di caricamento file richiederanno un S3 di test). La cartella dati di Postgres degli E2E resta in `e2e/.stato/pg` fino all'avvio successivo (ignorata da git).
 - Prossima feature suggerita: F-015
+
+## 2026-09-30 — Riorganizzazione: percorso prioritario "Demo locale"
+- Fatto: su richiesta, aggiunta in testa a `FEATURES.md` la sezione "★ Percorso prioritario — Demo locale" (21 feature in ordine) e la regola di precedenza in CLAUDE.md (passo 2), `PROMPT_FASE2_LOOP.md` e `docs/11` (traguardo intermedio). Nuove feature: F-133 email stampate nel terminale in sviluppo, F-134 storage locale su disco, F-135 comando unico `pnpm demo`, F-136 dati demo locali con utenti di prova, F-137 pagine di configurazione dei punti di controllo. F-017 ha un criterio in più (pagina "Crea la tua azienda" per chi non ne ha).
+- Decisioni: il percorso anticipa feature già in backlog senza cambiarne i criteri; il seed completo F-086 resta dov'è, F-136 è il sottoinsieme che cresce con le feature del percorso. Esecuzione locale senza Docker come requisito della demo (Docker non è installato sulla macchina di sviluppo, Q-112).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-133

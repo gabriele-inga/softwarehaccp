@@ -27,6 +27,9 @@
 - Studio di consulenza come organizzazione (white-label, logo sugli export, vista aggregata), SSO SAML/OIDC, API pubblica, accesso di supporto con consenso, DB dedicato.
 - Bloccate da domande: sensori IoT (Q-107), firma avanzata/qualificata (Q-016), SMS/WhatsApp (Q-108), alta disponibilità e SLA (Q-206).
 
+## Traguardo intermedio: demo locale
+Prima di proseguire in ordine con MVP-1…MVP-7 si costruisce una **demo usabile su `localhost` senza Docker** (percorso prioritario in testa a `FEATURES.md`): comando unico `pnpm demo`, email stampate nel terminale, file su disco, dati demo con utenti di prova; poi azienda e sedi, punti di controllo configurati dal consulente, schermata "Oggi", compilazione rapida, storico e non conformità. Le feature del percorso sono le stesse del backlog, solo anticipate; le poche nuove (F-133…F-137) servono all'esecuzione locale e alle pagine di configurazione.
+
 ## Roadmap (ordine = `FEATURES.md`)
 | Fase | Feature | Obiettivo verificabile |
 |---|---|---|
