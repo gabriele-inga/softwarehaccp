@@ -259,13 +259,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `demo/{package.json,tsconfig.json,ambiente.ts,avvia.ts,reset.ts}`, `e2e/server.ts`, `packages/db/src/amministrazione.ts` (`assicuraDatabase`), `packages/db/package.json`, `apps/{api,worker}/src/main.ts`, `apps/worker/src/worker.ts`, `package.json`, `pnpm-workspace.yaml`, `README.md`, `CLAUDE.md`
 - Nota: "carica i dati demo se disponibili" arriva con F-136 (per ora la demo parte vuota e si crea un account)
 
-### [ ] F-136 Dati demo locali · S
+### [x] F-136 Dati demo locali · S
 - Dipende da: F-135, F-018
 - Criteri di accettazione:
   - `pnpm demo:dati` (chiamato da `pnpm demo`, idempotente, rifiutato in produzione) crea "Trattoria da Esempio" (docs/03) con una sede e i locali, e utenti demo con password note: Amministratore (2FA già attiva, segreto TOTP e codici di backup stampati per aggiungerla all'app), Responsabile HACCP, Dipendente, Consulente
   - Le feature successive del percorso demo lo estendono con i propri dati (punti di controllo, registrazioni, NC); ogni valore HACCP è marcato `// ESEMPIO – da definire dal consulente HACCP` e mostrato come "ESEMPIO" in UI
   - Test: doppia esecuzione senza duplicati; login E2E con ciascun utente demo
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `demo/{dati,dati-cli,totp,avvia}.ts`, `demo/package.json`, `e2e/{server,ambiente}.ts`, `e2e/test/{fixture,demo.spec}.ts`, `package.json`, `README.md`, `CLAUDE.md`
+- Nota: nessun valore HACCP ancora (i punti di controllo arrivano con F-028/F-039, che estenderanno `demo/dati.ts`)
 
 ### [ ] F-137 Pagine di configurazione dei punti di controllo · M
 - Dipende da: F-028, F-039, F-125

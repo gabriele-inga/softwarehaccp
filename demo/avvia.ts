@@ -3,11 +3,15 @@
  * provare l'applicazione. Dati conservati in `.demo/` tra un avvio e l'altro
  * (`pnpm demo:reset` per ripartire da zero). Ctrl+C per fermare.
  */
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { avviaAmbiente, RADICE } from './ambiente.js';
+import { caricaDatiDemo, descriviDatiDemo } from './dati.js';
+
+const CARTELLA = join(RADICE, '.demo');
 
 const ambiente = await avviaAmbiente({
-  cartella: join(RADICE, '.demo'),
+  cartella: CARTELLA,
   ricreaDb: false,
   portaApi: 3000,
   portaWeb: 5173,
@@ -15,12 +19,31 @@ const ambiente = await avviaAmbiente({
   logApi: 'warn',
 });
 
+// Per `pnpm demo:dati` (ricarica a demo avviata).
+writeFileSync(join(CARTELLA, 'stato.json'), JSON.stringify({ urlAdminDb: ambiente.urlAdminDb }));
+let riepilogo: string;
+try {
+  riepilogo = descriviDatiDemo(
+    await caricaDatiDemo({
+      urlApi: 'http://127.0.0.1:3000',
+      urlWeb: ambiente.urlWeb,
+      urlAdminDb: ambiente.urlAdminDb,
+      file: join(CARTELLA, 'credenziali.json'),
+    }),
+  );
+} catch (e) {
+  riepilogo = `  Dati demo non caricati: ${e instanceof Error ? e.message : String(e)}`;
+}
+
 console.log(`
 ══════════════════════════════════════════════════════════════════════
   Registri HACCP — demo locale pronta
   Apri ${ambiente.urlWeb}  (per la vista smartphone: strumenti per sviluppatori del browser)
 
-  Primo accesso: crea un account su ${ambiente.urlWeb}/registrati
+  Azienda demo: Trattoria da Esempio S.r.l. (sede Via Roma 1)
+${riepilogo}
+  Giulia e Ahmed entrano senza 2FA. Puoi anche creare un account nuovo da /registrati.
+
   Le email (conferma, recupero password) NON partono: le trovi stampate
   qui sotto, con il collegamento da aprire nel browser.
 

@@ -200,6 +200,9 @@ importers:
       '@haccp/db':
         specifier: workspace:^
         version: link:../packages/db
+      postgres:
+        specifier: ^3.4.9
+        version: 3.4.9
       tsx:
         specifier: ^4.23.15
         version: 4.23.15

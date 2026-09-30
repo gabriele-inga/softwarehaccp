@@ -8,6 +8,8 @@ export const URL_WEB = `http://localhost:${String(PORTA_WEB)}`;
 
 /** Dove il launcher scrive l'URL admin del DB per le fixture (cartella ignorata da git). */
 export const FILE_STATO = fileURLToPath(new URL('./.stato/db.json', import.meta.url));
+/** Credenziali dei dati demo caricati dal launcher (F-136). */
+export const FILE_DEMO = fileURLToPath(new URL('./.stato/demo.json', import.meta.url));
 
 export interface StatoDb {
   urlAdmin: string;

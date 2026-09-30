@@ -1,0 +1,205 @@
+/**
+ * Dati demo locali (F-136): "Trattoria da Esempio" (docs/03) con sede, locali e utenti di prova.
+ * Passa dall'api reale (registrazione, creazione azienda, 2FA, sedi e locali: tutto nell'audit);
+ * nel DB solo ciò che non ha ancora una rotta (email confermate, membership degli invitati:
+ * F-020). Idempotente: se i dati ci sono già restituisce le credenziali salvate.
+ * Mai in produzione.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import postgres from 'postgres';
+import { codiceTotp } from './totp.js';
+
+/** Password di tutti gli utenti demo (solo in locale). */
+export const PASSWORD_DEMO = 'demo-haccp-2026';
+
+export interface UtenteDemo {
+  nome: string;
+  cognome: string;
+  email: string;
+  ruolo: 'admin' | 'responsabile_haccp' | 'consulente' | 'dipendente';
+  /** Per chi ha la 2FA (Amministratore e Consulente): chiave per l'app e codici di backup. */
+  dueFattori?: { segreto: string; codiciBackup: string[] };
+}
+
+export interface DatiDemo {
+  tenantId: string;
+  sedeId: string;
+  password: string;
+  utenti: UtenteDemo[];
+}
+
+const UTENTI: Omit<UtenteDemo, 'dueFattori'>[] = [
+  { nome: 'Marco', cognome: 'Bianchi', email: 'marco@esempio.it', ruolo: 'admin' },
+  { nome: 'Giulia', cognome: 'Verdi', email: 'giulia@esempio.it', ruolo: 'responsabile_haccp' },
+  { nome: 'Anna', cognome: 'Rossi', email: 'rossi@esempio.it', ruolo: 'consulente' },
+  { nome: 'Ahmed', cognome: 'Karim', email: 'ahmed@esempio.it', ruolo: 'dipendente' },
+];
+
+export interface OpzioniDatiDemo {
+  /** Api in ascolto (es. `http://127.0.0.1:3000`). */
+  urlApi: string;
+  /** Origine pubblica (AUTH_BASE_URL), inviata come `Origin`. */
+  urlWeb: string;
+  /** URL superutente del database. */
+  urlAdminDb: string;
+  /** File dove salvare le credenziali (in `.demo/`, ignorato da git). */
+  file: string;
+}
+
+class Api {
+  constructor(private readonly o: OpzioniDatiDemo) {}
+
+  async chiama<T>(metodo: string, percorso: string, corpo?: unknown, cookie?: string) {
+    const res = await fetch(`${this.o.urlApi}/api/v1${percorso}`, {
+      method: metodo,
+      headers: {
+        'x-requested-with': 'haccp',
+        origin: this.o.urlWeb,
+        ...(corpo === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(cookie ? { cookie } : {}),
+      },
+      ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+    });
+    if (!res.ok) {
+      throw new Error(`${metodo} ${percorso}: ${String(res.status)} ${await res.text()}`);
+    }
+    const cookieRisposta = res.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0] ?? '')
+      .filter((c) => !c.endsWith('='))
+      .join('; ');
+    const testo = await res.text();
+    return { corpo: (testo ? JSON.parse(testo) : undefined) as T, cookie: cookieRisposta };
+  }
+}
+
+async function attivaDueFattori(api: Api, cookie: string) {
+  const avvio = await api.chiama<{ segreto: string }>(
+    'POST',
+    '/auth/2fa/attiva',
+    undefined,
+    cookie,
+  );
+  const segreto = avvio.corpo.segreto;
+  const conferma = await api.chiama<{ codiciBackup: string[] }>(
+    'POST',
+    '/auth/2fa/conferma',
+    { codice: codiceTotp(segreto) },
+    cookie,
+  );
+  return { segreto, codiciBackup: conferma.corpo.codiciBackup };
+}
+
+export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('I dati demo non si caricano con NODE_ENV=production');
+  }
+  const sql = postgres(o.urlAdminDb, { max: 1, onnotice: () => undefined });
+  try {
+    const [esistente] = await sql`select 1 from utente where email = ${UTENTI[0]?.email ?? ''}`;
+    if (esistente) {
+      if (!existsSync(o.file)) {
+        throw new Error(
+          `Dati demo presenti ma credenziali mancanti (${o.file}): esegui pnpm demo:reset`,
+        );
+      }
+      return JSON.parse(readFileSync(o.file, 'utf8')) as DatiDemo;
+    }
+
+    const api = new Api(o);
+    const cookie = new Map<string, string>();
+    const id = new Map<string, string>();
+    for (const u of UTENTI) {
+      const r = await api.chiama<{ utente: { id: string } }>('POST', '/auth/registrazione', {
+        email: u.email,
+        password: PASSWORD_DEMO,
+        nome: u.nome,
+        cognome: u.cognome,
+      });
+      cookie.set(u.email, r.cookie);
+      id.set(u.email, r.corpo.utente.id);
+    }
+    // Email di prova: già confermate (nessuna email da aprire per provare la demo).
+    await sql`update utente set email_verificata = true where email in ${sql(UTENTI.map((u) => u.email))}`;
+
+    const marco = cookie.get('marco@esempio.it') ?? '';
+    const azienda = await api.chiama<{ id: string }>(
+      'POST',
+      '/tenant',
+      {
+        ragioneSociale: 'Trattoria da Esempio S.r.l.',
+        piva: '01234567897',
+        tipologiaAttivita: 'Ristorazione',
+      },
+      marco,
+    );
+    const tenantId = azienda.corpo.id;
+    const dueFattoriMarco = await attivaDueFattori(api, marco);
+
+    const t = `/t/${tenantId}`;
+    const sede = await api.chiama<{ id: string }>(
+      'POST',
+      `${t}/sedi`,
+      { nome: 'Via Roma 1', indirizzo: 'Via Roma 1' },
+      marco,
+    );
+    const sedeId = sede.corpo.id;
+    for (const nome of ['Cucina', 'Magazzino', 'Sala', 'Bar']) {
+      await api.chiama('POST', `${t}/sedi/${sedeId}/locali`, { nome }, marco);
+    }
+
+    // Membership degli altri utenti: nel DB finché non ci sono gli inviti (F-020).
+    for (const u of UTENTI.filter((x) => x.ruolo !== 'admin')) {
+      const utenteId = id.get(u.email) ?? '';
+      const tutte = u.ruolo !== 'dipendente';
+      const [m] = await sql<{ id: string }[]>`
+        insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, invitato_da)
+        values (${utenteId}, ${tenantId}, ${u.ruolo}, 'attivo', ${tutte}, ${id.get('marco@esempio.it') ?? null})
+        returning id`;
+      if (!tutte && m) {
+        await sql`insert into membership_sede (tenant_id, membership_id, sede_id)
+          values (${tenantId}, ${m.id}, ${sedeId})`;
+      }
+    }
+    const dueFattoriRossi = await attivaDueFattori(api, cookie.get('rossi@esempio.it') ?? '');
+
+    const dati: DatiDemo = {
+      tenantId,
+      sedeId,
+      password: PASSWORD_DEMO,
+      utenti: UTENTI.map((u) => ({
+        ...u,
+        ...(u.ruolo === 'admin' ? { dueFattori: dueFattoriMarco } : {}),
+        ...(u.ruolo === 'consulente' ? { dueFattori: dueFattoriRossi } : {}),
+      })),
+    };
+    mkdirSync(dirname(o.file), { recursive: true });
+    writeFileSync(o.file, JSON.stringify(dati, null, 2));
+    return dati;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+const RUOLI: Record<UtenteDemo['ruolo'], string> = {
+  admin: 'Amministratore',
+  responsabile_haccp: 'Responsabile HACCP',
+  consulente: 'Consulente',
+  dipendente: 'Dipendente',
+};
+
+/** Riepilogo per il terminale. */
+export function descriviDatiDemo(d: DatiDemo): string {
+  const righe = [`  Utenti demo (password per tutti: ${d.password})`];
+  for (const u of d.utenti) {
+    righe.push(`   • ${RUOLI[u.ruolo].padEnd(19)} ${u.email}`);
+    if (u.dueFattori) {
+      righe.push(
+        `       2FA: aggiungi nell'app di autenticazione la chiave ${u.dueFattori.segreto}`,
+        `       oppure usa un codice di backup (uno per accesso): ${u.dueFattori.codiciBackup.slice(0, 3).join(', ')}…`,
+      );
+    }
+  }
+  return righe.join('\n');
+}

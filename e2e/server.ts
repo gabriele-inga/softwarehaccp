@@ -5,7 +5,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { avviaAmbiente } from '@haccp/demo/ambiente';
-import { FILE_STATO, PORTA_API, PORTA_WEB, type StatoDb } from './ambiente.js';
+import { caricaDatiDemo } from '@haccp/demo/dati';
+import { FILE_DEMO, FILE_STATO, PORTA_API, PORTA_WEB, type StatoDb } from './ambiente.js';
 
 const ambiente = await avviaAmbiente({
   cartella: dirname(FILE_STATO),
@@ -18,6 +19,16 @@ const ambiente = await avviaAmbiente({
 mkdirSync(dirname(FILE_STATO), { recursive: true });
 const stato: StatoDb = { urlAdmin: ambiente.urlAdminDb };
 writeFileSync(FILE_STATO, JSON.stringify(stato));
+
+// Dati demo (F-136) caricati due volte: la seconda non deve duplicare nulla (verificato nei test).
+const opzioniDemo = {
+  urlApi: `http://127.0.0.1:${String(PORTA_API)}`,
+  urlWeb: ambiente.urlWeb,
+  urlAdminDb: ambiente.urlAdminDb,
+  file: FILE_DEMO,
+};
+await caricaDatiDemo(opzioniDemo);
+await caricaDatiDemo(opzioniDemo);
 
 for (const segnale of ['SIGINT', 'SIGTERM'] as const) {
   process.once(segnale, () => {

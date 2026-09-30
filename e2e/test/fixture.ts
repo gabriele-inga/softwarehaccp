@@ -2,11 +2,12 @@
  * Fixture E2E (F-014): utenti creati con l'api reale (registrazione, attivazione 2FA); aziende
  * e membership direttamente nel DB finché non esiste la rotta di creazione (F-017/F-020).
  */
-import { createHmac, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import postgres from 'postgres';
-import { FILE_STATO, type StatoDb } from '../ambiente.js';
+import type { DatiDemo } from '@haccp/demo/dati';
+import { FILE_DEMO, FILE_STATO, type StatoDb } from '../ambiente.js';
 
 export const PASSWORD = 'una-password-lunga-e2e';
 const CSRF = { 'x-requested-with': 'haccp' };
@@ -19,26 +20,20 @@ export interface UtenteE2E {
   cookie: string;
 }
 
-/** Codice TOTP corrente (RFC 6238, SHA-1, 30 s, 6 cifre) da un segreto in base32. */
-export function codiceTotp(segretoBase32: string, adessoMs = Date.now()): string {
-  const alfabeto = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bit = '';
-  for (const c of segretoBase32.replace(/\s/g, '')) {
-    bit += alfabeto.indexOf(c).toString(2).padStart(5, '0');
-  }
-  const chiave = Buffer.from(bit.match(/.{8}/g)?.map((b) => parseInt(b, 2)) ?? []);
-  const contatore = Buffer.alloc(8);
-  contatore.writeBigUInt64BE(BigInt(Math.floor(adessoMs / 30_000)));
-  const h = createHmac('sha1', chiave).update(contatore).digest();
-  const o = (h[h.length - 1] ?? 0) & 0xf;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
+import { codiceTotp } from '@haccp/demo/totp';
+
+export { codiceTotp };
 
 function cookieDi(headers: { name: string; value: string }[]): string {
   return headers
     .filter((h) => h.name.toLowerCase() === 'set-cookie')
     .map((h) => h.value.split(';')[0] ?? '')
     .join('; ');
+}
+
+/** Dati demo caricati dal launcher (F-136). */
+export function datiDemo(): DatiDemo {
+  return JSON.parse(readFileSync(FILE_DEMO, 'utf8')) as DatiDemo;
 }
 
 class Dati {
@@ -71,6 +66,12 @@ class Dati {
         values (${utente.id}, ${tenantId}, ${ruolo}, 'attivo', true)`;
     }
     return tenantId;
+  }
+
+  /** Conteggi per la verifica dell'idempotenza dei dati demo. */
+  async conta(sql: string): Promise<number> {
+    const [r] = await this.sql.unsafe<{ n: number }[]>(sql);
+    return r?.n ?? 0;
   }
 
   /** Attiva la 2FA con l'api reale; restituisce il segreto per calcolare i codici. */

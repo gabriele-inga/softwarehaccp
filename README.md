@@ -18,7 +18,15 @@ pnpm demo
 
 Poi apri <http://localhost:5173>.
 
-- Al primo avvio crea un account da **Registrati**. Le email (conferma dell'indirizzo, recupero
+- Al primo avvio vengono caricati i **dati demo**: l'azienda "Trattoria da Esempio S.r.l." con la
+  sede "Via Roma 1" (Cucina, Magazzino, Sala, Bar) e quattro utenti, tutti con password
+  `demo-haccp-2026`:
+  - `giulia@esempio.it` (Responsabile HACCP) e `ahmed@esempio.it` (Dipendente): accesso diretto;
+  - `marco@esempio.it` (Amministratore) e `rossi@esempio.it` (Consulente): hanno la verifica in due
+    passaggi; il terminale stampa la chiave da aggiungere a un'app di autenticazione e alcuni
+    codici di backup (ognuno vale una volta). Le credenziali restano in `.demo/credenziali.json`;
+    `pnpm demo:dati` (a demo avviata) le ristampa.
+- Puoi anche creare un account nuovo da **Registrati**. Le email (conferma dell'indirizzo, recupero
   password) **non vengono inviate**: il terminale di `pnpm demo` le stampa con il collegamento da
   aprire nel browser.
 - I dati restano in `.demo/` tra un avvio e l'altro. `Ctrl+C` ferma tutto;

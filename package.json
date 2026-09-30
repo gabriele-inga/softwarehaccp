@@ -16,6 +16,7 @@
     "e2e": "pnpm --filter @haccp/e2e e2e",
     "demo": "pnpm --filter @haccp/demo demo",
     "demo:reset": "pnpm --filter @haccp/demo reset",
+    "demo:dati": "pnpm --filter @haccp/demo dati",
     "db:generate": "pnpm --filter @haccp/db generate",
     "db:migrate": "pnpm --filter @haccp/db migrate",
     "db:reset": "pnpm --filter @haccp/db reset",
