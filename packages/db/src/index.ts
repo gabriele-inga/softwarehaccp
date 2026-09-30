@@ -137,6 +137,23 @@ export {
   leggiFirma,
   type RigaFirma,
 } from './firme.js';
+export {
+  accettaInvito,
+  contaAdminAttivi,
+  creaInvito,
+  elencoMembri,
+  impostaSedi,
+  invitiInAttesa,
+  invitoPerToken,
+  leggiInvito,
+  leggiMembro,
+  membroAttivoConEmail,
+  modificaMembership,
+  revocaInvito,
+  type InvitoPubblico,
+  type Membro,
+  type RigaInvito,
+} from './persone.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

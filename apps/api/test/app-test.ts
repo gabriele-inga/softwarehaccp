@@ -26,11 +26,12 @@ export function creaAppTest(): AppTest {
   const { url, urlAdmin } = inject('dbTest');
   const conn = creaDb(url, { max: 5 });
   const email: JobEmail[] = [];
+  const accodaEmail = (job: JobEmail) => {
+    email.push(schemaJobEmail.parse(job));
+    return Promise.resolve();
+  };
   const auth = creaAuth({
-    accodaEmail: (job) => {
-      email.push(schemaJobEmail.parse(job));
-      return Promise.resolve();
-    },
+    accodaEmail,
     db: conn.db,
     segreto: 'segreto-dei-test-lungo-almeno-32-caratteri',
     baseUrl: 'http://localhost:5173',
@@ -40,6 +41,7 @@ export function creaAppTest(): AppTest {
   const app = buildApp({
     db: conn.db,
     auth,
+    accodaEmail,
     chiaveDueFattori,
     archivio,
     dimensioneMaxFile: 1024 * 1024,

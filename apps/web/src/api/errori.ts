@@ -59,6 +59,8 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     if (codice === 'FUORI_FINESTRA_CORREZIONE') return messaggio('fuoriFinestra');
     if (codice === 'NON_PROPRIA') return messaggio('nonPropria');
     if (codice === 'RIAUTENTICAZIONE_FALLITA') return messaggio('passwordFirma');
+    if (codice === 'AUTO_MODIFICA') return messaggio('autoModifica');
+    if (codice === 'EMAIL_DIVERSA') return messaggio('emailDiversa');
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');
@@ -67,6 +69,9 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
   if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 422 && codice === 'LIMITI_NON_VALIDI') return messaggio('limitiNonValidi');
+  if (stato === 422 && codice === 'ULTIMO_ADMIN') return messaggio('ultimoAdmin');
+  if (stato === 422 && (codice === 'INVITO_SCADUTO' || codice === 'INVITO_USATO'))
+    return messaggio('invitoNonValido');
   if (stato === 422 && codice === 'VERIFICA_NON_EFFICACE') return messaggio('verificaNonEfficace');
   if (stato === 422 && codice === 'FIRMA_OBBLIGATORIA') return messaggio('firmaObbligatoria');
   if (stato === 422 && codice === 'TRANSIZIONE_NON_VALIDA')
@@ -85,6 +90,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   }
   if (stato === 409) {
     if (codice === 'GIA_CORRETTA') return messaggio('giaCorretta');
+    if (codice === 'GIA_MEMBRO') return messaggio('giaMembro');
     return messaggio(codice === 'EMAIL_GIA_REGISTRATA' ? 'emailGiaRegistrata' : 'conflitto');
   }
   if (stato === 429) return messaggio('troppeRichieste');

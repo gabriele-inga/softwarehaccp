@@ -159,6 +159,43 @@ describe('invio tramite job', () => {
     expect(JSON.stringify(log)).not.toContain(u.email);
   });
 
+  it('invito (F-020): all’indirizzo dell’invito solo se ancora valido', async () => {
+    const tenantId = randomUUID();
+    const u = await nuovoUtente();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'Trattoria')`;
+    const invito = async (scade: string) => {
+      const id = randomUUID();
+      await admin`insert into invito (id, tenant_id, email, ruolo, tutte_le_sedi, token_hash, scade_il, invitato_da)
+        values (${id}, ${tenantId}, ${`${id}@esempio.test`}, 'dipendente', true, ${id}, now() + ${scade}::interval, ${u.id})`;
+      return id;
+    };
+    const valido = await invito('1 day');
+    const parametri = { token: 'AbC_123-def.456ghi789', azienda: 'Trattoria', ruolo: 'Dipendente' };
+    await accoda({
+      modello: 'invito',
+      destinatario: { tipo: 'invito', tenantId, invitoId: valido },
+      parametri,
+    });
+    await attendi(() =>
+      inviate.some((m) => m.to.some((d) => d.address === `${valido}@esempio.test`)),
+    );
+    const m = inviate.find((x) => x.to.some((d) => d.address === `${valido}@esempio.test`));
+    expect(m?.subject).toBe(`Invito a Trattoria su ${NOME_PRODOTTO}`);
+    expect(m?.text).toContain(`${URL_BASE}/invito?token=${parametri.token}`);
+
+    const scaduto = await invito('-1 minute');
+    const prima = inviate.length;
+    await accoda({
+      modello: 'invito',
+      destinatario: { tipo: 'invito', tenantId, invitoId: scaduto },
+      parametri,
+    });
+    await attendi(() =>
+      log.some((l) => l.messaggio.startsWith('email non inviata') && l.dati?.invitoId === scaduto),
+    );
+    expect(inviate.length).toBe(prima);
+  });
+
   it('utente disattivato ⇒ nessun invio', async () => {
     const u = await nuovoUtente('disattivato');
     const prima = inviate.length;

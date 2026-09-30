@@ -54,7 +54,8 @@ export type DatiVerificaEmail = z.infer<typeof schemaVerificaEmail>;
  * Validità dei link monouso inviati via email, in ore (F-129: unico punto usato da api, testi
  * delle email e interfaccia). Parametri tecnici di sicurezza, non valori HACCP.
  */
-export const VALIDITA_LINK_ORE = { resetPassword: 1, verificaEmail: 24 } as const;
+/** Parametri tecnici (non HACCP): validità dei link inviati per email. */
+export const VALIDITA_LINK_ORE = { resetPassword: 1, verificaEmail: 24, invito: 168 } as const;
 
 /** F-129: attesa minima tra due reinvii del link di verifica allo stesso utente (secondi). */
 export const ATTESA_REINVIO_VERIFICA_SECONDI = 60;

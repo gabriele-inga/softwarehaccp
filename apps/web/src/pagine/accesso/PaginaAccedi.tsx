@@ -136,7 +136,7 @@ export function PaginaAccedi() {
       </Link>
       <p>
         {t('nessunAccount')}{' '}
-        <Link to="/registrati" className="underline">
+        <Link to="/registrati" search={{ ritorno, email: undefined }} className="underline">
           {t('vaiRegistrazione')}
         </Link>
       </p>

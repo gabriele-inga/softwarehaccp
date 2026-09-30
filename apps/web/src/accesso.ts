@@ -32,4 +32,5 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   '/recupero-password',
   '/nuova-password',
   '/verifica-email',
+  '/invito',
 ];

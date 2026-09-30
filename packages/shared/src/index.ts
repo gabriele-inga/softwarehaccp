@@ -6,6 +6,7 @@ export * from './firme.js';
 export * from './permessi.js';
 export * from './pianificazione.js';
 export * from './nc.js';
+export * from './persone.js';
 export * from './piani.js';
 export * from './punti.js';
 export * from './registrazioni.js';

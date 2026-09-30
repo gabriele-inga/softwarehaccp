@@ -2,7 +2,7 @@
  * Fixture E2E (F-014): utenti creati con l'api reale (registrazione, attivazione 2FA); aziende
  * e membership direttamente nel DB finché non esiste la rotta di creazione (F-017/F-020).
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import postgres from 'postgres';
@@ -66,6 +66,15 @@ class Dati {
         values (${utente.id}, ${tenantId}, ${ruolo}, 'attivo', true)`;
     }
     return tenantId;
+  }
+
+  /** F-020: invito con token noto (l'email con il link non parte negli E2E: niente worker). */
+  async invito(tenantId: string, email: string, token: string): Promise<void> {
+    const hash = createHash('sha256').update(token).digest('hex');
+    await this
+      .sql`insert into invito (tenant_id, email, ruolo, tutte_le_sedi, token_hash, scade_il, invitato_da)
+      select ${tenantId}, ${email}, 'dipendente', true, ${hash}, now() + interval '1 day', id
+      from utente where email = 'marco@esempio.it'`;
   }
 
   /** Id di un punto di controllo dei dati demo (per aprirne la compilazione). */

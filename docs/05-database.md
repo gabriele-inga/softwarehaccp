@@ -20,7 +20,7 @@ Convenzioni:
 | `membership` | 🏢* | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor (CHECK). *RLS: righe del tenant corrente + in sola lettura le proprie membership in tutti i tenant (`membership_propria`) |
 | `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false`. RLS: anche in sola lettura le righe delle proprie membership (`membership_sede_propria`, F-004: serve a risolvere `/t/:tenantId` con `withUtente`) |
 | `permesso_override` | 🏢 | tenant_id, membership_id, sede_id (opz.), funzionalita, livello (`nessuno`/`lettura`/`scrittura`/`gestione`), approvazione bool | unique(membership_id, sede_id, funzionalita). L'approvazione è un flag separato dal livello, come in `packages/shared/src/permessi.ts` (F-004) |
-| `invito` | 🏢 | tenant_id, email, ruolo, sedi uuid[], token_hash, scade_il, accettato_il | |
+| `invito` | 🏢 | tenant_id, email, ruolo, tutte_le_sedi, sedi uuid[], token_hash (SHA-256, unique), scade_il, invitato_da, accettato_il, accettato_da, revocato_il | F-020: il token in chiaro esiste solo nell'email; chi accetta non ha contesto aziendale: legge l'invito con la funzione SECURITY DEFINER `invito_per_token(hash)` (policy di sola lettura per `app_owner`) |
 | `dispositivo` | 📍 | tenant_id, sede_id, nome, token_hash, ultimo_accesso_il, revocato_il, timeout_inattivita_sec | Tablet condiviso |
 
 ## 2. Anagrafica

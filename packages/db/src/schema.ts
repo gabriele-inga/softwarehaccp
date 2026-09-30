@@ -894,3 +894,37 @@ export const firma = pgTable(
     }),
   ],
 );
+
+/**
+ * F-020: inviti a un'azienda. Il token è monouso e a scadenza; nel DB solo il suo SHA-256.
+ * Accettato ⇒ membership attiva con ruolo e sedi dell'invito.
+ */
+export const invito = pgTable(
+  'invito',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    email: citext('email').notNull(),
+    ruolo: ruoloMembership('ruolo').notNull(),
+    tutteLeSedi: boolean('tutte_le_sedi').notNull().default(false),
+    sedi: uuid('sedi')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    tokenHash: text('token_hash').notNull().unique(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    invitatoDa: uuid('invitato_da')
+      .notNull()
+      .references(() => utente.id),
+    accettatoIl: timestamp('accettato_il', { withTimezone: true }),
+    accettatoDa: uuid('accettato_da').references(() => utente.id),
+    revocatoIl: timestamp('revocato_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('invito_tenant_id_id_key').on(t.tenantId, t.id),
+    index('invito_tenant_email_idx').on(t.tenantId, t.email),
+  ],
+);

@@ -1,4 +1,4 @@
-import { emailUtenteAttivo } from '@haccp/db';
+import { emailUtenteAttivo, leggiInvito, UTENTE_SISTEMA, withTenant, type Db } from '@haccp/db';
 import { CODA_EMAIL, schemaJobEmail } from '@haccp/shared';
 import type { Transporter } from 'nodemailer';
 import { definisciJob, type DefinizioneJob } from '../coda.js';
@@ -14,6 +14,15 @@ export interface OpzioniEmail {
   operatore?: string;
 }
 
+/** F-020: indirizzo dell'invito, solo se ancora valido (non accettato, revocato o scaduto). */
+async function emailInvitoValido(db: Db, tenantId: string, invitoId: string) {
+  const inv = await withTenant(db, { tenantId, userId: UTENTE_SISTEMA, sedi: '*' }, (tx) =>
+    leggiInvito(tx, invitoId),
+  );
+  if (!inv || inv.accettatoIl || inv.revocatoIl || inv.scadeIl <= new Date()) return null;
+  return inv.email;
+}
+
 /**
  * Job `email`: legge l'indirizzo del destinatario al momento dell'invio (utente attivo), compone il
  * modello e invia via SMTP. Un errore di invio fa ripetere il job con backoff (F-008). Il log
@@ -25,9 +34,18 @@ export function jobEmail(o: OpzioniEmail): DefinizioneJob<ReturnType<typeof sche
     dati: schemaJobEmail,
     esegui: async (dati, { db, log }) => {
       const d = dati.destinatario;
-      const idLog = d.tipo === 'utente' ? { utenteId: d.utenteId } : { destinatario: 'operatore' };
+      const idLog =
+        d.tipo === 'utente'
+          ? { utenteId: d.utenteId }
+          : d.tipo === 'invito'
+            ? { invitoId: d.invitoId }
+            : { destinatario: 'operatore' };
       const a =
-        d.tipo === 'utente' ? await emailUtenteAttivo(db, d.utenteId) : (o.operatore ?? null);
+        d.tipo === 'utente'
+          ? await emailUtenteAttivo(db, d.utenteId)
+          : d.tipo === 'invito'
+            ? await emailInvitoValido(db, d.tenantId, d.invitoId)
+            : (o.operatore ?? null);
       if (a === null) {
         log(
           d.tipo === 'operatore' ? 'errore' : 'info',

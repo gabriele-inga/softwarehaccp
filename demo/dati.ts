@@ -213,6 +213,14 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
     );
     const gravitaMaggiore = gravita.corpo.gravita.find((g) => g.nome === 'Maggiore')?.id ?? null;
 
+    // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
+    await api.chiama(
+      'POST',
+      `${t}/inviti`,
+      { email: 'luca@esempio.it', ruolo: 'dipendente', tutteLeSedi: true, sedi: [] },
+      marco,
+    );
+
     // ESEMPIO – da definire dal consulente HACCP
     const limitiEsempio: Record<string, { min?: number; max?: number }> = {
       'Frigo carni': { max: 4 },

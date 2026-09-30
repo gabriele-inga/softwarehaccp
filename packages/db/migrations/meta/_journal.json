@@ -281,6 +281,20 @@
       "when": 1790795047597,
       "tag": "0039_firma_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1790797901872,
+      "tag": "0040_invito",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1790797902795,
+      "tag": "0041_invito_rls",
+      "breakpoints": true
     }
   ]
 }

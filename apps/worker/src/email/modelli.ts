@@ -81,6 +81,25 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       },
     }),
   },
+  // F-020: invito in un'azienda (link monouso a scadenza).
+  invito: {
+    parametri: z
+      .object({
+        token: TOKEN,
+        azienda: z.string().min(1).max(200),
+        ruolo: z.string().min(1).max(60),
+      })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `Invito a ${p.azienda ?? ''} su ${NOME_PRODOTTO}`,
+      titolo: `Invito in ${p.azienda ?? ''}`,
+      paragrafi: [
+        `Hai ricevuto un invito a collaborare ai registri HACCP di ${p.azienda ?? ''} con il ruolo «${p.ruolo ?? ''}».`,
+        `Il collegamento vale ${ore(VALIDITA_LINK_ORE.invito)} e si può usare una sola volta. Se non ti aspettavi questo invito, ignora questa email.`,
+      ],
+      azione: { etichetta: 'Apri l’invito', percorso: conToken('/invito', p.token) },
+    }),
+  },
   // F-128: all'operatore piattaforma. Solo catena, progressivo e tipo: nessun dato personale.
   allarme_audit: {
     parametri: z

@@ -9,6 +9,7 @@ export const MODELLI_EMAIL = [
   'allarme_audit',
   'verifica_email',
   'reset_password',
+  'invito',
 ] as const;
 export type ModelloEmail = (typeof MODELLI_EMAIL)[number];
 
@@ -22,6 +23,8 @@ export const schemaJobEmail = z.object({
     z.object({ tipo: z.literal('utente'), utenteId: z.uuid() }),
     // Operatore piattaforma: indirizzo dalla configurazione del worker (`OPERATORE_EMAIL`).
     z.object({ tipo: z.literal('operatore') }),
+    // F-020: persona invitata (non ancora utente): l'indirizzo si legge dall'invito.
+    z.object({ tipo: z.literal('invito'), tenantId: z.uuid(), invitoId: z.uuid() }),
   ]),
   // 2048: i token dei link (es. verifica email, JWT firmato) superano i 500 caratteri.
   parametri: z.record(z.string(), z.string().max(2048)).default({}),

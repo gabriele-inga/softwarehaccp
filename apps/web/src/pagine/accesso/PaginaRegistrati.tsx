@@ -5,7 +5,7 @@ import {
   type DatiRegistrazione,
 } from '@haccp/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
@@ -21,8 +21,11 @@ import {
   type ErroriCampi,
 } from './comune.js';
 
+const rotta = getRouteApi('/registrati');
+
 export function PaginaRegistrati() {
   const { t } = useTranslation('registrazione');
+  const { ritorno, email } = rotta.useSearch();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [campi, setCampi] = useState<ErroriCampi>({});
@@ -32,7 +35,7 @@ export function PaginaRegistrati() {
       api.post('/auth/registrazione', dati, schemaRispostaUtente),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
-      router.history.push('/');
+      router.history.push(ritorno ?? '/');
     },
   });
 
@@ -71,6 +74,7 @@ export function PaginaRegistrati() {
           etichetta={t('email')}
           name="email"
           type="email"
+          defaultValue={email}
           autoComplete="email"
           inputMode="email"
           required

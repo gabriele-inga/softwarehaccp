@@ -24,6 +24,8 @@ import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
 import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
+import { PaginaInvito } from './pagine/persone/PaginaInvito.js';
+import { PaginaPersone } from './pagine/persone/PaginaPersone.js';
 import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
 import { PaginaRegistri } from './pagine/registri/PaginaRegistri.js';
 import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
@@ -71,6 +73,21 @@ const registrati = createRoute({
   getParentRoute: () => radice,
   path: '/registrati',
   component: PaginaRegistrati,
+  // F-020: dall'invito si arriva con l'email da proporre e la pagina a cui tornare.
+  validateSearch: (search: Record<string, unknown>) => ({
+    ritorno: percorsoSicuro(search['ritorno']),
+    email:
+      typeof search['email'] === 'string' && search['email'].length <= 254
+        ? search['email']
+        : undefined,
+  }),
+});
+// F-020: link dell'invito ricevuto per email.
+const invito = createRoute({
+  getParentRoute: () => radice,
+  path: '/invito',
+  component: PaginaInvito,
+  validateSearch: conToken,
 });
 const recuperoPassword = createRoute({
   getParentRoute: () => radice,
@@ -184,10 +201,18 @@ const impostazioniGravita = createRoute({
   component: PaginaGravita,
 });
 
+// F-020: persone dell'azienda e inviti.
+const impostazioniPersone = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/persone',
+  component: PaginaPersone,
+});
+
 const alberoRotte = radice.addChildren([
   ingresso,
   accesso,
   registrati,
+  invito,
   recuperoPassword,
   nuovaPassword,
   verificaEmail,
@@ -209,6 +234,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPunti,
     impostazioniPunto,
     impostazioniGravita,
+    impostazioniPersone,
   ]),
 ]);
 

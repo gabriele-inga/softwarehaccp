@@ -1,0 +1,180 @@
+/** Persone e inviti (F-020) su PostgreSQL reale: invito, accettazione, regole di docs/08, audit. */
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
+
+const appTest = creaAppTest();
+afterAll(appTest.chiudi);
+const { chiama, azienda } = scenario(appTest);
+const { app, admin, email } = appTest;
+
+async function registra(indirizzo: string): Promise<Utente> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/registrazione',
+    headers: CSRF,
+    payload: { email: indirizzo, password: 'una-password-lunga-1', nome: 'Luca' },
+  });
+  const id = res.json<{ utente: { id: string } }>().utente.id;
+  await dueFattoriGiaAttiva(admin, id);
+  return { id, cookie: cookieDi(res) };
+}
+
+const tokenInviato = (invitoId: string) => {
+  const job = email.find(
+    (j) => j.destinatario.tipo === 'invito' && j.destinatario.invitoId === invitoId,
+  );
+  return job?.parametri?.token ?? '';
+};
+
+const pubblico = (metodo: 'GET' | 'POST', url: string, u?: Utente) =>
+  app.inject({
+    method: metodo,
+    url: `/api/v1${url}`,
+    headers: { ...(u ? { cookie: u.cookie } : {}), ...(metodo === 'POST' ? CSRF : {}) },
+  });
+
+describe('inviti', () => {
+  it('invito con ruolo e sedi, email, accettazione con la stessa email, token monouso', async () => {
+    const { t, s1, amministratore } = await azienda();
+    const indirizzo = `luca-${randomUUID().slice(0, 8)}@esempio.test`;
+    const res = await chiama('POST', `${t}/inviti`, amministratore, {
+      email: indirizzo.toUpperCase(),
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      sedi: [s1],
+    });
+    expect(res.statusCode).toBe(201);
+    const invito = res.json<{ id: string; email: string }>();
+    expect(invito.email).toBe(indirizzo);
+    const token = tokenInviato(invito.id);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const [salvato] = await admin<{ token_hash: string }[]>`
+      select token_hash from invito where id = ${invito.id}`;
+    expect(salvato?.token_hash).not.toContain(token);
+
+    expect((await pubblico('GET', `/inviti/${token}`)).json()).toMatchObject({
+      azienda: 'T',
+      ruolo: 'dipendente',
+      stato: 'valido',
+    });
+    // Senza accesso, o con un account di un'altra email, non si accetta.
+    expect((await pubblico('POST', `/inviti/${token}/accetta`)).statusCode).toBe(401);
+    const estraneo = await registra(`altro-${randomUUID().slice(0, 8)}@esempio.test`);
+    expect(codiceErrore(await pubblico('POST', `/inviti/${token}/accetta`, estraneo))).toBe(
+      'EMAIL_DIVERSA',
+    );
+
+    const luca = await registra(indirizzo);
+    const accetta = await pubblico('POST', `/inviti/${token}/accetta`, luca);
+    expect(accetta.json()).toEqual({ tenantId: t.slice(3) });
+    // Membro della sola sede 1.
+    const sedi = (await chiama('GET', `${t}/sedi`, luca)).json<{ sedi: { id: string }[] }>();
+    expect(sedi.sedi.map((s) => s.id)).toEqual([s1]);
+    expect(codiceErrore(await pubblico('POST', `/inviti/${token}/accetta`, luca))).toBe(
+      'INVITO_USATO',
+    );
+    expect((await pubblico('GET', `/inviti/${token}`)).json()).toMatchObject({ stato: 'usato' });
+    // Di nuovo invitato: è già membro.
+    expect(
+      codiceErrore(
+        await chiama('POST', `${t}/inviti`, amministratore, {
+          email: indirizzo,
+          ruolo: 'dipendente',
+          tutteLeSedi: true,
+          sedi: [],
+        }),
+      ),
+    ).toBe('GIA_MEMBRO');
+    const voci = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_id = ${invito.id} order by progressivo`;
+    expect(voci.map((v) => v.azione)).toEqual(['invita', 'accetta']);
+  });
+
+  it('scaduto e revocato; validazione di sedi e ruolo; chi non gestisce gli utenti non invita', async () => {
+    const { t, amministratore, membro } = await azienda();
+    const invita = (u: Utente, corpo: object = {}) =>
+      chiama('POST', `${t}/inviti`, u, {
+        email: `x-${randomUUID().slice(0, 8)}@esempio.test`,
+        ruolo: 'dipendente',
+        tutteLeSedi: true,
+        sedi: [],
+        ...corpo,
+      });
+    const scaduto = (await invita(amministratore)).json<{ id: string }>();
+    await admin`update invito set scade_il = now() - interval '1 minute' where id = ${scaduto.id}`;
+    const tokenScaduto = tokenInviato(scaduto.id);
+    expect((await pubblico('GET', `/inviti/${tokenScaduto}`)).json()).toMatchObject({
+      stato: 'scaduto',
+    });
+    const revocato = (await invita(amministratore)).json<{ id: string }>();
+    expect(
+      (await chiama('POST', `${t}/inviti/${revocato.id}/revoca`, amministratore)).statusCode,
+    ).toBe(204);
+    expect((await pubblico('GET', `/inviti/${tokenInviato(revocato.id)}`)).statusCode).toBe(404);
+
+    expect((await invita(amministratore, { tutteLeSedi: false, sedi: [] })).statusCode).toBe(400);
+    expect(
+      codiceErrore(await invita(amministratore, { tutteLeSedi: false, sedi: [randomUUID()] })),
+    ).toBe('SEDE_NON_VALIDA');
+    expect((await invita(amministratore, { ruolo: 'auditor' })).statusCode).toBe(400);
+
+    const responsabile = await membro('responsabile_haccp', '*');
+    expect((await invita(responsabile)).statusCode).toBe(403);
+    // Legge l'elenco (utenti: lettura) ma non vede i token.
+    const persone = await chiama('GET', `${t}/persone`, responsabile);
+    expect(persone.statusCode).toBe(200);
+    expect(persone.body).not.toContain('token');
+    const dipendente = await membro('dipendente', '*');
+    expect((await chiama('GET', `${t}/persone`, dipendente)).statusCode).toBe(403);
+  });
+
+  it('modifica e revoca: niente auto-modifica, sedi, accesso chiuso, audit; altra azienda 404', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const dipendente = await membro('dipendente', [s1]);
+    const persone = async () =>
+      (await chiama('GET', `${t}/persone`, amministratore)).json<{
+        membri: { id: string; utenteId: string; io: boolean }[];
+      }>().membri;
+    const idDi = async (u: Utente) => (await persone()).find((m) => m.utenteId === u.id)?.id ?? '';
+    const io = (await persone()).find((m) => m.io);
+    expect(
+      codiceErrore(
+        await chiama('PATCH', `${t}/membri/${io?.id ?? ''}`, amministratore, {
+          ruolo: 'dipendente',
+        }),
+      ),
+    ).toBe('AUTO_MODIFICA');
+    expect(
+      codiceErrore(await chiama('POST', `${t}/membri/${io?.id ?? ''}/revoca`, amministratore)),
+    ).toBe('AUTO_MODIFICA');
+
+    const idDipendente = await idDi(dipendente);
+    const res = await chiama('PATCH', `${t}/membri/${idDipendente}`, amministratore, {
+      tutteLeSedi: false,
+      sedi: [s2],
+    });
+    expect(res.json()).toMatchObject({ sedi: [s2], ruolo: 'dipendente' });
+    const sedi = (await chiama('GET', `${t}/sedi`, dipendente)).json<{ sedi: { id: string }[] }>();
+    expect(sedi.sedi.map((s) => s.id)).toEqual([s2]);
+    const [voce] = await admin<{ prima: { sedi: string[] }; dopo: { sedi: string[] } }[]>`
+      select prima, dopo from audit_log where entita_tipo = 'membership' and entita_id = ${idDipendente}`;
+    expect(voce).toMatchObject({ prima: { sedi: [s1] }, dopo: { sedi: [s2] } });
+
+    expect(
+      (await chiama('POST', `${t}/membri/${idDipendente}/revoca`, amministratore)).statusCode,
+    ).toBe(204);
+    // Accesso chiuso dalla richiesta successiva.
+    expect((await chiama('GET', `${t}/contesto`, dipendente)).statusCode).toBe(404);
+
+    const altra = await azienda();
+    expect(
+      (
+        await chiama('PATCH', `${altra.t}/membri/${idDipendente}`, altra.amministratore, {
+          ruolo: 'consulente',
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+});

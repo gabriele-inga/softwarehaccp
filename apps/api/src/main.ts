@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { creaDb, creaProduttoreCoda } from '@haccp/db';
-import { CODA_EMAIL, schemaJobEmail } from '@haccp/shared';
+import { CODA_EMAIL, schemaJobEmail, type JobEmail } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
@@ -22,22 +22,24 @@ const chiudi = () => coda.ferma().then(chiudiDb);
 let registraErrore: (e: unknown) => void = (e) => {
   console.error(e);
 };
+const accodaEmail = async (job: JobEmail) => {
+  try {
+    await coda.accoda(CODA_EMAIL, schemaJobEmail.parse(job));
+  } catch (e) {
+    registraErrore(e);
+  }
+};
 const auth = creaAuth({
   db,
   segreto: config.auth.segreto,
   baseUrl: config.auth.baseUrl,
-  accodaEmail: async (job) => {
-    try {
-      await coda.accoda(CODA_EMAIL, schemaJobEmail.parse(job));
-    } catch (e) {
-      registraErrore(e);
-    }
-  },
+  accodaEmail,
 });
 
 const app = buildApp({
   db,
   auth,
+  accodaEmail,
   chiaveDueFattori: config.chiaveDueFattori,
   archivio:
     config.storage.tipo === 's3'

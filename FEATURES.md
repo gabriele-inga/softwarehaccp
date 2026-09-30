@@ -377,13 +377,14 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Test di isolamento tenant e audit log
 - Completata il: — · File: —
 
-### [ ] F-020 Inviti utenti, ruoli e assegnazione sedi · M
+### [x] F-020 Inviti utenti, ruoli e assegnazione sedi · M
 - Dipende da: F-009, F-018
 - Criteri di accettazione:
   - Invito via email con ruolo e sedi, token monouso a scadenza; accettazione con creazione account o collegamento a uno esistente
   - Modifica ruolo/sedi e revoca (chiude le sessioni su quel tenant); regole: niente auto-modifica, non si rimuove l'ultimo Admin, solo un Admin crea Admin
   - Test di tutte le regole di sicurezza di `docs/08`; audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0040_invito,0041_invito_rls}.sql`, `packages/db/src/{persone,schema}.ts`, `packages/shared/src/{persone,email,auth}.ts`, `apps/api/src/persone/rotte.ts` (+ test), `apps/api/src/{app,main}.ts`, `apps/worker/src/email/{invio,modelli}.ts` (+ test), `apps/web/src/pagine/persone/{PaginaPersone,PaginaInvito,SceltaSedi}.tsx` (+ test), `apps/web/src/pagine/{PaginaAltro,accesso/PaginaRegistrati,accesso/PaginaAccedi}.tsx`, `apps/web/src/api/{persone,errori}.ts`, `apps/web/src/{router,accesso}.ts*`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/{persone.spec,fixture}.ts`, `docs/05`, `docs/06`
+- Nota: l'auditor (membership a tempo) si invita con F-024; il limite "chi concede non concede più di quanto possiede" sui permessi fini arriva con F-021
 
 ### [ ] F-021 Permessi configurabili per sede e funzionalità · M
 - Dipende da: F-020

@@ -1,0 +1,246 @@
+/** Persone e inviti (F-020): elenco, invito, modifica, accettazione dal link. */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+
+const S2 = '6a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const M1 = 'a10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const M2 = 'a20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const TOKEN = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+const membri = [
+  {
+    id: M1,
+    utenteId: me.utente.id,
+    nome: 'Marco',
+    email: 'a@b.it',
+    ruolo: 'admin',
+    stato: 'attivo',
+    tutteLeSedi: true,
+    sedi: [],
+    io: true,
+  },
+  {
+    id: M2,
+    utenteId: 'c10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+    nome: 'Ahmed',
+    email: 'ahmed@esempio.it',
+    ruolo: 'dipendente',
+    stato: 'attivo',
+    tutteLeSedi: false,
+    sedi: [S],
+    io: false,
+  },
+];
+let corpi: { k: string; corpo: unknown }[] = [];
+let sessione: object | null = me;
+function rispondi(ruolo = 'admin', livello = 'gestione') {
+  const ctx = {
+    ...contesto,
+    ruolo,
+    permessi: { ...contesto.permessi, utenti: { livello, approvazione: false } },
+  };
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    const corpo = init?.body ? (JSON.parse(String(init.body)) as unknown) : null;
+    if (init?.method && init.method !== 'GET') corpi.push({ k, corpo });
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () =>
+        sessione
+          ? json(sessione)
+          : json({ errore: { codice: 'NON_AUTENTICATO', messaggio: 'x' } }, 401),
+      'GET /contesto': () => json(ctx),
+      'GET /sedi?archiviate=false': () =>
+        json({ sedi: [sede, { ...sede, id: S2, nome: 'Corso Italia' }] }),
+      'GET /sedi': () => json({ sedi: [sede, { ...sede, id: S2, nome: 'Corso Italia' }] }),
+      'GET /persone': () =>
+        json({
+          membri,
+          inviti: [
+            {
+              id: 'b10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              email: 'luca@esempio.it',
+              ruolo: 'dipendente',
+              tutteLeSedi: true,
+              sedi: [],
+              scadeIl: '2026-12-01T10:00:00.000Z',
+              scaduto: false,
+            },
+          ],
+        }),
+      'POST /inviti': () =>
+        json(
+          {
+            id: 'b20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+            email: 'sara@esempio.it',
+            ruolo: 'responsabile_haccp',
+            tutteLeSedi: false,
+            sedi: [S2],
+            scadeIl: '2026-12-01T10:00:00.000Z',
+            scaduto: false,
+          },
+          201,
+        ),
+      [`PATCH /membri/${M2}`]: () => json({ ...membri[1], sedi: [S2] }),
+      [`GET /inviti/${TOKEN}`]: () =>
+        json({ azienda: 'Trattoria', ruolo: 'dipendente', email: 'a@b.it', stato: 'valido' }),
+      [`POST /inviti/${TOKEN}/accetta`]: () => json({ tenantId: T }),
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+  sessione = me;
+});
+
+describe('persone', () => {
+  it('elenco, inviti in attesa, nuovo invito con ruolo e sede, modifica delle sedi', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    const elenco = await screen.findByRole('region', { name: 'Membri' });
+    expect(within(elenco).getByText('Marco (tu)')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    // Nessuno modifica sé stesso.
+    expect(screen.queryByRole('button', { name: 'Modifica Marco' })).toBeNull();
+    expect(
+      within(screen.getByRole('region', { name: 'Inviti in attesa' })).getByText('luca@esempio.it'),
+    ).toBeDefined();
+
+    const modulo = screen.getByRole('form', { name: 'Invita una persona' });
+    fireEvent.change(within(modulo).getByLabelText('Email'), {
+      target: { value: 'sara@esempio.it' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Ruolo'), {
+      target: { value: 'responsabile_haccp' },
+    });
+    fireEvent.click(within(modulo).getByLabelText('Corso Italia'));
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Invia l’invito' }));
+    expect(await screen.findByText('Invito inviato a sara@esempio.it.')).toBeDefined();
+    expect(corpi[0]).toEqual({
+      k: 'POST /inviti',
+      corpo: {
+        email: 'sara@esempio.it',
+        ruolo: 'responsabile_haccp',
+        tutteLeSedi: false,
+        sedi: [S2],
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifica Ahmed' }));
+    fireEvent.click(within(elenco).getByLabelText('Via Roma 1'));
+    fireEvent.click(within(elenco).getByLabelText('Corso Italia'));
+    fireEvent.click(within(elenco).getByRole('button', { name: 'Salva' }));
+    await waitFor(() => {
+      expect(corpi.at(-1)).toEqual({
+        k: `PATCH /membri/${M2}`,
+        corpo: { ruolo: 'dipendente', tutteLeSedi: false, sedi: [S2] },
+      });
+    });
+  });
+
+  it('senza ruolo Amministratore niente "Amministratore" tra i ruoli; senza gestione niente inviti', async () => {
+    rispondi('responsabile_haccp');
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    const ruolo = within(
+      await screen.findByRole('form', { name: 'Invita una persona' }),
+    ).getByLabelText('Ruolo');
+    expect(within(ruolo).queryByText('Amministratore')).toBeNull();
+    cleanup();
+    rispondi('responsabile_haccp', 'lettura');
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    await screen.findByRole('region', { name: 'Membri' });
+    expect(screen.queryByRole('form', { name: 'Invita una persona' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifica Ahmed' })).toBeNull();
+  });
+
+  it('link dell’invito: senza accesso propone account e accesso; con la stessa email accetta', async () => {
+    sessione = null;
+    rispondi();
+    await apriPagina(`/invito?token=${TOKEN}`);
+    expect(await screen.findByText('Trattoria ti invita con il ruolo «Dipendente».')).toBeDefined();
+    expect(
+      (await screen.findByRole('link', { name: 'Crea l’account' })).getAttribute('href'),
+    ).toContain('email=a%40b.it');
+    cleanup();
+    sessione = me;
+    rispondi();
+    const { router } = await apriPagina(`/invito?token=${TOKEN}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accetta l’invito' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}`);
+    });
+  });
+});

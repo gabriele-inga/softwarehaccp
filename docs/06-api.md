@@ -41,7 +41,10 @@
 | GET/POST/PATCH | `/t/:t/sedi/:s/attrezzature[/:id]` | Attrezzature | manutenzioni | ✓ |
 | GET/POST | `/t/:t/membri` · PATCH/DELETE `/t/:t/membri/:m` | Membership, ruolo, sedi, scadenza, revoca | utenti:gestione | ✓ |
 | PUT | `/t/:t/membri/:m/permessi` | Override permessi per sede × funzionalità | utenti:gestione | ✓ |
-| POST | `/t/:t/inviti` · POST `/inviti/:token/accetta` | Inviti | utenti:gestione | ✓ |
+| GET | `/t/:t/persone` | Membri (con sedi, `io`) e inviti in attesa | utenti:lettura | — |
+| POST | `/t/:t/inviti` · `/t/:t/inviti/:id/revoca` | F-020: invito `{email, ruolo (admin/responsabile_haccp/dipendente/consulente), tutteLeSedi, sedi}` → email con link monouso (168 h); già membro → 409 `GIA_MEMBRO`; Amministratore solo da un Amministratore (403 `SOLO_ADMIN`) | utenti:gestione | ✓ |
+| PATCH · POST | `/t/:t/membri/:id` · `/t/:t/membri/:id/revoca` | Ruolo e sedi, revoca (accesso chiuso dalla richiesta successiva); mai sé stessi (403 `AUTO_MODIFICA`), mai senza un Amministratore attivo (422 `ULTIMO_ADMIN`) | utenti:gestione | ✓ |
+| GET · POST | `/inviti/:token` · `/inviti/:token/accetta` | Dati dell'invito (azienda, ruolo, email, stato) · accettazione con sessione e stessa email (403 `EMAIL_DIVERSA`, 422 `INVITO_SCADUTO`/`INVITO_USATO`) → `{tenantId}` | pubblico · sessione | ✓ |
 | PUT | `/t/:t/membri/:m/pin` | Imposta/reimposta il PIN operatore | utenti:gestione o sé stesso | ✓ |
 | GET/POST/DELETE | `/t/:t/sedi/:s/dispositivi[/:id]` | Codice di abbinamento, revoca | utenti:gestione | ✓ |
 | GET | `/consulente/clienti` | Aziende del consulente con semaforo di sintesi | ruolo consulente | — |

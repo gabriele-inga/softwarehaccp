@@ -99,6 +99,7 @@ describe('ruoli e configurazione RLS', () => {
       'file',
       'firma',
       'gravita_nc',
+      'invito',
       'locale',
       'membership',
       'membership_sede',

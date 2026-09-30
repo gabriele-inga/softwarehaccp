@@ -6,7 +6,9 @@ import { gestoreErrori, inviaErrore } from './errori.js';
 import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
+import type { AccodaEmail } from './auth/auth.js';
 import { rotteFirme } from './firme/rotte.js';
+import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
 import { rotteNc } from './nc/rotte.js';
 import { rotteModelli } from './registri/modelli.js';
@@ -28,6 +30,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   fastify?: FastifyServerOptions;
   /** OpenAPI e interfaccia su `/api/docs`: solo in sviluppo/staging (docs/06). */
   documentazione?: boolean;
+  /** F-020: accodamento delle email (inviti). Senza, gli inviti si creano ma non si spediscono. */
+  accodaEmail?: AccodaEmail;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -40,6 +44,7 @@ export function buildApp({
   documentazione = false,
   archivio,
   dimensioneMaxFile = DIMENSIONE_MAX_FILE_DEFAULT,
+  accodaEmail = () => Promise.resolve(),
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -66,6 +71,7 @@ export function buildApp({
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);
+      rotteAccettazioneInviti(api, dipendenze);
       ambitoTenant(api, dipendenze, (t) => {
         rotteAzienda(t, dipendenze);
         rotteSedi(t, dipendenze);
@@ -75,6 +81,7 @@ export function buildApp({
         rotteGravita(t, dipendenze);
         rotteNc(t, dipendenze);
         rotteFirme(t, dipendenze);
+        rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
       });
       fatto();
