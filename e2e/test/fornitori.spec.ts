@@ -1,7 +1,7 @@
-/** E2E (F-038): fornitori demo in anagrafica e scelta del fornitore al ricevimento merci. */
+/** E2E (F-038, F-040): fornitori demo e ricevimento merci a evento dalla schermata "Oggi". */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Fornitori: anagrafica e ricevimento merci', async ({ page }) => {
+test('Fornitori: anagrafica e ricevimento merci', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -27,15 +27,35 @@ test('Fornitori: anagrafica e ricevimento merci', async ({ page }) => {
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ricevimento merci' })).toBeVisible();
   await page.getByLabel('Fornitore').selectOption({ label: 'Carni Rossi (demo)' });
+  await page.getByLabel('Prodotto', { exact: true }).fill('Petto di pollo');
+  await page.getByLabel('Lotto (facoltativo)').fill('L-2026-001');
+  await expect(page.getByText('Foto del DDT (facoltativo)')).toBeVisible();
+  // Desktop: tutto regolare; mobile: imballo danneggiato ⇒ merce respinta.
+  const respinta = info.project.name === 'mobile';
   for (const domanda of [
     'Imballo integro',
     'Etichetta presente e leggibile',
     'Documento di trasporto presente',
   ]) {
-    await page.getByRole('group', { name: domanda }).getByRole('button', { name: 'Sì' }).click();
+    await page
+      .getByRole('group', { name: domanda })
+      .getByRole('button', { name: respinta && domanda === 'Imballo integro' ? 'No' : 'Sì' })
+      .click();
+  }
+  if (respinta) {
+    await page
+      .getByRole('group', { name: 'Azione correttiva (obbligatoria)' })
+      .getByLabel('Merce respinta')
+      .check();
   }
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+  await expect(
+    page.getByText(
+      respinta
+        ? 'Registrazione salvata: fuori limite, azione correttiva registrata.'
+        : 'Registrazione salvata: nei limiti.',
+    ),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Vedi la registrazione' }).click();
   await expect(page.getByText('Carni Rossi (demo)').first()).toBeVisible();
 });

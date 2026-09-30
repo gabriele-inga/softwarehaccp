@@ -561,13 +561,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test: il template creato non contiene valori limite
 - Completata il: 2026-09-30 · File: `packages/shared/src/{registri,punti}.ts`, `packages/db/migrations/0028_punto_valori_esempio.sql`, `packages/db/src/{modelli,punti,schema}.ts`, `apps/api/src/registri/punti.ts` (+ test), `demo/dati.ts`, `e2e/test/demo.spec.ts`, `docs/05`, `docs/06`
 
-### [ ] F-040 Template: ricevimento merci · S
+### [x] F-040 Template: ricevimento merci · S
 - Dipende da: F-028, F-038
 - Criteri di accettazione:
   - Template a evento con fornitore, prodotto/lotto, scadenza, temperatura facoltativa, checklist configurabile (imballo, etichetta, DDT…), esito, foto del DDT
   - Esito non conforme → azione (respinto/accettato con riserva/altro, elenco configurabile)
   - Test di compilazione a evento dalla schermata "Oggi"
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/ricevimento.test.ts`, `apps/api/src/fornitori/fornitori.test.ts`, `demo/dati.ts`, `e2e/test/{fornitori,demo}.spec.ts`
 
 ### [ ] F-041 Template: pulizie e sanificazioni (piano pulizie) · M
 - Dipende da: F-028

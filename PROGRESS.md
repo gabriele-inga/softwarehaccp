@@ -353,3 +353,9 @@
 - Decisioni: nessuna qualifica/valutazione dei fornitori (Q-012 aperta). Il valore del campo fornitore contiene il nome come fotografia per l'immutabilità dei registri.
 - Problemi / debito tecnico: i modelli già copiati dal template ricevimento prima di F-038 mantengono il campo testo (i modelli sono versionati; nessuna migrazione dei dati).
 - Prossima feature suggerita: F-040
+
+## 2026-09-30 — F-040 Template: ricevimento merci
+- Fatto: il template di sistema "Ricevimento merci" (ipotesi di default di Q-012, solo struttura) ha fornitore dall'anagrafica, prodotto (obbligatorio), lotto e scadenza del prodotto facoltativi, temperatura all'arrivo facoltativa, checklist sì/no (imballo, etichetta, DDT), note e "Foto del DDT". La checklist si configura con i limiti "atteso" del punto e l'esito non conforme chiede l'azione dall'elenco configurabile del punto (più "Altro"), già gestiti da F-028/F-033. Demo: punto "Ricevimento merci" a evento con checklist e azioni "Merce respinta"/"Accettata con riserva" marcate come valori di ESEMPIO. Test shared (struttura del template), api (a evento da "Oggi", prodotto obbligatorio, non conforme ⇒ azione obbligatoria, esito nei fatti), E2E dalla schermata Oggi (desktop conforme, mobile merce respinta).
+- Decisioni: nessuna logica nuova: il template riusa limiti "atteso" e azioni correttive del punto; nessun valore normativo nel template.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-041

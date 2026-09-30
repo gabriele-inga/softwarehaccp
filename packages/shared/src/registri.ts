@@ -154,6 +154,16 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
     nome: 'Ricevimento merci',
     campi: [
       { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'fornitore', obbligatorio: true },
+      // F-040 (Q-012, ipotesi di default): prodotto, lotto e scadenza; checklist sì/no che il
+      // consulente adatta (limiti "atteso" sul punto); esito dai limiti; foto del DDT.
+      { chiave: 'prodotto', etichetta: 'Prodotto', tipo: 'testo', obbligatorio: true },
+      { chiave: 'lotto', etichetta: 'Lotto', tipo: 'testo', obbligatorio: false },
+      {
+        chiave: 'scadenza_prodotto',
+        etichetta: 'Scadenza del prodotto',
+        tipo: 'data',
+        obbligatorio: false,
+      },
       {
         chiave: 'temperatura_arrivo',
         etichetta: 'Temperatura all’arrivo',
@@ -181,7 +191,7 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         obbligatorio: true,
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
-      { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+      { chiave: 'foto', etichetta: 'Foto del DDT', tipo: 'foto', obbligatorio: false },
     ],
   },
   {

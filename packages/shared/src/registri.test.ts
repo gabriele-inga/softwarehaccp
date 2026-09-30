@@ -89,4 +89,20 @@ describe('modelli di registro (F-026)', () => {
       }
     }
   });
+
+  it('ricevimento merci (F-040): fornitore, prodotto, lotto, scadenza, checklist, foto del DDT', () => {
+    const r = TEMPLATE_REGISTRO.find((t) => t.codice === 'ricevimento');
+    expect(r?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['fornitore', 'fornitore', true],
+      ['prodotto', 'testo', true],
+      ['lotto', 'testo', false],
+      ['scadenza_prodotto', 'data', false],
+      ['temperatura_arrivo', 'numero', false],
+      ['imballo_integro', 'si_no', true],
+      ['etichetta_presente', 'si_no', true],
+      ['ddt_presente', 'si_no', true],
+      ['note', 'testo', false],
+      ['foto', 'foto', false],
+    ]);
+  });
 });

@@ -283,7 +283,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       },
       rossi,
     );
-    // F-038: ricevimento merci a evento (nessun limite: li definisce il consulente).
+    // F-038/F-040: ricevimento merci a evento.
     await api.chiama(
       'POST',
       `${t}/sedi/${sedeId}/punti-controllo`,
@@ -291,8 +291,15 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         nome: 'Ricevimento merci',
         modelloId: modelli.get('ricevimento'),
         localeId: locali.get('Magazzino'),
-        limiti: {},
+        // ESEMPIO – da definire dal consulente HACCP: checklist attesa e azioni al ricevimento.
+        limiti: {
+          imballo_integro: { atteso: true },
+          etichetta_presente: { atteso: true },
+          ddt_presente: { atteso: true },
+        },
         frequenza: { tipo: 'a_evento' },
+        azioniCorrettive: ['Merce respinta', 'Accettata con riserva'],
+        valoriEsempio: true,
       },
       rossi,
     );

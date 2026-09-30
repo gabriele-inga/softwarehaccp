@@ -137,6 +137,7 @@ describe('fornitori', () => {
         eseguitaIl: new Date().toISOString(),
         valori: {
           fornitore: { id: fornitoreId, nome: 'nome inviato dal client' },
+          prodotto: 'Mozzarella',
           imballo_integro: true,
           etichetta_presente: true,
           ddt_presente: true,
