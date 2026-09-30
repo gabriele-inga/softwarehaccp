@@ -1,0 +1,227 @@
+/**
+ * Modelli di registro (F-026): tipi di campo, validazione dei modelli e dei valori compilati,
+ * template di sistema **strutturali**. Nessun limite, soglia o frequenza: quelli li definisce
+ * il consulente HACCP sui punti di controllo (F-028).
+ */
+import { z } from 'zod';
+
+export const TIPI_MODELLO = [
+  'temperatura',
+  'ricevimento',
+  'pulizia',
+  'infestanti',
+  'scadenze',
+  'olio',
+  'cottura_raffreddamento',
+  'acqua',
+  'manutenzione',
+  'personalizzato',
+] as const;
+export type TipoModello = (typeof TIPI_MODELLO)[number];
+
+export const TIPI_CAMPO = [
+  'numero',
+  'si_no',
+  'scelta_singola',
+  'scelta_multipla',
+  'testo',
+  'data',
+  'foto',
+  'firma',
+] as const;
+export type TipoCampo = (typeof TIPI_CAMPO)[number];
+
+const opzioni = z
+  .array(z.string().trim().min(1).max(80))
+  .min(2, { error: 'Servono almeno 2 opzioni' })
+  .max(30)
+  .refine((v) => new Set(v).size === v.length, { error: 'Opzioni ripetute' });
+
+const base = {
+  chiave: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]{0,39}$/, { error: 'Chiave: lettere minuscole, cifre e _' }),
+  etichetta: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(80),
+  obbligatorio: z.boolean(),
+};
+
+export const schemaCampo = z.discriminatedUnion('tipo', [
+  z.object({
+    ...base,
+    tipo: z.literal('numero'),
+    unita: z.string().trim().max(20).optional(),
+    decimali: z.number().int().min(0).max(3).optional(),
+  }),
+  z.object({ ...base, tipo: z.literal('si_no') }),
+  z.object({ ...base, tipo: z.literal('scelta_singola'), opzioni }),
+  z.object({ ...base, tipo: z.literal('scelta_multipla'), opzioni }),
+  z.object({ ...base, tipo: z.literal('testo') }),
+  z.object({ ...base, tipo: z.literal('data') }),
+  z.object({ ...base, tipo: z.literal('foto') }),
+  z.object({ ...base, tipo: z.literal('firma') }),
+]);
+export type CampoModello = z.infer<typeof schemaCampo>;
+
+export const schemaCampi = z
+  .array(schemaCampo)
+  .min(1, { error: 'Serve almeno un campo' })
+  .max(50)
+  .refine((c) => new Set(c.map((x) => x.chiave)).size === c.length, {
+    error: 'Chiavi dei campi ripetute',
+  });
+
+/** Schema Zod dei valori di una compilazione per i campi di una versione del modello. */
+export function schemaValori(campi: readonly CampoModello[]) {
+  const forma: Record<string, z.ZodType> = {};
+  for (const c of campi) {
+    let s: z.ZodType;
+    switch (c.tipo) {
+      case 'numero': {
+        const passo = 10 ** -(c.decimali ?? 3);
+        s = z
+          .number({ error: 'Numero non valido' })
+          .finite()
+          .refine((v) => Math.abs(Math.round(v / passo) * passo - v) < passo / 1000, {
+            error: `Al massimo ${String(c.decimali ?? 3)} decimali`,
+          });
+        break;
+      }
+      case 'si_no':
+        s = z.boolean();
+        break;
+      case 'scelta_singola':
+        s = z.enum(c.opzioni as [string, ...string[]]);
+        break;
+      case 'scelta_multipla':
+        s = z
+          .array(z.enum(c.opzioni as [string, ...string[]]))
+          .refine((v) => new Set(v).size === v.length);
+        break;
+      case 'testo':
+        s = z.string().trim().max(1000);
+        break;
+      case 'data':
+        s = z.iso.date();
+        break;
+      case 'foto':
+        s = z.array(z.uuid()).max(10);
+        break;
+      case 'firma':
+        s = z.uuid();
+        break;
+    }
+    forma[c.chiave] = c.obbligatorio ? s : s.nullable().optional();
+  }
+  return z.strictObject(forma);
+}
+
+/** Template di sistema: solo struttura (nessun limite, soglia o frequenza, Q-205). */
+export interface TemplateRegistro {
+  codice: string;
+  tipo: TipoModello;
+  nome: string;
+  campi: CampoModello[];
+}
+
+export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
+  {
+    codice: 'temperatura',
+    tipo: 'temperatura',
+    nome: 'Temperatura di frigoriferi e congelatori',
+    campi: [
+      {
+        chiave: 'temperatura',
+        etichetta: 'Temperatura',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: true,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+      { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+    ],
+  },
+  {
+    codice: 'ricevimento',
+    tipo: 'ricevimento',
+    nome: 'Ricevimento merci',
+    campi: [
+      { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'testo', obbligatorio: true },
+      {
+        chiave: 'temperatura_arrivo',
+        etichetta: 'Temperatura all’arrivo',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'imballo_integro',
+        etichetta: 'Imballo integro',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'etichetta_presente',
+        etichetta: 'Etichetta presente e leggibile',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'ddt_presente',
+        etichetta: 'Documento di trasporto presente',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+      { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+    ],
+  },
+  {
+    codice: 'pulizia',
+    tipo: 'pulizia',
+    nome: 'Pulizia e sanificazione',
+    campi: [
+      { chiave: 'eseguita', etichetta: 'Pulizia eseguita', tipo: 'si_no', obbligatorio: true },
+      { chiave: 'prodotto', etichetta: 'Prodotto usato', tipo: 'testo', obbligatorio: false },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+];
+
+export const schemaModelloNuovo = z.object({
+  nome: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120),
+  tipo: z.enum(TIPI_MODELLO),
+  campi: schemaCampi,
+});
+export type DatiModelloNuovo = z.input<typeof schemaModelloNuovo>;
+
+export const schemaModificaModello = z.object({
+  nome: z.string().trim().min(1).max(120).optional(),
+  campi: schemaCampi.optional(),
+  attivo: z.boolean().optional(),
+});
+
+export const schemaModello = z
+  .object({
+    id: z.uuid(),
+    tipo: z.enum(TIPI_MODELLO),
+    nome: z.string(),
+    template: z.string().nullable(),
+    versione: z.number().int(),
+    campi: z.array(schemaCampo),
+    attivo: z.boolean(),
+  })
+  .meta({ id: 'ModelloRegistro' });
+export type ModelloRegistro = z.infer<typeof schemaModello>;
+export const schemaElencoModelli = z.object({ modelli: z.array(schemaModello) });
+export const schemaElencoTemplate = z.object({
+  template: z.array(
+    z.object({
+      codice: z.string(),
+      tipo: z.enum(TIPI_MODELLO),
+      nome: z.string(),
+      campi: z.array(schemaCampo),
+    }),
+  ),
+});

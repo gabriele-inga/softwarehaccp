@@ -169,6 +169,20 @@
       "when": 1790732130932,
       "tag": "0023_locale_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790732910714,
+      "tag": "0024_modello_registro",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1790732911693,
+      "tag": "0025_modello_registro_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -120,6 +120,58 @@ export const locale = pgTable(
   ],
 );
 
+/**
+ * Modelli di registro del tenant (F-026). I campi stanno in `modello_registro_versione`
+ * (immutabile): ogni modifica ne crea una nuova, le registrazioni puntano a quella compilata.
+ */
+export const modelloRegistro = pgTable(
+  'modello_registro',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    tipo: text('tipo').notNull(),
+    nome: text('nome').notNull(),
+    /** Codice del template di sistema da cui è stato copiato, se c'è. */
+    template: text('template'),
+    versioneCorrente: integer('versione_corrente').notNull().default(1),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('modello_registro_tenant_id_id_key').on(t.tenantId, t.id),
+    index('modello_registro_tenant_idx').on(t.tenantId),
+  ],
+);
+
+export const modelloRegistroVersione = pgTable(
+  'modello_registro_versione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    modelloId: uuid('modello_id').notNull(),
+    versione: integer('versione').notNull(),
+    campi: jsonb('campi').notNull(),
+    creataDa: uuid('creata_da').references(() => utente.id),
+    creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('modello_registro_versione_key').on(t.modelloId, t.versione),
+    unique('modello_registro_versione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'modello_registro_versione_modello_fk',
+      columns: [t.tenantId, t.modelloId],
+      foreignColumns: [modelloRegistro.tenantId, modelloRegistro.id],
+    }),
+    index('modello_registro_versione_creata_da_idx').on(t.creataDa),
+    check('modello_registro_versione_positiva', sql`${t.versione} > 0`),
+  ],
+);
+
 /** Utente globale (una persona può appartenere a più aziende). Nessuna RLS. */
 export const utente = pgTable('utente', {
   id: id(),

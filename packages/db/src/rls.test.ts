@@ -99,6 +99,8 @@ describe('ruoli e configurazione RLS', () => {
       'locale',
       'membership',
       'membership_sede',
+      'modello_registro',
+      'modello_registro_versione',
       'sede',
       'tenant',
     ]);

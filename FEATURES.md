@@ -416,13 +416,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 
 ## MVP-2 — Registri e compilazione
 
-### [ ] F-026 Motore modelli di registro (backend) · M
+### [x] F-026 Motore modelli di registro (backend) · M
 - Dipende da: F-004, F-005
 - Criteri di accettazione:
   - `modello_registro` con campi jsonb (numero+unità, sì/no, scelta singola/multipla, testo, data, foto, firma) validati da Zod; versionamento a ogni modifica
   - Template di sistema **strutturali** (senza limiti) copiati nel tenant su richiesta
   - Test di validazione di ogni tipo di campo; audit log sulle modifiche
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/registri.ts` (+ test), `packages/db/migrations/{0024_modello_registro,0025_modello_registro_rls}.sql`, `packages/db/src/{modelli,schema}.ts` (+ test), `apps/api/src/registri/modelli.ts` (+ test), `apps/api/src/app.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-027 Editor modelli di registro (UI consulente) · M
 - Dipende da: F-026, F-006

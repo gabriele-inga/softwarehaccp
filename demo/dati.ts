@@ -148,6 +148,10 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
     for (const nome of ['Cucina', 'Magazzino', 'Sala', 'Bar']) {
       await api.chiama('POST', `${t}/sedi/${sedeId}/locali`, { nome }, marco);
     }
+    // F-026: modelli di registro copiati dai template di sistema (solo struttura, nessun limite).
+    for (const codice of ['temperatura', 'ricevimento', 'pulizia']) {
+      await api.chiama('POST', `${t}/modelli-registro/da-template`, { codice }, marco);
+    }
 
     // Membership degli altri utenti: nel DB finché non ci sono gli inviti (F-020).
     for (const u of UTENTI.filter((x) => x.ruolo !== 'admin')) {

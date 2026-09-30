@@ -74,6 +74,14 @@ export {
   type RigaLocale,
   type RigaSede,
 } from './sedi.js';
+export {
+  campiVersione,
+  creaModello,
+  elencoModelli,
+  leggiModello,
+  modificaModello,
+  type RigaModello,
+} from './modelli.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

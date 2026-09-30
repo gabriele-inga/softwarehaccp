@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { schemaCampi, schemaValori, TEMPLATE_REGISTRO, type CampoModello } from './registri.js';
+
+const campi: CampoModello[] = [
+  {
+    chiave: 'temperatura',
+    etichetta: 'T',
+    tipo: 'numero',
+    unita: '°C',
+    decimali: 1,
+    obbligatorio: true,
+  },
+  { chiave: 'integro', etichetta: 'I', tipo: 'si_no', obbligatorio: true },
+  {
+    chiave: 'esito',
+    etichetta: 'E',
+    tipo: 'scelta_singola',
+    opzioni: ['A', 'B'],
+    obbligatorio: false,
+  },
+  {
+    chiave: 'voci',
+    etichetta: 'V',
+    tipo: 'scelta_multipla',
+    opzioni: ['x', 'y', 'z'],
+    obbligatorio: false,
+  },
+  { chiave: 'note', etichetta: 'N', tipo: 'testo', obbligatorio: false },
+  { chiave: 'scadenza', etichetta: 'S', tipo: 'data', obbligatorio: false },
+  { chiave: 'foto', etichetta: 'F', tipo: 'foto', obbligatorio: false },
+  { chiave: 'firma', etichetta: 'Fi', tipo: 'firma', obbligatorio: false },
+];
+const UUID = '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f';
+
+describe('modelli di registro (F-026)', () => {
+  it('valori validi per ogni tipo di campo', () => {
+    const v = {
+      temperatura: 3.5,
+      integro: true,
+      esito: 'B',
+      voci: ['x', 'z'],
+      note: ' ok ',
+      scadenza: '2026-10-15',
+      foto: [UUID],
+      firma: UUID,
+    };
+    expect(schemaValori(campi).parse(v)).toEqual({ ...v, note: 'ok' });
+    // Facoltativi assenti o null.
+    expect(schemaValori(campi).parse({ temperatura: -18, integro: false, note: null })).toEqual({
+      temperatura: -18,
+      integro: false,
+      note: null,
+    });
+  });
+
+  it.each([
+    ['numero come testo', { temperatura: '3,5', integro: true }],
+    ['troppi decimali', { temperatura: 3.55, integro: true }],
+    ['obbligatorio mancante', { temperatura: 3 }],
+    ['sì/no non booleano', { temperatura: 3, integro: 'sì' }],
+    ['opzione inesistente', { temperatura: 3, integro: true, esito: 'C' }],
+    ['scelta multipla ripetuta', { temperatura: 3, integro: true, voci: ['x', 'x'] }],
+    ['data non valida', { temperatura: 3, integro: true, scadenza: '15/10/2026' }],
+    ['foto non uuid', { temperatura: 3, integro: true, foto: ['a'] }],
+    ['firma non uuid', { temperatura: 3, integro: true, firma: 'x' }],
+    ['campo sconosciuto', { temperatura: 3, integro: true, altro: 1 }],
+  ])('%s ⇒ rifiutato', (_, valori) => {
+    expect(schemaValori(campi).safeParse(valori).success).toBe(false);
+  });
+
+  it('definizione dei campi: chiavi valide e uniche, opzioni per le scelte', () => {
+    expect(schemaCampi.safeParse(campi).success).toBe(true);
+    expect(schemaCampi.safeParse([...campi, campi[0]]).success).toBe(false);
+    expect(schemaCampi.safeParse([{ ...campi[0], chiave: 'Temperatura' }]).success).toBe(false);
+    expect(
+      schemaCampi.safeParse([
+        { chiave: 's', etichetta: 'S', tipo: 'scelta_singola', opzioni: ['A'], obbligatorio: true },
+      ]).success,
+    ).toBe(false);
+    expect(schemaCampi.safeParse([]).success).toBe(false);
+  });
+
+  it('i template di sistema sono validi e senza limiti o frequenze', () => {
+    for (const t of TEMPLATE_REGISTRO) {
+      expect(schemaCampi.safeParse(t.campi).success).toBe(true);
+      const testo = JSON.stringify(t);
+      for (const vietato of ['min', 'max', 'limite', 'soglia', 'frequenza']) {
+        expect(testo).not.toContain(`"${vietato}`);
+      }
+    }
+  });
+});

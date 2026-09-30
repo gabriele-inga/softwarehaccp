@@ -4,6 +4,7 @@ export * from './auth.js';
 export * from './email.js';
 export * from './permessi.js';
 export * from './piani.js';
+export * from './registri.js';
 export * from './sedi.js';
 
 /** Fuso orario di riferimento per finestre dei controlli e date mostrate all'utente. */

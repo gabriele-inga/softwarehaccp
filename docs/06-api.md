@@ -62,7 +62,7 @@
 | Metodo | Path | Descrizione | Perm. | Audit |
 |---|---|---|---|---|
 | GET | `/modelli-sistema` | Template strutturali (senza valori) | autenticato | — |
-| GET/POST/PATCH | `/t/:t/modelli-registro[/:id]` | Modelli del tenant; una modifica crea una nuova versione | config_registri:gestione | ✓ |
+| GET/POST/PATCH | `/t/:t/modelli-registro[/:id]` · POST `…/da-template` · GET `/t/:t/template-registro` | Modelli del tenant (F-026): campi tipizzati (`numero`, `si_no`, `scelta_singola`, `scelta_multipla`, `testo`, `data`, `foto`, `firma`) validati con `schemaCampi`; cambiare i campi crea una nuova versione immutabile; i template di sistema sono solo struttura (nessun limite né frequenza) e vengono copiati | config_registri: lettura per leggere, gestione per modificare | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/punti-controllo[/:id]` | Limiti, frequenza, azioni correttive, NC automatica | config_registri:gestione | ✓ |
 | GET | `/t/:t/sedi/:s/punti-controllo/etichette.pdf?ids=` | Etichette QR | config_registri:lettura | ✓ (export) |
 | GET | `/qr/:token` | Risolve il QR → `{tenantId, sedeId, puntoControlloId}` (solo se l'utente ha accesso) | autenticato | — |
