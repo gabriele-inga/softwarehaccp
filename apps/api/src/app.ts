@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
 import type { ArchivioFile } from './file/archivio.js';
+import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
 import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
@@ -14,12 +15,14 @@ export const DIMENSIONE_MAX_FILE_DEFAULT = 20 * 1024 * 1024;
 
 export interface OpzioniApp extends DipendenzeAuth {
   /** F-012: storage dei file (S3/MinIO; in memoria nei test). */
-  archivio: ArchivioFile;
+  archivio: ArchivioFile | ArchivioLocale;
   dimensioneMaxFile?: number;
   fastify?: FastifyServerOptions;
   /** OpenAPI e interfaccia su `/api/docs`: solo in sviluppo/staging (docs/06). */
   documentazione?: boolean;
 }
+
+const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
 
 const METODI_MUTAZIONE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -40,7 +43,9 @@ export function buildApp({
   app.addHook('onRequest', async (req, reply) => {
     if (
       METODI_MUTAZIONE.has(req.method) &&
-      req.headers[HEADER_ANTI_CSRF.nome] !== HEADER_ANTI_CSRF.valore
+      req.headers[HEADER_ANTI_CSRF.nome] !== HEADER_ANTI_CSRF.valore &&
+      // F-134: il PUT del file sullo storage locale è protetto dalla firma dell'URL (come S3).
+      !(archivioConRotte(archivio) && req.url.startsWith(PERCORSO_FILE_LOCALI))
     ) {
       return inviaErrore(reply, 403, 'CSRF', 'Richiesta non consentita');
     }
@@ -50,6 +55,7 @@ export function buildApp({
     (api, _opts, fatto) => {
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
       rotteAuth(api, dipendenze);
+      if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       ambitoTenant(api, dipendenze, (t) => {
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });

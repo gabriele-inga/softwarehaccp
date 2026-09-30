@@ -149,3 +149,9 @@
 - Decisioni: si stampa il testo semplice (già contiene i link completi) e non l'HTML. Chi usa Docker resta libero di puntare a Mailpit.
 - Problemi / debito tecnico: chi ha già un `.env` con `SMTP_URL=smtp://127.0.0.1:1025` senza Mailpit deve cambiarlo in `console://` (le email altrimenti restano in ripetizione nella coda).
 - Prossima feature suggerita: F-134
+
+## 2026-09-30 — F-134 Storage locale su disco per sviluppo e demo
+- Fatto: `archivioLocale` (stesso contratto `ArchivioFile` di S3) che salva i file in `FILE_CARTELLA` (default `.file-locali/`, ignorata da git) e genera URL firmati HMAC (segreto derivato da `AUTH_SECRET`, scadenza) verso rotte dell'api stessa `PUT/GET /api/v1/file-locali/t/<tenant>/<file>`: tipo di contenuto firmato, operazione firmata, scadenza, dimensione massima (413), `Content-Disposition: attachment` + `nosniff` sul download; solo chiavi `t/<uuid>/<uuid>` e percorso risolto dentro la cartella (niente path traversal). Le rotte sono escluse dal controllo anti-CSRF (le protegge la firma, come per S3). Config: le `S3_*` diventano facoltative fuori produzione (tutte o nessuna); senza `S3_ENDPOINT` si usa lo storage locale; in produzione restano obbligatorie. `.env.example` ora usa lo storage locale per default. Test: 4 archivio locale (flusso PUT/GET attraverso l'app vera, URL manomesso/scaduto/operazione diversa/tipo diverso ⇒ 403, path traversal, file troppo grande), config (locale, cartella, obbligo in produzione, S3 incompleto). Verificati: lint, typecheck, test dell'api.
+- Decisioni: gli URL firmati puntano all'origine pubblica (`AUTH_BASE_URL`), così passano dal proxy `/api` di Vite come le altre chiamate. Nessuna modifica alle rotte `/t/:t/file/…`: cambia solo l'implementazione dell'archivio.
+- Problemi / debito tecnico: nessuno di nuovo.
+- Prossima feature suggerita: F-135

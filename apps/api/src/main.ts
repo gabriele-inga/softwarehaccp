@@ -5,6 +5,8 @@ import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
 import { archivioS3 } from './file/archivio.js';
+import { archivioLocale, CARTELLA_FILE_LOCALI_DEFAULT } from './file/archivio-locale.js';
+import { createHmac } from 'node:crypto';
 
 const fileEnv = new URL('../../../.env', import.meta.url);
 if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
@@ -36,7 +38,15 @@ const app = buildApp({
   db,
   auth,
   chiaveDueFattori: config.chiaveDueFattori,
-  archivio: archivioS3(config.s3),
+  archivio:
+    config.storage.tipo === 's3'
+      ? archivioS3(config.storage)
+      : archivioLocale({
+          cartella: config.storage.cartella ?? CARTELLA_FILE_LOCALI_DEFAULT,
+          urlBase: config.auth.baseUrl,
+          segreto: createHmac('sha256', config.auth.segreto).update('file-locali').digest('hex'),
+          dimensioneMax: config.dimensioneMaxFile,
+        }),
   dimensioneMaxFile: config.dimensioneMaxFile,
   documentazione: config.documentazione,
   fastify: { logger: true },

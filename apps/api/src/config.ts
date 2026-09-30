@@ -16,14 +16,18 @@ const schemaEnv = z.object({
   /** Origine pubblica della web app (con il proxy `/api`), usata per link e controllo Origin. */
   AUTH_BASE_URL: z.url(),
   NODE_ENV: z.string().optional(),
-  /** F-012: storage S3 compatibile (MinIO in sviluppo e self-hosting). */
-  S3_ENDPOINT: z.url(),
+  /**
+   * F-012: storage S3 compatibile (MinIO in self-hosting). Obbligatorio in produzione; fuori
+   * produzione, se S3_ENDPOINT manca, i file vanno su disco in FILE_CARTELLA (F-134).
+   */
+  S3_ENDPOINT: z.url().optional(),
   /** Endpoint raggiunto dal browser negli URL firmati, se diverso da S3_ENDPOINT. */
   S3_ENDPOINT_PUBBLICO: z.url().optional(),
   S3_REGIONE: z.string().min(1).default('us-east-1'),
-  S3_BUCKET: z.string().min(3),
-  S3_ACCESS_KEY: z.string().min(3),
-  S3_SECRET_KEY: z.string().min(8),
+  S3_BUCKET: z.string().min(3).optional(),
+  S3_ACCESS_KEY: z.string().min(3).optional(),
+  S3_SECRET_KEY: z.string().min(8).optional(),
+  FILE_CARTELLA: z.string().trim().min(1).optional(),
   /** Dimensione massima di un file caricato, in MB (parametro tecnico). */
   FILE_DIMENSIONE_MAX_MB: z.coerce.number().int().min(1).max(1024).default(20),
   /** OpenAPI su `/api/docs`; se assente è attiva ovunque tranne con `NODE_ENV=production`. */
@@ -39,7 +43,8 @@ export interface ConfigApi {
   dbUrl: string;
   auth: { segreto: string; baseUrl: string };
   chiaveDueFattori: Buffer;
-  s3: ConfigS3;
+  /** F-134: `locale` solo fuori produzione, quando S3 non è configurato. */
+  storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
   documentazione: boolean;
 }
@@ -54,7 +59,16 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     throw new Error(`Configurazione api non valida — ${dettagli}`);
   }
   const e = risultato.data;
-  if (e.NODE_ENV === 'production' && e.DUE_FATTORI_CHIAVE === CHIAVE_SVILUPPO) {
+  const produzione = e.NODE_ENV === 'production';
+  const s3 = [e.S3_ENDPOINT, e.S3_BUCKET, e.S3_ACCESS_KEY, e.S3_SECRET_KEY];
+  if ((produzione || e.S3_ENDPOINT) && s3.some((v) => v === undefined)) {
+    throw new Error(
+      `Configurazione api non valida — S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY: ${
+        produzione ? 'obbligatorie in produzione' : 'vanno impostate insieme'
+      }`,
+    );
+  }
+  if (produzione && e.DUE_FATTORI_CHIAVE === CHIAVE_SVILUPPO) {
     throw new Error(
       'Configurazione api non valida — DUE_FATTORI_CHIAVE: in produzione serve una chiave propria',
     );
@@ -65,14 +79,18 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dbUrl: leggiConfigDb(env).url,
     auth: { segreto: e.AUTH_SECRET, baseUrl: e.AUTH_BASE_URL },
     chiaveDueFattori: Buffer.from(e.DUE_FATTORI_CHIAVE, 'base64'),
-    s3: {
-      endpoint: e.S3_ENDPOINT,
-      endpointPubblico: e.S3_ENDPOINT_PUBBLICO,
-      regione: e.S3_REGIONE,
-      bucket: e.S3_BUCKET,
-      accessKey: e.S3_ACCESS_KEY,
-      secretKey: e.S3_SECRET_KEY,
-    },
+    storage:
+      e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY && e.S3_SECRET_KEY
+        ? {
+            tipo: 's3',
+            endpoint: e.S3_ENDPOINT,
+            endpointPubblico: e.S3_ENDPOINT_PUBBLICO,
+            regione: e.S3_REGIONE,
+            bucket: e.S3_BUCKET,
+            accessKey: e.S3_ACCESS_KEY,
+            secretKey: e.S3_SECRET_KEY,
+          }
+        : { tipo: 'locale', ...(e.FILE_CARTELLA ? { cartella: e.FILE_CARTELLA } : {}) },
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
   };

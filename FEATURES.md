@@ -241,13 +241,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: modello `verifica_email` stampato con il link; configurazione rifiutata in produzione
 - Completata il: 2026-09-30 · File: `apps/worker/src/email/console.ts` (+ test), `apps/worker/src/{config,jobs}.ts`, `apps/worker/src/config.test.ts`, `.env.example`
 
-### [ ] F-134 Storage locale su disco per sviluppo e demo · S
+### [x] F-134 Storage locale su disco per sviluppo e demo · S
 - Dipende da: F-012
 - Criteri di accettazione:
   - Implementazione di `ArchivioFile` su una cartella locale (`FILE_CARTELLA`, default `.file-locali/`), usata fuori produzione quando `S3_ENDPOINT` non è impostato; le variabili `S3_*` diventano facoltative in sviluppo
   - URL firmati (HMAC, scadenza ≤ 5 min) serviti dall'api stessa per PUT e GET, con gli stessi controlli dell'S3 (tipo firmato, scadenza, niente path traversal)
   - Test: caricamento e scaricamento completi, URL scaduto o manomesso rifiutato, chiave con `..` rifiutata; in produzione lo storage locale non si attiva
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/api/src/file/archivio-locale.ts` (+ test), `apps/api/src/{app,config,main}.ts`, `apps/api/src/config.test.ts`, `.env.example`, `.gitignore`, `docs/04`
 
 ### [ ] F-135 Comando unico `pnpm demo` · S
 - Dipende da: F-133, F-134

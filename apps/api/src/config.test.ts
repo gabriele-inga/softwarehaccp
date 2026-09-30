@@ -21,7 +21,8 @@ describe('leggiConfigApi', () => {
       dbUrl: base.DATABASE_URL,
       auth: { segreto: base.AUTH_SECRET, baseUrl: base.AUTH_BASE_URL },
       chiaveDueFattori: Buffer.alloc(32, 7),
-      s3: {
+      storage: {
+        tipo: 's3',
         endpoint: base.S3_ENDPOINT,
         endpointPubblico: undefined,
         regione: 'us-east-1',
@@ -64,5 +65,24 @@ describe('leggiConfigApi', () => {
     expect(() =>
       leggiConfigApi({ ...base, NODE_ENV: 'production', DUE_FATTORI_CHIAVE: CHIAVE_SVILUPPO }),
     ).toThrow(/DUE_FATTORI_CHIAVE/);
+  });
+
+  it('senza S3 fuori produzione i file vanno su disco (F-134); in produzione S3 è obbligatorio', () => {
+    const senzaS3 = {
+      ...base,
+      S3_ENDPOINT: undefined,
+      S3_BUCKET: undefined,
+      S3_ACCESS_KEY: undefined,
+      S3_SECRET_KEY: undefined,
+    };
+    expect(leggiConfigApi(senzaS3).storage).toEqual({ tipo: 'locale' });
+    expect(leggiConfigApi({ ...senzaS3, FILE_CARTELLA: '/tmp/file' }).storage).toEqual({
+      tipo: 'locale',
+      cartella: '/tmp/file',
+    });
+    expect(() => leggiConfigApi({ ...senzaS3, NODE_ENV: 'production' })).toThrow(/S3_ENDPOINT/);
+    expect(() => leggiConfigApi({ ...senzaS3, S3_ENDPOINT: 'http://127.0.0.1:9000' })).toThrow(
+      /vanno impostate insieme/,
+    );
   });
 });
