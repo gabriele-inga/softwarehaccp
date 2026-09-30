@@ -6,7 +6,8 @@ import { descriviErrore, logConsole } from './log.js';
 import { avviaWorker, type Worker } from './worker.js';
 
 const fileEnv = new URL('../../../.env', import.meta.url);
-if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
+// `HACCP_ENV_FILE=0`: configurazione solo dall'ambiente (es. `pnpm demo`, test E2E).
+if (process.env.HACCP_ENV_FILE !== '0' && existsSync(fileEnv)) process.loadEnvFile(fileEnv);
 
 const { url } = leggiConfigDb();
 const config = leggiConfigWorker();

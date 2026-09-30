@@ -79,16 +79,31 @@ export async function assicuraRuoli(urlAdmin: string, passwordApp: string): Prom
 }
 
 /** Elimina e ricrea il database, di proprietà di `app_owner`, accessibile solo ad `app_user`. */
-export async function ricreaDatabase(urlAdmin: string, nomeDb: string): Promise<void> {
+export function ricreaDatabase(urlAdmin: string, nomeDb: string): Promise<void> {
+  return creaDatabase(urlAdmin, nomeDb, true);
+}
+
+/** Crea il database solo se non esiste (dati conservati tra un avvio e l'altro, es. demo). */
+export function assicuraDatabase(urlAdmin: string, nomeDb: string): Promise<void> {
+  return creaDatabase(urlAdmin, nomeDb, false);
+}
+
+async function creaDatabase(urlAdmin: string, nomeDb: string, ricrea: boolean): Promise<void> {
   if (!NOME_DB_VALIDO.test(nomeDb) || DB_DI_SISTEMA.has(nomeDb)) {
     throw new Error(`Nome database non valido o di sistema: "${nomeDb}"`);
   }
-  await conAdmin(urlAdminPer(urlAdmin, 'postgres'), async (sql) => {
-    await sql.unsafe(`DROP DATABASE IF EXISTS ${nomeDb} WITH (FORCE)`);
+  const creato = await conAdmin(urlAdminPer(urlAdmin, 'postgres'), async (sql) => {
+    if (ricrea) {
+      await sql.unsafe(`DROP DATABASE IF EXISTS ${nomeDb} WITH (FORCE)`);
+    } else if ((await sql`select 1 from pg_database where datname = ${nomeDb}`).length > 0) {
+      return false;
+    }
     await sql.unsafe(`CREATE DATABASE ${nomeDb} OWNER ${RUOLO_OWNER}`);
     await sql.unsafe(`REVOKE ALL ON DATABASE ${nomeDb} FROM PUBLIC`);
     await sql.unsafe(`GRANT CONNECT, TEMPORARY ON DATABASE ${nomeDb} TO ${RUOLO_APP}`);
+    return true;
   });
+  if (!creato) return;
   await conAdmin(urlAdminPer(urlAdmin, nomeDb), async (sql) => {
     await sql.unsafe(`REVOKE CREATE ON SCHEMA public FROM PUBLIC`);
   });

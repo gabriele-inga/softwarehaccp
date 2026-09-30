@@ -249,13 +249,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: caricamento e scaricamento completi, URL scaduto o manomesso rifiutato, chiave con `..` rifiutata; in produzione lo storage locale non si attiva
 - Completata il: 2026-09-30 · File: `apps/api/src/file/archivio-locale.ts` (+ test), `apps/api/src/{app,config,main}.ts`, `apps/api/src/config.test.ts`, `.env.example`, `.gitignore`, `docs/04`
 
-### [ ] F-135 Comando unico `pnpm demo` · S
+### [x] F-135 Comando unico `pnpm demo` · S
 - Dipende da: F-133, F-134
 - Criteri di accettazione:
-  - `pnpm demo` avvia senza Docker PostgreSQL embedded (dati persistenti in `.pgdata-demo/`), applica le migrazioni, carica i dati demo se disponibili e avvia api, worker e web; stampa l'indirizzo e le credenziali demo
+  - `pnpm demo` avvia senza Docker PostgreSQL embedded (dati persistenti in `.demo/`), applica le migrazioni, carica i dati demo se disponibili e avvia api, worker e web; stampa l'indirizzo e le credenziali demo
   - Nessun `.env` richiesto: valori di sviluppo impostati dal comando (mai usabile con `NODE_ENV=production`); `pnpm demo:reset` riparte da zero
   - Documentato in `README.md` ("Provare la demo in locale") e in CLAUDE.md; E2E che avvia l'ambiente demo e fa login
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `demo/{package.json,tsconfig.json,ambiente.ts,avvia.ts,reset.ts}`, `e2e/server.ts`, `packages/db/src/amministrazione.ts` (`assicuraDatabase`), `packages/db/package.json`, `apps/{api,worker}/src/main.ts`, `apps/worker/src/worker.ts`, `package.json`, `pnpm-workspace.yaml`, `README.md`, `CLAUDE.md`
+- Nota: "carica i dati demo se disponibili" arriva con F-136 (per ora la demo parte vuota e si crea un account)
 
 ### [ ] F-136 Dati demo locali · S
 - Dipende da: F-135, F-018

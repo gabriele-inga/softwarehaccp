@@ -9,7 +9,8 @@ import { archivioLocale, CARTELLA_FILE_LOCALI_DEFAULT } from './file/archivio-lo
 import { createHmac } from 'node:crypto';
 
 const fileEnv = new URL('../../../.env', import.meta.url);
-if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
+// `HACCP_ENV_FILE=0`: configurazione solo dall'ambiente (es. `pnpm demo`, test E2E).
+if (process.env.HACCP_ENV_FILE !== '0' && existsSync(fileEnv)) process.loadEnvFile(fileEnv);
 
 const config = leggiConfigApi();
 const { db, chiudi: chiudiDb } = creaDb(config.dbUrl);
@@ -49,7 +50,7 @@ const app = buildApp({
         }),
   dimensioneMaxFile: config.dimensioneMaxFile,
   documentazione: config.documentazione,
-  fastify: { logger: true },
+  fastify: { logger: { level: process.env.LOG_LEVEL ?? 'info' } },
 });
 registraErrore = (e) => {
   app.log.error(e, 'email non accodata');
@@ -63,8 +64,12 @@ try {
   process.exit(1);
 }
 
+// Ctrl+C in un terminale può arrivare insieme a SIGTERM (es. da `pnpm demo`): si chiude una volta.
+let inChiusura = false;
 for (const segnale of ['SIGINT', 'SIGTERM'] as const) {
   process.once(segnale, () => {
+    if (inChiusura) return;
+    inChiusura = true;
     void app
       .close()
       .then(chiudi)

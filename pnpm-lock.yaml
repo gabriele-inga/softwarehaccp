@@ -195,11 +195,20 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
-  e2e:
-    devDependencies:
+  demo:
+    dependencies:
       '@haccp/db':
         specifier: workspace:^
         version: link:../packages/db
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+
+  e2e:
+    devDependencies:
+      '@haccp/demo':
+        specifier: workspace:^
+        version: link:../demo
       '@playwright/test':
         specifier: 1.56.1
         version: 1.56.1

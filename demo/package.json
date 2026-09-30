@@ -1,0 +1,18 @@
+{
+  "name": "@haccp/demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ambiente": "./ambiente.ts"
+  },
+  "scripts": {
+    "demo": "tsx avvia.ts",
+    "reset": "tsx reset.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@haccp/db": "workspace:^",
+    "tsx": "^4.23.15"
+  }
+}

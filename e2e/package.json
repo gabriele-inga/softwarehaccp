@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "devDependencies": {
-    "@haccp/db": "workspace:^",
+    "@haccp/demo": "workspace:^",
     "@playwright/test": "1.56.1",
     "postgres": "^3.4.9",
     "tsx": "^4.23.15"

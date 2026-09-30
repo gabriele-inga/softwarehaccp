@@ -53,8 +53,10 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
     createSchema: false,
     reindex: false,
   });
+  // Durante l'arresto (Ctrl+C) il database può chiudersi prima del worker: niente allarmi.
+  let inChiusura = false;
   boss.on('error', (e) => {
-    log('errore', 'errore della coda dei job', descriviErrore(e));
+    if (!inChiusura) log('errore', 'errore della coda dei job', descriviErrore(e));
   });
   await boss.start();
 
@@ -140,6 +142,8 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
   return {
     accoda,
     async ferma() {
+      if (inChiusura) return;
+      inChiusura = true;
       await boss.stop({ graceful: true, timeout: 30_000 });
       log('info', 'worker fermato');
     },
