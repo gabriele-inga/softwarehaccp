@@ -51,6 +51,19 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
 7. F-057 Scadenze documenti
 8. F-072 Dashboard responsabile/admin
 
+### ★ Percorso prioritario 3 — Demo ricca (dal 2026-09-30)
+
+Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (percorso 2 esaurito). Stessa regola dei percorsi precedenti.
+
+1. F-073 Indice di completamento dei controlli
+2. F-056 Versionamento documenti
+3. F-058 Approvazione documenti con firma
+4. F-038 Fornitori (anagrafica semplice)
+5. F-040 Template: ricevimento merci
+6. F-041 Template: pulizie e sanificazioni (piano pulizie)
+7. F-036 QR code dei punti di controllo
+8. F-066 Centro notifiche in-app
+
 ---
 
 ## Fase 0 — Fondamenta
