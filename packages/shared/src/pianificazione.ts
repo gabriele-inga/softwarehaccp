@@ -117,7 +117,8 @@ export function finestre(frequenza: Frequenza, da: Date, a: Date): Finestra[] {
 }
 
 /**
- * Finestre da pianificare per un punto di controllo da `adesso` per l'orizzonte indicato:
+ * Finestre da pianificare per un punto di controllo: quelle ancora aperte e quelle future fino
+ * all'orizzonte indicato;
  * nessuna se il punto è disattivato, non configurato o a evento (Q-008: senza frequenza
  * definita dal consulente non si attende nulla).
  */
@@ -129,5 +130,10 @@ export function finestreDelPunto(
   if (!punto.attivo || !punto.configurato) return [];
   const f = schemaFrequenza.safeParse(punto.frequenza);
   if (!f.success) return [];
-  return finestre(f.data, adesso, new Date(adesso.getTime() + giorni * 86_400_000));
+  const durata = f.data.tipo === 'ricorrente' ? f.data.finestraMinuti * 60_000 : 0;
+  return finestre(
+    f.data,
+    new Date(adesso.getTime() - durata),
+    new Date(adesso.getTime() + giorni * 86_400_000),
+  ).filter((x) => x.fine > adesso);
 }

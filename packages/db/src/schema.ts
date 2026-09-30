@@ -85,6 +85,8 @@ export const sede = pgTable(
     numeroRegistrazione: text('numero_registrazione'),
     telefono: text('telefono'),
     archiviataIl: timestamp('archiviata_il', { withTimezone: true }),
+    /** F-030 (Q-007): oltre questi minuti tra esecuzione e invio è un inserimento tardivo. */
+    sogliaTardivaMinuti: integer('soglia_tardiva_minuti'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
@@ -277,6 +279,82 @@ export const controlloAtteso = pgTable(
       sql`${t.stato} IN ('atteso', 'eseguito', 'mancato', 'annullato')`,
     ),
     check('controllo_atteso_finestra', sql`${t.finestraFine} > ${t.finestraInizio}`),
+  ],
+);
+
+/**
+ * Registrazione di un controllo (F-030). Immutabile: `app_user` può solo inserire e leggere, un
+ * trigger rifiuta modifiche e cancellazioni e calcola `hash` sul contenuto. Le correzioni
+ * (F-031) sono nuove righe con `sostituisce_id`. `id` arriva dal client (idempotenza).
+ */
+export const registrazione = pgTable(
+  'registrazione',
+  {
+    id: uuid('id').primaryKey(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    puntoControlloId: uuid('punto_controllo_id').notNull(),
+    modelloId: uuid('modello_id').notNull(),
+    modelloVersione: integer('modello_versione').notNull(),
+    controlloAttesoId: uuid('controllo_atteso_id'),
+    eseguitaIl: timestamp('eseguita_il', { withTimezone: true }).notNull(),
+    ricevutaIl: timestamp('ricevuta_il', { withTimezone: true }).notNull().defaultNow(),
+    eseguitaDa: uuid('eseguita_da')
+      .notNull()
+      .references(() => utente.id),
+    dispositivoId: uuid('dispositivo_id'),
+    valori: jsonb('valori').notNull(),
+    esito: text('esito').notNull(),
+    campiFuoriLimite: text('campi_fuori_limite')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    azioneCorrettiva: text('azione_correttiva'),
+    note: text('note'),
+    tardiva: boolean('tardiva').notNull().default(false),
+    motivoRitardo: text('motivo_ritardo'),
+    offline: boolean('offline').notNull().default(false),
+    versione: integer('versione').notNull().default(1),
+    sostituisceId: uuid('sostituisce_id'),
+    motivoCorrezione: text('motivo_correzione'),
+    firmaId: uuid('firma_id'),
+    hash: text('hash').notNull().default(''),
+  },
+  (t) => [
+    unique('registrazione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'registrazione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'registrazione_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+    foreignKey({
+      name: 'registrazione_controllo_fk',
+      columns: [t.tenantId, t.controlloAttesoId],
+      foreignColumns: [controlloAtteso.tenantId, controlloAtteso.id],
+    }),
+    foreignKey({
+      name: 'registrazione_sostituisce_fk',
+      columns: [t.tenantId, t.sostituisceId],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    index('registrazione_sede_eseguita_idx').on(t.tenantId, t.sedeId, t.eseguitaIl),
+    index('registrazione_punto_idx').on(t.puntoControlloId, t.eseguitaIl),
+    index('registrazione_eseguita_da_idx').on(t.eseguitaDa),
+    check(
+      'registrazione_esito',
+      sql`${t.esito} IN ('conforme', 'non_conforme', 'non_applicabile')`,
+    ),
+    check(
+      'registrazione_azione_se_fuori',
+      sql`${t.esito} <> 'non_conforme' OR ${t.azioneCorrettiva} IS NOT NULL`,
+    ),
   ],
 );
 

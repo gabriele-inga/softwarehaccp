@@ -7,6 +7,8 @@ import { URL_WEB } from './ambiente.js';
 
 export default defineConfig({
   testDir: './test',
+  // Sotto carico (desktop e mobile in parallelo sullo stesso DB) 5 s non sempre bastano.
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

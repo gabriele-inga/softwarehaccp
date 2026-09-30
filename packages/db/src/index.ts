@@ -98,6 +98,15 @@ export {
   segnaMancati,
   type FinestraAttesa,
 } from './pianificazione.js';
+export {
+  controlloDaCollegare,
+  inserisciRegistrazione,
+  leggiRegistrazione,
+  segnaEseguito,
+  sogliaTardiva,
+  type NuovaRigaRegistrazione,
+  type RigaRegistrazione,
+} from './registrazioni.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

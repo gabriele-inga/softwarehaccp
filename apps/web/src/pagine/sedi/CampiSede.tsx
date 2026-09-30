@@ -45,6 +45,15 @@ export function CampiSede({
       {campo('cap', { inputMode: 'numeric', maxLength: 5, autoComplete: 'postal-code' })}
       {campo('numeroRegistrazione')}
       {campo('telefono', { type: 'tel', autoComplete: 'tel' })}
+      <Campo
+        etichetta={t('sogliaTardiva')}
+        aiuto={t('aiutoSogliaTardiva')}
+        name="sogliaTardivaMinuti"
+        inputMode="numeric"
+        defaultValue={valori?.sogliaTardivaMinuti ?? ''}
+        disabled={disabilitati}
+        errori={errori['sogliaTardivaMinuti']}
+      />
     </>
   );
 }

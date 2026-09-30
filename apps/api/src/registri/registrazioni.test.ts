@@ -1,0 +1,206 @@
+/** Registrazioni (F-030) su PostgreSQL reale: esito, obblighi, idempotenza, permessi, audit. */
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+
+const { app, admin, chiudi } = creaAppTest();
+afterAll(chiudi);
+
+interface Utente {
+  id: string;
+  cookie: string;
+}
+
+async function utente(): Promise<Utente> {
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/registrazione',
+    headers: CSRF,
+    payload: {
+      email: `r-${randomUUID()}@esempio.test`,
+      password: 'una-password-lunga-1',
+      nome: 'R',
+    },
+  });
+  const id = res.json<{ utente: { id: string } }>().utente.id;
+  await dueFattoriGiaAttiva(admin, id);
+  return { id, cookie: cookieDi(res) };
+}
+
+const chiama = (metodo: 'GET' | 'POST' | 'PATCH', url: string, u: Utente, payload?: object) =>
+  app.inject({
+    method: metodo,
+    url: `/api/v1${url}`,
+    headers: { cookie: u.cookie, ...(metodo === 'GET' ? {} : CSRF) },
+    ...(payload ? { payload: payload as Record<string, unknown> } : {}),
+  });
+
+// ESEMPIO – da definire dal consulente HACCP: valori usati solo per provare il meccanismo.
+const LIMITI = { temperatura: { max: 4 } };
+const FREQUENZA = {
+  tipo: 'ricorrente',
+  periodo: 'giornaliera',
+  orari: ['00:00'],
+  finestraMinuti: 1440,
+};
+
+async function preparazione() {
+  const amministratore = await utente();
+  const tenantId = (await chiama('POST', '/tenant', amministratore, { ragioneSociale: 'T' })).json<{
+    id: string;
+  }>().id;
+  await admin`update tenant set piano = 'pro' where id = ${tenantId}`;
+  const t = `/t/${tenantId}`;
+  const s1 = (await chiama('POST', `${t}/sedi`, amministratore, { nome: 'S1' })).json<{
+    id: string;
+  }>().id;
+  const s2 = (await chiama('POST', `${t}/sedi`, amministratore, { nome: 'S2' })).json<{
+    id: string;
+  }>().id;
+  const modelloId = (
+    await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+      codice: 'temperatura',
+    })
+  ).json<{ id: string }>().id;
+  const puntoId = (
+    await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+      nome: 'Frigo',
+      modelloId,
+      limiti: LIMITI,
+      frequenza: FREQUENZA,
+      azioniCorrettive: ['Prodotto spostato'],
+    })
+  ).json<{ id: string }>().id;
+  const membro = async (ruolo: string, sedi: string[] | '*') => {
+    const u = await utente();
+    const id = randomUUID();
+    await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+      values (${id}, ${u.id}, ${tenantId}, ${ruolo}, 'attivo', ${sedi === '*'})`;
+    if (sedi !== '*') {
+      for (const s of sedi)
+        await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${tenantId}, ${id}, ${s})`;
+    }
+    return u;
+  };
+  return { t, tenantId, s1, s2, puntoId, amministratore, membro };
+}
+
+const codice = (res: { json: <T>() => T }) =>
+  res.json<{ errore: { codice: string } }>().errore.codice;
+const registra = (u: Utente, url: string, puntoId: string, extra: object = {}) =>
+  chiama('POST', url, u, {
+    id: randomUUID(),
+    puntoId,
+    eseguitaIl: new Date().toISOString(),
+    valori: { temperatura: 3.2 },
+    ...extra,
+  });
+
+describe('registrazioni', () => {
+  it('conforme: collegata al controllo atteso, doppio orario, audit; invio ripetuto ⇒ stesso esito', async () => {
+    const { t, s1, puntoId, membro } = await preparazione();
+    const dipendente = await membro('dipendente', [s1]);
+    const id = randomUUID();
+    const corpo = {
+      id,
+      puntoId,
+      eseguitaIl: new Date().toISOString(),
+      valori: { temperatura: 3.2 },
+    };
+    const res = await chiama('POST', `${t}/sedi/${s1}/registrazioni`, dipendente, corpo);
+    expect(res.statusCode).toBe(201);
+    const esito = res.json<{ controlloAttesoId: string | null }>();
+    expect(esito).toMatchObject({
+      id,
+      esito: 'conforme',
+      fuoriLimite: [],
+      tardiva: false,
+      ncId: null,
+    });
+    expect(esito.controlloAttesoId).not.toBeNull();
+    const [atteso] = await admin<{ stato: string; registrazione_id: string }[]>`
+      select stato, registrazione_id from controllo_atteso where id = ${esito.controlloAttesoId ?? ''}`;
+    expect(atteso).toEqual({ stato: 'eseguito', registrazione_id: id });
+
+    const ripetuta = await chiama('POST', `${t}/sedi/${s1}/registrazioni`, dipendente, corpo);
+    expect(ripetuta.statusCode).toBe(200);
+    expect(ripetuta.json()).toEqual(res.json());
+    const [n] = await admin<
+      { n: number }[]
+    >`select count(*)::int as n from registrazione where id = ${id}`;
+    expect(n?.n).toBe(1);
+    const voci = await admin<{ azione: string; utente_id: string }[]>`
+      select azione, utente_id from audit_log where entita_id = ${id}`;
+    expect(voci).toEqual([{ azione: 'crea', utente_id: dipendente.id }]);
+  });
+
+  it('fuori limite: azione correttiva obbligatoria, poi non conforme con i campi fuori limite', async () => {
+    const { t, s1, puntoId, amministratore } = await preparazione();
+    const url = `${t}/sedi/${s1}/registrazioni`;
+    const senza = await registra(amministratore, url, puntoId, { valori: { temperatura: 8.9 } });
+    expect(senza.statusCode).toBe(422);
+    expect(codice(senza)).toBe('AZIONE_CORRETTIVA_OBBLIGATORIA');
+    const con = await registra(amministratore, url, puntoId, {
+      valori: { temperatura: 8.9 },
+      azioneCorrettiva: 'Prodotto spostato',
+    });
+    expect(con.json()).toMatchObject({ esito: 'non_conforme', fuoriLimite: ['temperatura'] });
+  });
+
+  it('valori non validi, orario nel futuro, inserimento tardivo con soglia della sede', async () => {
+    const { t, s1, puntoId, amministratore } = await preparazione();
+    const url = `${t}/sedi/${s1}/registrazioni`;
+    const testo = await registra(amministratore, url, puntoId, { valori: { temperatura: '3,2' } });
+    expect(testo.statusCode).toBe(400);
+    expect(testo.json()).toMatchObject({
+      errore: { codice: 'VALIDAZIONE', dettagli: { temperatura: expect.any(Array) } },
+    });
+    const futuro = await registra(amministratore, url, puntoId, {
+      eseguitaIl: new Date(Date.now() + 3_600_000).toISOString(),
+    });
+    expect(codice(futuro)).toBe('ORARIO_NEL_FUTURO');
+
+    // Senza soglia configurata nessuna marcatura; con la soglia della sede serve il motivo.
+    const ieri = new Date(Date.now() - 3 * 3_600_000).toISOString();
+    expect(
+      (await registra(amministratore, url, puntoId, { eseguitaIl: ieri })).json(),
+    ).toMatchObject({ tardiva: false });
+    await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { sogliaTardivaMinuti: 60 });
+    const tardiva = await registra(amministratore, url, puntoId, { eseguitaIl: ieri });
+    expect(codice(tardiva)).toBe('MOTIVO_RITARDO_OBBLIGATORIO');
+    const conMotivo = await registra(amministratore, url, puntoId, {
+      eseguitaIl: ieri,
+      motivoRitardo: 'Dimenticato',
+    });
+    expect(conMotivo.json()).toMatchObject({ tardiva: true });
+  });
+
+  it('permessi e ambito: auditor non registra; sede fuori ambito 404; punto non configurato 422', async () => {
+    const { t, s1, s2, tenantId, puntoId, amministratore, membro } = await preparazione();
+    const dipendenteS2 = await membro('dipendente', [s2]);
+    expect(
+      (await registra(dipendenteS2, `${t}/sedi/${s1}/registrazioni`, puntoId)).statusCode,
+    ).toBe(404);
+    expect(
+      (await registra(dipendenteS2, `${t}/sedi/${s2}/registrazioni`, puntoId)).statusCode,
+    ).toBe(404);
+    const auditor = await utente();
+    await admin`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_al)
+      values (${auditor.id}, ${tenantId}, 'auditor', 'attivo', true, now() + interval '1 day')`;
+    expect((await registra(auditor, `${t}/sedi/${s1}/registrazioni`, puntoId)).statusCode).toBe(
+      403,
+    );
+
+    await chiama('PATCH', `${t}/sedi/${s1}/punti-controllo/${puntoId}`, amministratore, {
+      frequenza: null,
+    });
+    const incompleto = await registra(amministratore, `${t}/sedi/${s1}/registrazioni`, puntoId);
+    expect(codice(incompleto)).toBe('PUNTO_NON_CONFIGURATO');
+
+    const altro = await preparazione();
+    expect(
+      (await registra(altro.amministratore, `${altro.t}/sedi/${altro.s1}/registrazioni`, puntoId))
+        .statusCode,
+    ).toBe(404);
+  });
+});

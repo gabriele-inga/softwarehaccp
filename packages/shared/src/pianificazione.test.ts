@@ -100,6 +100,9 @@ describe('finestreDelPunto', () => {
     const adesso = new Date('2026-01-15T00:00:00Z');
     const punto = { frequenza: giornaliera, configurato: true, attivo: true };
     expect(finestreDelPunto(punto, adesso, 1)).toHaveLength(2);
+    // Alle 07:30 UTC (08:30 locali) la finestra delle 08:00 è ancora aperta: si include.
+    const aperta = finestreDelPunto(punto, new Date('2026-01-15T07:30:00Z'), 1);
+    expect(aperta[0]?.inizio.toISOString()).toBe('2026-01-15T07:00:00.000Z');
     expect(finestreDelPunto({ ...punto, attivo: false }, adesso)).toEqual([]);
     expect(finestreDelPunto({ ...punto, configurato: false }, adesso)).toEqual([]);
     expect(finestreDelPunto({ ...punto, frequenza: { tipo: 'boh' } }, adesso)).toEqual([]);

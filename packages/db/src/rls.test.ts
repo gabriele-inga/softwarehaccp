@@ -103,6 +103,7 @@ describe('ruoli e configurazione RLS', () => {
       'modello_registro',
       'modello_registro_versione',
       'punto_controllo',
+      'registrazione',
       'sede',
       'tenant',
     ]);

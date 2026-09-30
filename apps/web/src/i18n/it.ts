@@ -198,6 +198,9 @@ export const it = {
     cap: 'CAP (facoltativo)',
     numeroRegistrazione: 'Numero di registrazione dello stabilimento (facoltativo)',
     telefono: 'Telefono (facoltativo)',
+    sogliaTardiva: 'Inserimento tardivo dopo (minuti, facoltativo)',
+    aiutoSogliaTardiva:
+      'Oltre questo tempo tra l’esecuzione del controllo e la registrazione servirà un motivo. Da definire con il consulente HACCP; vuoto = nessuna soglia.',
     crea: 'Aggiungi la sede',
     salva: 'Salva la sede',
     inCorso: 'Salvataggio in corso…',

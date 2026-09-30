@@ -48,6 +48,16 @@ export const schemaDatiSede = z.object({
   /** Numero di registrazione/riconoscimento dello stabilimento, come fornito dall'azienda. */
   numeroRegistrazione: testo(60),
   telefono: testo(30),
+  /**
+   * F-030 (Q-007): minuti oltre i quali una registrazione è "inserimento tardivo" e richiede il
+   * motivo. Nessun default: vuota ⇒ nessuna marcatura.
+   */
+  sogliaTardivaMinuti: z
+    .union([z.number(), z.string()])
+    .transform((v) => (v === '' ? null : Number(v)))
+    .pipe(z.number().int({ error: 'Numero intero di minuti' }).min(1).max(10080).nullable())
+    .nullable()
+    .optional(),
 });
 export type DatiSede = z.input<typeof schemaDatiSede>;
 export const schemaModificaSede = schemaDatiSede.partial();
@@ -62,6 +72,7 @@ export const schemaSede = z
     cap: z.string().nullable(),
     numeroRegistrazione: z.string().nullable(),
     telefono: z.string().nullable(),
+    sogliaTardivaMinuti: z.number().int().nullable(),
     archiviata: z.boolean(),
   })
   .meta({ id: 'Sede' });

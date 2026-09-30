@@ -103,6 +103,7 @@ const sede = {
   cap: null,
   numeroRegistrazione: null,
   telefono: null,
+  sogliaTardivaMinuti: null,
   archiviata: false,
 };
 

@@ -51,6 +51,7 @@ const campi = (nome: string) => ({
   cap: null,
   numeroRegistrazione: null,
   telefono: null,
+  sogliaTardivaMinuti: null,
 });
 
 describe('sedi e locali', () => {

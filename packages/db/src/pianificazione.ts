@@ -13,8 +13,9 @@ export interface FinestraAttesa {
 }
 
 /**
- * Porta i controlli attesi futuri del punto a coincidere con `finestre` (inizio > `adesso`):
- * inserisce le mancanti (o riattiva quelle annullate) e annulla quelle non più previste.
+ * Porta i controlli attesi del punto a coincidere con `finestre`: inserisce quelle ancora aperte
+ * o future che mancano (o riattiva quelle annullate) e annulla quelle **future** non più
+ * previste. Una finestra già iniziata non viene mai annullata.
  */
 export async function allineaAttesi(
   tx: Tx,
@@ -22,7 +23,7 @@ export async function allineaAttesi(
   finestre: readonly FinestraAttesa[],
   adesso: Date,
 ): Promise<{ inserite: number; annullate: number }> {
-  const future = finestre.filter((f) => f.inizio > adesso);
+  const future = finestre.filter((f) => f.fine > adesso);
   let inserite = 0;
   if (future.length > 0) {
     const righe = await tx

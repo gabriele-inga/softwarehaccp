@@ -218,6 +218,20 @@
       "when": 1790734258847,
       "tag": "0030_controllo_atteso_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1790734623376,
+      "tag": "0031_registrazione",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1790734624330,
+      "tag": "0032_registrazione_rls",
+      "breakpoints": true
     }
   ]
 }

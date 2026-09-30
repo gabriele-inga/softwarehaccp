@@ -67,7 +67,7 @@
 | GET | `/t/:t/sedi/:s/punti-controllo/etichette.pdf?ids=` | Etichette QR | config_registri:lettura | ✓ (export) |
 | GET | `/qr/:token` | Risolve il QR → `{tenantId, sedeId, puntoControlloId}` (solo se l'utente ha accesso) | autenticato | — |
 | GET | `/t/:t/sedi/:s/oggi?data=` | Controlli attesi del giorno + stato + "a evento" | registri:scrittura | — |
-| POST | `/t/:t/sedi/:s/registrazioni` | Nuova registrazione (id client, idempotente) → `{esito, fuoriLimite, ncId}` | registri:scrittura | ✓ |
+| POST | `/t/:t/sedi/:s/registrazioni` | Nuova registrazione (id client, idempotente: invio ripetuto → 200 con lo stesso esito, id usato per altro → 409 `ID_GIA_USATO`) `{id, puntoId, eseguitaIl, valori, azioneCorrettiva?, note?, motivoRitardo?, offline?}` → 201 `{id, esito, fuoriLimite, tardiva, controlloAttesoId, ncId}` (F-030). Valori validati sulla versione corrente del modello (400 con i campi), punto non attivo/non configurato → 422 `PUNTO_NON_CONFIGURATO`, fuori limite senza azione → 422 `AZIONE_CORRETTIVA_OBBLIGATORIA`, oltre la soglia della sede senza motivo → 422 `MOTIVO_RITARDO_OBBLIGATORIO`, orario oltre 5 min nel futuro → 422 `ORARIO_NEL_FUTURO`, foto non caricate della sede → 422 `FOTO_NON_VALIDA`; collega il controllo atteso della finestra (anche se già mancato) | registri:scrittura | ✓ |
 | POST | `/t/:t/sedi/:s/registrazioni/sync` | Batch dalla coda offline (max 200) → esito per elemento | registri:scrittura | ✓ |
 | POST | `/t/:t/registrazioni/:id/correzioni` | Nuova versione + motivo | registri:scrittura (entro la finestra) / approvazione | ✓ |
 | GET | `/t/:t/sedi/:s/registrazioni?punto=&dal=&al=&esito=` | Storico | registri:lettura | — |

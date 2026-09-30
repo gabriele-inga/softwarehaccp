@@ -18,6 +18,7 @@ export interface CampiSede {
   cap: string | null;
   numeroRegistrazione: string | null;
   telefono: string | null;
+  sogliaTardivaMinuti: number | null;
 }
 
 export function elencoSedi(tx: Tx, conArchiviate = false): Promise<RigaSede[]> {

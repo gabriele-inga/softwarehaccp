@@ -449,13 +449,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: cambio di frequenza → le finestre future vengono rigenerate, quelle passate no; isolamento tenant nel job
 - Completata il: 2026-09-30 · File: `packages/shared/src/{pianificazione,fuso}.ts` (+ test), `packages/db/migrations/{0029_controllo_atteso,0030_controllo_atteso_rls}.sql`, `packages/db/src/{pianificazione,schema}.ts` (+ test), `apps/worker/src/pianificazione.ts` (+ test), `apps/worker/src/jobs.ts`, `apps/api/src/registri/{pianifica,punti}.ts` (+ test), `docs/05`
 
-### [ ] F-030 API registrazione · M
+### [x] F-030 API registrazione · M
 - Dipende da: F-028, F-005
 - Criteri di accettazione:
   - `POST /registrazioni` idempotente sull'id del client; valida i valori sul modello, calcola esito e campi fuori limite, collega il controllo atteso
   - Doppio timestamp (`eseguita_il` / `ricevuta_il`), flag `tardiva` con motivo obbligatorio oltre la soglia configurata; azione correttiva obbligatoria se fuori limite
   - Immutabilità (trigger) + hash della registrazione; audit log; test di permesso e di isolamento tenant/sede
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/{registrazioni,sedi,pianificazione}.ts`, `packages/db/migrations/{0031_registrazione,0032_registrazione_rls}.sql`, `packages/db/src/{registrazioni,pianificazione,sedi,schema}.ts` (+ test), `apps/api/src/registri/registrazioni.ts` (+ test), `apps/api/src/sedi/rotte.ts`, `apps/web/src/pagine/sedi/CampiSede.tsx`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-031 Correzione registrazione versionata · S
 - Dipende da: F-030
