@@ -148,6 +148,13 @@
       "when": 1790728148027,
       "tag": "0020_tenant_piano",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1790730571368,
+      "tag": "0021_tenant_logo_fk",
+      "breakpoints": true
     }
   ]
 }

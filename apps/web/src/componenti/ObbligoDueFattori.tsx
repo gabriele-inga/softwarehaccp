@@ -10,9 +10,11 @@ import { querySessione } from '../api/query.js';
  * comodità: l'api rifiuta comunque le rotte aziendali (403 `DUE_FATTORI_DA_ATTIVARE`).
  */
 export function ObbligoDueFattori() {
-  const { data } = useQuery(querySessione);
+  // Solo con dati aggiornati: dopo una creazione/attivazione la cache può essere vecchia.
+  const { data, isFetching } = useQuery(querySessione);
   const navigate = useNavigate();
-  const daAttivare = data ? data.dueFattori.richiesta && !data.dueFattori.attiva : false;
+  const daAttivare =
+    data && !isFetching ? data.dueFattori.richiesta && !data.dueFattori.attiva : false;
 
   useEffect(() => {
     if (daAttivare) void navigate({ to: PERCORSO_DUE_FATTORI });

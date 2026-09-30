@@ -4,13 +4,20 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { PERCORSO_ACCESSO, PERCORSO_DUE_FATTORI, percorsoSicuro } from './accesso.js';
+import {
+  PERCORSO_ACCESSO,
+  PERCORSO_CREA_AZIENDA,
+  PERCORSO_DUE_FATTORI,
+  percorsoSicuro,
+} from './accesso.js';
 import { Shell } from './componenti/Shell.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
 import { PaginaRecuperoPassword } from './pagine/accesso/PaginaRecuperoPassword.js';
 import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
+import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
+import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaDemo } from './pagine/PaginaDemo.js';
 import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaInPreparazione } from './pagine/PaginaInPreparazione.js';
@@ -93,6 +100,21 @@ const dueFattori = createRoute({
   component: PaginaDueFattori,
 });
 
+const creaAzienda = createRoute({
+  getParentRoute: () => radice,
+  path: PERCORSO_CREA_AZIENDA,
+  component: PaginaCreaAzienda,
+});
+
+// Area di un'azienda: le pagine dei moduli stanno sotto `/t/$tenantId/` (F-125 aggiunge il
+// selettore e la navigazione).
+const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
+const impostazioniAzienda = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/azienda',
+  component: PaginaAzienda,
+});
+
 const alberoRotte = radice.addChildren([
   inizio,
   registri,
@@ -105,6 +127,8 @@ const alberoRotte = radice.addChildren([
   nuovaPassword,
   verificaEmail,
   dueFattori,
+  creaAzienda,
+  tenant.addChildren([impostazioniAzienda]),
 ]);
 
 /** Crea il router; nei test si passa una memory history. */

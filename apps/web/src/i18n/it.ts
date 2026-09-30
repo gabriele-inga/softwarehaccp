@@ -142,6 +142,34 @@ export const it = {
     inviata:
       'Ti abbiamo inviato un nuovo collegamento: vale {{durata}}. Controlla anche la posta indesiderata.',
   },
+  // F-017: creazione e anagrafica dell'azienda.
+  azienda: {
+    titoloCrea: 'Crea la tua azienda',
+    introduzioneCrea:
+      'Per iniziare inserisci i dati dell’azienda: ne diventerai Amministratore. Potrai completarli o modificarli in seguito.',
+    titolo: 'Dati dell’azienda',
+    ragioneSociale: 'Ragione sociale',
+    piva: 'Partita IVA (facoltativa)',
+    codiceFiscale: 'Codice fiscale (facoltativo)',
+    tipologiaAttivita: 'Tipo di attività (facoltativo)',
+    aiutoTipologia: 'Ad esempio: ristorante, bar, pasticceria, mensa.',
+    crea: 'Crea l’azienda',
+    creazioneInCorso: 'Creazione in corso…',
+    salva: 'Salva le modifiche',
+    salvataggioInCorso: 'Salvataggio in corso…',
+    salvato: 'Dati salvati.',
+    soloLettura: 'Puoi consultare questi dati ma non modificarli.',
+    logo: 'Logo',
+    logoAlt: 'Logo dell’azienda',
+    nessunLogo: 'Nessun logo caricato.',
+    caricaLogo: 'Carica un logo',
+    aiutoLogo: 'Immagine PNG, JPEG o WebP.',
+    caricamentoLogo: 'Caricamento del logo…',
+    rimuoviLogo: 'Rimuovi il logo',
+    stato: 'Stato dell’account: {{stato}}',
+    stati: { prova: 'in prova', attivo: 'attivo', sospeso: 'sospeso', disdetto: 'disdetto' },
+    caricamento: 'Caricamento…',
+  },
   // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
   errori: {
     rete: 'Connessione assente o server non raggiungibile. Controlla la rete e riprova.',

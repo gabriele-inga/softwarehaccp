@@ -52,6 +52,13 @@ export {
   type NuovoFile,
   type RigaFile,
 } from './file.js';
+export {
+  creaAzienda,
+  leggiAzienda,
+  modificaAzienda,
+  type CampiAzienda,
+  type RigaAzienda,
+} from './azienda.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

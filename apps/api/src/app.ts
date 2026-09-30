@@ -1,6 +1,7 @@
 import { HEADER_ANTI_CSRF } from '@haccp/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
+import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
 import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
@@ -57,7 +58,9 @@ export function buildApp({
       rotteAuth(api, dipendenze);
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
+      rotteCreazioneAzienda(api, dipendenze);
       ambitoTenant(api, dipendenze, (t) => {
+        rotteAzienda(t, dipendenze);
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
       });
       fatto();

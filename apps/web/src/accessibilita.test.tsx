@@ -26,6 +26,7 @@ describe('accessibilità (axe)', () => {
     '/nuova-password?token=abcdefghijklmnop1234',
     '/verifica-email',
     '/due-fattori',
+    '/crea-azienda',
     '/inesistente',
   ])('nessuna violazione grave in %s', async (percorso) => {
     expect(await violazioniGravi(percorso)).toEqual([]);

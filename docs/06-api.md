@@ -32,8 +32,8 @@
 ## Azienda, sedi, persone
 | Metodo | Path | Descrizione | Perm. | Audit |
 |---|---|---|---|---|
-| POST | `/tenant` | Crea azienda (chi la crea diventa admin) | autenticato | ✓ |
-| GET/PATCH | `/t/:t/azienda` | Anagrafica | anagrafica:lettura/gestione | ✓ |
+| POST | `/tenant` | Crea azienda (chi la crea diventa admin, F-017): `{ragioneSociale, piva?, codiceFiscale?, tipologiaAttivita?}` con controllo formale di P.IVA e CF → 201 azienda; evento `crea` | autenticato | ✓ |
+| GET/PATCH | `/t/:t/azienda` | Anagrafica; PATCH parziale, `logoFileId` = immagine PNG/JPEG/WebP già caricata dello stesso tenant (altrimenti 422 `LOGO_NON_VALIDO`), `null` la toglie; evento `modifica` con i soli campi cambiati | anagrafica:lettura/gestione | ✓ |
 | GET/POST | `/t/:t/sedi` · GET/PATCH `/t/:t/sedi/:s` · POST `…/archivia` | Sedi | anagrafica | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/locali[/:id]` | Locali/aree | anagrafica | ✓ |
 | GET/POST/PATCH | `/t/:t/addetti[/:id]` | Addetti | anagrafica | ✓ |

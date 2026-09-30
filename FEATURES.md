@@ -327,14 +327,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 
 ## MVP-1 — Accessi e anagrafica
 
-### [ ] F-017 Anagrafica azienda · M
+### [x] F-017 Anagrafica azienda · M
 - Dipende da: F-004, F-005, F-006
 - Criteri di accettazione:
   - Creazione azienda (`POST /tenant`, chi crea diventa Admin) e modifica (ragione sociale, P.IVA, CF, tipologia di attività, logo)
   - Validazione **formale** di P.IVA e CF (checksum) senza verifiche esterne
   - Solo `anagrafica:G` può modificare (test 403); modifiche nell'audit log con prima/dopo; pagina usabile da smartphone
   - Chi accede senza aziende vede la pagina "Crea la tua azienda" (percorso demo; il wizard completo resta F-025)
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/anagrafica.ts` (+ test), `packages/db/src/azienda.ts` (+ test), `packages/db/migrations/0021_tenant_logo_fk.sql`, `apps/api/src/azienda/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/azienda/{PaginaCreaAzienda,PaginaAzienda,campi}.tsx` (+ test), `apps/web/src/api/{file,query}.ts`, `apps/web/src/componenti/{ObbligoAzienda,ObbligoDueFattori,Shell}.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/azienda.spec.ts`, `docs/06`
 
 ### [ ] F-119 Ragione sociale delle aziende in `/me` · S
 - Dipende da: F-017

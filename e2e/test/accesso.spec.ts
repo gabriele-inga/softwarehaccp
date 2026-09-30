@@ -3,6 +3,7 @@ import { codiceTotp, expect, test } from './fixture.js';
 
 test('login con email e password: si entra nell’app', async ({ page, dati }, info) => {
   const u = await dati.utente();
+  await dati.azienda([{ utente: u, ruolo: 'responsabile_haccp' }]);
   await page.goto('/accedi');
   await expect(page.getByRole('heading', { level: 1, name: 'Accedi' })).toBeVisible();
   await page.getByLabel('Email').fill(u.email);

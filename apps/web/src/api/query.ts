@@ -1,5 +1,5 @@
 /** TanStack Query: client con gestione uniforme degli errori e query condivise tra le pagine. */
-import { schemaContesto, schemaRispostaMe } from '@haccp/shared';
+import { schemaAzienda, schemaContesto, schemaRispostaMe } from '@haccp/shared';
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
 import { ErroreApi, mappaErrore, ritentabile } from './errori.js';
@@ -35,6 +35,7 @@ export const chiaviQuery = {
   /** Sotto `me`: invalidare `me` aggiorna anche questa. */
   sessione: ['me', 'sessione'] as const,
   contesto: (tenantId: string) => ['t', tenantId, 'contesto'] as const,
+  azienda: (tenantId: string) => ['t', tenantId, 'azienda'] as const,
 };
 
 /** Utente della sessione e membership attive. */
@@ -66,5 +67,14 @@ export function queryContesto(tenantId: string) {
     queryKey: chiaviQuery.contesto(tenantId),
     queryFn: ({ signal }) =>
       api.get(`/t/${encodeURIComponent(tenantId)}/contesto`, schemaContesto, signal),
+  });
+}
+
+/** F-017: anagrafica dell'azienda. */
+export function queryAzienda(tenantId: string) {
+  return queryOptions({
+    queryKey: chiaviQuery.azienda(tenantId),
+    queryFn: ({ signal }) =>
+      api.get(`/t/${encodeURIComponent(tenantId)}/azienda`, schemaAzienda, signal),
   });
 }

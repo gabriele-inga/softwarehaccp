@@ -25,7 +25,15 @@ const me = (emailVerificata: boolean) => ({
     cognome: null,
     emailVerificata,
   },
-  membership: [],
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: '2b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      ruolo: 'admin',
+      tutteLeSedi: true,
+      validoAl: null,
+    },
+  ],
   dueFattori: { richiesta: false, attiva: false },
 });
 
