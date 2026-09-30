@@ -7,6 +7,7 @@ import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
 import { rotteModelli } from './registri/modelli.js';
+import { rottePunti } from './registri/punti.js';
 import { rotteSedi } from './sedi/rotte.js';
 import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
@@ -65,6 +66,7 @@ export function buildApp({
         rotteAzienda(t, dipendenze);
         rotteSedi(t, dipendenze);
         rotteModelli(t, dipendenze);
+        rottePunti(t, dipendenze);
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
       });
       fatto();

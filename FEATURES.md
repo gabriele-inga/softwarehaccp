@@ -432,13 +432,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Usabile da tablet; testi in italiano
 - Completata il: — · File: —
 
-### [ ] F-028 Punti di controllo per sede · M
+### [x] F-028 Punti di controllo per sede · M
 - Dipende da: F-026, F-018
 - Criteri di accettazione:
   - CRUD punti di controllo (sede, locale, modello, attrezzatura), limiti per campo **senza default**, frequenza ricorrente/a evento con finestra, azioni correttive predefinite, flag NC automatica + gravità, codice CCP/CP facoltativo
   - `configurato=false` finché mancano limiti o frequenza; badge "Configurazione incompleta"
   - Funzione pura `valutaLimiti(valori, limiti)` in `packages/shared` con test esaustivi; modifiche dei limiti nell'audit log con prima/dopo
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/punti.ts` (+ test), `packages/db/migrations/{0026_punto_controllo,0027_punto_controllo_rls}.sql`, `packages/db/src/{punti,schema}.ts` (+ test), `apps/api/src/registri/punti.ts` (+ test), `apps/api/src/app.ts`, `docs/05`, `docs/06`
+- Nota: il badge "Configurazione incompleta" in interfaccia arriva con le pagine di F-137 (l'api espone già `configurato`)
 
 ### [ ] F-029 Pianificazione: controlli attesi e mancati · M
 - Dipende da: F-028, F-008

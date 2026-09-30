@@ -172,6 +172,64 @@ export const modelloRegistroVersione = pgTable(
   ],
 );
 
+/**
+ * Punto di controllo di una sede (F-028): cosa si controlla (modello), dove (locale) e con
+ * quali limiti e frequenza, **senza valori di default** (Q-008). `configurato` è calcolato
+ * dall'api (frequenza + limiti dei campi numerici obbligatori).
+ */
+export const puntoControllo = pgTable(
+  'punto_controllo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id'),
+    modelloId: uuid('modello_id').notNull(),
+    /** Attrezzatura collegata: la tabella arriva con F-047 (allora la FK). */
+    attrezzaturaId: uuid('attrezzatura_id'),
+    nome: text('nome').notNull(),
+    qrToken: text('qr_token')
+      .notNull()
+      .unique()
+      .default(sql`replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')`),
+    limiti: jsonb('limiti').notNull().default({}),
+    frequenza: jsonb('frequenza'),
+    apreNcAuto: boolean('apre_nc_auto').notNull().default(false),
+    /** Gravità della NC automatica: la tabella arriva con F-050 (allora la FK). */
+    gravitaNcId: uuid('gravita_nc_id'),
+    azioniCorrettive: text('azioni_correttive')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    puntoCriticoCodice: text('punto_critico_codice'),
+    attivo: boolean('attivo').notNull().default(true),
+    configurato: boolean('configurato').notNull().default(false),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('punto_controllo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'punto_controllo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'punto_controllo_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'punto_controllo_modello_fk',
+      columns: [t.tenantId, t.modelloId],
+      foreignColumns: [modelloRegistro.tenantId, modelloRegistro.id],
+    }),
+    index('punto_controllo_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
+
 /** Utente globale (una persona può appartenere a più aziende). Nessuna RLS. */
 export const utente = pgTable('utente', {
   id: id(),

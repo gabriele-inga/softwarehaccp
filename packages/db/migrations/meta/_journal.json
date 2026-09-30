@@ -183,6 +183,20 @@
       "when": 1790732911693,
       "tag": "0025_modello_registro_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790733262243,
+      "tag": "0026_punto_controllo",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1790733263190,
+      "tag": "0027_punto_controllo_rls",
+      "breakpoints": true
     }
   ]
 }

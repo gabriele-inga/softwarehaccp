@@ -82,6 +82,14 @@ export {
   modificaModello,
   type RigaModello,
 } from './modelli.js';
+export {
+  creaPunto,
+  elencoPunti,
+  leggiPunto,
+  modificaPunto,
+  type CampiPunto,
+  type RigaPunto,
+} from './punti.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {
