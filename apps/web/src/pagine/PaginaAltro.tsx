@@ -1,0 +1,74 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PERCORSO_ACCESSO } from '../accesso.js';
+import { api } from '../api/client.js';
+import { queryContesto } from '../api/query.js';
+import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+
+const rotta = getRouteApi('/t/$tenantId/altro');
+
+const classeVoce =
+  'flex min-h-tocco w-full items-center justify-between gap-3 rounded-lg bg-white px-4 text-left hover:bg-neutro-100';
+
+function Voce({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span>{children}</span>
+      <ChevronRight aria-hidden="true" className="size-5 text-neutro-500" />
+    </>
+  );
+}
+
+/** "Altro" (F-125): impostazioni consentite dal ruolo, profilo e uscita. */
+export function PaginaAltro() {
+  const { t } = useTranslation('altro');
+  const { tenantId } = rotta.useParams();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const contesto = useQuery(queryContesto(tenantId));
+  const permessi = contesto.data?.permessi;
+  const esci = useMutation({
+    mutationFn: () => api.post('/auth/logout'),
+    onSuccess: () => {
+      queryClient.clear();
+      router.history.push(PERCORSO_ACCESSO);
+    },
+  });
+
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-4">
+      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+      {permessi && permessi.anagrafica.livello !== 'nessuno' ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">{t('impostazioni')}</h2>
+          <Link to="/t/$tenantId/impostazioni/azienda" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('datiAzienda')}</Voce>
+          </Link>
+        </section>
+      ) : null}
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{t('account')}</h2>
+        <Link to="/due-fattori" className={classeVoce}>
+          <Voce>{t('dueFattori')}</Voce>
+        </Link>
+        <Link to="/crea-azienda" className={classeVoce}>
+          <Voce>{t('nuovaAzienda')}</Voce>
+        </Link>
+        {esci.error ? <AvvisoErrore errore={esci.error} /> : null}
+        <button
+          type="button"
+          className={classeVoce}
+          disabled={esci.isPending}
+          onClick={() => {
+            esci.mutate();
+          }}
+        >
+          <Voce>{t('esci')}</Voce>
+        </button>
+      </section>
+    </div>
+  );
+}

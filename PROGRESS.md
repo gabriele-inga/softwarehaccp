@@ -173,3 +173,9 @@
 - Decisioni: un'azienda sospesa resta nell'elenco con il suo stato (è consultabile in sola lettura).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-125
+
+## 2026-09-30 — F-125 Selettore azienda/sede nell'intestazione della shell
+- Fatto: le sezioni dell'app passano sotto `/t/$tenantId/` (inizio, registri, nc, documenti, altro, impostazioni/azienda). Intestazione sempre visibile con l'**azienda corrente** (menu a tendina se l'utente ne ha più d'una: cambia URL e contesto); navigazione (sidebar desktop, barra inferiore mobile ≤ 5 voci) **filtrata dai permessi** di `/t/:t/contesto` (voce assente se il permesso è `nessuno`; finché il contesto carica compaiono solo le voci sempre visibili). `/` smista: accesso, "Crea la tua azienda" oppure l'ultima azienda usata su questo dispositivo (localStorage, con ripiego sulla prima). Nuova pagina iniziale dell'azienda (provvisoria, sostituisce la pagina demo) e pagina "Altro" con dati dell'azienda (se consentiti), verifica in due passaggi, nuova azienda ed **Esci** (prima non c'era un logout nell'interfaccia). Fuori da un'azienda (accesso, 2FA, creazione) niente navigazione. Test: 8 della shell (intestazione, voci e target touch, voce nascosta, navigazione e voce attiva, cambio azienda con contesto e ricordo, pagina non trovata, "Altro" con uscita), axe sulle nuove pagine, E2E aggiornati. Verificati: lint, typecheck, test web, `pnpm e2e` (8).
+- Decisioni: il selettore della sede si sposta in F-018 (criterio aggiunto): senza l'elenco delle sedi non c'è nulla da scegliere. La pagina "Registri" è un segnaposto finché non arrivano i moduli.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-018

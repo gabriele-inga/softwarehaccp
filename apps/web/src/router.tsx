@@ -18,8 +18,10 @@ import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
-import { PaginaDemo } from './pagine/PaginaDemo.js';
+import { PaginaAltro } from './pagine/PaginaAltro.js';
 import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
+import { PaginaIngresso } from './pagine/PaginaIngresso.js';
+import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaInPreparazione } from './pagine/PaginaInPreparazione.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
@@ -28,28 +30,11 @@ const radice = createRootRoute({
   notFoundComponent: PaginaNonTrovata,
 });
 
-const inizio = createRoute({ getParentRoute: () => radice, path: '/', component: PaginaDemo });
-
-// Sezioni segnaposto: verranno sostituite dai moduli (e spostate sotto /t/:t/).
-const registri = createRoute({
+// `/`: smista verso accesso, creazione della prima azienda o l'ultima azienda usata (F-125).
+const ingresso = createRoute({
   getParentRoute: () => radice,
-  path: '/registri',
-  component: () => <PaginaInPreparazione sezione="registri" />,
-});
-const nonConformita = createRoute({
-  getParentRoute: () => radice,
-  path: '/non-conformita',
-  component: () => <PaginaInPreparazione sezione="nonConformita" />,
-});
-const documenti = createRoute({
-  getParentRoute: () => radice,
-  path: '/documenti',
-  component: () => <PaginaInPreparazione sezione="documenti" />,
-});
-const altro = createRoute({
-  getParentRoute: () => radice,
-  path: '/altro',
-  component: () => <PaginaInPreparazione sezione="altro" />,
+  path: '/',
+  component: PaginaIngresso,
 });
 
 const accesso = createRoute({
@@ -106,9 +91,30 @@ const creaAzienda = createRoute({
   component: PaginaCreaAzienda,
 });
 
-// Area di un'azienda: le pagine dei moduli stanno sotto `/t/$tenantId/` (F-125 aggiunge il
-// selettore e la navigazione).
+// Area di un'azienda (F-125): le pagine dei moduli stanno sotto `/t/$tenantId/`.
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
+const inizioAzienda = createRoute({
+  getParentRoute: () => tenant,
+  path: '/',
+  component: PaginaInizioAzienda,
+});
+// Sezioni segnaposto: verranno sostituite dai moduli.
+const registri = createRoute({
+  getParentRoute: () => tenant,
+  path: '/registri',
+  component: () => <PaginaInPreparazione sezione="registri" />,
+});
+const nonConformita = createRoute({
+  getParentRoute: () => tenant,
+  path: '/nc',
+  component: () => <PaginaInPreparazione sezione="nonConformita" />,
+});
+const documenti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti',
+  component: () => <PaginaInPreparazione sezione="documenti" />,
+});
+const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 const impostazioniAzienda = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/azienda',
@@ -116,11 +122,7 @@ const impostazioniAzienda = createRoute({
 });
 
 const alberoRotte = radice.addChildren([
-  inizio,
-  registri,
-  nonConformita,
-  documenti,
-  altro,
+  ingresso,
   accesso,
   registrati,
   recuperoPassword,
@@ -128,7 +130,14 @@ const alberoRotte = radice.addChildren([
   verificaEmail,
   dueFattori,
   creaAzienda,
-  tenant.addChildren([impostazioniAzienda]),
+  tenant.addChildren([
+    inizioAzienda,
+    registri,
+    nonConformita,
+    documenti,
+    altro,
+    impostazioniAzienda,
+  ]),
 ]);
 
 /** Crea il router; nei test si passa una memory history. */

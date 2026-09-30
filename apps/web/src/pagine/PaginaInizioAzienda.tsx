@@ -1,0 +1,33 @@
+import { formattaData } from '@haccp/shared';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
+import { querySessione } from '../api/query.js';
+
+const rotta = getRouteApi('/t/$tenantId/');
+
+/** Pagina iniziale dell'azienda (provvisoria: diventerà la dashboard per ruolo, F-072). */
+export function PaginaInizioAzienda() {
+  const { t } = useTranslation('inizio');
+  const { tenantId } = rotta.useParams();
+  const { data } = useQuery(querySessione);
+  const azienda = data?.membership.find((m) => m.tenantId === tenantId);
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <h1 className="text-2xl font-bold">{azienda?.ragioneSociale ?? t('titolo')}</h1>
+      <p className="text-neutro-700">
+        {t('saluto', { nome: data?.utente.nome ?? '' })} · {formattaData(new Date())}
+      </p>
+      <p className="text-neutro-700">{t('introduzione')}</p>
+      <Link
+        to="/t/$tenantId/altro"
+        params={{ tenantId }}
+        className="min-h-tocco content-center underline"
+      >
+        {t('vaiAltro')}
+      </Link>
+      <p className="text-sm text-neutro-600">{t('nota')}</p>
+    </div>
+  );
+}

@@ -102,7 +102,9 @@ describe('registrati', () => {
       Promise.resolve(
         String(url).endsWith('/auth/registrazione')
           ? json(UTENTE, 201)
-          : errore(401, 'NON_AUTENTICATO'),
+          : String(url).endsWith('/me')
+            ? json({ ...UTENTE, membership: [], dueFattori: { richiesta: false, attiva: false } })
+            : errore(401, 'NON_AUTENTICATO'),
       ),
     );
     const { router } = await apriPagina('/registrati');
@@ -115,8 +117,9 @@ describe('registrati', () => {
 
     compila('Password', 'una-password-lunga-1');
     fireEvent.click(screen.getByRole('button', { name: 'Crea account' }));
+    // Nuovo account senza aziende ⇒ "Crea la tua azienda" (F-017, F-125).
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/');
+      expect(router.state.location.pathname).toBe('/crea-azienda');
     });
     expect(chiamate('/auth/registrazione')[0]?.corpo).toEqual({
       nome: 'Anna',

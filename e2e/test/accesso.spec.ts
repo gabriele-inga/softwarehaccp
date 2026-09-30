@@ -3,15 +3,15 @@ import { codiceTotp, expect, test } from './fixture.js';
 
 test('login con email e password: si entra nell’app', async ({ page, dati }, info) => {
   const u = await dati.utente();
-  await dati.azienda([{ utente: u, ruolo: 'responsabile_haccp' }]);
+  const tenantId = await dati.azienda([{ utente: u, ruolo: 'responsabile_haccp' }]);
   await page.goto('/accedi');
   await expect(page.getByRole('heading', { level: 1, name: 'Accedi' })).toBeVisible();
   await page.getByLabel('Email').fill(u.email);
   await page.getByLabel('Password').fill(u.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
 
-  await expect(page).toHaveURL('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Benvenuto' })).toBeVisible();
+  await expect(page).toHaveURL(`/t/${tenantId}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Trattoria E2E' })).toBeVisible();
   // Navigazione adatta al dispositivo: barra inferiore su smartphone, laterale su desktop.
   const mobile = info.project.name === 'mobile';
   await expect(page.getByTestId(mobile ? 'barra-inferiore' : 'sidebar')).toBeVisible();
@@ -36,7 +36,7 @@ test('password errata: messaggio generico, si resta sulla pagina', async ({ page
 
 test('Amministratore con 2FA: serve il codice dell’app', async ({ page, dati }) => {
   const u = await dati.utente();
-  await dati.azienda([{ utente: u, ruolo: 'admin' }]);
+  const tenantId = await dati.azienda([{ utente: u, ruolo: 'admin' }]);
   const segreto = await dati.attivaDueFattori(u);
 
   await page.goto('/accedi');
@@ -50,6 +50,6 @@ test('Amministratore con 2FA: serve il codice dell’app', async ({ page, dati }
   // Il codice usato per l'attivazione non vale più: si usa quello dell'intervallo successivo.
   await page.getByLabel('Codice').fill(codiceTotp(segreto, Date.now() + 30_000));
   await page.getByRole('button', { name: 'Verifica' }).click();
-  await expect(page).toHaveURL('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'Benvenuto' })).toBeVisible();
+  await expect(page).toHaveURL(`/t/${tenantId}`);
+  await expect(page.getByRole('heading', { level: 1, name: 'Trattoria E2E' })).toBeVisible();
 });

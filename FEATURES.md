@@ -117,13 +117,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-29 · File: `apps/web/src/{App,main,router,navigazione}.tsx?`, `apps/web/src/componenti/Shell.tsx`, `apps/web/src/pagine/*.tsx`, `apps/web/src/i18n/*`, `apps/web/src/stili.css`, `apps/web/src/test/{apri.tsx,setup.ts}`, `apps/web/src/{App,accessibilita}.test.tsx`, `apps/web/src/testi-hardcoded.test.ts`, `apps/web/{vite.config.ts,index.html,package.json}`, `apps/web/public/*`, `packages/ui/src/{classi,Pulsante,IndicatoreStato,index}.ts*`, `packages/ui/src/tema.css` (+ test), `docs/04`, `CLAUDE.md`
 - Nota: le voci di navigazione (Registri, NC, Documenti, Altro) portano a pagine "in preparazione" fuori da `/t/:t/`: vanno spostate sotto il tenant quando esiste la scelta dell'azienda (F-017/F-023). Il divieto di testo hardcoded è un test (AST TypeScript), non una regola ESLint (la config ESLint è protetta).
 
-### [ ] F-125 Selettore azienda/sede nell'intestazione della shell · S
+### [x] F-125 Selettore azienda/sede nell'intestazione della shell · S
 - Dipende da: F-006, F-007, F-119
 - Criteri di accettazione:
   - Selettore azienda/sede sempre visibile in alto (docs/07 "Linee guida UI"), alimentato da `/me` e `/t/:t/contesto`; le rotte dei moduli sotto `/t/$tenantId/`
   - Le voci della navigazione dipendono dal ruolo e dai permessi del contesto (nessuna voce per funzioni non consentite)
   - Test: cambio azienda ⇒ URL e contesto aggiornati; voce nascosta se permesso `nessuno`
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/web/src/componenti/{Shell,SelettoreAzienda}.tsx`, `apps/web/src/navigazione.ts`, `apps/web/src/pagine/{PaginaIngresso,PaginaInizioAzienda,PaginaAltro,PaginaInPreparazione}.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `apps/web/src/App.test.tsx`, `e2e/test/accesso.spec.ts`
+- Nota: il selettore della **sede** passa a F-018 (serve l'elenco delle sedi, che nasce lì)
 
 ### [x] F-007 Client API tipizzato, OpenAPI e gestione errori · S
 - Dipende da: F-003, F-006
@@ -350,6 +351,7 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Criteri di accettazione:
   - CRUD sedi (con archiviazione, mai cancellazione) e locali/aree ordinabili
   - Numero di sedi limitato dal piano (F-013) con messaggio chiaro
+  - Selettore della sede nell'intestazione accanto a quello dell'azienda (da F-125), con le sole sedi dell'ambito dell'utente
   - Test cross-tenant e di ambito sede (utente limitato a sede A non vede la sede B); audit log
 - Completata il: — · File: —
 
