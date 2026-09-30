@@ -11,8 +11,8 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Risposte:** Q-101, Q-103, Q-104, Q-105, Q-201.
 - **Default in uso (tecniche/business, si procede con la proposta finché non indicato diversamente):** Q-102, Q-106 … Q-112, Q-202 … Q-207.
 - **Default in uso (normative):** Q-025.
-- **Aperte:** le normative Q-001 … Q-024 (vedi le ipotesi di default: le feature che le toccano sono progettate "configurabili" oppure segnate `[!]`), Q-112 (Docker), Q-113.
-- **Feature bloccate `[!]`:** F-084 (Q-024), F-089 (Q-022), F-093 (Q-113), F-101 (Q-012), F-102/F-103 (Q-014), F-104 (Q-205), F-105 (Q-001), F-106 (Q-005), F-107 (Q-023), F-108 (Q-202/203), F-109 (Q-109), F-113 (Q-107), F-114 (Q-016), F-115 (Q-108), F-118 (Q-206).
+- **Aperte:** le normative Q-001 … Q-024 e Q-026, la tecnica Q-114 (vedi le ipotesi di default: le feature che le toccano sono progettate "configurabili" oppure segnate `[!]`), Q-112 (Docker), Q-113.
+- **Feature bloccate `[!]`:** F-084 (Q-024), F-089 (Q-022), F-093 (Q-113), F-101 (Q-012), F-102/F-103 (Q-014), F-104 (Q-205), F-105 (Q-001), F-106 (Q-005), F-107 (Q-023), F-108 (Q-202/203), F-109 (Q-109), F-113 (Q-107), F-114 (Q-016), F-115 (Q-108), F-118 (Q-206), F-141 (Q-114), F-144 (Q-014, Q-026), F-151 (Q-114, Q-022), F-153 (Q-205), F-154 (Q-202/203).
 
 ---
 
@@ -170,6 +170,12 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 
 ---
 
+### Q-026 — Abbattimento, durata delle preparazioni ed etichette interne · APERTA
+- **Domanda:** Per le etichette di produzione e di abbattimento: quali dati devono comparire? Con quali regole si fissa la scadenza interna delle preparazioni (per tipo di prodotto e modalità di conservazione)? Come va registrato l'abbattimento, anche per la bonifica dei prodotti ittici (tempi, temperature, documentazione)?
+- **Perché conta:** Sono valori e contenuti normativi o di buona prassi: il software non può proporli.
+- **Blocca:** F-144 (etichette); limiti del template F-147.
+- **Ipotesi di default provvisoria:** durate, campi e limiti **tutti configurati dal consulente**; nessuna scadenza calcolata se la durata non è definita. Emersa dall'analisi del concorrente (2026-09-30).
+
 ## B. Domande tecniche
 
 > Sono quelle che **bloccano la scelta dello stack**: per ognuna c'è una proposta motivata.
@@ -239,6 +245,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Cambia il modello "registrazione manuale" e richiede ingestion e gestione degli allarmi in tempo reale.
 - **Blocca:** registri temperature automatici.
 - **Proposta:** **non nell'MVP**. API di ingestion generica (webhook con token per dispositivo) nella versione Enterprise.
+- **Nota 2026-09-30:** il concorrente Norma fa dei sensori (temperatura e umidità, anche sugli abbattitori) un punto di forza; aggiunte F-149 e F-150. Da rivalutare la priorità: scelta dei dispositivi e del protocollo.
 
 ### Q-108 — Canali di notifica · DEFAULT IN USO
 - **Domanda:** Bastano email, push web e notifiche in dashboard? Servono SMS, WhatsApp o Telegram?
@@ -279,6 +286,12 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Ipotesi di default provvisoria:** Cloudflare Tunnel, backup restic cifrato verso un bucket S3 UE (es. Scaleway/Backblaze EU), UPS consigliato. Migrazione su VPS UE documentata come piano B.
 
 ---
+
+### Q-114 — Servizi di intelligenza artificiale esterni · APERTA
+- **Domanda:** Possiamo inviare a un servizio AI esterno le foto dei DDT (F-141) e i dati aziendali (F-151)? Con quale fornitore, in quale regione, con quale accordo sul trattamento dei dati (DPA) e con quale informativa ai clienti?
+- **Perché conta:** Documenti e registri contengono dati di fornitori e dipendenti; serve una base giuridica e un fornitore con dati in UE.
+- **Blocca:** F-141, F-151.
+- **Proposta:** funzioni AI **facoltative e disattivate di default** per azienda, solo con fornitore con trattamento dati in UE e DPA; l'operatore conferma sempre quanto proposto dall'AI. Emersa dall'analisi del concorrente (2026-09-30).
 
 ## C. Domande di business
 

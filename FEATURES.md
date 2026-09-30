@@ -1005,6 +1005,148 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 
 ---
 
+## Differenzianti — dall'analisi del concorrente Norma® Food Safety Pilot (2026-09-30)
+
+Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. Regole invariate: nessun valore HACCP inventato (durate, soglie, contenuti obbligatori li definisce il consulente) e **mai** frasi come "piena conformità" o "a prova di NAS" (Q-022). Dettaglio in `PROGRESS.md`, voce del 2026-09-30 "Analisi concorrente".
+
+### Magazzino, lotti ed etichette
+
+### [ ] F-139 Materie prime e lotti al ricevimento · M
+- Dipende da: F-040, F-038
+- Criteri di accettazione:
+  - Anagrafica materie prime (nome, categoria, fornitori abituali, unità) per azienda
+  - Nel ricevimento merci, per ogni riga: materia prima, lotto, scadenza/TMC, quantità, fornitore, collegamento alla registrazione del ricevimento
+  - Giacenza dei lotti ricevuti per sede; test di isolamento tenant/sede e audit log
+- Completata il: — · File: —
+
+### [ ] F-140 Archivio dei DDT con foto al ricevimento · S
+- Dipende da: F-139, F-012
+- Criteri di accettazione:
+  - Foto o scansione del DDT dallo smartphone (più pagine), archiviata e collegata al ricevimento e ai lotti
+  - Ricerca dei DDT per fornitore, data, numero documento; consultabile in ispezione
+  - Test: DDT visibile solo alle sedi dell'ambito
+- Completata il: — · File: —
+
+### [!] F-141 Lettura automatica del DDT da foto · M
+- Dipende da: F-140
+- Bloccata da: Q-114
+- Criteri di accettazione:
+  - Dalla foto del DDT si propongono fornitore, numero, righe (prodotto, lotto, scadenza, quantità); l'operatore conferma o corregge ogni riga prima del salvataggio
+  - Nulla viene registrato senza conferma; si conserva l'originale
+  - Test con DDT di esempio (dati inventati) e con foto illeggibile
+- Completata il: — · File: —
+
+### [ ] F-142 Preparazioni e tracciabilità dei lotti · M
+- Dipende da: F-139
+- Criteri di accettazione:
+  - Registrazione di una preparazione (ricetta facoltativa, data/ora, operatore) con i lotti delle materie prime usate; la preparazione ha un proprio lotto interno
+  - Ricette con ingredienti predefiniti per velocizzare la scelta dei lotti
+  - Test: lotti di un'altra sede non selezionabili; audit log
+- Completata il: — · File: —
+
+### [ ] F-143 Ricerca di un lotto e richiamo · S
+- Dipende da: F-142
+- Criteri di accettazione:
+  - Da un lotto di materia prima: preparazioni ed etichette che lo contengono (a valle); da una preparazione: lotti e fornitori usati (a monte)
+  - Esportazione dell'elenco per un eventuale ritiro/richiamo; apertura facoltativa di una NC
+  - Test della catena a monte e a valle su più livelli
+- Completata il: — · File: —
+
+### [!] F-144 Etichette di produzione e di abbattimento · M
+- Dipende da: F-142
+- Bloccata da: Q-014, Q-026
+- Criteri di accettazione:
+  - Etichetta generata dalla preparazione: nome, lotto interno, data di produzione/abbattimento, scadenza interna calcolata con la **durata configurata dal consulente** per tipo di preparazione e conservazione (nessun valore di default), operatore, lotti di origine
+  - Campi dell'etichetta configurabili; registro delle etichette emesse. Estende F-103 (allergeni con F-102)
+  - Test: senza durata configurata l'etichetta non riporta una scadenza inventata
+- Completata il: — · File: —
+
+### [ ] F-145 Stampa delle etichette · M
+- Dipende da: F-144
+- Criteri di accettazione:
+  - PDF nei formati più comuni (A4 a più etichette, rotolo) e stampa dallo smartphone/tablet
+  - Supporto facoltativo a stampanti termiche di etichette (es. Brother, Zebra) raggiungibili dal browser o tramite app di stampa
+  - Test del layout PDF e ristampa con traccia nell'audit
+- Completata il: — · File: —
+
+### [ ] F-146 Giacenze etichettate e avviso scadenze · S
+- Dipende da: F-144, F-070
+- Criteri di accettazione:
+  - Elenco degli alimenti etichettati in giacenza per sede con scadenza; "consumato/eliminato" con un tocco
+  - Avviso prima della scadenza con anticipo configurato dall'azienda; scaduti in evidenza in "Oggi"
+  - Test del calcolo "in scadenza" nel fuso Europe/Rome
+- Completata il: — · File: —
+
+### [ ] F-147 Template: abbattimento e bonifica dei prodotti ittici · S
+- Dipende da: F-028
+- Criteri di accettazione:
+  - Template strutturale a evento: prodotto, lotto, apparecchio, inizio/fine, temperatura (al cuore) iniziale/finale, durata calcolata, esito; nessun limite precaricato (Q-011, Q-026)
+  - Collegabile alla preparazione e all'etichetta di abbattimento (F-142/F-144) quando presenti
+  - Test del calcolo della durata e della valutazione sui soli limiti definiti
+- Completata il: — · File: —
+
+### Ispezione, sensori e automazione
+
+### [ ] F-148 Modalità ispezione · M
+- Dipende da: F-049, F-051, F-055
+- Criteri di accettazione:
+  - Pulsante "Ispezione in corso" sempre raggiungibile da smartphone: in pochi secondi una vista unica della sede con piano in vigore, registri di un periodo scelto (default configurabile), NC, documenti e attestati validi, DDT e lotti se presenti
+  - Da lì si genera il pacchetto PDF/ZIP (con F-079) e si può mostrare a schermo intero in sola lettura; attivazione registrata nell'audit log
+  - Test: la vista rispetta l'ambito di sede; nessuna dicitura di "conformità garantita"
+- Completata il: — · File: —
+
+### [ ] F-149 Sensori: registro continuo di temperatura e umidità · L
+- Dipende da: F-113
+- Criteri di accettazione:
+  - Letture continue da sensori (frigoriferi, celle, abbattitori) con temperatura e umidità, grafico per apparecchio e registro giornaliero pronto da esibire
+  - Riepilogo per finestra di controllo che vale come registrazione del punto (valutata sui limiti del consulente); fuori limite ⇒ NC automatica come F-052
+  - Allarme per sensore offline o batteria scarica; test di ingestione idempotente
+- Completata il: — · File: —
+
+### [ ] F-150 Avvisi anticipati sulle temperature · M
+- Dipende da: F-149, F-067
+- Criteri di accettazione:
+  - Avviso quando la temperatura si avvicina al limite o sale in modo anomalo (es. porta aperta, guasto), prima che diventi fuori limite; margini e durate configurati dall'azienda (nessun default)
+  - Nessun avviso sui punti senza limiti definiti
+  - Test su serie di letture simulate
+- Completata il: — · File: —
+
+### [!] F-151 Assistente AI sui dati dell'azienda · L
+- Dipende da: F-049, F-051, F-072
+- Bloccata da: Q-114, Q-022
+- Criteri di accettazione:
+  - Domande in linguaggio naturale sui propri dati ("quali controlli mancano oggi?", "quali frigo sono andati fuori limite questa settimana?") con risposte che citano registrazioni e NC collegate
+  - Riepilogo proattivo di mancanze e anomalie per ruolo; mai indicazioni normative né valori HACCP proposti
+  - Rispetta permessi e ambito dell'utente; test di isolamento tenant sulle risposte
+- Completata il: — · File: —
+
+### [ ] F-152 Proposte di aggiornamento del piano dalle modifiche operative · M
+- Dipende da: F-064, F-063
+- Criteri di accettazione:
+  - Quando cambia la configurazione (nuovo punto di controllo, attrezzatura, modello di registro, fornitore) il sistema segnala le sezioni del piano da rivedere e prepara una bozza di revisione
+  - Nessuna modifica al piano in vigore senza approvazione (flag `A`, F-064)
+  - Test: una modifica ai punti genera la proposta; il piano in vigore resta invariato
+- Completata il: — · File: —
+
+### [!] F-153 Piano HACCP guidato da questionario · L
+- Dipende da: F-060, F-025
+- Bloccata da: Q-205
+- Criteri di accettazione:
+  - Questionario sull'attività (tipo di locale, processi, attrezzature) che prepara una bozza del piano da template scritti e validati dal consulente partner
+  - La bozza va rivista e approvata; nessun testo normativo generato dal software
+  - Test: senza template validati il questionario non genera contenuti
+- Completata il: — · File: —
+
+### [!] F-154 Piano gratuito e prova PRO a tempo · M
+- Dipende da: F-013
+- Bloccata da: Q-202, Q-203
+- Criteri di accettazione:
+  - Piano base gratuito senza scadenza e prova delle funzioni PRO per un numero di giorni configurabile, poi ritorno al piano base senza perdita di dati
+  - Avvisi prima della fine della prova; test del passaggio automatico di piano
+- Completata il: — · File: —
+
+---
+
 ## Pro
 
 ### [ ] F-094 Notifiche Web Push · M
