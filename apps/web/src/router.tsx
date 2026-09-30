@@ -19,6 +19,7 @@ import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
+import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
 import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
 import { PaginaRegistri } from './pagine/registri/PaginaRegistri.js';
@@ -162,6 +163,13 @@ const impostazioniPunto = createRoute({
   component: PaginaPunto,
 });
 
+// F-050: gravità delle non conformità.
+const impostazioniGravita = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/gravita',
+  component: PaginaGravita,
+});
+
 const alberoRotte = radice.addChildren([
   ingresso,
   accesso,
@@ -184,6 +192,7 @@ const alberoRotte = radice.addChildren([
     impostazioniSede,
     impostazioniPunti,
     impostazioniPunto,
+    impostazioniGravita,
   ]),
 ]);
 

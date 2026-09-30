@@ -32,6 +32,7 @@ const punto = (id: string, nome: string, extra: object = {}) => ({
   limiti: {},
   frequenza: null,
   apreNcAuto: false,
+  gravitaNcId: null,
   azioniCorrettive: [],
   puntoCriticoCodice: null,
   qrToken: 'a'.repeat(64),

@@ -199,6 +199,20 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       },
       rossi,
     );
+    // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
+    const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
+      'PUT',
+      `${t}/gravita-nc`,
+      {
+        gravita: [
+          { nome: 'Minore', colore: 'giallo' },
+          { nome: 'Maggiore', colore: 'rosso' },
+        ],
+      },
+      marco,
+    );
+    const gravitaMaggiore = gravita.corpo.gravita.find((g) => g.nome === 'Maggiore')?.id ?? null;
+
     // ESEMPIO – da definire dal consulente HACCP
     const limitiEsempio: Record<string, { min?: number; max?: number }> = {
       'Frigo carni': { max: 4 },
@@ -220,6 +234,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
             finestraMinuti: 120,
           },
           apreNcAuto: true,
+          gravitaNcId: gravitaMaggiore,
           azioniCorrettive: ['Prodotto spostato in altro frigorifero', 'Chiamato il tecnico'],
           valoriEsempio: true,
         },

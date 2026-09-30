@@ -617,13 +617,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 
 ## MVP-3 — Non conformità, documenti, formazione
 
-### [ ] F-050 Gravità NC configurabili · S
+### [x] F-050 Gravità NC configurabili · S
 - Dipende da: F-017
 - Criteri di accettazione:
   - Elenco gravità per tenant (nome, ordine, colore giallo/rosso), nessun elenco imposto (Q-019)
   - Solo `nc:G`; audit log
   - Test di isolamento tenant
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0034_gravita_nc,0035_gravita_nc_rls}.sql`, `packages/db/src/{gravita,schema,punti}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{nc,punti}.ts`, `apps/api/src/nc/gravita.ts` (+ test), `apps/api/src/registri/punti.ts`, `apps/api/test/scenario.ts`, `apps/web/src/pagine/nc/PaginaGravita.tsx` (+ test), `apps/web/src/pagine/{PaginaAltro,punti/PaginaPunto}.tsx`, `apps/web/src/api/nc.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/gravita.spec.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-051 Non conformità: apertura manuale e workflow · M
 - Dipende da: F-050, F-005

@@ -148,6 +148,8 @@ export const schemaDatiPunto = z.object({
   limiti: schemaLimiti.optional(),
   frequenza: schemaFrequenza.nullable().optional(),
   apreNcAuto: z.boolean().optional(),
+  /** F-050: gravità della NC automatica (una delle gravità dell'azienda). */
+  gravitaNcId: z.uuid().nullable().optional(),
   azioniCorrettive: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
   puntoCriticoCodice: facoltativo,
   /** Limiti e frequenza sono valori di ESEMPIO (es. dati demo) da far definire al consulente. */
@@ -169,6 +171,7 @@ export const schemaPunto = z
     limiti: schemaLimiti,
     frequenza: schemaFrequenza.nullable(),
     apreNcAuto: z.boolean(),
+    gravitaNcId: z.uuid().nullable(),
     azioniCorrettive: z.array(z.string()),
     puntoCriticoCodice: z.string().nullable(),
     qrToken: z.string(),

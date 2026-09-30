@@ -43,7 +43,8 @@ export function PaginaAltro() {
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
       {permessi &&
       (permessi.anagrafica.livello !== 'nessuno' ||
-        permessi.config_registri.livello !== 'nessuno') ? (
+        permessi.config_registri.livello !== 'nessuno' ||
+        permessi.nc.livello === 'gestione') ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t('impostazioni')}</h2>
           {permessi.anagrafica.livello === 'nessuno' ? null : (
@@ -73,6 +74,15 @@ export function PaginaAltro() {
               <Voce>{t('punti')}</Voce>
             </Link>
           )}
+          {permessi.nc.livello === 'gestione' ? (
+            <Link
+              to="/t/$tenantId/impostazioni/gravita"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('gravita')}</Voce>
+            </Link>
+          ) : null}
         </section>
       ) : null}
       <section className="flex flex-col gap-2">

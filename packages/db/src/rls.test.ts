@@ -97,6 +97,7 @@ describe('ruoli e configurazione RLS', () => {
       'audit_log',
       'controllo_atteso',
       'file',
+      'gravita_nc',
       'locale',
       'membership',
       'membership_sede',

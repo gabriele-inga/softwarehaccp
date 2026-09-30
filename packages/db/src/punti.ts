@@ -11,6 +11,7 @@ export interface CampiPunto {
   limiti: unknown;
   frequenza: unknown;
   apreNcAuto: boolean;
+  gravitaNcId?: string | null;
   azioniCorrettive: string[];
   puntoCriticoCodice: string | null;
   attivo: boolean;

@@ -8,6 +8,7 @@ import {
   audit,
   creaPunto,
   elencoPunti,
+  leggiGravita,
   leggiLocale,
   leggiModello,
   leggiPunto,
@@ -59,6 +60,7 @@ export function puntoPubblico(p: RigaPunto) {
     limiti: schemaLimiti.parse(p.limiti),
     frequenza: p.frequenza === null ? null : schemaFrequenza.parse(p.frequenza),
     apreNcAuto: p.apreNcAuto,
+    gravitaNcId: p.gravitaNcId,
     azioniCorrettive: p.azioniCorrettive,
     puntoCriticoCodice: p.puntoCriticoCodice,
     qrToken: p.qrToken,
@@ -84,6 +86,13 @@ function controllaLimiti(campi: CampoModello[], limiti: LimitiPunto): void {
   }
 }
 
+/** F-050: la gravità della NC automatica deve essere una gravità attiva dell'azienda. */
+async function controllaGravita(tx: Tx, gravitaId: string | null | undefined) {
+  if (!gravitaId) return;
+  const g = await leggiGravita(tx, gravitaId);
+  if (!g?.attiva) throw new ErroreApi(422, 'GRAVITA_NON_VALIDA', 'Gravità non valida');
+}
+
 async function controllaLocale(tx: Tx, localeId: string | null | undefined, sedeId: string) {
   if (!localeId) return;
   const l = await leggiLocale(tx, localeId);
@@ -98,6 +107,7 @@ const CONFRONTATI = [
   'limiti',
   'frequenza',
   'apreNcAuto',
+  'gravitaNcId',
   'azioniCorrettive',
   'puntoCriticoCodice',
   'attivo',
@@ -177,6 +187,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
         const frequenza: Frequenza | null = b.frequenza ?? null;
         controllaLimiti(campi, limiti);
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaGravita(tx, b.gravitaNcId);
         const nuovo = await creaPunto(tx, {
           tenantId: ctx.tenantId,
           sedeId,
@@ -186,6 +197,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           limiti,
           frequenza,
           apreNcAuto: b.apreNcAuto ?? false,
+          gravitaNcId: b.gravitaNcId ?? null,
           azioniCorrettive: b.azioniCorrettive ?? [],
           puntoCriticoCodice: b.puntoCriticoCodice ?? null,
           attivo: true,
@@ -311,10 +323,12 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
         const frequenza = b.frequenza === undefined ? prima.frequenza : b.frequenza;
         controllaLimiti(campi, limiti);
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaGravita(tx, b.gravitaNcId);
         const riga = await modificaPunto(tx, puntoId, sedeId, {
           ...(b.nome === undefined ? {} : { nome: b.nome }),
           ...(b.localeId === undefined ? {} : { localeId: b.localeId }),
           ...(b.apreNcAuto === undefined ? {} : { apreNcAuto: b.apreNcAuto }),
+          ...(b.gravitaNcId === undefined ? {} : { gravitaNcId: b.gravitaNcId }),
           ...(b.azioniCorrettive === undefined ? {} : { azioniCorrettive: b.azioniCorrettive }),
           ...(b.puntoCriticoCodice === undefined
             ? {}

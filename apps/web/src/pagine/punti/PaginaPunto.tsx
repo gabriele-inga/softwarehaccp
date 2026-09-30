@@ -11,6 +11,7 @@ import {
   queryModello,
   queryPunto,
 } from '../../api/query.js';
+import { queryGravita } from '../../api/nc.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
@@ -80,6 +81,8 @@ function Modulo({
   const [frequenza, setFrequenza] = useState<StatoFrequenza>(() => statoFrequenza(punto.frequenza));
   const [azioni, setAzioni] = useState(punto.azioniCorrettive.join('\n'));
   const [apreNc, setApreNc] = useState(punto.apreNcAuto);
+  const [gravitaId, setGravitaId] = useState(punto.gravitaNcId ?? '');
+  const gravita = useQuery(queryGravita(tenantId));
   const [attivo, setAttivo] = useState(punto.attivo);
   const [errori, setErrori] = useState<Record<string, string>>({});
 
@@ -125,6 +128,7 @@ function Modulo({
         .map((a) => a.trim())
         .filter(Boolean),
       apreNcAuto: apreNc,
+      gravitaNcId: gravitaId || null,
       attivo,
       ...cambiati,
     });
@@ -348,6 +352,23 @@ function Modulo({
           setApreNc(e.currentTarget.checked);
         }}
       />
+      {apreNc && gravita.data ? (
+        <Selezione
+          etichetta={t('gravitaNc')}
+          value={gravitaId}
+          disabled={off}
+          onChange={(e) => {
+            setGravitaId(e.currentTarget.value);
+          }}
+        >
+          <option value="">{t('gravitaNessuna')}</option>
+          {gravita.data.gravita.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.nome}
+            </option>
+          ))}
+        </Selezione>
+      ) : null}
       <Spunta
         etichetta={t('attivo')}
         checked={attivo}

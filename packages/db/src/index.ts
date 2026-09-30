@@ -115,6 +115,7 @@ export {
   type NuovaRigaRegistrazione,
   type RigaRegistrazione,
 } from './registrazioni.js';
+export { elencoGravita, leggiGravita, sostituisciGravita, type RigaGravita } from './gravita.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

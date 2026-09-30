@@ -81,7 +81,7 @@
 | GET/PATCH | `/t/:t/nc/:id` | Dettaglio, assegnazione, causa, azione correttiva | nc:scrittura | ✓ |
 | POST | `/t/:t/nc/:id/transizioni` | `{a: in_trattamento / in_verifica / chiusa / annullata}`; `chiusa` richiede verifica efficace + firma | nc:approvazione per chiudere | ✓ |
 | POST | `/t/:t/nc/:id/commenti` | Commento | nc:scrittura | ✓ |
-| GET/PUT | `/t/:t/gravita-nc` | Elenco gravità configurabile | nc:gestione | ✓ |
+| GET/PUT | `/t/:t/gravita-nc` | Elenco gravità configurabile (F-050): GET attive in ordine; PUT `{gravita:[{id?, nome, colore}]}` sostituisce l'elenco (ordine dell'array; voci assenti disattivate; id di un altro tenant → 404). Nessun default. Il punto di controllo accetta `gravitaNcId` (gravità attiva, altrimenti 422 `GRAVITA_NON_VALIDA`) | GET nc:lettura · PUT nc:gestione | ✓ |
 
 ## Documenti, formazione, manutenzioni
 | Metodo | Path | Descrizione | Perm. | Audit |

@@ -180,6 +180,31 @@ export const modelloRegistroVersione = pgTable(
 );
 
 /**
+ * F-050 (Q-019): gravità delle non conformità definite dall'azienda (nessun elenco imposto).
+ * Non si cancellano: una gravità tolta dall'elenco resta `attiva = false` per le NC esistenti.
+ */
+export const gravitaNc = pgTable(
+  'gravita_nc',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    ordine: integer('ordine').notNull(),
+    colore: text('colore').notNull(),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('gravita_nc_tenant_id_id_key').on(t.tenantId, t.id),
+    index('gravita_nc_tenant_idx').on(t.tenantId, t.ordine),
+    check('gravita_nc_colore', sql`${t.colore} IN ('giallo', 'rosso')`),
+  ],
+);
+
+/**
  * Punto di controllo di una sede (F-028): cosa si controlla (modello), dove (locale) e con
  * quali limiti e frequenza, **senza valori di default** (Q-008). `configurato` è calcolato
  * dall'api (frequenza + limiti dei campi numerici obbligatori).
@@ -204,7 +229,7 @@ export const puntoControllo = pgTable(
     limiti: jsonb('limiti').notNull().default({}),
     frequenza: jsonb('frequenza'),
     apreNcAuto: boolean('apre_nc_auto').notNull().default(false),
-    /** Gravità della NC automatica: la tabella arriva con F-050 (allora la FK). */
+    /** Gravità della NC automatica (F-050). */
     gravitaNcId: uuid('gravita_nc_id'),
     azioniCorrettive: text('azioni_correttive')
       .array()
@@ -223,6 +248,11 @@ export const puntoControllo = pgTable(
   },
   (t) => [
     unique('punto_controllo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'punto_controllo_gravita_fk',
+      columns: [t.tenantId, t.gravitaNcId],
+      foreignColumns: [gravitaNc.tenantId, gravitaNc.id],
+    }),
     foreignKey({
       name: 'punto_controllo_sede_fk',
       columns: [t.tenantId, t.sedeId],
