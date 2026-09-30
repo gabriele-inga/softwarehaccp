@@ -1,0 +1,158 @@
+import { schemaElencoPunti } from '@haccp/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api } from '../../api/client.js';
+import {
+  chiaviQuery,
+  queryContesto,
+  queryLocali,
+  queryPunti,
+  queryTemplate,
+} from '../../api/query.js';
+import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { InviaModulo } from '../accesso/comune.js';
+import { StatoPunto } from './StatoPunto.js';
+
+const rotta = getRouteApi('/t/$tenantId/impostazioni/punti-controllo');
+const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+
+/** Aggiunta guidata: un punto per riga, dal template scelto, senza limiti né frequenza. */
+function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('punti');
+  const id = useId();
+  const queryClient = useQueryClient();
+  const template = useQuery(queryTemplate(tenantId));
+  const locali = useQuery(queryLocali(tenantId, sedeId));
+  const [righe, setRighe] = useState('');
+  const crea = useMutation({
+    mutationFn: (dati: {
+      template: string;
+      apparecchi: { nome: string; localeId: string | null }[];
+    }) =>
+      api.post(
+        `/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sedeId)}/punti-controllo/guidata`,
+        dati,
+        schemaElencoPunti,
+      ),
+    onSuccess: async () => {
+      setRighe('');
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.punti(tenantId, sedeId) });
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.modelli(tenantId) });
+    },
+  });
+
+  function invia(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const dati = new FormData(e.currentTarget);
+    const nomi = righe
+      .split('\n')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    if (nomi.length === 0) return;
+    const localeId = String(dati.get('localeId') ?? '') || null;
+    crea.mutate({
+      template: String(dati.get('template') ?? ''),
+      apparecchi: nomi.map((nome) => ({ nome, localeId })),
+    });
+  }
+
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby={`${id}-titolo`}>
+      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
+        {t('aggiungi')}
+      </h2>
+      {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
+      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-template`} className="font-medium">
+            {t('template')}
+          </label>
+          <select id={`${id}-template`} name="template" className={classeCampo}>
+            {template.data?.template.map((x) => (
+              <option key={x.codice} value={x.codice}>
+                {x.nome}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-apparecchi`} className="font-medium">
+            {t('apparecchi')}
+          </label>
+          <textarea
+            id={`${id}-apparecchi`}
+            rows={4}
+            value={righe}
+            onChange={(e) => {
+              setRighe(e.currentTarget.value);
+            }}
+            aria-describedby={`${id}-aiuto`}
+            className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2"
+          />
+          <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+            {t('aiutoApparecchi')}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-locale`} className="font-medium">
+            {t('locale')}
+          </label>
+          <select id={`${id}-locale`} name="localeId" className={classeCampo}>
+            <option value="">{t('nessunLocale')}</option>
+            {locali.data?.locali.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.nome}
+              </option>
+            ))}
+          </select>
+        </div>
+        <InviaModulo inCorso={crea.isPending} testo={t('crea')} testoInCorso={t('inCorso')} />
+      </form>
+    </section>
+  );
+}
+
+/** F-137: punti di controllo della sede corrente, con stato della configurazione. */
+export function PaginaPunti() {
+  const { t } = useTranslation('punti');
+  const { tenantId } = rotta.useParams();
+  const { sede, caricate } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const punti = useQuery({ ...queryPunti(tenantId, sede?.id ?? ''), enabled: Boolean(sede) });
+  const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+      {sede ? <p className="text-neutro-700">{t('sede', { nome: sede.nome })}</p> : null}
+      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+        {t('avviso')}
+      </p>
+      {caricate && !sede ? <p>{t('nessunaSede')}</p> : null}
+      {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
+      {punti.data?.punti.length === 0 ? <p>{t('nessuno')}</p> : null}
+      <ul className="flex flex-col gap-2">
+        {punti.data?.punti.map((p) => (
+          <li key={p.id}>
+            <Link
+              to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
+              params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
+              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
+            >
+              <span className="flex flex-col gap-1">
+                <span className="font-medium">{p.nome}</span>
+                <StatoPunto punto={p} />
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {gestione && sede ? <AggiuntaGuidata tenantId={tenantId} sedeId={sede.id} /> : null}
+    </div>
+  );
+}

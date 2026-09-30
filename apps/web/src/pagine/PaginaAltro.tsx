@@ -41,15 +41,38 @@ export function PaginaAltro() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      {permessi && permessi.anagrafica.livello !== 'nessuno' ? (
+      {permessi &&
+      (permessi.anagrafica.livello !== 'nessuno' ||
+        permessi.config_registri.livello !== 'nessuno') ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{t('impostazioni')}</h2>
-          <Link to="/t/$tenantId/impostazioni/azienda" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('datiAzienda')}</Voce>
-          </Link>
-          <Link to="/t/$tenantId/impostazioni/sedi" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('sedi')}</Voce>
-          </Link>
+          {permessi.anagrafica.livello === 'nessuno' ? null : (
+            <>
+              <Link
+                to="/t/$tenantId/impostazioni/azienda"
+                params={{ tenantId }}
+                className={classeVoce}
+              >
+                <Voce>{t('datiAzienda')}</Voce>
+              </Link>
+              <Link
+                to="/t/$tenantId/impostazioni/sedi"
+                params={{ tenantId }}
+                className={classeVoce}
+              >
+                <Voce>{t('sedi')}</Voce>
+              </Link>
+            </>
+          )}
+          {permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/punti-controllo"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('punti')}</Voce>
+            </Link>
+          )}
         </section>
       ) : null}
       <section className="flex flex-col gap-2">

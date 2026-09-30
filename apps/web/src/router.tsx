@@ -19,6 +19,8 @@ import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
+import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
+import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
 import { PaginaSede } from './pagine/sedi/PaginaSede.js';
 import { PaginaSedi } from './pagine/sedi/PaginaSedi.js';
 import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
@@ -134,6 +136,17 @@ const impostazioniSede = createRoute({
   component: PaginaSede,
 });
 
+const impostazioniPunti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/punti-controllo',
+  component: PaginaPunti,
+});
+const impostazioniPunto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/punti-controllo/$sedeId/$puntoId',
+  component: PaginaPunto,
+});
+
 const alberoRotte = radice.addChildren([
   ingresso,
   accesso,
@@ -152,6 +165,8 @@ const alberoRotte = radice.addChildren([
     impostazioniAzienda,
     impostazioniSedi,
     impostazioniSede,
+    impostazioniPunti,
+    impostazioniPunto,
   ]),
 ]);
 

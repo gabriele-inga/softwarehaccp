@@ -268,13 +268,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `demo/{dati,dati-cli,totp,avvia}.ts`, `demo/package.json`, `e2e/{server,ambiente}.ts`, `e2e/test/{fixture,demo.spec}.ts`, `package.json`, `README.md`, `CLAUDE.md`
 - Nota: nessun valore HACCP ancora (i punti di controllo arrivano con F-028/F-039, che estenderanno `demo/dati.ts`)
 
-### [ ] F-137 Pagine di configurazione dei punti di controllo · M
+### [x] F-137 Pagine di configurazione dei punti di controllo · M
 - Dipende da: F-028, F-039, F-125
 - Criteri di accettazione:
   - Pagine per chi ha `config_registri:G`: elenco punti di controllo della sede con badge "Configurazione incompleta", creazione da template (anche guidata per più apparecchi), modifica di limiti, frequenza e azioni correttive; nessun valore precompilato
   - Avviso in pagina che limiti e frequenze vanno definiti dal consulente HACCP
   - Test: Dipendente senza accesso (voce assente e 403 dall'api); E2E mobile di creazione e configurazione di un punto
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/web/src/pagine/punti/{PaginaPunti,PaginaPunto,StatoPunto,modulo-punto}.ts(x)` (+ test), `apps/web/src/api/query.ts`, `apps/web/src/api/errori.ts`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/punti.spec.ts`
 
 ### [x] F-011 2FA TOTP per Amministratore e Consulente · S
 - Dipende da: F-010, F-004

@@ -209,3 +209,9 @@
 - Decisioni: i valori della demo stanno solo nei dati demo (mai nei template né nei default) e sono sempre segnalati come esempio; l'interfaccia li mostrerà con un avviso "ESEMPIO" (F-137).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-137
+
+## 2026-09-30 — F-137 Pagine di configurazione dei punti di controllo
+- Fatto: voce "Punti di controllo" in "Altro" per chi ha `config_registri` almeno in lettura. Pagina elenco (`/t/$tenantId/impostazioni/punti-controllo`, sede corrente dell'intestazione) con indicatori **"Configurazione incompleta"** / "Configurato", **"Valori di ESEMPIO – da definire dal consulente HACCP"** e "Disattivato", avviso fisso che limiti, frequenze e azioni correttive vanno definiti dal consulente, **aggiunta guidata** (tipo di registro, un punto per riga, locale). Pagina del punto (`…/punti-controllo/$sedeId/$puntoId`): nome, locale, limiti generati dai campi del modello (minimo/massimo per i numeri con la virgola italiana, valore atteso per sì/no, valori ammessi per le scelte), frequenza (non definita / a evento / ricorrente con periodicità, giorni, orari, finestra), azioni correttive, NC automatica, attivo; **nessun valore precompilato**; in sola lettura senza `gestione`. Limiti e frequenza vengono inviati solo se cambiati, così i valori di esempio restano segnalati finché qualcuno non li definisce. Test: conversioni del modulo, 4 web (indicatori e aggiunta guidata, invio di limiti e frequenza, niente reinvio se invariati, **voce assente per il Dipendente**; l'api risponde 403 come da F-028), axe, **E2E desktop e mobile** di creazione e configurazione di un punto. Verificati: lint, typecheck, test, `pnpm e2e` (20).
+- Decisioni: l'aggiunta guidata copre i template di sistema; i modelli personalizzati arriveranno con l'editor (F-027). Il codice CCP/CP del punto non è ancora nell'interfaccia (serve al piano HACCP).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-029

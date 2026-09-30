@@ -1,0 +1,397 @@
+import { schemaPunto, type CampoModello, type PuntoControllo } from '@haccp/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRouteApi } from '@tanstack/react-router';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api } from '../../api/client.js';
+import {
+  chiaviQuery,
+  queryContesto,
+  queryLocali,
+  queryModello,
+  queryPunto,
+} from '../../api/query.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import {
+  frequenzaDaStato,
+  limitiDaStato,
+  statoFrequenza,
+  statoLimiti,
+  type StatoFrequenza,
+  type StatoLimite,
+} from './modulo-punto.js';
+import { StatoPunto } from './StatoPunto.js';
+
+const rotta = getRouteApi('/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId');
+const classeCampo =
+  'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3 disabled:bg-neutro-100';
+
+function Selezione({
+  etichetta,
+  children,
+  ...resto
+}: { etichetta: string; children: ReactNode } & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium">
+        {etichetta}
+      </label>
+      <select id={id} className={classeCampo} {...resto}>
+        {children}
+      </select>
+    </div>
+  );
+}
+
+function Spunta({
+  etichetta,
+  ...resto
+}: { etichetta: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex min-h-tocco items-center gap-3">
+      <input type="checkbox" className="size-5" {...resto} />
+      <span>{etichetta}</span>
+    </label>
+  );
+}
+
+function Modulo({
+  tenantId,
+  punto,
+  campi,
+  modificabile,
+}: {
+  tenantId: string;
+  punto: PuntoControllo;
+  campi: CampoModello[];
+  modificabile: boolean;
+}) {
+  const { t } = useTranslation('punti');
+  const queryClient = useQueryClient();
+  const locali = useQuery(queryLocali(tenantId, punto.sedeId));
+  const [nome, setNome] = useState(punto.nome);
+  const [localeId, setLocaleId] = useState(punto.localeId ?? '');
+  const [limiti, setLimiti] = useState<Record<string, StatoLimite>>(() =>
+    statoLimiti(campi, punto.limiti),
+  );
+  const [frequenza, setFrequenza] = useState<StatoFrequenza>(() => statoFrequenza(punto.frequenza));
+  const [azioni, setAzioni] = useState(punto.azioniCorrettive.join('\n'));
+  const [apreNc, setApreNc] = useState(punto.apreNcAuto);
+  const [attivo, setAttivo] = useState(punto.attivo);
+  const [errori, setErrori] = useState<Record<string, string>>({});
+
+  const salva = useMutation({
+    mutationFn: (dati: object) =>
+      api.patch(
+        `/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(punto.sedeId)}/punti-controllo/${encodeURIComponent(punto.id)}`,
+        dati,
+        schemaPunto,
+      ),
+    onSuccess: async (dopo) => {
+      queryClient.setQueryData([...chiaviQuery.punti(tenantId, punto.sedeId), punto.id], dopo);
+      await queryClient.invalidateQueries({
+        queryKey: chiaviQuery.punti(tenantId, punto.sedeId),
+        exact: true,
+      });
+    },
+  });
+
+  const limite = (chiave: string, modifica: Partial<StatoLimite>) => {
+    setLimiti((l) => ({ ...l, [chiave]: { ...(l[chiave] as StatoLimite), ...modifica } }));
+  };
+
+  function invia(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const l = limitiDaStato(campi, limiti);
+    const f = frequenzaDaStato(frequenza);
+    const nuoviErrori = { ...l.errori, ...('errore' in f ? { frequenza: f.errore } : {}) };
+    setErrori(nuoviErrori);
+    if (Object.keys(nuoviErrori).length > 0 || 'errore' in f) return;
+    // Limiti e frequenza solo se cambiati: inviarli significa "definiti ora" (non più di esempio).
+    const cambiati = {
+      ...(JSON.stringify(l.limiti) === JSON.stringify(punto.limiti) ? {} : { limiti: l.limiti }),
+      ...(JSON.stringify(f.frequenza) === JSON.stringify(punto.frequenza)
+        ? {}
+        : { frequenza: f.frequenza }),
+    };
+    salva.mutate({
+      nome,
+      localeId: localeId || null,
+      azioniCorrettive: azioni
+        .split('\n')
+        .map((a) => a.trim())
+        .filter(Boolean),
+      apreNcAuto: apreNc,
+      attivo,
+      ...cambiati,
+    });
+  }
+
+  const unita = (c: CampoModello) => (c.tipo === 'numero' && c.unita ? ` (${c.unita})` : '');
+  const campiConLimite = campi.filter((c) =>
+    ['numero', 'si_no', 'scelta_singola', 'scelta_multipla'].includes(c.tipo),
+  );
+  const off = !modificabile;
+
+  return (
+    <form noValidate onSubmit={invia} className="flex flex-col gap-5">
+      {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
+      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+      <Campo
+        etichetta={t('nome')}
+        name="nome"
+        value={nome}
+        disabled={off}
+        onChange={(e) => {
+          setNome(e.currentTarget.value);
+        }}
+      />
+      <Selezione
+        etichetta={t('locale')}
+        value={localeId}
+        disabled={off}
+        onChange={(e) => {
+          setLocaleId(e.currentTarget.value);
+        }}
+      >
+        <option value="">{t('nessunLocale')}</option>
+        {locali.data?.locali.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.nome}
+          </option>
+        ))}
+      </Selezione>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-1 text-lg font-semibold">{t('limiti')}</legend>
+        <p className="text-sm text-neutro-700">{t('aiutoLimiti')}</p>
+        {campiConLimite.map((c) => {
+          const s = limiti[c.chiave] as StatoLimite;
+          if (c.tipo === 'numero') {
+            return (
+              <div key={c.chiave} className="grid grid-cols-2 gap-3">
+                <Campo
+                  etichetta={t('minimo', { campo: c.etichetta, unita: unita(c) })}
+                  inputMode="decimal"
+                  value={s.min}
+                  disabled={off}
+                  errori={errori[c.chiave] ? [t(errori[c.chiave] as 'numeroNonValido')] : undefined}
+                  onChange={(e) => {
+                    limite(c.chiave, { min: e.currentTarget.value });
+                  }}
+                />
+                <Campo
+                  etichetta={t('massimo', { campo: c.etichetta, unita: unita(c) })}
+                  inputMode="decimal"
+                  value={s.max}
+                  disabled={off}
+                  onChange={(e) => {
+                    limite(c.chiave, { max: e.currentTarget.value });
+                  }}
+                />
+              </div>
+            );
+          }
+          if (c.tipo === 'si_no') {
+            return (
+              <Selezione
+                key={c.chiave}
+                etichetta={t('atteso', { campo: c.etichetta })}
+                value={s.atteso}
+                disabled={off}
+                onChange={(e) => {
+                  limite(c.chiave, { atteso: e.currentTarget.value as StatoLimite['atteso'] });
+                }}
+              >
+                <option value="">{t('nessunLimite')}</option>
+                <option value="si">{t('si')}</option>
+                <option value="no">{t('no')}</option>
+              </Selezione>
+            );
+          }
+          if (c.tipo !== 'scelta_singola' && c.tipo !== 'scelta_multipla') return null;
+          return (
+            <fieldset key={c.chiave} className="flex flex-col">
+              <legend className="font-medium">{t('ammessi', { campo: c.etichetta })}</legend>
+              {c.opzioni.map((o) => (
+                <Spunta
+                  key={o}
+                  etichetta={o}
+                  checked={s.ammessi.includes(o)}
+                  disabled={off}
+                  onChange={(e) => {
+                    const scelto = e.currentTarget.checked;
+                    limite(c.chiave, {
+                      ammessi: scelto ? [...s.ammessi, o] : s.ammessi.filter((x) => x !== o),
+                    });
+                  }}
+                />
+              ))}
+            </fieldset>
+          );
+        })}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
+        <legend className="mb-1 text-lg font-semibold">{t('frequenza')}</legend>
+        <Selezione
+          etichetta={t('tipoFrequenza')}
+          value={frequenza.tipo}
+          disabled={off}
+          onChange={(e) => {
+            setFrequenza({ ...frequenza, tipo: e.currentTarget.value as StatoFrequenza['tipo'] });
+          }}
+        >
+          <option value="">{t('nonDefinita')}</option>
+          <option value="a_evento">{t('aEvento')}</option>
+          <option value="ricorrente">{t('ricorrente')}</option>
+        </Selezione>
+        {frequenza.tipo === 'ricorrente' ? (
+          <>
+            <Selezione
+              etichetta={t('periodo')}
+              value={frequenza.periodo}
+              disabled={off}
+              onChange={(e) => {
+                setFrequenza({
+                  ...frequenza,
+                  periodo: e.currentTarget.value as StatoFrequenza['periodo'],
+                });
+              }}
+            >
+              <option value="giornaliera">{t('giornaliera')}</option>
+              <option value="settimanale">{t('settimanale')}</option>
+              <option value="mensile">{t('mensile')}</option>
+            </Selezione>
+            {frequenza.periodo === 'settimanale' ? (
+              <fieldset className="flex flex-wrap gap-x-4">
+                <legend className="font-medium">{t('giorniSettimana')}</legend>
+                {[1, 2, 3, 4, 5, 6, 7].map((g) => (
+                  <Spunta
+                    key={g}
+                    etichetta={t(`giorno.${String(g)}` as 'giorno.1')}
+                    checked={frequenza.giorniSettimana.includes(g)}
+                    disabled={off}
+                    onChange={(e) => {
+                      const s = e.currentTarget.checked;
+                      setFrequenza({
+                        ...frequenza,
+                        giorniSettimana: s
+                          ? [...frequenza.giorniSettimana, g]
+                          : frequenza.giorniSettimana.filter((x) => x !== g),
+                      });
+                    }}
+                  />
+                ))}
+              </fieldset>
+            ) : null}
+            {frequenza.periodo === 'mensile' ? (
+              <Campo
+                etichetta={t('giorniMese')}
+                inputMode="numeric"
+                value={frequenza.giorniMese}
+                disabled={off}
+                onChange={(e) => {
+                  setFrequenza({ ...frequenza, giorniMese: e.currentTarget.value });
+                }}
+              />
+            ) : null}
+            <Campo
+              etichetta={t('orari')}
+              value={frequenza.orari}
+              disabled={off}
+              onChange={(e) => {
+                setFrequenza({ ...frequenza, orari: e.currentTarget.value });
+              }}
+            />
+            <Campo
+              etichetta={t('finestra')}
+              inputMode="numeric"
+              value={frequenza.finestraMinuti}
+              disabled={off}
+              onChange={(e) => {
+                setFrequenza({ ...frequenza, finestraMinuti: e.currentTarget.value });
+              }}
+            />
+          </>
+        ) : null}
+        {errori['frequenza'] ? (
+          <p role="alert" className="text-sm text-stato-critico">
+            {t(errori['frequenza'] as 'orariNonValidi')}
+          </p>
+        ) : null}
+      </fieldset>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="azioni-correttive" className="font-medium">
+          {t('azioni')}
+        </label>
+        <textarea
+          id="azioni-correttive"
+          rows={3}
+          value={azioni}
+          disabled={off}
+          onChange={(e) => {
+            setAzioni(e.currentTarget.value);
+          }}
+          className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2 disabled:bg-neutro-100"
+        />
+      </div>
+      <Spunta
+        etichetta={t('apreNc')}
+        checked={apreNc}
+        disabled={off}
+        onChange={(e) => {
+          setApreNc(e.currentTarget.checked);
+        }}
+      />
+      <Spunta
+        etichetta={t('attivo')}
+        checked={attivo}
+        disabled={off}
+        onChange={(e) => {
+          setAttivo(e.currentTarget.checked);
+        }}
+      />
+      {modificabile ? (
+        <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('inCorso')} />
+      ) : null}
+    </form>
+  );
+}
+
+/** F-137: configurazione di un punto di controllo (solo `config_registri: gestione` modifica). */
+export function PaginaPunto() {
+  const { t } = useTranslation('punti');
+  const { tenantId, sedeId, puntoId } = rotta.useParams();
+  const punto = useQuery(queryPunto(tenantId, sedeId, puntoId));
+  const modello = useQuery({
+    ...queryModello(tenantId, punto.data?.modelloId ?? ''),
+    enabled: Boolean(punto.data),
+  });
+  const contesto = useQuery(queryContesto(tenantId));
+  const errore = punto.error ?? modello.error;
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <h1 className="text-2xl font-bold">{punto.data?.nome ?? t('titolo')}</h1>
+      {errore ? <AvvisoErrore errore={errore} /> : null}
+      {punto.data ? <StatoPunto punto={punto.data} /> : null}
+      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+        {t('avviso')}
+      </p>
+      {punto.data && modello.data && contesto.data ? (
+        <Modulo
+          key={punto.data.id}
+          tenantId={tenantId}
+          punto={punto.data}
+          campi={modello.data.campi}
+          modificabile={contesto.data.permessi.config_registri.livello === 'gestione'}
+        />
+      ) : null}
+    </div>
+  );
+}

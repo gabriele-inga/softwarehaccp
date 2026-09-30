@@ -3,7 +3,12 @@ import {
   schemaAzienda,
   schemaContesto,
   schemaElencoLocali,
+  schemaElencoModelli,
+  schemaElencoPunti,
   schemaElencoSedi,
+  schemaElencoTemplate,
+  schemaModello,
+  schemaPunto,
   schemaRispostaMe,
   schemaSede,
 } from '@haccp/shared';
@@ -46,6 +51,8 @@ export const chiaviQuery = {
   sedi: (tenantId: string) => ['t', tenantId, 'sedi'] as const,
   sede: (tenantId: string, sedeId: string) => ['t', tenantId, 'sedi', sedeId] as const,
   locali: (tenantId: string, sedeId: string) => ['t', tenantId, 'sedi', sedeId, 'locali'] as const,
+  punti: (tenantId: string, sedeId: string) => ['t', tenantId, 'sedi', sedeId, 'punti'] as const,
+  modelli: (tenantId: string) => ['t', tenantId, 'modelli'] as const,
 };
 
 /** Utente della sessione e membership attive. */
@@ -121,5 +128,59 @@ export function queryLocali(tenantId: string, sedeId: string) {
         schemaElencoLocali,
         signal,
       ),
+  });
+}
+
+/** F-137: punti di controllo della sede (configurazione). */
+export function queryPunti(tenantId: string, sedeId: string) {
+  return queryOptions({
+    queryKey: chiaviQuery.punti(tenantId, sedeId),
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/punti-controllo`,
+        schemaElencoPunti,
+        signal,
+      ),
+  });
+}
+
+export function queryPunto(tenantId: string, sedeId: string, puntoId: string) {
+  return queryOptions({
+    queryKey: [...chiaviQuery.punti(tenantId, sedeId), puntoId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/punti-controllo/${encodeURIComponent(puntoId)}`,
+        schemaPunto,
+        signal,
+      ),
+  });
+}
+
+export function queryModelli(tenantId: string) {
+  return queryOptions({
+    queryKey: chiaviQuery.modelli(tenantId),
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/modelli-registro`, schemaElencoModelli, signal),
+  });
+}
+
+export function queryModello(tenantId: string, modelloId: string) {
+  return queryOptions({
+    queryKey: [...chiaviQuery.modelli(tenantId), modelloId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/modelli-registro/${encodeURIComponent(modelloId)}`,
+        schemaModello,
+        signal,
+      ),
+  });
+}
+
+export function queryTemplate(tenantId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'template'] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/template-registro`, schemaElencoTemplate, signal),
+    staleTime: Infinity,
   });
 }
