@@ -165,7 +165,7 @@ function rispondi() {
         return json({ voci, campi: { [MOD]: campi }, cursore: 'pag2' });
       },
       [`GET /registrazioni/${R1}/versioni`]: () =>
-        json({ campi, puntoNome: 'Frigo carni', versioni, correggibile: true }),
+        json({ campi, puntoNome: 'Frigo carni', versioni, correggibile: true, nc: null }),
       [`GET /sedi/${S}/punti-controllo/${P1}/compilazione`]: () => json(compilazione),
       [`POST /registrazioni/${R1}/correzioni`]: () => {
         const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>;

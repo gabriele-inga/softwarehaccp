@@ -202,3 +202,46 @@ export const schemaCreazioneGuidata = z.object({
     .max(30),
 });
 export type DatiCreazioneGuidata = z.input<typeof schemaCreazioneGuidata>;
+
+const numeroIt = (n: number) => String(n).replace('.', ',');
+
+/**
+ * F-052: descrizione dei valori fuori limite per la NC automatica, con i limiti impostati sul
+ * punto (es. "Temperatura: 6,5 °C (max 4 °C)").
+ */
+export function descriviFuoriLimite(
+  campi: readonly CampoModello[],
+  valori: Record<string, unknown>,
+  limiti: LimitiPunto,
+  fuoriLimite: readonly string[],
+): string {
+  return campi
+    .filter((c) => fuoriLimite.includes(c.chiave))
+    .map((c) => {
+      const v = valori[c.chiave];
+      const l = limiti[c.chiave];
+      const unita = c.tipo === 'numero' && c.unita ? ` ${c.unita}` : '';
+      const valore =
+        typeof v === 'number'
+          ? numeroIt(v) + unita
+          : typeof v === 'boolean'
+            ? v
+              ? 'sì'
+              : 'no'
+            : Array.isArray(v)
+              ? v.map(String).join(', ')
+              : String(v);
+      let limite = '';
+      if (l && eNumerico(l)) {
+        limite = [
+          l.min === undefined ? null : `min ${numeroIt(l.min)}${unita}`,
+          l.max === undefined ? null : `max ${numeroIt(l.max)}${unita}`,
+        ]
+          .filter(Boolean)
+          .join(', ');
+      } else if (l && eScelte(l)) limite = `ammessi: ${l.ammessi.join(', ')}`;
+      else if (l && 'atteso' in l) limite = `atteso: ${l.atteso ? 'sì' : 'no'}`;
+      return `${c.etichetta}: ${valore}${limite ? ` (${limite})` : ''}`;
+    })
+    .join('\n');
+}

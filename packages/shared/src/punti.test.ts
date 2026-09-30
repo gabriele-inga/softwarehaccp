@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  descriviFuoriLimite,
   configurazioneCompleta,
   erroriLimiti,
   schemaFrequenza,
@@ -121,5 +122,32 @@ describe('limiti e configurazione', () => {
       schemaFrequenza.safeParse({ ...base, periodo: 'mensile', giorniMese: [1] }).success,
     ).toBe(true);
     expect(schemaFrequenza.safeParse({ ...base, finestraMinuti: 0 }).success).toBe(false);
+  });
+});
+
+describe('descrizione dei valori fuori limite (F-052)', () => {
+  it('valore, unità e limiti con la virgola', () => {
+    // ESEMPIO – da definire dal consulente HACCP: limiti usati solo per provare il testo.
+    const campi: CampoModello[] = [
+      {
+        chiave: 't',
+        etichetta: 'Temperatura',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: true,
+      },
+      { chiave: 'ok', etichetta: 'Integro', tipo: 'si_no', obbligatorio: true },
+      { chiave: 'n', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ];
+    expect(
+      descriviFuoriLimite(
+        campi,
+        { t: 6.5, ok: false, n: 'x' },
+        { t: { min: 0, max: 4 }, ok: { atteso: true } },
+        ['t', 'ok'],
+      ),
+    ).toBe('Temperatura: 6,5 °C (min 0 °C, max 4 °C)\nIntegro: no (atteso: sì)');
+    expect(descriviFuoriLimite(campi, { t: 1 }, {}, [])).toBe('');
   });
 });

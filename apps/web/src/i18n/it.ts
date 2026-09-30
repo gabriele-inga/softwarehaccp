@@ -140,6 +140,7 @@ export const it = {
       'La correzione crea una nuova versione: quella attuale resta visibile nello storico con il motivo.',
     annulla: 'Annulla',
     correzioneSalvata: 'Correzione salvata: la versione precedente resta nello storico.',
+    ncCollegata: 'Non conformità {{codice}}',
   },
   nc: {
     titolo: 'Non conformità',

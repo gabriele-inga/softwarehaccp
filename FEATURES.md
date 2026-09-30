@@ -634,13 +634,20 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0036_non_conformita,0037_non_conformita_rls}.sql`, `packages/db/src/{nc,schema}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/nc.ts` (+ test), `apps/api/src/nc/{servizio,rotte}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/nc/{PaginaNc,PaginaNuovaNc,PaginaDettaglioNc,campi,comune}.tsx` (+ test), `apps/web/src/api/{nc,errori}.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/nc.spec.ts`, `docs/05`, `docs/06`
 - Nota: la chiusura richiede per ora solo il flag `A`; verifica di efficacia e firma arrivano con F-053
 
-### [ ] F-052 NC automatica da registrazione fuori limite · S
+### [x] F-052 NC automatica da registrazione fuori limite · S
 - Dipende da: F-051, F-030
 - Criteri di accettazione:
   - Registrazione fuori limite su un punto con `apre_nc_auto=true` → NC `automatica` nella stessa transazione, collegata alla registrazione, con l'azione immediata
   - Nessuna NC se il flag è falso o se il punto non è configurato
   - Test di entrambi i casi e dell'idempotenza (un sync ripetuto non duplica la NC)
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/{punti,registrazioni}.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/nc/nc.test.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/pagine/registri/PaginaRegistrazione.tsx` (+ test), `apps/web/src/i18n/it.ts`, `e2e/{server,ambiente,playwright.config}.ts`, `e2e/test/{nc-automatica.spec,fixture}.ts`, `README.md`, `docs/06`
+- Nota: una correzione (F-031) che porta fuori limite non apre una NC (vedi F-138)
+
+### [ ] F-138 NC automatica anche dalle correzioni · S
+- Dipende da: F-052, F-031
+- Criteri di accettazione:
+  - Una correzione che rende fuori limite una registrazione nei limiti apre la NC automatica (se il punto lo prevede e la catena non ne ha già una); da definire con il consulente se una correzione che rientra nei limiti debba proporre l'annullamento della NC (Q-019)
+  - Test: correzione fuori limite ⇒ una sola NC per catena
 
 ### [ ] F-053 Azione correttiva, verifica efficacia, chiusura con firma · M
 - Dipende da: F-051, F-035

@@ -1,4 +1,5 @@
 /** Non conformità (F-051) su PostgreSQL reale: codice, workflow, permessi, storico, audit. */
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
@@ -185,5 +186,87 @@ describe('non conformità', () => {
       ),
     ).toBe('RESPONSABILE_NON_VALIDO');
     expect((await apri(dipendente, { titolo: '' })).statusCode).toBe(400);
+  });
+});
+
+describe('NC automatica da registrazione fuori limite (F-052)', () => {
+  it('fuori limite con NC automatica: aperta nella stessa operazione, idempotente; altrimenti nessuna', async () => {
+    const { t, s1, amministratore, dipendente } = await preparazione();
+    const gravitaId = (
+      await chiama('PUT', `${t}/gravita-nc`, amministratore, {
+        gravita: [{ nome: 'Maggiore', colore: 'rosso' }],
+      })
+    ).json<{ gravita: { id: string }[] }>().gravita[0]?.id;
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'temperatura',
+      })
+    ).json<{ id: string }>().id;
+    const punto = async (nome: string, apreNcAuto: boolean) =>
+      (
+        await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+          nome,
+          modelloId,
+          // ESEMPIO – da definire dal consulente HACCP: valori usati solo per provare il meccanismo.
+          limiti: { temperatura: { max: 4 } },
+          frequenza: { tipo: 'a_evento' },
+          apreNcAuto,
+          gravitaNcId: gravitaId,
+        })
+      ).json<{ id: string }>().id;
+    const conNc = await punto('Frigo carni', true);
+    const senzaNc = await punto('Frigo bibite', false);
+    const registra = (puntoId: string, temperatura: number, id = randomUUID()) =>
+      chiama('POST', `${t}/sedi/${s1}/registrazioni`, dipendente, {
+        id,
+        puntoId,
+        eseguitaIl: new Date().toISOString(),
+        valori: { temperatura },
+        ...(temperatura > 4 ? { azioneCorrettiva: 'Prodotto spostato' } : {}),
+      });
+
+    const id = randomUUID();
+    const res = await registra(conNc, 9, id);
+    expect(res.statusCode).toBe(201);
+    const { ncId } = res.json<{ ncId: string | null }>();
+    expect(ncId).not.toBeNull();
+    const dettaglio = (await chiama('GET', `${t}/nc/${ncId ?? ''}`, dipendente)).json<{
+      nc: Record<string, unknown>;
+      eventi: { tipo: string }[];
+    }>();
+    expect(dettaglio.nc).toMatchObject({
+      origine: 'automatica',
+      registrazioneId: id,
+      titolo: 'Frigo carni: valore fuori limite',
+      descrizione: 'Temperatura: 9 °C (max 4 °C)',
+      azioneImmediata: 'Prodotto spostato',
+      gravita: { id: gravitaId },
+      punto: { id: conNc, nome: 'Frigo carni' },
+      stato: 'aperta',
+    });
+    expect(dettaglio.eventi.map((e) => e.tipo)).toEqual(['creata']);
+
+    // Invio ripetuto (coda offline): stessa NC, nessun doppione.
+    const ripetuta = await registra(conNc, 9, id);
+    expect(ripetuta.statusCode).toBe(200);
+    expect(ripetuta.json()).toMatchObject({ ncId });
+    const [n] = await admin<{ n: number }[]>`
+      select count(*)::int as n from non_conformita where registrazione_id = ${id}`;
+    expect(n?.n).toBe(1);
+    const versioni = (await chiama('GET', `${t}/registrazioni/${id}/versioni`, dipendente)).json<{
+      nc: { id: string } | null;
+    }>();
+    expect(versioni.nc?.id).toBe(ncId);
+
+    // Nei limiti, oppure punto senza NC automatica: nessuna NC.
+    expect((await registra(conNc, 3)).json()).toMatchObject({ ncId: null });
+    expect((await registra(senzaNc, 9)).json()).toMatchObject({
+      esito: 'non_conforme',
+      ncId: null,
+    });
+    const [totale] = await admin<{ n: number }[]>`
+      select count(*)::int as n from non_conformita nc join sede s on s.id = nc.sede_id
+      where s.id = ${s1} and nc.origine = 'automatica'`;
+    expect(totale?.n).toBe(1);
   });
 });

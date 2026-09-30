@@ -31,8 +31,29 @@ Poi apri <http://localhost:5173>.
   aprire nel browser.
 - I dati restano in `.demo/` tra un avvio e l'altro. `Ctrl+C` ferma tutto;
   `pnpm demo:reset` (a demo ferma) cancella i dati e fa ripartire da zero.
+- Se avevi già avviato una versione precedente della demo, esegui `pnpm demo:reset` per avere i
+  dati nuovi (storico, gravità, non conformità).
 - Vista smartphone: strumenti per sviluppatori del browser, modalità dispositivo (es. 360×740).
 - Documentazione dell'API: <http://localhost:5173/api/docs>.
+
+### Cosa provare
+
+I limiti, le frequenze e le gravità dei dati demo sono **valori di ESEMPIO**, da far definire al
+consulente HACCP: l'interfaccia li segnala come tali.
+
+1. **Ahmed** (Dipendente, da smartphone): "Controlli di oggi" mostra i controlli da fare (i punti
+   demo vanno controllati alle 8:00 e alle 16:00, con una finestra di 2 ore). Tocca un controllo,
+   scrivi la temperatura con il tastierino e premi **Conferma**. Con un valore fuori limite
+   (es. `9` sul Frigo carni) devi scegliere l'azione correttiva e si apre da sola una
+   **non conformità**.
+2. **Registri**: lo storico degli ultimi tre giorni con i filtri; apri una registrazione per vedere
+   le versioni e **correggerla** (con il motivo; entro 60 minuti chi l'ha fatta, poi serve la
+   Responsabile).
+3. **Non conformità**: l'elenco della sede con la NC automatica del Frigo carni e una aperta a
+   mano. **Giulia** (Responsabile HACCP) la prende in trattamento, la manda in verifica e la
+   chiude; lo storico registra ogni passaggio.
+4. **Altro**: dati dell'azienda, sedi e locali, punti di controllo (limiti, frequenze, azioni
+   correttive, NC automatica), gravità delle non conformità, verifica in due passaggi.
 
 `pnpm demo` avvia PostgreSQL 16 incorporato, applica le migrazioni e lancia api, worker e web
 con una configurazione di sviluppo (chiavi di esempio, email nel terminale, file su disco in

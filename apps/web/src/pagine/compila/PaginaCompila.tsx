@@ -35,7 +35,18 @@ function Esito({
         <span aria-hidden="true">{fuori ? '✕' : '✓'}</span>
         <p>{fuori ? t('salvataFuoriLimite') : t('salvataNelLimiti')}</p>
       </div>
-      {esito.ncId ? <p>{t('ncAperta')}</p> : null}
+      {esito.ncId ? (
+        <p className="flex flex-wrap items-center gap-2">
+          <span>{t('ncAperta')}</span>
+          <Link
+            to="/t/$tenantId/nc/$ncId"
+            params={{ tenantId, ncId: esito.ncId }}
+            className="min-h-tocco content-center font-semibold underline"
+          >
+            {t('vediNc')}
+          </Link>
+        </p>
+      ) : null}
       <Pulsante asChild dimensione="grande">
         <Link to="/t/$tenantId" params={{ tenantId }}>
           {t('indietro')}

@@ -2,11 +2,22 @@
  * Avvio dei servizi per gli E2E (F-014), usato come `webServer` di Playwright: lo stesso ambiente
  * di `pnpm demo` (F-135), ma con database ricreato da zero, porte dedicate e senza worker.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { avviaAmbiente } from '@haccp/demo/ambiente';
 import { caricaDatiDemo } from '@haccp/demo/dati';
-import { FILE_DEMO, FILE_STATO, PORTA_API, PORTA_WEB, type StatoDb } from './ambiente.js';
+import {
+  FILE_DEMO,
+  FILE_STATO,
+  PORTA_API,
+  PORTA_PRONTO,
+  PORTA_WEB,
+  type StatoDb,
+} from './ambiente.js';
+
+// Credenziali di una esecuzione precedente: mai usarle con il DB appena ricreato.
+rmSync(FILE_DEMO, { force: true });
 
 const ambiente = await avviaAmbiente({
   cartella: dirname(FILE_STATO),
@@ -30,8 +41,14 @@ const opzioniDemo = {
 await caricaDatiDemo(opzioniDemo);
 await caricaDatiDemo(opzioniDemo);
 
+// Tutto pronto: Playwright può iniziare.
+const pronto = createServer((_req, res) => {
+  res.end('pronto');
+}).listen(PORTA_PRONTO, '127.0.0.1');
+
 for (const segnale of ['SIGINT', 'SIGTERM'] as const) {
   process.once(segnale, () => {
+    pronto.close();
     void ambiente.ferma().then(() => process.exit(0));
   });
 }

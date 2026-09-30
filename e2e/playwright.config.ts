@@ -3,7 +3,7 @@
  * PostgreSQL embedded, api e web su porte dedicate. Avvio: `pnpm e2e` dalla radice.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { URL_WEB } from './ambiente.js';
+import { URL_PRONTO, URL_WEB } from './ambiente.js';
 
 export default defineConfig({
   testDir: './test',
@@ -31,7 +31,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node --import tsx server.ts',
-    url: URL_WEB,
+    // Pronto solo dopo il caricamento dei dati demo (non basta che risponda il web).
+    url: URL_PRONTO,
     reuseExistingServer: false,
     timeout: 180_000,
     stdout: 'ignore',

@@ -13,11 +13,13 @@ import {
   inserisciCorrezione,
   inserisciRegistrazione,
   leggiFile,
+  leggiGravita,
   leggiLocale,
   leggiModello,
   leggiPunto,
   leggiRegistrazione,
   leggiSede,
+  ncDiRegistrazione,
   nomiUtenti,
   oggiDellaSede,
   storicoRegistrazioni,
@@ -31,6 +33,7 @@ import {
 import {
   can,
   dataLocale,
+  descriviFuoriLimite,
   giornoLocale,
   schemaCampo,
   schemaCompilazione,
@@ -56,6 +59,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { apriNc } from '../nc/servizio.js';
 import {
   contesto,
   contestoAudit,
@@ -67,14 +71,14 @@ import {
 const regola = (codice: string, messaggio: string, dettagli?: unknown) =>
   new ErroreApi(422, codice, messaggio, dettagli);
 
-function esitoPubblico(r: RigaRegistrazione): EsitoRegistrazione {
+function esitoPubblico(r: RigaRegistrazione, ncId: string | null = null): EsitoRegistrazione {
   return {
     id: r.id,
     esito: r.esito as EsitoRegistrazione['esito'],
     fuoriLimite: r.campiFuoriLimite,
     tardiva: r.tardiva,
     controlloAttesoId: r.controlloAttesoId,
-    ncId: null,
+    ncId,
   };
 }
 
@@ -295,7 +299,11 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
               'Identificativo già usato per un’altra registrazione',
             );
           }
-          return { nuova: false, riga: esistente };
+          return {
+            nuova: false,
+            riga: esistente,
+            ncId: (await ncDiRegistrazione(tx, esistente.id))?.id ?? null,
+          };
         }
 
         const punto = await leggiPunto(tx, b.puntoId);
@@ -380,7 +388,11 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           motivoRitardo,
           offline: b.offline ?? false,
         });
-        if (salvata.nuova) {
+        if (!salvata.nuova) {
+          // Invio ripetuto: nessuna nuova NC, si restituisce quella già aperta.
+          return { ...salvata, ncId: (await ncDiRegistrazione(tx, b.id))?.id ?? null };
+        }
+        {
           if (controlloId) await segnaEseguito(tx, controlloId, b.id);
           await audit(tx, contestoAudit(ctx), {
             azione: 'crea',
@@ -399,9 +411,32 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             },
           });
         }
-        return salvata;
+        // F-052 (Q-019): fuori limite su un punto che lo prevede ⇒ NC automatica nella stessa
+        // transazione, collegata alla registrazione, con l'azione correttiva come azione immediata.
+        let ncId: string | null = null;
+        if (risultato === 'non_conforme' && punto.apreNcAuto) {
+          const gravita = punto.gravitaNcId ? await leggiGravita(tx, punto.gravitaNcId) : null;
+          const nc = await apriNc(tx, ctx, {
+            sedeId,
+            origine: 'automatica',
+            titolo: `${punto.nome}: valore fuori limite`,
+            descrizione: descriviFuoriLimite(
+              campi,
+              valori,
+              schemaLimiti.parse(punto.limiti),
+              fuoriLimite,
+            ),
+            gravitaId: gravita?.attiva ? gravita.id : null,
+            azioneImmediata: azioneCorrettiva,
+            puntoId: punto.id,
+            registrazioneId: b.id,
+            rilevataIl: eseguitaIl,
+          });
+          ncId = nc?.id ?? null;
+        }
+        return { ...salvata, ncId };
       });
-      return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga));
+      return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga, esito.ncId));
     },
   );
 
@@ -432,7 +467,13 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           tx,
           catena.map((r) => r.eseguitaDa),
         );
+        let nc: { id: string; codice: string } | null = null;
+        for (const r of catena) {
+          const trovata = await ncDiRegistrazione(tx, r.id);
+          if (trovata) nc = { id: trovata.id, codice: trovata.codice };
+        }
         return {
+          nc,
           campi: await campiCompilati(tx, prima),
           puntoNome: punto?.nome ?? '',
           versioni: catena.map((r) => versionePubblica(r, r !== ultima, nomi)),

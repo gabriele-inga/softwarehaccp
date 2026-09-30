@@ -68,6 +68,14 @@ class Dati {
     return tenantId;
   }
 
+  /** Id di un punto di controllo dei dati demo (per aprirne la compilazione). */
+  async puntoId(nome: string, tenantId: string): Promise<string> {
+    const [r] = await this.sql<{ id: string }[]>`
+      select id from punto_controllo where tenant_id = ${tenantId} and nome = ${nome}`;
+    if (!r) throw new Error(`punto ${nome} non trovato`);
+    return r.id;
+  }
+
   /** Un controllo atteso con la finestra aperta ora (per la schermata "Oggi"). */
   async controlloApertoOra(puntoNome: string, tenantId: string): Promise<void> {
     await this

@@ -18,6 +18,7 @@ afterEach(() => {
 
 const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const NC = 'b10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P1 = '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const C1 = 'aa0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const json = (corpo: unknown, status = 200) =>
@@ -118,7 +119,7 @@ function rispondi(dati: object = compilazione) {
             fuoriLimite: fuori ? ['temperatura'] : [],
             tardiva: false,
             controlloAttesoId: C1,
-            ncId: null,
+            ncId: fuori ? NC : null,
           },
           201,
         );
@@ -187,6 +188,11 @@ describe('compilazione rapida', () => {
     expect(
       await screen.findByText('Registrazione salvata: fuori limite, azione correttiva registrata.'),
     ).toBeDefined();
+    // F-052: la NC automatica è stata aperta.
+    expect(screen.getByText('È stata aperta una non conformità.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Vedi la non conformità' }).getAttribute('href')).toBe(
+      `/t/${T}/nc/${NC}`,
+    );
     expect(inviate[0]).toMatchObject({
       valori: { temperatura: 8 },
       azioneCorrettiva: 'Merce eliminata',

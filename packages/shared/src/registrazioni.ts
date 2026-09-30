@@ -142,6 +142,8 @@ export const schemaVersioni = z.object({
   versioni: z.array(schemaVersioneRegistrazione),
   /** Chi chiede può correggere l'ultima versione ora (finestra, proprietà, flag `A`). */
   correggibile: z.boolean(),
+  /** F-052: non conformità aperta da una versione della registrazione. */
+  nc: z.object({ id: z.uuid(), codice: z.string() }).nullable(),
 });
 export type Versioni = z.infer<typeof schemaVersioni>;
 

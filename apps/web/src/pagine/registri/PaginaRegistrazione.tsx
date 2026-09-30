@@ -138,6 +138,15 @@ export function PaginaRegistrazione() {
       </header>
       {versioni.error ? <AvvisoErrore errore={versioni.error} /> : null}
       {corretta ? <AvvisoOk>{t('correzioneSalvata')}</AvvisoOk> : null}
+      {d?.nc ? (
+        <Link
+          to="/t/$tenantId/nc/$ncId"
+          params={{ tenantId, ncId: d.nc.id }}
+          className="min-h-tocco content-center self-start font-semibold underline"
+        >
+          {t('ncCollegata', { codice: d.nc.codice })}
+        </Link>
+      ) : null}
       {d && ultima ? (
         <>
           {correggendo ? (
