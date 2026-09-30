@@ -249,4 +249,49 @@ describe('registrazioni', () => {
       values (${auditor.id}, ${tenantId}, 'auditor', 'attivo', true, now() + interval '1 day')`;
     expect((await chiama('GET', `${t}/sedi/${s1}/oggi`, auditor)).statusCode).toBe(403);
   });
+
+  it('compilazione (F-033): campi, limiti e azioni per chi registra; ambito e altro tenant', async () => {
+    const { t, s1, s2, puntoId, membro } = await preparazione();
+    const dipendente = await membro('dipendente', [s1]);
+    const res = await chiama(
+      'GET',
+      `${t}/sedi/${s1}/punti-controllo/${puntoId}/compilazione`,
+      dipendente,
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      puntoId,
+      nome: 'Frigo',
+      configurato: true,
+      limiti: LIMITI,
+      azioniCorrettive: ['Prodotto spostato'],
+      campi: expect.arrayContaining([
+        expect.objectContaining({ chiave: 'temperatura', tipo: 'numero' }),
+      ]),
+    });
+    // Punto di un'altra sede, sede fuori ambito, altra azienda.
+    expect(
+      (await chiama('GET', `${t}/sedi/${s2}/punti-controllo/${puntoId}/compilazione`, dipendente))
+        .statusCode,
+    ).toBe(404);
+    const altro = await preparazione();
+    expect(
+      (
+        await chiama(
+          'GET',
+          `${altro.t}/sedi/${altro.s1}/punti-controllo/${altro.puntoId}/compilazione`,
+          dipendente,
+        )
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await chiama(
+          'GET',
+          `${t}/sedi/${s1}/punti-controllo/${altro.puntoId}/compilazione`,
+          dipendente,
+        )
+      ).statusCode,
+    ).toBe(404);
+  });
 });

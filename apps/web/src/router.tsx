@@ -18,6 +18,7 @@ import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
+import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
 import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
 import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
@@ -119,11 +120,11 @@ const documenti = createRoute({
   component: () => <PaginaInPreparazione sezione="documenti" />,
 });
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
-// F-033: compilazione rapida di un punto di controllo (segnaposto finché non è pronta).
+// F-033: compilazione rapida di un punto di controllo (docs/07 W-02).
 const compila = createRoute({
   getParentRoute: () => tenant,
   path: '/compila/$puntoId',
-  component: () => <PaginaInPreparazione sezione="registri" />,
+  component: PaginaCompila,
 });
 const impostazioniAzienda = createRoute({
   getParentRoute: () => tenant,

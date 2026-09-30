@@ -9,6 +9,7 @@ import {
   controlloDaCollegare,
   inserisciRegistrazione,
   leggiFile,
+  leggiLocale,
   leggiModello,
   leggiPunto,
   leggiRegistrazione,
@@ -24,11 +25,13 @@ import {
   dataLocale,
   giornoLocale,
   schemaCampo,
+  schemaCompilazione,
   schemaErrore,
   schemaEsitoRegistrazione,
   schemaLimiti,
   schemaNuovaRegistrazione,
   schemaOggi,
+  schemaParametriPunto,
   schemaParametriSede,
   schemaValori,
   TOLLERANZA_FUTURO_MINUTI,
@@ -118,6 +121,45 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           })),
         aEvento: dati.aEvento,
       };
+    },
+  );
+
+  // F-033: dati per il form di compilazione (W-02), per chi registra i controlli della sede.
+  app.get(
+    '/sedi/:sedeId/punti-controllo/:puntoId/compilazione',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Campi, limiti e azioni correttive per compilare un punto di controllo',
+        security: [{ sessione: [] }],
+        params: schemaParametriPunto,
+        response: { 200: schemaCompilazione, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId, puntoId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const punto = await leggiPunto(tx, puntoId);
+        if (punto?.sedeId !== sedeId)
+          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        const modello = await leggiModello(tx, punto.modelloId);
+        const loc = punto.localeId ? await leggiLocale(tx, punto.localeId) : null;
+        return {
+          puntoId: punto.id,
+          sedeId,
+          nome: punto.nome,
+          locale: loc?.nome ?? null,
+          attivo: punto.attivo,
+          configurato: punto.configurato,
+          valoriEsempio: punto.valoriEsempio,
+          apreNcAuto: punto.apreNcAuto,
+          campi: z.array(schemaCampo).parse(modello?.campi ?? []),
+          limiti: schemaLimiti.parse(punto.limiti),
+          azioniCorrettive: punto.azioniCorrettive,
+        };
+      });
     },
   );
 

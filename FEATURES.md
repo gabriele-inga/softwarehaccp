@@ -474,13 +474,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `packages/shared/src/{registrazioni,pianificazione}.ts`, `packages/db/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/{PaginaOggi,PaginaInizioAzienda}.tsx`, `apps/web/src/pagine/oggi.test.tsx`, `apps/web/src/api/registrazioni.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{oggi.spec,fixture,accesso.spec,demo.spec}.ts`, `docs/06`
 - Nota: le righe portano alla compilazione `/t/$tenantId/compila/$puntoId`, per ora un segnaposto fino a F-033
 
-### [ ] F-033 Compilazione rapida mobile · M
+### [x] F-033 Compilazione rapida mobile · M
 - Dipende da: F-032
 - Criteri di accettazione:
   - Form W-02 generato dal modello; tastierino numerico con virgola; feedback immediato nei/fuori limite
   - Fuori limite → scelta obbligatoria dell'azione correttiva (predefinite + "Altro")
   - Test E2E: compilazione di una temperatura in ≤ 3 interazioni dopo l'apertura del form
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/compila/{PaginaCompila.tsx,modulo-compila.ts}` (+ test), `apps/web/src/api/{registrazioni,errori}.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/compila.spec.ts`, `apps/api/src/auth/due-fattori/due-fattori.test.ts`, `docs/06`
+- Nota: i campi foto e firma del modello non compaiono ancora nel form (F-034, F-035)
 
 ### [ ] F-034 Foto sulle registrazioni · S
 - Dipende da: F-033, F-012

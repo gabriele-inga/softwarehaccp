@@ -3,6 +3,8 @@
  * orario eseguita/ricevuta e "inserimento tardivo" oltre la soglia della sede (Q-007).
  */
 import { z } from 'zod';
+import { schemaLimiti } from './punti.js';
+import { schemaCampo } from './registri.js';
 
 /** Tolleranza sull'orologio del dispositivo: `eseguitaIl` non può essere più avanti di così. */
 export const TOLLERANZA_FUTURO_MINUTI = 5;
@@ -70,3 +72,24 @@ export const schemaOggi = z
   })
   .meta({ id: 'Oggi' });
 export type Oggi = z.infer<typeof schemaOggi>;
+
+/**
+ * F-033: dati per compilare un punto (docs/07 W-02): campi della versione corrente del modello,
+ * limiti e azioni correttive definiti dal consulente. Leggibile da chi registra i controlli.
+ */
+export const schemaCompilazione = z
+  .object({
+    puntoId: z.uuid(),
+    sedeId: z.uuid(),
+    nome: z.string(),
+    locale: z.string().nullable(),
+    attivo: z.boolean(),
+    configurato: z.boolean(),
+    valoriEsempio: z.boolean(),
+    apreNcAuto: z.boolean(),
+    campi: z.array(schemaCampo),
+    limiti: schemaLimiti,
+    azioniCorrettive: z.array(z.string()),
+  })
+  .meta({ id: 'Compilazione' });
+export type Compilazione = z.infer<typeof schemaCompilazione>;

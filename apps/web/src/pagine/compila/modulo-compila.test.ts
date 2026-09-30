@@ -1,0 +1,94 @@
+/** Logica del form di compilazione (F-033): tastierino, normalizzazione, valori, mancanti. */
+import type { CampoModello } from '@haccp/shared';
+import { describe, expect, it } from 'vitest';
+import {
+  digita,
+  mancanti,
+  normalizzaTesto,
+  numeroDaTesto,
+  partiLimite,
+  valoriDaStato,
+  type Tasto,
+} from './modulo-compila.js';
+
+const sequenza = (tasti: Tasto[], decimali = 1) =>
+  tasti.reduce((t, k) => digita(t, k, decimali), '');
+
+describe('tastierino', () => {
+  it('cifre, virgola, segno e cancellazione', () => {
+    expect(sequenza(['3', ',', '5'])).toBe('3,5');
+    expect(sequenza([',', '5'])).toBe('0,5');
+    expect(sequenza(['1', '8', '±'])).toBe('-18');
+    expect(sequenza(['1', '8', '±', '±'])).toBe('18');
+    expect(sequenza(['4', ',', '2', '⌫', '⌫'])).toBe('4');
+  });
+  it('rispetta i decimali del campo e ignora virgole ripetute e zeri iniziali', () => {
+    expect(sequenza(['3', ',', '5', '5'])).toBe('3,5');
+    expect(sequenza(['3', ',', ','])).toBe('3,');
+    expect(sequenza(['3', ','], 0)).toBe('3');
+    expect(sequenza(['0', '7'])).toBe('7');
+    expect(sequenza(['1', '2', '3', '4', '5', '6', '7'])).toBe('123456');
+  });
+  it('testo da tastiera fisica con punto o virgola', () => {
+    expect(normalizzaTesto('3.5', 1)).toBe('3,5');
+    expect(normalizzaTesto('3,55', 1)).toBeNull();
+    expect(normalizzaTesto('abc', 1)).toBeNull();
+    expect(normalizzaTesto('-', 1)).toBe('-');
+  });
+  it('numero solo se completo', () => {
+    expect(numeroDaTesto('3,5')).toBe(3.5);
+    expect(numeroDaTesto('-18')).toBe(-18);
+    expect(numeroDaTesto('3,')).toBeNull();
+    expect(numeroDaTesto('-')).toBeNull();
+    expect(numeroDaTesto('')).toBeNull();
+  });
+});
+
+const campi: CampoModello[] = [
+  {
+    chiave: 't',
+    etichetta: 'Temperatura',
+    tipo: 'numero',
+    unita: '°C',
+    decimali: 1,
+    obbligatorio: true,
+  },
+  { chiave: 'ok', etichetta: 'Integro', tipo: 'si_no', obbligatorio: true },
+  {
+    chiave: 'm',
+    etichetta: 'Multi',
+    tipo: 'scelta_multipla',
+    opzioni: ['a', 'b'],
+    obbligatorio: false,
+  },
+  { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+  { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+];
+
+describe('valori e campi mancanti', () => {
+  it('converte lo stato nei valori da inviare, omettendo vuoti e campi non supportati', () => {
+    expect(valoriDaStato(campi, { t: '3,5', ok: false, m: [], note: '  ', foto: 'x' })).toEqual({
+      t: 3.5,
+      ok: false,
+    });
+    expect(valoriDaStato(campi, { t: '3,', m: ['a'], note: ' ciao ' })).toEqual({
+      m: ['a'],
+      note: 'ciao',
+    });
+  });
+  it('segnala gli obbligatori mancanti', () => {
+    expect(mancanti(campi, {})).toEqual(['t', 'ok']);
+    expect(mancanti(campi, { t: 1, ok: true })).toEqual([]);
+  });
+  it('descrive i limiti con la virgola e l’unità', () => {
+    // ESEMPIO – da definire dal consulente HACCP: valori usati solo per provare il meccanismo.
+    expect(partiLimite(campi[0] as CampoModello, { min: 0, max: 4.5 })).toEqual([
+      { tipo: 'minimo', valore: '0 °C' },
+      { tipo: 'massimo', valore: '4,5 °C' },
+    ]);
+    expect(partiLimite(campi[1] as CampoModello, { atteso: true })).toEqual([
+      { tipo: 'atteso', valore: 'si' },
+    ]);
+    expect(partiLimite(campi[1] as CampoModello, undefined)).toEqual([]);
+  });
+});

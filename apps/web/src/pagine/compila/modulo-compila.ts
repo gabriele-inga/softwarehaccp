@@ -1,0 +1,94 @@
+/**
+ * F-033: logica pura del form di compilazione (docs/07 W-02): tastierino numerico con la virgola
+ * italiana, valori da inviare generati dai campi del modello, campi obbligatori mancanti.
+ */
+import type { CampoModello, Limite } from '@haccp/shared';
+
+export type Tasto = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | '±' | '⌫';
+export const TASTI_CIFRE: readonly Tasto[] = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'];
+
+/** Applica un tasto al testo del numero; rispetta i decimali ammessi dal campo. */
+export function digita(testo: string, tasto: Tasto, decimali = 3): string {
+  if (tasto === '⌫') return testo.slice(0, -1);
+  if (tasto === '±') return testo.startsWith('-') ? testo.slice(1) : `-${testo}`;
+  const [intera = '', decimale] = testo.replace('-', '').split(',');
+  if (tasto === ',') {
+    if (decimali === 0 || decimale !== undefined) return testo;
+    return `${testo}${intera === '' ? '0' : ''},`;
+  }
+  if (decimale !== undefined) return decimale.length >= decimali ? testo : testo + tasto;
+  if (intera.length >= 6) return testo;
+  // Niente zeri iniziali inutili ("07" ⇒ "7").
+  if (intera === '0') return testo.slice(0, -1) + tasto;
+  return testo + tasto;
+}
+
+/** Testo digitato (anche da tastiera fisica, con punto o virgola) ⇒ testo normalizzato. */
+export function normalizzaTesto(testo: string, decimali = 3): string | null {
+  const t = testo.replace('.', ',').replace(/\s/g, '');
+  const re =
+    decimali === 0 ? /^-?\d{0,6}$/ : new RegExp(`^-?\\d{0,6}(,\\d{0,${String(decimali)}})?$`);
+  return re.test(t) ? t : null;
+}
+
+/** Numero dal testo con la virgola; `null` se incompleto. */
+export function numeroDaTesto(testo: string): number | null {
+  if (!/^-?\d+(,\d+)?$/.test(testo)) return null;
+  return Number(testo.replace(',', '.'));
+}
+
+/** Formattazione italiana di un numero (virgola decimale). */
+export const formattaNumero = (n: number) => String(n).replace('.', ',');
+
+/** Stato del form: testo per numeri, testi e date; booleano per sì/no; elenco per le scelte. */
+export type ValoreStato = string | boolean | string[] | undefined;
+export type StatoCompilazione = Record<string, ValoreStato>;
+
+/** I tipi che il form sa compilare (foto e firma arrivano con F-034 e F-035). */
+export const campoSupportato = (c: CampoModello) => c.tipo !== 'foto' && c.tipo !== 'firma';
+
+/** Valori da inviare all'api: si omettono i campi vuoti o non supportati. */
+export function valoriDaStato(
+  campi: readonly CampoModello[],
+  stato: StatoCompilazione,
+): Record<string, unknown> {
+  const valori: Record<string, unknown> = {};
+  for (const c of campi.filter(campoSupportato)) {
+    const v = stato[c.chiave];
+    if (v === undefined) continue;
+    if (c.tipo === 'numero') {
+      const n = typeof v === 'string' ? numeroDaTesto(v) : null;
+      if (n !== null) valori[c.chiave] = n;
+    } else if (c.tipo === 'si_no') {
+      if (typeof v === 'boolean') valori[c.chiave] = v;
+    } else if (c.tipo === 'scelta_multipla') {
+      if (Array.isArray(v) && v.length > 0) valori[c.chiave] = v;
+    } else if (typeof v === 'string' && v.trim() !== '') {
+      valori[c.chiave] = c.tipo === 'testo' ? v.trim() : v;
+    }
+  }
+  return valori;
+}
+
+/** Chiavi dei campi obbligatori ancora senza valore. */
+export function mancanti(campi: readonly CampoModello[], valori: Record<string, unknown>) {
+  return campi.filter((c) => c.obbligatorio && !(c.chiave in valori)).map((c) => c.chiave);
+}
+
+/** Parti leggibili di un limite (es. "min 0", "max 4 °C") per il riepilogo W-02. */
+export function partiLimite(
+  campo: CampoModello,
+  limite: Limite | undefined,
+): { tipo: 'minimo' | 'massimo' | 'atteso' | 'ammessi'; valore: string }[] {
+  if (!limite) return [];
+  // Per sì/no il valore è la chiave di traduzione ('si' | 'no').
+  if ('atteso' in limite) return [{ tipo: 'atteso', valore: limite.atteso ? 'si' : 'no' }];
+  if ('ammessi' in limite) return [{ tipo: 'ammessi', valore: limite.ammessi.join(', ') }];
+  const unita = campo.tipo === 'numero' && campo.unita ? ` ${campo.unita}` : '';
+  const parti: { tipo: 'minimo' | 'massimo'; valore: string }[] = [];
+  if (limite.min !== undefined)
+    parti.push({ tipo: 'minimo', valore: formattaNumero(limite.min) + unita });
+  if (limite.max !== undefined)
+    parti.push({ tipo: 'massimo', valore: formattaNumero(limite.max) + unita });
+  return parti;
+}

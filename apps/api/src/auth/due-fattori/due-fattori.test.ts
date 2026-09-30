@@ -8,9 +8,12 @@ const { app, admin, chiudi } = creaAppTest();
 afterAll(chiudi);
 
 // Solo `Date` è finto: ogni test avanza di un intervallo TOTP quando serve un codice nuovo.
+// Si parte dall'ora reale (allineata all'intervallo): le scadenze delle sfide si confrontano
+// con `now()` del DB, un'ora fissa farebbe fallire i test a seconda dell'orario.
 beforeEach(() => {
+  const adesso = Date.now();
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-09-30T10:00:00Z'));
+  vi.setSystemTime(Math.floor(adesso / (PERIODO_SECONDI * 1000)) * PERIODO_SECONDI * 1000);
 });
 afterEach(() => {
   vi.useRealTimers();

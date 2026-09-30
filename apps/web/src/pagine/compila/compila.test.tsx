@@ -1,0 +1,218 @@
+/** Compilazione rapida (F-033): tastierino, esito immediato, azione correttiva obbligatoria. */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const P1 = '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const C1 = 'aa0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  archiviata: false,
+};
+
+// ESEMPIO – da definire dal consulente HACCP: valori usati solo per provare il meccanismo.
+const compilazione = {
+  puntoId: P1,
+  sedeId: S,
+  nome: 'Frigo carni',
+  locale: 'Cucina',
+  attivo: true,
+  configurato: true,
+  valoriEsempio: true,
+  apreNcAuto: true,
+  campi: [
+    {
+      chiave: 'temperatura',
+      etichetta: 'Temperatura',
+      tipo: 'numero',
+      unita: '°C',
+      decimali: 1,
+      obbligatorio: true,
+    },
+    { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+  ],
+  limiti: { temperatura: { min: 0, max: 4 } },
+  azioniCorrettive: ['Prodotto spostato in altro frigo', 'Termostato regolato'],
+};
+
+let inviate: Record<string, unknown>[] = [];
+function rispondi(dati: object = compilazione) {
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(contesto),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      [`GET /sedi/${S}/punti-controllo/${P1}/compilazione`]: () => json(dati),
+      [`POST /sedi/${S}/registrazioni`]: () => {
+        const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        inviate.push(corpo);
+        const fuori = (corpo.valori as { temperatura: number }).temperatura > 4;
+        return json(
+          {
+            id: corpo.id,
+            esito: fuori ? 'non_conforme' : 'conforme',
+            fuoriLimite: fuori ? ['temperatura'] : [],
+            tardiva: false,
+            controlloAttesoId: C1,
+            ncId: null,
+          },
+          201,
+        );
+      },
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  inviate = [];
+});
+
+const tasto = (nome: string) => {
+  fireEvent.click(screen.getByRole('button', { name: nome }));
+};
+
+describe('compilazione rapida', () => {
+  it('temperatura nei limiti: tasto e conferma, con esito e limiti di esempio', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
+    expect(screen.getByText(/min 0 °C · max 4 °C/)).toBeDefined();
+    expect(screen.getByText('Valori di ESEMPIO – da definire dal consulente HACCP')).toBeDefined();
+    // La foto arriva con F-034: nessun campo foto nel form.
+    expect(screen.queryByText('Foto')).toBeNull();
+    tasto('3');
+    tasto('Virgola');
+    tasto('5');
+    expect((screen.getByLabelText('Temperatura') as HTMLInputElement).value).toBe('3,5');
+    expect(screen.getByText('Nei limiti')).toBeDefined();
+    tasto('Conferma');
+    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(inviate).toEqual([
+      expect.objectContaining({
+        puntoId: P1,
+        valori: { temperatura: 3.5 },
+        azioneCorrettiva: null,
+      }),
+    ]);
+    expect(screen.getAllByRole('link', { name: 'Torna ai controlli di oggi' })).toHaveLength(2);
+  });
+
+  it('fuori limite: azione correttiva obbligatoria (predefinita o "Altro") e avviso di NC', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    tasto('8');
+    expect(screen.getByText('Fuori limite (min 0 °C · max 4 °C)')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    const azione = screen.getByRole('group', { name: 'Azione correttiva (obbligatoria)' });
+    expect(within(azione).getByText(/Verrà aperta una non conformità/)).toBeDefined();
+    tasto('Conferma');
+    expect(await within(azione).findByText('Campo obbligatorio')).toBeDefined();
+    expect(inviate).toEqual([]);
+    fireEvent.click(within(azione).getByLabelText('Altro'));
+    fireEvent.change(screen.getByLabelText('Descrivi l’azione correttiva'), {
+      target: { value: 'Merce eliminata' },
+    });
+    tasto('Conferma');
+    expect(
+      await screen.findByText('Registrazione salvata: fuori limite, azione correttiva registrata.'),
+    ).toBeDefined();
+    expect(inviate[0]).toMatchObject({
+      valori: { temperatura: 8 },
+      azioneCorrettiva: 'Merce eliminata',
+    });
+
+    // Nuova registrazione: form vuoto con un nuovo id.
+    tasto('Nuova registrazione');
+    tasto('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }));
+    await waitFor(() => {
+      expect(inviate).toHaveLength(2);
+    });
+    expect(inviate[1]?.id).not.toBe(inviate[0]?.id);
+  });
+
+  it('campo obbligatorio vuoto e punto non configurato', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    tasto('Conferma');
+    expect(await screen.findByText('Campo obbligatorio')).toBeDefined();
+    expect(inviate).toEqual([]);
+    cleanup();
+
+    rispondi({ ...compilazione, configurato: false });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    expect(await screen.findByText(/non ha ancora limiti e frequenza definiti/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Conferma' })).toBeNull();
+  });
+});
