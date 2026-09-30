@@ -1,5 +1,6 @@
 import { leggiConfigDb } from '@haccp/db';
 import { z } from 'zod';
+import type { ConfigS3 } from './file/archivio.js';
 
 const schemaEnv = z.object({
   API_HOST: z.string().default('127.0.0.1'),
@@ -15,6 +16,16 @@ const schemaEnv = z.object({
   /** Origine pubblica della web app (con il proxy `/api`), usata per link e controllo Origin. */
   AUTH_BASE_URL: z.url(),
   NODE_ENV: z.string().optional(),
+  /** F-012: storage S3 compatibile (MinIO in sviluppo e self-hosting). */
+  S3_ENDPOINT: z.url(),
+  /** Endpoint raggiunto dal browser negli URL firmati, se diverso da S3_ENDPOINT. */
+  S3_ENDPOINT_PUBBLICO: z.url().optional(),
+  S3_REGIONE: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z.string().min(3),
+  S3_ACCESS_KEY: z.string().min(3),
+  S3_SECRET_KEY: z.string().min(8),
+  /** Dimensione massima di un file caricato, in MB (parametro tecnico). */
+  FILE_DIMENSIONE_MAX_MB: z.coerce.number().int().min(1).max(1024).default(20),
   /** OpenAPI su `/api/docs`; se assente è attiva ovunque tranne con `NODE_ENV=production`. */
   API_DOCS: z.enum(['true', 'false']).optional(),
 });
@@ -28,6 +39,8 @@ export interface ConfigApi {
   dbUrl: string;
   auth: { segreto: string; baseUrl: string };
   chiaveDueFattori: Buffer;
+  s3: ConfigS3;
+  dimensioneMaxFile: number;
   documentazione: boolean;
 }
 
@@ -52,6 +65,15 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dbUrl: leggiConfigDb(env).url,
     auth: { segreto: e.AUTH_SECRET, baseUrl: e.AUTH_BASE_URL },
     chiaveDueFattori: Buffer.from(e.DUE_FATTORI_CHIAVE, 'base64'),
+    s3: {
+      endpoint: e.S3_ENDPOINT,
+      endpointPubblico: e.S3_ENDPOINT_PUBBLICO,
+      regione: e.S3_REGIONE,
+      bucket: e.S3_BUCKET,
+      accessKey: e.S3_ACCESS_KEY,
+      secretKey: e.S3_SECRET_KEY,
+    },
+    dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
   };
 }

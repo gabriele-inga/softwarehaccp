@@ -189,6 +189,14 @@ Regole:
   - Test: codici vecchi rifiutati dopo la rigenerazione; dopo il reset nessuna sessione e attivazione di nuovo richiesta
 - Completata il: — · File: —
 
+### [ ] F-131 Pulizia dei caricamenti non confermati · S
+- Dipende da: F-012, F-008
+- Criteri di accettazione:
+  - Job del worker (per tenant, fan-out) che elimina oggetto e riga dei file rimasti `in_attesa` oltre un periodo configurabile (parametro tecnico)
+  - Eliminazione registrata nel log del job; nessun file `caricato` viene mai toccato
+  - Test: file in attesa vecchio eliminato (storage e DB), file recente e file confermati intatti
+- Completata il: — · File: —
+
 ### [x] F-011 2FA TOTP per Amministratore e Consulente · S
 - Dipende da: F-010, F-004
 - Criteri di accettazione:
@@ -197,13 +205,14 @@ Regole:
   - Test: senza codice valido nessuna sessione; attivazione e disattivazione scritte nell'audit log
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0016_due_fattori,0017_due_fattori_rls}.sql`, `packages/db/src/{due-fattori,accessi,audit-accessi,schema}.ts` (+ test), `packages/shared/src/{api,auth}.ts`, `apps/api/src/auth/due-fattori/{totp,cifratura,servizio,rotte}.ts` (+ test), `apps/api/src/auth/{auth,rotte}.ts`, `apps/api/src/tenant/ambito.ts`, `apps/api/src/config.ts`, `apps/web/src/pagine/{PaginaDueFattori,due-fattori.test}.tsx`, `apps/web/src/pagine/accesso/PaginaAccedi.tsx`, `apps/web/src/componenti/{ObbligoDueFattori,Shell}.tsx`, `apps/web/src/api/errori.ts`, `apps/web/src/i18n/it.ts`, `.env.example`, `docs/05`, `docs/06`, `docs/09`, `docs/10`
 
-### [ ] F-012 Storage file S3/MinIO · M
+### [x] F-012 Storage file S3/MinIO · M
 - Dipende da: F-004, F-005
 - Criteri di accettazione:
   - MinIO in `docker-compose.dev.yml`; tabelle `file` e `allegato` con RLS
   - Upload in due fasi (URL firmato → conferma con SHA-256, controllo MIME/magic bytes/dimensione), download con URL firmato ≤ 5 min dopo il controllo permessi
   - Test: un file di un altro tenant non è scaricabile (404); tipo non ammesso rifiutato; upload e download scritti nell'audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0018_file_allegato,0019_file_allegato_rls}.sql`, `packages/db/src/{file,schema}.ts` (+ `file.test.ts`, `rls.test.ts`), `packages/shared/src/api.ts`, `apps/api/src/file/{archivio,rotte,tipi}.ts` (+ test), `apps/api/src/{app,config,main}.ts`, `apps/api/test/{app-test,archivio-memoria}.ts`, `infra/docker-compose.dev.yml`, `.env.example`, `docs/04`, `docs/05`, `docs/06`
+- Nota: MinIO nella compose non provato (Docker assente, Q-112); l'adattatore S3 è verificato contro un server S3 finto in-process
 
 ### [ ] F-013 Feature flag per tenant e piano · S
 - Dipende da: F-004

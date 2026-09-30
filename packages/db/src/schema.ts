@@ -98,6 +98,80 @@ export const utente = pgTable('utente', {
   aggiornatoIl: aggiornatoIl(),
 });
 
+/**
+ * File caricati (F-012). Il contenuto sta nello storage S3 (`chiave_storage`); qui metadati e
+ * SHA-256 verificato dal server. Upload in due fasi: la riga nasce `in_attesa` con i valori
+ * dichiarati e diventa `caricato` solo dopo che il server ha riletto l'oggetto e controllato
+ * dimensione, SHA-256 e tipo (magic bytes). `funzionalita` decide i permessi di lettura e
+ * scrittura (docs/08); `sede_id` null = file aziendale. RLS: tenant + sede se presente.
+ */
+export const file = pgTable(
+  'file',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    funzionalita: text('funzionalita').notNull(),
+    chiaveStorage: text('chiave_storage').notNull().unique(),
+    nomeOriginale: text('nome_originale').notNull(),
+    mime: text('mime').notNull(),
+    dimensione: bigint('dimensione', { mode: 'number' }).notNull(),
+    sha256: text('sha256').notNull(),
+    stato: text('stato').notNull().default('in_attesa'),
+    statoScansione: text('stato_scansione').notNull().default('n/d'),
+    caricatoDa: uuid('caricato_da')
+      .notNull()
+      .references(() => utente.id),
+    caricatoIl: timestamp('caricato_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('file_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'file_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('file_tenant_id_idx').on(t.tenantId),
+    index('file_caricato_da_idx').on(t.caricatoDa),
+    check('file_stato', sql`${t.stato} IN ('in_attesa', 'caricato')`),
+    check('file_stato_scansione', sql`${t.statoScansione} IN ('n/d', 'pulito', 'infetto')`),
+    check('file_dimensione', sql`${t.dimensione} > 0`),
+    check('file_sha256', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/** Collegamento di un file a un'entità di dominio (registrazione, NC, documento…). */
+export const allegato = pgTable(
+  'allegato',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    fileId: uuid('file_id').notNull(),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id').notNull(),
+    didascalia: text('didascalia'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'allegato_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    index('allegato_entita_idx').on(t.tenantId, t.entitaTipo, t.entitaId),
+    index('allegato_file_id_idx').on(t.fileId),
+    index('allegato_creato_da_idx').on(t.creatoDa),
+  ],
+);
+
 /*
  * Tabelle di Better Auth (docs/04 "Auth"), globali e senza RLS: le usa solo il modulo auth
  * dell'api, sempre filtrando per utente/token. Le proprietà JS sono mappate sui campi di

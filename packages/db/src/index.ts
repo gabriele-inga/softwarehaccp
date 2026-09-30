@@ -44,6 +44,14 @@ export {
   type DueFattori,
   type SfidaDueFattori,
 } from './due-fattori.js';
+export {
+  confermaFile,
+  eliminaFileInAttesa,
+  inserisciFileInAttesa,
+  leggiFile,
+  type NuovoFile,
+  type RigaFile,
+} from './file.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

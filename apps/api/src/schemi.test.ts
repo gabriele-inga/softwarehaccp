@@ -9,7 +9,12 @@ import { gestoreErrori } from './errori.js';
 import { PERCORSO_DOCUMENTAZIONE, usaSchemiZod } from './schemi.js';
 
 // Le rotte non vengono eseguite: bastano dipendenze fittizie per generare il documento.
-const dipendenze = { db: {} as never, auth: {} as never, chiaveDueFattori: Buffer.alloc(32) };
+const dipendenze = {
+  db: {} as never,
+  auth: {} as never,
+  chiaveDueFattori: Buffer.alloc(32),
+  archivio: {} as never,
+};
 
 describe('documentazione OpenAPI', () => {
   const conDocs = buildApp({ ...dipendenze, documentazione: true });

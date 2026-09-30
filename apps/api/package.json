@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1143",
+    "@aws-sdk/s3-request-presigner": "^3.1143",
     "@fastify/swagger": "^9.9",
     "@fastify/swagger-ui": "^6.1",
     "@haccp/db": "workspace:^",

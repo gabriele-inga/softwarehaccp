@@ -108,3 +108,58 @@ export type RispostaContesto = z.infer<typeof schemaContesto>;
 
 /** Parametri delle rotte sotto `/t/:tenantId`. */
 export const schemaParametriTenant = z.object({ tenantId: z.uuid() });
+
+/*
+ * File (F-012). Tipi ammessi riconosciuti dai primi byte del contenuto: documenti PDF e foto.
+ * La dimensione massima è un parametro tecnico (`FILE_DIMENSIONE_MAX_MB` dell'api).
+ */
+export const TIPI_FILE_AMMESSI = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+export type TipoFile = (typeof TIPI_FILE_AMMESSI)[number];
+
+export const schemaRichiestaCaricamento = z.object({
+  nome: z.string().trim().min(1).max(255),
+  mime: z.string().max(100),
+  dimensione: z.number().int().positive(),
+  sha256: z
+    .string()
+    .toLowerCase()
+    .regex(/^[0-9a-f]{64}$/, { error: 'SHA-256 non valido' }),
+  funzionalita: z.enum(FUNZIONALITA),
+  sedeId: z.uuid().nullable().default(null),
+});
+export type RichiestaCaricamento = z.input<typeof schemaRichiestaCaricamento>;
+
+export const schemaCaricamento = z
+  .object({
+    fileId: z.uuid(),
+    /** PUT diretto sullo storage, con esattamente questi header. */
+    url: z.string(),
+    headers: z.record(z.string(), z.string()),
+    scadeIl: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'Caricamento' });
+
+export const schemaFile = z
+  .object({
+    id: z.uuid(),
+    sedeId: z.uuid().nullable(),
+    funzionalita: z.enum(FUNZIONALITA),
+    nome: z.string(),
+    mime: z.string(),
+    dimensione: z.number().int(),
+    sha256: z.string(),
+    caricatoIl: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'File' });
+export type FileApi = z.infer<typeof schemaFile>;
+
+export const schemaScaricamento = z
+  .object({ url: z.string(), scadeIl: z.iso.datetime({ offset: true }) })
+  .meta({ id: 'Scaricamento' });
+
+export const schemaParametriFile = z.object({ tenantId: z.uuid(), fileId: z.uuid() });

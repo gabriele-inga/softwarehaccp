@@ -70,8 +70,8 @@ Convenzioni:
 ## 6. Documenti, formazione, manutenzioni
 | Tabella | Tipo | Colonne principali |
 |---|---|---|
-| `file` | 🏢 | tenant_id, sede_id, chiave_storage, nome_originale, mime, dimensione, sha256, caricato_da, caricato_il, stato_scansione (`n/d`/`pulito`/`infetto`) |
-| `allegato` | 🏢 | tenant_id, file_id, entita_tipo, entita_id, didascalia |
+| `file` | 🏢 | tenant_id, sede_id (null = file aziendale), funzionalita (decide i permessi, docs/08), chiave_storage, nome_originale, mime, dimensione, sha256, stato (`in_attesa`/`caricato`), caricato_da, caricato_il, stato_scansione (`n/d`/`pulito`/`infetto`) | F-012. RLS `tenant_isolation` + `sede_scope` (RESTRICTIVE, solo se `sede_id` non è null); FK composta `(tenant_id, sede_id)` |
+| `allegato` | 🏢 | tenant_id, file_id, entita_tipo, entita_id, didascalia, creato_da | F-012. FK composta `(tenant_id, file_id)`; policy RESTRICTIVE `file_visibile`: visibile solo se lo è il file |
 | `categoria_documento` | 🏢 | tenant_id, nome, richiede_approvazione bool, preavviso_scadenza_giorni |
 | `documento` | 🏢 | tenant_id, sede_id (null = aziendale), categoria_id, titolo, descrizione, scadenza, versione_corrente_id, stato (`attivo`/`archiviato`) |
 | `documento_versione` | 🏢🔒 | tenant_id, documento_id, numero, file_id, note, caricata_da, caricata_il, stato (`bozza`/`approvata`/`rifiutata`), approvata_da, approvata_il, firma_id |

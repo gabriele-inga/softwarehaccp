@@ -4,6 +4,7 @@ import { CODA_EMAIL, schemaJobEmail } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
+import { archivioS3 } from './file/archivio.js';
 
 const fileEnv = new URL('../../../.env', import.meta.url);
 if (existsSync(fileEnv)) process.loadEnvFile(fileEnv);
@@ -35,6 +36,8 @@ const app = buildApp({
   db,
   auth,
   chiaveDueFattori: config.chiaveDueFattori,
+  archivio: archivioS3(config.s3),
+  dimensioneMaxFile: config.dimensioneMaxFile,
   documentazione: config.documentazione,
   fastify: { logger: true },
 });

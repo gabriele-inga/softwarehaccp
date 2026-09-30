@@ -127,6 +127,20 @@
       "when": 1790726889253,
       "tag": "0017_due_fattori_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790727650931,
+      "tag": "0018_file_allegato",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1790727651834,
+      "tag": "0019_file_allegato_rls",
+      "breakpoints": true
     }
   ]
 }

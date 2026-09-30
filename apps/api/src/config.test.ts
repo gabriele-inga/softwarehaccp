@@ -7,6 +7,10 @@ const base = {
   AUTH_SECRET: 'a'.repeat(32),
   AUTH_BASE_URL: 'http://localhost:5173',
   DUE_FATTORI_CHIAVE: Buffer.alloc(32, 7).toString('base64'),
+  S3_ENDPOINT: 'http://127.0.0.1:9000',
+  S3_BUCKET: 'haccp',
+  S3_ACCESS_KEY: 'minioadmin',
+  S3_SECRET_KEY: 'minioadmin',
 };
 
 describe('leggiConfigApi', () => {
@@ -17,6 +21,15 @@ describe('leggiConfigApi', () => {
       dbUrl: base.DATABASE_URL,
       auth: { segreto: base.AUTH_SECRET, baseUrl: base.AUTH_BASE_URL },
       chiaveDueFattori: Buffer.alloc(32, 7),
+      s3: {
+        endpoint: base.S3_ENDPOINT,
+        endpointPubblico: undefined,
+        regione: 'us-east-1',
+        bucket: 'haccp',
+        accessKey: 'minioadmin',
+        secretKey: 'minioadmin',
+      },
+      dimensioneMaxFile: 20 * 1024 * 1024,
       documentazione: true,
     });
   });

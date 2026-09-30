@@ -92,8 +92,10 @@ describe('ruoli e configurazione RLS', () => {
             and col.column_name = 'tenant_id'))
       order by 1`;
     expect(tabelle.map((t) => t.nome)).toEqual([
+      'allegato',
       'audit_catena',
       'audit_log',
+      'file',
       'membership',
       'membership_sede',
       'sede',

@@ -2,12 +2,20 @@ import { HEADER_ANTI_CSRF } from '@haccp/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
+import type { ArchivioFile } from './file/archivio.js';
+import { rotteFile } from './file/rotte.js';
 import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
 
 export { HEADER_ANTI_CSRF };
 
+/** Dimensione massima di default di un file: parametro tecnico, non un valore HACCP. */
+export const DIMENSIONE_MAX_FILE_DEFAULT = 20 * 1024 * 1024;
+
 export interface OpzioniApp extends DipendenzeAuth {
+  /** F-012: storage dei file (S3/MinIO; in memoria nei test). */
+  archivio: ArchivioFile;
+  dimensioneMaxFile?: number;
   fastify?: FastifyServerOptions;
   /** OpenAPI e interfaccia su `/api/docs`: solo in sviluppo/staging (docs/06). */
   documentazione?: boolean;
@@ -19,6 +27,8 @@ const METODI_MUTAZIONE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export function buildApp({
   fastify,
   documentazione = false,
+  archivio,
+  dimensioneMaxFile = DIMENSIONE_MAX_FILE_DEFAULT,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -41,7 +51,9 @@ export function buildApp({
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
       rotteAuth(api, dipendenze);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
-      ambitoTenant(api, dipendenze, () => undefined);
+      ambitoTenant(api, dipendenze, (t) => {
+        rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
+      });
       fatto();
     },
     { prefix: '/api/v1' },

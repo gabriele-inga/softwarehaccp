@@ -85,7 +85,8 @@
 ## Documenti, formazione, manutenzioni
 | Metodo | Path | Descrizione | Perm. | Audit |
 |---|---|---|---|---|
-| POST | `/t/:t/file/upload-url` → PUT diretto su S3 → POST `/t/:t/file/:id/conferma` | Upload in due fasi con sha256 e controllo mime/dimensione | secondo l'entità | ✓ |
+| POST | `/t/:t/file/upload-url` → PUT diretto su S3 → POST `/t/:t/file/:id/conferma` | Upload in due fasi (F-012): `{nome, mime, dimensione, sha256, funzionalita, sedeId}` → 201 `{fileId, url, headers, scadeIl}` (PUT entro 5 min con quegli header); tipo non ammesso → 400 `TIPO_NON_AMMESSO`, oltre il limite → 400 `FILE_TROPPO_GRANDE`. La conferma rilegge l'oggetto e controlla dimensione, SHA-256 e tipo dai primi byte: diverso → 422 `FILE_NON_VALIDO` (oggetto e riga eliminati), non ancora caricato → 422 `FILE_NON_CARICATO`; solo chi l'ha avviato (altrimenti 404); evento `carica` nell'audit | scrittura sulla `funzionalita` (nella sede, o in tutte se `sedeId` è null) | ✓ |
+| GET | `/t/:t/file/:id` · `/t/:t/file/:id/download` | Metadati; URL firmato di 5 minuti per scaricare (`Content-Disposition: attachment`), evento `scarica` nell'audit. File di altri tenant, di sedi fuori ambito o non confermati → 404 | lettura sulla `funzionalita` | |
 | GET | `/t/:t/file/:id/download` | URL firmato a scadenza breve | lettura dell'entità | ✓ (accesso) |
 | GET/POST/PATCH | `/t/:t/documenti[/:id]` · POST `…/versioni` · POST `…/versioni/:v/approva` | Archivio, versioni, approvazione | documenti | ✓ |
 | GET/POST/PATCH | `/t/:t/categorie-documento[/:id]` | Categorie, preavviso | documenti:gestione | ✓ |
