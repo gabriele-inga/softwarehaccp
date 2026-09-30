@@ -236,6 +236,13 @@ export const it = {
     periodo: 'Periodo',
     periodi: { oggi: 'Oggi', '7g': '7 giorni', '30g': '30 giorni' },
     controlliOggi: 'Controlli di oggi',
+    indice: 'Indice di completamento dei controlli',
+    percentuale: '{{valore}} %',
+    nessunControllo: 'Nessun controllo previsto nel periodo',
+    spiegazioneIndice:
+      '{{inFinestra}} controlli eseguiti entro la loro finestra su {{attesi}} previsti.',
+    tardivi_one: 'Più {{count}} inserito in ritardo (non conteggiato).',
+    tardivi_other: 'Più {{count}} inseriti in ritardo (non conteggiati).',
     eseguiti: 'Controlli eseguiti',
     suAttesi: '{{eseguiti}} su {{attesi}}',
     mancati: 'Controlli mancati',

@@ -849,13 +849,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 - Completata il: 2026-09-30 · File: `packages/db/src/dashboard.ts`, `packages/shared/src/dashboard.ts`, `apps/api/src/dashboard/rotte.ts` (+ test), `apps/api/src/documenti/rotte.ts`, `apps/web/src/pagine/{PaginaDashboard,PaginaInizioAzienda,PaginaOggi}.tsx` (+ test), `apps/web/src/api/dashboard.ts`, `apps/web/src/router.tsx`, `apps/web/src/pagine/registri/PaginaRegistri.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/dashboard.spec.ts`, `docs/06`
 - Nota: indice di completamento e andamento sono F-073/F-074
 
-### [ ] F-073 Indice di completamento dei controlli · S
+### [x] F-073 Indice di completamento dei controlli · S
 - Dipende da: F-072
 - Criteri di accettazione:
   - Indice = controlli eseguiti in finestra / controlli attesi, per periodo e sede (definizione in una funzione pura testata; Q-025)
   - Etichetta "Indice di completamento" (mai "conformità") e nota esplicativa in pagina
   - Test sui casi limite (zero attesi, tardivi conteggiati a parte)
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/dashboard.ts` (`indiceCompletamento`), `packages/db/src/dashboard.ts`, `apps/api/src/dashboard/rotte.ts`, `apps/web/src/pagine/dashboard/PaginaDashboard.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/dashboard.spec.ts`
 
 ### [ ] F-074 Andamento storico · M
 - Dipende da: F-073

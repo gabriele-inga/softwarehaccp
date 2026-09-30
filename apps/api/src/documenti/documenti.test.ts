@@ -31,7 +31,11 @@ async function carica(u: Utente, t: string, sedeId: string | null) {
 }
 
 // Giorni di calendario nel fuso dell'app (non UTC): niente sorprese vicino alla mezzanotte.
-const oggiPiu = (giorni: number) => dataLocale(new Date(Date.now() + giorni * 86_400_000));
+// Giorni di calendario (non 24 h: attorno al cambio d'ora 24 h non sono un giorno).
+const oggiPiu = (giorni: number) => {
+  const [a, m, g] = dataLocale(new Date()).split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(a, m - 1, g + giorni)).toISOString().slice(0, 10);
+};
 
 interface Documento {
   id: string;

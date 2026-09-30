@@ -9,6 +9,7 @@ test('Cruscotto della Responsabile', async ({ page }) => {
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cruscotto' })).toBeVisible();
   await expect(page.getByText(/non la conformità normativa/)).toBeVisible();
+  await expect(page.getByText('Indice di completamento dei controlli')).toBeVisible();
   await page.getByRole('button', { name: '7 giorni' }).click();
   // Dai dati demo: almeno una NC aperta e un documento in scadenza.
   await expect(page.getByRole('link', { name: 'Apri le non conformità' })).toBeVisible();

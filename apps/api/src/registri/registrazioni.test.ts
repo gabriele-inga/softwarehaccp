@@ -217,9 +217,9 @@ describe('registrazioni', () => {
       limiti: LIMITI,
       frequenza: { tipo: 'a_evento' },
     });
-    // Un controllo di ieri non eseguito.
+    // Un controllo passato non eseguito (oggi o ieri, anche subito dopo mezzanotte).
     await admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
-      values (${tenantId}, ${s1}, ${puntoId}, now() - interval '26 hours', now() - interval '25 hours', 'mancato')`;
+      values (${tenantId}, ${s1}, ${puntoId}, now() - interval '2 hours', now() - interval '1 hour', 'mancato')`;
     const dipendente = await membro('dipendente', [s1]);
     const oggi = async () =>
       (await chiama('GET', `${t}/sedi/${s1}/oggi`, dipendente)).json<{

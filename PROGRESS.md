@@ -329,3 +329,9 @@
 - Decisioni: il cruscotto è per sede (quella dell'intestazione); la vista multi-sede è F-075. Il Dipendente continua a entrare in "Controlli di oggi".
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-056 (percorso "Demo completa" esaurito: si torna all'ordine del backlog)
+
+## 2026-09-30 — F-073 Indice di completamento dei controlli
+- Fatto: funzione pura `indiceCompletamento(attesi, inFinestra)` in `@haccp/shared` (null con zero attesi, arrotondata per difetto, mai oltre 100) con test sui casi limite; il cruscotto conta i controlli **eseguiti in finestra** (registrazione prima della fine finestra e non tardiva) e i **tardivi** a parte; `GET …/dashboard` restituisce `inFinestra`, `tardivi`, `indice`. Web: riquadro "Indice di completamento dei controlli" con percentuale, tardivi e nota esplicativa (mai "conformità", Q-025). Test api (oggi, 7 giorni, tardiva con soglia), web, E2E desktop e mobile.
+- Decisioni: una registrazione tardiva conta tra gli eseguiti ma non nell'indice.
+- Problemi / debito tecnico: due test api dipendevano dall'ora (subito dopo la mezzanotte di Roma e attorno al cambio d'ora): `oggiPiu` ora somma giorni di calendario e il controllo mancato del test "oggi" è di un'ora fa. Tutti i test passano; `pnpm e2e` 42.
+- Prossima feature suggerita: F-056

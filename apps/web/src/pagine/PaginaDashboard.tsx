@@ -91,6 +91,18 @@ export function PaginaDashboard({
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {d ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <li className="flex flex-col gap-2 rounded-lg bg-white p-4 sm:col-span-2 lg:col-span-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">
+              {t('indice')}
+            </h2>
+            <p className="text-3xl font-bold tabular-nums">
+              {d.indice === null ? t('nessunControllo') : t('percentuale', { valore: d.indice })}
+            </p>
+            <p className="text-sm text-neutro-700">
+              {t('spiegazioneIndice', { inFinestra: d.inFinestra, attesi: d.attesi })}
+              {d.tardivi > 0 ? ` ${t('tardivi', { count: d.tardivi })}` : ''}
+            </p>
+          </li>
           <Riquadro
             titolo={t('eseguiti')}
             collegamento={

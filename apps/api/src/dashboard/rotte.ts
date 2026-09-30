@@ -5,6 +5,7 @@ import {
   COLORI_GRAVITA,
   dataLocale,
   GIORNI_PERIODO,
+  indiceCompletamento,
   giornoLocale,
   PERIODI_DASHBOARD,
   schemaDashboard,
@@ -56,6 +57,9 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
           attesi: d.attesi,
           eseguiti: d.eseguiti,
           mancati: d.mancati,
+          inFinestra: d.inFinestra,
+          tardivi: d.tardivi,
+          indice: indiceCompletamento(d.attesi, d.inFinestra),
           fuoriLimite: d.fuoriLimite,
           ncAperte: d.ncAperte.map((g) => ({
             gravita:

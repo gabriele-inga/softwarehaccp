@@ -69,6 +69,9 @@ describe('cruscotto', () => {
       attesi: 2,
       eseguiti: 1,
       mancati: 0,
+      inFinestra: 1,
+      tardivi: 0,
+      indice: 50,
       fuoriLimite: 1,
       ncAperte: [
         { gravita: { nome: 'Maggiore', colore: 'rosso' }, n: 1 },
@@ -77,10 +80,25 @@ describe('cruscotto', () => {
       inScadenza: 0,
       puntiIncompleti: 1,
     });
-    const settimana = (
+    let settimana = (
       await chiama('GET', `${t}/sedi/${s1}/dashboard?periodo=7g`, amministratore)
     ).json<{ attesi: number; mancati: number }>();
-    expect(settimana).toMatchObject({ attesi: 3, mancati: 1 });
+    expect(settimana).toMatchObject({ attesi: 3, mancati: 1, indice: 33 });
+    // F-073: il controllo di ieri registrato in ritardo conta tra i tardivi, non nell'indice.
+    // ESEMPIO – soglia usata solo per provare il meccanismo.
+    await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { sogliaTardivaMinuti: 60 });
+    await chiama('POST', `${t}/sedi/${s1}/registrazioni`, amministratore, {
+      id: randomUUID(),
+      puntoId: frigo,
+      eseguitaIl: new Date(Date.now() - 23.5 * 3_600_000).toISOString(),
+      valori: { temperatura: 3 },
+      motivoRitardo: 'Dimenticato',
+    });
+    settimana = (await chiama('GET', `${t}/sedi/${s1}/dashboard?periodo=7g`, amministratore)).json<{
+      attesi: number;
+      mancati: number;
+    }>();
+    expect(settimana).toMatchObject({ attesi: 3, eseguiti: 2, mancati: 0, tardivi: 1, indice: 33 });
     // La sede 2 è vuota; il Dipendente non ha il cruscotto; fuori ambito e altra azienda 404.
     expect((await chiama('GET', `${t}/sedi/${s2}/dashboard`, amministratore)).json()).toMatchObject(
       { attesi: 0, fuoriLimite: 0, ncAperte: [] },

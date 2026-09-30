@@ -76,6 +76,9 @@ const dati = (periodo: string, mancati: number) => ({
   attesi: 8,
   eseguiti: 6,
   mancati,
+  inFinestra: 6,
+  tardivi: 1,
+  indice: 75,
   fuoriLimite: 1,
   ncAperte: [
     {
@@ -123,6 +126,8 @@ describe('cruscotto', () => {
     const { router } = await apriPagina(`/t/${T}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Cruscotto' })).toBeDefined();
     expect(await screen.findByText('6 su 8')).toBeDefined();
+    expect(screen.getByText('75 %')).toBeDefined();
+    expect(screen.getByText(/Più 1 inserito in ritardo/)).toBeDefined();
     expect(screen.getByText('1 Maggiore · 2 senza gravità')).toBeDefined();
     expect(screen.getByText('2 punti senza limiti o frequenza')).toBeDefined();
     expect(screen.getByText(/non la conformità normativa/)).toBeDefined();

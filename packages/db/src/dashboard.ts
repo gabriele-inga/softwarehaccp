@@ -17,6 +17,8 @@ export interface DatiDashboard {
   attesi: number;
   eseguiti: number;
   mancati: number;
+  inFinestra: number;
+  tardivi: number;
   fuoriLimite: number;
   ncAperte: { gravitaId: string | null; nome: string | null; colore: string | null; n: number }[];
   puntiIncompleti: number;
@@ -34,8 +36,11 @@ export async function datiDashboard(
       eseguiti: sql<number>`count(*) filter (where ${controlloAtteso.stato} = 'eseguito')::int`,
       mancati: sql<number>`count(*) filter (where ${controlloAtteso.stato} = 'mancato' or (${controlloAtteso.stato} = 'atteso' and ${controlloAtteso.finestraFine} <= ${adesso.toISOString()}::timestamptz))::int`,
       attesi: sql<number>`count(*)::int`,
+      inFinestra: sql<number>`count(*) filter (where ${controlloAtteso.stato} = 'eseguito' and ${registrazione.eseguitaIl} < ${controlloAtteso.finestraFine} and not ${registrazione.tardiva})::int`,
+      tardivi: sql<number>`count(*) filter (where ${controlloAtteso.stato} = 'eseguito' and (${registrazione.eseguitaIl} >= ${controlloAtteso.finestraFine} or ${registrazione.tardiva}))::int`,
     })
     .from(controlloAtteso)
+    .leftJoin(registrazione, eq(registrazione.id, controlloAtteso.registrazioneId))
     .where(
       and(
         eq(controlloAtteso.sedeId, sedeId),
@@ -89,6 +94,8 @@ export async function datiDashboard(
     attesi: c?.attesi ?? 0,
     eseguiti: c?.eseguiti ?? 0,
     mancati: c?.mancati ?? 0,
+    inFinestra: c?.inFinestra ?? 0,
+    tardivi: c?.tardivi ?? 0,
     fuoriLimite: fuori?.n ?? 0,
     ncAperte: nc.map((r) => ({ gravitaId: r.gravitaId, nome: r.nome, colore: r.colore, n: r.n })),
     puntiIncompleti: incompleti?.n ?? 0,
