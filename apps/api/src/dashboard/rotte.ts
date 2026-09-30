@@ -1,0 +1,80 @@
+/** Cruscotto (F-072, docs/06 `GET /dashboard`): conteggi della sede nel periodo scelto. */
+import { datiDashboard, leggiSede, withTenant, type Db } from '@haccp/db';
+import {
+  can,
+  COLORI_GRAVITA,
+  dataLocale,
+  GIORNI_PERIODO,
+  giornoLocale,
+  PERIODI_DASHBOARD,
+  schemaDashboard,
+  schemaErrore,
+  schemaParametriSede,
+} from '@haccp/shared';
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { scadenzeVisibili } from '../documenti/rotte.js';
+import { ErroreApi } from '../errori.js';
+import { contesto, contestoDb, richiedi } from '../tenant/ambito.js';
+
+export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): void {
+  istanza.withTypeProvider<ZodTypeProvider>().get(
+    '/sedi/:sedeId/dashboard',
+    {
+      schema: {
+        tags: ['dashboard'],
+        summary: 'Riquadri del cruscotto: controlli, fuori limite, NC aperte, scadenze',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: z.object({ periodo: z.enum(PERIODI_DASHBOARD).default('oggi') }),
+        response: { 200: schemaDashboard, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      const { periodo } = req.query;
+      richiedi(ctx, 'dashboard', 'lettura', sedeId);
+      const adesso = new Date();
+      // Primo giorno del periodo (oggi compreso) nel fuso dell'app.
+      const dal = dataLocale(
+        new Date(adesso.getTime() - (GIORNI_PERIODO[periodo] - 1) * 86_400_000),
+      );
+      const da = giornoLocale(dal).inizio;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) {
+          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        }
+        const d = await datiDashboard(tx, sedeId, da, adesso);
+        const scadenze = can(ctx, 'documenti', 'lettura', sedeId)
+          ? (await scadenzeVisibili(tx, ctx, sedeId)).length
+          : null;
+        return {
+          periodo,
+          dal,
+          attesi: d.attesi,
+          eseguiti: d.eseguiti,
+          mancati: d.mancati,
+          fuoriLimite: d.fuoriLimite,
+          ncAperte: d.ncAperte.map((g) => ({
+            gravita:
+              g.gravitaId && g.nome
+                ? {
+                    id: g.gravitaId,
+                    nome: g.nome,
+                    ordine: 0,
+                    colore: z.enum(COLORI_GRAVITA).parse(g.colore),
+                  }
+                : null,
+            n: g.n,
+          })),
+          inScadenza: scadenze,
+          puntiIncompleti: can(ctx, 'config_registri', 'lettura', sedeId)
+            ? d.puntiIncompleti
+            : null,
+        };
+      });
+    },
+  );
+}

@@ -827,13 +827,14 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Test: il contenuto dell'email non include dati oltre titolo e link; retry con backoff
 - Completata il: — · File: —
 
-### [ ] F-072 Dashboard responsabile/admin · M
+### [x] F-072 Dashboard responsabile/admin · M
 - Dipende da: F-032, F-051, F-057
 - Criteri di accettazione:
   - Riquadri W-03: eseguiti/attesi, mancati, NC aperte (per gravità), fuori limite, in scadenza, configurazione incompleta — per sede e periodo
   - Ogni riquadro porta alla lista filtrata
   - Test delle query di aggregazione con isolamento tenant/sede; caricamento < 1 s sui dati del seed
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/src/dashboard.ts`, `packages/shared/src/dashboard.ts`, `apps/api/src/dashboard/rotte.ts` (+ test), `apps/api/src/documenti/rotte.ts`, `apps/web/src/pagine/{PaginaDashboard,PaginaInizioAzienda,PaginaOggi}.tsx` (+ test), `apps/web/src/api/dashboard.ts`, `apps/web/src/router.tsx`, `apps/web/src/pagine/registri/PaginaRegistri.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/dashboard.spec.ts`, `docs/06`
+- Nota: indice di completamento e andamento sono F-073/F-074
 
 ### [ ] F-073 Indice di completamento dei controlli · S
 - Dipende da: F-072

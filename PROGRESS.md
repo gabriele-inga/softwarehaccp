@@ -323,3 +323,9 @@
 - Decisioni: nessun job di notifica qui (F-070 per gli alert di scadenza).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-072
+
+## 2026-09-30 — F-072 Dashboard responsabile/admin
+- Fatto: `GET /t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` (`dashboard: lettura`) con aggregazioni SQL sulla sede: controlli **eseguiti su attesi** e **mancati** (finestre iniziate nel periodo; una finestra chiusa non eseguita conta come mancata anche prima del job), registrazioni **fuori limite** (versioni correnti), **NC aperte per gravità**, **documenti in scadenza o scaduti** (riuso di F-057, solo con `documenti: lettura`), **punti con configurazione incompleta** (solo con `config_registri: lettura`). Web: **cruscotto W-03** come pagina iniziale per chi ha il cruscotto (Amministratore, Responsabile, Consulente, Auditor), con periodo Oggi / 7 giorni / 30 giorni, ogni riquadro cliccabile verso la lista filtrata (registri con esito, NC, documenti, punti di controllo, controlli di oggi) e la nota "Gli indicatori misurano il completamento dei controlli configurati, non la conformità normativa" (Q-025). Nuova rotta `/t/$tenantId/oggi` e filtro dell'esito dei registri nell'URL. Test: api (conteggi con punti configurati e no, fuori limite con NC automatica, NC senza gravità, periodo 7 giorni con un mancato di ieri, sede vuota, **Dipendente 403, consulente di un'altra sede 404, altra azienda 404, risposta < 1 s**), web (riquadri, periodo, collegamenti, axe), **E2E desktop e mobile** con la Responsabile demo. Verificati: lint, typecheck, test, `pnpm e2e` (42).
+- Decisioni: il cruscotto è per sede (quella dell'intestazione); la vista multi-sede è F-075. Il Dipendente continua a entrare in "Controlli di oggi".
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-056 (percorso "Demo completa" esaurito: si torna all'ordine del backlog)

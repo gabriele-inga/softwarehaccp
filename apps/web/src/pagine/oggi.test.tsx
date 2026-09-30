@@ -62,8 +62,12 @@ const contesto = {
   soloLettura: false,
   ruolo: 'dipendente',
   sedi: [S],
+  // Come il Dipendente: registra i controlli ma non ha il cruscotto.
   permessi: Object.fromEntries(
-    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+    FUNZIONALITA.map((f) => [
+      f,
+      { livello: f === 'dashboard' ? 'nessuno' : 'scrittura', approvazione: false },
+    ]),
   ),
   capacita: [],
   piano: 'base',

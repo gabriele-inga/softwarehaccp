@@ -170,6 +170,7 @@ export {
   type RigaDocumento,
   type RigaVersioneDocumento,
 } from './documenti.js';
+export { datiDashboard, type DatiDashboard } from './dashboard.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

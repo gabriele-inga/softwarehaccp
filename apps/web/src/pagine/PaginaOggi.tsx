@@ -1,13 +1,16 @@
 import { formattaData, type Oggi } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
 import { queryOggi } from '../api/registrazioni.js';
+import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+
+const rottaOggi = getRouteApi('/t/$tenantId/oggi');
 
 const ora = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', {
@@ -170,4 +173,11 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
       ) : null}
     </div>
   );
+}
+
+/** F-072: `/t/$tenantId/oggi`, i controlli di oggi della sede corrente. */
+export function PaginaOggiSede() {
+  const { tenantId } = rottaOggi.useParams();
+  const { sede } = useSedeCorrente(tenantId);
+  return sede ? <PaginaOggi tenantId={tenantId} sedeId={sede.id} /> : null;
 }

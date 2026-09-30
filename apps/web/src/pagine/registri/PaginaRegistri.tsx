@@ -184,7 +184,8 @@ export function PaginaRegistri() {
   const { t } = useTranslation('registri');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
-  const [filtri, setFiltri] = useState<Filtri>({});
+  const { esito } = rotta.useSearch();
+  const [filtri, setFiltri] = useState<Filtri>(esito ? { esito } : {});
   const storico = useInfiniteQuery({
     ...queryStorico(tenantId, sede?.id ?? '', filtri),
     enabled: sede !== undefined,

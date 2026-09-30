@@ -79,6 +79,31 @@ const categorieVisibili = (ctx: ContestoRichiesta, categorie: RigaCategoria[]) =
 const puoScrivere = (ctx: ContestoRichiesta, sedeId: string | null) =>
   can(ctx, 'documenti', 'scrittura', sedeId);
 
+/** F-057: documenti in scadenza o scaduti visibili a chi chiede, dal più vicino. */
+export async function scadenzeVisibili(tx: Tx, ctx: ContestoRichiesta, sede?: string) {
+  const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
+  const oggi = dataLocale(new Date());
+  const righe = await elencoDocumenti(tx, { sede, soloCategorie: categorie.map((c) => c.id) });
+  const scadenze = righe.flatMap((d) => {
+    const c = categorie.find((x) => x.id === d.categoriaId);
+    const stato = statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi);
+    return d.scadenza && (stato === 'in_scadenza' || stato === 'scaduto')
+      ? [
+          {
+            tipo: 'documento' as const,
+            id: d.id,
+            titolo: d.titolo,
+            sedeId: d.sedeId,
+            scadenza: d.scadenza,
+            stato,
+          },
+        ]
+      : [];
+  });
+  scadenze.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
+  return scadenze;
+}
+
 export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
@@ -422,32 +447,9 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
       const ctx = contesto(req);
       const { sede } = req.query;
       richiedi(ctx, 'documenti', 'lettura', sede);
-      return withTenant(db, contestoDb(ctx), async (tx) => {
-        const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
-        const oggi = dataLocale(new Date());
-        const righe = await elencoDocumenti(tx, {
-          sede,
-          soloCategorie: categorie.map((c) => c.id),
-        });
-        const scadenze = righe.flatMap((d) => {
-          const c = categorie.find((x) => x.id === d.categoriaId);
-          const stato = statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi);
-          return d.scadenza && (stato === 'in_scadenza' || stato === 'scaduto')
-            ? [
-                {
-                  tipo: 'documento' as const,
-                  id: d.id,
-                  titolo: d.titolo,
-                  sedeId: d.sedeId,
-                  scadenza: d.scadenza,
-                  stato,
-                },
-              ]
-            : [];
-        });
-        scadenze.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
-        return { scadenze };
-      });
+      return withTenant(db, contestoDb(ctx), async (tx) => ({
+        scadenze: await scadenzeVisibili(tx, ctx, sede),
+      }));
     },
   );
 }

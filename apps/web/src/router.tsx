@@ -1,3 +1,4 @@
+import { ESITI, type Esito } from '@haccp/shared';
 import {
   createRootRoute,
   createRoute,
@@ -28,6 +29,7 @@ import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
 import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
 import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
+import { PaginaOggiSede } from './pagine/PaginaOggi.js';
 import { PaginaInvito } from './pagine/persone/PaginaInvito.js';
 import { PaginaPersone } from './pagine/persone/PaginaPersone.js';
 import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
@@ -135,6 +137,15 @@ const registri = createRoute({
   getParentRoute: () => tenant,
   path: '/registri',
   component: PaginaRegistri,
+  // F-072: dal cruscotto si arriva con il filtro dell'esito già impostato.
+  validateSearch: (search: Record<string, unknown>): { esito?: Esito } =>
+    ESITI.find((e) => e === search['esito']) ? { esito: search['esito'] as Esito } : {},
+});
+// F-072: controlli di oggi anche per chi entra nel cruscotto.
+const oggi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/oggi',
+  component: PaginaOggiSede,
 });
 const registrazione = createRoute({
   getParentRoute: () => tenant,
@@ -240,6 +251,7 @@ const alberoRotte = radice.addChildren([
   tenant.addChildren([
     inizioAzienda,
     registri,
+    oggi,
     registrazione,
     nonConformita,
     nuovaNc,

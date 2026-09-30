@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { queryContesto, querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
+import { PaginaDashboard } from './PaginaDashboard.js';
 import { PaginaOggi } from './PaginaOggi.js';
 
 const rotta = getRouteApi('/t/$tenantId/');
@@ -24,6 +25,17 @@ export function PaginaInizioAzienda() {
   const registra = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.registri.livello ?? '',
   );
+  // F-072: chi ha il cruscotto (Responsabile, Amministratore, Consulente…) entra lì.
+  const cruscotto = (contesto.data?.permessi.dashboard.livello ?? 'nessuno') !== 'nessuno';
+  if (cruscotto && sede)
+    return (
+      <PaginaDashboard
+        tenantId={tenantId}
+        sedeId={sede.id}
+        sedeNome={sede.nome}
+        registra={registra}
+      />
+    );
   if (registra && sede) return <PaginaOggi tenantId={tenantId} sedeId={sede.id} />;
 
   return (

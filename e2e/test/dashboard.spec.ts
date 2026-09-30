@@ -1,0 +1,26 @@
+/** E2E (F-072): la Responsabile entra nel cruscotto della sede e va alle liste filtrate. */
+import { datiDemo, expect, test } from './fixture.js';
+
+test('Cruscotto della Responsabile', async ({ page }) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cruscotto' })).toBeVisible();
+  await expect(page.getByText(/non la conformità normativa/)).toBeVisible();
+  await page.getByRole('button', { name: '7 giorni' }).click();
+  // Dai dati demo: almeno una NC aperta e un documento in scadenza.
+  await expect(page.getByRole('link', { name: 'Apri le non conformità' })).toBeVisible();
+  await page.getByRole('link', { name: 'Apri le registrazioni fuori limite' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Registri' })).toBeVisible();
+  await expect(page.getByLabel('Esito')).toHaveValue('non_conforme');
+  await page.goBack();
+  await page.getByRole('link', { name: 'Controlli di oggi', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
+  const larghezze = await page.evaluate(() => ({
+    documento: document.documentElement.scrollWidth,
+    finestra: window.innerWidth,
+  }));
+  expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
+});

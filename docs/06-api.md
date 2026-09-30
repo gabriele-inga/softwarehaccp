@@ -110,7 +110,7 @@
 | GET | `/t/:t/notifiche?nonLette=` · POST `/t/:t/notifiche/:id/letta` · POST `/t/:t/notifiche/lette` | Centro notifiche | autenticato |
 | GET/PUT | `/me/preferenze-notifiche` | Canali, digest | autenticato |
 | GET/PUT | `/t/:t/regole-notifica[/:id]` | Regole di notifica | notifiche:gestione |
-| GET | `/t/:t/dashboard?sede=&dal=&al=` | Riquadri: completati/mancanti, NC aperte, fuori limite, scadenze, indice di completamento | dashboard:lettura |
+| GET | `/t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` | F-072: `{periodo, dal, attesi, eseguiti, mancati, fuoriLimite, ncAperte[{gravita, n}], inScadenza (null senza documenti:lettura), puntiIncompleti (null senza config_registri:lettura)}`; indice di completamento con F-073 | dashboard:lettura |
 | GET | `/t/:t/dashboard/andamento?metrica=&granularita=` | Serie storiche (giorno/settimana/mese) | dashboard:lettura |
 | POST | `/t/:t/export` | `{tipo: registri / piano / nc / pacchetto_ispezione / completo, sede, dal, al}` → job | export:scrittura |
 | GET | `/t/:t/export/:id` | Stato + link di download | export:lettura |
