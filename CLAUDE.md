@@ -12,7 +12,7 @@ Questo file viene letto automaticamente all'inizio di ogni sessione. Le regole q
 Un'iterazione completa **fino a 5 feature**, in sequenza: ogni feature segue per intero i passi 1–9 (DoD, stato, `PROGRESS.md`, commit) prima di passare alla successiva. Mai più feature `[~]` contemporaneamente.
 1. Leggi `FEATURES.md` e `PROGRESS.md` (ultime 3 voci).
 2. Scegli la **prima** feature con stato `[ ]` le cui dipendenze sono tutte `[x]`.
-   - **Precedenza al "Percorso prioritario"** in testa a `FEATURES.md` (oggi: *Demo locale*): prendi la prima feature di quell'elenco che è `[ ]` con dipendenze soddisfatte; solo se non ce n'è nessuna segui l'ordine normale del backlog.
+   - **Precedenza al "Percorso prioritario"** in testa a `FEATURES.md` (oggi: *Demo completa*, il percorso 2; *Demo locale* è esaurito): prendi la prima feature di quell'elenco che è `[ ]` con dipendenze soddisfatte; solo se non ce n'è nessuna segui l'ordine normale del backlog.
    - Salta quelle `[!]` (bloccate).
    - Se nessuna è disponibile, scrivi il motivo in `PROGRESS.md` e fermati (anche prima di arrivare a 5).
 3. Segna la feature come `[~]` (in corso) in `FEATURES.md`.

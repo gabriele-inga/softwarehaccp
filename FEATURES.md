@@ -38,6 +38,19 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 20. F-051 Non conformità: apertura manuale e workflow
 21. F-052 NC automatica da registrazione fuori limite
 
+### ★ Percorso prioritario 2 — Demo completa (dal 2026-09-30)
+
+Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, NC con allegati, chiusura con verifica e firma, inviti dei colleghi, cruscotto del responsabile. Stessa regola del percorso precedente (ora esaurito): si prende la prima `[ ]` di questo elenco con dipendenze soddisfatte; ogni feature estende i dati demo e, se aggiunge una pagina, un test E2E.
+
+1. F-034 Foto sulle registrazioni
+2. F-054 Allegati e storico NC
+3. F-035 Firma elettronica semplice
+4. F-053 Azione correttiva, verifica efficacia, chiusura con firma
+5. F-020 Inviti utenti, ruoli e assegnazione sedi
+6. F-055 Archivio documenti
+7. F-057 Scadenze documenti
+8. F-072 Dashboard responsabile/admin
+
 ---
 
 ## Fase 0 — Fondamenta
@@ -484,7 +497,7 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/compila/{PaginaCompila.tsx,modulo-compila.ts}` (+ test), `apps/web/src/api/{registrazioni,errori}.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/compila.spec.ts`, `apps/api/src/auth/due-fattori/due-fattori.test.ts`, `docs/06`
 - Nota: i campi foto e firma del modello non compaiono ancora nel form (F-034, F-035)
 
-### [ ] F-034 Foto sulle registrazioni · S
+### [~] F-034 Foto sulle registrazioni · S
 - Dipende da: F-033, F-012
 - Criteri di accettazione:
   - Scatto da fotocamera o galleria, compressione lato client (max ESEMPIO 1600 px), anteprima e rimozione prima di confermare
