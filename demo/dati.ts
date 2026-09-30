@@ -226,8 +226,28 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       locali.set(nome, l.corpo.id);
     }
     // F-026: modelli di registro copiati dai template di sistema (solo struttura, nessun limite).
+    const modelli = new Map<string, string>();
     for (const codice of ['temperatura', 'ricevimento', 'pulizia']) {
-      await api.chiama('POST', `${t}/modelli-registro/da-template`, { codice }, marco);
+      const m = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/modelli-registro/da-template`,
+        { codice },
+        marco,
+      );
+      modelli.set(codice, m.corpo.id);
+    }
+    // F-038: fornitori di fantasia (P.IVA di prova con la sola cifra di controllo corretta).
+    for (const f of [
+      {
+        ragioneSociale: 'Latteria Val di Sole (demo)',
+        partitaIva: '12345678903',
+        categorie: ['Latticini'],
+        contatti: { referente: 'Paolo', telefono: '0461 000000' },
+      },
+      { ragioneSociale: 'Ortofrutta Bianchi (demo)', categorie: ['Frutta', 'Verdura'] },
+      { ragioneSociale: 'Carni Rossi (demo)', categorie: ['Carni'] },
+    ]) {
+      await api.chiama('POST', `${t}/fornitori`, f, marco);
     }
 
     // Membership degli altri utenti: nel DB finché non ci sono gli inviti (F-020).
@@ -260,6 +280,19 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
           { nome: 'Congelatore 1', localeId: locali.get('Magazzino') },
           { nome: 'Cella verdure', localeId: locali.get('Magazzino') },
         ],
+      },
+      rossi,
+    );
+    // F-038: ricevimento merci a evento (nessun limite: li definisce il consulente).
+    await api.chiama(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo`,
+      {
+        nome: 'Ricevimento merci',
+        modelloId: modelli.get('ricevimento'),
+        localeId: locali.get('Magazzino'),
+        limiti: {},
+        frequenza: { tipo: 'a_evento' },
       },
       rossi,
     );

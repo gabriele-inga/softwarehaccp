@@ -4,6 +4,7 @@
  * il consulente HACCP sui punti di controllo (F-028).
  */
 import { z } from 'zod';
+import { schemaValoreFornitore } from './fornitori.js';
 
 export const TIPI_MODELLO = [
   'temperatura',
@@ -28,6 +29,8 @@ export const TIPI_CAMPO = [
   'data',
   'foto',
   'firma',
+  /** F-038: fornitore dall'anagrafica (valore `{id, nome}`). */
+  'fornitore',
 ] as const;
 export type TipoCampo = (typeof TIPI_CAMPO)[number];
 
@@ -59,6 +62,7 @@ export const schemaCampo = z.discriminatedUnion('tipo', [
   z.object({ ...base, tipo: z.literal('data') }),
   z.object({ ...base, tipo: z.literal('foto') }),
   z.object({ ...base, tipo: z.literal('firma') }),
+  z.object({ ...base, tipo: z.literal('fornitore') }),
 ]);
 export type CampoModello = z.infer<typeof schemaCampo>;
 
@@ -109,6 +113,9 @@ export function schemaValori(campi: readonly CampoModello[]) {
       case 'firma':
         s = z.uuid();
         break;
+      case 'fornitore':
+        s = schemaValoreFornitore;
+        break;
     }
     forma[c.chiave] = c.obbligatorio ? s : s.nullable().optional();
   }
@@ -146,7 +153,7 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
     tipo: 'ricevimento',
     nome: 'Ricevimento merci',
     campi: [
-      { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'testo', obbligatorio: true },
+      { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'fornitore', obbligatorio: true },
       {
         chiave: 'temperatura_arrivo',
         etichetta: 'Temperatura all’arrivo',

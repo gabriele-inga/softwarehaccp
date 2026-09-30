@@ -37,7 +37,7 @@
 | GET/POST | `/t/:t/sedi` · GET/PATCH `/t/:t/sedi/:s` · POST `…/archivia` · `…/ripristina` | Sedi (F-018). GET: sedi dell'ambito per ogni membro (solo `id`/`nome` senza `anagrafica: lettura`, per il selettore). POST: `anagrafica: scrittura` e accesso a tutte le sedi; oltre `limiti.sedi` del piano (anche ripristinando) → 422 `LIMITE_PIANO` | anagrafica | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/locali[/:id]` · PUT `…/locali/ordine` | Locali/aree (F-018): creati in coda, PATCH `{nome?, archiviato?}`, ordine con l'elenco completo dei locali attivi (altrimenti 422 `ORDINE_NON_VALIDO`). GET per ogni membro con la sede nell'ambito | anagrafica:scrittura per modificare | ✓ |
 | GET/POST/PATCH | `/t/:t/addetti[/:id]` | Addetti | anagrafica | ✓ |
-| GET/POST/PATCH | `/t/:t/fornitori[/:id]` | Fornitori | anagrafica | ✓ |
+| GET/POST/PATCH | `/t/:t/fornitori[/:id]` | F-038: `?q=&tutti=`; `{ragioneSociale, partitaIva? (solo controllo formale, salvata normalizzata), categorie[], contatti{referente, telefono, email}, note, attivo}`; niente DELETE (si disattiva). I campi di registro di tipo `fornitore` salvano `{id, nome}` (nome dall'anagrafica, fotografia); la compilazione del punto restituisce `fornitori` attivi; fornitore inesistente o disattivato ⇒ `422 FORNITORE_NON_VALIDO` | anagrafica (lettura; scrittura per creare/modificare) | ✓ |
 | GET/POST/PATCH | `/t/:t/sedi/:s/attrezzature[/:id]` | Attrezzature | manutenzioni | ✓ |
 | GET/POST | `/t/:t/membri` · PATCH/DELETE `/t/:t/membri/:m` | Membership, ruolo, sedi, scadenza, revoca | utenti:gestione | ✓ |
 | PUT | `/t/:t/membri/:m/permessi` | Override permessi per sede × funzionalità | utenti:gestione | ✓ |

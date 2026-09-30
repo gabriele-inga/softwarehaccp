@@ -138,6 +138,7 @@ const compilazione = {
   campi,
   limiti: { temperatura: { max: 4 } },
   azioniCorrettive: ['Prodotto spostato'],
+  fornitori: [],
 };
 
 let richieste: string[] = [];

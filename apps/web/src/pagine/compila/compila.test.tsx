@@ -98,6 +98,7 @@ const compilazione = {
   ],
   limiti: { temperatura: { min: 0, max: 4 } },
   azioniCorrettive: ['Prodotto spostato in altro frigo', 'Termostato regolato'],
+  fornitori: [],
 };
 
 let inviate: Record<string, unknown>[] = [];
@@ -268,5 +269,29 @@ describe('compilazione rapida', () => {
     tasto('Conferma');
     expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
     expect(inviate[0]).toMatchObject({ valori: { temperatura: 3, foto: [FOTO] } });
+  });
+
+  it('fornitore (F-038): scelta dall’anagrafica, obbligatoria', async () => {
+    const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    rispondi({
+      ...compilazione,
+      nome: 'Ricevimento merci',
+      campi: [
+        { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'fornitore', obbligatorio: true },
+      ],
+      limiti: {},
+      fornitori: [{ id: FORN, nome: 'Latteria Rossi' }],
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const scelta = await screen.findByLabelText('Fornitore');
+    tasto('Conferma');
+    expect(inviate).toEqual([]);
+    fireEvent.change(scelta, { target: { value: FORN } });
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(inviate).toEqual([
+        expect.objectContaining({ valori: { fornitore: { id: FORN, nome: '' } } }),
+      ]);
+    });
   });
 });

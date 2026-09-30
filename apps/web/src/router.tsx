@@ -25,6 +25,7 @@ import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
 import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
+import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
 import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
 import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
@@ -189,6 +190,11 @@ const impostazioniCategorie = createRoute({
   path: '/impostazioni/categorie-documento',
   component: PaginaCategorie,
 });
+const impostazioniFornitori = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/fornitori',
+  component: PaginaFornitori,
+});
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02).
 const compila = createRoute({
@@ -260,6 +266,7 @@ const alberoRotte = radice.addChildren([
     nuovoDocumento,
     dettaglioDocumento,
     impostazioniCategorie,
+    impostazioniFornitori,
     altro,
     compila,
     impostazioniAzienda,

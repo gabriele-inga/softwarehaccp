@@ -173,6 +173,14 @@ export {
   type RigaVersioneDocumento,
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export {
+  creaFornitore,
+  elencoFornitori,
+  leggiFornitore,
+  modificaFornitore,
+  type NuovoFornitoreDb,
+  type RigaFornitore,
+} from './fornitori.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

@@ -65,6 +65,13 @@ export function PaginaAltro() {
               >
                 <Voce>{t('sedi')}</Voce>
               </Link>
+              <Link
+                to="/t/$tenantId/impostazioni/fornitori"
+                params={{ tenantId }}
+                className={classeVoce}
+              >
+                <Voce>{t('fornitori')}</Voce>
+              </Link>
             </>
           )}
           {permessi.config_registri.livello === 'nessuno' ? null : (

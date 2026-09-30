@@ -183,11 +183,13 @@ function CampoGenerico({
   campo,
   valore,
   fuori,
+  fornitori,
   onValore,
 }: {
   campo: CampoModello;
   valore: StatoCompilazione[string];
   fuori: boolean | null;
+  fornitori: Compilazione['fornitori'];
   onValore: (v: StatoCompilazione[string]) => void;
 }) {
   const { t } = useTranslation('compila');
@@ -285,6 +287,38 @@ function CampoGenerico({
           )}
         </div>
       );
+    case 'fornitore': {
+      // F-038: fornitore dall'anagrafica (quelli attivi; un disattivato resta se già scelto).
+      const scelto = typeof valore === 'string' ? valore : '';
+      return (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="font-medium">
+            {etichetta}
+          </label>
+          <select
+            id={id}
+            className={classeCampo}
+            value={scelto}
+            onChange={(e) => {
+              onValore(e.target.value);
+            }}
+          >
+            <option value="">{t('scegliFornitore')}</option>
+            {scelto && !fornitori.some((f) => f.id === scelto) ? (
+              <option value={scelto}>{t('fornitoreNonAttivo')}</option>
+            ) : null}
+            {fornitori.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.nome}
+              </option>
+            ))}
+          </select>
+          {fornitori.length === 0 ? (
+            <p className="text-sm text-neutro-700">{t('nessunFornitore')}</p>
+          ) : null}
+        </div>
+      );
+    }
     default:
       return null;
   }
@@ -394,6 +428,7 @@ export function ModuloCompilazione({
               campo={c}
               valore={stato[c.chiave]}
               fuori={fuori(c)}
+              fornitori={dati.fornitori}
               onValore={(v) => {
                 imposta(c.chiave, v);
               }}

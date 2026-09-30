@@ -9,6 +9,7 @@ import { rotteFile } from './file/rotte.js';
 import type { AccodaEmail } from './auth/auth.js';
 import { rotteDashboard } from './dashboard/rotte.js';
 import { rotteDocumenti } from './documenti/rotte.js';
+import { rotteFornitori } from './fornitori/rotte.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
@@ -84,6 +85,7 @@ export function buildApp({
         rotteNc(t, dipendenze);
         rotteFirme(t, dipendenze);
         rotteDocumenti(t, dipendenze);
+        rotteFornitori(t, dipendenze);
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });

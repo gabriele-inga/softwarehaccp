@@ -101,6 +101,7 @@ describe('ruoli e configurazione RLS', () => {
       'documento_versione',
       'file',
       'firma',
+      'fornitore',
       'gravita_nc',
       'invito',
       'locale',

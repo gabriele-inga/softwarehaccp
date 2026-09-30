@@ -1032,3 +1032,30 @@ export const documentoVersione = pgTable(
     check('documento_versione_stato', sql`${t.stato} IN ('bozza', 'approvata', 'rifiutata')`),
   ],
 );
+
+/** F-038: anagrafica semplice dei fornitori (aziendale, nessuna qualifica: Q-012). */
+export const fornitore = pgTable(
+  'fornitore',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ragioneSociale: text('ragione_sociale').notNull(),
+    partitaIva: text('partita_iva'),
+    categorie: text('categorie')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** `{referente?, telefono?, email?}` */
+    contatti: jsonb('contatti').notNull().default({}),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('fornitore_tenant_id_id_key').on(t.tenantId, t.id),
+    index('fornitore_nome_idx').on(t.tenantId, t.ragioneSociale),
+  ],
+);

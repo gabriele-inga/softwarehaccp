@@ -347,3 +347,9 @@
 - Decisioni: approvazione e rifiuto in un'unica rotta `…/esito` (docs/06 aggiornato); anche il rifiuto è firmato.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-038
+
+## 2026-09-30 — F-038 Fornitori (anagrafica semplice)
+- Fatto: tabella `fornitore` (aziendale, RLS del tenant, niente DELETE) con migrazioni 0045/0046; `GET/POST/PATCH /t/:t/fornitori` con ricerca per ragione sociale, solo attivi salvo `tutti`, P.IVA facoltativa con **sola validazione formale** (11 cifre e cifra di controllo, normalizzata), categorie, contatti, note, disattivazione; audit `crea`/`modifica`. Nuovo tipo di campo dei modelli `fornitore`: la compilazione restituisce i fornitori attivi (anche al Dipendente, che non vede l'anagrafica), la registrazione salva `{id, nome}` con il nome preso dall'anagrafica (fotografia: rinominare il fornitore non cambia le registrazioni), fornitore disattivato o di un'altra azienda ⇒ `422 FORNITORE_NON_VALIDO`, in correzione resta ammesso lo stesso fornitore. Il template "Ricevimento merci" usa il nuovo campo. Web: pagina Fornitori in Altro (ricerca, anche disattivati, nuovo/modifica), select del fornitore nel form di compilazione. Demo: tre fornitori di fantasia e il punto "Ricevimento merci" a evento (senza limiti). Test shared (P.IVA), api (CRUD, permessi, isolamento, audit, registri), web, E2E desktop e mobile (46).
+- Decisioni: nessuna qualifica/valutazione dei fornitori (Q-012 aperta). Il valore del campo fornitore contiene il nome come fotografia per l'immutabilità dei registri.
+- Problemi / debito tecnico: i modelli già copiati dal template ricevimento prima di F-038 mantengono il campo testo (i modelli sono versionati; nessuna migrazione dei dati).
+- Prossima feature suggerita: F-040

@@ -545,13 +545,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test E2E con rete disattivata → riattivata: la registrazione compare nello storico
 - Completata il: — · File: —
 
-### [ ] F-038 Fornitori (anagrafica semplice) · S
+### [x] F-038 Fornitori (anagrafica semplice) · S
 - Dipende da: F-018
 - Criteri di accettazione:
   - CRUD fornitori (ragione sociale, P.IVA facoltativa con validazione formale, categorie, contatti, note, attivo)
   - Ricerca per nome; selezionabili nei registri
   - Test di isolamento tenant; audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0045_fornitori,0046_fornitori_rls}.sql`, `packages/db/src/{fornitori,schema}.ts`, `packages/shared/src/{fornitori,registri,registrazioni}.ts` (+ test), `apps/api/src/fornitori/rotte.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/web/src/pagine/fornitori/PaginaFornitori.tsx` (+ test), `apps/web/src/pagine/compila/{ModuloCompilazione.tsx,modulo-compila.ts}` (+ test), `apps/web/src/api/fornitori.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/fornitori.spec.ts`, `docs/06`
 
 ### [x] F-039 Template: temperature frigoriferi e congelatori · S
 - Dipende da: F-028

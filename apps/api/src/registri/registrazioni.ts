@@ -12,7 +12,9 @@ import {
   correzioneDi,
   inserisciCorrezione,
   inserisciRegistrazione,
+  elencoFornitori,
   leggiFile,
+  leggiFornitore,
   leggiGravita,
   leggiLocale,
   leggiModello,
@@ -155,6 +157,32 @@ function decodificaCursore(c: string): { eseguitaIl: Date; id: string } {
   }
 }
 
+/**
+ * F-038: i campi fornitore devono indicare un fornitore dell'anagrafica, attivo (o lo stesso
+ * della versione corretta); il nome si prende dall'anagrafica e resta come fotografia.
+ */
+async function fornitoriDaAnagrafica(
+  tx: Tx,
+  campi: readonly CampoModello[],
+  valori: Record<string, unknown>,
+  precedenti: Record<string, unknown>,
+): Promise<void> {
+  for (const c of campi.filter((x) => x.tipo === 'fornitore')) {
+    const v = valori[c.chiave] as { id: string; nome: string } | null | undefined;
+    if (!v) continue;
+    const prima = precedenti[c.chiave] as { id?: unknown; nome?: unknown } | null | undefined;
+    if (prima?.id === v.id && typeof prima.nome === 'string') {
+      valori[c.chiave] = { id: v.id, nome: prima.nome };
+      continue;
+    }
+    const f = await leggiFornitore(tx, v.id);
+    if (!f?.attivo) {
+      throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente o disattivato');
+    }
+    valori[c.chiave] = { id: f.id, nome: f.ragioneSociale };
+  }
+}
+
 export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
@@ -243,6 +271,13 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
         const modello = await leggiModello(tx, punto.modelloId);
         const loc = punto.localeId ? await leggiLocale(tx, punto.localeId) : null;
+        const campi = z.array(schemaCampo).parse(modello?.campi ?? []);
+        const fornitori = campi.some((c) => c.tipo === 'fornitore')
+          ? (await elencoFornitori(tx, { soloAttivi: true })).map((f) => ({
+              id: f.id,
+              nome: f.ragioneSociale,
+            }))
+          : [];
         return {
           puntoId: punto.id,
           sedeId,
@@ -252,9 +287,10 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           configurato: punto.configurato,
           valoriEsempio: punto.valoriEsempio,
           apreNcAuto: punto.apreNcAuto,
-          campi: z.array(schemaCampo).parse(modello?.campi ?? []),
+          campi,
           limiti: schemaLimiti.parse(punto.limiti),
           azioniCorrettive: punto.azioniCorrettive,
+          fornitori,
         };
       });
     },
@@ -338,6 +374,7 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             }
           }
         }
+        await fornitoriDaAnagrafica(tx, campi, valori, {});
         if (eseguitaIl.getTime() > adesso.getTime() + TOLLERANZA_FUTURO_MINUTI * 60_000) {
           throw regola(
             'ORARIO_NEL_FUTURO',
@@ -575,6 +612,12 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             }
           }
         }
+        await fornitoriDaAnagrafica(
+          tx,
+          campi,
+          valori,
+          daCorreggere.valori as Record<string, unknown>,
+        );
         const punto = await leggiPunto(tx, daCorreggere.puntoControlloId);
         const { esito: risultato, fuoriLimite } = valutaLimiti(
           campi,

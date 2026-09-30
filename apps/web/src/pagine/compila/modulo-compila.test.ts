@@ -8,6 +8,8 @@ import {
   normalizzaTesto,
   numeroDaTesto,
   partiLimite,
+  statoDaValori,
+  valoreLeggibile,
   valoriDaStato,
   type Tasto,
 } from './modulo-compila.js';
@@ -103,5 +105,23 @@ describe('valori e campi mancanti', () => {
       foto: ['x'],
     });
     expect(valoriDaStato(campi, { t: '3', ok: true, foto: [] })).toEqual({ t: 3, ok: true });
+  });
+});
+
+describe('campo fornitore (F-038)', () => {
+  const campo: CampoModello = {
+    chiave: 'fornitore',
+    etichetta: 'Fornitore',
+    tipo: 'fornitore',
+    obbligatorio: true,
+  };
+  const ID = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+  it('stato = id; valori = {id, nome} con il nome dal server; lettura del nome salvato', () => {
+    expect(valoriDaStato([campo], { fornitore: ID })).toEqual({ fornitore: { id: ID, nome: '' } });
+    expect(valoriDaStato([campo], { fornitore: '' })).toEqual({});
+    expect(statoDaValori([campo], { fornitore: { id: ID, nome: 'Latteria' } })).toEqual({
+      fornitore: ID,
+    });
+    expect(valoreLeggibile(campo, { id: ID, nome: 'Latteria' })).toEqual({ testo: 'Latteria' });
   });
 });

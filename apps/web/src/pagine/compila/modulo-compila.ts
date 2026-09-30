@@ -44,7 +44,6 @@ export const formattaNumero = (n: number) => String(n).replace('.', ',');
 export type ValoreStato = string | boolean | string[] | undefined;
 export type StatoCompilazione = Record<string, ValoreStato>;
 
-/** I tipi che il form sa compilare (foto e firma arrivano con F-034 e F-035). */
 /** I tipi che il form sa compilare (la firma arriva con F-035). */
 export const campoSupportato = (c: CampoModello) => c.tipo !== 'firma';
 
@@ -75,6 +74,9 @@ export function valoriDaStato(
       if (typeof v === 'boolean') valori[c.chiave] = v;
     } else if (c.tipo === 'scelta_multipla' || c.tipo === 'foto') {
       if (Array.isArray(v) && v.length > 0) valori[c.chiave] = v;
+    } else if (c.tipo === 'fornitore') {
+      // Il nome lo prende il server dall'anagrafica.
+      if (typeof v === 'string' && v !== '') valori[c.chiave] = { id: v, nome: '' };
     } else if (typeof v === 'string' && v.trim() !== '') {
       valori[c.chiave] = c.tipo === 'testo' ? v.trim() : v;
     }
@@ -105,6 +107,13 @@ export function partiLimite(
   return parti;
 }
 
+/** F-038: id del fornitore da un valore `{id, nome}` salvato. */
+function idFornitore(v: unknown): string | undefined {
+  return typeof v === 'object' && v !== null && 'id' in v && typeof v.id === 'string'
+    ? v.id
+    : undefined;
+}
+
 /** F-049: stato del form a partire dai valori di una registrazione (per correggerla). */
 export function statoDaValori(
   campi: readonly CampoModello[],
@@ -117,6 +126,7 @@ export function statoDaValori(
     else if (c.tipo === 'si_no' && typeof v === 'boolean') stato[c.chiave] = v;
     else if ((c.tipo === 'scelta_multipla' || c.tipo === 'foto') && Array.isArray(v))
       stato[c.chiave] = v.filter((x): x is string => typeof x === 'string');
+    else if (c.tipo === 'fornitore' && idFornitore(v)) stato[c.chiave] = idFornitore(v);
     else if (typeof v === 'string') stato[c.chiave] = v;
   }
   return stato;
@@ -135,6 +145,8 @@ export function valoreLeggibile(
     return { testo: formattaNumero(v) + (campo.unita ? ` ${campo.unita}` : '') };
   if (campo.tipo === 'si_no' && typeof v === 'boolean') return { chiave: v ? 'si' : 'no' };
   if (campo.tipo === 'foto' && Array.isArray(v)) return v.length > 0 ? { foto: v.length } : null;
+  if (campo.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v)
+    return { testo: String(v.nome) };
   if (Array.isArray(v)) return v.length > 0 ? { testo: v.map(String).join(', ') } : null;
   if (campo.tipo === 'data' && typeof v === 'string') {
     const [a, m, g] = v.split('-');

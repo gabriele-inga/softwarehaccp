@@ -90,6 +90,8 @@ export const schemaCompilazione = z
     campi: z.array(schemaCampo),
     limiti: schemaLimiti,
     azioniCorrettive: z.array(z.string()),
+    /** F-038: fornitori attivi da scegliere (vuoto se il modello non ha campi fornitore). */
+    fornitori: z.array(z.object({ id: z.uuid(), nome: z.string() })),
   })
   .meta({ id: 'Compilazione' });
 export type Compilazione = z.infer<typeof schemaCompilazione>;
