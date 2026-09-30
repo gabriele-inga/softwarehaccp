@@ -359,3 +359,9 @@
 - Decisioni: nessuna logica nuova: il template riusa limiti "atteso" e azioni correttive del punto; nessun valore normativo nel template.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-041
+
+## 2026-09-30 — F-041 Template: pulizie e sanificazioni (piano pulizie)
+- Fatto: tabella `voce_piano_pulizie` (docs/05; RLS tenant + sede, migrazioni 0047/0048). `GET/POST /t/:t/sedi/:s/piano-pulizie`: ogni voce (superficie o attrezzatura, locale, prodotto, metodo) crea il **proprio punto di controllo** dal template "pulizia" (modello copiato se manca, helper `modelloPerTemplate` estratto dalla creazione guidata), con frequenza facoltativa (senza resta da configurare) e controlli attesi pianificati subito; audit di punto e voce. Web: "Piano pulizie" in Altro (voci per locale, stato della frequenza con collegamento al punto, nuova voce per chi gestisce la configurazione) e pagina "Pulizie da fare" raggiunta da "Oggi" quando ci sono voci con finestra aperta: selezione multipla (anche "Seleziona tutte") e "Segna come eseguite" = una registrazione per voce sul proprio controllo atteso. Demo: 4 voci con frequenze ESEMPIO. Test api (punti e controlli attesi separati, registrazioni su controlli distinti, permessi, locale di altra sede, ambito, audit), web, E2E desktop e mobile (48).
+- Decisioni: la compilazione multipla riusa `POST …/registrazioni` (idempotente, con id del client) invece di una rotta batch; la frequenza si modifica sul punto di controllo (editor esistente).
+- Problemi / debito tecnico: modifica e disattivazione della voce passano dal punto collegato (nessuna PATCH sulla voce: nuova feature F-155 se servirà cambiare superficie/prodotto/metodo).
+- Prossima feature suggerita: F-036

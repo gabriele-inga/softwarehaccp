@@ -569,14 +569,21 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test di compilazione a evento dalla schermata "Oggi"
 - Completata il: 2026-09-30 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/ricevimento.test.ts`, `apps/api/src/fornitori/fornitori.test.ts`, `demo/dati.ts`, `e2e/test/{fornitori,demo}.spec.ts`
 
-### [ ] F-041 Template: pulizie e sanificazioni (piano pulizie) · M
+### [x] F-041 Template: pulizie e sanificazioni (piano pulizie) · M
 - Dipende da: F-028
 - Criteri di accettazione:
   - Voci del piano pulizie per locale (superficie/attrezzatura, prodotto, metodo) collegate a punti di controllo con frequenza configurabile
   - Compilazione rapida multipla ("segna come eseguite" le voci selezionate)
   - Test: ogni voce genera controlli attesi separati
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0047_piano_pulizie,0048_piano_pulizie_rls}.sql`, `packages/db/src/{piano-pulizie,schema}.ts`, `packages/shared/src/piano-pulizie.ts`, `apps/api/src/registri/{piano-pulizie,punti}.ts` (+ test), `apps/web/src/pagine/pulizie/*` (+ test), `apps/web/src/pagine/{PaginaOggi,PaginaAltro}.tsx`, `apps/web/src/api/pulizie.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/{pulizie,demo}.spec.ts`, `docs/06`
 
+
+### [ ] F-155 Modifica delle voci del piano pulizie · S
+- Dipende da: F-041
+- Criteri di accettazione:
+  - Modifica di superficie, locale, prodotto e metodo di una voce (il nome del punto collegato si aggiorna), con audit prima/dopo
+  - Test di permesso (config_registri gestione) e ambito di sede
+- Completata il: — · File: —
 ### [ ] F-042 Template: controllo infestanti · S
 - Dipende da: F-028, F-012
 - Criteri di accettazione:

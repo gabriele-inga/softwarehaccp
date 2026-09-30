@@ -173,6 +173,7 @@ export {
   type RigaVersioneDocumento,
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export { creaVocePulizie, vociPianoPulizie, type RigaVocePulizie } from './piano-pulizie.js';
 export {
   creaFornitore,
   elencoFornitori,

@@ -32,6 +32,8 @@ export const it = {
   },
   // F-032: controlli di oggi (docs/07 W-01).
   oggi: {
+    pulizieInsieme_one: 'Segna la pulizia da fare',
+    pulizieInsieme_other: 'Segna insieme le {{count}} pulizie da fare',
     titolo: 'Controlli di oggi',
     saluto: 'Ciao {{nome}} · {{data}}',
     daFare: 'Da fare',
@@ -347,6 +349,34 @@ export const it = {
     modificaCategoria: 'Modifica {{nome}}',
     nuovaCategoria: 'Nuova categoria',
   },
+  pulizie: {
+    titolo: 'Pulizie da fare',
+    indietro: 'Torna ai controlli di oggi',
+    scegli: 'Scegli le pulizie eseguite',
+    tutte: 'Seleziona tutte',
+    segna_one: 'Segna {{count}} pulizia come eseguita',
+    segna_other: 'Segna {{count}} pulizie come eseguite',
+    registrate_one: '{{count}} pulizia registrata.',
+    registrate_other: '{{count}} pulizie registrate.',
+    nessunaDaFare: 'Nessuna pulizia del piano da fare adesso.',
+    salvataggio: 'Salvataggio…',
+    titoloPiano: 'Piano pulizie',
+    nessunaVoce: 'Nessuna voce nel piano pulizie di questa sede.',
+    conProdotto: 'Prodotto: {{prodotto}}',
+    configurata: 'con frequenza',
+    daConfigurare: 'frequenza da impostare',
+    frequenza: 'Frequenza di {{nome}}',
+    nuovaVoce: 'Nuova voce del piano',
+    superficie: 'Superficie o attrezzatura',
+    locale: 'Locale',
+    nessunLocale: 'Nessun locale',
+    prodotto: 'Prodotto (facoltativo)',
+    metodo: 'Metodo (facoltativo)',
+    spiegazioneFrequenza:
+      'Ogni voce diventa un punto di controllo: la frequenza la imposti poi sul punto, con il consulente HACCP.',
+    aggiungi: 'Aggiungi la voce',
+    obbligatorio: 'Campo obbligatorio',
+  },
   fornitori: {
     titolo: 'Fornitori',
     spiegazione:
@@ -453,6 +483,7 @@ export const it = {
     salvate: 'Gravità salvate.',
   },
   altro: {
+    pianoPulizie: 'Piano pulizie',
     fornitori: 'Fornitori',
     titolo: 'Altro',
     impostazioni: 'Impostazioni dell’azienda',

@@ -303,6 +303,33 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       },
       rossi,
     );
+    // F-041: piano pulizie. ESEMPIO – da definire dal consulente HACCP: voci, prodotti e
+    // frequenze servono solo alla demo (segnalati come valori di esempio).
+    for (const v of [
+      { superficie: 'Piani di lavoro', locale: 'Cucina', prodotto: 'Sgrassatore (demo)' },
+      { superficie: 'Affettatrice', locale: 'Cucina', prodotto: 'Sanificante (demo)' },
+      { superficie: 'Pavimento cucina', locale: 'Cucina', prodotto: null },
+      { superficie: 'Tavoli sala', locale: 'Sala', prodotto: null },
+    ]) {
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/piano-pulizie`,
+        {
+          superficie: v.superficie,
+          localeId: locali.get(v.locale),
+          prodotto: v.prodotto,
+          metodo: 'Detergere, risciacquare, sanificare (esempio)',
+          frequenza: {
+            tipo: 'ricorrente',
+            periodo: 'giornaliera',
+            orari: ['15:00', '23:00'],
+            finestraMinuti: 120,
+          },
+          valoriEsempio: true,
+        },
+        rossi,
+      );
+    }
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
+import { queryPianoPulizie } from '../api/pulizie.js';
 import { queryOggi } from '../api/registrazioni.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
@@ -99,6 +100,10 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
   const sessione = useQuery(querySessione);
   const oggi = useQuery(queryOggi(tenantId, sedeId));
   const d: Oggi | undefined = oggi.data;
+  // F-041: con almeno una voce del piano pulizie da fare ora, si possono segnare insieme.
+  const piano = useQuery(queryPianoPulizie(tenantId, sedeId));
+  const vociPiano = new Set(piano.data?.voci.map((v) => v.puntoId) ?? []);
+  const pulizieOra = d?.daFare.filter((c) => c.inCorso && vociPiano.has(c.puntoId)).length ?? 0;
   const vuoto = d && d.daFare.length + d.mancati.length + d.fatti.length + d.aEvento.length === 0;
 
   return (
@@ -111,6 +116,16 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
       </header>
       {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
       {vuoto ? <p>{t('nessunaConfigurazione')}</p> : null}
+      {pulizieOra > 0 ? (
+        <Link
+          to="/t/$tenantId/pulizie"
+          params={{ tenantId }}
+          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border-2 border-primario bg-white px-4 font-semibold"
+        >
+          <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
+          <ChevronRight aria-hidden="true" className="size-5" />
+        </Link>
+      ) : null}
       {d ? (
         <>
           <Sezione titolo={t('daFare')} quanti={d.daFare.length}>

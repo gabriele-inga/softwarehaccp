@@ -39,12 +39,19 @@ import {
   type CampoModello,
   type Frequenza,
   type LimitiPunto,
+  type TemplateRegistro,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
-import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  type ContestoRichiesta,
+} from '../tenant/ambito.js';
 import { pianificaPunto } from './pianifica.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
@@ -71,7 +78,7 @@ export function puntoPubblico(p: RigaPunto) {
 }
 
 /** Campi della versione corrente del modello (404 se il modello non è dell'azienda). */
-async function campiModello(tx: Tx, modelloId: string): Promise<CampoModello[]> {
+export async function campiModello(tx: Tx, modelloId: string): Promise<CampoModello[]> {
   const m = await leggiModello(tx, modelloId);
   if (!m) throw new ErroreApi(422, 'MODELLO_NON_VALIDO', 'Modello di registro inesistente');
   return z.array(schemaCampo).parse(m.campi);
@@ -93,7 +100,7 @@ async function controllaGravita(tx: Tx, gravitaId: string | null | undefined) {
   if (!g?.attiva) throw new ErroreApi(422, 'GRAVITA_NON_VALIDA', 'Gravità non valida');
 }
 
-async function controllaLocale(tx: Tx, localeId: string | null | undefined, sedeId: string) {
+export async function controllaLocale(tx: Tx, localeId: string | null | undefined, sedeId: string) {
   if (!localeId) return;
   const l = await leggiLocale(tx, localeId);
   if (l?.sedeId !== sedeId) {
@@ -101,7 +108,7 @@ async function controllaLocale(tx: Tx, localeId: string | null | undefined, sede
   }
 }
 
-const CONFRONTATI = [
+export const CONFRONTATI = [
   'nome',
   'localeId',
   'limiti',
@@ -114,6 +121,31 @@ const CONFRONTATI = [
   'configurato',
   'valoriEsempio',
 ] as const;
+
+/** Il modello dell'azienda copiato dal template; se manca si copia ora (con audit). */
+export async function modelloPerTemplate(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  template: TemplateRegistro,
+) {
+  const esistente = await modelloDaTemplate(tx, template.codice);
+  if (esistente) return esistente;
+  const modello = await creaModello(tx, {
+    tenantId: ctx.tenantId,
+    tipo: template.tipo,
+    nome: template.nome,
+    template: template.codice,
+    campi: template.campi,
+    creataDa: ctx.userId,
+  });
+  await audit(tx, contestoAudit(ctx), {
+    azione: 'crea',
+    entitaTipo: 'modello_registro',
+    entitaId: modello.id,
+    dopo: { nome: template.nome, tipo: template.tipo, template: template.codice, versione: 1 },
+  });
+  return modello;
+}
 
 export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
@@ -240,29 +272,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
       if (!template) throw new ErroreApi(404, 'NON_TROVATO', 'Template inesistente');
       const punti = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
-        // Il modello dell'azienda copiato da quel template; se manca si copia ora.
-        let modello = await modelloDaTemplate(tx, template.codice);
-        if (!modello) {
-          modello = await creaModello(tx, {
-            tenantId: ctx.tenantId,
-            tipo: template.tipo,
-            nome: template.nome,
-            template: template.codice,
-            campi: template.campi,
-            creataDa: ctx.userId,
-          });
-          await audit(tx, contestoAudit(ctx), {
-            azione: 'crea',
-            entitaTipo: 'modello_registro',
-            entitaId: modello.id,
-            dopo: {
-              nome: template.nome,
-              tipo: template.tipo,
-              template: template.codice,
-              versione: 1,
-            },
-          });
-        }
+        const modello = await modelloPerTemplate(tx, ctx, template);
         const creati = [];
         for (const a of req.body.apparecchi) {
           await controllaLocale(tx, a.localeId, sedeId);

@@ -116,6 +116,7 @@ describe('ruoli e configurazione RLS', () => {
       'registrazione',
       'sede',
       'tenant',
+      'voce_piano_pulizie',
     ]);
     for (const t of tabelle)
       expect(t, t.nome).toMatchObject({ rls: true, force: true, policy: true });

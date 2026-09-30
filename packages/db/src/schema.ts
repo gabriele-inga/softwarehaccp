@@ -1059,3 +1059,43 @@ export const fornitore = pgTable(
     index('fornitore_nome_idx').on(t.tenantId, t.ragioneSociale),
   ],
 );
+
+/**
+ * F-041: voce del piano pulizie (superficie o attrezzatura, prodotto, metodo), ognuna con il suo
+ * punto di controllo dal template "pulizia" (frequenza configurabile sul punto).
+ */
+export const vocePianoPulizie = pgTable(
+  'voce_piano_pulizie',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id'),
+    superficie: text('superficie').notNull(),
+    prodotto: text('prodotto'),
+    metodo: text('metodo'),
+    puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('voce_piano_pulizie_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'voce_piano_pulizie_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'voce_piano_pulizie_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'voce_piano_pulizie_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+  ],
+);

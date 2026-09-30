@@ -26,6 +26,8 @@ import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
+import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
+import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
 import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
 import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
@@ -195,6 +197,17 @@ const impostazioniFornitori = createRoute({
   path: '/impostazioni/fornitori',
   component: PaginaFornitori,
 });
+// F-041: piano pulizie (configurazione) e compilazione multipla.
+const impostazioniPianoPulizie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/piano-pulizie',
+  component: PaginaPianoPulizie,
+});
+const pulizie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/pulizie',
+  component: PaginaPulizie,
+});
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02).
 const compila = createRoute({
@@ -267,6 +280,8 @@ const alberoRotte = radice.addChildren([
     dettaglioDocumento,
     impostazioniCategorie,
     impostazioniFornitori,
+    impostazioniPianoPulizie,
+    pulizie,
     altro,
     compila,
     impostazioniAzienda,
