@@ -9,10 +9,19 @@ import {
 import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Paperclip } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryGravita, queryNc, useModificaNc, useTransizioneNc } from '../../api/nc.js';
+import { queryUrlFile } from '../../api/file.js';
+import {
+  queryGravita,
+  queryNc,
+  useAllegatoNc,
+  useCommentoNc,
+  useModificaNc,
+  useTransizioneNc,
+} from '../../api/nc.js';
+import { Miniatura } from '../compila/CampoFoto.js';
 import { queryContesto, querySessione } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -237,7 +246,21 @@ function SolaLettura({ nc }: { nc: NonConformita }) {
   );
 }
 
-function Evento({ e }: { e: EventoNc }) {
+function LinkFile({ tenantId, fileId, nome }: { tenantId: string; fileId: string; nome: string }) {
+  const url = useQuery(queryUrlFile(tenantId, fileId));
+  return (
+    <a
+      href={url.data?.url}
+      target="_blank"
+      rel="noreferrer"
+      className="min-h-tocco content-center self-start underline"
+    >
+      {nome}
+    </a>
+  );
+}
+
+function Evento({ tenantId, e }: { tenantId: string; e: EventoNc }) {
   const { t } = useTranslation('nc');
   const d = e.dati;
   const stato = (v: unknown) => {
@@ -274,7 +297,66 @@ function Evento({ e }: { e: EventoNc }) {
       </span>
       <span>{testo}</span>
       {typeof d.nota === 'string' ? <span className="text-sm italic">{d.nota}</span> : null}
+      {e.tipo === 'commento' && typeof d.testo === 'string' ? (
+        <span className="whitespace-pre-line">{d.testo}</span>
+      ) : null}
+      {e.tipo === 'allegato' && typeof d.fileId === 'string' ? (
+        typeof d.mime === 'string' && d.mime.startsWith('image/') ? (
+          <Miniatura tenantId={tenantId} fileId={d.fileId} etichetta={String(d.nome)} />
+        ) : (
+          <LinkFile tenantId={tenantId} fileId={d.fileId} nome={String(d.nome)} />
+        )
+      ) : null}
     </li>
+  );
+}
+
+/** F-054: commenti e allegati (foto o PDF), finché la NC non è chiusa o annullata. */
+function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
+  const { t } = useTranslation('nc');
+  const commenta = useCommentoNc(tenantId, nc.id);
+  const allega = useAllegatoNc(tenantId, nc.id, nc.sedeId);
+  const [testo, setTesto] = useState('');
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      aria-label={t('commentiAllegati')}
+    >
+      <h2 className="text-lg font-semibold">{t('commentiAllegati')}</h2>
+      <AreaTesto etichetta={t('commento')} valore={testo} onValore={setTesto} />
+      <div className="flex flex-wrap gap-2">
+        <Pulsante
+          variante="secondario"
+          disabled={!testo.trim() || commenta.isPending}
+          onClick={() => {
+            commenta.mutate(testo.trim(), {
+              onSuccess: () => {
+                setTesto('');
+              },
+            });
+          }}
+        >
+          {t('aggiungiCommento')}
+        </Pulsante>
+        <label className="flex min-h-tocco cursor-pointer items-center gap-2 rounded-lg border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100">
+          <Paperclip aria-hidden="true" className="size-5" />
+          {allega.isPending ? t('caricamento') : t('allegaFile')}
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            className="sr-only"
+            disabled={allega.isPending}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) allega.mutate(f);
+              e.target.value = '';
+            }}
+          />
+        </label>
+      </div>
+      {commenta.error ? <AvvisoErrore errore={commenta.error} /> : null}
+      {allega.error ? <AvvisoErrore errore={allega.error} /> : null}
+    </section>
   );
 }
 
@@ -288,6 +370,7 @@ export function PaginaDettaglioNc() {
   const nc = dettaglio.data?.nc;
   const io = sessione.data?.utente.id ?? '';
   const gestione = contesto.data?.permessi.nc.livello === 'gestione';
+  const scrive = ['scrittura', 'gestione'].includes(contesto.data?.permessi.nc.livello ?? '');
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
@@ -330,6 +413,9 @@ export function PaginaDettaglioNc() {
             </Link>
           ) : null}
           <Transizioni tenantId={tenantId} nc={nc} />
+          {scrive && nc.stato !== 'chiusa' && nc.stato !== 'annullata' ? (
+            <CommentiAllegati tenantId={tenantId} nc={nc} />
+          ) : null}
           {nc.permessi.modifica ? (
             <Modulo
               key={nc.id}
@@ -346,7 +432,7 @@ export function PaginaDettaglioNc() {
             <h2 className="text-lg font-semibold">{t('storico')}</h2>
             <ol className="flex flex-col gap-3">
               {dettaglio.data.eventi.map((e) => (
-                <Evento key={e.id} e={e} />
+                <Evento key={e.id} tenantId={tenantId} e={e} />
               ))}
             </ol>
           </section>

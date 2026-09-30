@@ -1,5 +1,5 @@
 /** Non conformità (F-051/F-052): query da usare dentro `withTenant` (RLS: tenant + sede). */
-import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, notInArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { membership, ncContatore, ncEvento, nonConformita } from './schema.js';
 
@@ -46,19 +46,26 @@ export async function ncDiRegistrazione(tx: Tx, registrazioneId: string): Promis
   return r ?? null;
 }
 
-/** NC della sede, dalla più recente; `attive` = non chiuse né annullate. */
-export function elencoNc(tx: Tx, sedeId: string, stato?: string): Promise<RigaNc[]> {
+/** NC della sede, dalla più recente; `attive` = non chiuse né annullate (F-054: più filtri). */
+export function elencoNc(
+  tx: Tx,
+  sedeId: string,
+  f: { stato?: string | undefined; gravitaId?: string | undefined; da?: Date; a?: Date } = {},
+): Promise<RigaNc[]> {
   return tx
     .select()
     .from(nonConformita)
     .where(
       and(
         eq(nonConformita.sedeId, sedeId),
-        stato === 'attive'
+        f.stato === 'attive'
           ? notInArray(nonConformita.stato, ['chiusa', 'annullata'])
-          : stato
-            ? eq(nonConformita.stato, stato)
+          : f.stato
+            ? eq(nonConformita.stato, f.stato)
             : undefined,
+        f.gravitaId ? eq(nonConformita.gravitaId, f.gravitaId) : undefined,
+        f.da ? gte(nonConformita.rilevataIl, f.da) : undefined,
+        f.a ? lt(nonConformita.rilevataIl, f.a) : undefined,
       ),
     )
     .orderBy(desc(nonConformita.rilevataIl), desc(nonConformita.codice))

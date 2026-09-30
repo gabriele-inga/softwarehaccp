@@ -8,6 +8,7 @@ import {
   audit,
   elencoNc,
   eventiNc,
+  leggiFile,
   leggiNc,
   leggiPunto,
   leggiSede,
@@ -20,6 +21,10 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  giornoLocale,
+  ncFinale,
+  schemaAllegatoNc,
+  schemaCommentoNc,
   schemaDettaglioNc,
   schemaElencoNc,
   schemaErrore,
@@ -76,6 +81,27 @@ const pubblica = async (tx: Tx, ctx: ContestoRichiesta, nc: RigaNc) => {
 export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
+  /** Dettaglio con lo storico leggibile (`nc_evento`). */
+  const dettaglio = (ctx: ContestoRichiesta, id: string) =>
+    withTenant(db, contestoDb(ctx), async (tx) => {
+      const nc = await ncLeggibile(tx, ctx, id);
+      const eventi = await eventiNc(tx, nc.id);
+      const nomi = await nomiUtenti(
+        tx,
+        eventi.flatMap((e) => (e.utenteId ? [e.utenteId] : [])),
+      );
+      return {
+        nc: await pubblica(tx, ctx, nc),
+        eventi: eventi.map((e) => ({
+          id: e.id,
+          tipo: z.enum(TIPI_EVENTO_NC).parse(e.tipo),
+          dati: e.dati as Record<string, unknown>,
+          utente: e.utenteId ? { id: e.utenteId, nome: nomi.get(e.utenteId) ?? '' } : null,
+          il: e.il.toISOString(),
+        })),
+      };
+    });
+
   app.get(
     '/sedi/:sedeId/nc',
     {
@@ -94,7 +120,14 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
       richiedi(ctx, 'nc', 'lettura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovata();
-        return { nc: await ncPubbliche(tx, ctx, await elencoNc(tx, sedeId, req.query.stato)) };
+        const q = req.query;
+        const righe = await elencoNc(tx, sedeId, {
+          stato: q.stato,
+          gravitaId: q.gravita,
+          ...(q.dal ? { da: giornoLocale(q.dal).inizio } : {}),
+          ...(q.al ? { a: giornoLocale(q.al).fine } : {}),
+        });
+        return { nc: await ncPubbliche(tx, ctx, righe) };
       });
     },
   );
@@ -152,27 +185,7 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
         response: { 200: schemaDettaglioNc, ...errori },
       },
     },
-    async (req) => {
-      const ctx = contesto(req);
-      return withTenant(db, contestoDb(ctx), async (tx) => {
-        const nc = await ncLeggibile(tx, ctx, req.params.ncId);
-        const eventi = await eventiNc(tx, nc.id);
-        const nomi = await nomiUtenti(
-          tx,
-          eventi.flatMap((e) => (e.utenteId ? [e.utenteId] : [])),
-        );
-        return {
-          nc: await pubblica(tx, ctx, nc),
-          eventi: eventi.map((e) => ({
-            id: e.id,
-            tipo: z.enum(TIPI_EVENTO_NC).parse(e.tipo),
-            dati: e.dati as Record<string, unknown>,
-            utente: e.utenteId ? { id: e.utenteId, nome: nomi.get(e.utenteId) ?? '' } : null,
-            il: e.il.toISOString(),
-          })),
-        };
-      });
-    },
+    async (req) => dettaglio(contesto(req), req.params.ncId),
   );
 
   app.patch(
@@ -299,6 +312,91 @@ export function rotteNc(istanza: FastifyInstance, { db }: { db: Db }): void {
         });
         return pubblica(tx, ctx, dopo);
       });
+    },
+  );
+
+  // F-054: commenti e allegati, in ogni stato tranne chiusa/annullata; storico in `nc_evento`.
+  const nuovoEvento = async (
+    tx: Tx,
+    ctx: ContestoRichiesta,
+    nc: RigaNc,
+    tipo: 'commento' | 'allegato',
+    dati: Record<string, unknown>,
+  ) => {
+    await aggiungiEventoNc(tx, {
+      tenantId: ctx.tenantId,
+      sedeId: nc.sedeId,
+      ncId: nc.id,
+      tipo,
+      dati,
+      utenteId: ctx.userId,
+    });
+    await audit(tx, contestoAudit(ctx), {
+      azione: tipo,
+      entitaTipo: 'non_conformita',
+      entitaId: nc.id,
+      sedeId: nc.sedeId,
+      dopo: dati,
+    });
+  };
+  const ncAperta = async (tx: Tx, ctx: ContestoRichiesta, id: string) => {
+    const nc = await ncLeggibile(tx, ctx, id);
+    richiedi(ctx, 'nc', 'scrittura', nc.sedeId);
+    if (ncFinale(nc.stato as StatoNc)) {
+      throw new ErroreApi(422, 'NC_CHIUSA', 'La non conformità è chiusa o annullata');
+    }
+    return nc;
+  };
+
+  app.post(
+    '/nc/:ncId/commenti',
+    {
+      schema: {
+        tags: ['nc'],
+        summary: 'Commento sulla non conformità',
+        security: [{ sessione: [] }],
+        params: parametriNc,
+        body: schemaCommentoNc,
+        response: { 200: schemaDettaglioNc, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        const nc = await ncAperta(tx, ctx, req.params.ncId);
+        await nuovoEvento(tx, ctx, nc, 'commento', { testo: req.body.testo });
+      });
+      return dettaglio(ctx, req.params.ncId);
+    },
+  );
+
+  app.post(
+    '/nc/:ncId/allegati',
+    {
+      schema: {
+        tags: ['nc'],
+        summary: 'Allegato (foto o documento già caricato) sulla non conformità',
+        security: [{ sessione: [] }],
+        params: parametriNc,
+        body: schemaAllegatoNc,
+        response: { 200: schemaDettaglioNc, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        const nc = await ncAperta(tx, ctx, req.params.ncId);
+        const f = await leggiFile(tx, req.body.fileId);
+        if (f?.stato !== 'caricato' || f.funzionalita !== 'nc' || f.sedeId !== nc.sedeId) {
+          throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
+        }
+        await nuovoEvento(tx, ctx, nc, 'allegato', {
+          fileId: f.id,
+          nome: f.nomeOriginale,
+          mime: f.mime,
+        });
+      });
+      return dettaglio(ctx, req.params.ncId);
     },
   );
 }

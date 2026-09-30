@@ -155,6 +155,16 @@ export type DettaglioNc = z.infer<typeof schemaDettaglioNc>;
 export const schemaFiltriNc = z.object({
   /** `attive` = non chiuse né annullate. */
   stato: z.union([z.enum(STATI_NC), z.literal('attive')]).optional(),
+  /** F-054: gravità e periodo di rilevazione (giorni locali Europe/Rome, estremi inclusi). */
+  gravita: z.uuid().optional(),
+  dal: z.iso.date().optional(),
+  al: z.iso.date().optional(),
 });
+
+/** F-054: commento e allegato (file già caricato con funzionalità `nc` sulla sede della NC). */
+export const schemaCommentoNc = z.object({
+  testo: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(2000),
+});
+export const schemaAllegatoNc = z.object({ fileId: z.uuid() });
 
 export const schemaElencoNc = z.object({ nc: z.array(schemaNc) });

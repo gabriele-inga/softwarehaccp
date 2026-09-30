@@ -671,13 +671,13 @@ Obiettivo: rendere la demo presentabile a un cliente: foto sulle registrazioni, 
   - Pagina W-05 su mobile; test della regola di chiusura
 - Completata il: — · File: —
 
-### [ ] F-054 Allegati e storico NC · S
+### [x] F-054 Allegati e storico NC · S
 - Dipende da: F-051, F-012
 - Criteri di accettazione:
   - Foto e file allegabili in ogni stato (non dopo la chiusura), commenti
   - Storico cronologico leggibile da `nc_evento`
   - Elenco NC con filtri (stato, gravità, sede, periodo); test di isolamento sede
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/nc.ts`, `packages/db/src/nc.ts`, `apps/api/src/nc/rotte.ts` (+ `allegati.test.ts`), `apps/web/src/pagine/nc/{PaginaNc,PaginaDettaglioNc}.tsx` (+ test), `apps/web/src/api/nc.ts`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/nc.spec.ts`, `docs/06`
 
 ### [ ] F-055 Archivio documenti · M
 - Dipende da: F-012

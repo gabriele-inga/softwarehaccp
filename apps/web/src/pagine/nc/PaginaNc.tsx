@@ -4,7 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryElencoNc } from '../../api/nc.js';
+import { queryElencoNc, queryGravita } from '../../api/nc.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -20,8 +20,12 @@ export function PaginaNc() {
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const [stato, setStato] = useState<'attive' | ''>('attive');
+  const [gravita, setGravita] = useState('');
+  const [dal, setDal] = useState('');
+  const [al, setAl] = useState('');
+  const elencoGravita = useQuery(queryGravita(tenantId));
   const elenco = useQuery({
-    ...queryElencoNc(tenantId, sede?.id ?? '', stato),
+    ...queryElencoNc(tenantId, sede?.id ?? '', { stato, gravita, dal, al }),
     enabled: sede !== undefined,
   });
   const puoAprire = ['scrittura', 'gestione'].includes(contesto.data?.permessi.nc.livello ?? '');
@@ -54,6 +58,49 @@ export function PaginaNc() {
             {s === 'attive' ? t('attive') : t('tutte')}
           </Pulsante>
         ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {elencoGravita.data && elencoGravita.data.gravita.length > 0 ? (
+          <label className="col-span-2 flex flex-col gap-1 md:col-span-1">
+            <span className="text-sm font-medium">{t('campi.gravita')}</span>
+            <select
+              className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+              value={gravita}
+              onChange={(e) => {
+                setGravita(e.target.value);
+              }}
+            >
+              <option value="">{t('tutteGravita')}</option>
+              {elencoGravita.data.gravita.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{t('dal')}</span>
+          <input
+            type="date"
+            className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+            value={dal}
+            onChange={(e) => {
+              setDal(e.target.value);
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{t('al')}</span>
+          <input
+            type="date"
+            className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+            value={al}
+            onChange={(e) => {
+              setAl(e.target.value);
+            }}
+          />
+        </label>
       </div>
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
       {elenco.data?.nc.length === 0 ? (

@@ -11,6 +11,7 @@ import {
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
+import { caricaFile } from './file.js';
 
 const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 export const chiaviNc = {
@@ -36,15 +37,26 @@ export function useSalvaGravita(tenantId: string) {
   });
 }
 
-export function queryElencoNc(tenantId: string, sedeId: string, stato: string) {
+export interface FiltriNc {
+  stato?: string;
+  gravita?: string;
+  dal?: string;
+  al?: string;
+}
+
+export function queryElencoNc(tenantId: string, sedeId: string, filtri: FiltriNc) {
   return queryOptions({
-    queryKey: [...chiaviNc.tutte(tenantId), 'sede', sedeId, stato] as const,
-    queryFn: ({ signal }) =>
-      api.get(
-        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/nc${stato ? `?stato=${stato}` : ''}`,
+    queryKey: [...chiaviNc.tutte(tenantId), 'sede', sedeId, filtri] as const,
+    queryFn: ({ signal }) => {
+      const q = new URLSearchParams();
+      for (const [k, v] of Object.entries(filtri)) if (v) q.set(k, String(v));
+      const qs = q.toString();
+      return api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/nc${qs ? `?${qs}` : ''}`,
         schemaElencoNc,
         signal,
-      ),
+      );
+    },
   });
 }
 
@@ -85,5 +97,38 @@ export function useTransizioneNc(tenantId: string, ncId: string) {
     mutationFn: (dati: TransizioneNc) =>
       api.post(`${t(tenantId)}/nc/${encodeURIComponent(ncId)}/transizioni`, dati, schemaNc),
     onSuccess: aggiorna,
+  });
+}
+
+/** F-054: commento e allegato; la risposta è il dettaglio aggiornato. */
+export function useCommentoNc(tenantId: string, ncId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (testo: string) =>
+      api.post(
+        `${t(tenantId)}/nc/${encodeURIComponent(ncId)}/commenti`,
+        { testo },
+        schemaDettaglioNc,
+      ),
+    onSuccess: (d) => {
+      queryClient.setQueryData(queryNc(tenantId, ncId).queryKey, d);
+    },
+  });
+}
+
+export function useAllegatoNc(tenantId: string, ncId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const caricato = await caricaFile(tenantId, file, { funzionalita: 'nc', sedeId });
+      return api.post(
+        `${t(tenantId)}/nc/${encodeURIComponent(ncId)}/allegati`,
+        { fileId: caricato.id },
+        schemaDettaglioNc,
+      );
+    },
+    onSuccess: (d) => {
+      queryClient.setQueryData(queryNc(tenantId, ncId).queryKey, d);
+    },
   });
 }

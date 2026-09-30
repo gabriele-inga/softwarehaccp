@@ -43,6 +43,20 @@ test('Non conformità: apertura manuale e chiusura', async ({ page }, info) => {
   await page.getByLabel('Azione correttiva').fill('Cerniera sostituita');
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(page.getByText('Modifiche salvate.')).toBeVisible();
+  const commenti = page.getByRole('region', { name: 'Commenti e allegati' });
+  await commenti.getByLabel('Commento').fill('Cerniera ordinata');
+  await commenti.getByRole('button', { name: 'Aggiungi il commento' }).click();
+  await commenti
+    .getByText('Allega foto o PDF')
+    .locator('input')
+    .setInputFiles({
+      name: 'verbale.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.7\nverbale'),
+    });
+  const storicoNc = page.getByRole('region', { name: 'Storico' });
+  await expect(storicoNc.getByText('Cerniera ordinata')).toBeVisible();
+  await expect(storicoNc.getByRole('link', { name: 'verbale.pdf' })).toBeVisible();
   await page.getByRole('button', { name: 'Manda in verifica' }).click();
   await page.getByRole('button', { name: 'Chiudi la non conformità' }).click();
   await expect(page.getByText('Chiusa', { exact: true }).first()).toBeVisible();

@@ -293,6 +293,12 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       giulia,
     );
     await api.chiama('POST', `${t}/nc/${nc.corpo.id}/transizioni`, { a: 'in_trattamento' }, giulia);
+    await api.chiama(
+      'POST',
+      `${t}/nc/${nc.corpo.id}/commenti`,
+      { testo: 'Chiesto l’intervento del tecnico del frigorifero.' },
+      giulia,
+    );
 
     const dati: DatiDemo = {
       tenantId,

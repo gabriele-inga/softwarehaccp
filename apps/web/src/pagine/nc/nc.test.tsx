@@ -128,6 +128,20 @@ function rispondi(livello = 'gestione') {
         };
         return json(corrente);
       },
+      [`POST /nc/${N1}/commenti`]: () => {
+        eventi = [
+          ...eventi,
+          {
+            id: 3,
+            tipo: 'commento',
+            dati: { testo: corpo?.testo },
+            utente: { id: me.utente.id, nome: 'Giulia' },
+            il: '2026-01-15T09:00:00.000Z',
+          },
+        ];
+        return json({ nc: corrente, eventi });
+      },
+      [`GET /sedi/${S}/nc?stato=attive&gravita=${G1}&dal=2026-01-01`]: () => json({ nc: [] }),
       [`POST /nc/${N1}/transizioni`]: () => {
         eventi = [
           ...eventi,
@@ -246,5 +260,26 @@ describe('non conformità', () => {
     expect(screen.queryByRole('region', { name: 'Cambia stato' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull();
     expect(screen.getByText('Usura')).toBeDefined();
+  });
+
+  it('F-054: commento nello storico e filtri dell’elenco', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/nc/${N1}`);
+    const sezione = await screen.findByRole('region', { name: 'Commenti e allegati' });
+    fireEvent.change(within(sezione).getByLabelText('Commento'), {
+      target: { value: 'Chiamato il tecnico' },
+    });
+    fireEvent.click(within(sezione).getByRole('button', { name: 'Aggiungi il commento' }));
+    const storico = screen.getByRole('region', { name: 'Storico' });
+    expect(await within(storico).findByText('Chiamato il tecnico')).toBeDefined();
+    cleanup();
+
+    await apriPagina(`/t/${T}/nc`);
+    await screen.findByRole('link', { name: 'Apri NC-2026-0001 Frigo aperto' });
+    fireEvent.change(await screen.findByLabelText('Gravità'), { target: { value: G1 } });
+    fireEvent.change(screen.getByLabelText('Rilevate dal'), { target: { value: '2026-01-01' } });
+    expect(
+      await screen.findByText('Nessuna non conformità da gestire in questa sede.'),
+    ).toBeDefined();
   });
 });

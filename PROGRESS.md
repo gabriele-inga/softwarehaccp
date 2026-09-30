@@ -287,3 +287,9 @@
 - Decisioni: nessuna foto nei dati demo (si provano dalla demo stessa).
 - Problemi / debito tecnico: nessuna pulizia delle foto caricate e poi tolte prima della conferma (F-131).
 - Prossima feature suggerita: F-054
+
+## 2026-09-30 — F-054 Allegati e storico NC
+- Fatto: `POST /t/:t/nc/:id/commenti` e `/allegati` (file caricato con funzionalità `nc` sulla stessa sede; foto o PDF): eventi `commento`/`allegato` in `nc_evento` e nell'audit, non più dopo chiusura/annullamento (422 `NC_CHIUSA`). Elenco NC con filtri per **gravità e periodo** di rilevazione oltre allo stato. Web: sezione "Commenti e allegati" nel dettaglio (commento, "Allega foto o PDF"), storico con testo dei commenti, miniature delle foto e collegamento ai PDF; filtri gravità/dal/al nell'elenco. Dati demo: commento di Giulia sulla NC manuale. Test: api (storico con commento e allegato, file di altra sede o funzionalità rifiutati, **altra sede 404**, niente dopo l'annullamento; filtri stato/gravità/periodo), web (commento nello storico, filtri), E2E NC esteso (commento e PDF). Verificati: lint, typecheck, test, `pnpm e2e` (34).
+- Decisioni: commenti e allegati sono eventi di `nc_evento` (nessuna tabella nuova): lo storico è unico e append-only.
+- Problemi / debito tecnico: niente rimozione di un allegato (per scelta: storico immutabile).
+- Prossima feature suggerita: F-035
