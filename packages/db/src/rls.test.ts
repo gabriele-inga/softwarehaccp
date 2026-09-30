@@ -95,6 +95,7 @@ describe('ruoli e configurazione RLS', () => {
       'allegato',
       'audit_catena',
       'audit_log',
+      'controllo_atteso',
       'file',
       'locale',
       'membership',

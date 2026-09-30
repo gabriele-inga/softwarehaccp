@@ -3,16 +3,15 @@ export * from './api.js';
 export * from './auth.js';
 export * from './email.js';
 export * from './permessi.js';
+export * from './pianificazione.js';
 export * from './piani.js';
 export * from './punti.js';
 export * from './registri.js';
 export * from './sedi.js';
 
-/** Fuso orario di riferimento per finestre dei controlli e date mostrate all'utente. */
-export const FUSO_ORARIO = 'Europe/Rome';
+import { FUSO_ORARIO, LOCALE } from './fuso.js';
 
-/** Unica lingua supportata al momento (Q-109). */
-export const LOCALE = 'it-IT';
+export { FUSO_ORARIO, LOCALE } from './fuso.js';
 
 /** Formatta una data per la UI e gli export nel fuso orario di riferimento (es. "29/09/2026"). */
 export function formattaData(data: Date): string {

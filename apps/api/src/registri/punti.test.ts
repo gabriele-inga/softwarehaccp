@@ -262,4 +262,37 @@ describe('punti di controllo', () => {
       valoriEsempio: false,
     });
   });
+
+  it('pianificazione (F-029): configurando il punto compaiono i controlli attesi; cambi e disattivazione', async () => {
+    const { t, s1, modelloId, amministratore } = await preparazione();
+    const p = (
+      await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+        nome: 'F',
+        modelloId,
+        limiti: LIMITI,
+      })
+    ).json<{ id: string }>();
+    const conta = async (stato: string) => {
+      const [r] = await admin<{ n: number }[]>`
+        select count(*)::int as n from controllo_atteso where punto_controllo_id = ${p.id} and stato = ${stato}`;
+      return r?.n ?? 0;
+    };
+    expect(await conta('atteso')).toBe(0);
+    const url = `${t}/sedi/${s1}/punti-controllo/${p.id}`;
+    await chiama('PATCH', url, amministratore, { frequenza: FREQUENZA });
+    // Due orari al giorno per l'orizzonte di pianificazione (7 giorni, ± la giornata in corso).
+    const attesi = await conta('atteso');
+    expect(attesi).toBeGreaterThanOrEqual(13);
+    expect(attesi).toBeLessThanOrEqual(14);
+    const [prima] = await admin<{ inizio: Date }[]>`
+      select min(finestra_inizio) as inizio from controllo_atteso where punto_controllo_id = ${p.id}`;
+    expect((prima?.inizio.getTime() ?? 0) > Date.now()).toBe(true);
+
+    await chiama('PATCH', url, amministratore, { frequenza: { ...FREQUENZA, orari: ['08:00'] } });
+    expect(await conta('atteso')).toBeLessThanOrEqual(7);
+    expect(await conta('annullato')).toBeGreaterThanOrEqual(6);
+
+    await chiama('PATCH', url, amministratore, { attivo: false });
+    expect(await conta('atteso')).toBe(0);
+  });
 });

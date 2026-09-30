@@ -441,13 +441,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
 - Completata il: 2026-09-30 · File: `packages/shared/src/punti.ts` (+ test), `packages/db/migrations/{0026_punto_controllo,0027_punto_controllo_rls}.sql`, `packages/db/src/{punti,schema}.ts` (+ test), `apps/api/src/registri/punti.ts` (+ test), `apps/api/src/app.ts`, `docs/05`, `docs/06`
 - Nota: il badge "Configurazione incompleta" in interfaccia arriva con le pagine di F-137 (l'api espone già `configurato`)
 
-### [ ] F-029 Pianificazione: controlli attesi e mancati · M
+### [x] F-029 Pianificazione: controlli attesi e mancati · M
 - Dipende da: F-028, F-008
 - Criteri di accettazione:
   - Funzione pura che espande la frequenza in finestre (fuso `Europe/Rome`, cambio ora legale gestito) con test
   - Job che genera i `controllo_atteso` dei prossimi N giorni (idempotente) e marca `mancato` alla fine della finestra
   - Test: cambio di frequenza → le finestre future vengono rigenerate, quelle passate no; isolamento tenant nel job
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/{pianificazione,fuso}.ts` (+ test), `packages/db/migrations/{0029_controllo_atteso,0030_controllo_atteso_rls}.sql`, `packages/db/src/{pianificazione,schema}.ts` (+ test), `apps/worker/src/pianificazione.ts` (+ test), `apps/worker/src/jobs.ts`, `apps/api/src/registri/{pianifica,punti}.ts` (+ test), `docs/05`
 
 ### [ ] F-030 API registrazione · M
 - Dipende da: F-028, F-005

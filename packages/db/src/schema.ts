@@ -235,6 +235,51 @@ export const puntoControllo = pgTable(
   ],
 );
 
+/**
+ * Controlli attesi (F-029): una riga per finestra di un punto di controllo ricorrente, generata
+ * dalla pianificazione (api alla modifica del punto, job del worker ogni ora). Stati: `atteso`,
+ * `eseguito` (F-030), `mancato` (finestra chiusa senza registrazione), `annullato` (frequenza
+ * cambiata o punto disattivato prima dell'inizio).
+ */
+export const controlloAtteso = pgTable(
+  'controllo_atteso',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    puntoControlloId: uuid('punto_controllo_id').notNull(),
+    finestraInizio: timestamp('finestra_inizio', { withTimezone: true }).notNull(),
+    finestraFine: timestamp('finestra_fine', { withTimezone: true }).notNull(),
+    stato: text('stato').notNull().default('atteso'),
+    registrazioneId: uuid('registrazione_id'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('controllo_atteso_punto_inizio_key').on(t.puntoControlloId, t.finestraInizio),
+    unique('controllo_atteso_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'controllo_atteso_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'controllo_atteso_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+    index('controllo_atteso_sede_finestra_idx').on(t.tenantId, t.sedeId, t.finestraInizio),
+    index('controllo_atteso_stato_fine_idx').on(t.stato, t.finestraFine),
+    check(
+      'controllo_atteso_stato',
+      sql`${t.stato} IN ('atteso', 'eseguito', 'mancato', 'annullato')`,
+    ),
+    check('controllo_atteso_finestra', sql`${t.finestraFine} > ${t.finestraInizio}`),
+  ],
+);
+
 /** Utente globale (una persona può appartenere a più aziende). Nessuna RLS. */
 export const utente = pgTable('utente', {
   id: id(),

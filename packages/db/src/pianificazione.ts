@@ -1,0 +1,105 @@
+/**
+ * Controlli attesi (F-029): allineamento delle finestre future di un punto con quelle calcolate
+ * dalla frequenza e chiusura delle finestre scadute. Da usare dentro `withTenant`.
+ * Le finestre già iniziate non vengono mai toccate: si rigenerano solo quelle future.
+ */
+import { and, eq, gt, inArray, lte, notInArray, sql } from 'drizzle-orm';
+import type { Tx } from './client.js';
+import { controlloAtteso, puntoControllo } from './schema.js';
+
+export interface FinestraAttesa {
+  inizio: Date;
+  fine: Date;
+}
+
+/**
+ * Porta i controlli attesi futuri del punto a coincidere con `finestre` (inizio > `adesso`):
+ * inserisce le mancanti (o riattiva quelle annullate) e annulla quelle non più previste.
+ */
+export async function allineaAttesi(
+  tx: Tx,
+  punto: { tenantId: string; sedeId: string; id: string },
+  finestre: readonly FinestraAttesa[],
+  adesso: Date,
+): Promise<{ inserite: number; annullate: number }> {
+  const future = finestre.filter((f) => f.inizio > adesso);
+  let inserite = 0;
+  if (future.length > 0) {
+    const righe = await tx
+      .insert(controlloAtteso)
+      .values(
+        future.map((f) => ({
+          tenantId: punto.tenantId,
+          sedeId: punto.sedeId,
+          puntoControlloId: punto.id,
+          finestraInizio: f.inizio,
+          finestraFine: f.fine,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [controlloAtteso.puntoControlloId, controlloAtteso.finestraInizio],
+        set: {
+          stato: 'atteso',
+          finestraFine: sql`excluded.finestra_fine`,
+          aggiornatoIl: sql`now()`,
+        },
+        setWhere: eq(controlloAtteso.stato, 'annullato'),
+      })
+      .returning({ id: controlloAtteso.id });
+    inserite = righe.length;
+  }
+  const inizi = future.map((f) => f.inizio);
+  const annullate = await tx
+    .update(controlloAtteso)
+    .set({ stato: 'annullato', aggiornatoIl: sql`now()` })
+    .where(
+      and(
+        eq(controlloAtteso.puntoControlloId, punto.id),
+        eq(controlloAtteso.stato, 'atteso'),
+        gt(controlloAtteso.finestraInizio, adesso),
+        ...(inizi.length > 0 ? [notInArray(controlloAtteso.finestraInizio, inizi)] : []),
+      ),
+    )
+    .returning({ id: controlloAtteso.id });
+  return { inserite, annullate: annullate.length };
+}
+
+/** Finestre chiuse senza registrazione ⇒ `mancato`. Restituisce quante. */
+export async function segnaMancati(tx: Tx, adesso: Date): Promise<number> {
+  const righe = await tx
+    .update(controlloAtteso)
+    .set({ stato: 'mancato', aggiornatoIl: sql`now()` })
+    .where(and(eq(controlloAtteso.stato, 'atteso'), lte(controlloAtteso.finestraFine, adesso)))
+    .returning({ id: controlloAtteso.id });
+  return righe.length;
+}
+
+/** Punti di controllo del contesto con i dati che servono alla pianificazione. */
+export function puntiDaPianificare(tx: Tx, ids?: string[]) {
+  return tx
+    .select({
+      id: puntoControllo.id,
+      tenantId: puntoControllo.tenantId,
+      sedeId: puntoControllo.sedeId,
+      frequenza: puntoControllo.frequenza,
+      configurato: puntoControllo.configurato,
+      attivo: puntoControllo.attivo,
+    })
+    .from(puntoControllo)
+    .where(ids ? inArray(puntoControllo.id, ids) : undefined);
+}
+
+/** Controlli attesi di una sede in un intervallo (per la schermata "Oggi", F-032). */
+export function attesiDellaSede(tx: Tx, sedeId: string, da: Date, a: Date) {
+  return tx
+    .select()
+    .from(controlloAtteso)
+    .where(
+      and(
+        eq(controlloAtteso.sedeId, sedeId),
+        lte(controlloAtteso.finestraInizio, a),
+        gt(controlloAtteso.finestraFine, da),
+      ),
+    )
+    .orderBy(controlloAtteso.finestraInizio);
+}

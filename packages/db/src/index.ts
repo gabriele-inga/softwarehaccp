@@ -91,6 +91,13 @@ export {
   type CampiPunto,
   type RigaPunto,
 } from './punti.js';
+export {
+  allineaAttesi,
+  attesiDellaSede,
+  puntiDaPianificare,
+  segnaMancati,
+  type FinestraAttesa,
+} from './pianificazione.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

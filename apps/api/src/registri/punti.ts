@@ -44,6 +44,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import { pianificaPunto } from './pianifica.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -191,6 +192,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           configurato: configurazioneCompleta(campi, limiti, frequenza),
           valoriEsempio: b.valoriEsempio ?? false,
         });
+        await pianificaPunto(tx, nuovo);
         const pubblico = puntoPubblico(nuovo);
         await audit(tx, contestoAudit(ctx), {
           azione: 'crea',
@@ -327,6 +329,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
             (b.limiti !== undefined || b.frequenza !== undefined ? false : prima.valoriEsempio),
         });
         if (!riga) throw nonTrovato();
+        await pianificaPunto(tx, riga);
         const dopo = puntoPubblico(riga);
         const cambiati = CONFRONTATI.filter(
           (k) => JSON.stringify(prima[k]) !== JSON.stringify(dopo[k]),
