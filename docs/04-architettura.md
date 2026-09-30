@@ -40,7 +40,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano. Invio **solo dal worker** con il job `email` (F-009): i dati in coda sono `{ modello, destinatario: { utenteId }, parametri }`, l'indirizzo si legge dal DB all'invio (utente attivo) | Semplice |
 | PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
 | i18n | i18next con namespace; solo `it` (Q-109). Testi in `apps/web/src/i18n/it.ts` con chiavi tipizzate; un test (`testi-hardcoded.test.ts`) vieta testo JSX e `aria-label`/`title`/`alt`/`placeholder` letterali nei componenti | Predisposto per altre lingue |
-| Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD |
+| Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD. E2E (F-014) nel pacchetto `e2e/`: `server.ts` come `webServer` di Playwright avvia PostgreSQL embedded, api e web su porte dedicate; utenti e 2FA creati con l'api reale, aziende nel DB finché non esiste la rotta |
 | Lint | ESLint (typescript-eslint strict) + Prettier; `tsc --noEmit` | DoD |
 | Log | pino (JSON), request-id, nessun dato personale nei log oltre a user_id/tenant_id | GDPR |
 | Monitoraggio | endpoint `/health` e `/ready`; Uptime Kuma (self-hosted); Sentry (regione UE) o GlitchTip self-hosted, opzionale | Senza dipendenze obbligatorie |

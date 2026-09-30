@@ -47,7 +47,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://127.0.0.1:3000',
+      // `API_PROXY_TARGET`: api su un'altra porta (test E2E, F-014).
+      '/api': process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3000',
     },
   },
   test: {

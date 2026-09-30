@@ -1,0 +1,38 @@
+/**
+ * Test E2E (F-014): progetti desktop e mobile (360×740) su Chromium. `server.ts` avvia da solo
+ * PostgreSQL embedded, api e web su porte dedicate. Avvio: `pnpm e2e` dalla radice.
+ */
+import { defineConfig, devices } from '@playwright/test';
+import { URL_WEB } from './ambiente.js';
+
+export default defineConfig({
+  testDir: './test',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: URL_WEB,
+    locale: 'it-IT',
+    timezoneId: 'Europe/Rome',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'mobile',
+      use: {
+        ...devices['Pixel 5'],
+        viewport: { width: 360, height: 740 },
+      },
+    },
+  ],
+  webServer: {
+    command: 'node --import tsx server.ts',
+    url: URL_WEB,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  },
+});

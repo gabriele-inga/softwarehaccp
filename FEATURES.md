@@ -230,13 +230,13 @@ Regole:
   - Test: endpoint di una funzione non inclusa → 403 con codice `FUNZIONE_NON_INCLUSA`
 - Completata il: 2026-09-30 · File: `packages/shared/src/piani.ts` (+ test), `packages/shared/src/api.ts`, `packages/db/migrations/0020_tenant_piano.sql`, `packages/db/src/{schema,accessi}.ts`, `apps/api/src/tenant/ambito.ts` (+ test), `apps/web/src/api/funzioni.ts` (+ test), `docs/05`, `docs/06`, `docs/11`
 
-### [ ] F-014 Setup test E2E (Playwright) · S
+### [x] F-014 Setup test E2E (Playwright) · S
 - Dipende da: F-010
 - Criteri di accettazione:
   - Playwright con progetti desktop e mobile (viewport 360×740), avvio automatico di api+web su DB di test
   - Fixture per creare tenant/utenti via API; almeno un test E2E di login verde
   - Script `pnpm e2e` documentato in CLAUDE.md
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `e2e/{package.json,tsconfig.json,playwright.config.ts,ambiente.ts,server.ts}`, `e2e/test/{fixture,accesso.spec}.ts`, `apps/web/vite.config.ts` (`API_PROXY_TARGET`), `package.json` (`pnpm e2e`), `pnpm-workspace.yaml`, `.gitignore`, `.prettierignore`, `CLAUDE.md`, `docs/04`
 
 ### [ ] F-015 Logging strutturato, health check, error tracking · S
 - Dipende da: F-001

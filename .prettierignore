@@ -4,3 +4,6 @@ coverage
 pnpm-lock.yaml
 *.md
 loop.log
+e2e/.stato
+e2e/test-results
+e2e/playwright-report

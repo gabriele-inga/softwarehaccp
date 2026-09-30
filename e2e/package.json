@@ -1,0 +1,16 @@
+{
+  "name": "@haccp/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@haccp/db": "workspace:^",
+    "@playwright/test": "1.56.1",
+    "postgres": "^3.4.9",
+    "tsx": "^4.23.15"
+  }
+}
