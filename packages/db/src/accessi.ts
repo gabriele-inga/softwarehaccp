@@ -1,5 +1,5 @@
 /** Query del modulo accessi usate dall'autenticazione (F-003). */
-import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { withUtente } from './contesto.js';
 import { dueFattori, membership, membershipSede, tenant, utente } from './schema.js';
@@ -7,6 +7,9 @@ import { dueFattori, membership, membershipSede, tenant, utente } from './schema
 export interface MembershipAttiva {
   id: string;
   tenantId: string;
+  /** F-119: dati dell'azienda per il selettore (letti con la policy `tenant_membro`). */
+  ragioneSociale: string;
+  statoTenant: (typeof tenant.stato.enumValues)[number];
   ruolo: (typeof membership.ruolo.enumValues)[number];
   tutteLeSedi: boolean;
   validoAl: Date | null;
@@ -14,7 +17,9 @@ export interface MembershipAttiva {
 
 /**
  * Membership utilizzabili ora: stato `attivo` e dentro il periodo di validità (escluse quelle
- * invitate, sospese, revocate, scadute o non ancora iniziate). Passa dalla RLS con `withUtente`.
+ * invitate, sospese, revocate, scadute o non ancora iniziate), in aziende non disdette, con
+ * ragione sociale e stato dell'azienda (F-119). Passa dalla RLS con `withUtente`: di `tenant` si
+ * vedono solo le aziende con una membership attiva dell'utente (`tenant_membro`).
  */
 export function membershipAttive(db: Db, utenteId: string): Promise<MembershipAttiva[]> {
   return withUtente(db, utenteId, (tx) =>
@@ -22,13 +27,17 @@ export function membershipAttive(db: Db, utenteId: string): Promise<MembershipAt
       .select({
         id: membership.id,
         tenantId: membership.tenantId,
+        ragioneSociale: tenant.ragioneSociale,
+        statoTenant: tenant.stato,
         ruolo: membership.ruolo,
         tutteLeSedi: membership.tutteLeSedi,
         validoAl: membership.validoAl,
       })
       .from(membership)
-      .where(and(eq(membership.utenteId, utenteId), attivaOra()))
-      .orderBy(membership.creatoIl),
+      .innerJoin(tenant, eq(tenant.id, membership.tenantId))
+      // Un'azienda disdetta non esiste più per l'applicazione (come in `/t/:tenantId`, 404).
+      .where(and(eq(membership.utenteId, utenteId), attivaOra(), ne(tenant.stato, 'disdetto')))
+      .orderBy(tenant.ragioneSociale, membership.creatoIl),
   );
 }
 

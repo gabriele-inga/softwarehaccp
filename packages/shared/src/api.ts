@@ -72,6 +72,9 @@ export const schemaMembershipAttiva = z
   .object({
     id: z.uuid(),
     tenantId: z.uuid(),
+    /** F-119: per il selettore azienda. */
+    ragioneSociale: z.string(),
+    statoTenant: z.enum(STATI_TENANT),
     ruolo: z.enum(RUOLI),
     tutteLeSedi: z.boolean(),
     validoAl: z.iso.datetime({ offset: true }).nullable(),

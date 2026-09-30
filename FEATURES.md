@@ -336,13 +336,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Chi accede senza aziende vede la pagina "Crea la tua azienda" (percorso demo; il wizard completo resta F-025)
 - Completata il: 2026-09-30 · File: `packages/shared/src/anagrafica.ts` (+ test), `packages/db/src/azienda.ts` (+ test), `packages/db/migrations/0021_tenant_logo_fk.sql`, `apps/api/src/azienda/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/azienda/{PaginaCreaAzienda,PaginaAzienda,campi}.tsx` (+ test), `apps/web/src/api/{file,query}.ts`, `apps/web/src/componenti/{ObbligoAzienda,ObbligoDueFattori,Shell}.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/azienda.spec.ts`, `docs/06`
 
-### [ ] F-119 Ragione sociale delle aziende in `/me` · S
+### [x] F-119 Ragione sociale delle aziende in `/me` · S
 - Dipende da: F-017
 - Criteri di accettazione:
   - `GET /me` restituisce per ogni membership anche ragione sociale e stato dell'azienda (serve al selettore azienda)
   - La lettura avviene senza allargare la RLS di `tenant` dentro `withTenant` (es. funzione `SECURITY DEFINER` limitata alle membership attive dell'utente del contesto, o policy di sola lettura attiva solo senza `app.tenant_id`)
   - Test: si vedono solo le aziende con membership attiva; dentro un contesto tenant resta visibile solo quel tenant
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/src/accessi.ts` (+ `azienda.test.ts`), `packages/shared/src/api.ts`, `apps/api/src/auth/auth.test.ts`, test web con i nuovi campi, `docs/06`
 - Nota: la policy `tenant_membro` (F-122, migrazione `0010`) già soddisfa il secondo criterio e i relativi test RLS; resta da esporre ragione sociale e stato in `/me` ed escludere (o marcare) i tenant `disdetto`, coerentemente con l'ambito `/t/` che per essi risponde 404.
 
 ### [ ] F-018 Sedi e locali · M

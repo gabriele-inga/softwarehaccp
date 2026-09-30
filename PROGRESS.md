@@ -167,3 +167,9 @@
 - Decisioni: nessun limite al numero di aziende create da un utente (da rivedere con billing, Q-202). La tipologia di attività resta testo libero (i template per tipologia sono bloccati da Q-205). Mostrare il logo usa l'URL firmato di scaricamento, che registra un evento `scarica` nell'audit: accettabile ora, da rivedere se l'audit si riempie.
 - Problemi / debito tecnico: dopo la creazione l'Amministratore deve attivare la 2FA con un'app di autenticazione prima di vedere i dati (regola di docs/08): nella demo i dati demo (F-136) daranno anche un utente senza 2FA. La pagina dell'azienda non è ancora nella navigazione (arriva con F-125).
 - Prossima feature suggerita: F-119
+
+## 2026-09-30 — F-119 Ragione sociale delle aziende in `/me`
+- Fatto: `membershipAttive` unisce `tenant` (lettura consentita dalla policy `tenant_membro` di F-122, senza allargare la RLS) e restituisce per ogni membership `ragioneSociale` e `statoTenant`; le aziende **disdette** sono escluse (come l'ambito `/t/`, che per esse risponde 404); elenco ordinato per ragione sociale. `schemaMembershipAttiva` esteso. Test: db (ragione sociale e stato, disdetta esclusa, azienda altrui non visibile; i test RLS di F-122 coprono già la visibilità dentro un contesto tenant), api `/me`, fixture web aggiornate. Verificati: lint, typecheck, test di tutti i pacchetti, E2E.
+- Decisioni: un'azienda sospesa resta nell'elenco con il suo stato (è consultabile in sola lettura).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-125

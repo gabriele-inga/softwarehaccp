@@ -272,6 +272,9 @@ describe('/me e membership', () => {
     expect(corpo.membership.find((m) => m.id === ATTIVA)).toEqual({
       id: ATTIVA,
       tenantId: tenant[0],
+      // F-119: dati dell'azienda per il selettore.
+      ragioneSociale: 'Azienda 0',
+      statoTenant: 'prova',
       ruolo: 'admin',
       tutteLeSedi: true,
       validoAl: null,

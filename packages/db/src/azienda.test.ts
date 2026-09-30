@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { membershipAttive } from './accessi.js';
 import { leggiDestinazione, urlAdminPer } from './amministrazione.js';
 import { creaAzienda, leggiAzienda, modificaAzienda } from './azienda.js';
 import { creaDb, type ConnessioneDb } from './client.js';
@@ -85,5 +86,28 @@ describe('azienda', () => {
     await expect(
       withTenant(conn.db, ctx(id), (tx) => modificaAzienda(tx, id, { logoFileId: fileAltro })),
     ).rejects.toThrow();
+  });
+
+  it('membershipAttive: ragione sociale e stato, niente aziende disdette né altrui (F-119)', async () => {
+    const u = randomUUID();
+    await admin`insert into utente (id, email) values (${u}, ${`${u}@esempio.test`})`;
+    const a = randomUUID();
+    const b = randomUUID();
+    const c = randomUUID();
+    for (const [id, nome] of [
+      [a, 'Bar Aurora'],
+      [b, 'Trattoria Disdetta'],
+      [c, 'Altrui'],
+    ] as const) {
+      await withTenant(conn.db, { tenantId: id, userId: u, sedi: '*' }, (tx) =>
+        creaAzienda(tx, id, id === c ? UTENTE : u, { ...campi, ragioneSociale: nome }),
+      );
+    }
+    await admin`update tenant set stato = 'disdetto' where id = ${b}`;
+    await admin`update tenant set stato = 'sospeso' where id = ${a}`;
+    const elenco = await membershipAttive(conn.db, u);
+    expect(elenco.map((m) => [m.ragioneSociale, m.statoTenant, m.ruolo])).toEqual([
+      ['Bar Aurora', 'sospeso', 'admin'],
+    ]);
   });
 });
