@@ -206,6 +206,11 @@ export const puntoControllo = pgTable(
     puntoCriticoCodice: text('punto_critico_codice'),
     attivo: boolean('attivo').notNull().default(true),
     configurato: boolean('configurato').notNull().default(false),
+    /**
+     * F-039: limiti/frequenza sono valori di ESEMPIO (dati demo), da mostrare come tali finché
+     * il consulente HACCP non li modifica.
+     */
+    valoriEsempio: boolean('valori_esempio').notNull().default(false),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },

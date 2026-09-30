@@ -79,6 +79,7 @@ export {
   creaModello,
   elencoModelli,
   leggiModello,
+  modelloDaTemplate,
   modificaModello,
   type RigaModello,
 } from './modelli.js';

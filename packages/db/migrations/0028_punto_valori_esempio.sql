@@ -1,0 +1,1 @@
+ALTER TABLE "punto_controllo" ADD COLUMN "valori_esempio" boolean DEFAULT false NOT NULL;

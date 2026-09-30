@@ -521,13 +521,13 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test di isolamento tenant; audit log
 - Completata il: — · File: —
 
-### [ ] F-039 Template: temperature frigoriferi e congelatori · S
+### [x] F-039 Template: temperature frigoriferi e congelatori · S
 - Dipende da: F-028
 - Criteri di accettazione:
   - Template strutturale (campo temperatura °C, note, foto) senza limiti né frequenze
   - Creazione guidata di più punti di controllo (uno per apparecchio)
   - Test: il template creato non contiene valori limite
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/{registri,punti}.ts`, `packages/db/migrations/0028_punto_valori_esempio.sql`, `packages/db/src/{modelli,punti,schema}.ts`, `apps/api/src/registri/punti.ts` (+ test), `demo/dati.ts`, `e2e/test/demo.spec.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-040 Template: ricevimento merci · S
 - Dipende da: F-028, F-038

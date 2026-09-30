@@ -145,8 +145,15 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       marco,
     );
     const sedeId = sede.corpo.id;
+    const locali = new Map<string, string>();
     for (const nome of ['Cucina', 'Magazzino', 'Sala', 'Bar']) {
-      await api.chiama('POST', `${t}/sedi/${sedeId}/locali`, { nome }, marco);
+      const l = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/sedi/${sedeId}/locali`,
+        { nome },
+        marco,
+      );
+      locali.set(nome, l.corpo.id);
     }
     // F-026: modelli di registro copiati dai template di sistema (solo struttura, nessun limite).
     for (const codice of ['temperatura', 'ricevimento', 'pulizia']) {
@@ -166,7 +173,53 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
           values (${tenantId}, ${m.id}, ${sedeId})`;
       }
     }
-    const dueFattoriRossi = await attivaDueFattori(api, cookie.get('rossi@esempio.it') ?? '');
+    const rossi = cookie.get('rossi@esempio.it') ?? '';
+    const dueFattoriRossi = await attivaDueFattori(api, rossi);
+
+    // F-039: la consulente crea i punti temperatura (docs/03), uno per apparecchio, e li
+    // configura. ESEMPIO – da definire dal consulente HACCP: limiti e frequenze qui sotto
+    // servono solo alla demo e restano segnalati come "valori di esempio" nell'interfaccia.
+    const guidata = await api.chiama<{ punti: { id: string; nome: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      {
+        template: 'temperatura',
+        apparecchi: [
+          { nome: 'Frigo carni', localeId: locali.get('Cucina') },
+          { nome: 'Frigo latticini', localeId: locali.get('Cucina') },
+          { nome: 'Congelatore 1', localeId: locali.get('Magazzino') },
+          { nome: 'Cella verdure', localeId: locali.get('Magazzino') },
+        ],
+      },
+      rossi,
+    );
+    // ESEMPIO – da definire dal consulente HACCP
+    const limitiEsempio: Record<string, { min?: number; max?: number }> = {
+      'Frigo carni': { max: 4 },
+      'Frigo latticini': { max: 4 },
+      'Congelatore 1': { max: -18 },
+      'Cella verdure': { max: 8 },
+    };
+    for (const p of guidata.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        {
+          limiti: { temperatura: limitiEsempio[p.nome] },
+          // ESEMPIO – da definire dal consulente HACCP
+          frequenza: {
+            tipo: 'ricorrente',
+            periodo: 'giornaliera',
+            orari: ['08:00', '16:00'],
+            finestraMinuti: 120,
+          },
+          apreNcAuto: true,
+          azioniCorrettive: ['Prodotto spostato in altro frigorifero', 'Chiamato il tecnico'],
+          valoriEsempio: true,
+        },
+        rossi,
+      );
+    }
 
     const dati: DatiDemo = {
       tenantId,

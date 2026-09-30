@@ -150,6 +150,8 @@ export const schemaDatiPunto = z.object({
   apreNcAuto: z.boolean().optional(),
   azioniCorrettive: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
   puntoCriticoCodice: facoltativo,
+  /** Limiti e frequenza sono valori di ESEMPIO (es. dati demo) da far definire al consulente. */
+  valoriEsempio: z.boolean().optional(),
 });
 export type DatiPunto = z.input<typeof schemaDatiPunto>;
 export const schemaModificaPunto = schemaDatiPunto
@@ -172,6 +174,7 @@ export const schemaPunto = z
     qrToken: z.string(),
     attivo: z.boolean(),
     configurato: z.boolean(),
+    valoriEsempio: z.boolean(),
   })
   .meta({ id: 'PuntoControllo' });
 export type PuntoControllo = z.infer<typeof schemaPunto>;
@@ -181,3 +184,18 @@ export const schemaParametriPunto = z.object({
   sedeId: z.uuid(),
   puntoId: z.uuid(),
 });
+
+/** F-039: creazione guidata di più punti da un template (uno per apparecchio), senza limiti. */
+export const schemaCreazioneGuidata = z.object({
+  template: z.string().min(1),
+  apparecchi: z
+    .array(
+      z.object({
+        nome: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120),
+        localeId: z.uuid().nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(30),
+});
+export type DatiCreazioneGuidata = z.input<typeof schemaCreazioneGuidata>;

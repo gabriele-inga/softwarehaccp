@@ -15,6 +15,7 @@ export interface CampiPunto {
   puntoCriticoCodice: string | null;
   attivo: boolean;
   configurato: boolean;
+  valoriEsempio?: boolean;
 }
 
 export function elencoPunti(tx: Tx, sedeId: string): Promise<RigaPunto[]> {

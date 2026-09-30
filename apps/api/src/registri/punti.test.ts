@@ -198,4 +198,68 @@ describe('punti di controllo', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('creazione guidata (F-039): un punto per apparecchio, nessun limite, modello copiato una volta', async () => {
+    const { t, s1, amministratore } = await preparazione();
+    const url = `${t}/sedi/${s1}/punti-controllo/guidata`;
+    const res = await chiama('POST', url, amministratore, {
+      template: 'temperatura',
+      apparecchi: [{ nome: 'Frigo carni' }, { nome: 'Frigo latticini' }, { nome: 'Congelatore 1' }],
+    });
+    expect(res.statusCode).toBe(201);
+    const punti = res.json<{
+      punti: {
+        nome: string;
+        limiti: object;
+        frequenza: null;
+        configurato: boolean;
+        modelloId: string;
+      }[];
+    }>().punti;
+    expect(punti.map((p) => p.nome)).toEqual(['Frigo carni', 'Frigo latticini', 'Congelatore 1']);
+    for (const p of punti)
+      expect(p).toMatchObject({ limiti: {}, frequenza: null, configurato: false });
+    // Il modello usato è quello copiato dal template: struttura senza valori limite.
+    const modello = (
+      await chiama('GET', `${t}/modelli-registro/${punti[0]?.modelloId ?? ''}`, amministratore)
+    ).json<object>();
+    expect(JSON.stringify(modello)).not.toMatch(/"(min|max|limite|soglia)"/);
+    await chiama('POST', url, amministratore, {
+      template: 'temperatura',
+      apparecchi: [{ nome: 'Cella verdure' }],
+    });
+    const [n] = await admin<{ n: number }[]>`
+      select count(*)::int as n from modello_registro m join punto_controllo p on p.modello_id = m.id
+      where p.sede_id = ${s1} group by m.id`;
+    expect(n?.n).toBe(4);
+    expect(
+      (
+        await chiama('POST', url, amministratore, {
+          template: 'inesistente',
+          apparecchi: [{ nome: 'X' }],
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
+  it('valori di esempio: segnalati finché il consulente non cambia limiti o frequenza', async () => {
+    const { t, s1, modelloId, amministratore } = await preparazione();
+    const p = (
+      await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+        nome: 'Frigo',
+        modelloId,
+        limiti: LIMITI,
+        frequenza: FREQUENZA,
+        valoriEsempio: true,
+      })
+    ).json<{ id: string; valoriEsempio: boolean; configurato: boolean }>();
+    expect(p).toMatchObject({ valoriEsempio: true, configurato: true });
+    const url = `${t}/sedi/${s1}/punti-controllo/${p.id}`;
+    expect((await chiama('PATCH', url, amministratore, { nome: 'Frigo 1' })).json()).toMatchObject({
+      valoriEsempio: true,
+    });
+    expect((await chiama('PATCH', url, amministratore, { limiti: LIMITI })).json()).toMatchObject({
+      valoriEsempio: false,
+    });
+  });
 });

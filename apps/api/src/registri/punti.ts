@@ -11,7 +11,9 @@ import {
   leggiLocale,
   leggiModello,
   leggiPunto,
+  creaModello,
   leggiSede,
+  modelloDaTemplate,
   modificaPunto,
   withTenant,
   type Db,
@@ -22,6 +24,7 @@ import {
   configurazioneCompleta,
   erroriLimiti,
   schemaCampo,
+  schemaCreazioneGuidata,
   schemaDatiPunto,
   schemaElencoPunti,
   schemaErrore,
@@ -31,6 +34,7 @@ import {
   schemaParametriPunto,
   schemaParametriSede,
   schemaPunto,
+  TEMPLATE_REGISTRO,
   type CampoModello,
   type Frequenza,
   type LimitiPunto,
@@ -59,6 +63,7 @@ export function puntoPubblico(p: RigaPunto) {
     qrToken: p.qrToken,
     attivo: p.attivo,
     configurato: p.configurato,
+    valoriEsempio: p.valoriEsempio,
   };
 }
 
@@ -96,6 +101,7 @@ const CONFRONTATI = [
   'puntoCriticoCodice',
   'attivo',
   'configurato',
+  'valoriEsempio',
 ] as const;
 
 export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -183,6 +189,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           puntoCriticoCodice: b.puntoCriticoCodice ?? null,
           attivo: true,
           configurato: configurazioneCompleta(campi, limiti, frequenza),
+          valoriEsempio: b.valoriEsempio ?? false,
         });
         const pubblico = puntoPubblico(nuovo);
         await audit(tx, contestoAudit(ctx), {
@@ -195,6 +202,84 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
         return pubblico;
       });
       return reply.code(201).send(p);
+    },
+  );
+
+  // F-039: più punti da un template (es. un frigorifero per voce), senza limiti né frequenza.
+  app.post(
+    '/sedi/:sedeId/punti-controllo/guidata',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Creazione guidata: un punto per apparecchio dal template indicato, senza limiti',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        body: schemaCreazioneGuidata,
+        response: { 201: schemaElencoPunti, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'config_registri', 'gestione', sedeId);
+      const template = TEMPLATE_REGISTRO.find((t) => t.codice === req.body.template);
+      if (!template) throw new ErroreApi(404, 'NON_TROVATO', 'Template inesistente');
+      const punti = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
+        // Il modello dell'azienda copiato da quel template; se manca si copia ora.
+        let modello = await modelloDaTemplate(tx, template.codice);
+        if (!modello) {
+          modello = await creaModello(tx, {
+            tenantId: ctx.tenantId,
+            tipo: template.tipo,
+            nome: template.nome,
+            template: template.codice,
+            campi: template.campi,
+            creataDa: ctx.userId,
+          });
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'crea',
+            entitaTipo: 'modello_registro',
+            entitaId: modello.id,
+            dopo: {
+              nome: template.nome,
+              tipo: template.tipo,
+              template: template.codice,
+              versione: 1,
+            },
+          });
+        }
+        const creati = [];
+        for (const a of req.body.apparecchi) {
+          await controllaLocale(tx, a.localeId, sedeId);
+          const nuovo = puntoPubblico(
+            await creaPunto(tx, {
+              tenantId: ctx.tenantId,
+              sedeId,
+              modelloId: modello.id,
+              nome: a.nome,
+              localeId: a.localeId ?? null,
+              limiti: {},
+              frequenza: null,
+              apreNcAuto: false,
+              azioniCorrettive: [],
+              puntoCriticoCodice: null,
+              attivo: true,
+              configurato: false,
+            }),
+          );
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'crea',
+            entitaTipo: 'punto_controllo',
+            entitaId: nuovo.id,
+            sedeId,
+            dopo: Object.fromEntries(CONFRONTATI.map((k) => [k, nuovo[k]])),
+          });
+          creati.push(nuovo);
+        }
+        return creati;
+      });
+      return reply.code(201).send({ punti });
     },
   );
 
@@ -236,6 +321,10 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           limiti,
           frequenza,
           configurato: configurazioneCompleta(campi, limiti, frequenza),
+          // Chi cambia limiti o frequenza li sta definendo: non sono più valori di esempio.
+          valoriEsempio:
+            b.valoriEsempio ??
+            (b.limiti !== undefined || b.frequenza !== undefined ? false : prima.valoriEsempio),
         });
         if (!riga) throw nonTrovato();
         const dopo = puntoPubblico(riga);

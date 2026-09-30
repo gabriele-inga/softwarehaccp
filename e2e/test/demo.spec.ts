@@ -13,6 +13,11 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
     ),
   ).toBe(4);
   expect(await dati.conta('select count(*)::int as n from locale')).toBe(4);
+  expect(
+    await dati.conta(
+      'select count(*)::int as n from punto_controllo where configurato and valori_esempio',
+    ),
+  ).toBe(4);
 });
 
 for (const email of [

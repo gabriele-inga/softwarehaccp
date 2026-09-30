@@ -130,3 +130,12 @@ export async function modificaModello(
   const dopo = await leggiModello(tx, id);
   return dopo ? { prima, dopo } : null;
 }
+
+/** Primo modello attivo copiato dal template `codice` (per la creazione guidata dei punti). */
+export async function modelloDaTemplate(tx: Tx, codice: string): Promise<RigaModello | null> {
+  const [r] = await conVersioneCorrente(tx)
+    .where(and(eq(modelloRegistro.template, codice), eq(modelloRegistro.attivo, true)))
+    .orderBy(asc(modelloRegistro.creatoIl))
+    .limit(1);
+  return r ?? null;
+}
