@@ -77,9 +77,9 @@
 ## Non conformità
 | Metodo | Path | Descrizione | Perm. | Audit |
 |---|---|---|---|---|
-| GET/POST | `/t/:t/sedi/:s/nc` | Elenco (filtri stato/gravità/date), apertura manuale | nc:lettura/scrittura | ✓ |
-| GET/PATCH | `/t/:t/nc/:id` | Dettaglio, assegnazione, causa, azione correttiva | nc:scrittura | ✓ |
-| POST | `/t/:t/nc/:id/transizioni` | `{a: in_trattamento / in_verifica / chiusa / annullata}`; `chiusa` richiede verifica efficace + firma | nc:approvazione per chiudere | ✓ |
+| GET/POST | `/t/:t/sedi/:s/nc` | Elenco (F-051: `?stato=` uno stato o `attive`; filtri completi con F-054), apertura manuale `{titolo, descrizione?, gravitaId?, azioneImmediata?, puntoId?, rilevataIl?}` → 201 con codice `NC-AAAA-NNNN` (progressivo per tenant e anno Europe/Rome) | nc:lettura/scrittura | ✓ |
+| GET/PATCH | `/t/:t/nc/:id` | Dettaglio `{nc, eventi}`; modifica di titolo, descrizione, azione immediata (anche chi l'ha rilevata), gravità, causa, azione correttiva, scadenza (gestione o responsabile), `responsabileId` (solo gestione, membro attivo altrimenti 422 `RESPONSABILE_NON_VALIDO`). Ogni NC riporta `permessi {modifica, transizioni}` per chi chiede | nc:lettura / nc:scrittura (proprie o assegnate) / nc:gestione | ✓ |
+| POST | `/t/:t/nc/:id/transizioni` | `{a: in_trattamento / in_verifica / chiusa / annullata, nota?}` secondo la macchina a stati (422 `TRANSIZIONE_NON_VALIDA`); `chiusa` richiederà verifica efficace + firma (F-053) | in_trattamento/in_verifica: nc:gestione o responsabile assegnato · chiusa/annullata: nc:approvazione | ✓ |
 | POST | `/t/:t/nc/:id/commenti` | Commento | nc:scrittura | ✓ |
 | GET/PUT | `/t/:t/gravita-nc` | Elenco gravità configurabile (F-050): GET attive in ordine; PUT `{gravita:[{id?, nome, colore}]}` sostituisce l'elenco (ordine dell'array; voci assenti disattivate; id di un altro tenant → 404). Nessun default. Il punto di controllo accetta `gravitaNcId` (gravità attiva, altrimenti 422 `GRAVITA_NON_VALIDA`) | GET nc:lettura · PUT nc:gestione | ✓ |
 

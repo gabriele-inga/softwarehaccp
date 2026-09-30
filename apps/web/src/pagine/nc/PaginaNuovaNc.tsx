@@ -1,0 +1,95 @@
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryGravita, useApriNc } from '../../api/nc.js';
+import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { InviaModulo } from '../accesso/comune.js';
+import { AreaTesto, SceltaGravita } from './campi.js';
+
+const rotta = getRouteApi('/t/$tenantId/nc/nuova');
+
+function Modulo({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('nc');
+  const navigate = useNavigate();
+  const apri = useApriNc(tenantId, sedeId);
+  const gravita = useQuery(queryGravita(tenantId));
+  const [titolo, setTitolo] = useState('');
+  const [descrizione, setDescrizione] = useState('');
+  const [azione, setAzione] = useState('');
+  const [gravitaId, setGravitaId] = useState('');
+  const [tentato, setTentato] = useState(false);
+
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    setTentato(true);
+    if (!titolo.trim()) return;
+    apri.mutate(
+      {
+        titolo: titolo.trim(),
+        descrizione: descrizione.trim() || null,
+        azioneImmediata: azione.trim() || null,
+        gravitaId: gravitaId || null,
+      },
+      {
+        onSuccess: (nc) => {
+          void navigate({ to: '/t/$tenantId/nc/$ncId', params: { tenantId, ncId: nc.id } });
+        },
+      },
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+      <Campo
+        etichetta={t('campi.titolo')}
+        value={titolo}
+        maxLength={200}
+        errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
+        onChange={(e) => {
+          setTitolo(e.target.value);
+        }}
+      />
+      <AreaTesto
+        etichetta={t('campi.descrizione')}
+        valore={descrizione}
+        onValore={setDescrizione}
+      />
+      <AreaTesto etichetta={t('campi.azioneImmediata')} valore={azione} onValore={setAzione} />
+      {gravita.data && gravita.data.gravita.length > 0 ? (
+        <SceltaGravita gravita={gravita.data.gravita} valore={gravitaId} onValore={setGravitaId} />
+      ) : null}
+      {apri.error ? <AvvisoErrore errore={apri.error} /> : null}
+      <InviaModulo inCorso={apri.isPending} testo={t('apriNc')} testoInCorso={t('salvataggio')} />
+    </form>
+  );
+}
+
+/** F-051: apertura manuale di una non conformità nella sede corrente. */
+export function PaginaNuovaNc() {
+  const { t } = useTranslation('nc');
+  const { tenantId } = rotta.useParams();
+  const { sede } = useSedeCorrente(tenantId);
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-4">
+      <header className="flex items-start gap-2">
+        <Link
+          to="/t/$tenantId/nc"
+          params={{ tenantId }}
+          aria-label={t('tornaElenco')}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+        >
+          <ArrowLeft aria-hidden="true" className="size-6" />
+        </Link>
+        <div className="flex flex-col">
+          <h1 className="text-2xl font-bold">{t('nuova')}</h1>
+          {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
+        </div>
+      </header>
+      {sede ? <Modulo tenantId={tenantId} sedeId={sede.id} /> : null}
+    </div>
+  );
+}

@@ -19,7 +19,10 @@ import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
+import { PaginaDettaglioNc } from './pagine/nc/PaginaDettaglioNc.js';
 import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
+import { PaginaNc } from './pagine/nc/PaginaNc.js';
+import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
 import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
 import { PaginaRegistri } from './pagine/registri/PaginaRegistri.js';
@@ -118,10 +121,21 @@ const registrazione = createRoute({
   path: '/registri/$registrazioneId',
   component: PaginaRegistrazione,
 });
+// F-051: non conformità (elenco, apertura manuale, dettaglio).
 const nonConformita = createRoute({
   getParentRoute: () => tenant,
   path: '/nc',
-  component: () => <PaginaInPreparazione sezione="nonConformita" />,
+  component: PaginaNc,
+});
+const nuovaNc = createRoute({
+  getParentRoute: () => tenant,
+  path: '/nc/nuova',
+  component: PaginaNuovaNc,
+});
+const dettaglioNc = createRoute({
+  getParentRoute: () => tenant,
+  path: '/nc/$ncId',
+  component: PaginaDettaglioNc,
 });
 const documenti = createRoute({
   getParentRoute: () => tenant,
@@ -184,6 +198,8 @@ const alberoRotte = radice.addChildren([
     registri,
     registrazione,
     nonConformita,
+    nuovaNc,
+    dettaglioNc,
     documenti,
     altro,
     compila,

@@ -1,0 +1,357 @@
+import {
+  ORIGINI_NC,
+  STATI_NC,
+  type EventoNc,
+  type ModificaNc,
+  type NonConformita,
+  type StatoNc,
+} from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryGravita, queryNc, useModificaNc, useTransizioneNc } from '../../api/nc.js';
+import { queryContesto, querySessione } from '../../api/query.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { AreaTesto, SceltaGravita } from './campi.js';
+import { dataOraNc, StatoNcIndicatore } from './comune.js';
+import { IndicatoreGravita } from './PaginaGravita.js';
+
+const rotta = getRouteApi('/t/$tenantId/nc/$ncId');
+type CampoTesto = 'titolo' | 'descrizione' | 'azioneImmediata' | 'causa' | 'azioneCorrettiva';
+const CAMPI_NC = [
+  'titolo',
+  'descrizione',
+  'azioneImmediata',
+  'gravitaId',
+  'causa',
+  'azioneCorrettiva',
+  'scadenzaAzione',
+] as const;
+/** Valore letto dallo storico (JSON libero) se è uno di quelli attesi. */
+const tra = <T extends string>(ammessi: readonly T[], v: unknown): T | undefined =>
+  ammessi.find((x) => x === v);
+
+/** Etichetta del pulsante per passare allo stato `a`. */
+function useEtichettaAzione() {
+  const { t } = useTranslation('nc');
+  return (da: StatoNc, a: StatoNc): string => {
+    switch (a) {
+      case 'in_trattamento':
+        return da === 'in_verifica' ? t('azioni.riprendi') : t('azioni.tratta');
+      case 'in_verifica':
+        return t('azioni.in_verifica');
+      case 'chiusa':
+        return t('azioni.chiusa');
+      default:
+        return t('azioni.annullata');
+    }
+  };
+}
+
+function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
+  const { t } = useTranslation('nc');
+  const passa = useTransizioneNc(tenantId, nc.id);
+  const etichetta = useEtichettaAzione();
+  const [nota, setNota] = useState('');
+  if (nc.permessi.transizioni.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-label={t('cambiaStato')}>
+      <h2 className="text-lg font-semibold">{t('cambiaStato')}</h2>
+      <AreaTesto etichetta={t('nota')} valore={nota} onValore={setNota} />
+      <div className="flex flex-wrap gap-2">
+        {nc.permessi.transizioni.map((a) => (
+          <Pulsante
+            key={a}
+            variante={a === 'annullata' ? 'secondario' : 'primario'}
+            disabled={passa.isPending}
+            onClick={() => {
+              passa.mutate(
+                { a, nota: nota.trim() || null },
+                {
+                  onSuccess: () => {
+                    setNota('');
+                  },
+                },
+              );
+            }}
+          >
+            {etichetta(nc.stato, a)}
+          </Pulsante>
+        ))}
+      </div>
+      {passa.error ? <AvvisoErrore errore={passa.error} /> : null}
+    </section>
+  );
+}
+
+function Modulo({
+  tenantId,
+  nc,
+  completo,
+  gestione,
+  io,
+}: {
+  tenantId: string;
+  nc: NonConformita;
+  /** Gestione o responsabile: tutti i campi; altrimenti solo quelli di chi ha rilevato. */
+  completo: boolean;
+  gestione: boolean;
+  io: string;
+}) {
+  const { t } = useTranslation('nc');
+  const modifica = useModificaNc(tenantId, nc.id);
+  const gravita = useQuery(queryGravita(tenantId));
+  const [testi, setTesti] = useState<Record<CampoTesto, string>>(() => ({
+    titolo: nc.titolo,
+    descrizione: nc.descrizione ?? '',
+    azioneImmediata: nc.azioneImmediata ?? '',
+    causa: nc.causa ?? '',
+    azioneCorrettiva: nc.azioneCorrettiva ?? '',
+  }));
+  const [gravitaId, setGravitaId] = useState(nc.gravita?.id ?? '');
+  const [scadenza, setScadenza] = useState(nc.scadenzaAzione ?? '');
+  const campo = (k: CampoTesto) => (v: string) => {
+    setTesti((x) => ({ ...x, [k]: v }));
+    modifica.reset();
+  };
+
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    if (!testi.titolo.trim()) return;
+    const dati: ModificaNc = {
+      titolo: testi.titolo.trim(),
+      descrizione: testi.descrizione.trim() || null,
+      azioneImmediata: testi.azioneImmediata.trim() || null,
+      ...(completo
+        ? {
+            causa: testi.causa.trim() || null,
+            azioneCorrettiva: testi.azioneCorrettiva.trim() || null,
+            gravitaId: gravitaId || null,
+            scadenzaAzione: scadenza || null,
+          }
+        : {}),
+    };
+    modifica.mutate(dati);
+  }
+
+  return (
+    <form noValidate onSubmit={invia} className="flex flex-col gap-4 rounded-lg bg-white p-4">
+      <h2 className="text-lg font-semibold">{t('dettagli')}</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{t('campi.responsabile')}:</span>
+        <span>{nc.responsabile?.nome ?? t('nessunResponsabile')}</span>
+        {gestione && nc.responsabile?.id !== io ? (
+          <Pulsante
+            variante="secondario"
+            disabled={modifica.isPending}
+            onClick={() => {
+              modifica.mutate({ responsabileId: io });
+            }}
+          >
+            {t('assegnaAMe')}
+          </Pulsante>
+        ) : null}
+      </div>
+      <Campo
+        etichetta={t('campi.titolo')}
+        value={testi.titolo}
+        maxLength={200}
+        errori={testi.titolo.trim() ? undefined : [t('obbligatorio')]}
+        onChange={(e) => {
+          campo('titolo')(e.target.value);
+        }}
+      />
+      <AreaTesto
+        etichetta={t('campi.descrizione')}
+        valore={testi.descrizione}
+        onValore={campo('descrizione')}
+      />
+      <AreaTesto
+        etichetta={t('campi.azioneImmediata')}
+        valore={testi.azioneImmediata}
+        onValore={campo('azioneImmediata')}
+      />
+      {completo ? (
+        <>
+          {gravita.data ? (
+            <SceltaGravita
+              gravita={gravita.data.gravita}
+              valore={gravitaId}
+              onValore={setGravitaId}
+            />
+          ) : null}
+          <AreaTesto etichetta={t('campi.causa')} valore={testi.causa} onValore={campo('causa')} />
+          <AreaTesto
+            etichetta={t('campi.azioneCorrettiva')}
+            valore={testi.azioneCorrettiva}
+            onValore={campo('azioneCorrettiva')}
+          />
+          <Campo
+            etichetta={t('campi.scadenzaAzione')}
+            type="date"
+            value={scadenza}
+            onChange={(e) => {
+              setScadenza(e.target.value);
+              modifica.reset();
+            }}
+          />
+        </>
+      ) : null}
+      {modifica.isSuccess ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
+      {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
+      <InviaModulo
+        inCorso={modifica.isPending}
+        testo={t('salva')}
+        testoInCorso={t('salvataggio')}
+      />
+    </form>
+  );
+}
+
+function SolaLettura({ nc }: { nc: NonConformita }) {
+  const { t } = useTranslation('nc');
+  const righe: [string, string | null][] = [
+    [t('campi.responsabile'), nc.responsabile?.nome ?? null],
+    [t('campi.descrizione'), nc.descrizione],
+    [t('campi.azioneImmediata'), nc.azioneImmediata],
+    [t('campi.causa'), nc.causa],
+    [t('campi.azioneCorrettiva'), nc.azioneCorrettiva],
+    [t('campi.scadenzaAzione'), nc.scadenzaAzione],
+  ];
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-lg bg-white p-4">
+      {righe
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-neutro-700">{k}:</dt>
+            <dd className="whitespace-pre-line">{v}</dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+
+function Evento({ e }: { e: EventoNc }) {
+  const { t } = useTranslation('nc');
+  const d = e.dati;
+  const stato = (v: unknown) => {
+    const x = tra(STATI_NC, v);
+    return x ? t(`stati.${x}`) : String(v);
+  };
+  let testo: string;
+  switch (e.tipo) {
+    case 'creata': {
+      const o = tra(ORIGINI_NC, d.origine);
+      testo = t('eventi.creata', { origine: o ? t(`origini.${o}`) : '' });
+      break;
+    }
+    case 'stato':
+      testo = t('eventi.stato', { da: stato(d.da), a: stato(d.a) });
+      break;
+    case 'modificata':
+      testo = t('eventi.modificata', {
+        campi: (Array.isArray(d.campi) ? d.campi : [])
+          .map((c) => {
+            const x = tra(CAMPI_NC, c);
+            return x ? t(`campi.${x}`) : String(c);
+          })
+          .join(', '),
+      });
+      break;
+    default:
+      testo = t(`eventi.${e.tipo}`);
+  }
+  return (
+    <li className="flex flex-col gap-0.5 border-l-2 border-neutro-300 pl-3">
+      <span className="text-sm text-neutro-700">
+        {dataOraNc(e.il)} · {e.utente?.nome ?? t('sistema')}
+      </span>
+      <span>{testo}</span>
+      {typeof d.nota === 'string' ? <span className="text-sm italic">{d.nota}</span> : null}
+    </li>
+  );
+}
+
+/** F-051: dettaglio della NC (docs/07 W-05): dati, modifica, cambio di stato e storico. */
+export function PaginaDettaglioNc() {
+  const { t } = useTranslation('nc');
+  const { tenantId, ncId } = rotta.useParams();
+  const dettaglio = useQuery(queryNc(tenantId, ncId));
+  const sessione = useQuery(querySessione);
+  const contesto = useQuery(queryContesto(tenantId));
+  const nc = dettaglio.data?.nc;
+  const io = sessione.data?.utente.id ?? '';
+  const gestione = contesto.data?.permessi.nc.livello === 'gestione';
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <header className="flex items-start gap-2">
+        <Link
+          to="/t/$tenantId/nc"
+          params={{ tenantId }}
+          aria-label={t('tornaElenco')}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+        >
+          <ArrowLeft aria-hidden="true" className="size-6" />
+        </Link>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-2xl font-bold">{nc?.codice ?? t('titoloDettaglio')}</h1>
+          {nc ? <p className="font-medium">{nc.titolo}</p> : null}
+        </div>
+      </header>
+      {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
+      {nc && dettaglio.data ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatoNcIndicatore stato={nc.stato} />
+            {nc.gravita ? <IndicatoreGravita gravita={nc.gravita} /> : null}
+          </div>
+          <p className="text-sm text-neutro-700">
+            {t('rilevata', {
+              quando: dataOraNc(nc.rilevataIl),
+              nome: nc.rilevataDa.nome,
+              origine: t(`origini.${nc.origine}`),
+            })}
+            {nc.punto ? ` · ${nc.punto.nome}` : ''}
+          </p>
+          {nc.registrazioneId ? (
+            <Link
+              to="/t/$tenantId/registri/$registrazioneId"
+              params={{ tenantId, registrazioneId: nc.registrazioneId }}
+              className="min-h-tocco content-center self-start underline"
+            >
+              {t('vediRegistrazione')}
+            </Link>
+          ) : null}
+          <Transizioni tenantId={tenantId} nc={nc} />
+          {nc.permessi.modifica ? (
+            <Modulo
+              key={nc.id}
+              tenantId={tenantId}
+              nc={nc}
+              completo={gestione || nc.responsabile?.id === io}
+              gestione={gestione}
+              io={io}
+            />
+          ) : (
+            <SolaLettura nc={nc} />
+          )}
+          <section className="flex flex-col gap-2" aria-label={t('storico')}>
+            <h2 className="text-lg font-semibold">{t('storico')}</h2>
+            <ol className="flex flex-col gap-3">
+              {dettaglio.data.eventi.map((e) => (
+                <Evento key={e.id} e={e} />
+              ))}
+            </ol>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
+}

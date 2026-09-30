@@ -9,6 +9,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   foreignKey,
   index,
   integer,
@@ -738,4 +739,121 @@ export const auditAccessiTesta = pgTable(
     hash: text('hash').notNull(),
   },
   (t) => [check('audit_accessi_testa_unica', sql`${t.unica}`)],
+);
+
+/** F-051: contatore del codice `NC-AAAA-NNNN` per tenant e anno (incremento atomico). */
+export const ncContatore = pgTable(
+  'nc_contatore',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    anno: integer('anno').notNull(),
+    ultimo: integer('ultimo').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.anno] })],
+);
+
+/**
+ * F-051: non conformità. Stati `aperta → in_trattamento → in_verifica → chiusa` (+ `annullata`)
+ * secondo la macchina a stati di `@haccp/shared`; ogni passaggio in `nc_evento`.
+ */
+export const nonConformita = pgTable(
+  'non_conformita',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    codice: text('codice').notNull(),
+    origine: text('origine').notNull(),
+    registrazioneId: uuid('registrazione_id'),
+    puntoControlloId: uuid('punto_controllo_id'),
+    titolo: text('titolo').notNull(),
+    descrizione: text('descrizione'),
+    rilevataIl: timestamp('rilevata_il', { withTimezone: true }).notNull(),
+    rilevataDa: uuid('rilevata_da')
+      .notNull()
+      .references(() => utente.id),
+    gravitaId: uuid('gravita_id'),
+    responsabileId: uuid('responsabile_id').references(() => utente.id),
+    stato: text('stato').notNull().default('aperta'),
+    azioneImmediata: text('azione_immediata'),
+    causa: text('causa'),
+    azioneCorrettiva: text('azione_correttiva'),
+    scadenzaAzione: date('scadenza_azione'),
+    esitoVerifica: text('esito_verifica'),
+    verificataDa: uuid('verificata_da').references(() => utente.id),
+    verificataIl: timestamp('verificata_il', { withTimezone: true }),
+    chiusaIl: timestamp('chiusa_il', { withTimezone: true }),
+    firmaChiusuraId: uuid('firma_chiusura_id'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('non_conformita_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('non_conformita_codice_key').on(t.tenantId, t.codice),
+    // F-052: al massimo una NC per registrazione (idempotenza della NC automatica).
+    unique('non_conformita_registrazione_key').on(t.registrazioneId),
+    foreignKey({
+      name: 'non_conformita_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'non_conformita_registrazione_fk',
+      columns: [t.tenantId, t.registrazioneId],
+      foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
+    foreignKey({
+      name: 'non_conformita_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+    foreignKey({
+      name: 'non_conformita_gravita_fk',
+      columns: [t.tenantId, t.gravitaId],
+      foreignColumns: [gravitaNc.tenantId, gravitaNc.id],
+    }),
+    index('non_conformita_stato_idx').on(t.tenantId, t.sedeId, t.stato),
+    check(
+      'non_conformita_stato',
+      sql`${t.stato} IN ('aperta', 'in_trattamento', 'in_verifica', 'chiusa', 'annullata')`,
+    ),
+    check('non_conformita_origine', sql`${t.origine} IN ('automatica', 'manuale', 'audit')`),
+    check(
+      'non_conformita_esito_verifica',
+      sql`${t.esitoVerifica} IS NULL OR ${t.esitoVerifica} IN ('efficace', 'non_efficace')`,
+    ),
+  ],
+);
+
+/** F-051: storico leggibile della NC (append-only). */
+export const ncEvento = pgTable(
+  'nc_evento',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    ncId: uuid('nc_id').notNull(),
+    tipo: text('tipo').notNull(),
+    dati: jsonb('dati').notNull().default({}),
+    utenteId: uuid('utente_id').references(() => utente.id),
+    il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'nc_evento_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    index('nc_evento_nc_idx').on(t.ncId, t.id),
+    check(
+      'nc_evento_tipo',
+      sql`${t.tipo} IN ('creata', 'stato', 'assegnata', 'modificata', 'commento', 'allegato')`,
+    ),
+  ],
 );

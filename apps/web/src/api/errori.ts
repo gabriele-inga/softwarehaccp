@@ -66,6 +66,8 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
   if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 422 && codice === 'LIMITI_NON_VALIDI') return messaggio('limitiNonValidi');
+  if (stato === 422 && codice === 'TRANSIZIONE_NON_VALIDA')
+    return messaggio('transizioneNonValida');
   if (stato === 422 && codice === 'PUNTO_NON_CONFIGURATO') return messaggio('puntoNonConfigurato');
   if (stato === 422 && codice === 'ORARIO_NEL_FUTURO') return messaggio('orarioNelFuturo');
   if (stato === 422 && codice === 'AZIONE_CORRETTIVA_OBBLIGATORIA')

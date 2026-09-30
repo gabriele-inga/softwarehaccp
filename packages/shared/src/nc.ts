@@ -41,3 +41,120 @@ export const schemaModificaGravita = z.object({
     ),
 });
 export type ModificaGravita = z.input<typeof schemaModificaGravita>;
+
+/** F-051: stati della NC e macchina a stati (docs/05, Q-019). */
+export const STATI_NC = ['aperta', 'in_trattamento', 'in_verifica', 'chiusa', 'annullata'] as const;
+export type StatoNc = (typeof STATI_NC)[number];
+export const ORIGINI_NC = ['automatica', 'manuale', 'audit'] as const;
+export type OrigineNc = (typeof ORIGINI_NC)[number];
+
+const TRANSIZIONI: Record<StatoNc, readonly StatoNc[]> = {
+  aperta: ['in_trattamento', 'annullata'],
+  in_trattamento: ['in_verifica', 'annullata'],
+  // Verifica non efficace ⇒ si torna al trattamento.
+  in_verifica: ['chiusa', 'in_trattamento', 'annullata'],
+  chiusa: [],
+  annullata: [],
+};
+
+/** Stati raggiungibili da `da` (vuoto per gli stati finali). */
+export const transizioniDa = (da: StatoNc): readonly StatoNc[] => TRANSIZIONI[da];
+export const transizioneValida = (da: StatoNc, a: StatoNc): boolean => TRANSIZIONI[da].includes(a);
+/** Chiusa o annullata: la NC non si modifica più. */
+export const ncFinale = (s: StatoNc): boolean => TRANSIZIONI[s].length === 0;
+
+/** Chiusura e annullamento richiedono il flag `A` (docs/08). */
+export const transizioneDaApprovare = (a: StatoNc): boolean => a === 'chiusa' || a === 'annullata';
+
+/** Codice progressivo per tenant e anno: `NC-2026-0042`. */
+export const codiceNc = (anno: number, numero: number): string =>
+  `NC-${String(anno)}-${String(numero).padStart(4, '0')}`;
+
+const testo = (max: number) => z.string().trim().max(max);
+
+export const schemaNuovaNc = z.object({
+  titolo: testo(200).min(1, { error: 'Campo obbligatorio' }),
+  descrizione: testo(2000).nullable().optional(),
+  gravitaId: z.uuid().nullable().optional(),
+  azioneImmediata: testo(1000).nullable().optional(),
+  puntoId: z.uuid().nullable().optional(),
+  /** Quando è stata rilevata (default: adesso). */
+  rilevataIl: z.iso.datetime({ offset: true }).optional(),
+});
+export type NuovaNc = z.input<typeof schemaNuovaNc>;
+
+export const schemaModificaNc = z.object({
+  titolo: testo(200).min(1, { error: 'Campo obbligatorio' }).optional(),
+  descrizione: testo(2000).nullable().optional(),
+  gravitaId: z.uuid().nullable().optional(),
+  azioneImmediata: testo(1000).nullable().optional(),
+  responsabileId: z.uuid().nullable().optional(),
+  causa: testo(2000).nullable().optional(),
+  azioneCorrettiva: testo(2000).nullable().optional(),
+  scadenzaAzione: z.iso.date().nullable().optional(),
+});
+export type ModificaNc = z.input<typeof schemaModificaNc>;
+
+export const schemaTransizioneNc = z.object({
+  a: z.enum(STATI_NC),
+  nota: testo(1000).nullable().optional(),
+});
+export type TransizioneNc = z.input<typeof schemaTransizioneNc>;
+
+const persona = z.object({ id: z.uuid(), nome: z.string() });
+
+export const schemaNc = z
+  .object({
+    id: z.uuid(),
+    codice: z.string(),
+    sedeId: z.uuid(),
+    origine: z.enum(ORIGINI_NC),
+    registrazioneId: z.uuid().nullable(),
+    punto: z.object({ id: z.uuid(), nome: z.string() }).nullable(),
+    titolo: z.string(),
+    descrizione: z.string().nullable(),
+    rilevataIl: z.iso.datetime({ offset: true }),
+    rilevataDa: persona,
+    gravita: schemaGravita.nullable(),
+    responsabile: persona.nullable(),
+    stato: z.enum(STATI_NC),
+    azioneImmediata: z.string().nullable(),
+    causa: z.string().nullable(),
+    azioneCorrettiva: z.string().nullable(),
+    scadenzaAzione: z.iso.date().nullable(),
+    chiusaIl: z.iso.datetime({ offset: true }).nullable(),
+    /** Cosa può fare chi chiede: modificare i campi e verso quali stati portarla. */
+    permessi: z.object({ modifica: z.boolean(), transizioni: z.array(z.enum(STATI_NC)) }),
+  })
+  .meta({ id: 'NonConformita' });
+export type NonConformita = z.infer<typeof schemaNc>;
+
+export const TIPI_EVENTO_NC = [
+  'creata',
+  'stato',
+  'assegnata',
+  'modificata',
+  'commento',
+  'allegato',
+] as const;
+
+export const schemaEventoNc = z.object({
+  id: z.number().int(),
+  tipo: z.enum(TIPI_EVENTO_NC),
+  dati: z.record(z.string(), z.unknown()),
+  utente: persona.nullable(),
+  il: z.iso.datetime({ offset: true }),
+});
+export type EventoNc = z.infer<typeof schemaEventoNc>;
+
+export const schemaDettaglioNc = z
+  .object({ nc: schemaNc, eventi: z.array(schemaEventoNc) })
+  .meta({ id: 'DettaglioNonConformita' });
+export type DettaglioNc = z.infer<typeof schemaDettaglioNc>;
+
+export const schemaFiltriNc = z.object({
+  /** `attive` = non chiuse né annullate. */
+  stato: z.union([z.enum(STATI_NC), z.literal('attive')]).optional(),
+});
+
+export const schemaElencoNc = z.object({ nc: z.array(schemaNc) });

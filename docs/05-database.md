@@ -64,8 +64,9 @@ Convenzioni:
 | Tabella | Tipo | Colonne principali |
 |---|---|---|
 | `gravita_nc` | 🏢 | tenant_id, nome, ordine, colore (`giallo`/`rosso`), attiva — configurabile (Q-019). F-050: nessun elenco di default; non si cancella (una voce tolta diventa `attiva=false`); FK composta da `punto_controllo.gravita_nc_id` |
-| `non_conformita` | 📍 | tenant_id, sede_id, codice (`NC-AAAA-NNNN` progressivo per tenant), origine (`automatica`/`manuale`/`audit`), registrazione_id, punto_controllo_id, titolo, descrizione, rilevata_il, rilevata_da, gravita_id, responsabile_id, stato (`aperta`/`in_trattamento`/`in_verifica`/`chiusa`/`annullata`), azione_immediata, causa, azione_correttiva, scadenza_azione, esito_verifica (`efficace`/`non_efficace`), verificata_da, verificata_il, chiusa_il, firma_chiusura_id |
-| `nc_evento` | 🏢🔒 | tenant_id, nc_id, tipo (`creata`/`stato`/`assegnata`/`commento`/`allegato`), dati jsonb, utente_id, il |
+| `non_conformita` | 📍 | tenant_id, sede_id, codice (`NC-AAAA-NNNN` progressivo per tenant), origine (`automatica`/`manuale`/`audit`), registrazione_id, punto_controllo_id, titolo, descrizione, rilevata_il, rilevata_da, gravita_id, responsabile_id, stato (`aperta`/`in_trattamento`/`in_verifica`/`chiusa`/`annullata`), azione_immediata, causa, azione_correttiva, scadenza_azione, esito_verifica (`efficace`/`non_efficace`), verificata_da, verificata_il, chiusa_il, firma_chiusura_id | F-051: FK composte (sede, registrazione, punto, gravità), `registrazione_id` UNIQUE (una NC per registrazione, F-052), CHECK su stato/origine/esito; transizioni valide solo secondo `transizioneValida` di `@haccp/shared` |
+| `nc_evento` | 📍🔒 | tenant_id, sede_id, nc_id, tipo (`creata`/`stato`/`assegnata`/`modificata`/`commento`/`allegato`), dati jsonb, utente_id, il | F-051: `sede_id` copiato dalla NC per la policy `sede_scope`; `app_user` solo INSERT/SELECT |
+| `nc_contatore` | 🏢 | tenant_id, anno, ultimo | F-051: numero progressivo del codice NC (upsert atomico nella transazione di apertura) |
 | `contatore` | 🏢 | tenant_id, chiave, anno, valore — per i progressivi (lock di riga) |
 
 ## 6. Documenti, formazione, manutenzioni

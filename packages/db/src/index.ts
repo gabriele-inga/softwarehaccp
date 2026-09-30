@@ -116,6 +116,20 @@ export {
   type RigaRegistrazione,
 } from './registrazioni.js';
 export { elencoGravita, leggiGravita, sostituisciGravita, type RigaGravita } from './gravita.js';
+export {
+  aggiungiEventoNc,
+  elencoNc,
+  eventiNc,
+  inserisciNc,
+  leggiNc,
+  membriAttivi,
+  modificaNc,
+  ncDiRegistrazione,
+  prossimoNumeroNc,
+  type NuovaRigaNc,
+  type RigaEventoNc,
+  type RigaNc,
+} from './nc.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

@@ -1,0 +1,189 @@
+/** Non conformità (F-051) su PostgreSQL reale: codice, workflow, permessi, storico, audit. */
+import { afterAll, describe, expect, it } from 'vitest';
+import { creaAppTest } from '../../test/app-test.js';
+import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
+
+const appTest = creaAppTest();
+afterAll(appTest.chiudi);
+const { chiama, azienda } = scenario(appTest);
+const { admin } = appTest;
+const anno = new Date().getFullYear();
+
+interface Nc {
+  id: string;
+  codice: string;
+  stato: string;
+  permessi: { modifica: boolean; transizioni: string[] };
+}
+
+async function preparazione() {
+  const a = await azienda();
+  const dipendente = await a.membro('dipendente', [a.s1], 'Ahmed');
+  const responsabile = await a.membro('responsabile_haccp', '*', 'Giulia');
+  const consulente = await a.membro('consulente', '*', 'Anna');
+  const apri = (u: Utente, extra: object = {}, sede = a.s1) =>
+    chiama('POST', `${a.t}/sedi/${sede}/nc`, u, { titolo: 'Frigo aperto', ...extra });
+  const passa = (u: Utente, id: string, stato: string) =>
+    chiama('POST', `${a.t}/nc/${id}/transizioni`, u, { a: stato });
+  return { ...a, dipendente, responsabile, consulente, apri, passa };
+}
+
+describe('non conformità', () => {
+  it('apertura manuale: codice progressivo per azienda e anno, evento "creata", audit', async () => {
+    const { t, dipendente, amministratore, apri } = await preparazione();
+    const res = await apri(dipendente, { azioneImmediata: 'Chiuso lo sportello' });
+    expect(res.statusCode).toBe(201);
+    const nc = res.json<Nc & { rilevataDa: { nome: string }; origine: string }>();
+    expect(nc).toMatchObject({
+      codice: `NC-${String(anno)}-0001`,
+      stato: 'aperta',
+      origine: 'manuale',
+      rilevataDa: { nome: 'Ahmed' },
+      permessi: { modifica: true, transizioni: [] },
+    });
+    // Aperture concorrenti: numeri tutti diversi e consecutivi.
+    const altre = await Promise.all([1, 2, 3, 4].map(() => apri(amministratore)));
+    expect(altre.map((r) => r.json<Nc>().codice).sort()).toEqual(
+      [2, 3, 4, 5].map((n) => `NC-${String(anno)}-000${String(n)}`),
+    );
+    // Un'altra azienda riparte da 1.
+    const altra = await preparazione();
+    expect((await altra.apri(altra.dipendente)).json<Nc>().codice).toBe(`NC-${String(anno)}-0001`);
+
+    const dettaglio = (await chiama('GET', `${t}/nc/${nc.id}`, dipendente)).json<{
+      eventi: { tipo: string; utente: { nome: string } }[];
+    }>();
+    expect(dettaglio.eventi).toEqual([
+      expect.objectContaining({
+        tipo: 'creata',
+        utente: expect.objectContaining({ nome: 'Ahmed' }),
+      }),
+    ]);
+    const [voce] = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_id = ${nc.id}`;
+    expect(voce?.azione).toBe('crea');
+  });
+
+  it('workflow: il Dipendente apre ma non tratta né chiude; responsabile e flag A; storico', async () => {
+    const { t, dipendente, responsabile, consulente, apri, passa } = await preparazione();
+    const nc = (await apri(dipendente)).json<Nc>();
+    // Il Dipendente completa la sua NC ma non la porta avanti.
+    expect(
+      (await chiama('PATCH', `${t}/nc/${nc.id}`, dipendente, { descrizione: 'Guarnizione rotta' }))
+        .statusCode,
+    ).toBe(200);
+    expect(
+      (await chiama('PATCH', `${t}/nc/${nc.id}`, dipendente, { causa: 'Usura' })).statusCode,
+    ).toBe(403);
+    expect((await passa(dipendente, nc.id, 'in_trattamento')).statusCode).toBe(403);
+    expect((await passa(dipendente, nc.id, 'annullata')).statusCode).toBe(403);
+
+    // Da aperta non si chiude.
+    const scorciatoia = await passa(responsabile, nc.id, 'chiusa');
+    expect(scorciatoia.statusCode).toBe(422);
+    expect(codiceErrore(scorciatoia)).toBe('TRANSIZIONE_NON_VALIDA');
+
+    // Assegnata alla consulente (scrittura, senza A): tratta e manda in verifica, non chiude.
+    let res = await chiama('PATCH', `${t}/nc/${nc.id}`, responsabile, {
+      responsabileId: consulente.id,
+      scadenzaAzione: '2026-12-31',
+    });
+    expect(res.json()).toMatchObject({ responsabile: { id: consulente.id } });
+    expect(
+      (await chiama('PATCH', `${t}/nc/${nc.id}`, consulente, { responsabileId: dipendente.id }))
+        .statusCode,
+    ).toBe(403);
+    expect((await passa(consulente, nc.id, 'in_trattamento')).statusCode).toBe(200);
+    expect(
+      (
+        await chiama('PATCH', `${t}/nc/${nc.id}`, consulente, {
+          causa: 'Guarnizione usurata',
+          azioneCorrettiva: 'Sostituita la guarnizione',
+        })
+      ).statusCode,
+    ).toBe(200);
+    res = await passa(consulente, nc.id, 'in_verifica');
+    expect(res.json<Nc>().permessi.transizioni).toEqual(['in_trattamento']);
+    expect((await passa(consulente, nc.id, 'chiusa')).statusCode).toBe(403);
+
+    // Verifica non efficace ⇒ di nuovo in trattamento; poi chiusura con il flag A.
+    expect((await passa(responsabile, nc.id, 'in_trattamento')).statusCode).toBe(200);
+    expect((await passa(responsabile, nc.id, 'in_verifica')).statusCode).toBe(200);
+    res = await passa(responsabile, nc.id, 'chiusa');
+    expect(res.json()).toMatchObject({ stato: 'chiusa', chiusaIl: expect.any(String) });
+    expect(res.json<Nc>().permessi).toEqual({ modifica: false, transizioni: [] });
+    expect(
+      (await chiama('PATCH', `${t}/nc/${nc.id}`, responsabile, { causa: 'x' })).statusCode,
+    ).toBe(403);
+    expect(codiceErrore(await passa(responsabile, nc.id, 'annullata'))).toBe(
+      'TRANSIZIONE_NON_VALIDA',
+    );
+
+    const { eventi } = (await chiama('GET', `${t}/nc/${nc.id}`, dipendente)).json<{
+      eventi: { tipo: string; dati: { a?: string } }[];
+    }>();
+    expect(eventi.map((e) => (e.tipo === 'stato' ? `stato:${e.dati.a ?? ''}` : e.tipo))).toEqual([
+      'creata',
+      'modificata',
+      'assegnata',
+      'modificata',
+      'stato:in_trattamento',
+      'modificata',
+      'stato:in_verifica',
+      'stato:in_trattamento',
+      'stato:in_verifica',
+      'stato:chiusa',
+    ]);
+    const stati = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_id = ${nc.id} and azione = 'stato'`;
+    expect(stati).toHaveLength(5);
+  });
+
+  it('validazioni e isolamento: sede, gravità e punti di altri; altra azienda', async () => {
+    const { t, s1, s2, dipendente, responsabile, amministratore, apri } = await preparazione();
+    const ncS2 = (await apri(amministratore, {}, s2)).json<Nc>();
+    // Il Dipendente della sede 1 non vede la NC della sede 2.
+    expect((await chiama('GET', `${t}/nc/${ncS2.id}`, dipendente)).statusCode).toBe(404);
+    expect((await chiama('GET', `${t}/sedi/${s2}/nc`, dipendente)).statusCode).toBe(404);
+    expect((await apri(dipendente, {}, s2)).statusCode).toBe(404);
+    const elenco = (await chiama('GET', `${t}/sedi/${s1}/nc?stato=attive`, responsabile)).json<{
+      nc: Nc[];
+    }>();
+    expect(elenco.nc).toEqual([]);
+
+    const altra = await preparazione();
+    expect((await chiama('GET', `${altra.t}/nc/${ncS2.id}`, altra.amministratore)).statusCode).toBe(
+      404,
+    );
+    expect((await chiama('GET', `${t}/nc/${ncS2.id}`, altra.amministratore)).statusCode).toBe(404);
+    const gravitaAltra = (
+      await chiama('PUT', `${altra.t}/gravita-nc`, altra.amministratore, {
+        gravita: [{ nome: 'Altra', colore: 'rosso' }],
+      })
+    ).json<{ gravita: { id: string }[] }>().gravita[0]?.id;
+    expect(codiceErrore(await apri(dipendente, { gravitaId: gravitaAltra }))).toBe(
+      'GRAVITA_NON_VALIDA',
+    );
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'temperatura',
+      })
+    ).json<{ id: string }>().id;
+    const puntoS2 = (
+      await chiama('POST', `${t}/sedi/${s2}/punti-controllo`, amministratore, {
+        nome: 'Frigo',
+        modelloId,
+      })
+    ).json<{ id: string }>().id;
+    expect(codiceErrore(await apri(amministratore, { puntoId: puntoS2 }))).toBe('PUNTO_NON_VALIDO');
+    const nc = (await apri(dipendente)).json<Nc>();
+    expect(
+      codiceErrore(
+        await chiama('PATCH', `${t}/nc/${nc.id}`, responsabile, {
+          responsabileId: altra.amministratore.id,
+        }),
+      ),
+    ).toBe('RESPONSABILE_NON_VALIDO');
+    expect((await apri(dipendente, { titolo: '' })).statusCode).toBe(400);
+  });
+});

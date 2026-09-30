@@ -273,6 +273,27 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       }
     }
 
+    // F-051: una NC aperta a mano da Ahmed, presa in carico da Giulia.
+    const giulia = cookie.get('giulia@esempio.it') ?? '';
+    const nc = await api.chiama<{ id: string }>(
+      'POST',
+      `${t}/sedi/${sedeId}/nc`,
+      {
+        titolo: 'Guarnizione del frigo latticini danneggiata',
+        descrizione: 'Lo sportello non chiude bene.',
+        azioneImmediata: 'Prodotti spostati nel frigo carni',
+        rilevataIl: new Date(Date.now() - 30 * 3_600_000).toISOString(),
+      },
+      ahmed,
+    );
+    await api.chiama(
+      'PATCH',
+      `${t}/nc/${nc.corpo.id}`,
+      { responsabileId: id.get('giulia@esempio.it'), gravitaId: gravitaMaggiore },
+      giulia,
+    );
+    await api.chiama('POST', `${t}/nc/${nc.corpo.id}/transizioni`, { a: 'in_trattamento' }, giulia);
+
     const dati: DatiDemo = {
       tenantId,
       sedeId,
