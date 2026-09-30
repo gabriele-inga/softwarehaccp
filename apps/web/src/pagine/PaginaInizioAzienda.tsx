@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { queryContesto, querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
+import { PaginaOggi } from './PaginaOggi.js';
 
 const rotta = getRouteApi('/t/$tenantId/');
 
@@ -13,11 +14,17 @@ export function PaginaInizioAzienda() {
   const { tenantId } = rotta.useParams();
   const { data } = useQuery(querySessione);
   const azienda = data?.membership.find((m) => m.tenantId === tenantId);
-  const { sedi, caricate } = useSedeCorrente(tenantId);
+  const { sede, sedi, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const puoCreareSedi =
     contesto.data?.sedi === '*' &&
     ['scrittura', 'gestione'].includes(contesto.data.permessi.anagrafica.livello);
+
+  // F-032: chi registra i controlli entra direttamente nei controlli di oggi della sua sede.
+  const registra = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.registri.livello ?? '',
+  );
+  if (registra && sede) return <PaginaOggi tenantId={tenantId} sedeId={sede.id} />;
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">

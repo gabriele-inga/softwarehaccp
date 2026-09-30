@@ -68,6 +68,15 @@ class Dati {
     return tenantId;
   }
 
+  /** Un controllo atteso con la finestra aperta ora (per la schermata "Oggi"). */
+  async controlloApertoOra(puntoNome: string, tenantId: string): Promise<void> {
+    await this
+      .sql`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine)
+      select tenant_id, sede_id, id, date_trunc('minute', now()) - interval '10 minutes', date_trunc('minute', now()) + interval '50 minutes'
+      from punto_controllo where tenant_id = ${tenantId} and nome = ${puntoNome}
+      on conflict do nothing`;
+  }
+
   /** Conteggi per la verifica dell'idempotenza dei dati demo. */
   async conta(sql: string): Promise<number> {
     const [r] = await this.sql.unsafe<{ n: number }[]>(sql);

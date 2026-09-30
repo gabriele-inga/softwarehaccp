@@ -137,3 +137,19 @@ export function finestreDelPunto(
     new Date(adesso.getTime() + giorni * 86_400_000),
   ).filter((x) => x.fine > adesso);
 }
+
+/** Data locale (Europe/Rome) `YYYY-MM-DD` di un istante. */
+export function dataLocale(d: Date): string {
+  const l = inLocale(d);
+  return `${String(l.anno)}-${String(l.mese).padStart(2, '0')}-${String(l.giorno).padStart(2, '0')}`;
+}
+
+/** Inizio (mezzanotte locale) del giorno `YYYY-MM-DD` e del giorno successivo. */
+export function giornoLocale(data: string): { inizio: Date; fine: Date } {
+  const [anno, mese, giorno] = data.split('-').map(Number) as [number, number, number];
+  const dopo = new Date(Date.UTC(anno, mese - 1, giorno + 1));
+  return {
+    inizio: istanteLocale(anno, mese, giorno, 0, 0),
+    fine: istanteLocale(dopo.getUTCFullYear(), dopo.getUTCMonth() + 1, dopo.getUTCDate(), 0, 0),
+  };
+}

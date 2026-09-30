@@ -102,6 +102,7 @@ export {
   controlloDaCollegare,
   inserisciRegistrazione,
   leggiRegistrazione,
+  oggiDellaSede,
   segnaEseguito,
   sogliaTardiva,
   type NuovaRigaRegistrazione,

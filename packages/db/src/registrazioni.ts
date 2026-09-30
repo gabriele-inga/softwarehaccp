@@ -1,7 +1,7 @@
 /** Registrazioni (F-030): query da usare dentro `withTenant` (RLS: tenant + sede). */
-import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { controlloAtteso, registrazione, sede } from './schema.js';
+import { controlloAtteso, locale, puntoControllo, registrazione, sede } from './schema.js';
 
 export type RigaRegistrazione = typeof registrazione.$inferSelect;
 export type NuovaRigaRegistrazione = Omit<typeof registrazione.$inferInsert, 'hash' | 'ricevutaIl'>;
@@ -66,4 +66,67 @@ export async function sogliaTardiva(tx: Tx, sedeId: string): Promise<number | nu
     .from(sede)
     .where(eq(sede.id, sedeId));
   return r?.soglia ?? null;
+}
+
+/**
+ * F-032: dati della schermata "Oggi" di una sede. Controlli attesi con finestra che si
+ * sovrappone a [da, a), registrazioni eseguite in [da, a), punti "a evento" attivi.
+ */
+export async function oggiDellaSede(tx: Tx, sedeId: string, da: Date, a: Date) {
+  const controlli = await tx
+    .select({
+      controlloId: controlloAtteso.id,
+      puntoId: controlloAtteso.puntoControlloId,
+      nome: puntoControllo.nome,
+      locale: locale.nome,
+      finestraInizio: controlloAtteso.finestraInizio,
+      finestraFine: controlloAtteso.finestraFine,
+      stato: controlloAtteso.stato,
+    })
+    .from(controlloAtteso)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, controlloAtteso.puntoControlloId))
+    .leftJoin(locale, eq(locale.id, puntoControllo.localeId))
+    .where(
+      and(
+        eq(controlloAtteso.sedeId, sedeId),
+        lt(controlloAtteso.finestraInizio, a),
+        gt(controlloAtteso.finestraFine, da),
+        inArray(controlloAtteso.stato, ['atteso', 'mancato']),
+      ),
+    )
+    .orderBy(asc(controlloAtteso.finestraInizio), asc(puntoControllo.nome));
+  const fatti = await tx
+    .select({
+      registrazioneId: registrazione.id,
+      puntoId: registrazione.puntoControlloId,
+      nome: puntoControllo.nome,
+      eseguitaIl: registrazione.eseguitaIl,
+      esito: registrazione.esito,
+      valori: registrazione.valori,
+      tardiva: registrazione.tardiva,
+    })
+    .from(registrazione)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, registrazione.puntoControlloId))
+    .where(
+      and(
+        eq(registrazione.sedeId, sedeId),
+        gte(registrazione.eseguitaIl, da),
+        lt(registrazione.eseguitaIl, a),
+      ),
+    )
+    .orderBy(desc(registrazione.eseguitaIl));
+  const aEvento = await tx
+    .select({ puntoId: puntoControllo.id, nome: puntoControllo.nome, locale: locale.nome })
+    .from(puntoControllo)
+    .leftJoin(locale, eq(locale.id, puntoControllo.localeId))
+    .where(
+      and(
+        eq(puntoControllo.sedeId, sedeId),
+        eq(puntoControllo.attivo, true),
+        eq(puntoControllo.configurato, true),
+        sql`${puntoControllo.frequenza}->>'tipo' = 'a_evento'`,
+      ),
+    )
+    .orderBy(asc(puntoControllo.nome));
+  return { controlli, fatti, aEvento };
 }

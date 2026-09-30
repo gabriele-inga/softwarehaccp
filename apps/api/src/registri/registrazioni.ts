@@ -12,6 +12,8 @@ import {
   leggiModello,
   leggiPunto,
   leggiRegistrazione,
+  leggiSede,
+  oggiDellaSede,
   segnaEseguito,
   sogliaTardiva,
   withTenant,
@@ -19,11 +21,14 @@ import {
   type RigaRegistrazione,
 } from '@haccp/db';
 import {
+  dataLocale,
+  giornoLocale,
   schemaCampo,
   schemaErrore,
   schemaEsitoRegistrazione,
   schemaLimiti,
   schemaNuovaRegistrazione,
+  schemaOggi,
   schemaParametriSede,
   schemaValori,
   TOLLERANZA_FUTURO_MINUTI,
@@ -52,6 +57,69 @@ function esitoPubblico(r: RigaRegistrazione): EsitoRegistrazione {
 
 export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  // F-032: schermata "Oggi" (docs/07 W-01) nel fuso Europe/Rome.
+  app.get(
+    '/sedi/:sedeId/oggi',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Controlli del giorno: da fare, mancati (anche di ieri), fatti e a evento',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: z.object({ data: z.iso.date().optional() }),
+        response: { 200: schemaOggi, 400: schemaErrore, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const adesso = new Date();
+      const data = req.query.data ?? dataLocale(adesso);
+      const giorno = giornoLocale(data);
+      // I mancati si mostrano anche del giorno prima, per l'inserimento tardivo.
+      const da = new Date(giorno.inizio.getTime() - 86_400_000);
+      const dati = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId)))
+          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        return oggiDellaSede(tx, sedeId, da, giorno.fine);
+      });
+      const voce = (c: (typeof dati.controlli)[number]) => ({
+        controlloId: c.controlloId,
+        puntoId: c.puntoId,
+        nome: c.nome,
+        locale: c.locale,
+        finestraInizio: c.finestraInizio.toISOString(),
+        finestraFine: c.finestraFine.toISOString(),
+        inCorso: c.finestraInizio <= adesso,
+      });
+      // Una finestra chiusa è mancata anche se il job orario non l'ha ancora segnata.
+      const scaduto = (c: (typeof dati.controlli)[number]) =>
+        c.stato === 'mancato' || c.finestraFine <= adesso;
+      return {
+        data,
+        daFare: dati.controlli
+          .filter(
+            (c) => !scaduto(c) && c.finestraInizio < giorno.fine && c.finestraFine > giorno.inizio,
+          )
+          .map(voce),
+        mancati: dati.controlli.filter(scaduto).map(voce),
+        fatti: dati.fatti
+          .filter((f) => f.eseguitaIl >= giorno.inizio)
+          .map((f) => ({
+            registrazioneId: f.registrazioneId,
+            puntoId: f.puntoId,
+            nome: f.nome,
+            eseguitaIl: f.eseguitaIl.toISOString(),
+            esito: f.esito as 'conforme' | 'non_conforme' | 'non_applicabile',
+            valori: f.valori as Record<string, unknown>,
+            tardiva: f.tardiva,
+          })),
+        aEvento: dati.aEvento,
+      };
+    },
+  );
 
   app.post(
     '/sedi/:sedeId/registrazioni',

@@ -119,6 +119,12 @@ const documenti = createRoute({
   component: () => <PaginaInPreparazione sezione="documenti" />,
 });
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
+// F-033: compilazione rapida di un punto di controllo (segnaposto finché non è pronta).
+const compila = createRoute({
+  getParentRoute: () => tenant,
+  path: '/compila/$puntoId',
+  component: () => <PaginaInPreparazione sezione="registri" />,
+});
 const impostazioniAzienda = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/azienda',
@@ -162,6 +168,7 @@ const alberoRotte = radice.addChildren([
     nonConformita,
     documenti,
     altro,
+    compila,
     impostazioniAzienda,
     impostazioniSedi,
     impostazioniSede,

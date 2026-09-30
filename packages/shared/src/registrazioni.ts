@@ -35,3 +35,38 @@ export const schemaEsitoRegistrazione = z
   })
   .meta({ id: 'EsitoRegistrazione' });
 export type EsitoRegistrazione = z.infer<typeof schemaEsitoRegistrazione>;
+
+/** F-032: schermata "Oggi" di una sede (docs/07 W-01). */
+const schemaControlloOggi = z.object({
+  controlloId: z.uuid(),
+  puntoId: z.uuid(),
+  nome: z.string(),
+  locale: z.string().nullable(),
+  finestraInizio: z.iso.datetime({ offset: true }),
+  finestraFine: z.iso.datetime({ offset: true }),
+  /** La finestra è già aperta (da fare ora) oppure inizia più tardi. */
+  inCorso: z.boolean(),
+});
+
+export const schemaOggi = z
+  .object({
+    data: z.iso.date(),
+    daFare: z.array(schemaControlloOggi),
+    mancati: z.array(schemaControlloOggi),
+    fatti: z.array(
+      z.object({
+        registrazioneId: z.uuid(),
+        puntoId: z.uuid(),
+        nome: z.string(),
+        eseguitaIl: z.iso.datetime({ offset: true }),
+        esito: z.enum(ESITI),
+        valori: z.record(z.string(), z.unknown()),
+        tardiva: z.boolean(),
+      }),
+    ),
+    aEvento: z.array(
+      z.object({ puntoId: z.uuid(), nome: z.string(), locale: z.string().nullable() }),
+    ),
+  })
+  .meta({ id: 'Oggi' });
+export type Oggi = z.infer<typeof schemaOggi>;

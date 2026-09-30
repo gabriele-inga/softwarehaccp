@@ -30,6 +30,28 @@ export const it = {
     aggiungiPrima: 'Aggiungi la prima sede',
     nota: 'Gli indicatori mostreranno lo stato dei controlli configurati, non attestano la conformità normativa.',
   },
+  // F-032: controlli di oggi (docs/07 W-01).
+  oggi: {
+    titolo: 'Controlli di oggi',
+    saluto: 'Ciao {{nome}} · {{data}}',
+    daFare: 'Da fare',
+    mancati: 'Mancati',
+    fatti: 'Fatti oggi',
+    aEvento: 'A evento',
+    nessunoDaFare: 'Niente da fare in questo momento.',
+    oraDaFare: 'da fare ora',
+    piuTardi: 'più tardi',
+    finestra: '{{inizio}}–{{fine}}',
+    mancatoIl: 'mancato {{quando}}',
+    eseguito: 'eseguito alle {{ora}}',
+    nelLimiti: 'nei limiti',
+    fuoriLimite: 'fuori limite',
+    senzaLimiti: 'registrato',
+    tardivo: 'inserimento tardivo',
+    registra: 'Registra {{nome}}',
+    nessunaConfigurazione:
+      'Nessun controllo pianificato: il consulente HACCP deve configurare i punti di controllo della sede.',
+  },
   altro: {
     titolo: 'Altro',
     impostazioni: 'Impostazioni dell’azienda',

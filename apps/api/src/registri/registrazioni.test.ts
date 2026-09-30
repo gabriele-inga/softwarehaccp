@@ -203,4 +203,50 @@ describe('registrazioni', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('oggi (F-032): da fare ⇒ fatti dopo la registrazione; mancati; a evento; ambito della sede', async () => {
+    const { t, s1, s2, tenantId, puntoId, amministratore, membro } = await preparazione();
+    const modelloId = (
+      await admin<
+        { modello_id: string }[]
+      >`select modello_id from punto_controllo where id = ${puntoId}`
+    )[0]?.modello_id;
+    await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+      nome: 'Ricevimento',
+      modelloId,
+      limiti: LIMITI,
+      frequenza: { tipo: 'a_evento' },
+    });
+    // Un controllo di ieri non eseguito.
+    await admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+      values (${tenantId}, ${s1}, ${puntoId}, now() - interval '26 hours', now() - interval '25 hours', 'mancato')`;
+    const dipendente = await membro('dipendente', [s1]);
+    const oggi = async () =>
+      (await chiama('GET', `${t}/sedi/${s1}/oggi`, dipendente)).json<{
+        daFare: { puntoId: string; inCorso: boolean }[];
+        mancati: { puntoId: string }[];
+        fatti: { puntoId: string; esito: string; valori: object }[];
+        aEvento: { nome: string }[];
+      }>();
+    const prima = await oggi();
+    expect(prima.daFare).toEqual([
+      expect.objectContaining({ puntoId, nome: 'Frigo', inCorso: true }),
+    ]);
+    expect(prima.mancati).toEqual([expect.objectContaining({ puntoId })]);
+    expect(prima.fatti).toEqual([]);
+    expect(prima.aEvento.map((x) => x.nome)).toEqual(['Ricevimento']);
+
+    await registra(dipendente, `${t}/sedi/${s1}/registrazioni`, puntoId);
+    const dopo = await oggi();
+    expect(dopo.daFare).toEqual([]);
+    expect(dopo.fatti).toEqual([
+      expect.objectContaining({ puntoId, esito: 'conforme', valori: { temperatura: 3.2 } }),
+    ]);
+
+    expect((await chiama('GET', `${t}/sedi/${s2}/oggi`, dipendente)).statusCode).toBe(404);
+    const auditor = await utente();
+    await admin`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_al)
+      values (${auditor.id}, ${tenantId}, 'auditor', 'attivo', true, now() + interval '1 day')`;
+    expect((await chiama('GET', `${t}/sedi/${s1}/oggi`, auditor)).statusCode).toBe(403);
+  });
 });

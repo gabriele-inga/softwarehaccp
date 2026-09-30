@@ -465,13 +465,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: UPDATE diretto bloccato; correzione fuori finestra senza A → 403; audit log
 - Completata il: — · File: —
 
-### [ ] F-032 Schermata "Oggi" operatore · M
+### [x] F-032 Schermata "Oggi" operatore · M
 - Dipende da: F-029, F-030
 - Criteri di accettazione:
   - `GET /oggi` + pagina W-01: da fare ora / mancati / fatti / a evento, con stati verde/giallo/rosso + icona
   - Si aggiorna dopo ogni registrazione senza ricaricare
   - Test E2E mobile: la lista riflette i controlli attesi della sede del dispositivo
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/{registrazioni,pianificazione}.ts`, `packages/db/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/{PaginaOggi,PaginaInizioAzienda}.tsx`, `apps/web/src/pagine/oggi.test.tsx`, `apps/web/src/api/registrazioni.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{oggi.spec,fixture,accesso.spec,demo.spec}.ts`, `docs/06`
+- Nota: le righe portano alla compilazione `/t/$tenantId/compila/$puntoId`, per ora un segnaposto fino a F-033
 
 ### [ ] F-033 Compilazione rapida mobile · M
 - Dipende da: F-032

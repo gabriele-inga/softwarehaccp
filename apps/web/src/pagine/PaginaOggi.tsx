@@ -1,0 +1,146 @@
+import { formattaData, type Oggi } from '@haccp/shared';
+import { IndicatoreStato } from '@haccp/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { querySessione } from '../api/query.js';
+import { queryOggi } from '../api/registrazioni.js';
+import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+
+const ora = (iso: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+
+function Sezione({
+  titolo,
+  quanti,
+  children,
+}: {
+  titolo: string;
+  quanti: number;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-2" aria-label={titolo}>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">
+        {titolo} ({quanti})
+      </h2>
+      <ul className="flex flex-col gap-2">{children}</ul>
+    </section>
+  );
+}
+
+function Riga({
+  tenantId,
+  puntoId,
+  nome,
+  children,
+}: {
+  tenantId: string;
+  puntoId: string;
+  nome: string;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation('oggi');
+  return (
+    <li>
+      <Link
+        to="/t/$tenantId/compila/$puntoId"
+        params={{ tenantId, puntoId }}
+        aria-label={t('registra', { nome })}
+        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
+      >
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="truncate font-medium">{nome}</span>
+          <span className="flex flex-wrap items-center gap-2 text-sm">{children}</span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * F-032: controlli di oggi della sede corrente (docs/07 W-01): da fare (giallo), mancati anche di
+ * ieri (rosso, inserimento tardivo), fatti (verde o rosso se fuori limite), controlli a evento.
+ * Si aggiorna dopo ogni registrazione e ogni minuto.
+ */
+export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('oggi');
+  const sessione = useQuery(querySessione);
+  const oggi = useQuery(queryOggi(tenantId, sedeId));
+  const d: Oggi | undefined = oggi.data;
+  const vuoto = d && d.daFare.length + d.mancati.length + d.fatti.length + d.aEvento.length === 0;
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+        <p className="text-neutro-700">
+          {t('saluto', { nome: sessione.data?.utente.nome ?? '', data: formattaData(new Date()) })}
+        </p>
+      </header>
+      {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
+      {vuoto ? <p>{t('nessunaConfigurazione')}</p> : null}
+      {d ? (
+        <>
+          <Sezione titolo={t('daFare')} quanti={d.daFare.length}>
+            {d.daFare.length === 0 ? (
+              <li className="text-neutro-700">{t('nessunoDaFare')}</li>
+            ) : null}
+            {d.daFare.map((c) => (
+              <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
+                <IndicatoreStato stato="attenzione">
+                  {c.inCorso ? t('oraDaFare') : t('piuTardi')}
+                </IndicatoreStato>
+                <span>
+                  {t('finestra', { inizio: ora(c.finestraInizio), fine: ora(c.finestraFine) })}
+                </span>
+              </Riga>
+            ))}
+          </Sezione>
+          {d.mancati.length > 0 ? (
+            <Sezione titolo={t('mancati')} quanti={d.mancati.length}>
+              {d.mancati.map((c) => (
+                <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
+                  <IndicatoreStato stato="critico">
+                    {t('mancatoIl', {
+                      quando: `${formattaData(new Date(c.finestraInizio))} ${ora(c.finestraInizio)}`,
+                    })}
+                  </IndicatoreStato>
+                </Riga>
+              ))}
+            </Sezione>
+          ) : null}
+          <Sezione titolo={t('fatti')} quanti={d.fatti.length}>
+            {d.fatti.map((f) => (
+              <Riga key={f.registrazioneId} tenantId={tenantId} puntoId={f.puntoId} nome={f.nome}>
+                {f.esito === 'non_conforme' ? (
+                  <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>
+                ) : (
+                  <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
+                )}
+                <span>{t('eseguito', { ora: ora(f.eseguitaIl) })}</span>
+                {f.tardiva ? <span className="text-neutro-700">· {t('tardivo')}</span> : null}
+              </Riga>
+            ))}
+          </Sezione>
+          {d.aEvento.length > 0 ? (
+            <Sezione titolo={t('aEvento')} quanti={d.aEvento.length}>
+              {d.aEvento.map((p) => (
+                <Riga key={p.puntoId} tenantId={tenantId} puntoId={p.puntoId} nome={p.nome}>
+                  {p.locale ? <span className="text-neutro-700">{p.locale}</span> : null}
+                </Riga>
+              ))}
+            </Sezione>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

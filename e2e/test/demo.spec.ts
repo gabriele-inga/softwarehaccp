@@ -41,8 +41,6 @@ for (const email of [
       await page.getByRole('button', { name: 'Verifica' }).click();
     }
     await expect(page).toHaveURL(`/t/${demo.tenantId}`);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Trattoria da Esempio S.r.l.' }),
-    ).toBeVisible();
+    await expect(page.getByRole('banner')).toContainText('Trattoria da Esempio S.r.l.');
   });
 }

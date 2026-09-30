@@ -11,7 +11,7 @@ test('login con email e password: si entra nell’app', async ({ page, dati }, i
   await page.getByRole('button', { name: 'Accedi' }).click();
 
   await expect(page).toHaveURL(`/t/${tenantId}`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Trattoria E2E' })).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('Trattoria E2E');
   // Navigazione adatta al dispositivo: barra inferiore su smartphone, laterale su desktop.
   const mobile = info.project.name === 'mobile';
   await expect(page.getByTestId(mobile ? 'barra-inferiore' : 'sidebar')).toBeVisible();
@@ -51,5 +51,5 @@ test('Amministratore con 2FA: serve il codice dell’app', async ({ page, dati }
   await page.getByLabel('Codice').fill(codiceTotp(segreto, Date.now() + 30_000));
   await page.getByRole('button', { name: 'Verifica' }).click();
   await expect(page).toHaveURL(`/t/${tenantId}`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Trattoria E2E' })).toBeVisible();
+  await expect(page.getByRole('banner')).toContainText('Trattoria E2E');
 });
