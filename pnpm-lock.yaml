@@ -175,6 +175,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1143
+        version: 3.1143.0
       '@haccp/db':
         specifier: workspace:^
         version: link:../../packages/db

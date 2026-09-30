@@ -10,7 +10,21 @@ describe('leggiConfigWorker', () => {
         mittente: 'Registri HACCP <noreply@localhost>',
         urlBase: 'http://localhost:5173',
       },
+      storage: { tipo: 'locale', cartella: undefined },
+      caricamentiInAttesaOre: 24,
     });
+  });
+
+  it('F-131: storage S3 se configurato, ore dei caricamenti in attesa', () => {
+    const c = leggiConfigWorker({
+      S3_ENDPOINT: 'http://minio:9000',
+      S3_BUCKET: 'haccp',
+      S3_ACCESS_KEY: 'chiave',
+      S3_SECRET_KEY: 'segreto-lungo',
+      CARICAMENTI_IN_ATTESA_ORE: '48',
+    });
+    expect(c.storage).toMatchObject({ tipo: 's3', bucket: 'haccp', regione: 'us-east-1' });
+    expect(c.caricamentiInAttesaOre).toBe(48);
   });
 
   it('legge una soglia personalizzata', () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ConfigStorage } from './storage.js';
 
 const giorni = z.coerce.number().int().min(1);
 
@@ -24,6 +25,15 @@ const schemaEnv = z
     AUTH_BASE_URL: z.url().optional(),
     // Operatore piattaforma: riceve gli allarmi di integrità dell'audit (F-128).
     OPERATORE_EMAIL: z.email().optional(),
+    // F-131: storage dei file, come l'api (S3 se configurato, altrimenti cartella locale).
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGIONE: z.string().min(1).default('us-east-1'),
+    S3_BUCKET: z.string().min(3).optional(),
+    S3_ACCESS_KEY: z.string().min(3).optional(),
+    S3_SECRET_KEY: z.string().min(8).optional(),
+    FILE_CARTELLA: z.string().trim().min(1).optional(),
+    // Parametro tecnico (non HACCP): ore dopo le quali un caricamento non confermato si elimina.
+    CARICAMENTI_IN_ATTESA_ORE: z.coerce.number().int().min(1).default(24),
   })
   .superRefine((env, c) => {
     if (env.NODE_ENV !== 'production') return;
@@ -46,6 +56,9 @@ export interface ConfigWorker {
   /** Cartella delle ancore della catena di audit (F-123), da includere nel backup off-site. */
   ancoraggioCartella?: string;
   email: { smtpUrl: string; mittente: string; urlBase: string; operatore?: string };
+  /** F-131: storage dei file e ore dopo cui un caricamento non confermato si elimina. */
+  storage: ConfigStorage;
+  caricamentiInAttesaOre: number;
 }
 
 /** Legge e valida la configurazione del worker dalle variabili d'ambiente. */
@@ -69,5 +82,17 @@ export function leggiConfigWorker(
       urlBase: e.AUTH_BASE_URL ?? 'http://localhost:5173',
       ...(e.OPERATORE_EMAIL === undefined ? {} : { operatore: e.OPERATORE_EMAIL }),
     },
+    storage:
+      e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY && e.S3_SECRET_KEY
+        ? {
+            tipo: 's3',
+            endpoint: e.S3_ENDPOINT,
+            regione: e.S3_REGIONE,
+            bucket: e.S3_BUCKET,
+            accessKey: e.S3_ACCESS_KEY,
+            secretKey: e.S3_SECRET_KEY,
+          }
+        : { tipo: 'locale', cartella: e.FILE_CARTELLA },
+    caricamentiInAttesaOre: e.CARICAMENTI_IN_ATTESA_ORE,
   };
 }

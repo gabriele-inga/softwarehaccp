@@ -383,3 +383,9 @@
 - Decisioni: il reset assistito è uno script da riga di comando per l'operatore della piattaforma (nessuna interfaccia web di amministrazione della piattaforma per ora).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-131
+
+## 2026-09-30 — F-131 Pulizia dei caricamenti non confermati
+- Fatto: job del worker `pulizia-caricamenti` (fan-out per tenant, ogni notte alle 04:15): `eliminaCaricamentiInAttesa` toglie nella transazione del tenant le righe `file` rimaste `in_attesa` da più di `CARICAMENTI_IN_ATTESA_ORE` (parametro tecnico, default 24) e poi si eliminano gli oggetti dallo storage (idempotente); i file `caricato` non sono mai toccati; log con tenant, ore e numero di file. Il worker legge la stessa configurazione dello storage dell'api (S3_* oppure FILE_CARTELLA, `eliminatoreStorage`). Test worker (file vecchio in attesa eliminato da DB e cartella, recente, confermato e di altro tenant intatti, seconda esecuzione senza effetti; configurazione S3 e default).
+- Decisioni: righe eliminate prima degli oggetti: se la transazione fallisce l'oggetto può essere già tolto ma la riga resta `in_attesa` e il giro successivo la ripulisce.
+- Problemi / debito tecnico: il worker ha una copia minima dell'accesso allo storage (solo eliminazione) invece di condividere il modulo dell'api.
+- Prossima feature suggerita: F-132

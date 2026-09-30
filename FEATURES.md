@@ -244,13 +244,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test: codici vecchi rifiutati dopo la rigenerazione; dopo il reset nessuna sessione e attivazione di nuovo richiesta
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0051_audit_accessi_operatore,0052_audit_accessi_hash_operatore}.sql`, `packages/db/src/{audit-accessi,due-fattori,schema}.ts` (+ test), `apps/api/src/auth/due-fattori/{rotte,reset}.ts` (+ test), `apps/api/src/ops/reset-due-fattori.ts`, `apps/web/src/pagine/{PaginaProfilo,PaginaDueFattori,PaginaAltro}.tsx` (+ test), `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{profilo.spec,fixture}.ts`, `docs/06`, `docs/09`
 
-### [ ] F-131 Pulizia dei caricamenti non confermati · S
+### [x] F-131 Pulizia dei caricamenti non confermati · S
 - Dipende da: F-012, F-008
 - Criteri di accettazione:
   - Job del worker (per tenant, fan-out) che elimina oggetto e riga dei file rimasti `in_attesa` oltre un periodo configurabile (parametro tecnico)
   - Eliminazione registrata nel log del job; nessun file `caricato` viene mai toccato
   - Test: file in attesa vecchio eliminato (storage e DB), file recente e file confermati intatti
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `apps/worker/src/{pulizia-caricamenti,storage,config,jobs}.ts` (+ test), `packages/db/src/file.ts`, `.env.example`
 
 ### [ ] F-132 Limite di storage del piano sui caricamenti · S
 - Dipende da: F-012, F-013

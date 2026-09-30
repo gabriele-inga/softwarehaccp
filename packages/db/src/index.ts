@@ -48,6 +48,7 @@ export {
 } from './due-fattori.js';
 export {
   confermaFile,
+  eliminaCaricamentiInAttesa,
   eliminaFileInAttesa,
   inserisciFileInAttesa,
   leggiFile,

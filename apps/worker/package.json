@@ -15,6 +15,7 @@
     "tsx": "^4.23.15"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1143",
     "@haccp/db": "workspace:^",
     "@haccp/shared": "workspace:^",
     "nodemailer": "^10.0.12",

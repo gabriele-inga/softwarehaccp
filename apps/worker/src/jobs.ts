@@ -8,6 +8,8 @@ import { jobEmail } from './email/invio.js';
 import { jobNotifiche } from './notifiche.js';
 import { jobPianificazione } from './pianificazione.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
+import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
+import { eliminatoreStorage } from './storage.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
 
 /** Cartella di default delle ancore (sviluppo): `.ancore-audit/` nella radice del repository. */
@@ -25,6 +27,10 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
     jobPuliziaAuth(config.puliziaAuthGiorni),
     ...jobPianificazione(),
     ...jobNotifiche(),
+    ...jobPuliziaCaricamenti({
+      ore: config.caricamentiInAttesaOre,
+      elimina: eliminatoreStorage(config.storage),
+    }),
     ...jobVerificaAudit({ archivio, avvisa: avvisaOperatore(email) }),
     email as DefinizioneJob,
   ];

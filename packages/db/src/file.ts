@@ -51,3 +51,20 @@ export async function eliminaFileInAttesa(tx: Tx, id: string): Promise<boolean> 
     .returning({ id: file.id });
   return righe.length === 1;
 }
+
+/**
+ * F-131: elimina i file del tenant rimasti `in_attesa` da più di `ore` ore (mai quelli
+ * `caricato`) e restituisce le chiavi dello storage da eliminare.
+ */
+export async function eliminaCaricamentiInAttesa(tx: Tx, ore: number): Promise<string[]> {
+  const righe = await tx
+    .delete(file)
+    .where(
+      and(
+        eq(file.stato, 'in_attesa'),
+        sql`${file.creatoIl} < now() - make_interval(hours => ${ore})`,
+      ),
+    )
+    .returning({ chiave: file.chiaveStorage });
+  return righe.map((r) => r.chiave);
+}
