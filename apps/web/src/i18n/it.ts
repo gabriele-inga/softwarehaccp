@@ -49,6 +49,43 @@ export const it = {
     passwordDimenticata: 'Password dimenticata?',
     nessunAccount: 'Non hai un account?',
     vaiRegistrazione: 'Registrati',
+    // F-011: seconda fase del login.
+    titoloCodice: 'Verifica in due passaggi',
+    introduzioneCodice: 'Apri l’app di autenticazione sul telefono e inserisci il codice mostrato.',
+    codice: 'Codice',
+    aiutoCodice: 'Il codice di 6 cifre dell’app oppure uno dei codici di backup.',
+    verifica: 'Verifica',
+  },
+  // F-011: attivazione e gestione della verifica in due passaggi.
+  dueFattori: {
+    titolo: 'Verifica in due passaggi',
+    obbligatoria:
+      'Con il ruolo di Amministratore o Consulente la verifica in due passaggi è obbligatoria: attivala per continuare.',
+    introduzione:
+      'Oltre alla password, all’accesso ti chiederemo un codice generato da un’app di autenticazione sul telefono (ad esempio Google Authenticator, Microsoft Authenticator o FreeOTP).',
+    inizia: 'Attiva',
+    avvioInCorso: 'Preparazione…',
+    passo1: '1. Inquadra il codice QR con l’app di autenticazione.',
+    qr: 'Codice QR da inquadrare con l’app di autenticazione',
+    manuale: 'Se non puoi inquadrarlo, inserisci nell’app questa chiave:',
+    passo2: '2. Inserisci il codice di 6 cifre mostrato dall’app.',
+    codice: 'Codice dell’app',
+    conferma: 'Conferma',
+    confermaInCorso: 'Verifica in corso…',
+    attivata: 'Verifica in due passaggi attivata.',
+    codiciBackup:
+      'Conserva questi codici di backup in un posto sicuro: ognuno vale una sola volta e ti permette di accedere se non hai il telefono. Non verranno mostrati di nuovo.',
+    continua: 'Ho salvato i codici, continua',
+    attiva: 'La verifica in due passaggi è attiva sul tuo account.',
+    backupRimasti: 'Codici di backup ancora disponibili: {{n}}.',
+    disattivaTitolo: 'Disattiva',
+    disattivaTesto: 'Per disattivarla inserisci un codice dell’app o un codice di backup.',
+    codiceDisattiva: 'Codice',
+    disattiva: 'Disattiva la verifica in due passaggi',
+    disattivaInCorso: 'Disattivazione…',
+    disattivata: 'Verifica in due passaggi disattivata.',
+    serveAccesso: 'Accedi per gestire la verifica in due passaggi.',
+    vaiAccesso: 'Accedi',
   },
   registrazione: {
     titolo: 'Crea un account',
@@ -117,6 +154,9 @@ export const it = {
     regola: 'L’operazione non è consentita nello stato attuale.',
     conflitto: 'I dati sono stati modificati nel frattempo: ricarica e riprova.',
     emailGiaRegistrata: 'Esiste già un account con questa email.',
+    codiceNonValido: 'Codice non valido o già usato. Controlla l’ora del telefono e riprova.',
+    sfidaNonValida: 'La verifica è scaduta o ci sono stati troppi tentativi: accedi di nuovo.',
+    dueFattoriDaAttivare: 'Attiva la verifica in due passaggi per continuare.',
     collegamentoNonValido:
       'Il collegamento non è valido, è scaduto o è già stato usato. Richiedine uno nuovo.',
     troppeRichieste: 'Troppi tentativi ravvicinati: attendi qualche istante e riprova.',

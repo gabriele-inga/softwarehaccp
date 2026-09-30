@@ -38,6 +38,35 @@ export type UtentePubblico = z.infer<typeof schemaUtentePubblico>;
 export const schemaRispostaUtente = z.object({ utente: schemaUtentePubblico });
 export type RispostaUtente = z.infer<typeof schemaRispostaUtente>;
 
+/**
+ * Esito del login (F-011): `accesso` ⇒ sessione aperta (con `attivaDueFattori` se la 2FA è
+ * obbligatoria ma non ancora attivata: le rotte aziendali restano chiuse finché non si attiva);
+ * `codice_richiesto` ⇒ password corretta, serve il codice TOTP (`/auth/2fa/verifica`).
+ */
+export const schemaRispostaLogin = z
+  .discriminatedUnion('esito', [
+    z.object({
+      esito: z.literal('accesso'),
+      utente: schemaUtentePubblico,
+      attivaDueFattori: z.boolean(),
+    }),
+    z.object({ esito: z.literal('codice_richiesto') }),
+  ])
+  .meta({ id: 'RispostaLogin' });
+export type RispostaLogin = z.infer<typeof schemaRispostaLogin>;
+
+/** F-011: attivazione avviata. `segreto` in base32 per l'inserimento manuale nell'app. */
+export const schemaAttivazioneDueFattori = z
+  .object({ segreto: z.string(), uri: z.string(), qrSvg: z.string() })
+  .meta({ id: 'AttivazioneDueFattori' });
+export type AttivazioneDueFattori = z.infer<typeof schemaAttivazioneDueFattori>;
+
+/** F-011: codici di backup, mostrati una sola volta alla conferma dell'attivazione. */
+export const schemaCodiciBackup = z
+  .object({ codiciBackup: z.array(z.string()) })
+  .meta({ id: 'CodiciBackup' });
+export type CodiciBackup = z.infer<typeof schemaCodiciBackup>;
+
 export const schemaMembershipAttiva = z
   .object({
     id: z.uuid(),
@@ -49,9 +78,16 @@ export const schemaMembershipAttiva = z
   .meta({ id: 'MembershipAttiva' });
 export type MembershipAttivaApi = z.infer<typeof schemaMembershipAttiva>;
 
+/** F-011: stato della 2FA dell'utente. `richiesta`: Admin o Consulente in almeno un'azienda. */
+export const schemaStatoDueFattori = z
+  .object({ richiesta: z.boolean(), attiva: z.boolean() })
+  .meta({ id: 'StatoDueFattori' });
+export type StatoDueFattori = z.infer<typeof schemaStatoDueFattori>;
+
 export const schemaRispostaMe = z.object({
   utente: schemaUtentePubblico,
   membership: z.array(schemaMembershipAttiva),
+  dueFattori: schemaStatoDueFattori,
 });
 export type RispostaMe = z.infer<typeof schemaRispostaMe>;
 

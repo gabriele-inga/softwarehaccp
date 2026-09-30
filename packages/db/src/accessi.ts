@@ -1,8 +1,8 @@
 /** Query del modulo accessi usate dall'autenticazione (F-003). */
-import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { withUtente } from './contesto.js';
-import { membership, membershipSede, tenant, utente } from './schema.js';
+import { dueFattori, membership, membershipSede, tenant, utente } from './schema.js';
 
 export interface MembershipAttiva {
   id: string;
@@ -102,4 +102,29 @@ export async function emailUtenteAttivo(db: Db, utenteId: string): Promise<strin
     .from(utente)
     .where(eq(utente.id, utenteId));
   return riga?.stato === 'attivo' ? riga.email : null;
+}
+
+/**
+ * F-011: la 2FA è `richiesta` se l'utente ha una membership attiva con uno dei `ruoli` in almeno
+ * un tenant, `attiva` se l'attivazione è stata confermata. Una sola transazione `withUtente`.
+ */
+export function statoDueFattori(
+  db: Db,
+  utenteId: string,
+  ruoli: readonly MembershipAttiva['ruolo'][],
+): Promise<{ richiesta: boolean; attiva: boolean }> {
+  return withUtente(db, utenteId, async (tx) => {
+    const [conRuolo] = await tx
+      .select({ id: membership.id })
+      .from(membership)
+      .where(
+        and(eq(membership.utenteId, utenteId), inArray(membership.ruolo, [...ruoli]), attivaOra()),
+      )
+      .limit(1);
+    const [df] = await tx
+      .select({ attivataIl: dueFattori.attivataIl })
+      .from(dueFattori)
+      .where(eq(dueFattori.utenteId, utenteId));
+    return { richiesta: conRuolo !== undefined, attiva: Boolean(df?.attivataIl) };
+  });
 }

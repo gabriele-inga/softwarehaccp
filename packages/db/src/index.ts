@@ -6,6 +6,7 @@ export {
   emailUtenteAttivo,
   membershipAttive,
   membershipNelTenant,
+  statoDueFattori,
   utenteAttivo,
   type MembershipAttiva,
   type MembershipTenant,
@@ -29,6 +30,20 @@ export {
   type EsitoVerificaAccessi,
   type EventoAccesso,
 } from './audit-accessi.js';
+export {
+  avviaDueFattori,
+  confermaDueFattori,
+  creaSfidaDueFattori,
+  eliminaDueFattori,
+  eliminaSfidaDueFattori,
+  leggiDueFattori,
+  leggiSfidaDueFattori,
+  registraPassoTotp,
+  tentativoFallitoSfida,
+  usaCodiceBackup,
+  type DueFattori,
+  type SfidaDueFattori,
+} from './due-fattori.js';
 export { eliminaAuthScadute, type EsitoPuliziaAuth } from './pulizia.js';
 export { tenantDaElaborare } from './tenant-attivi.js';
 export {

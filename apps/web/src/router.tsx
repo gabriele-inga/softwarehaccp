@@ -4,7 +4,7 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { PERCORSO_ACCESSO, percorsoSicuro } from './accesso.js';
+import { PERCORSO_ACCESSO, PERCORSO_DUE_FATTORI, percorsoSicuro } from './accesso.js';
 import { Shell } from './componenti/Shell.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
@@ -12,6 +12,7 @@ import { PaginaRecuperoPassword } from './pagine/accesso/PaginaRecuperoPassword.
 import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaDemo } from './pagine/PaginaDemo.js';
+import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaInPreparazione } from './pagine/PaginaInPreparazione.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
@@ -86,6 +87,12 @@ const verificaEmail = createRoute({
   validateSearch: conToken,
 });
 
+const dueFattori = createRoute({
+  getParentRoute: () => radice,
+  path: PERCORSO_DUE_FATTORI,
+  component: PaginaDueFattori,
+});
+
 const alberoRotte = radice.addChildren([
   inizio,
   registri,
@@ -97,6 +104,7 @@ const alberoRotte = radice.addChildren([
   recuperoPassword,
   nuovaPassword,
   verificaEmail,
+  dueFattori,
 ]);
 
 /** Crea il router; nei test si passa una memory history. */

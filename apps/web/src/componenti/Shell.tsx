@@ -1,8 +1,9 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PERCORSI_ACCESSO } from '../accesso.js';
+import { PERCORSI_ACCESSO, PERCORSO_DUE_FATTORI } from '../accesso.js';
 import { VOCI_NAVIGAZIONE } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
+import { ObbligoDueFattori } from './ObbligoDueFattori.js';
 
 const ID_CONTENUTO = 'contenuto';
 
@@ -47,7 +48,12 @@ export function Shell() {
 
         {/* pb: spazio per la barra inferiore fissa su mobile */}
         <main id={ID_CONTENUTO} tabIndex={-1} className="flex-1 p-4 pb-24 md:p-8 md:pb-8">
-          {PERCORSI_ACCESSO.includes(percorso) ? null : <AvvisoEmailNonConfermata />}
+          {PERCORSI_ACCESSO.includes(percorso) || percorso === PERCORSO_DUE_FATTORI ? null : (
+            <>
+              <ObbligoDueFattori />
+              <AvvisoEmailNonConfermata />
+            </>
+          )}
           <Outlet />
         </main>
       </div>

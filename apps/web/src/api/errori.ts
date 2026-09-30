@@ -47,18 +47,21 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 0) return messaggio('rete');
   if (stato === 401) {
     // Al login il 401 è la risposta alle credenziali, non una sessione scaduta.
-    return codice === 'CREDENZIALI_NON_VALIDE'
-      ? messaggio('credenziali')
-      : { azione: 'accesso', chiave: 'nonAutenticato' };
+    if (codice === 'CREDENZIALI_NON_VALIDE') return messaggio('credenziali');
+    // F-011: la sfida della seconda fase non è la sessione: si resta sulla pagina di accesso.
+    if (codice === 'SFIDA_NON_VALIDA') return messaggio('sfidaNonValida');
+    return { azione: 'accesso', chiave: 'nonAutenticato' };
   }
   if (stato === 403) {
     if (codice === 'TENANT_SOSPESO') return messaggio('tenantSospeso');
     if (codice === 'CSRF') return messaggio('generico');
+    if (codice === 'DUE_FATTORI_DA_ATTIVARE') return messaggio('dueFattoriDaAttivare');
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');
   if (stato === 400 && codice === 'COLLEGAMENTO_NON_VALIDO')
     return messaggio('collegamentoNonValido');
+  if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
   if (stato === 400 || stato === 422) {
     const campi = erroriPerCampo(errore.dettagli);
     return {

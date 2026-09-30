@@ -180,13 +180,22 @@ Regole:
   - Test: reinvio accodato, nessun reinvio se già verificata, avviso visibile solo se non verificata
 - Completata il: 2026-09-30 · File: `packages/shared/src/auth.ts` (`VALIDITA_LINK_ORE`, `ATTESA_REINVIO_VERIFICA_SECONDI`), `apps/api/src/auth/{auth,rotte,recupero.test}.ts`, `apps/worker/src/email/modelli.ts`, `apps/web/src/componenti/{AvvisoEmailNonConfermata,AvvisoEmailNonConfermata.test,Shell}.tsx`, `apps/web/src/api/query.ts` (`querySessione`), `apps/web/src/accesso.ts`, `apps/web/src/pagine/accesso/{PaginaRecuperoPassword,PaginaVerificaEmail}.tsx`, `apps/web/src/i18n/it.ts`, `docs/06-api.md`
 
-### [ ] F-011 2FA TOTP per Amministratore e Consulente · S
+### [ ] F-130 Recupero della 2FA: nuovi codici di backup e reset assistito · S
+- Dipende da: F-011
+- Criteri di accettazione:
+  - L'utente con 2FA attiva può generare nuovi codici di backup (con un codice valido): i precedenti smettono di valere; evento in `audit_accessi`
+  - Reset della 2FA di un utente che ha perso telefono e codici, eseguito dall'operatore piattaforma con verifica dell'identità fuori banda: la 2FA torna "da attivare", tutte le sessioni dell'utente vengono chiuse, evento in `audit_accessi` con l'operatore
+  - La gestione della 2FA si sposta nella pagina `/profilo` (docs/07)
+  - Test: codici vecchi rifiutati dopo la rigenerazione; dopo il reset nessuna sessione e attivazione di nuovo richiesta
+- Completata il: — · File: —
+
+### [x] F-011 2FA TOTP per Amministratore e Consulente · S
 - Dipende da: F-010, F-004
 - Criteri di accettazione:
   - Attivazione con QR + codice di verifica, codici di backup (hash), segreto cifrato AES-256-GCM
   - Login obbligatoriamente in due fasi per chi ha ruolo Admin/Consulente in almeno un tenant; attivazione forzata al primo accesso
   - Test: senza codice valido nessuna sessione; attivazione e disattivazione scritte nell'audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0016_due_fattori,0017_due_fattori_rls}.sql`, `packages/db/src/{due-fattori,accessi,audit-accessi,schema}.ts` (+ test), `packages/shared/src/{api,auth}.ts`, `apps/api/src/auth/due-fattori/{totp,cifratura,servizio,rotte}.ts` (+ test), `apps/api/src/auth/{auth,rotte}.ts`, `apps/api/src/tenant/ambito.ts`, `apps/api/src/config.ts`, `apps/web/src/pagine/{PaginaDueFattori,due-fattori.test}.tsx`, `apps/web/src/pagine/accesso/PaginaAccedi.tsx`, `apps/web/src/componenti/{ObbligoDueFattori,Shell}.tsx`, `apps/web/src/api/errori.ts`, `apps/web/src/i18n/it.ts`, `.env.example`, `docs/05`, `docs/06`, `docs/09`, `docs/10`
 
 ### [ ] F-012 Storage file S3/MinIO · M
 - Dipende da: F-004, F-005

@@ -113,6 +113,20 @@
       "when": 1790725452599,
       "tag": "0015_audit_accessi_reset_password",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1790726885650,
+      "tag": "0016_due_fattori",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790726889253,
+      "tag": "0017_due_fattori_rls",
+      "breakpoints": true
     }
   ]
 }

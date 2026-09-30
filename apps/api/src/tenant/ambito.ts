@@ -25,6 +25,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
+import { stato as statoDueFattori } from '../auth/due-fattori/servizio.js';
 import { copiaCookie } from '../auth/rotte.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { ErroreApi, inviaErrore } from '../errori.js';
@@ -102,6 +103,18 @@ export function ambitoTenant(
         });
         if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
         copiaCookie(reply, headers);
+
+        // F-011: Admin/Consulente senza 2FA attiva entrano solo per attivarla (attivazione
+        // forzata al primo accesso): nessuna rotta aziendale, in nessun tenant.
+        const dueFattori = await statoDueFattori(db, response.user.id);
+        if (dueFattori.richiesta && !dueFattori.attiva) {
+          return inviaErrore(
+            reply,
+            403,
+            'DUE_FATTORI_DA_ATTIVARE',
+            'Attiva la verifica in due passaggi per continuare',
+          );
+        }
 
         // Validati qui (non dallo schema della rotta): un tenant non valido è un 404, non un 400.
         const parametri = schemaParametriTenant.safeParse(req.params);

@@ -2,6 +2,8 @@
 import type { creaRouter } from './router.js';
 
 export const PERCORSO_ACCESSO = '/accedi';
+/** F-011: attivazione e gestione della verifica in due passaggi. */
+export const PERCORSO_DUE_FATTORI = '/due-fattori';
 
 /**
  * Percorso interno a cui tornare dopo l'accesso. Solo percorsi relativi alla stessa origine:

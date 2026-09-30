@@ -2,7 +2,9 @@ import { auditAccesso, schema, utenteAttivo, type Db } from '@haccp/db';
 import { PASSWORD_MAX, PASSWORD_MIN, VALIDITA_LINK_ORE, type JobEmail } from '@haccp/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthEndpoint } from 'better-auth/api';
+import { setSessionCookie } from 'better-auth/cookies';
+import { z } from 'zod';
 import { hashPassword, verificaPassword } from './password.js';
 
 /** Accoda un'email per il worker (F-009): l'api non invia mai direttamente. */
@@ -18,6 +20,32 @@ export interface OpzioniAuth {
 /** Validità dei link monouso in secondi, da `VALIDITA_LINK_ORE` (unico punto, F-129). */
 export const SCADENZA_RESET_PASSWORD = VALIDITA_LINK_ORE.resetPassword * 3600;
 export const SCADENZA_VERIFICA_EMAIL = VALIDITA_LINK_ORE.verificaEmail * 3600;
+
+/**
+ * F-011: apre la sessione di un utente che ha appena superato la seconda fase del login (il
+ * codice lo verifica la rotta `/auth/2fa/verifica`). Solo lato server: l'handler HTTP di
+ * Better Auth non è montato, quindi l'endpoint si raggiunge unicamente da `auth.api`.
+ */
+const pluginSessioneDueFattori = {
+  id: 'haccp-sessione-due-fattori',
+  endpoints: {
+    apriSessioneDueFattori: createAuthEndpoint(
+      '/haccp/sessione-due-fattori',
+      {
+        method: 'POST',
+        body: z.object({ utenteId: z.uuid() }),
+        metadata: { SERVER_ONLY: true },
+      },
+      async (ctx) => {
+        const user = await ctx.context.internalAdapter.findUserById(ctx.body.utenteId);
+        if (!user) throw new APIError('UNAUTHORIZED', { code: 'USER_NOT_FOUND' });
+        const session = await ctx.context.internalAdapter.createSession(user.id);
+        await setSessionCookie(ctx, { session, user });
+        return ctx.json({ token: session.token, user });
+      },
+    ),
+  },
+};
 
 /** Codice interno usato quando un utente disattivato/pseudonimizzato tenta l'accesso. */
 export const CODICE_UTENTE_NON_ATTIVO = 'UTENTE_NON_ATTIVO';
@@ -124,6 +152,7 @@ export function creaAuth({ db, segreto, baseUrl, accodaEmail }: OpzioniAuth) {
           parametri: { token },
         }),
     },
+    plugins: [pluginSessioneDueFattori],
     advanced: {
       cookiePrefix: 'haccp',
       // Cookie `__Secure-…; HttpOnly; Secure; SameSite=Lax` anche in sviluppo: i browser

@@ -42,7 +42,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 ## Misure di sicurezza
 **Accesso**
 - Password: minimo 12 caratteri, controllo contro una lista locale di password compromesse, argon2id.
-- 2FA TOTP obbligatoria per Admin e Consulente; codici di backup.
+- 2FA TOTP obbligatoria per Admin e Consulente; codici di backup. Implementazione (F-011): TOTP RFC 6238 (SHA-1, 30 s, 6 cifre, ±1 intervallo, un codice per intervallo), 10 codici di backup salvati come hash, sfida di 5 minuti con al massimo 5 codici errati. Finché un Admin/Consulente non la attiva, le rotte `/t/:t/…` rispondono 403 `DUE_FATTORI_DA_ATTIVARE` e la web app porta alla pagina di attivazione.
 - PIN operatore 4–6 cifre **solo** su dispositivo abbinato; lockout dopo 5 tentativi (ESEMPIO) per utente e dispositivo; sessione breve.
 - Sessioni: cookie `HttpOnly; Secure; SameSite=Lax`, rotazione al login, scadenza per inattività, revoca da profilo ("esci da tutti i dispositivi").
 - Rate limiting su login, reset e PIN; messaggi di errore generici.

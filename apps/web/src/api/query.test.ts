@@ -92,6 +92,7 @@ describe('query condivise', () => {
     const fetchFinto = rispondi({
       utente: { id: 'u', email: 'a@b.it', nome: 'A', cognome: null, emailVerificata: true },
       membership: [],
+      dueFattori: { richiesta: false, attiva: false },
     });
     const dati = await creaQueryClient({ suNonAutenticato: vi.fn() }).fetchQuery(queryMe);
     expect(fetchFinto.mock.calls[0]?.[0]).toBe('/api/v1/me');

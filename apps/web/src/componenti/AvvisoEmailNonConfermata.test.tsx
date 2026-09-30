@@ -26,6 +26,7 @@ const me = (emailVerificata: boolean) => ({
     emailVerificata,
   },
   membership: [],
+  dueFattori: { richiesta: false, attiva: false },
 });
 
 /** Risponde a `/me` e a `/auth/email/reinvia` con risposte nuove a ogni chiamata. */

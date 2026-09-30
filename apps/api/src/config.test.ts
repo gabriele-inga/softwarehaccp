@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { leggiConfigApi } from './config.js';
+import { CHIAVE_SVILUPPO, leggiConfigApi } from './config.js';
 
 const base = {
   NODE_ENV: 'development',
   DATABASE_URL: 'postgres://app_user:x@localhost:5432/haccp',
   AUTH_SECRET: 'a'.repeat(32),
   AUTH_BASE_URL: 'http://localhost:5173',
+  DUE_FATTORI_CHIAVE: Buffer.alloc(32, 7).toString('base64'),
 };
 
 describe('leggiConfigApi', () => {
@@ -15,6 +16,7 @@ describe('leggiConfigApi', () => {
       porta: 3000,
       dbUrl: base.DATABASE_URL,
       auth: { segreto: base.AUTH_SECRET, baseUrl: base.AUTH_BASE_URL },
+      chiaveDueFattori: Buffer.alloc(32, 7),
       documentazione: true,
     });
   });
@@ -35,5 +37,19 @@ describe('leggiConfigApi', () => {
 
   it('rifiuta un AUTH_BASE_URL non valido', () => {
     expect(() => leggiConfigApi({ ...base, AUTH_BASE_URL: 'localhost' })).toThrow(/AUTH_BASE_URL/);
+  });
+
+  it('richiede una chiave 2FA di 32 byte, non quella di esempio in produzione', () => {
+    for (const chiave of [undefined, 'corta', Buffer.alloc(16).toString('base64')]) {
+      expect(() => leggiConfigApi({ ...base, DUE_FATTORI_CHIAVE: chiave })).toThrow(
+        /DUE_FATTORI_CHIAVE/,
+      );
+    }
+    expect(
+      leggiConfigApi({ ...base, DUE_FATTORI_CHIAVE: CHIAVE_SVILUPPO }).chiaveDueFattori,
+    ).toHaveLength(32);
+    expect(() =>
+      leggiConfigApi({ ...base, NODE_ENV: 'production', DUE_FATTORI_CHIAVE: CHIAVE_SVILUPPO }),
+    ).toThrow(/DUE_FATTORI_CHIAVE/);
   });
 });

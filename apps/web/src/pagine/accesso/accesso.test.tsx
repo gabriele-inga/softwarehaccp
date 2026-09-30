@@ -46,7 +46,9 @@ describe('accedi', () => {
   it('login ok: invia le credenziali e torna alla pagina richiesta', async () => {
     fetchFinto.mockImplementation((url) =>
       Promise.resolve(
-        String(url).endsWith('/auth/login') ? json(UTENTE) : errore(401, 'NON_AUTENTICATO'),
+        String(url).endsWith('/auth/login')
+          ? json({ esito: 'accesso', attivaDueFattori: false, ...UTENTE })
+          : errore(401, 'NON_AUTENTICATO'),
       ),
     );
     const { router } = await apriPagina('/accedi?ritorno=%2Fregistri');

@@ -11,7 +11,7 @@ import { creaAuth, type Auth } from '../src/auth/auth.js';
 export interface AppTest {
   app: FastifyInstance;
   /** Dipendenze reali dell'app, per montare rotte di prova (es. l'ambito tenant). */
-  dipendenze: { db: Db; auth: Auth };
+  dipendenze: { db: Db; auth: Auth; chiaveDueFattori: Buffer };
   /** Email accodate dall'api (al posto della coda pg-boss), già validate. */
   email: JobEmail[];
   /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
@@ -32,13 +32,14 @@ export function creaAppTest(): AppTest {
     segreto: 'segreto-dei-test-lungo-almeno-32-caratteri',
     baseUrl: 'http://localhost:5173',
   });
-  const app = buildApp({ db: conn.db, auth });
+  const chiaveDueFattori = Buffer.alloc(32, 42);
+  const app = buildApp({ db: conn.db, auth, chiaveDueFattori });
   const urlAdminDb = new URL(urlAdmin);
   urlAdminDb.pathname = new URL(url).pathname;
   const admin = postgres(urlAdminDb.toString(), { max: 1, onnotice: () => undefined });
   return {
     app,
-    dipendenze: { db: conn.db, auth },
+    dipendenze: { db: conn.db, auth, chiaveDueFattori },
     email,
     admin,
     chiudi: async () => {
@@ -60,4 +61,13 @@ export function cookieDi(res: LightMyRequestResponse): string {
     .map((c) => c.split(';')[0] ?? '')
     .filter((c) => !c.endsWith('='))
     .join('; ');
+}
+
+/**
+ * Segna la 2FA come già attiva (segreto fittizio): per i test in cui un Admin/Consulente deve
+ * usare le rotte aziendali senza ripetere l'attivazione (F-011).
+ */
+export async function dueFattoriGiaAttiva(admin: postgres.Sql, utenteId: string): Promise<void> {
+  await admin`insert into due_fattori (utente_id, segreto_cifrato, attivata_il)
+    values (${utenteId}, 'v1.fittizio', now())`;
 }

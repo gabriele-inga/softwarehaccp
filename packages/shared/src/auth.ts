@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Ruolo } from './permessi.js';
 
 /** Lunghezza minima della password (docs/10). La massima limita il costo di argon2id. */
 export const PASSWORD_MIN = 12;
@@ -57,3 +58,20 @@ export const VALIDITA_LINK_ORE = { resetPassword: 1, verificaEmail: 24 } as cons
 
 /** F-129: attesa minima tra due reinvii del link di verifica allo stesso utente (secondi). */
 export const ATTESA_REINVIO_VERIFICA_SECONDI = 60;
+
+/** F-011: ruoli per cui la 2FA è obbligatoria (docs/08, docs/10). */
+export const RUOLI_DUE_FATTORI: readonly Ruolo[] = ['admin', 'consulente'];
+
+/**
+ * F-011: codice dell'app di autenticazione (6 cifre) o codice di backup (lettere e cifre, il
+ * trattino è facoltativo). Spazi ignorati.
+ */
+export const schemaCodiceDueFattori = z.object({
+  codice: z
+    .string()
+    .transform((v) => v.replace(/\s+/g, ''))
+    .pipe(
+      z.string().regex(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { error: 'Codice non valido' }),
+    ),
+});
+export type DatiCodiceDueFattori = z.input<typeof schemaCodiceDueFattori>;

@@ -15,6 +15,10 @@ export const AZIONI_ACCESSO = [
   'logout',
   // F-010: password reimpostata con il link di recupero.
   'reset_password',
+  // F-011: 2FA TOTP attivata/disattivata e codice errato nella seconda fase del login.
+  'due_fattori_attivata',
+  'due_fattori_disattivata',
+  'due_fattori_fallito',
 ] as const;
 export type AzioneAccesso = (typeof AZIONI_ACCESSO)[number];
 
@@ -36,7 +40,7 @@ const schemaMetadati = z.object({
 
 const schemaEvento = z.discriminatedUnion('azione', [
   z.object({
-    azione: z.enum(['registrazione', 'login', 'logout', 'reset_password']),
+    azione: z.enum(AZIONI_ACCESSO).exclude(['login_fallito']),
     utenteId: z.uuid(),
   }),
   z.object({ azione: z.literal('login_fallito'), email: z.string().nullable() }),

@@ -34,6 +34,7 @@ const auth = creaAuth({
 const app = buildApp({
   db,
   auth,
+  chiaveDueFattori: config.chiaveDueFattori,
   documentazione: config.documentazione,
   fastify: { logger: true },
 });
