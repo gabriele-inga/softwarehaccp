@@ -411,4 +411,74 @@ describe('registrazioni', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('storico (F-049): versioni correnti, filtri, cursore; solo le sedi dell’ambito', async () => {
+    const { t, tenantId, s1, s2, puntoId, amministratore, membro } = await preparazione();
+    const dipendente = await membro('dipendente', [s1]);
+    const ore = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const url = `${t}/sedi/${s1}/registrazioni`;
+    const ids: string[] = [];
+    for (const [h, temperatura] of [
+      [1, 3],
+      [26, 9],
+      [50, 2],
+      [74, 1],
+    ] as const) {
+      const r = await registra(dipendente, url, puntoId, {
+        eseguitaIl: ore(h),
+        valori: { temperatura },
+        ...(temperatura > 4 ? { azioneCorrettiva: 'Prodotto spostato' } : {}),
+      });
+      ids.push(r.json<{ id: string }>().id);
+    }
+    // Una correzione: nell'elenco compare solo la versione corrente.
+    await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { finestraCorrezioneMinuti: 60 });
+    const corretta = randomUUID();
+    await chiama('POST', `${t}/registrazioni/${ids[0] ?? ''}/correzioni`, dipendente, {
+      id: corretta,
+      valori: { temperatura: 3.5 },
+      motivo: 'x',
+    });
+    interface Risposta {
+      voci: { id: string; versione: number; esito: string; modello: string; eseguitaDa: string }[];
+      campi: Record<string, unknown[]>;
+      cursore: string | null;
+    }
+    const storico = async (q = '', u: Utente = dipendente) =>
+      (await chiama('GET', `${url}${q}`, u)).json<Risposta>();
+
+    const tutto = await storico();
+    expect(tutto.voci.map((v) => v.id)).toEqual([corretta, ids[1], ids[2], ids[3]]);
+    expect(tutto.voci[0]).toMatchObject({ versione: 2, eseguitaDa: 'R' });
+    expect(Object.keys(tutto.campi)).toEqual([tutto.voci[0]?.modello]);
+    expect(tutto.cursore).toBeNull();
+    expect((await storico('?esito=non_conforme')).voci.map((v) => v.id)).toEqual([ids[1]]);
+    expect((await storico('?tardive=true')).voci).toEqual([]);
+    expect((await storico(`?punto=${puntoId}&offline=false`)).voci).toHaveLength(4);
+
+    // Pagine da 3: tutte le voci una sola volta, nell'ordine.
+    const visti: string[] = [];
+    let cursore: string | null = null;
+    do {
+      const pagina: Risposta = await storico(`?limite=3${cursore ? `&cursore=${cursore}` : ''}`);
+      visti.push(...pagina.voci.map((v) => v.id));
+      cursore = pagina.cursore;
+    } while (cursore);
+    expect(visti).toEqual(tutto.voci.map((v) => v.id));
+    expect((await chiama('GET', `${url}?cursore=abc`, dipendente)).statusCode).toBe(400);
+
+    // Ambito: sede di un altro e altra azienda ⇒ 404; l'auditor legge.
+    expect((await chiama('GET', `${t}/sedi/${s2}/registrazioni`, dipendente)).statusCode).toBe(404);
+    const altro = await preparazione();
+    expect(
+      (await chiama('GET', `${altro.t}/sedi/${altro.s1}/registrazioni`, dipendente)).statusCode,
+    ).toBe(404);
+    expect(
+      (await chiama('GET', `${t}/sedi/${altro.s1}/registrazioni`, amministratore)).statusCode,
+    ).toBe(404);
+    const auditor = await utente();
+    await admin`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, valido_al)
+      values (${auditor.id}, ${tenantId}, 'auditor', 'attivo', true, now() + interval '1 day')`;
+    expect((await storico('', auditor)).voci).toHaveLength(4);
+  });
 });

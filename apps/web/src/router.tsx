@@ -20,6 +20,8 @@ import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
+import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
+import { PaginaRegistri } from './pagine/registri/PaginaRegistri.js';
 import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
 import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
 import { PaginaSede } from './pagine/sedi/PaginaSede.js';
@@ -104,10 +106,16 @@ const inizioAzienda = createRoute({
   component: PaginaInizioAzienda,
 });
 // Sezioni segnaposto: verranno sostituite dai moduli.
+// F-049: storico delle registrazioni e dettaglio con le versioni.
 const registri = createRoute({
   getParentRoute: () => tenant,
   path: '/registri',
-  component: () => <PaginaInPreparazione sezione="registri" />,
+  component: PaginaRegistri,
+});
+const registrazione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/registri/$registrazioneId',
+  component: PaginaRegistrazione,
 });
 const nonConformita = createRoute({
   getParentRoute: () => tenant,
@@ -166,6 +174,7 @@ const alberoRotte = radice.addChildren([
   tenant.addChildren([
     inizioAzienda,
     registri,
+    registrazione,
     nonConformita,
     documenti,
     altro,

@@ -38,29 +38,50 @@ function Sezione({
 function Riga({
   tenantId,
   puntoId,
+  registrazioneId,
   nome,
   children,
 }: {
   tenantId: string;
   puntoId: string;
+  /** Riga di un controllo fatto: porta al dettaglio della registrazione (F-049). */
+  registrazioneId?: string;
   nome: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation('oggi');
+  const classe =
+    'flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100';
+  const contenuto = (
+    <>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="truncate font-medium">{nome}</span>
+        <span className="flex flex-wrap items-center gap-2 text-sm">{children}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+    </>
+  );
   return (
     <li>
-      <Link
-        to="/t/$tenantId/compila/$puntoId"
-        params={{ tenantId, puntoId }}
-        aria-label={t('registra', { nome })}
-        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
-      >
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-medium">{nome}</span>
-          <span className="flex flex-wrap items-center gap-2 text-sm">{children}</span>
-        </span>
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-      </Link>
+      {registrazioneId ? (
+        <Link
+          to="/t/$tenantId/registri/$registrazioneId"
+          params={{ tenantId, registrazioneId }}
+          aria-label={t('vedi', { nome })}
+          className={classe}
+        >
+          {contenuto}
+        </Link>
+      ) : (
+        <Link
+          to="/t/$tenantId/compila/$puntoId"
+          params={{ tenantId, puntoId }}
+          aria-label={t('registra', { nome })}
+          className={classe}
+        >
+          {contenuto}
+        </Link>
+      )}
     </li>
   );
 }
@@ -119,7 +140,13 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
           ) : null}
           <Sezione titolo={t('fatti')} quanti={d.fatti.length}>
             {d.fatti.map((f) => (
-              <Riga key={f.registrazioneId} tenantId={tenantId} puntoId={f.puntoId} nome={f.nome}>
+              <Riga
+                key={f.registrazioneId}
+                tenantId={tenantId}
+                puntoId={f.puntoId}
+                registrazioneId={f.registrazioneId}
+                nome={f.nome}
+              >
                 {f.esito === 'non_conforme' ? (
                   <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>
                 ) : (

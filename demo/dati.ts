@@ -5,6 +5,7 @@
  * F-020). Idempotente: se i dati ci sono già restituisce le credenziali salvate.
  * Mai in produzione.
  */
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import postgres from 'postgres';
@@ -224,6 +225,37 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         },
         rossi,
       );
+    }
+
+    // F-049: storico di esempio, controlli degli ultimi tre giorni registrati da Ahmed (uno
+    // fuori limite, con l'azione correttiva). Valori inventati per la demo, non indicazioni.
+    const ahmed = cookie.get('ahmed@esempio.it') ?? '';
+    const valoriStorico: Record<string, number[]> = {
+      'Frigo carni': [3.1, 2.8, 3.4, 6.5, 2.9, 3.0],
+      'Frigo latticini': [2.5, 3.0, 2.7, 3.2, 2.9, 2.6],
+      'Congelatore 1': [-19.5, -20.1, -19.8, -20.4, -19.9, -20.2],
+      'Cella verdure': [5.5, 6.1, 5.8, 6.4, 5.9, 6.0],
+    };
+    const oreFa = [72, 64, 48, 40, 24, 16];
+    for (const [i, ore] of oreFa.entries()) {
+      for (const p of guidata.corpo.punti) {
+        const temperatura = valoriStorico[p.nome]?.[i] ?? 0;
+        const massimo = limitiEsempio[p.nome]?.max ?? Infinity;
+        await api.chiama(
+          'POST',
+          `${t}/sedi/${sedeId}/registrazioni`,
+          {
+            id: randomUUID(),
+            puntoId: p.id,
+            eseguitaIl: new Date(Date.now() - ore * 3_600_000).toISOString(),
+            valori: { temperatura },
+            ...(temperatura > massimo
+              ? { azioneCorrettiva: 'Prodotto spostato in altro frigorifero' }
+              : {}),
+          },
+          ahmed,
+        );
+      }
     }
 
     const dati: DatiDemo = {

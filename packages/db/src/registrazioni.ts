@@ -1,5 +1,5 @@
 /** Registrazioni (F-030): query da usare dentro `withTenant` (RLS: tenant + sede). */
-import { and, asc, desc, eq, gt, gte, inArray, lt, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { controlloAtteso, locale, puntoControllo, registrazione, sede, utente } from './schema.js';
 
@@ -181,4 +181,56 @@ export async function nomiUtenti(tx: Tx, ids: readonly string[]): Promise<Map<st
   return new Map(
     righe.map((u) => [u.id, [u.nome, u.cognome].filter(Boolean).join(' ') || u.email]),
   );
+}
+
+export interface FiltriStoricoDb {
+  sedeId: string;
+  puntoId?: string | undefined;
+  da?: Date | undefined;
+  a?: Date | undefined;
+  esito?: string | undefined;
+  tardive?: boolean | undefined;
+  offline?: boolean | undefined;
+  /** Dopo questa voce (ordine: eseguita_il, id decrescenti). */
+  dopo?: { eseguitaIl: Date; id: string } | undefined;
+  limite: number;
+}
+
+/**
+ * F-049: storico di una sede, solo versioni correnti (le correzioni sostituiscono l'originale
+ * nell'elenco; la catena si legge con `catenaVersioni`). Paginazione a cursore.
+ */
+export async function storicoRegistrazioni(tx: Tx, f: FiltriStoricoDb) {
+  const condizioni: (SQL | undefined)[] = [
+    eq(registrazione.sedeId, f.sedeId),
+    versioneCorrente,
+    f.puntoId ? eq(registrazione.puntoControlloId, f.puntoId) : undefined,
+    f.da ? gte(registrazione.eseguitaIl, f.da) : undefined,
+    f.a ? lt(registrazione.eseguitaIl, f.a) : undefined,
+    f.esito ? eq(registrazione.esito, f.esito) : undefined,
+    f.tardive === undefined ? undefined : eq(registrazione.tardiva, f.tardive),
+    f.offline === undefined ? undefined : eq(registrazione.offline, f.offline),
+    f.dopo
+      ? or(
+          lt(registrazione.eseguitaIl, f.dopo.eseguitaIl),
+          and(eq(registrazione.eseguitaIl, f.dopo.eseguitaIl), lt(registrazione.id, f.dopo.id)),
+        )
+      : undefined,
+  ];
+  return tx
+    .select({
+      riga: registrazione,
+      puntoNome: puntoControllo.nome,
+      locale: locale.nome,
+      autoreNome: utente.nome,
+      autoreCognome: utente.cognome,
+      autoreEmail: utente.email,
+    })
+    .from(registrazione)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, registrazione.puntoControlloId))
+    .leftJoin(locale, eq(locale.id, puntoControllo.localeId))
+    .innerJoin(utente, eq(utente.id, registrazione.eseguitaDa))
+    .where(and(...condizioni))
+    .orderBy(desc(registrazione.eseguitaIl), desc(registrazione.id))
+    .limit(f.limite + 1);
 }

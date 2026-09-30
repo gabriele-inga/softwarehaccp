@@ -92,3 +92,41 @@ export function partiLimite(
     parti.push({ tipo: 'massimo', valore: formattaNumero(limite.max) + unita });
   return parti;
 }
+
+/** F-049: stato del form a partire dai valori di una registrazione (per correggerla). */
+export function statoDaValori(
+  campi: readonly CampoModello[],
+  valori: Record<string, unknown>,
+): StatoCompilazione {
+  const stato: StatoCompilazione = {};
+  for (const c of campi.filter(campoSupportato)) {
+    const v = valori[c.chiave];
+    if (c.tipo === 'numero' && typeof v === 'number') stato[c.chiave] = formattaNumero(v);
+    else if (c.tipo === 'si_no' && typeof v === 'boolean') stato[c.chiave] = v;
+    else if (c.tipo === 'scelta_multipla' && Array.isArray(v))
+      stato[c.chiave] = v.filter((x): x is string => typeof x === 'string');
+    else if (typeof v === 'string') stato[c.chiave] = v;
+  }
+  return stato;
+}
+
+/**
+ * F-049: valore di un campo da mostrare. Per sì/no restituisce la chiave di traduzione, per le
+ * foto il numero di file; `null` se il campo non è compilato.
+ */
+export function valoreLeggibile(
+  campo: CampoModello,
+  v: unknown,
+): { testo: string } | { chiave: 'si' | 'no' } | { foto: number } | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (campo.tipo === 'numero' && typeof v === 'number')
+    return { testo: formattaNumero(v) + (campo.unita ? ` ${campo.unita}` : '') };
+  if (campo.tipo === 'si_no' && typeof v === 'boolean') return { chiave: v ? 'si' : 'no' };
+  if (campo.tipo === 'foto' && Array.isArray(v)) return v.length > 0 ? { foto: v.length } : null;
+  if (Array.isArray(v)) return v.length > 0 ? { testo: v.map(String).join(', ') } : null;
+  if (campo.tipo === 'data' && typeof v === 'string') {
+    const [a, m, g] = v.split('-');
+    return { testo: `${g ?? ''}/${m ?? ''}/${a ?? ''}` };
+  }
+  return typeof v === 'string' ? { testo: v } : { testo: JSON.stringify(v) };
+}

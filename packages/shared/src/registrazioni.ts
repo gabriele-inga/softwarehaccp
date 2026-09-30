@@ -144,3 +144,47 @@ export const schemaVersioni = z.object({
   correggibile: z.boolean(),
 });
 export type Versioni = z.infer<typeof schemaVersioni>;
+
+/** F-049: filtri dello storico (periodo in giorni locali Europe/Rome, estremi inclusi). */
+export const schemaFiltriStorico = z.object({
+  punto: z.uuid().optional(),
+  dal: z.iso.date().optional(),
+  al: z.iso.date().optional(),
+  esito: z.enum(ESITI).optional(),
+  tardive: z.stringbool().optional(),
+  offline: z.stringbool().optional(),
+  /** Cursore opaco restituito dalla pagina precedente. */
+  cursore: z.string().max(200).optional(),
+  limite: z.coerce.number().int().min(1).max(100).optional(),
+});
+export type FiltriStorico = z.input<typeof schemaFiltriStorico>;
+
+export const schemaVoceStorico = z.object({
+  id: z.uuid(),
+  puntoId: z.uuid(),
+  puntoNome: z.string(),
+  locale: z.string().nullable(),
+  eseguitaIl: z.iso.datetime({ offset: true }),
+  eseguitaDa: z.string(),
+  esito: z.enum(ESITI),
+  valori: z.record(z.string(), z.unknown()),
+  /** Chiave in `campi` della risposta: versione del modello compilata. */
+  modello: z.string(),
+  fuoriLimite: z.array(z.string()),
+  azioneCorrettiva: z.string().nullable(),
+  /** > 1 ⇒ corretta (si mostra la versione più recente). */
+  versione: z.number().int(),
+  tardiva: z.boolean(),
+  offline: z.boolean(),
+});
+export type VoceStorico = z.infer<typeof schemaVoceStorico>;
+
+export const schemaStorico = z
+  .object({
+    voci: z.array(schemaVoceStorico),
+    /** Campi di ogni versione di modello presente nella pagina (etichette, unità). */
+    campi: z.record(z.string(), z.array(schemaCampo)),
+    cursore: z.string().nullable(),
+  })
+  .meta({ id: 'StoricoRegistrazioni' });
+export type Storico = z.infer<typeof schemaStorico>;

@@ -56,6 +56,8 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     if (codice === 'TENANT_SOSPESO') return messaggio('tenantSospeso');
     if (codice === 'CSRF') return messaggio('generico');
     if (codice === 'DUE_FATTORI_DA_ATTIVARE') return messaggio('dueFattoriDaAttivare');
+    if (codice === 'FUORI_FINESTRA_CORREZIONE') return messaggio('fuoriFinestra');
+    if (codice === 'NON_PROPRIA') return messaggio('nonPropria');
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');
@@ -77,6 +79,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     };
   }
   if (stato === 409) {
+    if (codice === 'GIA_CORRETTA') return messaggio('giaCorretta');
     return messaggio(codice === 'EMAIL_GIA_REGISTRATA' ? 'emailGiaRegistrata' : 'conflitto');
   }
   if (stato === 429) return messaggio('troppeRichieste');

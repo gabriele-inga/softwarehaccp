@@ -20,6 +20,7 @@ import {
   leggiSede,
   nomiUtenti,
   oggiDellaSede,
+  storicoRegistrazioni,
   segnaEseguito,
   sogliaTardiva,
   withTenant,
@@ -36,11 +37,13 @@ import {
   schemaCorrezione,
   schemaErrore,
   schemaEsitoRegistrazione,
+  schemaFiltriStorico,
   schemaLimiti,
   schemaNuovaRegistrazione,
   schemaOggi,
   schemaParametriPunto,
   schemaParametriSede,
+  schemaStorico,
   schemaValori,
   schemaVersioni,
   TOLLERANZA_FUTURO_MINUTI,
@@ -132,6 +135,20 @@ function versionePubblica(
     motivoCorrezione: r.motivoCorrezione,
     hash: r.hash,
   };
+}
+
+/** Cursore opaco dello storico: ultima voce restituita (orario del controllo e id). */
+const codificaCursore = (r: { eseguitaIl: Date; id: string }) =>
+  Buffer.from(JSON.stringify([r.eseguitaIl.toISOString(), r.id])).toString('base64url');
+function decodificaCursore(c: string): { eseguitaIl: Date; id: string } {
+  try {
+    const [t, id] = z
+      .tuple([z.iso.datetime(), z.uuid()])
+      .parse(JSON.parse(Buffer.from(c, 'base64url').toString()));
+    return { eseguitaIl: new Date(t), id };
+  } catch {
+    throw new ErroreApi(400, 'VALIDAZIONE', 'Cursore non valido');
+  }
 }
 
 export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -589,6 +606,70 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
         return { nuova: true, riga: nuova };
       });
       return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga));
+    },
+  );
+
+  // F-049: storico della sede (versioni correnti), filtri e paginazione a cursore.
+  app.get(
+    '/sedi/:sedeId/registrazioni',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Storico delle registrazioni della sede, dalla più recente',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: schemaFiltriStorico,
+        response: { 200: schemaStorico, 400: schemaErrore, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      const q = req.query;
+      richiedi(ctx, 'registri', 'lettura', sedeId);
+      const limite = q.limite ?? 30;
+      const righe = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) throw nonTrovata();
+        const trovate = await storicoRegistrazioni(tx, {
+          sedeId,
+          puntoId: q.punto,
+          da: q.dal ? giornoLocale(q.dal).inizio : undefined,
+          a: q.al ? giornoLocale(q.al).fine : undefined,
+          esito: q.esito,
+          tardive: q.tardive,
+          offline: q.offline,
+          dopo: q.cursore ? decodificaCursore(q.cursore) : undefined,
+          limite,
+        });
+        const campi: Record<string, CampoModello[]> = {};
+        for (const { riga } of trovate) {
+          const chiave = `${riga.modelloId}:${String(riga.modelloVersione)}`;
+          campi[chiave] ??= await campiCompilati(tx, riga);
+        }
+        return { trovate, campi };
+      });
+      const pagina = righe.trovate.slice(0, limite);
+      const ultima = pagina.at(-1);
+      return {
+        voci: pagina.map(({ riga: r, ...x }) => ({
+          id: r.id,
+          puntoId: r.puntoControlloId,
+          puntoNome: x.puntoNome,
+          locale: x.locale,
+          eseguitaIl: r.eseguitaIl.toISOString(),
+          eseguitaDa: [x.autoreNome, x.autoreCognome].filter(Boolean).join(' ') || x.autoreEmail,
+          esito: r.esito as 'conforme' | 'non_conforme' | 'non_applicabile',
+          valori: r.valori as Record<string, unknown>,
+          modello: `${r.modelloId}:${String(r.modelloVersione)}`,
+          fuoriLimite: r.campiFuoriLimite,
+          azioneCorrettiva: r.azioneCorrettiva,
+          versione: r.versione,
+          tardiva: r.tardiva,
+          offline: r.offline,
+        })),
+        campi: righe.campi,
+        cursore: righe.trovate.length > limite && ultima ? codificaCursore(ultima.riga) : null,
+      };
     },
   );
 }

@@ -4,18 +4,24 @@
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Compilazione rapida: temperatura nei limiti in due tocchi', async ({ page, dati }) => {
+test('Compilazione rapida: temperatura nei limiti in due tocchi', async ({ page, dati }, info) => {
   const demo = datiDemo();
-  await dati.controlloApertoOra('Frigo latticini', demo.tenantId);
+  // Un punto per progetto: i due progetti girano in parallelo sugli stessi dati demo.
+  const punto = info.project.name === 'mobile' ? 'Frigo latticini' : 'Cella verdure';
+  await dati.controlloApertoOra(punto, demo.tenantId);
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('ahmed@esempio.it');
   await page.getByLabel('Password').fill(demo.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
 
-  // Da "Da fare" (o da "Fatti oggi" se l'altro progetto l'ha già registrato).
-  await page.getByRole('link', { name: 'Registra Frigo latticini' }).first().click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Frigo latticini' })).toBeVisible();
+  await page
+    .getByRole('region', { name: /Da fare/ })
+    .getByRole('link', { name: `Registra ${punto}` })
+    .filter({ hasText: 'da fare ora' })
+    .first()
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: punto })).toBeVisible();
   await expect(
     page.getByText('Valori di ESEMPIO – da definire dal consulente HACCP'),
   ).toBeVisible();
@@ -36,7 +42,7 @@ test('Compilazione rapida: temperatura nei limiti in due tocchi', async ({ page,
   const fatti = page.getByRole('region', { name: /Fatti oggi/ });
   await expect(
     fatti
-      .getByRole('link', { name: 'Registra Frigo latticini' })
+      .getByRole('link', { name: `Vedi la registrazione di ${punto}` })
       .filter({ hasText: 'nei limiti' })
       .first(),
   ).toBeVisible();

@@ -109,6 +109,8 @@ export {
   correzioneDi,
   inserisciCorrezione,
   nomiUtenti,
+  storicoRegistrazioni,
+  type FiltriStoricoDb,
   versioneCorrente,
   type NuovaRigaRegistrazione,
   type RigaRegistrazione,

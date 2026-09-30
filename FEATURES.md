@@ -604,13 +604,14 @@ Regola: finché in questo elenco c'è una feature `[ ]` con dipendenze soddisfat
   - Test: la registrazione di un intervento programmato aggiorna la prossima data; audit log
 - Completata il: — · File: —
 
-### [ ] F-049 Consultazione registri · M
+### [x] F-049 Consultazione registri · M
 - Dipende da: F-031
 - Criteri di accettazione:
   - Storico con filtri (sede, punto, periodo, esito, tardive, offline) e dettaglio con catena delle versioni
   - Paginazione a cursore; vista tabellare su desktop, a schede su mobile
   - Test: l'utente vede solo le sedi del suo ambito
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/shared/src/registrazioni.ts`, `packages/db/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/registri/{PaginaRegistri,PaginaRegistrazione,Valori}.tsx` (+ test), `apps/web/src/pagine/compila/{ModuloCompilazione,PaginaCompila}.tsx`, `apps/web/src/pagine/compila/modulo-compila.ts`, `apps/web/src/pagine/PaginaOggi.tsx`, `apps/web/src/api/{registrazioni,errori}.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/{registri,compila}.spec.ts`, `docs/06`
+- Nota: la sede è quella corrente dell'intestazione; il filtro per punto compare a chi legge la configurazione dei registri
 
 ---
 
