@@ -199,6 +199,30 @@ describe('audit accessi: verifica della catena', () => {
     expect(esito.righe).toBeGreaterThan(0);
   });
 
+  it('F-130: l’operatore del reset entra nell’hash (e nella verifica)', async () => {
+    const utente = await nuovoUtente();
+    await auditAccesso(conn.db, {
+      azione: 'due_fattori_reset',
+      utenteId: utente,
+      operatore: 'Mario (supporto)',
+    });
+    await auditAccesso(conn.db, { azione: 'login', utenteId: utente });
+    expect(await verificaCatenaAccessi(conn.db)).toMatchObject({ valida: true });
+    const [riga] = await righeDi(utente);
+    const p = Number(riga?.progressivo);
+    const esito = await verificaDopoManomissione(
+      (s) => s`update audit_accessi set operatore = 'Altro' where progressivo = ${p}`,
+    );
+    expect(esito).toMatchObject({ primo_anello_rotto: String(p), motivo: 'riga_alterata' });
+    // Solo il reset può avere l'operatore.
+    const msg = await erroreDi(
+      conn.db
+        .execute(sql`insert into audit_accessi (utente_id, azione, operatore, progressivo, hash)
+        values (${utente}, 'login', 'x', 0, '')`),
+    );
+    expect(msg).toMatch(/audit_accessi_operatore/);
+  });
+
   it('rileva una riga alterata', async () => {
     const utente = await nuovoUtente();
     await auditAccesso(conn.db, { azione: 'login', utenteId: utente });

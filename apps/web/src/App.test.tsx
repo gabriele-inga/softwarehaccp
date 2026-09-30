@@ -175,7 +175,7 @@ describe('Shell dell’azienda', () => {
   it('“Altro”: dati dell’azienda se consentiti, uscita dall’account', async () => {
     rispondi({ senza: ['anagrafica'] });
     const { router } = await apriPagina(`/t/${A}/altro`);
-    expect(await screen.findByRole('link', { name: 'Verifica in due passaggi' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Profilo e sicurezza' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Dati dell’azienda' })).toBeNull();
 
     const base = fetchFinto.getMockImplementation();

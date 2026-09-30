@@ -123,7 +123,7 @@ export function PaginaAltro() {
       ) : null}
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t('account')}</h2>
-        <Link to="/due-fattori" className={classeVoce}>
+        <Link to="/profilo" className={classeVoce}>
           <Voce>{t('dueFattori')}</Voce>
         </Link>
         <Link to="/crea-azienda" className={classeVoce}>

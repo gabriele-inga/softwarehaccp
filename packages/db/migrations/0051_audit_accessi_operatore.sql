@@ -1,0 +1,4 @@
+ALTER TABLE "audit_accessi" DROP CONSTRAINT "audit_accessi_azione";--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD COLUMN "operatore" text;--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD CONSTRAINT "audit_accessi_operatore" CHECK ("audit_accessi"."operatore" IS NULL OR "audit_accessi"."azione" = 'due_fattori_reset');--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD CONSTRAINT "audit_accessi_azione" CHECK ("audit_accessi"."azione" IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset'));

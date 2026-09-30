@@ -235,14 +235,14 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test: reinvio accodato, nessun reinvio se già verificata, avviso visibile solo se non verificata
 - Completata il: 2026-09-30 · File: `packages/shared/src/auth.ts` (`VALIDITA_LINK_ORE`, `ATTESA_REINVIO_VERIFICA_SECONDI`), `apps/api/src/auth/{auth,rotte,recupero.test}.ts`, `apps/worker/src/email/modelli.ts`, `apps/web/src/componenti/{AvvisoEmailNonConfermata,AvvisoEmailNonConfermata.test,Shell}.tsx`, `apps/web/src/api/query.ts` (`querySessione`), `apps/web/src/accesso.ts`, `apps/web/src/pagine/accesso/{PaginaRecuperoPassword,PaginaVerificaEmail}.tsx`, `apps/web/src/i18n/it.ts`, `docs/06-api.md`
 
-### [ ] F-130 Recupero della 2FA: nuovi codici di backup e reset assistito · S
+### [x] F-130 Recupero della 2FA: nuovi codici di backup e reset assistito · S
 - Dipende da: F-011
 - Criteri di accettazione:
   - L'utente con 2FA attiva può generare nuovi codici di backup (con un codice valido): i precedenti smettono di valere; evento in `audit_accessi`
   - Reset della 2FA di un utente che ha perso telefono e codici, eseguito dall'operatore piattaforma con verifica dell'identità fuori banda: la 2FA torna "da attivare", tutte le sessioni dell'utente vengono chiuse, evento in `audit_accessi` con l'operatore
   - La gestione della 2FA si sposta nella pagina `/profilo` (docs/07)
   - Test: codici vecchi rifiutati dopo la rigenerazione; dopo il reset nessuna sessione e attivazione di nuovo richiesta
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/{0051_audit_accessi_operatore,0052_audit_accessi_hash_operatore}.sql`, `packages/db/src/{audit-accessi,due-fattori,schema}.ts` (+ test), `apps/api/src/auth/due-fattori/{rotte,reset}.ts` (+ test), `apps/api/src/ops/reset-due-fattori.ts`, `apps/web/src/pagine/{PaginaProfilo,PaginaDueFattori,PaginaAltro}.tsx` (+ test), `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{profilo.spec,fixture}.ts`, `docs/06`, `docs/09`
 
 ### [ ] F-131 Pulizia dei caricamenti non confermati · S
 - Dipende da: F-012, F-008

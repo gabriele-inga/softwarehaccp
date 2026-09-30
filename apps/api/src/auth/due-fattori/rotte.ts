@@ -7,6 +7,7 @@ import {
   avviaDueFattori,
   confermaDueFattori,
   eliminaDueFattori,
+  sostituisciCodiciBackup,
   eliminaSfidaDueFattori,
   leggiDueFattori,
   leggiSfidaDueFattori,
@@ -249,6 +250,48 @@ export function rotteDueFattori(
         ...metadatiRichiesta(req),
       });
       return reply.code(204).send(null);
+    },
+  );
+
+  // F-130: nuovi codici di backup con un codice valido (TOTP o backup): i precedenti non valgono più.
+  app.post(
+    '/auth/2fa/codici-backup',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Genera nuovi codici di backup (i precedenti smettono di valere)',
+        security: [{ sessione: [] }],
+        body: schemaCodiceDueFattori,
+        response: {
+          200: schemaCodiciBackup,
+          400: schemaErrore,
+          401: schemaErrore,
+          409: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const utente = await utenteSessione(auth, req, reply);
+      if (!utente) return reply;
+      if (!(await stato(db, utente.id)).attiva) {
+        return inviaErrore(
+          reply,
+          409,
+          'DUE_FATTORI_NON_ATTIVA',
+          'La verifica in due passaggi non è attiva',
+        );
+      }
+      if (!(await verificaCodice(db, chiaveDueFattori, utente.id, req.body.codice))) {
+        return codiceNonValido(reply);
+      }
+      const codiciBackup = generaCodiciBackup();
+      await sostituisciCodiciBackup(db, utente.id, codiciBackup.map(hashCodiceBackup));
+      await auditAccesso(db, {
+        azione: 'due_fattori_codici_rigenerati',
+        utenteId: utente.id,
+        ...metadatiRichiesta(req),
+      });
+      return reply.send({ codiciBackup });
     },
   );
 }

@@ -19,12 +19,17 @@ export const AZIONI_ACCESSO = [
   'due_fattori_attivata',
   'due_fattori_disattivata',
   'due_fattori_fallito',
+  // F-130: nuovi codici di backup; reset assistito dall'operatore della piattaforma.
+  'due_fattori_codici_rigenerati',
+  'due_fattori_reset',
 ] as const;
 export type AzioneAccesso = (typeof AZIONI_ACCESSO)[number];
 
 export type EventoAccesso = Omit<MetadatiAudit, 'dispositivoId'> &
   (
-    | { azione: Exclude<AzioneAccesso, 'login_fallito'>; utenteId: string }
+    | { azione: Exclude<AzioneAccesso, 'login_fallito' | 'due_fattori_reset'>; utenteId: string }
+    /** F-130: reset assistito, con chi l'ha eseguito (operatore della piattaforma). */
+    | { azione: 'due_fattori_reset'; utenteId: string; operatore: string }
     /** Email così come digitata: l'unico modo di sapere quale account era preso di mira. */
     | { azione: 'login_fallito'; email: string | null }
   );
@@ -40,8 +45,13 @@ const schemaMetadati = z.object({
 
 const schemaEvento = z.discriminatedUnion('azione', [
   z.object({
-    azione: z.enum(AZIONI_ACCESSO).exclude(['login_fallito']),
+    azione: z.enum(AZIONI_ACCESSO).exclude(['login_fallito', 'due_fattori_reset']),
     utenteId: z.uuid(),
+  }),
+  z.object({
+    azione: z.literal('due_fattori_reset'),
+    utenteId: z.uuid(),
+    operatore: z.string().trim().min(1).max(200),
   }),
   z.object({ azione: z.literal('login_fallito'), email: z.string().nullable() }),
 ]);
@@ -56,11 +66,12 @@ export async function auditAccesso(db: Db, evento: EventoAccesso): Promise<void>
   const utenteId = e.azione === 'login_fallito' ? null : e.utenteId;
   const email =
     e.azione === 'login_fallito' && e.email ? e.email.trim().slice(0, EMAIL_MAX) || null : null;
+  const operatore = e.azione === 'due_fattori_reset' ? e.operatore : null;
   // progressivo e hash sono segnaposto: li imposta il trigger audit_accessi_catena (anche `il`).
   await db.execute(sql`
-    insert into audit_accessi (utente_id, azione, email, ip, user_agent, request_id, progressivo, hash)
+    insert into audit_accessi (utente_id, azione, email, ip, user_agent, request_id, operatore, progressivo, hash)
     values (${utenteId}, ${e.azione}, ${email}, ${m.ip ?? null}, ${m.userAgent ?? null},
-      ${m.requestId ?? null}, 0, '')`);
+      ${m.requestId ?? null}, ${operatore}, 0, '')`);
 }
 
 export type EsitoVerificaAccessi =

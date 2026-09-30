@@ -2,9 +2,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cookieDi, creaAppTest, CSRF } from '../../../test/app-test.js';
+import { resetAssistitoDueFattori } from './reset.js';
 import { codiceTotp, daBase32, PERIODO_SECONDI, passoCorrente } from './totp.js';
 
-const { app, admin, chiudi } = creaAppTest();
+const appTest = creaAppTest();
+const { app, admin, chiudi } = appTest;
 afterAll(chiudi);
 
 // Solo `Date` è finto: ogni test avanza di un intervallo TOTP quando serve un codice nuovo.
@@ -238,5 +240,66 @@ describe('disattivazione', () => {
     expect(res.statusCode).toBe(422);
     expect(codiceErrore(res)).toBe('DUE_FATTORI_OBBLIGATORIA');
     expect(await eventi(u.id, 'due_fattori_disattivata')).toBe(0);
+  });
+});
+
+describe('recupero (F-130)', () => {
+  it('nuovi codici di backup con un codice valido: i vecchi non valgono più', async () => {
+    const u = await nuovoUtente('admin');
+    const { chiave, codiciBackup: vecchi } = await attiva(u.cookie);
+    expect(
+      codiceErrore(await post('/auth/2fa/codici-backup', { codice: '000000' }, u.cookie)),
+    ).toBe('CODICE_NON_VALIDO');
+    prossimoIntervallo();
+    const res = await post('/auth/2fa/codici-backup', { codice: codiceOra(chiave) }, u.cookie);
+    expect(res.statusCode).toBe(200);
+    const nuovi = res.json<{ codiciBackup: string[] }>().codiciBackup;
+    expect(nuovi).toHaveLength(vecchi.length);
+    expect(nuovi.some((c) => vecchi.includes(c))).toBe(false);
+    expect(await eventi(u.id, 'due_fattori_codici_rigenerati')).toBe(1);
+
+    const primo = await login(u.email);
+    expect(
+      (await post('/auth/2fa/verifica', { codice: vecchi[0] ?? '' }, primo.cookie)).statusCode,
+    ).toBe(400);
+    const secondo = await login(u.email);
+    expect(
+      (await post('/auth/2fa/verifica', { codice: nuovi[0] ?? '' }, secondo.cookie)).statusCode,
+    ).toBe(200);
+    // Senza 2FA attiva: 409.
+    const d = await nuovoUtente('dipendente');
+    expect((await post('/auth/2fa/codici-backup', { codice: '123456' }, d.cookie)).statusCode).toBe(
+      409,
+    );
+  });
+
+  it('reset assistito: sessioni chiuse, attivazione di nuovo richiesta, audit con l’operatore', async () => {
+    const { dipendenze } = appTest;
+    const u = await nuovoUtente('admin');
+    await attiva(u.cookie);
+    await login(u.email);
+    expect(await sessioni(u.id)).toBeGreaterThan(0);
+
+    const esito = await resetAssistitoDueFattori(dipendenze.db, {
+      email: u.email.toUpperCase(),
+      operatore: 'Mario (supporto)',
+    });
+    expect(esito).toMatchObject({ utenteId: u.id });
+    expect(await sessioni(u.id)).toBe(0);
+    expect((await get('/me', u.cookie)).statusCode).toBe(401);
+    // Si entra con la sola password, ma la 2FA va riattivata (ruolo che la richiede).
+    const dopo = await login(u.email);
+    expect(dopo.res.json()).toMatchObject({ esito: 'accesso' });
+    const me = await get('/me', dopo.cookie);
+    expect(me.json()).toMatchObject({ dueFattori: { richiesta: true, attiva: false } });
+    const [voce] = await admin<{ operatore: string }[]>`
+      select operatore from audit_accessi where utente_id = ${u.id} and azione = 'due_fattori_reset'`;
+    expect(voce?.operatore).toBe('Mario (supporto)');
+    expect(
+      await resetAssistitoDueFattori(dipendenze.db, {
+        email: 'nessuno@esempio.test',
+        operatore: 'x',
+      }),
+    ).toBeNull();
   });
 });

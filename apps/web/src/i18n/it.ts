@@ -524,7 +524,7 @@ export const it = {
     persone: 'Persone',
     categorieDocumento: 'Categorie dei documenti',
     account: 'Il tuo account',
-    dueFattori: 'Verifica in due passaggi',
+    dueFattori: 'Profilo e sicurezza',
     nuovaAzienda: 'Crea un’altra azienda',
     esci: 'Esci',
   },
@@ -584,6 +584,24 @@ export const it = {
     disattivata: 'Verifica in due passaggi disattivata.',
     serveAccesso: 'Accedi per gestire la verifica in due passaggi.',
     vaiAccesso: 'Accedi',
+    gestisciProfilo: 'Gestiscila dal tuo profilo',
+  },
+  profilo: {
+    titolo: 'Profilo e sicurezza',
+    nome: 'Nome',
+    email: 'Email',
+    nonAttiva: 'La verifica in due passaggi non è attiva.',
+    attiva: 'Attiva la verifica in due passaggi',
+    nuoviCodiciTitolo: 'Nuovi codici di backup',
+    nuoviCodiciTesto:
+      'Se hai usato o perso i codici di backup puoi generarne di nuovi: quelli vecchi smetteranno di funzionare.',
+    codiceNuovi: 'Codice dell’app o di backup',
+    generaCodici: 'Genera nuovi codici',
+    generazione: 'Generazione…',
+    obbligatoriaAttiva:
+      'Con il ruolo di Amministratore o Consulente la verifica in due passaggi non si può disattivare.',
+    persoTutto:
+      'Hai perso il telefono e i codici di backup? Contatta il supporto: dopo aver verificato la tua identità la verifica in due passaggi verrà azzerata e potrai riattivarla.',
   },
   registrazione: {
     titolo: 'Crea un account',

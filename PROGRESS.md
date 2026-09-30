@@ -377,3 +377,9 @@
 - Decisioni: destinatari di default da docs/09 finché non esistono le regole configurabili (F-067); link salvati come percorsi interni e riaperti solo se sicuri (`percorsoSicuro`). L'E2E esegue lo smistamento con lo stesso codice del job (fixture) per non attendere il cron.
 - Problemi / debito tecnico: email e digest delle notifiche, `controllo.mancato` e scadenze documenti come eventi: con F-067 e le feature di canale.
 - Prossima feature suggerita: seguire l'ordine del backlog (percorso prioritario 3 esaurito)
+
+## 2026-09-30 — F-130 Recupero della 2FA: nuovi codici di backup e reset assistito
+- Fatto: `POST /auth/2fa/codici-backup` (codice dell'app o di backup valido ⇒ nuovi codici, i precedenti non valgono più; evento `due_fattori_codici_rigenerati`). Reset assistito per chi ha perso telefono e codici: `resetAssistitoDueFattori` e lo script dell'operatore `pnpm --filter @haccp/api ops:reset-2fa -- --email … --operatore …` (2FA da riattivare, tutte le sessioni chiuse, evento `due_fattori_reset` con l'operatore). `audit_accessi` ha la colonna `operatore` (solo per il reset, vincolo nel DB) che entra nell'hash della riga solo se presente: le righe esistenti restano verificabili (migrazioni 0051/0052). Web: pagina `/profilo` ("Profilo e sicurezza", da Altro) con i dati dell'account, nuovi codici di backup, disattivazione per chi non è obbligato e indicazione per il reset; `/due-fattori` resta per l'attivazione. Test db (hash con operatore, manomissione, vincolo), api (codici vecchi rifiutati, 409 senza 2FA, reset: sessioni chiuse e riattivazione richiesta, audit con operatore), web, E2E (nuovi codici dal profilo, vecchio rifiutato, nuovo accettato; 54).
+- Decisioni: il reset assistito è uno script da riga di comando per l'operatore della piattaforma (nessuna interfaccia web di amministrazione della piattaforma per ora).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-131

@@ -35,6 +35,8 @@ export {
   confermaDueFattori,
   creaSfidaDueFattori,
   eliminaDueFattori,
+  resetDueFattori,
+  sostituisciCodiciBackup,
   eliminaSfidaDueFattori,
   leggiDueFattori,
   leggiSfidaDueFattori,

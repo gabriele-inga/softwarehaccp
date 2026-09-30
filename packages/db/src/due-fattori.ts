@@ -4,11 +4,11 @@
  * `due_fattori` passa dalla RLS con `withUtente`; le sfide del login in due fasi stanno in
  * `verifica_auth` (tabella di Better Auth, già ripulita dalle scadute da `eliminaAuthScadute`).
  */
-import { and, eq, gt, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from './client.js';
 import { withUtente } from './contesto.js';
-import { dueFattori, verificaAuth } from './schema.js';
+import { dueFattori, sessione, utente, verificaAuth } from './schema.js';
 
 export interface DueFattori {
   segretoCifrato: string;
@@ -111,6 +111,40 @@ export function usaCodiceBackup(db: Db, utenteId: string, hash: string): Promise
       .returning({ utenteId: dueFattori.utenteId });
     return righe.length === 1;
   });
+}
+
+/** F-130: sostituisce i codici di backup (i precedenti smettono di valere); solo con 2FA attiva. */
+export function sostituisciCodiciBackup(
+  db: Db,
+  utenteId: string,
+  codiciBackupHash: string[],
+): Promise<boolean> {
+  return withUtente(db, utenteId, async (tx) => {
+    const righe = await tx
+      .update(dueFattori)
+      .set({ codiciBackupHash, aggiornatoIl: sql`now()` })
+      .where(and(eq(dueFattori.utenteId, utenteId), isNotNull(dueFattori.attivataIl)))
+      .returning({ utenteId: dueFattori.utenteId });
+    return righe.length === 1;
+  });
+}
+
+/**
+ * F-130: reset assistito (operatore della piattaforma): la 2FA dell'utente torna "da attivare"
+ * e tutte le sue sessioni si chiudono. `null` se l'email non corrisponde a nessun utente.
+ */
+export async function resetDueFattori(
+  db: Db,
+  email: string,
+): Promise<{ utenteId: string; sessioniChiuse: number } | null> {
+  const [u] = await db.select({ id: utente.id }).from(utente).where(eq(utente.email, email));
+  if (!u) return null;
+  await eliminaDueFattori(db, u.id);
+  const chiuse = await db
+    .delete(sessione)
+    .where(eq(sessione.utenteId, u.id))
+    .returning({ id: sessione.id });
+  return { utenteId: u.id, sessioniChiuse: chiuse.length };
 }
 
 export function eliminaDueFattori(db: Db, utenteId: string): Promise<boolean> {

@@ -29,6 +29,7 @@ import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
+import { PaginaProfilo } from './pagine/PaginaProfilo.js';
 import { PaginaQr } from './pagine/qr/PaginaQr.js';
 import { PaginaScansiona } from './pagine/qr/PaginaScansiona.js';
 import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
@@ -131,6 +132,12 @@ const creaAzienda = createRoute({
 });
 
 // Area di un'azienda (F-125): le pagine dei moduli stanno sotto `/t/$tenantId/`.
+// F-130: profilo e sicurezza dell'account (docs/07).
+const profilo = createRoute({
+  getParentRoute: () => radice,
+  path: '/profilo',
+  component: PaginaProfilo,
+});
 // F-036: link dei QR dei punti e scansione in-app.
 const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
@@ -284,6 +291,7 @@ const alberoRotte = radice.addChildren([
   dueFattori,
   creaAzienda,
   qr,
+  profilo,
   tenant.addChildren([
     inizioAzienda,
     registri,

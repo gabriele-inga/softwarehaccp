@@ -23,7 +23,7 @@ import {
 } from './accesso/comune.js';
 
 /** Modulo con il solo campo `codice`, validato con lo schema dell'api. */
-function ModuloCodice({
+export function ModuloCodice({
   etichetta,
   testo,
   testoInCorso,
@@ -63,8 +63,8 @@ function ModuloCodice({
 }
 
 /**
- * F-011: attivazione della verifica in due passaggi (QR + primo codice + codici di backup) e,
- * per chi non è obbligato, disattivazione. L'obbligo e i controlli sono nell'api.
+ * F-011: attivazione della verifica in due passaggi (QR + primo codice + codici di backup).
+ * Con la 2FA attiva la gestione è nel profilo (F-130). L'obbligo e i controlli sono nell'api.
  */
 export function PaginaDueFattori() {
   const { t } = useTranslation('dueFattori');
@@ -79,10 +79,6 @@ export function PaginaDueFattori() {
   const conferma = useMutation({
     mutationFn: (dati: DatiCodiceDueFattori) =>
       api.post('/auth/2fa/conferma', dati, schemaCodiciBackup),
-  });
-  const disattiva = useMutation({
-    mutationFn: (dati: DatiCodiceDueFattori) => api.post('/auth/2fa/disattiva', dati),
-    onSuccess: aggiorna,
   });
 
   if (sessione.isPending) return null;
@@ -126,35 +122,20 @@ export function PaginaDueFattori() {
     );
   }
 
+  // F-130: la gestione della 2FA attiva (nuovi codici di backup, disattivazione) è nel profilo.
   if (attiva) {
     return (
       <RiquadroAccesso titolo={t('titolo')}>
         <AvvisoOk>{t('attiva')}</AvvisoOk>
-        {richiesta ? (
-          <p>{t('obbligatoria')}</p>
-        ) : (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">{t('disattivaTitolo')}</h2>
-            <p>{t('disattivaTesto')}</p>
-            {disattiva.error ? <AvvisoErrore errore={disattiva.error} /> : null}
-            <ModuloCodice
-              etichetta={t('codiceDisattiva')}
-              testo={t('disattiva')}
-              testoInCorso={t('disattivaInCorso')}
-              inCorso={disattiva.isPending}
-              onCodice={(dati) => {
-                disattiva.mutate(dati);
-              }}
-            />
-          </section>
-        )}
+        <Link to="/profilo" className="min-h-tocco content-center underline">
+          {t('gestisciProfilo')}
+        </Link>
       </RiquadroAccesso>
     );
   }
 
   return (
     <RiquadroAccesso titolo={t('titolo')} introduzione={t('introduzione')}>
-      {disattiva.isSuccess ? <AvvisoOk>{t('disattivata')}</AvvisoOk> : null}
       {richiesta ? <p className="font-medium">{t('obbligatoria')}</p> : null}
       {avvio.error ? <AvvisoErrore errore={avvio.error} /> : null}
       {avvio.data ? (

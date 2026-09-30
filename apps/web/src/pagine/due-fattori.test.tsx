@@ -159,16 +159,36 @@ describe('attivazione', () => {
     });
   });
 
-  it('attiva e non obbligatoria ⇒ si può disattivare con un codice', async () => {
+  it('attiva e non obbligatoria ⇒ dal profilo si può disattivare con un codice', async () => {
     rispondi({
       '/me': () => json(me(false, true)),
       '/auth/2fa/disattiva': () => new Response(null, { status: 204 }),
     });
     await apriPagina('/due-fattori');
+    fireEvent.click(await screen.findByRole('link', { name: 'Gestiscila dal tuo profilo' }));
     compila(await screen.findByLabelText('Codice'), '111111');
     fireEvent.click(screen.getByRole('button', { name: /Disattiva la verifica/ }));
     await waitFor(() => {
       expect(corpi('/auth/2fa/disattiva')).toEqual([{ codice: '111111' }]);
     });
+  });
+
+  it('profilo (F-130): nuovi codici di backup mostrati una volta; obbligatoria ⇒ niente disattiva', async () => {
+    rispondi({
+      '/me': () => json(me(true, true)),
+      '/auth/2fa/codici-backup': () => json({ codiciBackup: ['aaaa-bbbb', 'cccc-dddd'] }),
+    });
+    await apriPagina('/profilo');
+    expect(screen.queryByRole('button', { name: /Disattiva la verifica/ })).toBeNull();
+    compila(await screen.findByLabelText('Codice dell’app o di backup'), '222222');
+    fireEvent.click(screen.getByRole('button', { name: 'Genera nuovi codici' }));
+    expect(await screen.findByText('aaaa-bbbb')).toBeDefined();
+    expect(corpi('/auth/2fa/codici-backup')).toEqual([{ codice: '222222' }]);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
   });
 });

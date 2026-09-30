@@ -716,13 +716,19 @@ export const auditAccessi = pgTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
     requestId: text('request_id'),
+    /** F-130: operatore della piattaforma che ha eseguito un reset assistito della 2FA. */
+    operatore: text('operatore'),
     hashPrec: text('hash_prec'),
     hash: text('hash').notNull(),
   },
   (t) => [
     check(
       'audit_accessi_azione',
-      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito')`,
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset')`,
+    ),
+    check(
+      'audit_accessi_operatore',
+      sql`${t.operatore} IS NULL OR ${t.azione} = 'due_fattori_reset'`,
     ),
     check('audit_accessi_email', sql`${t.email} IS NULL OR ${t.azione} = 'login_fallito'`),
     index('audit_accessi_il_idx').on(t.il.desc()),

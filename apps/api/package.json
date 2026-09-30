@@ -7,7 +7,8 @@
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ops:reset-2fa": "tsx src/ops/reset-due-fattori.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143",

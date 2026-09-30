@@ -358,6 +358,20 @@
       "when": 1790809971963,
       "tag": "0050_notifiche_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1790810943709,
+      "tag": "0051_audit_accessi_operatore",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1790810953165,
+      "tag": "0052_audit_accessi_hash_operatore",
+      "breakpoints": true
     }
   ]
 }

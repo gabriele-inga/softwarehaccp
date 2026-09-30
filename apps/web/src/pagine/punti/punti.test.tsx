@@ -236,7 +236,7 @@ describe('punti di controllo', () => {
   it('Dipendente: nessuna voce “Punti di controllo” in Altro', async () => {
     rispondi({}, { config_registri: 'nessuno', anagrafica: 'nessuno' });
     await apriPagina(`/t/${T}/altro`);
-    await screen.findByRole('link', { name: 'Verifica in due passaggi' });
+    await screen.findByRole('link', { name: 'Profilo e sicurezza' });
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: 'Punti di controllo' })).toBeNull();
     });

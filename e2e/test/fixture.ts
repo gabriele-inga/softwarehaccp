@@ -123,6 +123,13 @@ class Dati {
 
   /** Attiva la 2FA con l'api reale; restituisce il segreto per calcolare i codici. */
   async attivaDueFattori(u: UtenteE2E): Promise<string> {
+    return (await this.attivaDueFattoriConCodici(u)).segreto;
+  }
+
+  /** F-130: come `attivaDueFattori`, restituendo anche i codici di backup. */
+  async attivaDueFattoriConCodici(
+    u: UtenteE2E,
+  ): Promise<{ segreto: string; codiciBackup: string[] }> {
     const avvio = await this.request.post('/api/v1/auth/2fa/attiva', {
       headers: { ...CSRF, cookie: u.cookie },
     });
@@ -133,7 +140,8 @@ class Dati {
       data: { codice: codiceTotp(segreto) },
     });
     expect(conferma.status()).toBe(200);
-    return segreto;
+    const { codiciBackup } = (await conferma.json()) as { codiciBackup: string[] };
+    return { segreto, codiciBackup };
   }
 
   chiudi(): Promise<void> {
