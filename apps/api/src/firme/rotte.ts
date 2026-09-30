@@ -5,6 +5,7 @@ import {
   schemaFirma,
   schemaNuovaFirma,
   schemaVerificaFirma,
+  type AzioneFirma,
   type EntitaFirmabile,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -22,7 +23,7 @@ export function firmaPubblica(f: RigaFirma, nome: string) {
     id: f.id,
     entitaTipo: f.entitaTipo as EntitaFirmabile,
     entitaId: f.entitaId,
-    azione: f.azione as 'approva' | 'chiude' | 'conferma',
+    azione: f.azione as AzioneFirma,
     utente: { id: f.utenteId, nome },
     firmataIl: f.firmataIl.toISOString(),
     metodo: f.metodo as 'conferma_autenticata' | 'grafometrica',

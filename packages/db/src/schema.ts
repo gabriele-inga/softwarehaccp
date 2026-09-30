@@ -885,7 +885,7 @@ export const firma = pgTable(
   (t) => [
     unique('firma_tenant_id_id_key').on(t.tenantId, t.id),
     index('firma_entita_idx').on(t.tenantId, t.entitaTipo, t.entitaId),
-    check('firma_azione', sql`${t.azione} IN ('approva', 'chiude', 'conferma')`),
+    check('firma_azione', sql`${t.azione} IN ('approva', 'rifiuta', 'chiude', 'conferma')`),
     check('firma_metodo', sql`${t.metodo} IN ('conferma_autenticata', 'grafometrica')`),
     foreignKey({
       name: 'firma_immagine_fk',

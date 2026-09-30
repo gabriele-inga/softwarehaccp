@@ -329,4 +329,137 @@ describe('archivio documenti', () => {
       [2, 'bozza'],
     ]);
   });
+
+  it('approvazione (F-058): con firma da chi ha il flag A; rifiuto con nota; audit', async () => {
+    const { t, s1, amministratore, membro } = await azienda();
+    const manuale = (
+      await chiama('POST', `${t}/categorie-documento`, amministratore, {
+        nome: 'Manuale',
+        richiedeApprovazione: true,
+        visibileDipendenti: true,
+      })
+    ).json<{ id: string }>().id;
+    const doc = (
+      await chiama('POST', `${t}/documenti`, amministratore, {
+        titolo: 'Manuale di autocontrollo',
+        categoriaId: manuale,
+        sedeId: s1,
+        fileId: await carica(amministratore, t, s1),
+      })
+    ).json<{ id: string }>().id;
+    interface Dettaglio {
+      documento: { versioneCorrente: { numero: number } | null };
+      versioni: { id: string; numero: number; stato: string; notaRifiuto: string | null }[];
+      approvabile: boolean;
+    }
+    const dettaglio = async (u: Utente) =>
+      (await chiama('GET', `${t}/documenti/${doc}`, u)).json<Dettaglio>();
+    const bozza = async () =>
+      (await dettaglio(amministratore)).versioni.find((v) => v.stato === 'bozza')?.id ?? '';
+    const firma = async (u: Utente, versioneId: string, azione: string) =>
+      (
+        await chiama('POST', `${t}/firme`, u, {
+          entitaTipo: 'documento_versione',
+          entitaId: versioneId,
+          azione,
+          password: 'una-password-lunga-1',
+        })
+      ).json<{ id: string }>().id;
+    const esito = (u: Utente, versioneId: string, corpo: object) =>
+      chiama('POST', `${t}/documenti/${doc}/versioni/${versioneId}/esito`, u, corpo);
+
+    // La Responsabile della sede ha il flag A; la Consulente no (solo scrittura).
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    const consulente = await membro('consulente', [s1]);
+    expect((await dettaglio(responsabile)).approvabile).toBe(true);
+    expect((await dettaglio(consulente)).approvabile).toBe(false);
+    const v1 = await bozza();
+    expect(
+      (
+        await esito(consulente, v1, {
+          esito: 'approvata',
+          firmaId: await firma(consulente, v1, 'approva'),
+        })
+      ).statusCode,
+    ).toBe(403);
+
+    // Senza firma valida (di altri, azione diversa) ⇒ FIRMA_OBBLIGATORIA.
+    const firmaAdmin = await firma(amministratore, v1, 'approva');
+    expect(
+      codiceErrore(await esito(responsabile, v1, { esito: 'approvata', firmaId: firmaAdmin })),
+    ).toBe('FIRMA_OBBLIGATORIA');
+    const firmaRifiuto = await firma(responsabile, v1, 'rifiuta');
+    expect(
+      codiceErrore(await esito(responsabile, v1, { esito: 'approvata', firmaId: firmaRifiuto })),
+    ).toBe('FIRMA_OBBLIGATORIA');
+    // Rifiuto: nota obbligatoria.
+    expect(
+      (await esito(responsabile, v1, { esito: 'rifiutata', firmaId: firmaRifiuto })).statusCode,
+    ).toBe(400);
+    let res = await esito(responsabile, v1, {
+      esito: 'rifiutata',
+      firmaId: firmaRifiuto,
+      nota: 'Manca la procedura di ricevimento',
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      stato: 'rifiutata',
+      corrente: false,
+      notaRifiuto: 'Manca la procedura di ricevimento',
+      firmaId: firmaRifiuto,
+    });
+    expect((await dettaglio(amministratore)).documento.versioneCorrente).toBeNull();
+    // Una versione già decisa non si decide di nuovo.
+    expect(
+      codiceErrore(
+        await esito(responsabile, v1, {
+          esito: 'approvata',
+          firmaId: await firma(responsabile, v1, 'approva'),
+        }),
+      ),
+    ).toBe('VERSIONE_NON_IN_BOZZA');
+
+    // Nuova versione, approvata: diventa quella in vigore.
+    await chiama('POST', `${t}/documenti/${doc}/versioni`, amministratore, {
+      fileId: await carica(amministratore, t, s1),
+      note: 'Corretta',
+    });
+    const v2 = await bozza();
+    res = await esito(responsabile, v2, {
+      esito: 'approvata',
+      firmaId: await firma(responsabile, v2, 'approva'),
+    });
+    expect(res.json()).toMatchObject({ numero: 2, stato: 'approvata', corrente: true });
+    expect((await dettaglio(amministratore)).documento.versioneCorrente).toMatchObject({
+      numero: 2,
+    });
+    // La firma resta verificabile (il contenuto firmato non cambia con l'approvazione).
+    const firmaV2 = res.json<{ firmaId: string }>().firmaId;
+    expect(
+      (await chiama('GET', `${t}/firme/${firmaV2}/verifica`, amministratore)).json(),
+    ).toMatchObject({ valida: true });
+
+    // Il Dipendente vede solo la versione approvata.
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await dettaglio(dipendente)).versioni.map((v) => v.numero)).toEqual([2]);
+
+    // Audit: rifiuto e approvazione.
+    const voci = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_tipo = 'documento_versione'
+        and entita_id in (${v1}, ${v2}) and azione in ('approva', 'rifiuta')
+      order by progressivo`;
+    expect(voci.map((v) => v.azione)).toEqual(['rifiuta', 'approva']);
+    // Altra azienda: non trovata.
+    const altra = await azienda();
+    expect(
+      (
+        await chiama(
+          'POST',
+          `${altra.t}/documenti/${doc}/versioni/${v2}/esito`,
+          altra.amministratore,
+          { esito: 'approvata', firmaId: firmaV2 },
+        )
+      ).statusCode,
+    ).toBe(404);
+  });
 });

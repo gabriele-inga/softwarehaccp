@@ -341,3 +341,9 @@
 - Decisioni: la nuova scadenza è facoltativa sulla nuova versione (di solito il rinnovo di un contratto porta una nuova data).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-058
+
+## 2026-09-30 — F-058 Approvazione documenti con firma
+- Fatto: `POST /t/:t/documenti/:id/versioni/:v/esito {esito, firmaId, nota?}`: solo chi ha `documenti` con flag A (Amministratore, Responsabile HACCP) decide una versione in `bozza`; approvata ⇒ diventa la versione in vigore; rifiutata ⇒ nota obbligatoria (validazione zod) e la versione in vigore non cambia. Serve la firma elettronica semplice di chi decide (`POST /firme` con `entitaTipo: documento_versione`, azione `approva`/`rifiuta`, stesso utente, hash del contenuto corrente: titolo, numero, file con SHA-256, note), altrimenti `FIRMA_OBBLIGATORIA`; una versione già decisa ⇒ `VERSIONE_NON_IN_BOZZA` (update condizionato su `stato = 'bozza'`). Audit `approva`/`rifiuta` con prima/dopo. Migrazione 0044: azione di firma `rifiuta`. Il dettaglio espone `approvabile` e per ogni versione chi l'ha decisa, quando, nota e firma. Web: "Approva"/"Rifiuta" sulle bozze (motivo obbligatorio, poi firma con riepilogo), "Approvata/Rifiutata da … il …". Demo: categoria "Manuale e piani di autocontrollo" con approvazione e due bozze. Test api (flag A, firma di altri/azione sbagliata, nota, doppia decisione, corrente, verifica della firma, dipendente, altra azienda, audit), web, E2E desktop e mobile (44).
+- Decisioni: approvazione e rifiuto in un'unica rotta `…/esito` (docs/06 aggiornato); anche il rifiuto è firmato.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-038

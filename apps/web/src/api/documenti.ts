@@ -9,6 +9,7 @@ import {
   schemaVersioneDocumento,
   type NuovaVersioneDocumento,
   type DatiCategoria,
+  type EsitoVersione,
   type FiltriDocumenti,
   type NuovoDocumento,
 } from '@haccp/shared';
@@ -93,6 +94,20 @@ export function useNuovaVersione(tenantId: string, id: string, sedeId: string | 
         schemaVersioneDocumento,
       );
     },
+    onSuccess: aggiorna,
+  });
+}
+
+/** F-058: approva o rifiuta una bozza con la firma già apposta. */
+export function useEsitoVersione(tenantId: string, id: string) {
+  const aggiorna = useAggiorna(tenantId);
+  return useMutation({
+    mutationFn: ({ versioneId, ...dati }: EsitoVersione & { versioneId: string }) =>
+      api.post(
+        `${t(tenantId)}/documenti/${encodeURIComponent(id)}/versioni/${encodeURIComponent(versioneId)}/esito`,
+        dati,
+        schemaVersioneDocumento,
+      ),
     onSuccess: aggiorna,
   });
 }

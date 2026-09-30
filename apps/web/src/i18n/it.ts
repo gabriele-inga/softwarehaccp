@@ -283,6 +283,18 @@ export const it = {
     diSede: 'della sede',
     inApprovazione: 'in attesa di approvazione',
     rifiutata: 'rifiutata',
+    approva: 'Approva',
+    rifiuta: 'Rifiuta',
+    motivoRifiuto: 'Motivo del rifiuto',
+    aiutoRifiuto: 'Obbligatorio: chi ha caricato la versione lo vedrà nel documento.',
+    continuaFirma: 'Continua con la firma',
+    riepilogoApprova:
+      'Approvi la versione {{n}} di “{{titolo}}” (file {{file}}): diventerà la versione in vigore.',
+    riepilogoRifiuta:
+      'Rifiuti la versione {{n}} di “{{titolo}}” (file {{file}}): la versione in vigore non cambia.',
+    approvataDa: 'Approvata da {{nome}} il {{data}}',
+    rifiutataDa: 'Rifiutata da {{nome}} il {{data}}',
+    motivo: 'Motivo: {{nota}}',
     nuovaVersione: 'Carica una nuova versione',
     spiegazioneVersione:
       'Le versioni precedenti restano consultabili e scaricabili: non vengono mai eliminate.',

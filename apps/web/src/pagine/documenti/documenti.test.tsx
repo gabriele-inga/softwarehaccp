@@ -91,6 +91,20 @@ const versione = {
   caricataIl: '2026-09-30T10:00:00.000Z',
   stato: 'approvata',
   corrente: true,
+  approvataDa: null,
+  approvataIl: null,
+  notaRifiuto: null,
+  firmaId: null,
+};
+const V2 = 'e20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const FIRMA = 'a10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const bozza = {
+  ...versione,
+  id: V2,
+  numero: 2,
+  nomeFile: 'contratto-rev2.pdf',
+  stato: 'bozza',
+  corrente: false,
 };
 const documento = {
   id: D1,
@@ -141,7 +155,8 @@ function rispondi(livello = 'gestione') {
             },
           ],
         }),
-      [`GET /documenti/${D1}`]: () => json({ documento: doc, versioni: [versione] }),
+      [`GET /documenti/${D1}`]: () =>
+        json({ documento: doc, versioni: [bozza, versione], approvabile: livello === 'gestione' }),
       'POST /file/upload-url': () =>
         json(
           {
@@ -168,7 +183,24 @@ function rispondi(livello = 'gestione') {
         json({ url: 'http://storage.test/contratto.pdf', scadeIl: new Date().toISOString() }),
       'POST /documenti': () => json(documento, 201),
       [`POST /documenti/${D1}/versioni`]: () =>
-        json({ ...versione, id: 'e20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', numero: 2 }, 201),
+        json({ ...versione, id: 'e30c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', numero: 3 }, 201),
+      'POST /firme': () =>
+        json(
+          {
+            id: FIRMA,
+            entitaTipo: 'documento_versione',
+            entitaId: V2,
+            azione: 'rifiuta',
+            utente: { id: me.utente.id, nome: 'Giulia' },
+            firmataIl: '2026-09-30T10:00:00.000Z',
+            metodo: 'conferma_autenticata',
+            hashContenuto: 'a'.repeat(64),
+            immagineFileId: null,
+          },
+          201,
+        ),
+      [`POST /documenti/${D1}/versioni/${V2}/esito`]: () =>
+        json({ ...bozza, stato: 'rifiutata', notaRifiuto: 'Incompleta', firmaId: FIRMA }),
     };
     const g = mappa[k] ?? mappa[percorso];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -289,5 +321,41 @@ describe('documenti', () => {
     await apriPagina(`/t/${T}/documenti/${D1}`);
     await screen.findByRole('link', { name: 'Scarica contratto.pdf' });
     expect(screen.queryByRole('button', { name: 'Carica una nuova versione' })).toBeNull();
+  });
+
+  it('approvazione (F-058): rifiuto con nota obbligatoria e firma', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/${D1}`);
+    expect(await screen.findByText('Versione 2 · in attesa di approvazione')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Rifiuta' }));
+    const continua = screen.getByRole('button', { name: 'Continua con la firma' });
+    expect((continua as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Motivo del rifiuto'), {
+      target: { value: 'Incompleta' },
+    });
+    fireEvent.click(continua);
+    expect(
+      await screen.findByText(/Rifiuti la versione 2 di “Contratto disinfestazione”/),
+    ).toBeDefined();
+    fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));
+    fireEvent.change(screen.getByLabelText('La tua password'), { target: { value: 'segreta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Firma' }));
+    await waitFor(() => {
+      expect(
+        corpi.find((c) => c.k === `POST /documenti/${D1}/versioni/${V2}/esito`)?.corpo,
+      ).toEqual({ esito: 'rifiutata', firmaId: FIRMA, nota: 'Incompleta' });
+    });
+    expect(corpi.find((c) => c.k === 'POST /firme')?.corpo).toMatchObject({
+      entitaTipo: 'documento_versione',
+      entitaId: V2,
+      azione: 'rifiuta',
+    });
+  });
+
+  it('senza flag A nessun pulsante di approvazione', async () => {
+    rispondi('scrittura');
+    await apriPagina(`/t/${T}/documenti/${D1}`);
+    await screen.findByText('Versione 2 · in attesa di approvazione');
+    expect(screen.queryByRole('button', { name: 'Approva' })).toBeNull();
   });
 });

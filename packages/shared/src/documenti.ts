@@ -62,7 +62,27 @@ export const schemaVersioneDocumento = z.object({
   caricataIl: z.iso.datetime({ offset: true }),
   stato: z.enum(['bozza', 'approvata', 'rifiutata']),
   corrente: z.boolean(),
+  /** F-058: chi ha approvato o rifiutato la bozza, quando, nota del rifiuto e firma. */
+  approvataDa: z.object({ id: z.uuid(), nome: z.string() }).nullable(),
+  approvataIl: z.iso.datetime({ offset: true }).nullable(),
+  notaRifiuto: z.string().nullable(),
+  firmaId: z.uuid().nullable(),
 });
+export type VersioneDocumento = z.infer<typeof schemaVersioneDocumento>;
+
+/** F-058: approvazione o rifiuto di una bozza con la firma di chi decide. */
+export const schemaEsitoVersione = z
+  .object({
+    esito: z.enum(['approvata', 'rifiutata']),
+    firmaId: z.uuid(),
+    /** Obbligatoria per il rifiuto. */
+    nota: testo(1000).nullable().optional(),
+  })
+  .refine((v) => v.esito === 'approvata' || (v.nota ?? '').trim() !== '', {
+    error: 'La nota è obbligatoria per il rifiuto',
+    path: ['nota'],
+  });
+export type EsitoVersione = z.input<typeof schemaEsitoVersione>;
 
 export const schemaDocumento = z
   .object({
@@ -83,6 +103,8 @@ export type Documento = z.infer<typeof schemaDocumento>;
 export const schemaDettaglioDocumento = z.object({
   documento: schemaDocumento,
   versioni: z.array(schemaVersioneDocumento),
+  /** F-058: chi chiede può approvare o rifiutare le bozze (`documenti` con flag A). */
+  approvabile: z.boolean(),
 });
 
 export const schemaNuovoDocumento = z.object({

@@ -13,7 +13,12 @@ export function useFirma(tenantId: string) {
     }: Omit<NuovaFirma, 'immagineFileId'> & { disegno: Blob | null; sedeId: string | null }) => {
       const immagine = disegno
         ? await caricaFile(tenantId, new File([disegno], 'firma.png', { type: 'image/png' }), {
-            funzionalita: dati.entitaTipo === 'non_conformita' ? 'nc' : 'registri',
+            funzionalita:
+              dati.entitaTipo === 'non_conformita'
+                ? 'nc'
+                : dati.entitaTipo === 'documento_versione'
+                  ? 'documenti'
+                  : 'registri',
             sedeId,
           })
         : null;

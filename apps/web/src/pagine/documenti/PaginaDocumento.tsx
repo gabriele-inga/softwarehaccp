@@ -8,6 +8,7 @@ import { queryCategorie, queryDocumento, useModificaDocumento } from '../../api/
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData, Scarica, StatoScadenzaDoc } from './comune.js';
+import { Approvazione } from './Approvazione.js';
 import { NuovaVersione } from './NuovaVersione.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/$documentoId');
@@ -102,6 +103,26 @@ export function PaginaDocumento() {
                     })}
                   </span>
                   {v.note ? <span className="text-sm">{v.note}</span> : null}
+                  {v.approvataDa && v.approvataIl ? (
+                    <span className="text-sm text-neutro-700">
+                      {t(v.stato === 'rifiutata' ? 'rifiutataDa' : 'approvataDa', {
+                        nome: v.approvataDa.nome,
+                        data: formattaData(new Date(v.approvataIl)),
+                      })}
+                    </span>
+                  ) : null}
+                  {v.notaRifiuto ? (
+                    <span className="text-sm">{t('motivo', { nota: v.notaRifiuto })}</span>
+                  ) : null}
+                  {v.stato === 'bozza' && dettaglio.data.approvabile && d.stato === 'attivo' ? (
+                    <Approvazione
+                      tenantId={tenantId}
+                      documentoId={documentoId}
+                      titolo={d.titolo}
+                      sedeId={d.sedeId}
+                      versione={v}
+                    />
+                  ) : null}
                 </li>
               ))}
             </ul>

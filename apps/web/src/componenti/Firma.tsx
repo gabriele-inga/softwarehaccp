@@ -1,4 +1,4 @@
-import type { EntitaFirmabile, Firma as DatiFirma } from '@haccp/shared';
+import type { AzioneFirma, EntitaFirmabile, Firma as DatiFirma } from '@haccp/shared';
 import { Pulsante } from '@haccp/ui';
 import { useId, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,7 +82,7 @@ export function Firma({
   sedeId: string | null;
   entitaTipo: EntitaFirmabile;
   entitaId: string;
-  azione: 'approva' | 'chiude' | 'conferma';
+  azione: AzioneFirma;
   riepilogo: string;
   onFirmata: (f: DatiFirma) => void;
 }) {

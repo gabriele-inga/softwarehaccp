@@ -11,10 +11,13 @@ import {
   creaDocumento,
   elencoCategorie,
   elencoDocumenti,
+  esitoVersioneDocumento,
+  leggiFirma,
   leggiCategoria,
   leggiDocumento,
   leggiFile,
   leggiSede,
+  leggiVersioneDocumento,
   modificaCategoria,
   modificaDocumento,
   nomiUtenti,
@@ -36,6 +39,7 @@ import {
   schemaElencoCategorie,
   schemaElencoDocumenti,
   schemaElencoScadenze,
+  schemaEsitoVersione,
   schemaFiltriScadenze,
   schemaErrore,
   schemaFiltriDocumenti,
@@ -51,6 +55,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
 import {
   contesto,
   contestoAudit,
@@ -68,6 +73,11 @@ const errori = {
 };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const parametriDocumento = z.object({ tenantId: z.uuid(), documentoId: z.uuid() });
+const parametriVersione = z.object({
+  tenantId: z.uuid(),
+  documentoId: z.uuid(),
+  versioneId: z.uuid(),
+});
 const parametriCategoria = z.object({ tenantId: z.uuid(), categoriaId: z.uuid() });
 
 const categoriaPubblica = (c: RigaCategoria) => ({
@@ -164,6 +174,10 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
     caricataIl: v.caricataIl.toISOString(),
     stato: v.stato as 'bozza' | 'approvata' | 'rifiutata',
     corrente: v.id === corrente,
+    approvataDa: v.approvataDa ? { id: v.approvataDa, nome: nomi.get(v.approvataDa) ?? '' } : null,
+    approvataIl: v.approvataIl?.toISOString() ?? null,
+    notaRifiuto: v.notaRifiuto,
+    firmaId: v.firmaId,
   });
 
   /** Documento visibile a chi chiede (RLS di sede + categorie del Dipendente), altrimenti 404. */
@@ -391,11 +405,12 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         );
         const nomi = await nomiUtenti(
           tx,
-          versioni.map((v) => v.caricataDa),
+          versioni.flatMap((v) => [v.caricataDa, ...(v.approvataDa ? [v.approvataDa] : [])]),
         );
         return {
           documento,
           versioni: versioni.map((v) => versionePubblica(v, nomi, d.versioneCorrenteId)),
+          approvabile: can(ctx, 'documenti', 'approvazione', d.sedeId),
         };
       });
     },
@@ -517,6 +532,84 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         );
       });
       return reply.code(201).send(versione);
+    },
+  );
+
+  // F-058: approvazione o rifiuto di una bozza con la firma elettronica semplice di chi decide
+  // (flag A sui documenti). L'approvazione rende la versione quella in vigore.
+  app.post(
+    '/documenti/:documentoId/versioni/:versioneId/esito',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Approva o rifiuta (con nota) una versione in bozza, con la propria firma',
+        security: [{ sessione: [] }],
+        params: parametriVersione,
+        body: schemaEsitoVersione,
+        response: { 200: schemaVersioneDocumento, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { esito, firmaId, nota } = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const { d } = await documentoVisibile(tx, ctx, req.params.documentoId);
+        const v = await leggiVersioneDocumento(tx, req.params.versioneId);
+        if (v?.documentoId !== d.id) throw nonTrovato();
+        richiedi(ctx, 'documenti', 'approvazione', d.sedeId);
+        if (v.stato !== 'bozza') {
+          throw new ErroreApi(422, 'VERSIONE_NON_IN_BOZZA', 'La versione non è in attesa');
+        }
+        const azione = esito === 'approvata' ? 'approva' : 'rifiuta';
+        const f = await leggiFirma(tx, firmaId);
+        const contenuto = await contenutoFirmabile(tx, 'documento_versione', v.id);
+        if (
+          !f ||
+          f.entitaTipo !== 'documento_versione' ||
+          f.entitaId !== v.id ||
+          f.azione !== azione ||
+          f.utenteId !== ctx.userId ||
+          !contenuto ||
+          f.hashContenuto !== hashCanonico(contenuto.contenuto)
+        ) {
+          throw new ErroreApi(422, 'FIRMA_OBBLIGATORIA', 'Serve la tua firma sulla versione');
+        }
+        const dopo = await esitoVersioneDocumento(tx, v.id, {
+          stato: esito,
+          approvataDa: ctx.userId,
+          approvataIl: new Date(),
+          notaRifiuto: esito === 'rifiutata' ? (nota?.trim() ?? null) : null,
+          firmaId: f.id,
+        });
+        if (!dopo) {
+          throw new ErroreApi(422, 'VERSIONE_NON_IN_BOZZA', 'La versione non è in attesa');
+        }
+        const documentoDopo =
+          esito === 'approvata'
+            ? ((await modificaDocumento(tx, d.id, { versioneCorrenteId: v.id })) ?? d)
+            : d;
+        await audit(tx, contestoAudit(ctx), {
+          azione: esito === 'approvata' ? 'approva' : 'rifiuta',
+          entitaTipo: 'documento_versione',
+          entitaId: v.id,
+          sedeId: d.sedeId,
+          prima: { stato: v.stato, versioneCorrenteId: d.versioneCorrenteId },
+          dopo: {
+            documentoId: d.id,
+            numero: v.numero,
+            stato: esito,
+            versioneCorrenteId: documentoDopo.versioneCorrenteId,
+            firmaId: f.id,
+            nota: esito === 'rifiutata' ? (nota?.trim() ?? null) : null,
+          },
+        });
+        const nomi = await nomiUtenti(tx, [v.caricataDa, ctx.userId]);
+        return versionePubblica(
+          { ...v, ...dopo, nomeFile: v.nomeFile },
+          nomi,
+          documentoDopo.versioneCorrenteId,
+        );
+      });
     },
   );
 

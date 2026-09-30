@@ -8,13 +8,20 @@ import {
   audit,
   hashPasswordUtente,
   inserisciFirma,
+  leggiDocumento,
   leggiFile,
   leggiNc,
+  leggiVersioneDocumento,
   type Db,
   type RigaFirma,
   type Tx,
 } from '@haccp/db';
-import { jsonCanonico, type EntitaFirmabile, type Funzionalita } from '@haccp/shared';
+import {
+  jsonCanonico,
+  type AzioneFirma,
+  type EntitaFirmabile,
+  type Funzionalita,
+} from '@haccp/shared';
 import { verificaPassword } from '../auth/password.js';
 import { ErroreApi } from '../errori.js';
 import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
@@ -53,6 +60,25 @@ export async function contenutoFirmabile(
         },
       };
     }
+    case 'documento_versione': {
+      // F-058: si firma il file della versione (impronta SHA-256) con titolo, numero e note.
+      const v = await leggiVersioneDocumento(tx, id);
+      const d = v ? await leggiDocumento(tx, v.documentoId) : null;
+      if (!v || !d) return null;
+      return {
+        sedeId: v.sedeId,
+        funzionalita: 'documenti',
+        contenuto: {
+          id: v.id,
+          documentoId: d.id,
+          titolo: d.titolo,
+          numero: v.numero,
+          fileId: v.fileId,
+          sha256File: v.sha256,
+          note: v.note,
+        },
+      };
+    }
   }
 }
 
@@ -71,7 +97,7 @@ export async function riautentica(db: Db, utenteId: string, password: string): P
 export interface DatiFirma {
   entitaTipo: EntitaFirmabile;
   entitaId: string;
-  azione: 'approva' | 'chiude' | 'conferma';
+  azione: AzioneFirma;
   immagineFileId?: string | null | undefined;
   ip: string;
   userAgent: string | null;

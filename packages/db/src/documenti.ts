@@ -135,3 +135,33 @@ export async function versioniDocumento(
     .orderBy(desc(documentoVersione.numero));
   return righe.map((r) => ({ ...r.v, nomeFile: r.nomeFile }));
 }
+
+/** F-058: una versione (con il nome del file), `null` se non visibile. */
+export async function leggiVersioneDocumento(
+  tx: Tx,
+  id: string,
+): Promise<(RigaVersioneDocumento & { sha256: string }) | null> {
+  const [r] = await tx
+    .select({ v: documentoVersione, nomeFile: file.nomeOriginale, sha256: file.sha256 })
+    .from(documentoVersione)
+    .innerJoin(file, eq(file.id, documentoVersione.fileId))
+    .where(eq(documentoVersione.id, id));
+  return r ? { ...r.v, nomeFile: r.nomeFile, sha256: r.sha256 } : null;
+}
+
+/** F-058: esito dell'approvazione (solo da `bozza`: `null` se la versione non è più in bozza). */
+export async function esitoVersioneDocumento(
+  tx: Tx,
+  id: string,
+  campi: Pick<
+    typeof documentoVersione.$inferInsert,
+    'stato' | 'approvataDa' | 'approvataIl' | 'notaRifiuto' | 'firmaId'
+  >,
+): Promise<typeof documentoVersione.$inferSelect | null> {
+  const [r] = await tx
+    .update(documentoVersione)
+    .set(campi)
+    .where(and(eq(documentoVersione.id, id), eq(documentoVersione.stato, 'bozza')))
+    .returning();
+  return r ?? null;
+}

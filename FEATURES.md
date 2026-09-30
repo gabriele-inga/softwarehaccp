@@ -719,13 +719,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test del calcolo dello stato ai bordi (giorno stesso, preavviso esatto)
 - Completata il: 2026-09-30 · File: `packages/shared/src/documenti.ts` (+ test), `apps/api/src/documenti/rotte.ts` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx` (+ test), `apps/web/src/api/documenti.ts`, `apps/web/src/i18n/it.ts`, `e2e/test/documenti.spec.ts`, `docs/06`
 
-### [ ] F-058 Approvazione documenti con firma · S
+### [x] F-058 Approvazione documenti con firma · S
 - Dipende da: F-056, F-035
 - Criteri di accettazione:
   - Versione in `bozza` → approvata/rifiutata con firma elettronica semplice da chi ha `documenti:A`
   - Rifiuto con nota obbligatoria
   - Test di permesso e audit log
-- Completata il: — · File: —
+- Completata il: 2026-09-30 · File: `packages/db/migrations/0044_firma_rifiuta.sql`, `packages/db/src/{documenti,schema}.ts`, `packages/shared/src/{documenti,firme}.ts`, `apps/api/src/documenti/rotte.ts` (+ test), `apps/api/src/firme/{servizio,rotte}.ts`, `apps/web/src/pagine/documenti/{Approvazione,PaginaDocumento}.tsx` (+ test), `apps/web/src/api/{documenti,firme}.ts`, `apps/web/src/componenti/Firma.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/approvazione.spec.ts`, `docs/06`
 
 ### [ ] F-059 Formazione del personale · S
 - Dipende da: F-019, F-012

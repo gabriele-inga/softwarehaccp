@@ -335,6 +335,28 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       }
     }
 
+    // F-058: due bozze da approvare (una per progetto E2E; in demo le approva Giulia).
+    const manuali = await categoria({
+      nome: 'Manuale e piani di autocontrollo',
+      richiedeApprovazione: true,
+      visibileDipendenti: true,
+    });
+    for (const titolo of ['Manuale di autocontrollo', 'Piano di formazione del personale']) {
+      const fileId = await api.carica(t, marco, {
+        nome: `${titolo}.pdf`,
+        mime: 'application/pdf',
+        contenuto: pdfDemo(`${titolo} - bozza di esempio`),
+        funzionalita: 'documenti',
+        sedeId: null,
+      });
+      await api.chiama(
+        'POST',
+        `${t}/documenti`,
+        { titolo, categoriaId: manuali, sedeId: null, scadenza: null, fileId },
+        marco,
+      );
+    }
+
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
     await api.chiama(
       'POST',
