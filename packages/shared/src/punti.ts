@@ -67,7 +67,7 @@ const eScelte = (l: Limite): l is LimiteScelte => 'ammessi' in l;
 
 /** Il limite è compatibile con il tipo del campo? */
 function limiteCompatibile(campo: CampoModello, limite: Limite): boolean {
-  if (eNumerico(limite)) return campo.tipo === 'numero';
+  if (eNumerico(limite)) return campo.tipo === 'numero' || campo.tipo === 'durata';
   if (!eScelte(limite)) return campo.tipo === 'si_no';
   return (
     (campo.tipo === 'scelta_singola' || campo.tipo === 'scelta_multipla') &&
@@ -220,7 +220,8 @@ export function descriviFuoriLimite(
     .map((c) => {
       const v = valori[c.chiave];
       const l = limiti[c.chiave];
-      const unita = c.tipo === 'numero' && c.unita ? ` ${c.unita}` : '';
+      const unita =
+        c.tipo === 'numero' && c.unita ? ` ${c.unita}` : c.tipo === 'durata' ? ' min' : '';
       const valore =
         typeof v === 'number'
           ? numeroIt(v) + unita

@@ -54,7 +54,7 @@ consulente HACCP: l'interfaccia li segnala come tali.
    **non conformità**. Da "Oggi" anche il **ricevimento merci** (fornitore, prodotto, lotto,
    checklist, foto del DDT), le **pulizie** da segnare insieme, le **postazioni infestanti**
    (esito "Attività rilevata" ⇒ non conformità), il **controllo scadenze** per area, gli **oli di
-   frittura** e **Scansiona QR**.
+   frittura**, **cottura e raffreddamento** (durata calcolata dagli orari) e **Scansiona QR**.
 2. **Giulia** (Responsabile HACCP): il **cruscotto** con l'indice di completamento, le NC per
    gravità e le scadenze; la **campanella** delle notifiche (fuori limite, NC aperte); le
    **non conformità** (trattamento, verifica di efficacia, chiusura con firma); i **documenti**

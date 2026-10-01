@@ -70,4 +70,24 @@ describe('editor dei modelli (F-027)', () => {
     expect(e).toEqual({ ok: false, errori: ['Servono almeno 2 opzioni'] });
     expect(campiDaBozza([{ ...bozzaVuota(), etichetta: '  ' }]).ok).toBe(false);
   });
+
+  it('la durata calcolata di un template si conserva modificando il modello (F-045)', () => {
+    const campi = [
+      { chiave: 'ora_inizio', etichetta: 'Inizio', tipo: 'ora', obbligatorio: true },
+      { chiave: 'ora_fine', etichetta: 'Fine', tipo: 'ora', obbligatorio: true },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'ora_inizio',
+        a: 'ora_fine',
+        obbligatorio: false,
+      },
+    ] as const;
+    const bozze = campi.map((c) => bozzaDaCampo(c));
+    expect(campiDaBozza(bozze)).toEqual({ ok: true, campi });
+    // Senza uno dei due orari la durata non è valida.
+    const esito = campiDaBozza([bozze[0], bozze[2]].filter((b) => b !== undefined));
+    expect(esito.ok).toBe(false);
+  });
 });

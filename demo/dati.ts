@@ -491,6 +491,26 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-045: cottura e raffreddamento a evento, senza limiti (durata calcolata dagli orari).
+    // ESEMPIO – da definire dal consulente HACCP: frequenza della demo.
+    const abbattitore = await api.chiama<{ punti: { id: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      {
+        template: 'cottura_raffreddamento',
+        apparecchi: [{ nome: 'Abbattitore', localeId: locali.get('Cucina') }],
+      },
+      rossi,
+    );
+    for (const p of abbattitore.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        { frequenza: { tipo: 'a_evento' }, valoriEsempio: true },
+        rossi,
+      );
+    }
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

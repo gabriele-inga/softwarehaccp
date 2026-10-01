@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { schemaCampi, schemaValori, TEMPLATE_REGISTRO, type CampoModello } from './registri.js';
+import {
+  conDurate,
+  minutiTra,
+  schemaCampi,
+  schemaValori,
+  TEMPLATE_REGISTRO,
+  type CampoModello,
+} from './registri.js';
 
 const campi: CampoModello[] = [
   {
@@ -127,5 +134,69 @@ describe('modelli di registro (F-026)', () => {
       ['note', 'testo', false],
     ]);
     expect(r?.limitiStrutturali).toBeUndefined();
+  });
+
+  it('cottura e raffreddamento (F-045): orari e temperature di inizio e fine, durata calcolata', () => {
+    const r = TEMPLATE_REGISTRO.find((t) => t.codice === 'cottura_raffreddamento');
+    expect(r?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['processo', 'scelta_singola', true],
+      ['prodotto', 'testo', true],
+      ['ora_inizio', 'ora', true],
+      ['temperatura_inizio', 'numero', false],
+      ['ora_fine', 'ora', true],
+      ['temperatura_fine', 'numero', false],
+      ['durata', 'durata', false],
+      ['note', 'testo', false],
+    ]);
+  });
+});
+
+describe('durata calcolata (F-045)', () => {
+  const campi: CampoModello[] = [
+    { chiave: 'inizio', etichetta: 'Inizio', tipo: 'ora', obbligatorio: true },
+    { chiave: 'fine', etichetta: 'Fine', tipo: 'ora', obbligatorio: true },
+    {
+      chiave: 'durata',
+      etichetta: 'Durata',
+      tipo: 'durata',
+      da: 'inizio',
+      a: 'fine',
+      obbligatorio: true,
+    },
+  ];
+
+  it('minuti tra due orari, anche oltre la mezzanotte', () => {
+    expect(minutiTra('12:00', '13:30')).toBe(90);
+    expect(minutiTra('08:15', '08:15')).toBe(0);
+    expect(minutiTra('22:30', '01:00')).toBe(150);
+    expect(minutiTra('24:00', '01:00')).toBeNull();
+    expect(minutiTra('12:00', undefined)).toBeNull();
+  });
+
+  it('la durata la calcola il sistema: ignorata se inviata, assente senza entrambi gli orari', () => {
+    expect(conDurate(campi, { inizio: '10:00', fine: '10:45', durata: 999 })).toEqual({
+      inizio: '10:00',
+      fine: '10:45',
+      durata: 45,
+    });
+    expect(conDurate(campi, { inizio: '10:00', durata: 5 })).toEqual({ inizio: '10:00' });
+    // Anche se "obbligatoria", nei valori la durata non si digita: obbligatori sono gli orari.
+    const schema = schemaValori(campi);
+    expect(schema.safeParse({ inizio: '10:00', fine: '11:00' }).success).toBe(true);
+    expect(schema.safeParse({ inizio: '10:00' }).success).toBe(false);
+    expect(schema.safeParse({ inizio: '25:00', fine: '11:00' }).success).toBe(false);
+  });
+
+  it('una durata deve collegare due campi ora esistenti', () => {
+    expect(schemaCampi.safeParse(campi).success).toBe(true);
+    const [inizio, , durata] = campi;
+    expect(schemaCampi.safeParse([inizio, durata]).success).toBe(false);
+    expect(
+      schemaCampi.safeParse([
+        inizio,
+        { chiave: 'fine', etichetta: 'Fine', tipo: 'testo', obbligatorio: true },
+        durata,
+      ]).success,
+    ).toBe(false);
   });
 });

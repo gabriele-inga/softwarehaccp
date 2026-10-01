@@ -40,6 +40,14 @@ export function numeroDaTesto(testo: string): number | null {
 /** Formattazione italiana di un numero (virgola decimale). */
 export const formattaNumero = (n: number) => String(n).replace('.', ',');
 
+/** F-045: durata in minuti leggibile ("45 min", "2 h", "2 h 30 min"). */
+export function formattaDurata(minuti: number): string {
+  const ore = Math.floor(minuti / 60);
+  const resto = minuti % 60;
+  if (ore === 0) return `${String(resto)} min`;
+  return resto === 0 ? `${String(ore)} h` : `${String(ore)} h ${String(resto)} min`;
+}
+
 /** Stato del form: testo per numeri, testi e date; booleano per sì/no; elenco per le scelte. */
 export type ValoreStato = string | boolean | string[] | undefined;
 export type StatoCompilazione = Record<string, ValoreStato>;
@@ -66,7 +74,8 @@ export function valoriDaStato(
   const valori: Record<string, unknown> = {};
   for (const c of campi.filter(campoSupportato)) {
     const v = stato[c.chiave];
-    if (v === undefined) continue;
+    // La durata la calcola il server dagli orari (F-045).
+    if (v === undefined || c.tipo === 'durata') continue;
     if (c.tipo === 'numero') {
       const n = typeof v === 'string' ? numeroDaTesto(v) : null;
       if (n !== null) valori[c.chiave] = n;
@@ -84,9 +93,11 @@ export function valoriDaStato(
   return valori;
 }
 
-/** Chiavi dei campi obbligatori ancora senza valore. */
+/** Chiavi dei campi obbligatori ancora senza valore (la durata deriva dagli orari). */
 export function mancanti(campi: readonly CampoModello[], valori: Record<string, unknown>) {
-  return campi.filter((c) => c.obbligatorio && !(c.chiave in valori)).map((c) => c.chiave);
+  return campi
+    .filter((c) => c.obbligatorio && c.tipo !== 'durata' && !(c.chiave in valori))
+    .map((c) => c.chiave);
 }
 
 /** Parti leggibili di un limite (es. "min 0", "max 4 °C") per il riepilogo W-02. */
@@ -98,7 +109,12 @@ export function partiLimite(
   // Per sì/no il valore è la chiave di traduzione ('si' | 'no').
   if ('atteso' in limite) return [{ tipo: 'atteso', valore: limite.atteso ? 'si' : 'no' }];
   if ('ammessi' in limite) return [{ tipo: 'ammessi', valore: limite.ammessi.join(', ') }];
-  const unita = campo.tipo === 'numero' && campo.unita ? ` ${campo.unita}` : '';
+  const unita =
+    campo.tipo === 'numero' && campo.unita
+      ? ` ${campo.unita}`
+      : campo.tipo === 'durata'
+        ? ' min'
+        : '';
   const parti: { tipo: 'minimo' | 'massimo'; valore: string }[] = [];
   if (limite.min !== undefined)
     parti.push({ tipo: 'minimo', valore: formattaNumero(limite.min) + unita });
@@ -143,6 +159,7 @@ export function valoreLeggibile(
   if (v === undefined || v === null || v === '') return null;
   if (campo.tipo === 'numero' && typeof v === 'number')
     return { testo: formattaNumero(v) + (campo.unita ? ` ${campo.unita}` : '') };
+  if (campo.tipo === 'durata' && typeof v === 'number') return { testo: formattaDurata(v) };
   if (campo.tipo === 'si_no' && typeof v === 'boolean') return { chiave: v ? 'si' : 'no' };
   if (campo.tipo === 'foto' && Array.isArray(v)) return v.length > 0 ? { foto: v.length } : null;
   if (campo.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v)

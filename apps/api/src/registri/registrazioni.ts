@@ -35,6 +35,7 @@ import {
 } from '@haccp/db';
 import {
   can,
+  conDurate,
   dataLocale,
   descriviFuoriLimite,
   giornoLocale,
@@ -367,7 +368,8 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             z.flattenError(letti.error).fieldErrors,
           );
         }
-        const valori = letti.data as Record<string, unknown>;
+        // F-045: le durate le calcola il server dagli orari.
+        const valori = conDurate(campi, letti.data as Record<string, unknown>);
         for (const c of campi.filter((x) => x.tipo === 'foto')) {
           for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
             const f = await leggiFile(tx, fileId);
@@ -621,7 +623,8 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             z.flattenError(letti.error).fieldErrors,
           );
         }
-        const valori = letti.data as Record<string, unknown>;
+        // F-045: le durate le calcola il server dagli orari.
+        const valori = conDurate(campi, letti.data as Record<string, unknown>);
         for (const c of campi.filter((x) => x.tipo === 'foto')) {
           for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
             const f = await leggiFile(tx, fileId);

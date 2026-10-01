@@ -15,6 +15,9 @@ export interface BozzaCampo {
   decimali: string;
   /** Una opzione per riga (scelta singola o multipla). */
   opzioni: string;
+  /** F-045: per le durate, chiavi dei campi ora di inizio e fine (si conservano dai template). */
+  da?: string;
+  a?: string;
 }
 
 export const bozzaVuota = (): BozzaCampo => ({
@@ -37,6 +40,7 @@ export function bozzaDaCampo(c: CampoModello): BozzaCampo {
     decimali: c.tipo === 'numero' && c.decimali !== undefined ? String(c.decimali) : '',
     opzioni:
       c.tipo === 'scelta_singola' || c.tipo === 'scelta_multipla' ? c.opzioni.join('\n') : '',
+    ...(c.tipo === 'durata' ? { da: c.da, a: c.a } : {}),
   };
 }
 
@@ -83,6 +87,7 @@ export function campiDaBozza(
           .filter(Boolean),
       };
     }
+    if (b.tipo === 'durata') return { ...base, tipo: b.tipo, da: b.da ?? '', a: b.a ?? '' };
     return { ...base, tipo: b.tipo };
   });
   const esito = schemaCampi.safeParse(grezzi);

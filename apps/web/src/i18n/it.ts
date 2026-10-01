@@ -57,6 +57,7 @@ export const it = {
       'Nessun controllo pianificato: il consulente HACCP deve configurare i punti di controllo della sede.',
   },
   compila: {
+    durataDaOrari: 'Calcolata dagli orari di inizio e fine',
     planimetria: 'Planimetria delle postazioni',
     planimetriaAlt: 'Planimetria con le postazioni di monitoraggio',
     scegliFornitore: 'Scegli il fornitore…',
@@ -485,6 +486,8 @@ export const it = {
       foto: 'Foto',
       firma: 'Firma',
       fornitore: 'Fornitore',
+      ora: 'Orario',
+      durata: 'Durata (calcolata)',
     },
     tipiModello: {
       temperatura: 'Temperature',

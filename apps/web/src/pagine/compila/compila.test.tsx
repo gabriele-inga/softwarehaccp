@@ -328,4 +328,33 @@ describe('compilazione rapida', () => {
     await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
     expect(screen.queryByText('Planimetria delle postazioni')).toBeNull();
   });
+
+  it('cottura e raffreddamento (F-045): orari, durata calcolata e fuori limite', async () => {
+    rispondi({
+      ...compilazione,
+      nome: 'Abbattitore',
+      campi: [
+        { chiave: 'ora_inizio', etichetta: 'Ora di inizio', tipo: 'ora', obbligatorio: true },
+        { chiave: 'ora_fine', etichetta: 'Ora di fine', tipo: 'ora', obbligatorio: true },
+        {
+          chiave: 'durata',
+          etichetta: 'Durata',
+          tipo: 'durata',
+          da: 'ora_inizio',
+          a: 'ora_fine',
+          obbligatorio: false,
+        },
+      ],
+      // ESEMPIO – da definire dal consulente HACCP
+      limiti: { durata: { max: 120 } },
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const durata = await screen.findByRole('status', { name: 'Durata' });
+    expect(durata.textContent).toBe('Calcolata dagli orari di inizio e fine');
+    fireEvent.change(screen.getByLabelText('Ora di inizio'), { target: { value: '22:30' } });
+    fireEvent.change(screen.getByLabelText('Ora di fine'), { target: { value: '01:00' } });
+    expect(durata.textContent).toBe('2 h 30 min');
+    expect(screen.getByText('max 120 min', { exact: false })).toBeDefined();
+    expect(screen.getAllByText('Fuori limite').length).toBeGreaterThan(0);
+  });
 });

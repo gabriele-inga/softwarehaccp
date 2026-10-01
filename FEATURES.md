@@ -691,13 +691,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del template
 - Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/olio.test.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`
 
-### [ ] F-045 Template: cottura e raffreddamento · S
+### [x] F-045 Template: cottura e raffreddamento · S
 - Dipende da: F-028
 - Criteri di accettazione:
   - Processo/prodotto, coppie tempo/temperatura configurabili (inizio/fine), durata calcolata
   - Nessun valore precaricato; valutazione solo sui limiti definiti
   - Test del calcolo della durata e della valutazione
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/{registri,punti}.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/cottura.test.ts`, `apps/web/src/pagine/compila/{ModuloCompilazione.tsx,modulo-compila.ts}` (+ test), `apps/web/src/pagine/modelli/{PaginaModelli.tsx,modulo-modello.ts}` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`, `docs/05`, `docs/06`
 
 ### [ ] F-046 Template: controlli acqua · S
 - Dipende da: F-028, F-012

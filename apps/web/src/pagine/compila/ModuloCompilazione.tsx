@@ -2,7 +2,7 @@
  * F-033: form di compilazione generato dai campi del modello (docs/07 W-02), usato per le nuove
  * registrazioni e (F-049) per le correzioni, che chiedono anche il motivo.
  */
-import { valutaLimiti, type CampoModello, type Compilazione } from '@haccp/shared';
+import { conDurate, valutaLimiti, type CampoModello, type Compilazione } from '@haccp/shared';
 import { classi, IndicatoreStato } from '@haccp/ui';
 import { Delete } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
@@ -13,6 +13,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import {
   campoSupportato,
   digita,
+  formattaDurata,
   mancanti,
   normalizzaTesto,
   partiLimite,
@@ -179,6 +180,35 @@ function CampoNumero({
   );
 }
 
+/** F-045: durata calcolata dagli orari, non modificabile. */
+function CampoDurata({
+  campo,
+  minuti,
+  fuori,
+}: {
+  campo: CampoModello;
+  minuti: unknown;
+  fuori: boolean | null;
+}) {
+  const { t } = useTranslation('compila');
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={id} className="font-medium">
+        {campo.etichetta}
+      </span>
+      <output className="text-lg" aria-labelledby={id}>
+        {typeof minuti === 'number' ? formattaDurata(minuti) : t('durataDaOrari')}
+      </output>
+      {fuori === true ? (
+        <IndicatoreStato stato="critico" className="self-start">
+          {t('fuoriLimite')}
+        </IndicatoreStato>
+      ) : null}
+    </div>
+  );
+}
+
 function CampoGenerico({
   campo,
   valore,
@@ -287,6 +317,24 @@ function CampoGenerico({
           )}
         </div>
       );
+    case 'ora':
+      return (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="font-medium">
+            {etichetta}
+          </label>
+          <input
+            id={id}
+            type="time"
+            className={classeCampo}
+            value={typeof valore === 'string' ? valore : ''}
+            onChange={(e) => {
+              onValore(e.target.value);
+            }}
+          />
+          {esito}
+        </div>
+      );
     case 'fornitore': {
       // F-038: fornitore dall'anagrafica (quelli attivi; un disattivato resta se già scelto).
       const scelto = typeof valore === 'string' ? valore : '';
@@ -366,9 +414,11 @@ export function ModuloCompilazione({
   const [tentato, setTentato] = useState(false);
 
   const valori = valoriDaStato(campi, stato);
-  const { esito, fuoriLimite } = valutaLimiti(campi, valori, dati.limiti);
+  // F-045: durate calcolate dagli orari, come farà il server, per l'esito mentre si compila.
+  const calcolati = conDurate(campi, valori);
+  const { esito, fuoriLimite } = valutaLimiti(campi, calcolati, dati.limiti);
   const fuori = (c: CampoModello): boolean | null => {
-    if (!(c.chiave in valori) || !dati.limiti[c.chiave]) return null;
+    if (!(c.chiave in calcolati) || !dati.limiti[c.chiave]) return null;
     return fuoriLimite.includes(c.chiave);
   };
   const daCompilare = mancanti(dati.campi, valori);
@@ -413,6 +463,8 @@ export function ModuloCompilazione({
                 imposta(c.chiave, v);
               }}
             />
+          ) : c.tipo === 'durata' ? (
+            <CampoDurata campo={c} minuti={calcolati[c.chiave]} fuori={fuori(c)} />
           ) : c.tipo === 'foto' ? (
             <CampoFoto
               tenantId={tenantId}

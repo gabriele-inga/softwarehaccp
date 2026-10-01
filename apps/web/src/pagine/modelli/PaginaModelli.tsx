@@ -22,8 +22,11 @@ import { bozzaDaCampo, bozzaVuota, campiDaBozza, type BozzaCampo } from './modul
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/modelli');
 const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
-/** Tipi che l'editor propone (la firma ha il suo flusso, F-035). */
-const TIPI_EDITOR = TIPI_CAMPO.filter((t) => t !== 'firma');
+/**
+ * Tipi che l'editor propone: la firma ha il suo flusso (F-035); la durata calcolata arriva dai
+ * template (F-045) e si conserva, ma non si crea da qui.
+ */
+const TIPI_EDITOR = TIPI_CAMPO.filter((t) => t !== 'firma' && t !== 'durata');
 const ID_ANTEPRIMA = '00000000-0000-4000-8000-000000000000';
 
 function EditorCampo({
@@ -102,11 +105,13 @@ function EditorCampo({
             onCambia({ ...bozza, tipo: e.target.value as TipoCampo });
           }}
         >
-          {TIPI_EDITOR.map((tipo) => (
-            <option key={tipo} value={tipo}>
-              {t(`tipiCampo.${tipo}`)}
-            </option>
-          ))}
+          {(bozza.tipo === 'durata' ? [...TIPI_EDITOR, 'durata' as const] : TIPI_EDITOR).map(
+            (tipo) => (
+              <option key={tipo} value={tipo}>
+                {t(`tipiCampo.${tipo}`)}
+              </option>
+            ),
+          )}
         </select>
       </div>
       {bozza.tipo === 'numero' ? (

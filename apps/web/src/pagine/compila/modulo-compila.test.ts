@@ -2,6 +2,7 @@
 import type { CampoModello } from '@haccp/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  formattaDurata,
   digita,
   dimensioniRidotte,
   mancanti,
@@ -123,5 +124,36 @@ describe('campo fornitore (F-038)', () => {
       fornitore: ID,
     });
     expect(valoreLeggibile(campo, { id: ID, nome: 'Latteria' })).toEqual({ testo: 'Latteria' });
+  });
+});
+
+describe('orari e durata (F-045)', () => {
+  const campi: CampoModello[] = [
+    { chiave: 'inizio', etichetta: 'Inizio', tipo: 'ora', obbligatorio: true },
+    { chiave: 'fine', etichetta: 'Fine', tipo: 'ora', obbligatorio: true },
+    {
+      chiave: 'durata',
+      etichetta: 'Durata',
+      tipo: 'durata',
+      da: 'inizio',
+      a: 'fine',
+      obbligatorio: true,
+    },
+  ];
+
+  it('la durata non si invia e non manca mai: mancano gli orari', () => {
+    const valori = valoriDaStato(campi, { inizio: '10:00', durata: '5' });
+    expect(valori).toEqual({ inizio: '10:00' });
+    expect(mancanti(campi, valori)).toEqual(['fine']);
+  });
+
+  it('durata leggibile e limite in minuti', () => {
+    expect(formattaDurata(45)).toBe('45 min');
+    expect(formattaDurata(120)).toBe('2 h');
+    expect(formattaDurata(150)).toBe('2 h 30 min');
+    expect(valoreLeggibile(campi[2] as CampoModello, 150)).toEqual({ testo: '2 h 30 min' });
+    expect(partiLimite(campi[2] as CampoModello, { max: 120 })).toEqual([
+      { tipo: 'massimo', valore: '120 min' },
+    ]);
   });
 });

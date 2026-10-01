@@ -473,3 +473,9 @@
 - Decisioni: l'unità "% composti polari" e le opzioni del tipo di controllo sono struttura modificabile dall'editor dei modelli, non valori normativi.
 - Problemi / debito tecnico: la friggitrice come attrezzatura arriverà con F-047 (oggi è il nome del punto). `demo.spec` conta 15 punti con valori di esempio.
 - Prossima feature suggerita: F-045
+
+## 2026-10-01 — F-045 Template: cottura e raffreddamento
+- Fatto: nuovi tipi di campo `ora` (HH:MM) e `durata` (minuti tra due campi ora, oltre la mezzanotte se la fine è prima dell'inizio). La durata la calcola il server (`conDurate` in shared, anche nelle correzioni; quella inviata dal client è ignorata), si valuta con limiti min/max in minuti come un numero e la NC automatica ne descrive il valore in minuti. Template "Cottura e raffreddamento": processo, prodotto, ora e temperatura di inizio e fine, durata, note; nessun limite precaricato e temperature facoltative, così il punto è configurato con la sola frequenza. Web: orario con il selettore dell'ora, durata calcolata mentre si compila con l'esito fuori limite, durata leggibile nello storico ("2 h 30 min"); l'editor dei modelli propone "Orario" e conserva le durate dei template. Demo: abbattitore a evento. Test shared (calcolo, schema, template), api (durata oltre mezzanotte, limiti solo se definiti, orari obbligatori, limite su orario rifiutato) e web.
+- Decisioni: la durata non si crea dall'editor (serve scegliere i due orari): arriva dai template e si conserva; se manca uno dei due orari il modello non è valido.
+- Problemi / debito tecnico: `demo.spec` conta 16 punti con valori di esempio.
+- Prossima feature suggerita: F-046

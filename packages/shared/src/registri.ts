@@ -31,6 +31,10 @@ export const TIPI_CAMPO = [
   'firma',
   /** F-038: fornitore dall'anagrafica (valore `{id, nome}`). */
   'fornitore',
+  /** F-045: orario "HH:MM" (fuso della sede). */
+  'ora',
+  /** F-045: minuti tra due campi `ora` (`da` → `a`), calcolati e non digitati. */
+  'durata',
 ] as const;
 export type TipoCampo = (typeof TIPI_CAMPO)[number];
 
@@ -40,10 +44,11 @@ const opzioni = z
   .max(30)
   .refine((v) => new Set(v).size === v.length, { error: 'Opzioni ripetute' });
 
+const chiave = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{0,39}$/, { error: 'Chiave: lettere minuscole, cifre e _' });
 const base = {
-  chiave: z
-    .string()
-    .regex(/^[a-z][a-z0-9_]{0,39}$/, { error: 'Chiave: lettere minuscole, cifre e _' }),
+  chiave,
   etichetta: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(80),
   obbligatorio: z.boolean(),
 };
@@ -63,6 +68,8 @@ export const schemaCampo = z.discriminatedUnion('tipo', [
   z.object({ ...base, tipo: z.literal('foto') }),
   z.object({ ...base, tipo: z.literal('firma') }),
   z.object({ ...base, tipo: z.literal('fornitore') }),
+  z.object({ ...base, tipo: z.literal('ora') }),
+  z.object({ ...base, tipo: z.literal('durata'), da: chiave, a: chiave }),
 ]);
 export type CampoModello = z.infer<typeof schemaCampo>;
 
@@ -72,7 +79,50 @@ export const schemaCampi = z
   .max(50)
   .refine((c) => new Set(c.map((x) => x.chiave)).size === c.length, {
     error: 'Chiavi dei campi ripetute',
-  });
+  })
+  .refine(
+    (c) =>
+      c.every(
+        (x) =>
+          x.tipo !== 'durata' ||
+          (x.da !== x.a &&
+            [x.da, x.a].every((k) => c.some((o) => o.chiave === k && o.tipo === 'ora'))),
+      ),
+    { error: 'Una durata deve collegare due campi ora diversi del modello' },
+  );
+
+/** Orario "HH:MM" (00:00–23:59). */
+export const REGEX_ORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+const minutiDa = (ora: string) => Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3, 5));
+
+/**
+ * F-045: minuti tra due orari; se la fine è prima dell'inizio si intende il giorno dopo (es.
+ * raffreddamento dalle 22:30 alle 01:00 = 150 minuti). `null` se manca o non è valido un orario.
+ */
+export function minutiTra(inizio: unknown, fine: unknown): number | null {
+  if (typeof inizio !== 'string' || typeof fine !== 'string') return null;
+  if (!REGEX_ORA.test(inizio) || !REGEX_ORA.test(fine)) return null;
+  const d = minutiDa(fine) - minutiDa(inizio);
+  return d >= 0 ? d : d + 1440;
+}
+
+/**
+ * F-045: valori con le durate calcolate dagli orari (quelle inviate dal client sono ignorate);
+ * senza entrambi gli orari la durata non c'è.
+ */
+export function conDurate(
+  campi: readonly CampoModello[],
+  valori: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const durate = new Map(
+    campi.flatMap((c) =>
+      c.tipo === 'durata' ? [[c.chiave, minutiTra(valori[c.da], valori[c.a])]] : [],
+    ),
+  );
+  const esito = Object.fromEntries(Object.entries(valori).filter(([k]) => !durate.has(k)));
+  for (const [chiave, minuti] of durate) if (minuti !== null) esito[chiave] = minuti;
+  return esito;
+}
 
 /** Schema Zod dei valori di una compilazione per i campi di una versione del modello. */
 export function schemaValori(campi: readonly CampoModello[]) {
@@ -116,8 +166,15 @@ export function schemaValori(campi: readonly CampoModello[]) {
       case 'fornitore':
         s = schemaValoreFornitore;
         break;
+      case 'ora':
+        s = z.string().regex(REGEX_ORA, { error: 'Orario non valido (HH:MM)' });
+        break;
+      case 'durata':
+        s = z.number().int().min(0).max(1439);
+        break;
     }
-    forma[c.chiave] = c.obbligatorio ? s : s.nullable().optional();
+    // La durata è calcolata: obbligatori sono gli orari da cui deriva.
+    forma[c.chiave] = c.obbligatorio && c.tipo !== 'durata' ? s : s.nullable().optional();
   }
   return z.strictObject(forma);
 }
@@ -291,6 +348,55 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         obbligatorio: false,
       },
       { chiave: 'cambio_olio', etichetta: 'Olio cambiato', tipo: 'si_no', obbligatorio: true },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-045: coppie orario/temperatura di inizio e fine con la durata calcolata. Nessun limite:
+    // tempi e temperature li definisce il consulente sul punto (valutazione solo se impostati).
+    codice: 'cottura_raffreddamento',
+    tipo: 'cottura_raffreddamento',
+    nome: 'Cottura e raffreddamento',
+    campi: [
+      {
+        chiave: 'processo',
+        etichetta: 'Processo',
+        tipo: 'scelta_singola',
+        opzioni: ['Cottura', 'Raffreddamento'],
+        obbligatorio: true,
+      },
+      {
+        chiave: 'prodotto',
+        etichetta: 'Prodotto o preparazione',
+        tipo: 'testo',
+        obbligatorio: true,
+      },
+      { chiave: 'ora_inizio', etichetta: 'Ora di inizio', tipo: 'ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_inizio',
+        etichetta: 'Temperatura all’inizio',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'ora_fine', etichetta: 'Ora di fine', tipo: 'ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_fine',
+        etichetta: 'Temperatura alla fine',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'ora_inizio',
+        a: 'ora_fine',
+        obbligatorio: false,
+      },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
     ],
   },
