@@ -504,13 +504,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: scrittura negata anche con override; accesso dopo la scadenza negato; audit log
 - Completata il: 2026-10-01 · File: `packages/db/migrations/0058_invito_valido_al.sql`, `packages/db/src/{persone,schema}.ts`, `packages/shared/src/persone.ts`, `apps/api/src/persone/rotte.ts` (+ test), `apps/worker/src/scadenza-accessi.ts` (+ test), `apps/web/src/pagine/persone/PaginaPersone.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/06`
 
-### [ ] F-025 Wizard di onboarding nuova azienda · M
+### [x] F-025 Wizard di onboarding nuova azienda · M
 - Dipende da: F-017, F-018, F-020
 - Criteri di accettazione:
   - Wizard in 4 passi (azienda, sedi/locali, persone/inviti, avvio) come UF-01, riprendibile
   - Avviso esplicito che limiti e frequenze vanno definiti dal consulente; nessun valore HACCP precompilato
   - Test E2E mobile del wizard completo
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `apps/web/src/pagine/avvio/PaginaAvvio.tsx` (+ test), `apps/web/src/pagine/{PaginaInizioAzienda,azienda/PaginaCreaAzienda}.tsx` (+ test), `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{avvio,demo}.spec.ts`
 
 ---
 

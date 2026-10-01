@@ -425,3 +425,9 @@
 - Decisioni: semaforo iniziale su configurazione e NC aperte; controlli mancati e scadenze si aggiungono con F-075.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-025
+
+## 2026-10-01 — F-025 Wizard di onboarding nuova azienda
+- Fatto: avvio guidato `/t/:t/avvio` in 4 passi come UF-01 (azienda creata, sedi con indirizzo, numero di registrazione e locali, inviti con ruolo, registri da attivare dai template strutturali) con barra di avanzamento e "Indietro". Riprendibile: il passo è ricordato per azienda sul dispositivo; un'azienda senza sedi apre l'avvio dalla pagina iniziale (anche dopo l'attivazione obbligatoria della 2FA) e "Crea la tua azienda" porta direttamente all'avvio. Avviso esplicito "Limiti e frequenze devono essere definiti dal tuo consulente HACCP"; i modelli attivati non contengono valori. Usa solo api esistenti (sedi, locali, inviti, modelli da template). Test web (quattro passi, locali, passo ricordato, axe) ed E2E mobile del percorso completo con ricarica a metà (59 passati, 1 saltato: il test è solo mobile).
+- Decisioni: nessuna rotta api nuova; lo stato di avanzamento è sul dispositivo (localStorage), con il passo ricavato dai dati se manca (sedi presenti ⇒ passo 3).
+- Problemi / debito tecnico: `demo.spec` contava i locali di tutto il DB: ora conta solo quelli della Trattoria demo.
+- Prossima feature suggerita: F-022

@@ -27,7 +27,8 @@ export function PaginaCreaAzienda() {
     mutationFn: (dati: DatiNuovaAzienda) => api.post('/tenant', dati, schemaAzienda),
     onSuccess: async (azienda) => {
       await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
-      router.history.push(`/t/${azienda.id}/impostazioni/azienda`);
+      // F-025: dopo la creazione si prosegue con l'avvio guidato.
+      router.history.push(`/t/${azienda.id}/avvio`);
     },
   });
 

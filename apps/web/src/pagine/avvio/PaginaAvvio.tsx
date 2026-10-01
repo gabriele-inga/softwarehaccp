@@ -1,0 +1,362 @@
+import { Pulsante } from '@haccp/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api } from '../../api/client.js';
+import { useInvita } from '../../api/persone.js';
+import {
+  chiaviQuery,
+  queryModelli,
+  querySessione,
+  querySedi,
+  queryTemplate,
+} from '../../api/query.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+
+const rotta = getRouteApi('/t/$tenantId/avvio');
+const PASSI = [1, 2, 3, 4] as const;
+type Passo = (typeof PASSI)[number];
+const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+
+/** Passo raggiunto, ricordato per azienda su questo dispositivo (procedura riprendibile). */
+const chiave = (tenantId: string) => `haccp.avvio.${tenantId}`;
+function passoRicordato(tenantId: string): Passo | null {
+  try {
+    const v = Number(localStorage.getItem(chiave(tenantId)));
+    return (PASSI as readonly number[]).includes(v) ? (v as Passo) : null;
+  } catch {
+    return null;
+  }
+}
+function ricordaPasso(tenantId: string, passo: Passo): void {
+  try {
+    localStorage.setItem(chiave(tenantId), String(passo));
+  } catch {
+    // archiviazione non disponibile: si riparte dal passo calcolato dai dati
+  }
+}
+
+function PassoSedi({ tenantId, onAvanti }: { tenantId: string; onAvanti: () => void }) {
+  const { t } = useTranslation('avvio');
+  const queryClient = useQueryClient();
+  const sedi = useQuery(querySedi(tenantId));
+  const [nome, setNome] = useState('');
+  const [indirizzo, setIndirizzo] = useState('');
+  const [registrazione, setRegistrazione] = useState('');
+  const [locali, setLocali] = useState('');
+  const crea = useMutation({
+    mutationFn: async () => {
+      const sede = await api.post<{ id: string }>(`/t/${encodeURIComponent(tenantId)}/sedi`, {
+        nome: nome.trim(),
+        indirizzo: indirizzo.trim() || null,
+        numeroRegistrazione: registrazione.trim() || null,
+      });
+      for (const l of locali
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)) {
+        await api.post(
+          `/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sede.id)}/locali`,
+          { nome: l },
+        );
+      }
+    },
+    onSuccess: async () => {
+      setNome('');
+      setIndirizzo('');
+      setRegistrazione('');
+      setLocali('');
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.sedi(tenantId) });
+    },
+  });
+  const elenco = sedi.data?.sedi ?? [];
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    if (nome.trim()) crea.mutate();
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{t('sediIntro')}</p>
+      {elenco.length > 0 ? (
+        <ul className="flex flex-col gap-1" aria-label={t('sediCreate')}>
+          {elenco.map((s) => (
+            <li key={s.id} className="rounded-md bg-neutro-100 px-3 py-2">
+              {s.nome}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+        <Campo
+          etichetta={t('nomeSede')}
+          value={nome}
+          maxLength={120}
+          onChange={(e) => {
+            setNome(e.target.value);
+          }}
+        />
+        <Campo
+          etichetta={t('indirizzo')}
+          value={indirizzo}
+          onChange={(e) => {
+            setIndirizzo(e.target.value);
+          }}
+        />
+        <Campo
+          etichetta={t('registrazione')}
+          aiuto={t('aiutoRegistrazione')}
+          value={registrazione}
+          onChange={(e) => {
+            setRegistrazione(e.target.value);
+          }}
+        />
+        <Campo
+          etichetta={t('locali')}
+          aiuto={t('aiutoLocali')}
+          value={locali}
+          onChange={(e) => {
+            setLocali(e.target.value);
+          }}
+        />
+        {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
+        <InviaModulo
+          inCorso={crea.isPending}
+          testo={t('aggiungiSede')}
+          testoInCorso={t('salvataggio')}
+        />
+      </form>
+      <Pulsante dimensione="grande" disabled={elenco.length === 0} onClick={onAvanti}>
+        {t('avanti')}
+      </Pulsante>
+    </div>
+  );
+}
+
+function PassoPersone({ tenantId, onAvanti }: { tenantId: string; onAvanti: () => void }) {
+  const { t } = useTranslation('avvio');
+  const { t: tP } = useTranslation('persone');
+  const invita = useInvita(tenantId);
+  const [email, setEmail] = useState('');
+  const [ruolo, setRuolo] = useState<'dipendente' | 'responsabile_haccp' | 'consulente'>(
+    'consulente',
+  );
+  const [inviati, setInviati] = useState<string[]>([]);
+  return (
+    <div className="flex flex-col gap-4">
+      <p>{t('personeIntro')}</p>
+      <form
+        noValidate
+        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!email.trim()) return;
+          invita.mutate(
+            { email: email.trim(), ruolo, tutteLeSedi: true, sedi: [] },
+            {
+              onSuccess: (i) => {
+                setInviati((v) => [...v, i.email]);
+                setEmail('');
+              },
+            },
+          );
+        }}
+      >
+        <Campo
+          etichetta={tP('email')}
+          type="email"
+          value={email}
+          onChange={(e) => {
+            setEmail(e.target.value);
+          }}
+        />
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">{tP('ruolo')}</span>
+          <select
+            className={classeCampo}
+            value={ruolo}
+            onChange={(e) => {
+              setRuolo(e.target.value as typeof ruolo);
+            }}
+          >
+            {(['consulente', 'responsabile_haccp', 'dipendente'] as const).map((r) => (
+              <option key={r} value={r}>
+                {tP(`ruoli.${r}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {invita.error ? <AvvisoErrore errore={invita.error} /> : null}
+        {inviati.length > 0 ? (
+          <AvvisoOk>{t('invitati', { elenco: inviati.join(', ') })}</AvvisoOk>
+        ) : null}
+        <InviaModulo
+          inCorso={invita.isPending}
+          testo={tP('inviaInvito')}
+          testoInCorso={t('salvataggio')}
+        />
+      </form>
+      <Pulsante dimensione="grande" onClick={onAvanti}>
+        {inviati.length > 0 ? t('avanti') : t('salta')}
+      </Pulsante>
+    </div>
+  );
+}
+
+function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => void }) {
+  const { t } = useTranslation('avvio');
+  const queryClient = useQueryClient();
+  const template = useQuery(queryTemplate(tenantId));
+  const modelli = useQuery(queryModelli(tenantId));
+  const [scelti, setScelti] = useState<string[]>([]);
+  const attivi = new Set((modelli.data?.modelli ?? []).map((m) => m.template));
+  const attiva = useMutation({
+    mutationFn: async () => {
+      for (const codice of scelti.filter((c) => !attivi.has(c))) {
+        await api.post(`/t/${encodeURIComponent(tenantId)}/modelli-registro/da-template`, {
+          codice,
+        });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.modelli(tenantId) });
+      onFine();
+    },
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      <p role="note" className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+        {t('avvisoConsulente')}
+      </p>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-medium">{t('registriDaAttivare')}</legend>
+        {(template.data?.template ?? []).map((x) => (
+          <label key={x.codice} className="flex min-h-tocco items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              disabled={attivi.has(x.codice)}
+              checked={attivi.has(x.codice) || scelti.includes(x.codice)}
+              onChange={(e) => {
+                setScelti((v) =>
+                  e.target.checked ? [...v, x.codice] : v.filter((c) => c !== x.codice),
+                );
+              }}
+            />
+            <span>
+              {x.nome}
+              {attivi.has(x.codice) ? ` · ${t('giaAttivo')}` : ''}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {attiva.error ? <AvvisoErrore errore={attiva.error} /> : null}
+      <Pulsante
+        dimensione="grande"
+        disabled={attiva.isPending}
+        onClick={() => {
+          attiva.mutate();
+        }}
+      >
+        {attiva.isPending ? t('salvataggio') : t('termina')}
+      </Pulsante>
+    </div>
+  );
+}
+
+/**
+ * F-025 (docs/03 UF-01): avvio guidato di una nuova azienda in 4 passi (azienda, sedi e locali,
+ * persone, registri da attivare), riprendibile. Nessun valore HACCP: limiti e frequenze li
+ * definisce il consulente sui punti di controllo.
+ */
+export function PaginaAvvio() {
+  const { t } = useTranslation('avvio');
+  const { tenantId } = rotta.useParams();
+  const navigate = useNavigate();
+  const sessione = useQuery(querySessione);
+  const sedi = useQuery(querySedi(tenantId));
+  const azienda = sessione.data?.membership.find((m) => m.tenantId === tenantId);
+  const [passo, setPasso] = useState<Passo | null>(() => passoRicordato(tenantId));
+  const corrente: Passo = passo ?? (sedi.data && sedi.data.sedi.length > 0 ? 3 : 1);
+  const vai = (p: Passo) => {
+    ricordaPasso(tenantId, p);
+    setPasso(p);
+  };
+  const titoli: Record<Passo, string> = {
+    1: t('passo1'),
+    2: t('passo2'),
+    3: t('passo3'),
+    4: t('passo4'),
+  };
+
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <p className="text-sm text-neutro-700">{t('passoDi', { n: corrente, totale: 4 })}</p>
+        <h1 className="text-2xl font-bold">{titoli[corrente]}</h1>
+        <ol className="flex gap-1" aria-label={t('avanzamento')}>
+          {PASSI.map((p) => (
+            <li
+              key={p}
+              aria-current={p === corrente ? 'step' : undefined}
+              className={`h-2 flex-1 rounded-full ${p <= corrente ? 'bg-primario' : 'bg-neutro-200'}`}
+            >
+              <span className="sr-only">{titoli[p]}</span>
+            </li>
+          ))}
+        </ol>
+      </header>
+      {corrente === 1 ? (
+        <div className="flex flex-col gap-4">
+          <AvvisoOk>{t('aziendaCreata', { nome: azienda?.ragioneSociale ?? '' })}</AvvisoOk>
+          <p>{t('aziendaIntro')}</p>
+          <Pulsante
+            dimensione="grande"
+            onClick={() => {
+              vai(2);
+            }}
+          >
+            {t('avanti')}
+          </Pulsante>
+        </div>
+      ) : null}
+      {corrente === 2 ? (
+        <PassoSedi
+          tenantId={tenantId}
+          onAvanti={() => {
+            vai(3);
+          }}
+        />
+      ) : null}
+      {corrente === 3 ? (
+        <PassoPersone
+          tenantId={tenantId}
+          onAvanti={() => {
+            vai(4);
+          }}
+        />
+      ) : null}
+      {corrente === 4 ? (
+        <PassoRegistri
+          tenantId={tenantId}
+          onFine={() => {
+            void navigate({ to: '/t/$tenantId', params: { tenantId } });
+          }}
+        />
+      ) : null}
+      {corrente > 1 ? (
+        <Pulsante
+          variante="fantasma"
+          className="self-start"
+          onClick={() => {
+            vai((corrente - 1) as Passo);
+          }}
+        >
+          {t('indietro')}
+        </Pulsante>
+      ) : null}
+    </div>
+  );
+}

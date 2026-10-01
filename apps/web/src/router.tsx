@@ -26,6 +26,7 @@ import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
+import { PaginaAvvio } from './pagine/avvio/PaginaAvvio.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
@@ -223,6 +224,8 @@ const impostazioniCategorie = createRoute({
   path: '/impostazioni/categorie-documento',
   component: PaginaCategorie,
 });
+// F-025: avvio guidato di una nuova azienda.
+const avvio = createRoute({ getParentRoute: () => tenant, path: '/avvio', component: PaginaAvvio });
 const impostazioniAddetti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/addetti',
@@ -320,6 +323,7 @@ const alberoRotte = radice.addChildren([
     impostazioniCategorie,
     impostazioniFornitori,
     impostazioniAddetti,
+    avvio,
     impostazioniPianoPulizie,
     pulizie,
     scansiona,

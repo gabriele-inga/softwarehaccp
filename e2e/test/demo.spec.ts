@@ -12,7 +12,11 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
       "select count(*)::int as n from utente where email like '%@esempio.it' and email in ('marco@esempio.it','giulia@esempio.it','rossi@esempio.it','ahmed@esempio.it')",
     ),
   ).toBe(4);
-  expect(await dati.conta('select count(*)::int as n from locale')).toBe(4);
+  expect(
+    await dati.conta(
+      "select count(*)::int as n from locale l join tenant t on t.id = l.tenant_id where t.ragione_sociale = 'Trattoria da Esempio S.r.l.'",
+    ),
+  ).toBe(4);
   expect(
     await dati.conta(
       'select count(*)::int as n from punto_controllo where configurato and valori_esempio',

@@ -83,7 +83,7 @@ function compila(etichetta: string | RegExp, valore: string) {
 }
 
 describe('crea la tua azienda', () => {
-  it('chi non ha aziende ci arriva, la crea e passa all’anagrafica', async () => {
+  it('chi non ha aziende ci arriva, la crea e passa all’avvio guidato', async () => {
     let creata = false;
     rispondi({
       'GET /me': () => json(me(creata ? membership : [])),
@@ -109,7 +109,7 @@ describe('crea la tua azienda', () => {
     compila(/Partita IVA/, '01234567897');
     fireEvent.click(screen.getByRole('button', { name: 'Crea l’azienda' }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe(`/t/${TENANT}/impostazioni/azienda`);
+      expect(router.state.location.pathname).toBe(`/t/${TENANT}/avvio`);
     });
     expect(corpi('POST', '/api/v1/tenant')).toEqual([
       {
@@ -119,9 +119,8 @@ describe('crea la tua azienda', () => {
         tipologiaAttivita: '',
       },
     ]);
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Dati dell’azienda' }),
-    ).toBeDefined();
+    // F-025: prosegue con l'avvio guidato.
+    expect(await screen.findByText('Passo 1 di 4')).toBeDefined();
   });
 });
 

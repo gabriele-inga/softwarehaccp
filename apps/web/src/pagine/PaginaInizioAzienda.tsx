@@ -1,6 +1,6 @@
 import { formattaData } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { queryContesto, querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
@@ -12,6 +12,7 @@ const rotta = getRouteApi('/t/$tenantId/');
 /** Pagina iniziale dell'azienda (provvisoria: diventerà la dashboard per ruolo, F-072). */
 export function PaginaInizioAzienda() {
   const { t } = useTranslation('inizio');
+  const { t: tAvvio } = useTranslation('avvio');
   const { tenantId } = rotta.useParams();
   const { data } = useQuery(querySessione);
   const azienda = data?.membership.find((m) => m.tenantId === tenantId);
@@ -27,6 +28,9 @@ export function PaginaInizioAzienda() {
   );
   // F-072: chi ha il cruscotto (Responsabile, Amministratore, Consulente…) entra lì.
   const cruscotto = (contesto.data?.permessi.dashboard.livello ?? 'nessuno') !== 'nessuno';
+  // F-025: azienda appena creata (nessuna sede) ⇒ si continua con l'avvio guidato.
+  if (caricate && sedi.length === 0 && puoCreareSedi)
+    return <Navigate to="/t/$tenantId/avvio" params={{ tenantId }} replace />;
   if (cruscotto && sede)
     return (
       <PaginaDashboard
@@ -47,6 +51,13 @@ export function PaginaInizioAzienda() {
       {caricate && sedi.length === 0 && puoCreareSedi ? (
         <div className="flex flex-col gap-2 rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
           <p>{t('primaSede')}</p>
+          <Link
+            to="/t/$tenantId/avvio"
+            params={{ tenantId }}
+            className="min-h-tocco content-center font-semibold underline"
+          >
+            {tAvvio('completa')}
+          </Link>
           <Link
             to="/t/$tenantId/impostazioni/sedi"
             params={{ tenantId }}
