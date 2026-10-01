@@ -920,6 +920,8 @@ export const invito = pgTable(
       .notNull()
       .default(sql`'{}'::uuid[]`),
     tokenHash: text('token_hash').notNull().unique(),
+    /** F-024: fine dell'accesso (obbligatoria per l'Auditor), riportata sulla membership. */
+    validoAl: timestamp('valido_al', { withTimezone: true }),
     scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
     invitatoDa: uuid('invitato_da')
       .notNull()
@@ -930,6 +932,7 @@ export const invito = pgTable(
     creatoIl: creatoIl(),
   },
   (t) => [
+    check('invito_auditor_scadenza', sql`${t.ruolo} <> 'auditor' OR ${t.validoAl} IS NOT NULL`),
     unique('invito_tenant_id_id_key').on(t.tenantId, t.id),
     index('invito_tenant_email_idx').on(t.tenantId, t.email),
   ],

@@ -407,6 +407,13 @@
       "when": 1790887557768,
       "tag": "0057_permessi_override_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1790888122204,
+      "tag": "0058_invito_valido_al",
+      "breakpoints": true
     }
   ]
 }

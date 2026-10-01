@@ -413,3 +413,9 @@
 - Decisioni: il PUT sostituisce tutti gli override della membership (la UI modifica un ambito alla volta e reinvia l'insieme).
 - Problemi / debito tecnico: nessun E2E dedicato (i codici di backup del Marco demo sono già tutti usati dagli altri E2E); coperto da test api e web.
 - Prossima feature suggerita: F-024
+
+## 2026-10-01 — F-024 Ruolo Auditor con accesso a scadenza
+- Fatto: l'invito accetta il ruolo Auditor solo con `validoAl` (colonna `invito.valido_al` con vincolo, migrazione 0058; deve cadere dopo la scadenza del link), riportato sulla membership all'accettazione (gli altri ruoli tornano senza scadenza; un Auditor che cambia ruolo perde la scadenza). Sola lettura garantita dal tetto del ruolo anche con override (inserito direttamente nel DB nel test) e dalla matrice dei permessi (`OLTRE_TETTO`). Dopo la scadenza la risoluzione del contesto rifiuta ogni richiesta (404); job orario del worker `scadenza-accessi` porta le membership scadute a `sospeso` con audit di sistema. Web: ruolo "Auditor" nell'invito con "Accesso valido fino al", scadenza mostrata tra i membri. Demo: invito Auditor in attesa per ispettore@esempio.it (60 giorni). Test api, worker, web; E2E 56.
+- Decisioni: la scadenza vale fino alla fine del giorno scelto (ora locale del browser).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-023

@@ -178,3 +178,65 @@ describe('inviti', () => {
     ).toBe(404);
   });
 });
+
+describe('auditor (F-024)', () => {
+  it('invito con scadenza obbligatoria, sola lettura anche con override, accesso negato dopo', async () => {
+    const { t, tenantId, s1, amministratore } = await azienda();
+    const indirizzo = `audit-${randomUUID().slice(0, 8)}@esempio.test`;
+    const invita = (corpo: object) =>
+      chiama('POST', `${t}/inviti`, amministratore, {
+        email: indirizzo,
+        ruolo: 'auditor',
+        tutteLeSedi: false,
+        sedi: [s1],
+        ...corpo,
+      });
+    expect((await invita({})).statusCode).toBe(400);
+    expect(
+      codiceErrore(await invita({ validoAl: new Date(Date.now() + 86_400_000).toISOString() })),
+    ).toBe('SCADENZA_NON_VALIDA');
+    const fine = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    const res = await invita({ validoAl: fine });
+    expect(res.statusCode).toBe(201);
+    const auditor = await registra(indirizzo);
+    await pubblico(
+      'POST',
+      `/inviti/${tokenInviato(res.json<{ id: string }>().id)}/accetta`,
+      auditor,
+    );
+    const [m] = await admin<{ id: string; valido_al: Date; ruolo: string }[]>`
+      select id, valido_al, ruolo from membership where utente_id = ${auditor.id} and tenant_id = ${tenantId}`;
+    expect(m?.ruolo).toBe('auditor');
+    expect(m?.valido_al.toISOString()).toBe(fine);
+    const persone = (await chiama('GET', `${t}/persone`, amministratore)).json<{
+      membri: { utenteId: string; validoAl: string | null }[];
+    }>();
+    expect(persone.membri.find((x) => x.utenteId === auditor.id)?.validoAl).toBe(fine);
+
+    // Legge, ma non scrive nemmeno con un override che lo concederebbe (tetto del ruolo).
+    expect((await chiama('GET', `${t}/fornitori`, auditor)).statusCode).toBe(200);
+    await admin`insert into permesso_override (tenant_id, membership_id, sede_id, funzionalita, livello)
+      values (${tenantId}, ${m?.id ?? ''}, null, 'anagrafica', 'gestione')`;
+    expect(
+      (await chiama('POST', `${t}/fornitori`, auditor, { ragioneSociale: 'X' })).statusCode,
+    ).toBe(403);
+    // L'amministratore non può concederlo con la matrice dei permessi.
+    expect(
+      codiceErrore(
+        await chiama('PUT', `${t}/membri/${m?.id ?? ''}/permessi`, amministratore, {
+          override: [
+            { sedeId: null, funzionalita: 'anagrafica', livello: 'scrittura', approvazione: false },
+          ],
+        }),
+      ),
+    ).toBe('OLTRE_TETTO');
+
+    // Dopo la scadenza ogni richiesta è rifiutata.
+    await admin`update membership set valido_dal = now() - interval '2 days', valido_al = now() - interval '1 minute' where id = ${m?.id ?? ''}`;
+    expect((await chiama('GET', `${t}/fornitori`, auditor)).statusCode).toBe(404);
+    const voci = await admin<{ azione: string; dopo: { ruolo: string } }[]>`
+      select azione, dopo from audit_log where entita_tipo = 'invito' and azione = 'invita'
+        and tenant_id = ${tenantId}`;
+    expect(voci.map((v) => v.dopo.ruolo)).toEqual(['auditor']);
+  });
+});

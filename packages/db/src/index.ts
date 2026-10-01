@@ -153,6 +153,7 @@ export {
   leggiInvito,
   leggiMembro,
   membroAttivoConEmail,
+  sospendiAccessiScaduti,
   modificaMembership,
   revocaInvito,
   type InvitoPubblico,

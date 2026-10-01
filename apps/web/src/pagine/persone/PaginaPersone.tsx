@@ -15,21 +15,27 @@ import { queryContesto, querySedi } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { formattaData } from '../documenti/comune.js';
 import { Permessi } from './Permessi.js';
 import { SceltaSedi } from './SceltaSedi.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/persone');
 const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
 
-function SceltaRuolo({
+type RuoloScelto = RuoloInvitabile | 'auditor';
+
+function SceltaRuolo<R extends RuoloScelto>({
   valore,
   onValore,
   conAdmin,
+  conAuditor = false,
   etichetta,
 }: {
-  valore: RuoloInvitabile;
-  onValore: (r: RuoloInvitabile) => void;
+  valore: R;
+  onValore: (r: R) => void;
   conAdmin: boolean;
+  /** F-024: l'Auditor si può solo invitare (con la fine dell'accesso). */
+  conAuditor?: boolean;
   etichetta: string;
 }) {
   const { t } = useTranslation('persone');
@@ -40,14 +46,16 @@ function SceltaRuolo({
         className={classeCampo}
         value={valore}
         onChange={(e) => {
-          onValore(e.target.value as RuoloInvitabile);
+          onValore(e.target.value as R);
         }}
       >
-        {RUOLI_INVITABILI.filter((r) => conAdmin || r !== 'admin').map((r) => (
-          <option key={r} value={r}>
-            {t(`ruoli.${r}`)}
-          </option>
-        ))}
+        {[...RUOLI_INVITABILI, ...(conAuditor ? (['auditor'] as const) : [])]
+          .filter((r) => conAdmin || r !== 'admin')
+          .map((r) => (
+            <option key={r} value={r}>
+              {t(`ruoli.${r}`)}
+            </option>
+          ))}
       </select>
     </label>
   );
@@ -65,7 +73,8 @@ function Invita({
   const { t } = useTranslation('persone');
   const invita = useInvita(tenantId);
   const [email, setEmail] = useState('');
-  const [ruolo, setRuolo] = useState<RuoloInvitabile>('dipendente');
+  const [ruolo, setRuolo] = useState<RuoloScelto>('dipendente');
+  const [fine, setFine] = useState('');
   const [tutte, setTutte] = useState(sedi.length <= 1);
   const [scelte, setScelte] = useState<string[]>([]);
   const [inviato, setInviato] = useState('');
@@ -73,7 +82,16 @@ function Invita({
   function invia(e: FormEvent) {
     e.preventDefault();
     invita.mutate(
-      { email: email.trim(), ruolo, tutteLeSedi: tutte, sedi: tutte ? [] : scelte },
+      {
+        email: email.trim(),
+        ruolo,
+        tutteLeSedi: tutte,
+        sedi: tutte ? [] : scelte,
+        // Fino alla fine del giorno scelto (ora locale).
+        ...(ruolo === 'auditor' && fine
+          ? { validoAl: new Date(`${fine}T23:59:00`).toISOString() }
+          : {}),
+      },
       {
         onSuccess: (i) => {
           setInviato(i.email);
@@ -102,7 +120,24 @@ function Invita({
           setInviato('');
         }}
       />
-      <SceltaRuolo etichetta={t('ruolo')} valore={ruolo} onValore={setRuolo} conAdmin={conAdmin} />
+      <SceltaRuolo
+        etichetta={t('ruolo')}
+        valore={ruolo}
+        onValore={setRuolo}
+        conAdmin={conAdmin}
+        conAuditor
+      />
+      {ruolo === 'auditor' ? (
+        <Campo
+          etichetta={t('fineAccesso')}
+          aiuto={t('aiutoFineAccesso')}
+          type="date"
+          value={fine}
+          onChange={(e) => {
+            setFine(e.target.value);
+          }}
+        />
+      ) : null}
       <SceltaSedi
         sedi={sedi}
         tutte={tutte}
@@ -161,6 +196,11 @@ function Membro({
       </div>
       <span className="text-sm break-all text-neutro-700">{m.email}</span>
       <span className="text-sm">{nomiSedi}</span>
+      {m.validoAl ? (
+        <span className="text-sm text-neutro-700">
+          {t('accessoFino', { data: formattaData(new Date(m.validoAl)) })}
+        </span>
+      ) : null}
       {modificabile ? (
         aperto ? (
           <div className="flex flex-col gap-3 border-t border-neutro-100 pt-3">

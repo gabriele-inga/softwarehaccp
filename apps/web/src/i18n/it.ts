@@ -510,6 +510,9 @@ export const it = {
     salvati: 'Permessi salvati.',
   },
   persone: {
+    fineAccesso: 'Accesso valido fino al',
+    aiutoFineAccesso: 'Obbligatorio per l’Auditor: alla scadenza l’accesso si chiude da solo.',
+    accessoFino: 'Accesso fino al {{data}}',
     permessi: 'Permessi di {{nome}}',
     titolo: 'Persone',
     invita: 'Invita una persona',

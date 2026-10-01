@@ -1,0 +1,2 @@
+ALTER TABLE "invito" ADD COLUMN "valido_al" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "invito" ADD CONSTRAINT "invito_auditor_scadenza" CHECK ("invito"."ruolo" <> 'auditor' OR "invito"."valido_al" IS NOT NULL);

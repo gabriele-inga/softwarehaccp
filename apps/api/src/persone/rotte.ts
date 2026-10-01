@@ -107,6 +107,7 @@ function membroPubblico(m: Membro, io: string) {
     stato: m.stato,
     tutteLeSedi: m.tutteLeSedi,
     sedi: m.sedi,
+    validoAl: m.validoAl?.toISOString() ?? null,
     io: m.utenteId === io,
   };
 }
@@ -194,6 +195,15 @@ export function rottePersone(
       const b = req.body;
       richiedi(ctx, 'utenti', 'gestione');
       soloAdminPerAdmin(ctx, b.ruolo);
+      // F-024: solo l'Auditor ha l'accesso a scadenza, sempre nel futuro e oltre la validità del link.
+      const validoAl = b.ruolo === 'auditor' && b.validoAl ? new Date(b.validoAl) : null;
+      if (validoAl && validoAl.getTime() <= Date.now() + VALIDITA_LINK_ORE.invito * 3_600_000) {
+        throw new ErroreApi(
+          422,
+          'SCADENZA_NON_VALIDA',
+          'La fine dell’accesso deve venire dopo la scadenza del link d’invito (7 giorni)',
+        );
+      }
       const token = randomBytes(32).toString('base64url');
       const { inv, azienda } = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!b.tutteLeSedi) await controllaSedi(tx, b.sedi);
@@ -206,6 +216,7 @@ export function rottePersone(
           ruolo: b.ruolo,
           tutteLeSedi: b.tutteLeSedi,
           sedi: b.tutteLeSedi ? [] : b.sedi,
+          validoAl,
           tokenHash: hashToken(token),
           scadeIl: new Date(Date.now() + VALIDITA_LINK_ORE.invito * 3_600_000),
           invitatoDa: ctx.userId,
@@ -319,6 +330,8 @@ export function rottePersone(
         await controllaSedi(tx, sedi);
         await modificaMembership(tx, prima.id, {
           ...(b.ruolo ? { ruolo: b.ruolo } : {}),
+          // Un Auditor che cambia ruolo perde la scadenza dell'accesso.
+          ...(b.ruolo && prima.ruolo === 'auditor' ? { validoAl: null } : {}),
           tutteLeSedi: tutte,
         });
         await impostaSedi(tx, ctx.tenantId, prima.id, sedi);

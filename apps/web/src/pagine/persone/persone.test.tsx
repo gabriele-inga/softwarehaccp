@@ -84,6 +84,7 @@ const membri = [
     stato: 'attivo',
     tutteLeSedi: true,
     sedi: [],
+    validoAl: null,
     io: true,
   },
   {
@@ -95,6 +96,7 @@ const membri = [
     stato: 'attivo',
     tutteLeSedi: false,
     sedi: [S],
+    validoAl: null,
     io: false,
   },
 ];
@@ -277,6 +279,27 @@ describe('persone', () => {
         { livello: 'lettura', approvazione: false, funzionalita: 'anagrafica', sedeId: null },
         { livello: 'nessuno', approvazione: false, funzionalita: 'registri', sedeId: S2 },
       ],
+    });
+  });
+
+  it('invito di un Auditor (F-024) con la fine dell’accesso', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    const modulo = await screen.findByRole('form', { name: 'Invita una persona' });
+    fireEvent.change(within(modulo).getByLabelText('Email'), {
+      target: { value: 'ispettore@esempio.it' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Ruolo'), { target: { value: 'auditor' } });
+    fireEvent.change(within(modulo).getByLabelText('Accesso valido fino al'), {
+      target: { value: '2026-12-31' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Invia l’invito' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /inviti')?.corpo).toMatchObject({
+        email: 'ispettore@esempio.it',
+        ruolo: 'auditor',
+        validoAl: new Date('2026-12-31T23:59:00').toISOString(),
+      });
     });
   });
 });

@@ -1,5 +1,5 @@
 /** Persone dell'azienda e inviti (F-020): query dentro `withTenant` (RLS tenant). */
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { Db, Tx } from './client.js';
 import { invito, membership, membershipSede, utente } from './schema.js';
 
@@ -78,7 +78,12 @@ export async function impostaSedi(
 export async function modificaMembership(
   tx: Tx,
   id: string,
-  campi: { ruolo?: Ruolo; tutteLeSedi?: boolean; stato?: RigaMembership['stato'] },
+  campi: {
+    ruolo?: Ruolo;
+    tutteLeSedi?: boolean;
+    stato?: RigaMembership['stato'];
+    validoAl?: Date | null;
+  },
 ): Promise<void> {
   await tx
     .update(membership)
@@ -210,6 +215,7 @@ export async function accettaInvito(
       stato: 'attivo',
       tutteLeSedi: inv.tutteLeSedi,
       invitatoDa: inv.invitatoDa,
+      validoAl: inv.validoAl,
     })
     .onConflictDoUpdate({
       target: [membership.utenteId, membership.tenantId],
@@ -218,6 +224,9 @@ export async function accettaInvito(
         stato: 'attivo',
         tutteLeSedi: inv.tutteLeSedi,
         invitatoDa: inv.invitatoDa,
+        // F-024: accesso a scadenza (Auditor); per gli altri ruoli torna senza scadenza.
+        validoDal: sql`now()`,
+        validoAl: inv.validoAl,
         aggiornatoIl: sql`now()`,
       },
     })
@@ -225,4 +234,24 @@ export async function accettaInvito(
   if (!m) throw new Error('membership non creata');
   await impostaSedi(tx, inv.tenantId, m.id, inv.tutteLeSedi ? [] : inv.sedi);
   return { membershipId: m.id };
+}
+
+/**
+ * F-024: membership attive del tenant del contesto con l'accesso scaduto ⇒ `sospeso`.
+ * Restituisce le membership sospese.
+ */
+export async function sospendiAccessiScaduti(
+  tx: Tx,
+): Promise<{ id: string; utenteId: string; ruolo: string }[]> {
+  return tx
+    .update(membership)
+    .set({ stato: 'sospeso', aggiornatoIl: sql`now()` })
+    .where(
+      and(
+        eq(membership.stato, 'attivo'),
+        isNotNull(membership.validoAl),
+        lte(membership.validoAl, sql`now()`),
+      ),
+    )
+    .returning({ id: membership.id, utenteId: membership.utenteId, ruolo: membership.ruolo });
 }

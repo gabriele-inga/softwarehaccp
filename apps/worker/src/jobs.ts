@@ -9,6 +9,7 @@ import { jobNotifiche } from './notifiche.js';
 import { jobPianificazione } from './pianificazione.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
 import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
+import { jobScadenzaAccessi } from './scadenza-accessi.js';
 import { eliminatoreStorage } from './storage.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
 
@@ -27,6 +28,7 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
     jobPuliziaAuth(config.puliziaAuthGiorni),
     ...jobPianificazione(),
     ...jobNotifiche(),
+    ...jobScadenzaAccessi(),
     ...jobPuliziaCaricamenti({
       ore: config.caricamentiInAttesaOre,
       elimina: eliminatoreStorage(config.storage),

@@ -496,13 +496,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Pagina W-04 usabile da smartphone
 - Completata il: — · File: —
 
-### [ ] F-024 Ruolo Auditor con accesso a scadenza · S
+### [x] F-024 Ruolo Auditor con accesso a scadenza · S
 - Dipende da: F-021
 - Criteri di accettazione:
   - Invito auditor con `valido_al` obbligatorio e sedi selezionate; sola lettura (tetto)
   - Dopo la scadenza ogni richiesta viene rifiutata e la membership passa a `sospeso` (job)
   - Test: scrittura negata anche con override; accesso dopo la scadenza negato; audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/migrations/0058_invito_valido_al.sql`, `packages/db/src/{persone,schema}.ts`, `packages/shared/src/persone.ts`, `apps/api/src/persone/rotte.ts` (+ test), `apps/worker/src/scadenza-accessi.ts` (+ test), `apps/web/src/pagine/persone/PaginaPersone.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/06`
 
 ### [ ] F-025 Wizard di onboarding nuova azienda · M
 - Dipende da: F-017, F-018, F-020

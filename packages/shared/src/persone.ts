@@ -23,10 +23,16 @@ const almenoUnaSede = (v: { tutteLeSedi?: boolean; sedi?: string[] }) =>
 export const schemaNuovoInvito = z
   .object({
     email: z.email({ error: 'Email non valida' }).trim().toLowerCase().max(254),
-    ruolo: z.enum(RUOLI_INVITABILI),
+    /** F-024: anche l'Auditor, sempre con la fine dell'accesso (`validoAl`). */
+    ruolo: z.enum([...RUOLI_INVITABILI, 'auditor']),
     ...sediAssegnate,
+    validoAl: z.iso.datetime({ offset: true }).nullable().optional(),
   })
-  .refine(almenoUnaSede, { error: 'Scegli almeno una sede', path: ['sedi'] });
+  .refine(almenoUnaSede, { error: 'Scegli almeno una sede', path: ['sedi'] })
+  .refine((v) => v.ruolo !== 'auditor' || Boolean(v.validoAl), {
+    error: 'Per l’Auditor indica fino a quando vale l’accesso',
+    path: ['validoAl'],
+  });
 export type NuovoInvito = z.input<typeof schemaNuovoInvito>;
 
 export const schemaModificaMembro = z
@@ -47,6 +53,8 @@ export const schemaMembro = z.object({
   stato: z.enum(['invitato', 'attivo', 'sospeso', 'revocato']),
   tutteLeSedi: z.boolean(),
   sedi: z.array(z.uuid()),
+  /** F-024: fine dell'accesso (Auditor), `null` se senza scadenza. */
+  validoAl: z.iso.datetime({ offset: true }).nullable(),
   /** È chi sta guardando (non può modificarsi). */
   io: z.boolean(),
 });

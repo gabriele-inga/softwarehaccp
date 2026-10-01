@@ -465,6 +465,19 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       { email: 'luca@esempio.it', ruolo: 'dipendente', tutteLeSedi: true, sedi: [] },
       marco,
     );
+    // F-024: un Auditor (es. un ente esterno) con accesso a scadenza, in sola lettura.
+    await api.chiama(
+      'POST',
+      `${t}/inviti`,
+      {
+        email: 'ispettore@esempio.it',
+        ruolo: 'auditor',
+        tutteLeSedi: true,
+        sedi: [],
+        validoAl: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+      },
+      marco,
+    );
 
     // ESEMPIO – da definire dal consulente HACCP
     const limitiEsempio: Record<string, { min?: number; max?: number }> = {
