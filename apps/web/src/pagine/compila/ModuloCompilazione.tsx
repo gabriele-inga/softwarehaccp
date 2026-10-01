@@ -8,6 +8,7 @@ import { Delete } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { CampoAllegato } from './CampoAllegato.js';
 import { CampoFoto } from './CampoFoto.js';
 import { InviaModulo } from '../accesso/comune.js';
 import {
@@ -465,6 +466,16 @@ export function ModuloCompilazione({
             />
           ) : c.tipo === 'durata' ? (
             <CampoDurata campo={c} minuti={calcolati[c.chiave]} fuori={fuori(c)} />
+          ) : c.tipo === 'allegato' ? (
+            <CampoAllegato
+              tenantId={tenantId}
+              sedeId={dati.sedeId}
+              etichetta={`${c.etichetta}${c.obbligatorio ? '' : ` ${t('facoltativo')}`}`}
+              valore={Array.isArray(stato[c.chiave]) ? (stato[c.chiave] as string[]) : []}
+              onValore={(v) => {
+                imposta(c.chiave, v);
+              }}
+            />
           ) : c.tipo === 'foto' ? (
             <CampoFoto
               tenantId={tenantId}

@@ -35,6 +35,8 @@ export const TIPI_CAMPO = [
   'ora',
   /** F-045: minuti tra due campi `ora` (`da` → `a`), calcolati e non digitati. */
   'durata',
+  /** F-046: documenti allegati (PDF o immagini, es. il referto del laboratorio). */
+  'allegato',
 ] as const;
 export type TipoCampo = (typeof TIPI_CAMPO)[number];
 
@@ -69,6 +71,7 @@ export const schemaCampo = z.discriminatedUnion('tipo', [
   z.object({ ...base, tipo: z.literal('firma') }),
   z.object({ ...base, tipo: z.literal('fornitore') }),
   z.object({ ...base, tipo: z.literal('ora') }),
+  z.object({ ...base, tipo: z.literal('allegato') }),
   z.object({ ...base, tipo: z.literal('durata'), da: chiave, a: chiave }),
 ]);
 export type CampoModello = z.infer<typeof schemaCampo>;
@@ -158,6 +161,7 @@ export function schemaValori(campi: readonly CampoModello[]) {
         s = z.iso.date();
         break;
       case 'foto':
+      case 'allegato':
         s = z.array(z.uuid()).max(10);
         break;
       case 'firma':
@@ -399,6 +403,28 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
     ],
+  },
+  {
+    // F-046: i parametri da registrare (nessuno precaricato) li aggiunge il consulente al
+    // modello; "Non conforme" è l'esito del referto, quindi non conforme per definizione.
+    codice: 'acqua',
+    tipo: 'acqua',
+    nome: 'Controlli acqua',
+    campi: [
+      { chiave: 'data_prelievo', etichetta: 'Data del prelievo', tipo: 'data', obbligatorio: true },
+      { chiave: 'laboratorio', etichetta: 'Laboratorio', tipo: 'testo', obbligatorio: false },
+      {
+        chiave: 'esito',
+        etichetta: 'Esito del referto',
+        tipo: 'scelta_singola',
+        opzioni: ['Conforme', 'Non conforme'],
+        obbligatorio: true,
+      },
+      { chiave: 'referto', etichetta: 'Referto', tipo: 'allegato', obbligatorio: false },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+    limitiStrutturali: { esito: { ammessi: ['Conforme'] } },
+    ncAutomatica: true,
   },
 ];
 

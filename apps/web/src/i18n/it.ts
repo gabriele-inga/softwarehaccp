@@ -106,6 +106,10 @@ export const it = {
     scattaFoto: 'Scatta foto',
     dallaGalleria: 'Dalla galleria',
     salvaCorrezione: 'Salva la correzione',
+    aggiungiAllegato: 'Allega PDF o foto',
+    allegato: 'Allegato {{n}}',
+    rimuoviAllegato: 'Togli {{nome}}',
+    caricamentoAllegato: 'Caricamento dell’allegato…',
   },
   registri: {
     titolo: 'Registri',
@@ -138,6 +142,9 @@ export const it = {
     no: 'No',
     foto_one: '{{count}} foto',
     foto_other: '{{count}} foto',
+    allegati_one: '{{count}} allegato',
+    allegati_other: '{{count}} allegati',
+    allegato: '{{etichetta}} {{n}}',
     registrazione: 'Registrazione',
     tornaStorico: 'Torna ai registri',
     versioni: 'Versioni della registrazione',
@@ -488,6 +495,7 @@ export const it = {
       fornitore: 'Fornitore',
       ora: 'Orario',
       durata: 'Durata (calcolata)',
+      allegato: 'Allegato (PDF o foto)',
     },
     tipiModello: {
       temperatura: 'Temperature',

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { queryCompilazione, queryVersioni, useCorreggi } from '../../api/registrazioni.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { LinkAllegato } from '../compila/CampoAllegato.js';
 import { Miniatura } from '../compila/CampoFoto.js';
 import { ModuloCompilazione } from '../compila/ModuloCompilazione.js';
 import { statoDaValori } from '../compila/modulo-compila.js';
@@ -54,6 +55,26 @@ function Versione({
                         tenantId={tenantId}
                         fileId={String(id)}
                         etichetta={`${c.etichetta} ${String(i + 1)}`}
+                      />
+                    </li>
+                  ))}
+                </ul>,
+              ]
+            : [];
+        })}
+      {campi
+        .filter((c) => c.tipo === 'allegato')
+        .flatMap((c) => {
+          const ids = v.valori[c.chiave];
+          return Array.isArray(ids) && ids.length > 0
+            ? [
+                <ul key={c.chiave} className="flex flex-col gap-1" aria-label={c.etichetta}>
+                  {ids.map((id, i) => (
+                    <li key={String(id)}>
+                      <LinkAllegato
+                        tenantId={tenantId}
+                        fileId={String(id)}
+                        testo={t('allegato', { etichetta: c.etichetta, n: i + 1 })}
                       />
                     </li>
                   ))}

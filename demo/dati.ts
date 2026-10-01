@@ -511,6 +511,46 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-046: controlli acqua a evento con il referto in PDF (registrato da Marco). Nessun
+    // parametro precaricato; ESEMPIO – da definire dal consulente HACCP: frequenza della demo.
+    const acqua = await api.chiama<{ punti: { id: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      { template: 'acqua', apparecchi: [{ nome: 'Acqua – rete idrica' }] },
+      rossi,
+    );
+    for (const p of acqua.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        { frequenza: { tipo: 'a_evento' }, valoriEsempio: true },
+        rossi,
+      );
+      const referto = await api.carica(t, marco, {
+        nome: 'referto-acqua.pdf',
+        mime: 'application/pdf',
+        contenuto: pdfDemo('Referto di esempio - controllo acqua'),
+        funzionalita: 'registri',
+        sedeId,
+      });
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/registrazioni`,
+        {
+          id: randomUUID(),
+          puntoId: p.id,
+          eseguitaIl: new Date(Date.now() - 48 * 3_600_000).toISOString(),
+          valori: {
+            data_prelievo: new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10),
+            laboratorio: 'Laboratorio di esempio',
+            esito: 'Conforme',
+            referto: [referto],
+          },
+        },
+        marco,
+      );
+    }
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

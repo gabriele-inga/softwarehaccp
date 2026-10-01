@@ -479,3 +479,9 @@
 - Decisioni: la durata non si crea dall'editor (serve scegliere i due orari): arriva dai template e si conserva; se manca uno dei due orari il modello non è valido.
 - Problemi / debito tecnico: `demo.spec` conta 16 punti con valori di esempio.
 - Prossima feature suggerita: F-046
+
+## 2026-10-01 — F-046 Template: controlli acqua
+- Fatto: nuovo tipo di campo `allegato` (PDF o immagini della sede, verificati dal server come le foto: caricati, funzionalità registri, stessa sede). Template "Controlli acqua": data del prelievo, laboratorio, esito del referto (Conforme / Non conforme: non conforme per definizione, con NC automatica, modificabile), referto allegato, note; nessun parametro precaricato: li aggiunge il consulente al modello con l'editor. Frequenza da impostare sul punto (ricorrente o a evento). Web: campo "Allega PDF o foto" (caricamento senza compressione, link al file, rimozione), allegati come link nel dettaglio della registrazione, "N allegati" nello storico; l'editor propone il tipo "Allegato". Demo: punto acqua a evento con una registrazione e il referto PDF. Test shared, api (referto, parametro aggiunto, esito non conforme ⇒ NC, file di un'altra sede rifiutato) e web.
+- Decisioni: errore `FOTO_NON_VALIDA` riusato per gli allegati (stessa regola), con messaggio aggiornato.
+- Problemi / debito tecnico: `demo.spec` conta 17 punti con valori di esempio.
+- Prossima feature suggerita: F-147

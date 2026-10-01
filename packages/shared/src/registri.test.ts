@@ -149,6 +149,22 @@ describe('modelli di registro (F-026)', () => {
       ['note', 'testo', false],
     ]);
   });
+
+  it('controlli acqua (F-046): prelievo, laboratorio, esito, referto allegato, nessun parametro', () => {
+    const r = TEMPLATE_REGISTRO.find((t) => t.codice === 'acqua');
+    expect(r?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['data_prelievo', 'data', true],
+      ['laboratorio', 'testo', false],
+      ['esito', 'scelta_singola', true],
+      ['referto', 'allegato', false],
+      ['note', 'testo', false],
+    ]);
+    expect(r?.limitiStrutturali).toEqual({ esito: { ammessi: ['Conforme'] } });
+    const schema = schemaValori(r?.campi ?? []);
+    expect(
+      schema.safeParse({ data_prelievo: '2026-09-30', esito: 'Conforme', referto: ['x'] }).success,
+    ).toBe(false);
+  });
 });
 
 describe('durata calcolata (F-045)', () => {

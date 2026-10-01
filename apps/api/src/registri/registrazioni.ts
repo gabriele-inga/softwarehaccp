@@ -370,11 +370,11 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
         }
         // F-045: le durate le calcola il server dagli orari.
         const valori = conDurate(campi, letti.data as Record<string, unknown>);
-        for (const c of campi.filter((x) => x.tipo === 'foto')) {
+        for (const c of campi.filter((x) => x.tipo === 'foto' || x.tipo === 'allegato')) {
           for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
             const f = await leggiFile(tx, fileId);
             if (f?.stato !== 'caricato' || f.funzionalita !== 'registri' || f.sedeId !== sedeId) {
-              throw regola('FOTO_NON_VALIDA', 'Foto non caricata o di un’altra sede');
+              throw regola('FOTO_NON_VALIDA', 'Foto o allegato non caricato, o di un’altra sede');
             }
           }
         }
@@ -625,7 +625,7 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
         }
         // F-045: le durate le calcola il server dagli orari.
         const valori = conDurate(campi, letti.data as Record<string, unknown>);
-        for (const c of campi.filter((x) => x.tipo === 'foto')) {
+        for (const c of campi.filter((x) => x.tipo === 'foto' || x.tipo === 'allegato')) {
           for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
             const f = await leggiFile(tx, fileId);
             if (
@@ -633,7 +633,11 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
               f.funzionalita !== 'registri' ||
               f.sedeId !== daCorreggere.sedeId
             ) {
-              throw new ErroreApi(422, 'FOTO_NON_VALIDA', 'Foto non caricata o di un’altra sede');
+              throw new ErroreApi(
+                422,
+                'FOTO_NON_VALIDA',
+                'Foto o allegato non caricato, o di un’altra sede',
+              );
             }
           }
         }

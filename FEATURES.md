@@ -699,13 +699,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del calcolo della durata e della valutazione
 - Completata il: 2026-10-01 · File: `packages/shared/src/{registri,punti}.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/cottura.test.ts`, `apps/web/src/pagine/compila/{ModuloCompilazione.tsx,modulo-compila.ts}` (+ test), `apps/web/src/pagine/modelli/{PaginaModelli.tsx,modulo-modello.ts}` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`, `docs/05`, `docs/06`
 
-### [ ] F-046 Template: controlli acqua · S
+### [x] F-046 Template: controlli acqua · S
 - Dipende da: F-028, F-012
 - Criteri di accettazione:
   - Registro con allegato del referto, data del prelievo, laboratorio, parametri configurabili (nessuno precaricato), esito
   - Frequenza configurabile o a evento
   - Test del template
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/acqua.test.ts`, `apps/web/src/pagine/compila/{CampoAllegato,ModuloCompilazione}.tsx`, `apps/web/src/pagine/compila/modulo-compila.ts`, `apps/web/src/pagine/compila/compila.test.tsx`, `apps/web/src/pagine/registri/{PaginaRegistrazione,Valori}.tsx`, `apps/web/src/pagine/modelli/PaginaModelli.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`, `docs/05`, `docs/06`
 
 ### [ ] F-047 Attrezzature · S
 - Dipende da: F-018, F-036

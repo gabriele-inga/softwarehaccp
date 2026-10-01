@@ -357,4 +357,36 @@ describe('compilazione rapida', () => {
     expect(screen.getByText('max 120 min', { exact: false })).toBeDefined();
     expect(screen.getAllByText('Fuori limite').length).toBeGreaterThan(0);
   });
+
+  it('allegato (F-046): PDF caricato senza compressione e inviato con la registrazione', async () => {
+    rispondi({
+      ...compilazione,
+      nome: 'Acqua',
+      campi: [
+        {
+          chiave: 'data_prelievo',
+          etichetta: 'Data del prelievo',
+          tipo: 'data',
+          obbligatorio: true,
+        },
+        { chiave: 'referto', etichetta: 'Referto', tipo: 'allegato', obbligatorio: true },
+      ],
+      limiti: {},
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    fireEvent.change(await screen.findByLabelText('Data del prelievo'), {
+      target: { value: '2026-09-28' },
+    });
+    const pdf = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'referto.pdf', {
+      type: 'application/pdf',
+    });
+    fireEvent.change(screen.getByLabelText('Allega PDF o foto'), { target: { files: [pdf] } });
+    expect(await screen.findByRole('link', { name: 'referto.pdf' })).toBeDefined();
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(inviate).toEqual([
+        expect.objectContaining({ valori: { data_prelievo: '2026-09-28', referto: [FOTO] } }),
+      ]);
+    });
+  });
 });

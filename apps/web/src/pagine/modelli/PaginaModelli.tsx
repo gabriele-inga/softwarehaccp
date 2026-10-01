@@ -208,7 +208,7 @@ function Editor({
         valoriEsempio: false,
         apreNcAuto: false,
         // In anteprima niente foto (si caricherebbero davvero).
-        campi: esito.campi.filter((c) => c.tipo !== 'foto'),
+        campi: esito.campi.filter((c) => c.tipo !== 'foto' && c.tipo !== 'allegato'),
         limiti: {},
         azioniCorrettive: [],
         fornitori: [{ id: ID_ANTEPRIMA, nome: t('fornitoreEsempio') }],

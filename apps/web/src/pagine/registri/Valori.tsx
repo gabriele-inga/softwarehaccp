@@ -33,7 +33,9 @@ export function Valori({
               ? t(v.chiave)
               : 'foto' in v
                 ? t('foto', { count: v.foto })
-                : v.testo;
+                : 'allegati' in v
+                  ? t('allegati', { count: v.allegati })
+                  : v.testo;
         return (
           <div key={c.chiave} className={compatti ? 'flex gap-1' : 'contents'}>
             <dt className="text-neutro-700">{c.etichetta}:</dt>

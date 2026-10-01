@@ -81,7 +81,7 @@ export function valoriDaStato(
       if (n !== null) valori[c.chiave] = n;
     } else if (c.tipo === 'si_no') {
       if (typeof v === 'boolean') valori[c.chiave] = v;
-    } else if (c.tipo === 'scelta_multipla' || c.tipo === 'foto') {
+    } else if (c.tipo === 'scelta_multipla' || c.tipo === 'foto' || c.tipo === 'allegato') {
       if (Array.isArray(v) && v.length > 0) valori[c.chiave] = v;
     } else if (c.tipo === 'fornitore') {
       // Il nome lo prende il server dall'anagrafica.
@@ -140,7 +140,10 @@ export function statoDaValori(
     const v = valori[c.chiave];
     if (c.tipo === 'numero' && typeof v === 'number') stato[c.chiave] = formattaNumero(v);
     else if (c.tipo === 'si_no' && typeof v === 'boolean') stato[c.chiave] = v;
-    else if ((c.tipo === 'scelta_multipla' || c.tipo === 'foto') && Array.isArray(v))
+    else if (
+      (c.tipo === 'scelta_multipla' || c.tipo === 'foto' || c.tipo === 'allegato') &&
+      Array.isArray(v)
+    )
       stato[c.chiave] = v.filter((x): x is string => typeof x === 'string');
     else if (c.tipo === 'fornitore' && idFornitore(v)) stato[c.chiave] = idFornitore(v);
     else if (typeof v === 'string') stato[c.chiave] = v;
@@ -155,13 +158,15 @@ export function statoDaValori(
 export function valoreLeggibile(
   campo: CampoModello,
   v: unknown,
-): { testo: string } | { chiave: 'si' | 'no' } | { foto: number } | null {
+): { testo: string } | { chiave: 'si' | 'no' } | { foto: number } | { allegati: number } | null {
   if (v === undefined || v === null || v === '') return null;
   if (campo.tipo === 'numero' && typeof v === 'number')
     return { testo: formattaNumero(v) + (campo.unita ? ` ${campo.unita}` : '') };
   if (campo.tipo === 'durata' && typeof v === 'number') return { testo: formattaDurata(v) };
   if (campo.tipo === 'si_no' && typeof v === 'boolean') return { chiave: v ? 'si' : 'no' };
   if (campo.tipo === 'foto' && Array.isArray(v)) return v.length > 0 ? { foto: v.length } : null;
+  if (campo.tipo === 'allegato' && Array.isArray(v))
+    return v.length > 0 ? { allegati: v.length } : null;
   if (campo.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v)
     return { testo: String(v.nome) };
   if (Array.isArray(v)) return v.length > 0 ? { testo: v.map(String).join(', ') } : null;
