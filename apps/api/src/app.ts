@@ -11,6 +11,7 @@ import { rotteDashboard } from './dashboard/rotte.js';
 import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteAddetti } from './addetti/rotte.js';
 import { rotteConsulente } from './consulente/rotte.js';
+import { rotteDispositivo, rotteDispositiviTenant } from './dispositivi/rotte.js';
 import { rotteFornitori } from './fornitori/rotte.js';
 import { rottePianoPulizie } from './registri/piano-pulizie.js';
 import { rotteQr } from './registri/qr.js';
@@ -80,6 +81,7 @@ export function buildApp({
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
       rotteAuth(api, dipendenze);
       rotteConsulente(api, dipendenze);
+      rotteDispositivo(api, dipendenze);
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);
@@ -96,6 +98,7 @@ export function buildApp({
         rotteDocumenti(t, dipendenze);
         rotteFornitori(t, dipendenze);
         rotteAddetti(t, dipendenze);
+        rotteDispositiviTenant(t, dipendenze);
         rottePianoPulizie(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
         rotteNotifiche(t, dipendenze);

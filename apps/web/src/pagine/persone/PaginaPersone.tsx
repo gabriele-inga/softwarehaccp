@@ -16,6 +16,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { formattaData } from '../documenti/comune.js';
+import { ImpostaPin } from './ImpostaPin.js';
 import { Permessi } from './Permessi.js';
 import { SceltaSedi } from './SceltaSedi.js';
 
@@ -275,6 +276,9 @@ function Membro({
             </Pulsante>
           </div>
         )
+      ) : null}
+      {modificabile && m.ruolo !== 'admin' && m.ruolo !== 'consulente' && m.stato === 'attivo' ? (
+        <ImpostaPin tenantId={tenantId} membroId={m.id} nome={m.nome} />
       ) : null}
       {modificabile && permessi && !aperto ? (
         <Permessi tenantId={tenantId} membroId={m.id} nome={m.nome} sedi={sedi} />

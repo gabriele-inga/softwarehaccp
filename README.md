@@ -51,15 +51,26 @@ consulente HACCP: l'interfaccia li segnala come tali.
    demo vanno controllati alle 8:00 e alle 16:00, con una finestra di 2 ore). Tocca un controllo,
    scrivi la temperatura con il tastierino e premi **Conferma**. Con un valore fuori limite
    (es. `9` sul Frigo carni) devi scegliere l'azione correttiva e si apre da sola una
-   **non conformità**.
-2. **Registri**: lo storico degli ultimi tre giorni con i filtri; apri una registrazione per vedere
-   le versioni e **correggerla** (con il motivo; entro 60 minuti chi l'ha fatta, poi serve la
-   Responsabile).
-3. **Non conformità**: l'elenco della sede con la NC automatica del Frigo carni e una aperta a
-   mano. **Giulia** (Responsabile HACCP) la prende in trattamento, la manda in verifica e la
-   chiude; lo storico registra ogni passaggio.
-4. **Altro**: dati dell'azienda, sedi e locali, punti di controllo (limiti, frequenze, azioni
-   correttive, NC automatica), gravità delle non conformità, verifica in due passaggi.
+   **non conformità**. Da "Oggi" anche il **ricevimento merci** (fornitore, prodotto, lotto,
+   checklist, foto del DDT), le **pulizie** da segnare insieme e **Scansiona QR**.
+2. **Giulia** (Responsabile HACCP): il **cruscotto** con l'indice di completamento, le NC per
+   gravità e le scadenze; la **campanella** delle notifiche (fuori limite, NC aperte); le
+   **non conformità** (trattamento, verifica di efficacia, chiusura con firma); i **documenti**
+   con versioni e l'**approvazione con firma** delle bozze del manuale.
+3. **Registri**: lo storico con i filtri; apri una registrazione per vedere le versioni e
+   **correggerla** (con il motivo; entro 60 minuti chi l'ha fatta, poi serve la Responsabile).
+4. **Altro**: dati dell'azienda, sedi e locali, **addetti e Responsabile HACCP**, **fornitori**,
+   punti di controllo (limiti, frequenze, etichette QR in PDF), **piano pulizie**, gravità delle
+   NC, **persone** (inviti, anche Auditor a scadenza, **permessi** per sede e PIN), **dispositivi
+   condivisi**, profilo e sicurezza.
+5. **Anna Rossi** (Consulente): **I miei clienti** con due aziende e il semaforo; con un tocco si
+   passa all'altra azienda senza un nuovo accesso.
+6. **Tablet condiviso**: Marco crea un dispositivo in Altro › Dispositivi condivisi e ottiene un
+   codice; apri `http://localhost:5173/dispositivo` (meglio in un'altra finestra anonima),
+   digita il codice, scegli **Ahmed** o **Giulia** e il PIN `1234` (solo demo): vedi solo la
+   sede del tablet e dopo 10 minuti di inattività si torna a "Chi sei?".
+7. **Nuova azienda**: registrati con un'email nuova, crea l'azienda e segui l'**avvio guidato**
+   in 4 passi (sedi, persone, registri).
 
 `pnpm demo` avvia PostgreSQL 16 incorporato, applica le migrazioni e lancia api, worker e web
 con una configurazione di sviluppo (chiavi di esempio, email nel terminale, file su disco in

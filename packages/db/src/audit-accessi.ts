@@ -22,6 +22,9 @@ export const AZIONI_ACCESSO = [
   // F-130: nuovi codici di backup; reset assistito dall'operatore della piattaforma.
   'due_fattori_codici_rigenerati',
   'due_fattori_reset',
+  // F-022: accesso con il PIN su un dispositivo condiviso e PIN errato (con l'utente scelto).
+  'login_pin',
+  'login_pin_fallito',
 ] as const;
 export type AzioneAccesso = (typeof AZIONI_ACCESSO)[number];
 

@@ -3,7 +3,7 @@ import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PERCORSO_ACCESSO } from '../accesso.js';
+import { eDispositivoCondiviso, PERCORSO_ACCESSO, PERCORSO_DISPOSITIVO } from '../accesso.js';
 import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
 import { queryContesto, querySessione } from '../api/query.js';
@@ -59,7 +59,8 @@ export function PaginaAltro() {
     mutationFn: () => api.post('/auth/logout'),
     onSuccess: () => {
       queryClient.clear();
-      router.history.push(PERCORSO_ACCESSO);
+      // F-022: sul tablet condiviso si torna a "Chi sei?".
+      router.history.push(eDispositivoCondiviso() ? PERCORSO_DISPOSITIVO : PERCORSO_ACCESSO);
     },
   });
 
@@ -131,6 +132,15 @@ export function PaginaAltro() {
               className={classeVoce}
             >
               <Voce>{t('persone')}</Voce>
+            </Link>
+          )}
+          {permessi.utenti.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/dispositivi"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('dispositivi')}</Voce>
             </Link>
           )}
           {permessi.documenti.livello === 'gestione' ? (

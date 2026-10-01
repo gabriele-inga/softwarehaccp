@@ -483,6 +483,13 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       values (${id.get('rossi@esempio.it') ?? null}, ${cliente2.corpo.id}, 'consulente', 'attivo', true,
         ${id.get('marco@esempio.it') ?? null})`;
 
+    // F-022: PIN per il tablet condiviso (ESEMPIO di prova, solo per la demo).
+    for (const email of ['ahmed@esempio.it', 'giulia@esempio.it']) {
+      const [m] = await sql<{ id: string }[]>`
+        select id from membership where tenant_id = ${tenantId} and utente_id = ${id.get(email) ?? null}`;
+      if (m) await api.chiama('PUT', `${t}/membri/${m.id}/pin`, { pin: '1234' }, marco);
+    }
+
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
     await api.chiama(
       'POST',

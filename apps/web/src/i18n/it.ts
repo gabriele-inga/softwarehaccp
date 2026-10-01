@@ -407,6 +407,39 @@ export const it = {
     aggiungi: 'Aggiungi la voce',
     obbligatorio: 'Campo obbligatorio',
   },
+  dispositivo: {
+    titolo: 'Chi sei?',
+    titoloAbbina: 'Abbina questo dispositivo',
+    abbinaIntro:
+      'Inserisci il codice mostrato all’Amministratore in Altro › Dispositivi condivisi. Il codice vale una sola volta e per poco tempo.',
+    codice: 'Codice di abbinamento',
+    abbina: 'Abbina il dispositivo',
+    attendere: 'Attendere…',
+    chiSei: 'Scegli il tuo nome',
+    nessuno:
+      'Nessuna persona con un PIN in questa sede: l’Amministratore imposta i PIN dalla pagina Persone.',
+    ciao: 'Ciao {{nome}}, inserisci il tuo PIN',
+    pin: 'PIN (4–6 cifre)',
+    entra: 'Entra',
+    nonSonoIo: 'Non sono io',
+    titoloGestione: 'Dispositivi condivisi',
+    spiegazione:
+      'Un tablet condiviso (per esempio in cucina) si abbina a una sede: chi lavora sceglie il proprio nome e digita il PIN, e vede solo quella sede. La sessione si chiude dopo un periodo di inattività.',
+    nuovo: 'Nuovo dispositivo',
+    nuovoPer: 'Nuovo dispositivo per {{sede}}',
+    nome: 'Nome del dispositivo',
+    crea: 'Crea e mostra il codice',
+    codiceDaDigitare: 'Sul tablet apri la pagina /dispositivo e digita:',
+    scade: 'Il codice scade alle {{ora}}.',
+    stati: { da_abbinare: 'da abbinare', abbinato: 'abbinato', revocato: 'revocato' },
+    ultimoAccesso: 'ultimo accesso il {{data}}',
+    revoca: 'Revoca {{nome}}',
+    confermaRevoca: 'Revocare {{nome}}? Le sessioni aperte sul dispositivo si chiudono.',
+    impostaPin: 'PIN di {{nome}}',
+    nuovoPin: 'Nuovo PIN (4–6 cifre)',
+    salvaPin: 'Salva il PIN',
+    pinSalvato: 'PIN salvato.',
+  },
   avvio: {
     passoDi: 'Passo {{n}} di {{totale}}',
     avanzamento: 'Avanzamento dell’avvio',
@@ -642,6 +675,7 @@ export const it = {
     salvate: 'Gravità salvate.',
   },
   altro: {
+    dispositivi: 'Dispositivi condivisi',
     clienti: 'I miei clienti',
     addetti: 'Addetti e Responsabile HACCP',
     spazio: 'Spazio per i file dell’azienda: {{usato}} di {{limite}}',
@@ -919,6 +953,9 @@ export const it = {
   },
   // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
   errori: {
+    pinNonValido: 'Nome o PIN non corretti.',
+    pinBloccato: 'Troppi tentativi con il PIN: riprova più tardi o chiedi a un responsabile.',
+    dispositivoNonAbbinato: 'Questo dispositivo non è abbinato a una sede.',
     rete: 'Connessione assente o server non raggiungibile. Controlla la rete e riprova.',
     nonAutenticato: 'La sessione è scaduta: accedi di nuovo.',
     credenziali: 'Email o password non corretti.',

@@ -50,6 +50,9 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     if (codice === 'CREDENZIALI_NON_VALIDE') return messaggio('credenziali');
     // F-011: la sfida della seconda fase non è la sessione: si resta sulla pagina di accesso.
     if (codice === 'SFIDA_NON_VALIDA') return messaggio('sfidaNonValida');
+    // F-022: sul tablet, PIN errato o dispositivo non abbinato non sono una sessione scaduta.
+    if (codice === 'PIN_NON_VALIDO') return messaggio('pinNonValido');
+    if (codice === 'DISPOSITIVO_NON_ABBINATO') return messaggio('dispositivoNonAbbinato');
     return { azione: 'accesso', chiave: 'nonAutenticato' };
   }
   if (stato === 403) {
@@ -64,6 +67,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     return messaggio('permessoNegato');
   }
   if (stato === 404) return messaggio('nonTrovato');
+  if (stato === 429 && codice === 'PIN_BLOCCATO') return messaggio('pinBloccato');
   if (stato === 400 && codice === 'COLLEGAMENTO_NON_VALIDO')
     return messaggio('collegamentoNonValido');
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');

@@ -480,13 +480,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: un override riduce e amplia i permessi entro il tetto; il tentativo di superarlo → 422; audit log
 - Completata il: 2026-10-01 · File: `packages/db/migrations/{0056_permessi_override,0057_permessi_override_rls}.sql`, `packages/db/src/{permessi,accessi,schema}.ts`, `packages/shared/src/persone.ts`, `apps/api/src/persone/rotte.ts` (+ `permessi.test.ts`), `apps/api/src/tenant/ambito.ts`, `apps/web/src/pagine/persone/{Permessi,PaginaPersone}.tsx` (+ test), `apps/web/src/api/persone.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-022 Dispositivo condiviso e login operatore con PIN · M
+### [x] F-022 Dispositivo condiviso e login operatore con PIN · M
 - Dipende da: F-020
 - Criteri di accettazione:
   - Abbinamento del tablet a una sede con codice monouso generato dall'Admin; revoca del dispositivo
   - Schermata "Chi sei?" + PIN (argon2id), sessione breve con timeout di inattività configurabile per sede, lockout dopo N tentativi (ESEMPIO)
   - La sessione PIN vede solo la sede del dispositivo (test); login PIN e fallimenti nell'audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/migrations/{0059_dispositivi,0060_dispositivi_rls,0061_audit_accessi_pin}.sql`, `packages/db/src/{dispositivi,audit-accessi,schema}.ts`, `packages/shared/src/dispositivi.ts`, `apps/api/src/dispositivi/rotte.ts` (+ test), `apps/api/src/tenant/ambito.ts`, `apps/web/src/pagine/dispositivi/*` (+ test), `apps/web/src/pagine/persone/ImpostaPin.tsx`, `apps/web/src/{accesso,api/errori}.ts`, `demo/dati.ts`, `README.md`, `e2e/test/{dispositivo.spec,fixture}.ts`, `docs/06`
 
 ### [x] F-023 Consulente multi-azienda: "I miei clienti" · M
 - Dipende da: F-020

@@ -414,6 +414,27 @@
       "when": 1790888122204,
       "tag": "0058_invito_valido_al",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1790889953039,
+      "tag": "0059_dispositivi",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1790889954209,
+      "tag": "0060_dispositivi_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1790889976388,
+      "tag": "0061_audit_accessi_pin",
+      "breakpoints": true
     }
   ]
 }

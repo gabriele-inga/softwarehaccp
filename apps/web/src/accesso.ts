@@ -18,10 +18,35 @@ export function percorsoSicuro(valore: unknown): string | undefined {
   return valore;
 }
 
+/** F-022: tablet condiviso abbinato (ricordato su questo dispositivo): si torna a "Chi sei?". */
+export const PERCORSO_DISPOSITIVO = '/dispositivo';
+const CHIAVE_DISPOSITIVO = 'haccp.dispositivo';
+
+export function eDispositivoCondiviso(): boolean {
+  try {
+    return localStorage.getItem(CHIAVE_DISPOSITIVO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function ricordaDispositivo(abbinato: boolean): void {
+  try {
+    if (abbinato) localStorage.setItem(CHIAVE_DISPOSITIVO, '1');
+    else localStorage.removeItem(CHIAVE_DISPOSITIVO);
+  } catch {
+    // archiviazione non disponibile: dopo la sessione si torna all'accesso normale
+  }
+}
+
 /** Porta all'accesso ricordando la pagina corrente; non fa nulla se si è già lì. */
 export function vaiAllAccesso(router: ReturnType<typeof creaRouter>): void {
   const { pathname, href } = router.state.location;
-  if (pathname === PERCORSO_ACCESSO) return;
+  if (pathname === PERCORSO_ACCESSO || pathname === PERCORSO_DISPOSITIVO) return;
+  if (eDispositivoCondiviso()) {
+    void router.navigate({ to: PERCORSO_DISPOSITIVO });
+    return;
+  }
   void router.navigate({ to: PERCORSO_ACCESSO, search: { ritorno: percorsoSicuro(href) } });
 }
 
@@ -33,4 +58,5 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   '/nuova-password',
   '/verifica-email',
   '/invito',
+  PERCORSO_DISPOSITIVO,
 ];

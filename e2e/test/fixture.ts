@@ -108,6 +108,16 @@ class Dati {
     }
   }
 
+  /** F-022: dispositivo della sede demo da abbinare con `codice` (come lo crea l'Amministratore). */
+  async dispositivoDaAbbinare(tenantId: string, codice: string): Promise<void> {
+    await this
+      .sql`insert into dispositivo (tenant_id, sede_id, nome, codice_hash, codice_scade_il, creato_da)
+      select ${tenantId}, s.id, ${`Tablet ${codice}`},
+        ${createHash('sha256').update(codice).digest('hex')}, now() + interval '15 minutes',
+        (select id from utente where email = 'marco@esempio.it')
+      from sede s where s.tenant_id = ${tenantId} and s.nome = 'Via Roma 1'`;
+  }
+
   /** F-036: token del QR di un punto demo. */
   async qrToken(puntoNome: string, tenantId: string): Promise<string> {
     const [r] = await this.sql<{ qr_token: string }[]>`

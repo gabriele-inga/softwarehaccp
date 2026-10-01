@@ -179,6 +179,24 @@ export {
   type RigaVersioneDocumento,
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export {
+  abbinaDispositivo,
+  chiudiSessione,
+  creaDispositivo,
+  dispositivoPerToken,
+  elencoDispositivi,
+  esitoPin,
+  impostaPin,
+  leggiDispositivo,
+  leggiSessioneDispositivo,
+  operatoriSede,
+  revocaDispositivo,
+  sessioneSuDispositivo,
+  toccaDispositivo,
+  toccaSessione,
+  type DispositivoAttivo,
+  type RigaDispositivo,
+} from './dispositivi.js';
 export { sintesiCliente, type SintesiCliente } from './clienti.js';
 export {
   overrideMembership,

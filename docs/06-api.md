@@ -26,9 +26,9 @@
 | POST | `/auth/2fa/disattiva` | `{codice}` ⇒ 204 + evento `due_fattori_disattivata`; ruolo che la richiede ⇒ 422 `DUE_FATTORI_OBBLIGATORIA`; non attiva ⇒ 409 | sessione |
 | GET | `/t/:t/contesto` | Ruolo, ambito sedi, permessi effettivi aziendali e capacità della propria membership, più piano, funzioni incluse e limiti dell'azienda (F-013) (per la UI, che nasconde soltanto). Una rotta di una funzione non inclusa risponde 403 `FUNZIONE_NON_INCLUSA` (`richiediFunzione`). Non membro / membership non attiva o scaduta → 404 | membro attivo |
 | GET | `/me` | Utente e membership attive (`{id, tenantId, ragioneSociale, statoTenant, ruolo, tutteLeSedi, validoAl}`: stato `attivo`, dentro il periodo di validità, aziende non disdette, ordinate per ragione sociale — F-119); `dueFattori: {richiesta, attiva}` (F-011); preferenze in seguito | autenticato |
-| POST | `/dispositivi/abbina` | Abbina un tablet a una sede con codice monouso → token dispositivo | — (codice generato da admin) |
-| GET | `/dispositivi/utenti` | Elenco utenti selezionabili sul dispositivo (solo nome) | token dispositivo |
-| POST | `/dispositivi/login-pin` | `{utenteId, pin}` → sessione breve | token dispositivo, lockout |
+| POST | `/dispositivi/abbina` | F-022: `{codice}` (8 caratteri, monouso, 15 min ESEMPIO) → cookie httpOnly del dispositivo (nel DB solo l'hash), `{azienda, sede, nome}`; codice errato/scaduto ⇒ `422 CODICE_NON_VALIDO` | — (codice generato da admin) |
+| GET | `/dispositivi/utenti` | F-022: operatori attivi della sede del dispositivo con un PIN (solo nomi; esclusi i ruoli con 2FA obbligatoria); senza cookie valido `401 DISPOSITIVO_NON_ABBINATO` | token dispositivo |
+| POST | `/dispositivi/login-pin` | F-022: `{utenteId, pin}` → sessione legata al dispositivo (durata breve ESEMPIO 12 h, chiusa dopo `timeout_inattivita_sec` di inattività ⇒ `401 SESSIONE_SCADUTA`), che vede solo la sede del dispositivo; PIN errato `401 PIN_NON_VALIDO`, dopo 5 tentativi (ESEMPIO) `429 PIN_BLOCCATO` per 15 minuti; `login_pin`/`login_pin_fallito` in `audit_accessi`. Gestione: `GET /t/:t/dispositivi`, `POST /t/:t/sedi/:s/dispositivi {nome}` (codice), `POST /t/:t/dispositivi/:id/revoca` (chiude le sessioni) | token dispositivo, lockout |
 
 ## Azienda, sedi, persone
 | Metodo | Path | Descrizione | Perm. | Audit |
@@ -50,7 +50,7 @@
 | POST | `/t/:t/inviti` · `/t/:t/inviti/:id/revoca` | F-020: invito `{email, ruolo (admin/responsabile_haccp/dipendente/consulente), tutteLeSedi, sedi}` → email con link monouso (168 h); già membro → 409 `GIA_MEMBRO`; Amministratore solo da un Amministratore (403 `SOLO_ADMIN`) | utenti:gestione | ✓ |
 | PATCH · POST | `/t/:t/membri/:id` · `/t/:t/membri/:id/revoca` | Ruolo e sedi, revoca (accesso chiuso dalla richiesta successiva); mai sé stessi (403 `AUTO_MODIFICA`), mai senza un Amministratore attivo (422 `ULTIMO_ADMIN`) | utenti:gestione | ✓ |
 | GET · POST | `/inviti/:token` · `/inviti/:token/accetta` | Dati dell'invito (azienda, ruolo, email, stato) · accettazione con sessione e stessa email (403 `EMAIL_DIVERSA`, 422 `INVITO_SCADUTO`/`INVITO_USATO`) → `{tenantId}` | pubblico · sessione | ✓ |
-| PUT | `/t/:t/membri/:m/pin` | Imposta/reimposta il PIN operatore | utenti:gestione o sé stesso | ✓ |
+| PUT | `/t/:t/membri/:m/pin` | F-022: `{pin}` 4–6 cifre, argon2id, azzera tentativi e blocco; non per i ruoli con 2FA obbligatoria (`422 PIN_NON_AMMESSO`); audit `imposta_pin` | utenti:gestione o sé stesso | ✓ |
 | GET/POST/DELETE | `/t/:t/sedi/:s/dispositivi[/:id]` | Codice di abbinamento, revoca | utenti:gestione | ✓ |
 | GET | `/consulente/clienti` | F-023: aziende in cui l'utente è Consulente `{clienti:[{tenantId, ragioneSociale, sedi, punti, puntiDaConfigurare, ncAperte, stato: da_configurare|attenzione|in_ordine}]}`, ogni sintesi calcolata nel contesto (RLS) di quell'azienda e delle sedi della membership; gli altri indicatori con F-075 | sessione (ruolo consulente) | ✓ |
 

@@ -27,6 +27,8 @@ import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
 import { PaginaAvvio } from './pagine/avvio/PaginaAvvio.js';
+import { PaginaDispositivi } from './pagine/dispositivi/PaginaDispositivi.js';
+import { PaginaDispositivo } from './pagine/dispositivi/PaginaDispositivo.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
@@ -141,6 +143,12 @@ const clienti = createRoute({
   path: '/clienti',
   component: PaginaClienti,
 });
+// F-022: schermata del tablet condiviso ("Chi sei?" + PIN).
+const dispositivo = createRoute({
+  getParentRoute: () => radice,
+  path: '/dispositivo',
+  component: PaginaDispositivo,
+});
 // F-130: profilo e sicurezza dell'account (docs/07).
 const profilo = createRoute({
   getParentRoute: () => radice,
@@ -223,6 +231,11 @@ const impostazioniCategorie = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/categorie-documento',
   component: PaginaCategorie,
+});
+const impostazioniDispositivi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/dispositivi',
+  component: PaginaDispositivi,
 });
 // F-025: avvio guidato di una nuova azienda.
 const avvio = createRoute({ getParentRoute: () => tenant, path: '/avvio', component: PaginaAvvio });
@@ -309,6 +322,7 @@ const alberoRotte = radice.addChildren([
   qr,
   profilo,
   clienti,
+  dispositivo,
   tenant.addChildren([
     inizioAzienda,
     registri,
@@ -324,6 +338,7 @@ const alberoRotte = radice.addChildren([
     impostazioniFornitori,
     impostazioniAddetti,
     avvio,
+    impostazioniDispositivi,
     impostazioniPianoPulizie,
     pulizie,
     scansiona,

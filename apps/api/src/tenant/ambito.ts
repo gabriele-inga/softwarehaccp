@@ -4,7 +4,12 @@
  * Il contesto risultante (`req.ctx`) serve ai service per `richiedi(...)` e a `withTenant`.
  */
 import {
+  chiudiSessione,
+  leggiDispositivo,
+  leggiSessioneDispositivo,
   membershipNelTenant,
+  toccaSessione,
+  withTenant,
   type ContestoTenant,
   type Db,
   type MembershipTenant,
@@ -47,6 +52,8 @@ export interface ContestoRichiesta extends ContestoPermessi {
   /** F-013: piano del tenant e funzioni incluse (piano ± eccezioni del tenant). */
   piano: Piano;
   funzioni: readonly Funzione[];
+  /** F-022: dispositivo condiviso della sessione PIN (solo la sua sede), altrimenti `null`. */
+  dispositivoId: string | null;
   ip: string;
   userAgent: string | null;
   requestId: string;
@@ -80,7 +87,14 @@ export function contestoDb(ctx: ContestoRichiesta): ContestoTenant {
 
 /** Contesto per `audit()`: RLS + metadati della richiesta (ip, user agent, request id). */
 export function contestoAudit(ctx: ContestoRichiesta) {
-  return { ...contestoDb(ctx), ip: ctx.ip, userAgent: ctx.userAgent, requestId: ctx.requestId };
+  return {
+    ...contestoDb(ctx),
+    ip: ctx.ip,
+    userAgent: ctx.userAgent,
+    requestId: ctx.requestId,
+    // F-022: le operazioni fatte dal tablet condiviso portano il dispositivo nell'audit.
+    dispositivoId: ctx.dispositivoId,
+  };
 }
 
 /**
@@ -167,6 +181,34 @@ export function ambitoTenant(
           );
         }
 
+        // F-022: sessione aperta con il PIN su un dispositivo condiviso: solo l'azienda e la sede
+        // del dispositivo, chiusa dopo l'inattività configurata sul dispositivo.
+        let sedi = m.sedi;
+        let dispositivoId: string | null = null;
+        const sd = await leggiSessioneDispositivo(db, response.session.id);
+        if (sd?.dispositivoId) {
+          const d = await withTenant(db, { tenantId, userId: response.user.id, sedi: '*' }, (tx) =>
+            leggiDispositivo(tx, sd.dispositivoId ?? ''),
+          );
+          if (!d || d.revocatoIl) {
+            await chiudiSessione(db, response.session.id);
+            return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+          }
+          const inattivo =
+            sd.ultimaAttivitaIl &&
+            Date.now() - sd.ultimaAttivitaIl.getTime() > d.timeoutInattivitaSec * 1000;
+          if (inattivo) {
+            await chiudiSessione(db, response.session.id);
+            return inviaErrore(reply, 401, 'SESSIONE_SCADUTA', 'Sessione scaduta per inattività');
+          }
+          if (m.sedi !== '*' && !m.sedi.includes(d.sedeId)) {
+            return inviaErrore(reply, 404, 'NON_TROVATO', MESSAGGIO_NON_TROVATO);
+          }
+          await toccaSessione(db, response.session.id);
+          sedi = [d.sedeId];
+          dispositivoId = d.id;
+        }
+
         const piano = pianoDi(m.piano);
         req.ctx = {
           piano,
@@ -176,7 +218,8 @@ export function ambitoTenant(
           membershipId: m.id,
           statoTenant: m.statoTenant,
           ruolo: m.ruolo,
-          sedi: m.sedi,
+          sedi,
+          dispositivoId,
           // F-021: override per sede × funzionalità (righe non valide ignorate).
           override: m.override.flatMap((o) => {
             const v = schemaVoceOverride.safeParse(o);

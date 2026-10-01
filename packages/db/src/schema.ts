@@ -510,10 +510,17 @@ export const sessione = pgTable(
     scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
     ip: text('ip'),
     userAgent: text('user_agent'),
+    /** F-022: sessione aperta con il PIN su un dispositivo condiviso (solo la sua sede). */
+    dispositivoId: uuid('dispositivo_id'),
+    /** F-022: ultima richiesta della sessione da dispositivo (timeout di inattività). */
+    ultimaAttivitaIl: timestamp('ultima_attivita_il', { withTimezone: true }),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
-  (t) => [index('sessione_utente_id_idx').on(t.utenteId)],
+  (t) => [
+    index('sessione_utente_id_idx').on(t.utenteId),
+    index('sessione_dispositivo_idx').on(t.dispositivoId),
+  ],
 );
 
 /** Credenziali per provider (`credential` = email/password con hash argon2id). */
@@ -594,7 +601,10 @@ export const membership = pgTable(
     tutteLeSedi: boolean('tutte_le_sedi').notNull().default(false),
     validoDal: timestamp('valido_dal', { withTimezone: true }).notNull().defaultNow(),
     validoAl: timestamp('valido_al', { withTimezone: true }),
+    /** F-022: PIN operatore (argon2id) per il dispositivo condiviso, tentativi e blocco. */
     pinHash: text('pin_hash'),
+    pinTentativi: integer('pin_tentativi').notNull().default(0),
+    pinBloccatoFino: timestamp('pin_bloccato_fino', { withTimezone: true }),
     invitatoDa: uuid('invitato_da').references(() => utente.id),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
@@ -724,7 +734,7 @@ export const auditAccessi = pgTable(
   (t) => [
     check(
       'audit_accessi_azione',
-      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset')`,
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito')`,
     ),
     check(
       'audit_accessi_operatore',
@@ -1283,5 +1293,42 @@ export const permessoOverride = pgTable(
       'permesso_override_livello',
       sql`${t.livello} IN ('nessuno', 'lettura', 'scrittura', 'gestione')`,
     ),
+  ],
+);
+
+/**
+ * F-022 (docs/05): tablet condiviso abbinato a una sede. Il codice di abbinamento (monouso, a
+ * scadenza) e il token del dispositivo sono salvati solo come hash.
+ */
+export const dispositivo = pgTable(
+  'dispositivo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    nome: text('nome').notNull(),
+    codiceHash: text('codice_hash').unique(),
+    codiceScadeIl: timestamp('codice_scade_il', { withTimezone: true }),
+    tokenHash: text('token_hash').unique(),
+    abbinatoIl: timestamp('abbinato_il', { withTimezone: true }),
+    ultimoAccessoIl: timestamp('ultimo_accesso_il', { withTimezone: true }),
+    revocatoIl: timestamp('revocato_il', { withTimezone: true }),
+    /** Parametro tecnico: inattività dopo cui la sessione PIN si chiude (default ESEMPIO). */
+    timeoutInattivitaSec: integer('timeout_inattivita_sec').notNull().default(600),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('dispositivo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'dispositivo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('dispositivo_timeout', sql`${t.timeoutInattivitaSec} BETWEEN 60 AND 86400`),
   ],
 );
