@@ -21,7 +21,7 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
     await dati.conta(
       'select count(*)::int as n from punto_controllo where configurato and valori_esempio',
     ),
-  ).toBe(14); // 4 temperature, ricevimento, 4 pulizie, 3 postazioni (F-042), 2 aree scadenze (F-043)
+  ).toBe(15); // 4 temperature, ricevimento, 4 pulizie, 3 postazioni, 2 aree scadenze, friggitrice
 });
 
 for (const email of [

@@ -683,13 +683,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del template
 - Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/scadenze.test.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`
 
-### [ ] F-044 Template: oli di frittura · S
+### [x] F-044 Template: oli di frittura · S
 - Dipende da: F-028
 - Criteri di accettazione:
   - Campi: friggitrice (attrezzatura), tipo di controllo, valore misurato facoltativo, cambio olio sì/no; soglia vuota di default
   - Senza soglia configurata non c'è valutazione automatica
   - Test del template
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/olio.test.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`
 
 ### [ ] F-045 Template: cottura e raffreddamento · S
 - Dipende da: F-028

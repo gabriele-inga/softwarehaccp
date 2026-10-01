@@ -268,6 +268,32 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
       { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
     ],
   },
+  {
+    // F-044: un punto per friggitrice. Nessuna soglia: senza limite sul valore misurato non c'è
+    // valutazione automatica; l'unità è quella dei tester più diffusi, modificabile.
+    codice: 'olio',
+    tipo: 'olio',
+    nome: 'Oli di frittura',
+    campi: [
+      {
+        chiave: 'tipo_controllo',
+        etichetta: 'Tipo di controllo',
+        tipo: 'scelta_singola',
+        opzioni: ['Visivo', 'Strisce reattive', 'Tester elettronico'],
+        obbligatorio: true,
+      },
+      {
+        chiave: 'valore',
+        etichetta: 'Valore misurato',
+        tipo: 'numero',
+        unita: '% composti polari',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'cambio_olio', etichetta: 'Olio cambiato', tipo: 'si_no', obbligatorio: true },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
 ];
 
 export const schemaModelloNuovo = z.object({

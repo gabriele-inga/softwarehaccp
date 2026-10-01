@@ -467,3 +467,9 @@
 - Decisioni: a differenza degli infestanti qui la non conformità non è una definizione del registro (trovare e togliere prodotti scaduti può essere la procedura corretta): la decide il consulente.
 - Problemi / debito tecnico: `demo.spec` conta 14 punti con valori di esempio.
 - Prossima feature suggerita: F-044
+
+## 2026-10-01 — F-044 Template: oli di frittura
+- Fatto: template di sistema "Oli di frittura" (tipo di controllo Visivo / Strisce reattive / Tester elettronico, valore misurato facoltativo in % composti polari, olio cambiato sì/no, note); un punto per friggitrice con la creazione guidata. Nessuna soglia: il punto è configurato con la sola frequenza (il valore è facoltativo) e senza limite non c'è valutazione automatica; con la soglia impostata dal consulente il valore oltre limite è non conforme. Demo: una friggitrice senza soglia (frequenza di esempio). Test shared e api.
+- Decisioni: l'unità "% composti polari" e le opzioni del tipo di controllo sono struttura modificabile dall'editor dei modelli, non valori normativi.
+- Problemi / debito tecnico: la friggitrice come attrezzatura arriverà con F-047 (oggi è il nome del punto). `demo.spec` conta 15 punti con valori di esempio.
+- Prossima feature suggerita: F-045

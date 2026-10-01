@@ -465,6 +465,32 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-044: oli di frittura senza soglia (nessuna valutazione automatica finché il consulente
+    // non la imposta). ESEMPIO – da definire dal consulente HACCP: frequenza della demo.
+    const friggitrici = await api.chiama<{ punti: { id: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      { template: 'olio', apparecchi: [{ nome: 'Friggitrice', localeId: locali.get('Cucina') }] },
+      rossi,
+    );
+    for (const p of friggitrici.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        {
+          frequenza: {
+            tipo: 'ricorrente',
+            periodo: 'giornaliera',
+            orari: ['11:00'],
+            finestraMinuti: 120,
+          },
+          azioniCorrettive: ['Olio sostituito'],
+          valoriEsempio: true,
+        },
+        rossi,
+      );
+    }
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

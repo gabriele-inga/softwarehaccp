@@ -117,4 +117,15 @@ describe('modelli di registro (F-026)', () => {
     expect(r?.limitiStrutturali).toBeUndefined();
     expect(r?.ncAutomatica).toBeUndefined();
   });
+
+  it('oli di frittura (F-044): tipo di controllo, valore facoltativo, cambio olio, nessuna soglia', () => {
+    const r = TEMPLATE_REGISTRO.find((t) => t.codice === 'olio');
+    expect(r?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['tipo_controllo', 'scelta_singola', true],
+      ['valore', 'numero', false],
+      ['cambio_olio', 'si_no', true],
+      ['note', 'testo', false],
+    ]);
+    expect(r?.limitiStrutturali).toBeUndefined();
+  });
 });
