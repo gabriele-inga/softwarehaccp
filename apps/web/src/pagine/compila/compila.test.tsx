@@ -389,4 +389,38 @@ describe('compilazione rapida', () => {
       ]);
     });
   });
+
+  it('abbattimento (F-147): data e ora di inizio e fine, durata oltre le 24 ore', async () => {
+    rispondi({
+      ...compilazione,
+      nome: 'Abbattitore',
+      campi: [
+        { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+        { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+        {
+          chiave: 'durata',
+          etichetta: 'Durata',
+          tipo: 'durata',
+          da: 'inizio',
+          a: 'fine',
+          obbligatorio: false,
+        },
+      ],
+      limiti: {},
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const inizio = await screen.findByLabelText('Inizio');
+    expect(inizio.getAttribute('type')).toBe('datetime-local');
+    fireEvent.change(inizio, { target: { value: '2026-09-30T10:00' } });
+    fireEvent.change(screen.getByLabelText('Fine'), { target: { value: '2026-10-01T12:30' } });
+    expect(screen.getByRole('status', { name: 'Durata' }).textContent).toBe('26 h 30 min');
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(inviate).toEqual([
+        expect.objectContaining({
+          valori: { inizio: '2026-09-30T10:00', fine: '2026-10-01T12:30' },
+        }),
+      ]);
+    });
+  });
 });

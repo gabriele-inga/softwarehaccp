@@ -15,6 +15,8 @@ export const TIPI_MODELLO = [
   'olio',
   'cottura_raffreddamento',
   'acqua',
+  /** F-147: abbattimento e bonifica dei prodotti ittici. */
+  'abbattimento',
   'manutenzione',
   'personalizzato',
 ] as const;
@@ -35,6 +37,8 @@ export const TIPI_CAMPO = [
   'ora',
   /** F-045: minuti tra due campi `ora` (`da` → `a`), calcolati e non digitati. */
   'durata',
+  /** F-147: data e ora "AAAA-MM-GGTHH:MM" (fuso della sede), per durate oltre le 24 ore. */
+  'data_ora',
   /** F-046: documenti allegati (PDF o immagini, es. il referto del laboratorio). */
   'allegato',
 ] as const;
@@ -71,6 +75,7 @@ export const schemaCampo = z.discriminatedUnion('tipo', [
   z.object({ ...base, tipo: z.literal('firma') }),
   z.object({ ...base, tipo: z.literal('fornitore') }),
   z.object({ ...base, tipo: z.literal('ora') }),
+  z.object({ ...base, tipo: z.literal('data_ora') }),
   z.object({ ...base, tipo: z.literal('allegato') }),
   z.object({ ...base, tipo: z.literal('durata'), da: chiave, a: chiave }),
 ]);
@@ -89,14 +94,33 @@ export const schemaCampi = z
         (x) =>
           x.tipo !== 'durata' ||
           (x.da !== x.a &&
-            [x.da, x.a].every((k) => c.some((o) => o.chiave === k && o.tipo === 'ora'))),
+            ['ora', 'data_ora'].some((tipo) =>
+              [x.da, x.a].every((k) => c.some((o) => o.chiave === k && o.tipo === tipo)),
+            )),
       ),
-    { error: 'Una durata deve collegare due campi ora diversi del modello' },
+    {
+      error: 'Una durata deve collegare due campi diversi dello stesso tipo (ora o data e ora)',
+    },
   );
 
 /** Orario "HH:MM" (00:00–23:59). */
 export const REGEX_ORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const minutiDa = (ora: string) => Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3, 5));
+/** Data e ora locali "AAAA-MM-GGTHH:MM". */
+export const REGEX_DATA_ORA =
+  /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
+/** Durata massima calcolabile in minuti (31 giorni): limite tecnico dei valori. */
+export const DURATA_MAX_MINUTI = 31 * 1440;
+const minutiDataOra = (v: string) => {
+  const t = Date.UTC(
+    Number(v.slice(0, 4)),
+    Number(v.slice(5, 7)) - 1,
+    Number(v.slice(8, 10)),
+    Number(v.slice(11, 13)),
+    Number(v.slice(14, 16)),
+  );
+  return t / 60_000;
+};
 
 /**
  * F-045: minuti tra due orari; se la fine è prima dell'inizio si intende il giorno dopo (es.
@@ -104,6 +128,11 @@ const minutiDa = (ora: string) => Number(ora.slice(0, 2)) * 60 + Number(ora.slic
  */
 export function minutiTra(inizio: unknown, fine: unknown): number | null {
   if (typeof inizio !== 'string' || typeof fine !== 'string') return null;
+  // F-147: con data e ora la fine deve venire dopo l'inizio (ora legale non considerata).
+  if (REGEX_DATA_ORA.test(inizio) && REGEX_DATA_ORA.test(fine)) {
+    const d = minutiDataOra(fine) - minutiDataOra(inizio);
+    return d >= 0 && d <= DURATA_MAX_MINUTI ? d : null;
+  }
   if (!REGEX_ORA.test(inizio) || !REGEX_ORA.test(fine)) return null;
   const d = minutiDa(fine) - minutiDa(inizio);
   return d >= 0 ? d : d + 1440;
@@ -173,14 +202,32 @@ export function schemaValori(campi: readonly CampoModello[]) {
       case 'ora':
         s = z.string().regex(REGEX_ORA, { error: 'Orario non valido (HH:MM)' });
         break;
+      case 'data_ora':
+        s = z.string().regex(REGEX_DATA_ORA, { error: 'Data e ora non valide' });
+        break;
       case 'durata':
-        s = z.number().int().min(0).max(1439);
+        s = z.number().int().min(0).max(DURATA_MAX_MINUTI);
         break;
     }
     // La durata è calcolata: obbligatori sono gli orari da cui deriva.
     forma[c.chiave] = c.obbligatorio && c.tipo !== 'durata' ? s : s.nullable().optional();
   }
-  return z.strictObject(forma);
+  return z.strictObject(forma).superRefine((v, ctx) => {
+    // F-147: con data e ora la fine non può precedere l'inizio né superare la durata massima.
+    for (const c of campi) {
+      if (c.tipo !== 'durata') continue;
+      const [da, a] = [v[c.da], v[c.a]];
+      if (typeof da === 'string' && typeof a === 'string' && REGEX_DATA_ORA.test(da)) {
+        if (minutiTra(da, a) === null) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [c.a],
+            message: 'La fine deve essere dopo l’inizio (al massimo 31 giorni)',
+          });
+        }
+      }
+    }
+  });
 }
 
 /** Template di sistema: solo struttura (nessun limite, soglia o frequenza, Q-205). */
@@ -425,6 +472,52 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
     ],
     limitiStrutturali: { esito: { ammessi: ['Conforme'] } },
     ncAutomatica: true,
+  },
+  {
+    // F-147: a evento, con data e ora perché la bonifica può durare più di un giorno. Nessun
+    // limite precaricato (Q-011, Q-026): tempi e temperature li definisce il consulente.
+    codice: 'abbattimento',
+    tipo: 'abbattimento',
+    nome: 'Abbattimento e bonifica dei prodotti ittici',
+    campi: [
+      { chiave: 'prodotto', etichetta: 'Prodotto', tipo: 'testo', obbligatorio: true },
+      { chiave: 'lotto', etichetta: 'Lotto', tipo: 'testo', obbligatorio: false },
+      { chiave: 'apparecchio', etichetta: 'Apparecchio', tipo: 'testo', obbligatorio: false },
+      { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_iniziale',
+        etichetta: 'Temperatura al cuore iniziale',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_finale',
+        etichetta: 'Temperatura al cuore finale',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'inizio',
+        a: 'fine',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'esito',
+        etichetta: 'Esito',
+        tipo: 'scelta_singola',
+        opzioni: ['Completato', 'Non completato'],
+        obbligatorio: true,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
   },
 ];
 

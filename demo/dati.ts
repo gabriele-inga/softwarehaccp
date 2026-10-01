@@ -502,7 +502,17 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       },
       rossi,
     );
-    for (const p of abbattitore.corpo.punti) {
+    // F-147: abbattimento e bonifica del pesce, a evento, senza limiti (Q-011, Q-026).
+    const bonifica = await api.chiama<{ punti: { id: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      {
+        template: 'abbattimento',
+        apparecchi: [{ nome: 'Bonifica prodotti ittici', localeId: locali.get('Cucina') }],
+      },
+      rossi,
+    );
+    for (const p of [...abbattitore.corpo.punti, ...bonifica.corpo.punti]) {
       await api.chiama(
         'PATCH',
         `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,

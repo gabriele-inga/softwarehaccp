@@ -55,7 +55,7 @@ consulente HACCP: l'interfaccia li segnala come tali.
    checklist, foto del DDT), le **pulizie** da segnare insieme, le **postazioni infestanti**
    (esito "Attività rilevata" ⇒ non conformità), il **controllo scadenze** per area, gli **oli di
    frittura**, **cottura e raffreddamento** (durata calcolata dagli orari), i **controlli acqua** con il
-   referto in PDF e **Scansiona QR**.
+   referto in PDF, l'**abbattimento e bonifica** del pesce e **Scansiona QR**.
 2. **Giulia** (Responsabile HACCP): il **cruscotto** con l'indice di completamento, le NC per
    gravità e le scadenze; la **campanella** delle notifiche (fuori limite, NC aperte); le
    **non conformità** (trattamento, verifica di efficacia, chiusura con firma); i **documenti**

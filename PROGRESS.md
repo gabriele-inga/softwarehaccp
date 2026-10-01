@@ -485,3 +485,9 @@
 - Decisioni: errore `FOTO_NON_VALIDA` riusato per gli allegati (stessa regola), con messaggio aggiornato.
 - Problemi / debito tecnico: `demo.spec` conta 17 punti con valori di esempio.
 - Prossima feature suggerita: F-147
+
+## 2026-10-01 — F-147 Template: abbattimento e bonifica dei prodotti ittici
+- Fatto: nuovo tipo di campo `data_ora` (AAAA-MM-GGTHH:MM) e durata calcolata anche tra due date e ore (oltre le 24 ore, fine dopo l'inizio, al massimo 31 giorni: altrimenti 400). Template "Abbattimento e bonifica dei prodotti ittici": prodotto, lotto, apparecchio, inizio e fine con data e ora, temperatura al cuore iniziale e finale, durata, esito (Completato / Non completato), note; nessun limite precaricato (Q-011, Q-026), valutazione solo sui limiti del consulente. Web: selettore data e ora, durata calcolata mentre si compila ("26 h 30 min"), data e ora leggibili nello storico. Demo: punto "Bonifica prodotti ittici" a evento. Test shared, api e web.
+- Decisioni: la durata tra date e ore ignora il cambio dell'ora legale (differenza tra orari locali), documentato nel codice.
+- Problemi / debito tecnico: collegamento a preparazioni ed etichette con F-142/F-144. `demo.spec` conta 18 punti con valori di esempio.
+- Prossima feature suggerita: F-047

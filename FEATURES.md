@@ -1198,13 +1198,14 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test del calcolo "in scadenza" nel fuso Europe/Rome
 - Completata il: — · File: —
 
-### [ ] F-147 Template: abbattimento e bonifica dei prodotti ittici · S
+### [x] F-147 Template: abbattimento e bonifica dei prodotti ittici · S
 - Dipende da: F-028
 - Criteri di accettazione:
   - Template strutturale a evento: prodotto, lotto, apparecchio, inizio/fine, temperatura (al cuore) iniziale/finale, durata calcolata, esito; nessun limite precaricato (Q-011, Q-026)
   - Collegabile alla preparazione e all'etichetta di abbattimento (F-142/F-144) quando presenti
   - Test del calcolo della durata e della valutazione sui soli limiti definiti
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/abbattimento.test.ts`, `apps/web/src/pagine/compila/{ModuloCompilazione.tsx,modulo-compila.ts}` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`, `docs/05`, `docs/06`
+- Nota: il collegamento a preparazione ed etichetta di abbattimento arriva con F-142/F-144 (non ancora presenti)
 
 ### Ispezione, sensori e automazione
 

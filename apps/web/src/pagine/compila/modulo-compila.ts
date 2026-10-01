@@ -170,6 +170,11 @@ export function valoreLeggibile(
   if (campo.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v)
     return { testo: String(v.nome) };
   if (Array.isArray(v)) return v.length > 0 ? { testo: v.map(String).join(', ') } : null;
+  if (campo.tipo === 'data_ora' && typeof v === 'string') {
+    const [data = '', ora = ''] = v.split('T');
+    const [a, m, g] = data.split('-');
+    return { testo: `${g ?? ''}/${m ?? ''}/${a ?? ''} ${ora}` };
+  }
   if (campo.tipo === 'data' && typeof v === 'string') {
     const [a, m, g] = v.split('-');
     return { testo: `${g ?? ''}/${m ?? ''}/${a ?? ''}` };

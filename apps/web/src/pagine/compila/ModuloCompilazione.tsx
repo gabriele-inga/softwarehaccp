@@ -319,6 +319,7 @@ function CampoGenerico({
         </div>
       );
     case 'ora':
+    case 'data_ora':
       return (
         <div className="flex flex-col gap-1">
           <label htmlFor={id} className="font-medium">
@@ -326,7 +327,7 @@ function CampoGenerico({
           </label>
           <input
             id={id}
-            type="time"
+            type={campo.tipo === 'ora' ? 'time' : 'datetime-local'}
             className={classeCampo}
             value={typeof valore === 'string' ? valore : ''}
             onChange={(e) => {

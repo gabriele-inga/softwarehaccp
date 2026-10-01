@@ -215,4 +215,45 @@ describe('durata calcolata (F-045)', () => {
       ]).success,
     ).toBe(false);
   });
+
+  it('data e ora (F-147): durate oltre le 24 ore, fine dopo l’inizio', () => {
+    expect(minutiTra('2026-09-30T10:00', '2026-10-01T12:30')).toBe(1590);
+    expect(minutiTra('2026-09-30T10:00', '2026-09-30T09:00')).toBeNull();
+    expect(minutiTra('2026-09-01T10:00', '2026-10-15T10:00')).toBeNull();
+    const conDate: CampoModello[] = [
+      { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+      { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'inizio',
+        a: 'fine',
+        obbligatorio: false,
+      },
+    ];
+    expect(schemaCampi.safeParse(conDate).success).toBe(true);
+    const schema = schemaValori(conDate);
+    expect(schema.safeParse({ inizio: '2026-09-30T10:00', fine: '2026-10-01T10:00' }).success).toBe(
+      true,
+    );
+    expect(schema.safeParse({ inizio: '2026-09-30T10:00', fine: '2026-09-29T10:00' }).success).toBe(
+      false,
+    );
+    expect(schema.safeParse({ inizio: '2026-09-30 10:00', fine: '2026-10-01T10:00' }).success).toBe(
+      false,
+    );
+    // Una durata tra un orario e una data e ora non è valida.
+    const [inizio, , durata] = conDate;
+    expect(
+      schemaCampi.safeParse([
+        inizio,
+        { chiave: 'fine', etichetta: 'Fine', tipo: 'ora', obbligatorio: true },
+        durata,
+      ]).success,
+    ).toBe(false);
+    const t = TEMPLATE_REGISTRO.find((x) => x.codice === 'abbattimento');
+    expect(t?.campi.find((c) => c.chiave === 'durata')).toMatchObject({ da: 'inizio', a: 'fine' });
+    expect(t?.limitiStrutturali).toBeUndefined();
+  });
 });

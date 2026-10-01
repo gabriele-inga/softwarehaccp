@@ -496,6 +496,7 @@ export const it = {
       ora: 'Orario',
       durata: 'Durata (calcolata)',
       allegato: 'Allegato (PDF o foto)',
+      data_ora: 'Data e ora',
     },
     tipiModello: {
       temperatura: 'Temperature',
@@ -506,6 +507,7 @@ export const it = {
       olio: 'Oli di frittura',
       cottura_raffreddamento: 'Cottura e raffreddamento',
       acqua: 'Controlli acqua',
+      abbattimento: 'Abbattimento e bonifica',
       manutenzione: 'Manutenzioni',
       personalizzato: 'Altri controlli',
     },
