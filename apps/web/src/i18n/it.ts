@@ -57,6 +57,8 @@ export const it = {
       'Nessun controllo pianificato: il consulente HACCP deve configurare i punti di controllo della sede.',
   },
   compila: {
+    planimetria: 'Planimetria delle postazioni',
+    planimetriaAlt: 'Planimetria con le postazioni di monitoraggio',
     scegliFornitore: 'Scegli il fornitore…',
     fornitoreNonAttivo: 'Fornitore non più attivo',
     nessunFornitore: 'Nessun fornitore in anagrafica: chiedi di aggiungerlo in Altro › Fornitori.',

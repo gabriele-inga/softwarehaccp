@@ -455,3 +455,9 @@
 - Decisioni: "Attività rilevata" non conforme è la definizione del registro (criterio di accettazione), non un limite normativo; nessuna frequenza precaricata. Il rapportino si allega come foto nella registrazione; i PDF della ditta vanno nei Documenti.
 - Problemi / debito tecnico: la planimetria non è ancora mostrata nella pagina di compilazione della postazione (nuova F-156). `demo.spec` conta ora 12 punti con valori di esempio. La planimetria è un file `config_registri` (il Consulente non ha `registri` in scrittura).
 - Prossima feature suggerita: F-043
+
+## 2026-10-01 — F-156 Planimetria infestanti nella compilazione
+- Fatto: la compilazione di un punto restituisce il `template` del modello; per le postazioni infestanti la pagina di compilazione mostra la planimetria della sede in un riquadro apribile (immagine con URL firmato, apribile a schermo intero). Gli altri registri non cambiano. Test api (template nella compilazione) e web (planimetria visibile solo per le postazioni).
+- Decisioni: riquadro chiuso di default per non allungare il modulo su smartphone; senza planimetria caricata non compare nulla.
+- Problemi / debito tecnico: offline la planimetria non è disponibile (URL a scadenza breve).
+- Prossima feature suggerita: F-043

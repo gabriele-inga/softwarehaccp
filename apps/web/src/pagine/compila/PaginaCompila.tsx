@@ -5,6 +5,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryPlanimetria } from '../../api/infestanti.js';
 import { queryCompilazione, useRegistra } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -63,6 +64,28 @@ function Esito({
         {t('nuova')}
       </Pulsante>
     </div>
+  );
+}
+
+/** F-156: planimetria della sede, aperta a richiesta, per trovare la postazione. */
+function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('compila');
+  const planimetria = useQuery(queryPlanimetria(tenantId, sedeId));
+  const url = planimetria.data?.url;
+  if (!url) return null;
+  return (
+    <details className="rounded-lg bg-white p-3">
+      <summary className="min-h-tocco cursor-pointer content-center font-medium">
+        {t('planimetria')}
+      </summary>
+      <a href={url} target="_blank" rel="noreferrer" className="mt-2 block">
+        <img
+          src={url}
+          alt={t('planimetriaAlt')}
+          className="w-full rounded-md border border-neutro-300 object-contain"
+        />
+      </a>
+    </details>
   );
 }
 
@@ -151,6 +174,9 @@ export function PaginaCompila() {
         ) : (
           <>
             <RiepilogoLimiti dati={d} />
+            {d.template === 'infestanti' ? (
+              <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
+            ) : null}
             <Modulo key={giro} tenantId={tenantId} dati={d} onSalvata={setSalvata} />
           </>
         )

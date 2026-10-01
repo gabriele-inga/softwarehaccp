@@ -292,6 +292,7 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
           limiti: schemaLimiti.parse(punto.limiti),
           azioniCorrettive: punto.azioniCorrettive,
           fornitori,
+          template: modello?.template ?? null,
         };
       });
     },

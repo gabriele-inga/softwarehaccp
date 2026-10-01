@@ -668,12 +668,12 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-10-01 · File: `packages/shared/src/{registri,infestanti,index}.ts`, `packages/db/migrations/0062_planimetria_infestanti.sql`, `packages/db/src/{sedi,schema,index}.ts`, `apps/api/src/registri/{infestanti,punti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/infestanti/*` (+ test), `apps/web/src/api/infestanti.ts`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
 
-### [ ] F-156 Planimetria infestanti nella compilazione · S
+### [x] F-156 Planimetria infestanti nella compilazione · S
 - Dipende da: F-042
 - Criteri di accettazione:
   - Nella compilazione di una postazione infestanti è visibile la planimetria della sede (se caricata)
   - Test web
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/infestanti.test.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-043 Template: controllo scadenze prodotti · S
 - Dipende da: F-028

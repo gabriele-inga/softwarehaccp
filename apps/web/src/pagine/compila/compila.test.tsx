@@ -110,6 +110,12 @@ function rispondi(dati: object = compilazione) {
       'GET /contesto': () => json(contesto),
       'GET /sedi': () => json({ sedi: [sede] }),
       [`GET /sedi/${S}/punti-controllo/${P1}/compilazione`]: () => json(dati),
+      [`GET /sedi/${S}/infestanti/planimetria`]: () =>
+        json({
+          fileId: FOTO,
+          url: 'http://storage.test/pianta.png',
+          scadeIl: new Date().toISOString(),
+        }),
       'POST /file/upload-url': () =>
         json(
           {
@@ -293,5 +299,33 @@ describe('compilazione rapida', () => {
         expect.objectContaining({ valori: { fornitore: { id: FORN, nome: '' } } }),
       ]);
     });
+  });
+
+  it('postazione infestanti (F-156): planimetria della sede a richiesta', async () => {
+    rispondi({
+      ...compilazione,
+      nome: 'Postazione 1',
+      template: 'infestanti',
+      campi: [
+        {
+          chiave: 'esito',
+          etichetta: 'Esito della postazione',
+          tipo: 'scelta_singola',
+          opzioni: ['Nessuna attività', 'Attività rilevata'],
+          obbligatorio: true,
+        },
+      ],
+      limiti: { esito: { ammessi: ['Nessuna attività'] } },
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    fireEvent.click(await screen.findByText('Planimetria delle postazioni'));
+    const img = screen.getByRole('img', { name: 'Planimetria con le postazioni di monitoraggio' });
+    expect(img.getAttribute('src')).toBe('http://storage.test/pianta.png');
+    cleanup();
+    // Gli altri registri non la mostrano.
+    rispondi();
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frigo carni' });
+    expect(screen.queryByText('Planimetria delle postazioni')).toBeNull();
   });
 });

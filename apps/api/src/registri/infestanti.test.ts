@@ -30,6 +30,12 @@ describe('controllo infestanti', () => {
     });
 
     const dipendente = await membro('dipendente', [s1]);
+    // F-156: la compilazione indica il template, per mostrare la planimetria.
+    expect(
+      (
+        await chiama('GET', `${t}/sedi/${s1}/punti-controllo/${p1.id}/compilazione`, dipendente)
+      ).json(),
+    ).toMatchObject({ template: 'infestanti' });
     const registra = (valori: object, azioneCorrettiva?: string) =>
       chiama('POST', `${t}/sedi/${s1}/registrazioni`, dipendente, {
         id: randomUUID(),
