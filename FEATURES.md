@@ -5,7 +5,7 @@ Complessità: **S** ≈ ≤ 2 h · **M** ≈ mezza giornata · **L** ≈ una gio
 
 Regole:
 - Ogni feature deve essere implementabile in **una sessione** (indicativamente < 1 giorno di lavoro). Se è più grande, spezzala.
-- Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte, **dando precedenza al "Percorso prioritario"** qui sotto finché ha feature disponibili.
+- Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte, **dando precedenza al "Percorso prioritario" attivo** qui sotto finché ha feature disponibili (oggi il percorso 4 "Programma completo in locale"; il percorso 5 "Pubblicazione" solo dopo).
 - Le feature si aggiungono, non si cancellano. Se una diventa inutile: `[x] ANNULLATA – motivo`.
 - **Regola `[!]`:** una feature è bloccata solo se richiede una scelta normativa/professionale non ancora presa. Se la feature si limita a rendere un valore **configurabile** (senza fissarlo), non è bloccata: la configurabilità è la risposta di default (vedi `DOMANDE_CONSULENTE.md`).
 - Riferimenti: architettura `docs/04`, schema `docs/05`, API `docs/06`, UI `docs/07`, permessi `docs/08`, notifiche/audit `docs/09`, sicurezza `docs/10`.
@@ -63,6 +63,79 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 6. F-041 Template: pulizie e sanificazioni (piano pulizie)
 7. F-036 QR code dei punti di controllo
 8. F-066 Centro notifiche in-app
+
+### ★ Percorso prioritario 4 — Programma completo in locale (dal 2026-10-01)
+
+Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`), poi la pubblicazione. Contiene tutte le funzioni dell'applicazione (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi, export, tracciabilità, funzioni Pro mostrabili). Ogni feature estende anche `demo/dati.ts` con dati di esempio, così ciò che si fa è visibile nella demo. Niente lavoro di messa in produzione finché questo percorso ha feature disponibili. Le feature `[!]` restano bloccate dalle domande al consulente e si saltano.
+
+1. F-019 Addetti
+2. F-021 Permessi configurabili per sede e funzionalità
+3. F-024 Ruolo Auditor con accesso a scadenza
+4. F-023 Consulente multi-azienda: "I miei clienti"
+5. F-025 Wizard di onboarding nuova azienda
+6. F-022 Dispositivo condiviso e login operatore con PIN
+7. F-027 Editor modelli di registro (UI consulente)
+8. F-155 Modifica delle voci del piano pulizie
+9. F-042 Template: controllo infestanti
+10. F-043 Template: controllo scadenze prodotti
+11. F-044 Template: oli di frittura
+12. F-045 Template: cottura e raffreddamento
+13. F-046 Template: controlli acqua
+14. F-147 Template: abbattimento e bonifica dei prodotti ittici
+15. F-047 Attrezzature
+16. F-048 Manutenzioni programmate e interventi
+17. F-138 NC automatica anche dalle correzioni
+18. F-059 Formazione del personale
+19. F-060 Piano HACCP: struttura a sezioni e descrizione attività
+20. F-065 Riferimenti normativi: catalogo e associazioni
+21. F-061 Fasi di processo e diagramma
+22. F-062 Analisi dei pericoli con matrice configurabile
+23. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
+24. F-064 Revisioni del piano con approvazione
+25. F-152 Proposte di aggiornamento del piano dalle modifiche operative
+26. F-067 Regole di notifica configurabili
+27. F-068 Alert controlli non effettuati
+28. F-069 Alert valori fuori limite
+29. F-070 Alert scadenze (documenti, formazione, manutenzioni)
+30. F-071 Notifiche email, digest e preferenze
+31. F-074 Andamento storico
+32. F-075 Vista multi-sede e semaforo clienti
+33. F-076 Infrastruttura export PDF
+34. F-077 Export PDF registri per periodo
+35. F-078 Export PDF piano HACCP
+36. F-079 Export NC e pacchetto ispezione
+37. F-080 Export completo dei dati dell'azienda
+38. F-081 Consultazione audit log
+39. F-124 Consultazione degli eventi di accesso
+40. F-139 Materie prime e lotti al ricevimento
+41. F-140 Archivio dei DDT con foto al ricevimento
+42. F-142 Preparazioni e tracciabilità dei lotti
+43. F-143 Ricerca di un lotto e richiamo
+44. F-148 Modalità ispezione
+45. F-097 Calendario attività
+46. F-098 Audit interni con checklist (verifiche)
+47. F-099 Report avanzati e confronto tra sedi
+48. F-096 Editor grafico dei diagrammi di flusso
+49. F-037 Offline base: coda e sincronizzazione
+50. F-095 Offline completo
+51. F-083 Pagine informative e privacy (segnaposto)
+52. F-086 Seed demo "Trattoria da Esempio"
+
+### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
+
+Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, sicurezza, test trasversali, Docker di produzione, backup, monitoraggio, notifiche push. Si inizia **solo a percorso 4 esaurito**. Bloccate fino alle risposte: F-093 (Q-113, esposizione pubblica e TLS), F-089 (disclaimer definitivo). Dopo questo percorso si segue l'ordine normale del backlog (Pro/Enterprise rimanenti).
+
+1. F-015 Logging strutturato, health check, error tracking
+2. F-016 CI GitHub Actions
+3. F-082 Hardening sicurezza
+4. F-085 Suite di isolamento tenant e sede
+5. F-087 Test E2E dei flussi principali
+6. F-088 Audit accessibilità e usabilità mobile
+7. F-100 Antivirus sugli upload
+8. F-090 Docker Compose di produzione self-hosted
+9. F-091 Backup e restore testati
+10. F-092 Monitoraggio di produzione
+11. F-094 Notifiche Web Push
 
 ---
 

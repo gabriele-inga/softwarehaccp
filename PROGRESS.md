@@ -395,3 +395,9 @@
 - Decisioni: i limiti dei piani restano gli ESEMPI di `CONFIG_PIANI` (Q-203).
 - Problemi / debito tecnico: `punti.spec.ts` (mobile) è fallito una volta e poi è passato: da tenere d'occhio.
 - Prossima feature suggerita: F-015
+
+## 2026-10-01 — Riorganizzazione: prima il programma completo in locale, poi la pubblicazione
+- Fatto: nuovo "Percorso prioritario 4 — Programma completo in locale" in `FEATURES.md` con le 52 feature funzionali rimaste (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi ed email, andamento e multi-sede, export PDF, audit, tracciabilità dei lotti, modalità ispezione, calendario, audit interni, report, offline), in ordine di dipendenze, ognuna con i propri dati in `demo/dati.ts`. Nuovo "Percorso 5 — Pubblicazione" (log e health check, CI, hardening, suite di isolamento, E2E e accessibilità trasversali, antivirus, Docker di produzione, backup, monitoraggio, Web Push) da iniziare solo a percorso 4 esaurito. `CLAUDE.md` aggiornato.
+- Decisioni: richiesta dell'utente: avere prima un programma completo da mostrare con `pnpm demo`, poi la web app pubblicabile. Le feature bloccate `[!]` restano in attesa delle risposte del consulente.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-019
