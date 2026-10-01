@@ -437,3 +437,9 @@
 - Decisioni: il PIN non vale per Amministratore e Consulente (2FA obbligatoria): accedono con email, password e codice. La sessione PIN usa la stessa sessione Better Auth (plugin esistente) con scadenza ridotta e legame al dispositivo.
 - Problemi / debito tecnico: rate limit per IP sulle rotte del tablet con F-082.
 - Prossima feature suggerita: F-027
+
+## 2026-10-01 — F-027 Editor modelli di registro (UI consulente)
+- Fatto: pagina "Modelli di registro" in Impostazioni (link in Altro, solo con `config_registri` gestione): elenco dei modelli del tenant e editor per crearne o modificarne uno con nome, descrizione e campi (etichetta, tipo, obbligatorio, unità e decimali per i numeri, opzioni una per riga per le scelte; ordine con su/giù, rimozione). Anteprima dal vivo con lo stesso modulo di compilazione usato dagli operatori. La chiave del campo è ricavata dall'etichetta solo per i campi nuovi: i campi esistenti mantengono la chiave, così lo storico resta leggibile; ogni salvataggio crea una nuova versione (backend F-026, già con test 403 per il Dipendente). Validazione con lo stesso schema Zod condiviso prima dell'invio. Test web (nuovo modello con anteprima e salvataggio, chiavi stabili in modifica, sola lettura, axe).
+- Decisioni: il tipo "firma" non è proposto nell'editor (le firme sono gestite dal flusso di firma); nell'anteprima i campi foto sono descritti ma non caricabili.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-155

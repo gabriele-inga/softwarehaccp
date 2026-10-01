@@ -27,6 +27,7 @@ import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
 import { PaginaAvvio } from './pagine/avvio/PaginaAvvio.js';
+import { PaginaModelli } from './pagine/modelli/PaginaModelli.js';
 import { PaginaDispositivi } from './pagine/dispositivi/PaginaDispositivi.js';
 import { PaginaDispositivo } from './pagine/dispositivi/PaginaDispositivo.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
@@ -232,6 +233,12 @@ const impostazioniCategorie = createRoute({
   path: '/impostazioni/categorie-documento',
   component: PaginaCategorie,
 });
+// F-027: editor dei modelli di registro.
+const impostazioniModelli = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/modelli',
+  component: PaginaModelli,
+});
 const impostazioniDispositivi = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/dispositivi',
@@ -339,6 +346,7 @@ const alberoRotte = radice.addChildren([
     impostazioniAddetti,
     avvio,
     impostazioniDispositivi,
+    impostazioniModelli,
     impostazioniPianoPulizie,
     pulizie,
     scansiona,

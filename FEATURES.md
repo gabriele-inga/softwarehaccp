@@ -524,13 +524,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test di validazione di ogni tipo di campo; audit log sulle modifiche
 - Completata il: 2026-09-30 · File: `packages/shared/src/registri.ts` (+ test), `packages/db/migrations/{0024_modello_registro,0025_modello_registro_rls}.sql`, `packages/db/src/{modelli,schema}.ts` (+ test), `apps/api/src/registri/modelli.ts` (+ test), `apps/api/src/app.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-027 Editor modelli di registro (UI consulente) · M
+### [x] F-027 Editor modelli di registro (UI consulente) · M
 - Dipende da: F-026, F-006
 - Criteri di accettazione:
   - Creazione/modifica modelli personalizzati ("altri controlli configurabili") con anteprima del form
   - Solo `config_registri:G` (test backend 403 per il Dipendente)
   - Usabile da tablet; testi in italiano
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `apps/web/src/pagine/modelli/{PaginaModelli.tsx,modulo-modello.ts}` (+ test), `apps/web/src/api/modelli.ts`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`
 
 ### [x] F-028 Punti di controllo per sede · M
 - Dipende da: F-026, F-018

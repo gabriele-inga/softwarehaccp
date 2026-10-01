@@ -118,6 +118,15 @@ export function PaginaAltro() {
           )}
           {permessi.config_registri.livello === 'nessuno' ? null : (
             <Link
+              to="/t/$tenantId/impostazioni/modelli"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('modelli')}</Voce>
+            </Link>
+          )}
+          {permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
               to="/t/$tenantId/impostazioni/piano-pulizie"
               params={{ tenantId }}
               className={classeVoce}
