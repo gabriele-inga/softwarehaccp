@@ -1,0 +1,1 @@
+ALTER TABLE "sede" ADD COLUMN "planimetria_infestanti_file_id" uuid;

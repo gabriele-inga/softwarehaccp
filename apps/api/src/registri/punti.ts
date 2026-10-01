@@ -123,6 +123,23 @@ export const CONFRONTATI = [
 ] as const;
 
 /** Il modello dell'azienda copiato dal template; se manca si copia ora (con audit). */
+/**
+ * F-042: limiti precompilati dal template del modello (esiti non conformi per definizione del
+ * registro), solo per i campi di scelta ancora presenti con quelle opzioni.
+ */
+export function limitiDaTemplate(
+  codice: string | null,
+  campi: readonly CampoModello[],
+): LimitiPunto {
+  const strutturali = TEMPLATE_REGISTRO.find((t) => t.codice === codice)?.limitiStrutturali ?? {};
+  return Object.fromEntries(
+    Object.entries(strutturali).filter(([chiave, l]) => {
+      const c = campi.find((x) => x.chiave === chiave);
+      return c?.tipo === 'scelta_singola' && l.ammessi.every((a) => c.opzioni.includes(a));
+    }),
+  );
+}
+
 export async function modelloPerTemplate(
   tx: Tx,
   ctx: ContestoRichiesta,
@@ -215,7 +232,9 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
       const p = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         const campi = await campiModello(tx, b.modelloId);
-        const limiti = b.limiti ?? {};
+        const codiceTemplate = (await leggiModello(tx, b.modelloId))?.template ?? null;
+        const template = TEMPLATE_REGISTRO.find((t) => t.codice === codiceTemplate);
+        const limiti = b.limiti ?? limitiDaTemplate(codiceTemplate, campi);
         const frequenza: Frequenza | null = b.frequenza ?? null;
         controllaLimiti(campi, limiti);
         await controllaLocale(tx, b.localeId, sedeId);
@@ -228,7 +247,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           localeId: b.localeId ?? null,
           limiti,
           frequenza,
-          apreNcAuto: b.apreNcAuto ?? false,
+          apreNcAuto: b.apreNcAuto ?? template?.ncAutomatica ?? false,
           gravitaNcId: b.gravitaNcId ?? null,
           azioniCorrettive: b.azioniCorrettive ?? [],
           puntoCriticoCodice: b.puntoCriticoCodice ?? null,
@@ -273,6 +292,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
       const punti = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         const modello = await modelloPerTemplate(tx, ctx, template);
+        const limiti = limitiDaTemplate(template.codice, z.array(schemaCampo).parse(modello.campi));
         const creati = [];
         for (const a of req.body.apparecchi) {
           await controllaLocale(tx, a.localeId, sedeId);
@@ -283,9 +303,10 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
               modelloId: modello.id,
               nome: a.nome,
               localeId: a.localeId ?? null,
-              limiti: {},
+              // F-042: solo gli esiti non conformi per definizione del registro.
+              limiti,
               frequenza: null,
-              apreNcAuto: false,
+              apreNcAuto: template.ncAutomatica ?? false,
               azioniCorrettive: [],
               puntoCriticoCodice: null,
               attivo: true,

@@ -7,6 +7,7 @@ export * from './fornitori.js';
 export * from './addetti.js';
 export * from './dispositivi.js';
 export * from './piano-pulizie.js';
+export * from './infestanti.js';
 export * from './notifiche.js';
 export * from './email.js';
 export * from './firme.js';

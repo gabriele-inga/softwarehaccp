@@ -435,6 +435,13 @@
       "when": 1790889976388,
       "tag": "0061_audit_accessi_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1790891798099,
+      "tag": "0062_planimetria_infestanti",
+      "breakpoints": true
     }
   ]
 }

@@ -69,6 +69,7 @@ export {
   creaSede,
   elencoLocali,
   elencoSedi,
+  impostaPlanimetriaInfestanti,
   leggiLocale,
   leggiSede,
   modificaLocale,

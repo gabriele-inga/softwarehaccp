@@ -33,6 +33,7 @@ import { PaginaDispositivo } from './pagine/dispositivi/PaginaDispositivo.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
+import { PaginaInfestanti } from './pagine/infestanti/PaginaInfestanti.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -262,6 +263,12 @@ const impostazioniPianoPulizie = createRoute({
   path: '/impostazioni/piano-pulizie',
   component: PaginaPianoPulizie,
 });
+// F-042: postazioni del controllo infestanti e planimetria.
+const impostazioniInfestanti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/infestanti',
+  component: PaginaInfestanti,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -348,6 +355,7 @@ const alberoRotte = radice.addChildren([
     impostazioniDispositivi,
     impostazioniModelli,
     impostazioniPianoPulizie,
+    impostazioniInfestanti,
     pulizie,
     scansiona,
     notifiche,

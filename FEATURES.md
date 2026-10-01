@@ -77,49 +77,50 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 7. F-027 Editor modelli di registro (UI consulente)
 8. F-155 Modifica delle voci del piano pulizie
 9. F-042 Template: controllo infestanti
-10. F-043 Template: controllo scadenze prodotti
-11. F-044 Template: oli di frittura
-12. F-045 Template: cottura e raffreddamento
-13. F-046 Template: controlli acqua
-14. F-147 Template: abbattimento e bonifica dei prodotti ittici
-15. F-047 Attrezzature
-16. F-048 Manutenzioni programmate e interventi
-17. F-138 NC automatica anche dalle correzioni
-18. F-059 Formazione del personale
-19. F-060 Piano HACCP: struttura a sezioni e descrizione attività
-20. F-065 Riferimenti normativi: catalogo e associazioni
-21. F-061 Fasi di processo e diagramma
-22. F-062 Analisi dei pericoli con matrice configurabile
-23. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
-24. F-064 Revisioni del piano con approvazione
-25. F-152 Proposte di aggiornamento del piano dalle modifiche operative
-26. F-067 Regole di notifica configurabili
-27. F-068 Alert controlli non effettuati
-28. F-069 Alert valori fuori limite
-29. F-070 Alert scadenze (documenti, formazione, manutenzioni)
-30. F-071 Notifiche email, digest e preferenze
-31. F-074 Andamento storico
-32. F-075 Vista multi-sede e semaforo clienti
-33. F-076 Infrastruttura export PDF
-34. F-077 Export PDF registri per periodo
-35. F-078 Export PDF piano HACCP
-36. F-079 Export NC e pacchetto ispezione
-37. F-080 Export completo dei dati dell'azienda
-38. F-081 Consultazione audit log
-39. F-124 Consultazione degli eventi di accesso
-40. F-139 Materie prime e lotti al ricevimento
-41. F-140 Archivio dei DDT con foto al ricevimento
-42. F-142 Preparazioni e tracciabilità dei lotti
-43. F-143 Ricerca di un lotto e richiamo
-44. F-148 Modalità ispezione
-45. F-097 Calendario attività
-46. F-098 Audit interni con checklist (verifiche)
-47. F-099 Report avanzati e confronto tra sedi
-48. F-096 Editor grafico dei diagrammi di flusso
-49. F-037 Offline base: coda e sincronizzazione
-50. F-095 Offline completo
-51. F-083 Pagine informative e privacy (segnaposto)
-52. F-086 Seed demo "Trattoria da Esempio"
+10. F-156 Planimetria infestanti nella compilazione
+11. F-043 Template: controllo scadenze prodotti
+12. F-044 Template: oli di frittura
+13. F-045 Template: cottura e raffreddamento
+14. F-046 Template: controlli acqua
+15. F-147 Template: abbattimento e bonifica dei prodotti ittici
+16. F-047 Attrezzature
+17. F-048 Manutenzioni programmate e interventi
+18. F-138 NC automatica anche dalle correzioni
+19. F-059 Formazione del personale
+20. F-060 Piano HACCP: struttura a sezioni e descrizione attività
+21. F-065 Riferimenti normativi: catalogo e associazioni
+22. F-061 Fasi di processo e diagramma
+23. F-062 Analisi dei pericoli con matrice configurabile
+24. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
+25. F-064 Revisioni del piano con approvazione
+26. F-152 Proposte di aggiornamento del piano dalle modifiche operative
+27. F-067 Regole di notifica configurabili
+28. F-068 Alert controlli non effettuati
+29. F-069 Alert valori fuori limite
+30. F-070 Alert scadenze (documenti, formazione, manutenzioni)
+31. F-071 Notifiche email, digest e preferenze
+32. F-074 Andamento storico
+33. F-075 Vista multi-sede e semaforo clienti
+34. F-076 Infrastruttura export PDF
+35. F-077 Export PDF registri per periodo
+36. F-078 Export PDF piano HACCP
+37. F-079 Export NC e pacchetto ispezione
+38. F-080 Export completo dei dati dell'azienda
+39. F-081 Consultazione audit log
+40. F-124 Consultazione degli eventi di accesso
+41. F-139 Materie prime e lotti al ricevimento
+42. F-140 Archivio dei DDT con foto al ricevimento
+43. F-142 Preparazioni e tracciabilità dei lotti
+44. F-143 Ricerca di un lotto e richiamo
+45. F-148 Modalità ispezione
+46. F-097 Calendario attività
+47. F-098 Audit interni con checklist (verifiche)
+48. F-099 Report avanzati e confronto tra sedi
+49. F-096 Editor grafico dei diagrammi di flusso
+50. F-037 Offline base: coda e sincronizzazione
+51. F-095 Offline completo
+52. F-083 Pagine informative e privacy (segnaposto)
+53. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -657,12 +658,21 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Modifica di superficie, locale, prodotto e metodo di una voce (il nome del punto collegato si aggiorna), con audit prima/dopo
   - Test di permesso (config_registri gestione) e ambito di sede
 - Completata il: 2026-10-01 · File: `packages/shared/src/piano-pulizie.ts`, `packages/db/src/{piano-pulizie,index}.ts`, `apps/api/src/registri/piano-pulizie.ts` (+ test), `apps/web/src/api/pulizie.ts`, `apps/web/src/pagine/pulizie/PaginaPianoPulizie.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
-### [ ] F-042 Template: controllo infestanti · S
+
+### [x] F-042 Template: controllo infestanti · S
 - Dipende da: F-028, F-012
 - Criteri di accettazione:
   - Postazioni configurabili per sede con esito (nessuna attività / attività rilevata → NC) e caricamento dei rapportini della ditta
   - Planimetria come allegato immagine
   - Test: l'esito "attività rilevata" è non conforme
+- Completata il: 2026-10-01 · File: `packages/shared/src/{registri,infestanti,index}.ts`, `packages/db/migrations/0062_planimetria_infestanti.sql`, `packages/db/src/{sedi,schema,index}.ts`, `apps/api/src/registri/{infestanti,punti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/infestanti/*` (+ test), `apps/web/src/api/infestanti.ts`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
+
+
+### [ ] F-156 Planimetria infestanti nella compilazione · S
+- Dipende da: F-042
+- Criteri di accettazione:
+  - Nella compilazione di una postazione infestanti è visibile la planimetria della sede (se caricata)
+  - Test web
 - Completata il: — · File: —
 
 ### [ ] F-043 Template: controllo scadenze prodotti · S

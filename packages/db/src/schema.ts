@@ -93,6 +93,8 @@ export const sede = pgTable(
      * default: vuota ⇒ ogni correzione richiede il flag `A`.
      */
     finestraCorrezioneMinuti: integer('finestra_correzione_minuti'),
+    /** F-042: immagine con le postazioni del controllo infestanti (tabella `file`). */
+    planimetriaInfestantiFileId: uuid('planimetria_infestanti_file_id'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },

@@ -6,6 +6,7 @@
  * Mai in produzione.
  */
 import { createHash, randomUUID } from 'node:crypto';
+import { deflateSync } from 'node:zlib';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import postgres from 'postgres';
@@ -137,6 +138,63 @@ function pdfDemo(testo: string): Buffer {
   for (const p of posizioni) corpo += `${String(p).padStart(10, '0')} 00000 n \n`;
   corpo += `trailer\n<< /Size ${String(oggetti.length + 1)} /Root 1 0 R >>\nstartxref\n${String(xref)}\n%%EOF\n`;
   return Buffer.from(corpo, 'latin1');
+}
+
+/**
+ * Una planimetria schematica PNG (solo per la demo): pianta grigia con quattro locali e le
+ * tre postazioni in rosso. Disegnata pixel per pixel, senza dipendenze.
+ */
+function planimetriaDemo(): Buffer {
+  const larghezza = 320;
+  const altezza = 200;
+  const pixel = (x: number, y: number): [number, number, number] => {
+    const bordo = x < 4 || y < 4 || x >= larghezza - 4 || y >= altezza - 4;
+    const muro = (x >= 158 && x < 162) || (y >= 98 && y < 102 && x < 250);
+    if (bordo || muro) return [60, 60, 60];
+    for (const [px, py] of [
+      [30, 30],
+      [30, 170],
+      [280, 170],
+    ] as const) {
+      if ((x - px) ** 2 + (y - py) ** 2 < 64) return [200, 30, 30];
+    }
+    return [235, 235, 230];
+  };
+  const righe = Buffer.alloc((larghezza * 3 + 1) * altezza);
+  for (let y = 0; y < altezza; y++) {
+    const inizio = y * (larghezza * 3 + 1);
+    righe[inizio] = 0;
+    for (let x = 0; x < larghezza; x++) {
+      const [r, g, b] = pixel(x, y);
+      righe.set([r, g, b], inizio + 1 + x * 3);
+    }
+  }
+  const crc = (dati: Buffer) => {
+    let c = ~0;
+    for (const byte of dati) {
+      c ^= byte;
+      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+    return ~c >>> 0;
+  };
+  const blocco = (tipo: string, dati: Buffer) => {
+    const lunghezza = Buffer.alloc(4);
+    lunghezza.writeUInt32BE(dati.length);
+    const corpo = Buffer.concat([Buffer.from(tipo, 'ascii'), dati]);
+    const controllo = Buffer.alloc(4);
+    controllo.writeUInt32BE(crc(corpo));
+    return Buffer.concat([lunghezza, corpo, controllo]);
+  };
+  const intestazione = Buffer.alloc(13);
+  intestazione.writeUInt32BE(larghezza, 0);
+  intestazione.writeUInt32BE(altezza, 4);
+  intestazione.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    blocco('IHDR', intestazione),
+    blocco('IDAT', deflateSync(righe)),
+    blocco('IEND', Buffer.alloc(0)),
+  ]);
 }
 
 async function attivaDueFattori(api: Api, cookie: string) {
@@ -330,6 +388,48 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         rossi,
       );
     }
+    // F-042: controllo infestanti, postazioni dal template e planimetria della sede.
+    // ESEMPIO – da definire dal consulente HACCP: postazioni e frequenza (a ogni visita della
+    // ditta) servono solo alla demo.
+    const postazioni = await api.chiama<{ punti: { id: string; nome: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      {
+        template: 'infestanti',
+        apparecchi: [
+          { nome: 'Postazione 1 – ingresso merci', localeId: locali.get('Magazzino') },
+          { nome: 'Postazione 2 – dispensa', localeId: locali.get('Magazzino') },
+          { nome: 'Postazione 3 – cucina', localeId: locali.get('Cucina') },
+        ],
+      },
+      rossi,
+    );
+    for (const p of postazioni.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        {
+          frequenza: { tipo: 'a_evento' },
+          azioniCorrettive: ['Chiamata la ditta incaricata', 'Pulizia straordinaria della zona'],
+          valoriEsempio: true,
+        },
+        rossi,
+      );
+    }
+    const planimetria = await api.carica(t, rossi, {
+      nome: 'planimetria-postazioni.png',
+      mime: 'image/png',
+      contenuto: planimetriaDemo(),
+      funzionalita: 'config_registri',
+      sedeId,
+    });
+    await api.chiama(
+      'PUT',
+      `${t}/sedi/${sedeId}/infestanti/planimetria`,
+      { fileId: planimetria },
+      rossi,
+    );
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

@@ -128,7 +128,17 @@ export interface TemplateRegistro {
   tipo: TipoModello;
   nome: string;
   campi: CampoModello[];
+  /**
+   * Esiti che per definizione del registro sono non conformi (es. "Attività rilevata"): limiti
+   * di scelta precompilati sui nuovi punti, modificabili. Mai valori numerici o normativi.
+   */
+  limitiStrutturali?: Record<string, { ammessi: string[] }>;
+  /** Un esito non conforme apre di norma una NC (modificabile sul punto). */
+  ncAutomatica?: boolean;
 }
+
+/** F-042: esiti della postazione di monitoraggio infestanti. */
+export const ESITI_INFESTANTI = ['Nessuna attività', 'Attività rilevata'] as const;
 
 export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
   {
@@ -203,6 +213,36 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
       { chiave: 'prodotto', etichetta: 'Prodotto usato', tipo: 'testo', obbligatorio: false },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
     ],
+  },
+  {
+    codice: 'infestanti',
+    tipo: 'infestanti',
+    nome: 'Controllo infestanti',
+    campi: [
+      {
+        chiave: 'esito',
+        etichetta: 'Esito della postazione',
+        tipo: 'scelta_singola',
+        opzioni: [...ESITI_INFESTANTI],
+        obbligatorio: true,
+      },
+      {
+        chiave: 'tipo_infestante',
+        etichetta: 'Tipo di infestante rilevato',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'ditta', etichetta: 'Ditta incaricata', tipo: 'testo', obbligatorio: false },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+      {
+        chiave: 'rapportino',
+        etichetta: 'Foto del rapportino della ditta',
+        tipo: 'foto',
+        obbligatorio: false,
+      },
+    ],
+    limitiStrutturali: { esito: { ammessi: ['Nessuna attività'] } },
+    ncAutomatica: true,
   },
 ];
 

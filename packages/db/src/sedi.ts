@@ -129,3 +129,18 @@ export async function riordinaLocali(tx: Tx, sedeId: string, ids: string[]): Pro
   }
   return true;
 }
+
+/** F-042: imposta (o toglie) la planimetria del controllo infestanti; restituisce la precedente. */
+export async function impostaPlanimetriaInfestanti(
+  tx: Tx,
+  sedeId: string,
+  fileId: string | null,
+): Promise<{ prima: string | null } | null> {
+  const prima = await leggiSede(tx, sedeId);
+  if (!prima) return null;
+  await tx
+    .update(sede)
+    .set({ planimetriaInfestantiFileId: fileId, aggiornatoIl: sql`now()` })
+    .where(eq(sede.id, sedeId));
+  return { prima: prima.planimetriaInfestantiFileId };
+}

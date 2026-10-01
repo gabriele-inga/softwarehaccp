@@ -52,7 +52,8 @@ consulente HACCP: l'interfaccia li segnala come tali.
    scrivi la temperatura con il tastierino e premi **Conferma**. Con un valore fuori limite
    (es. `9` sul Frigo carni) devi scegliere l'azione correttiva e si apre da sola una
    **non conformità**. Da "Oggi" anche il **ricevimento merci** (fornitore, prodotto, lotto,
-   checklist, foto del DDT), le **pulizie** da segnare insieme e **Scansiona QR**.
+   checklist, foto del DDT), le **pulizie** da segnare insieme, le **postazioni infestanti**
+   (esito "Attività rilevata" ⇒ non conformità) e **Scansiona QR**.
 2. **Giulia** (Responsabile HACCP): il **cruscotto** con l'indice di completamento, le NC per
    gravità e le scadenze; la **campanella** delle notifiche (fuori limite, NC aperte); le
    **non conformità** (trattamento, verifica di efficacia, chiusura con firma); i **documenti**
@@ -60,8 +61,9 @@ consulente HACCP: l'interfaccia li segnala come tali.
 3. **Registri**: lo storico con i filtri; apri una registrazione per vedere le versioni e
    **correggerla** (con il motivo; entro 60 minuti chi l'ha fatta, poi serve la Responsabile).
 4. **Altro**: dati dell'azienda, sedi e locali, **addetti e Responsabile HACCP**, **fornitori**,
-   punti di controllo (limiti, frequenze, etichette QR in PDF), **piano pulizie**, gravità delle
-   NC, **persone** (inviti, anche Auditor a scadenza, **permessi** per sede e PIN), **dispositivi
+   punti di controllo (limiti, frequenze, etichette QR in PDF), **modelli di registro** (editor
+   con anteprima), **piano pulizie** (modificabile), **controllo infestanti** (postazioni e
+   planimetria), gravità delle NC, **persone** (inviti, anche Auditor a scadenza, **permessi** per sede e PIN), **dispositivi
    condivisi**, profilo e sicurezza.
 5. **Anna Rossi** (Consulente): **I miei clienti** con due aziende e il semaforo; con un tocco si
    passa all'altra azienda senza un nuovo accesso.

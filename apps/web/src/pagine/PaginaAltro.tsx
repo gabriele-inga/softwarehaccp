@@ -134,6 +134,15 @@ export function PaginaAltro() {
               <Voce>{t('pianoPulizie')}</Voce>
             </Link>
           )}
+          {permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/infestanti"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('infestanti')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"
