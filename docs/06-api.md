@@ -52,7 +52,7 @@
 | GET · POST | `/inviti/:token` · `/inviti/:token/accetta` | Dati dell'invito (azienda, ruolo, email, stato) · accettazione con sessione e stessa email (403 `EMAIL_DIVERSA`, 422 `INVITO_SCADUTO`/`INVITO_USATO`) → `{tenantId}` | pubblico · sessione | ✓ |
 | PUT | `/t/:t/membri/:m/pin` | Imposta/reimposta il PIN operatore | utenti:gestione o sé stesso | ✓ |
 | GET/POST/DELETE | `/t/:t/sedi/:s/dispositivi[/:id]` | Codice di abbinamento, revoca | utenti:gestione | ✓ |
-| GET | `/consulente/clienti` | Aziende del consulente con semaforo di sintesi | ruolo consulente | — |
+| GET | `/consulente/clienti` | F-023: aziende in cui l'utente è Consulente `{clienti:[{tenantId, ragioneSociale, sedi, punti, puntiDaConfigurare, ncAperte, stato: da_configurare|attenzione|in_ordine}]}`, ogni sintesi calcolata nel contesto (RLS) di quell'azienda e delle sedi della membership; gli altri indicatori con F-075 | sessione (ruolo consulente) | ✓ |
 
 ## Piano HACCP
 | Metodo | Path | Descrizione | Perm. | Audit |

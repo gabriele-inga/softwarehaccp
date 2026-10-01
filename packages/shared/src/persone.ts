@@ -116,3 +116,28 @@ export const schemaSalvaPermessi = z.object({
       { error: 'Override ripetuti' },
     ),
 });
+
+/** F-023: semaforo di sintesi di un'azienda cliente (gli altri indicatori con F-075). */
+export const STATI_CLIENTE = ['da_configurare', 'attenzione', 'in_ordine'] as const;
+export type StatoCliente = (typeof STATI_CLIENTE)[number];
+
+export function statoCliente(s: {
+  punti: number;
+  puntiDaConfigurare: number;
+  ncAperte: number;
+}): StatoCliente {
+  if (s.punti === 0 || s.puntiDaConfigurare > 0) return 'da_configurare';
+  return s.ncAperte > 0 ? 'attenzione' : 'in_ordine';
+}
+
+export const schemaCliente = z.object({
+  tenantId: z.uuid(),
+  ragioneSociale: z.string(),
+  sedi: z.number().int(),
+  punti: z.number().int(),
+  puntiDaConfigurare: z.number().int(),
+  ncAperte: z.number().int(),
+  stato: z.enum(STATI_CLIENTE),
+});
+export type Cliente = z.infer<typeof schemaCliente>;
+export const schemaClienti = z.object({ clienti: z.array(schemaCliente) });

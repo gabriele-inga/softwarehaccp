@@ -26,6 +26,7 @@ import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
 import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
+import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
@@ -133,6 +134,12 @@ const creaAzienda = createRoute({
 });
 
 // Area di un'azienda (F-125): le pagine dei moduli stanno sotto `/t/$tenantId/`.
+// F-023: "I miei clienti" del consulente (docs/07 W-04).
+const clienti = createRoute({
+  getParentRoute: () => radice,
+  path: '/clienti',
+  component: PaginaClienti,
+});
 // F-130: profilo e sicurezza dell'account (docs/07).
 const profilo = createRoute({
   getParentRoute: () => radice,
@@ -298,6 +305,7 @@ const alberoRotte = radice.addChildren([
   creaAzienda,
   qr,
   profilo,
+  clienti,
   tenant.addChildren([
     inizioAzienda,
     registri,

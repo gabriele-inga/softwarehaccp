@@ -419,3 +419,9 @@
 - Decisioni: la scadenza vale fino alla fine del giorno scelto (ora locale del browser).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-023
+
+## 2026-10-01 — F-023 Consulente multi-azienda: "I miei clienti"
+- Fatto: `GET /api/v1/consulente/clienti` (sessione, con l'obbligo della verifica in due passaggi): per ogni membership attiva da Consulente, sintesi calcolata con `withTenant` nel contesto di quell'azienda e delle sedi della membership (sedi attive, punti attivi, punti da configurare, NC aperte) e semaforo `statoCliente` (da configurare / attenzione / in ordine). Web: pagina W-04 `/clienti` con ricerca, semaforo e apertura dell'azienda con un tocco (stesso login), voce "I miei clienti" in Altro per chi è Consulente. Demo: secondo cliente "Zafferano Bistrot (demo)" di Anna Rossi con due punti da configurare. Test api (solo aziende da consulente, sintesi limitata all'ambito, cambio di azienda senza dati dell'altro cliente), web, E2E (cambio di azienda dalla lista; 58).
+- Decisioni: semaforo iniziale su configurazione e NC aperte; controlli mancati e scadenze si aggiungono con F-075.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-025

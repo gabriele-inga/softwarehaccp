@@ -407,6 +407,22 @@ export const it = {
     aggiungi: 'Aggiungi la voce',
     obbligatorio: 'Campo obbligatorio',
   },
+  clienti: {
+    titolo_one: 'I miei clienti ({{count}})',
+    titolo_other: 'I miei clienti ({{count}})',
+    cerca: 'Cerca un cliente',
+    nessuno: 'Nessuna azienda in cui sei Consulente.',
+    apri: 'Apri {{nome}}',
+    sedi_one: '{{count}} sede',
+    sedi_other: '{{count}} sedi',
+    puntiDaConfigurare_one: '{{count}} punto da configurare',
+    puntiDaConfigurare_other: '{{count}} punti da configurare',
+    daConfigurare: 'da configurare',
+    ncAperte_one: '{{count}} non conformità aperta',
+    ncAperte_other: '{{count}} non conformità aperte',
+    inOrdine: 'tutto in ordine',
+    nota: 'La sintesi conta le sedi a cui hai accesso. Gli indicatori indicano lo stato della configurazione e delle non conformità, non la conformità normativa.',
+  },
   addetti: {
     titolo: 'Addetti',
     spiegazione:
@@ -592,6 +608,7 @@ export const it = {
     salvate: 'Gravità salvate.',
   },
   altro: {
+    clienti: 'I miei clienti',
     addetti: 'Addetti e Responsabile HACCP',
     spazio: 'Spazio per i file dell’azienda: {{usato}} di {{limite}}',
     spazioSenzaLimite: 'Spazio per i file dell’azienda: {{usato}}',

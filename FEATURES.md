@@ -488,13 +488,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - La sessione PIN vede solo la sede del dispositivo (test); login PIN e fallimenti nell'audit log
 - Completata il: — · File: —
 
-### [ ] F-023 Consulente multi-azienda: "I miei clienti" · M
+### [x] F-023 Consulente multi-azienda: "I miei clienti" · M
 - Dipende da: F-020
 - Criteri di accettazione:
   - `GET /consulente/clienti` con semaforo di sintesi per azienda (all'inizio: numero di sedi e stato configurazione; gli altri indicatori si agganciano in F-075)
   - Cambio azienda dal selettore in alto senza nuovo login; il contesto tenant cambia davvero (test: nessun dato del cliente A visibile dopo il passaggio a B)
   - Pagina W-04 usabile da smartphone
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/src/clienti.ts`, `packages/shared/src/persone.ts`, `apps/api/src/consulente/rotte.ts` (+ `clienti.test.ts`), `apps/web/src/pagine/clienti/PaginaClienti.tsx` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/clienti.spec.ts`, `docs/06`
 
 ### [x] F-024 Ruolo Auditor con accesso a scadenza · S
 - Dipende da: F-021

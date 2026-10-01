@@ -458,6 +458,31 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       marco,
     );
 
+    // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
+    // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
+    const cliente2 = await api.chiama<{ id: string }>(
+      'POST',
+      '/tenant',
+      { ragioneSociale: 'Zafferano Bistrot (demo)', tipologiaAttivita: 'Ristorazione' },
+      marco,
+    );
+    const t2 = `/t/${cliente2.corpo.id}`;
+    const sede2 = await api.chiama<{ id: string }>(
+      'POST',
+      `${t2}/sedi`,
+      { nome: 'Piazza Duomo 3' },
+      marco,
+    );
+    await api.chiama(
+      'POST',
+      `${t2}/sedi/${sede2.corpo.id}/punti-controllo/guidata`,
+      { template: 'temperatura', apparecchi: [{ nome: 'Frigo bar' }, { nome: 'Cella' }] },
+      marco,
+    );
+    await sql`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi, invitato_da)
+      values (${id.get('rossi@esempio.it') ?? null}, ${cliente2.corpo.id}, 'consulente', 'attivo', true,
+        ${id.get('marco@esempio.it') ?? null})`;
+
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
     await api.chiama(
       'POST',

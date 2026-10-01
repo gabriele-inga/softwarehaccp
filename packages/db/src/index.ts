@@ -179,6 +179,7 @@ export {
   type RigaVersioneDocumento,
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export { sintesiCliente, type SintesiCliente } from './clienti.js';
 export {
   overrideMembership,
   sostituisciOverride,

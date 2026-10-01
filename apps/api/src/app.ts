@@ -10,6 +10,7 @@ import type { AccodaEmail } from './auth/auth.js';
 import { rotteDashboard } from './dashboard/rotte.js';
 import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteAddetti } from './addetti/rotte.js';
+import { rotteConsulente } from './consulente/rotte.js';
 import { rotteFornitori } from './fornitori/rotte.js';
 import { rottePianoPulizie } from './registri/piano-pulizie.js';
 import { rotteQr } from './registri/qr.js';
@@ -78,6 +79,7 @@ export function buildApp({
     (api, _opts, fatto) => {
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
       rotteAuth(api, dipendenze);
+      rotteConsulente(api, dipendenze);
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);

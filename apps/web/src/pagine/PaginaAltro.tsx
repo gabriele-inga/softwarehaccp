@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { PERCORSO_ACCESSO } from '../accesso.js';
 import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
-import { queryContesto } from '../api/query.js';
+import { queryContesto, querySessione } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
@@ -45,6 +45,9 @@ export function PaginaAltro() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const contesto = useQuery(queryContesto(tenantId));
+  // F-023: chi è Consulente in almeno un'azienda ha "I miei clienti".
+  const sessione = useQuery(querySessione);
+  const consulente = (sessione.data?.membership ?? []).some((m) => m.ruolo === 'consulente');
   // F-132: spazio dei file dell'azienda rispetto al limite del piano.
   const spazio = useQuery({
     queryKey: ['t', tenantId, 'file', 'spazio'],
@@ -161,6 +164,11 @@ export function PaginaAltro() {
                   limite: dimensione(spazio.data.limiteByte),
                 })}
           </p>
+        ) : null}
+        {consulente ? (
+          <Link to="/clienti" className={classeVoce}>
+            <Voce>{t('clienti')}</Voce>
+          </Link>
         ) : null}
         <Link to="/profilo" className={classeVoce}>
           <Voce>{t('dueFattori')}</Voce>

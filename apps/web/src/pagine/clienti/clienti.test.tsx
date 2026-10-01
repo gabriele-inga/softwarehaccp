@@ -1,0 +1,114 @@
+/** "I miei clienti" del consulente (F-023). */
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+
+const T2 = '4f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+function rispondi() {
+  fetchFinto.mockImplementation((url) => {
+    const k = String(url).replace('/api/v1', '');
+    const mappa: Record<string, () => Response> = {
+      '/me': () =>
+        json({
+          ...me,
+          membership: [
+            { ...me.membership[0], ruolo: 'consulente' },
+            {
+              ...me.membership[0],
+              id: '2b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+              tenantId: T2,
+              ragioneSociale: 'Bar Centrale',
+              ruolo: 'consulente',
+            },
+          ],
+        }),
+      '/consulente/clienti': () =>
+        json({
+          clienti: [
+            {
+              tenantId: T,
+              ragioneSociale: 'Trattoria',
+              sedi: 1,
+              punti: 4,
+              puntiDaConfigurare: 0,
+              ncAperte: 2,
+              stato: 'attenzione',
+            },
+            {
+              tenantId: T2,
+              ragioneSociale: 'Bar Centrale',
+              sedi: 2,
+              punti: 0,
+              puntiDaConfigurare: 0,
+              ncAperte: 0,
+              stato: 'da_configurare',
+            },
+          ],
+        }),
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+
+describe('i miei clienti', () => {
+  it('elenco con semaforo e ricerca', async () => {
+    rispondi();
+    await apriPagina('/clienti');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'I miei clienti (2)' }),
+    ).toBeDefined();
+    const trattoria = screen.getByRole('link', { name: 'Apri Trattoria' });
+    expect(within(trattoria).getByText('2 non conformità aperte')).toBeDefined();
+    expect(
+      within(screen.getByRole('link', { name: 'Apri Bar Centrale' })).getByText('da configurare'),
+    ).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Cerca un cliente'), { target: { value: 'bar' } });
+    expect(screen.queryByRole('link', { name: 'Apri Trattoria' })).toBeNull();
+    expect(trattoria.getAttribute('href')).toBe(`/t/${T}`);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+  });
+});
