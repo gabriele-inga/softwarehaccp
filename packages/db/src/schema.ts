@@ -1162,3 +1162,82 @@ export const notifica = pgTable(
     index('notifica_utente_idx').on(t.tenantId, t.utenteId, t.creataIl),
   ],
 );
+
+/** F-019 (docs/05): addetti dell'azienda, con le sedi in cui lavorano e l'utente collegato. */
+export const addetto = pgTable(
+  'addetto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    utenteId: uuid('utente_id').references(() => utente.id),
+    nome: text('nome').notNull(),
+    cognome: text('cognome').notNull(),
+    mansione: text('mansione'),
+    attivo: boolean('attivo').notNull().default(true),
+    dataCessazione: date('data_cessazione'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('addetto_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('addetto_utente_key').on(t.tenantId, t.utenteId),
+    index('addetto_nome_idx').on(t.tenantId, t.cognome, t.nome),
+  ],
+);
+
+export const addettoSede = pgTable(
+  'addetto_sede',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    addettoId: uuid('addetto_id').notNull(),
+    sedeId: uuid('sede_id').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.addettoId, t.sedeId] }),
+    foreignKey({
+      name: 'addetto_sede_addetto_fk',
+      columns: [t.tenantId, t.addettoId],
+      foreignColumns: [addetto.tenantId, addetto.id],
+    }),
+    foreignKey({
+      name: 'addetto_sede_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/** F-019: storico dei Responsabili HACCP, aziendale (`sede_id` nullo) o per sede. */
+export const responsabileHaccp = pgTable(
+  'responsabile_haccp',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    addettoId: uuid('addetto_id').notNull(),
+    dal: date('dal').notNull(),
+    al: date('al'),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('responsabile_haccp_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'responsabile_haccp_addetto_fk',
+      columns: [t.tenantId, t.addettoId],
+      foreignColumns: [addetto.tenantId, addetto.id],
+    }),
+    foreignKey({
+      name: 'responsabile_haccp_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('responsabile_haccp_periodo', sql`${t.al} IS NULL OR ${t.al} >= ${t.dal}`),
+    index('responsabile_haccp_ambito_idx').on(t.tenantId, t.sedeId, t.dal),
+  ],
+);

@@ -179,6 +179,17 @@ export {
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
 export {
+  addettoDiUtente,
+  elencoAddetti,
+  leggiAddetto,
+  nominaResponsabile,
+  salvaAddetto,
+  storicoResponsabili,
+  type DatiAddettoDb,
+  type RigaAddetto,
+  type RigaResponsabile,
+} from './addetti.js';
+export {
   accodaNotifica,
   contaNonLette,
   notificheUtente,

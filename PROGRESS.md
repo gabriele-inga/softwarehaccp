@@ -401,3 +401,9 @@
 - Decisioni: richiesta dell'utente: avere prima un programma completo da mostrare con `pnpm demo`, poi la web app pubblicabile. Le feature bloccate `[!]` restano in attesa delle risposte del consulente.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-019
+
+## 2026-10-01 — F-019 Addetti
+- Fatto: tabelle `addetto`, `addetto_sede`, `responsabile_haccp` (docs/05; migrazioni 0054/0055, RLS tenant; lo storico per sede segue l'ambito di chi legge). Api `GET/POST/PATCH /t/:t/addetti` (nome, cognome, mansione, sedi, account collegato facoltativo e unico, cessazione ⇒ non attivo; ricerca e "anche i cessati"; ambito di sede per chi vede solo alcune sedi) e `POST /t/:t/responsabili-haccp` (storico aziendale o per sede con date dal/al: la nomina chiude il precedente al giorno prima). Audit di creazione, modifica e nomina. Web: pagina "Addetti e Responsabile HACCP" in Altro. Demo: quattro addetti (tre collegati agli utenti demo, una cameriera senza account) e Giulia Responsabile HACCP aziendale dal 01/01/2026. Test api (account collegato, estraneo, ambito, cessazione, isolamento, audit, storico e date), web, E2E (56).
+- Decisioni: il Responsabile HACCP aziendale lo nomina solo chi vede tutte le sedi.
+- Problemi / debito tecnico: corretto `punti.spec` (mobile) instabile: la creazione guidata poteva partire prima del caricamento dei template e inviava un tipo vuoto; ora il pulsante resta disabilitato finché i template non sono pronti.
+- Prossima feature suggerita: F-021

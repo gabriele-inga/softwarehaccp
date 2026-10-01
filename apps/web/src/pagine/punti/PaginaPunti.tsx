@@ -53,10 +53,11 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
       .split('\n')
       .map((r) => r.trim())
       .filter(Boolean);
-    if (nomi.length === 0) return;
+    const tipo = String(dati.get('template') ?? '');
+    if (nomi.length === 0 || !tipo) return;
     const localeId = String(dati.get('localeId') ?? '') || null;
     crea.mutate({
-      template: String(dati.get('template') ?? ''),
+      template: tipo,
       apparecchi: nomi.map((nome) => ({ nome, localeId })),
     });
   }
@@ -111,7 +112,12 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
             ))}
           </select>
         </div>
-        <InviaModulo inCorso={crea.isPending} testo={t('crea')} testoInCorso={t('inCorso')} />
+        {/* Finché i template non sono caricati il tipo di registro sarebbe vuoto. */}
+        <InviaModulo
+          inCorso={crea.isPending || !template.data}
+          testo={t('crea')}
+          testoInCorso={t('inCorso')}
+        />
       </form>
     </section>
   );

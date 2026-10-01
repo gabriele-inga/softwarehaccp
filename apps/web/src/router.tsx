@@ -25,6 +25,7 @@ import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
 import { PaginaNc } from './pagine/nc/PaginaNc.js';
 import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
 import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
+import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
@@ -215,6 +216,11 @@ const impostazioniCategorie = createRoute({
   path: '/impostazioni/categorie-documento',
   component: PaginaCategorie,
 });
+const impostazioniAddetti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/addetti',
+  component: PaginaAddetti,
+});
 const impostazioniFornitori = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/fornitori',
@@ -305,6 +311,7 @@ const alberoRotte = radice.addChildren([
     dettaglioDocumento,
     impostazioniCategorie,
     impostazioniFornitori,
+    impostazioniAddetti,
     impostazioniPianoPulizie,
     pulizie,
     scansiona,

@@ -424,6 +424,40 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-019: addetti (anche senza account) e Responsabile HACCP aziendale.
+    const addetti = new Map<string, string>();
+    for (const a of [
+      { nome: 'Marco', cognome: 'Bianchi', mansione: 'Titolare', email: 'marco@esempio.it' },
+      {
+        nome: 'Giulia',
+        cognome: 'Verdi',
+        mansione: 'Responsabile di cucina',
+        email: 'giulia@esempio.it',
+      },
+      { nome: 'Ahmed', cognome: 'Karim', mansione: 'Cuoco', email: 'ahmed@esempio.it' },
+      { nome: 'Sara', cognome: 'Neri', mansione: 'Cameriera', email: null },
+    ]) {
+      const r = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/addetti`,
+        {
+          nome: a.nome,
+          cognome: a.cognome,
+          mansione: a.mansione,
+          sedi: [sedeId],
+          utenteId: a.email ? (id.get(a.email) ?? null) : null,
+        },
+        marco,
+      );
+      addetti.set(a.nome, r.corpo.id);
+    }
+    await api.chiama(
+      'POST',
+      `${t}/responsabili-haccp`,
+      { addettoId: addetti.get('Giulia'), sedeId: null, dal: '2026-01-01' },
+      marco,
+    );
+
     // F-020: un invito in attesa (il link compare nel terminale di `pnpm demo`).
     await api.chiama(
       'POST',

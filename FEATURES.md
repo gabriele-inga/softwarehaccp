@@ -455,13 +455,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test cross-tenant e di ambito sede (utente limitato a sede A non vede la sede B); audit log
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0022_locale,0023_locale_rls}.sql`, `packages/db/src/{sedi,schema}.ts` (+ test), `packages/shared/src/sedi.ts`, `apps/api/src/sedi/rotte.ts` (+ test), `apps/api/src/tenant/ambito.ts` (`contestoAudit`), `apps/web/src/pagine/sedi/*`, `apps/web/src/api/{query,sede-corrente}.ts`, `apps/web/src/componenti/{SelettoreSede,Shell}.tsx`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
 
-### [ ] F-019 Addetti · S
+### [x] F-019 Addetti · S
 - Dipende da: F-018
 - Criteri di accettazione:
   - CRUD addetti (nome, cognome, mansione, sedi, attivo/data cessazione), collegamento facoltativo a un utente
   - Storico del Responsabile HACCP (aziendale o per sede) con date dal/al
   - Test di isolamento tenant e audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/migrations/{0054_addetti,0055_addetti_rls}.sql`, `packages/db/src/{addetti,schema}.ts`, `packages/shared/src/addetti.ts`, `apps/api/src/addetti/rotte.ts` (+ test), `apps/web/src/pagine/addetti/PaginaAddetti.tsx` (+ test), `apps/web/src/api/addetti.ts`, `apps/web/src/pagine/punti/PaginaPunti.tsx`, `demo/dati.ts`, `e2e/test/addetti.spec.ts`, `docs/06`
 
 ### [x] F-020 Inviti utenti, ruoli e assegnazione sedi · M
 - Dipende da: F-009, F-018
