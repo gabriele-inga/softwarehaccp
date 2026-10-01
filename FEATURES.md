@@ -651,12 +651,12 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0047_piano_pulizie,0048_piano_pulizie_rls}.sql`, `packages/db/src/{piano-pulizie,schema}.ts`, `packages/shared/src/piano-pulizie.ts`, `apps/api/src/registri/{piano-pulizie,punti}.ts` (+ test), `apps/web/src/pagine/pulizie/*` (+ test), `apps/web/src/pagine/{PaginaOggi,PaginaAltro}.tsx`, `apps/web/src/api/pulizie.ts`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/{pulizie,demo}.spec.ts`, `docs/06`
 
 
-### [ ] F-155 Modifica delle voci del piano pulizie · S
+### [x] F-155 Modifica delle voci del piano pulizie · S
 - Dipende da: F-041
 - Criteri di accettazione:
   - Modifica di superficie, locale, prodotto e metodo di una voce (il nome del punto collegato si aggiorna), con audit prima/dopo
   - Test di permesso (config_registri gestione) e ambito di sede
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/piano-pulizie.ts`, `packages/db/src/{piano-pulizie,index}.ts`, `apps/api/src/registri/piano-pulizie.ts` (+ test), `apps/web/src/api/pulizie.ts`, `apps/web/src/pagine/pulizie/PaginaPianoPulizie.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 ### [ ] F-042 Template: controllo infestanti · S
 - Dipende da: F-028, F-012
 - Criteri di accettazione:

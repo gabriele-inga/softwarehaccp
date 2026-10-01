@@ -7,7 +7,11 @@ import {
   audit,
   creaPunto,
   creaVocePulizie,
+  leggiPunto,
   leggiSede,
+  leggiVocePulizie,
+  modificaPunto,
+  modificaVocePulizie,
   vociPianoPulizie,
   withTenant,
   type Db,
@@ -15,8 +19,10 @@ import {
 import {
   configurazioneCompleta,
   schemaErrore,
+  schemaModificaVocePulizie,
   schemaNuovaVocePulizie,
   schemaParametriSede,
+  schemaParametriVocePulizie,
   schemaPianoPulizie,
   schemaVocePulizie,
   TEMPLATE_REGISTRO,
@@ -162,6 +168,79 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
         };
       });
       return reply.code(201).send(voce);
+    },
+  );
+  app.patch(
+    '/sedi/:sedeId/piano-pulizie/:voceId',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Modifica superficie, locale, prodotto o metodo di una voce del piano pulizie',
+        security: [{ sessione: [] }],
+        params: schemaParametriVocePulizie,
+        body: schemaModificaVocePulizie,
+        response: { 200: schemaVocePulizie, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId, voceId } = req.params;
+      richiedi(ctx, 'config_registri', 'gestione', sedeId);
+      const b = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const attuale = await leggiVocePulizie(tx, voceId, sedeId);
+        if (!attuale) throw nonTrovato();
+        await controllaLocale(tx, b.localeId, sedeId);
+        const campi = {
+          ...(b.superficie === undefined ? {} : { superficie: b.superficie }),
+          ...(b.localeId === undefined ? {} : { localeId: b.localeId }),
+          ...(b.prodotto === undefined ? {} : { prodotto: b.prodotto }),
+          ...(b.metodo === undefined ? {} : { metodo: b.metodo }),
+        };
+        const voce = await modificaVocePulizie(tx, voceId, sedeId, campi);
+        if (!voce) throw nonTrovato();
+        const confrontati = ['superficie', 'localeId', 'prodotto', 'metodo'] as const;
+        const cambiati = confrontati.filter((k) => attuale[k] !== voce[k]);
+        if (cambiati.length > 0) {
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'modifica',
+            entitaTipo: 'voce_piano_pulizie',
+            entitaId: voceId,
+            sedeId,
+            prima: Object.fromEntries(cambiati.map((k) => [k, attuale[k]])),
+            dopo: Object.fromEntries(cambiati.map((k) => [k, voce[k]])),
+          });
+        }
+        // Il punto collegato porta il nome della superficie e lo stesso locale.
+        const punto = await leggiPunto(tx, voce.puntoControlloId);
+        if (punto && (punto.nome !== voce.superficie || punto.localeId !== voce.localeId)) {
+          await modificaPunto(tx, punto.id, sedeId, {
+            nome: voce.superficie,
+            localeId: voce.localeId,
+          });
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'modifica',
+            entitaTipo: 'punto_controllo',
+            entitaId: punto.id,
+            sedeId,
+            prima: { nome: punto.nome, localeId: punto.localeId },
+            dopo: { nome: voce.superficie, localeId: voce.localeId },
+          });
+        }
+        const [riga] = (await vociPianoPulizie(tx, sedeId)).filter((r) => r.voce.id === voceId);
+        if (!riga) throw nonTrovato();
+        return {
+          id: voce.id,
+          superficie: voce.superficie,
+          localeId: voce.localeId,
+          locale: riga.locale,
+          prodotto: voce.prodotto,
+          metodo: voce.metodo,
+          puntoId: voce.puntoControlloId,
+          attivo: riga.punto.attivo,
+          configurato: riga.punto.configurato,
+        };
+      });
     },
   );
 }

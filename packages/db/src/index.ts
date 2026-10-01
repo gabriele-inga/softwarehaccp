@@ -224,7 +224,13 @@ export {
   type NuovaNotifica,
   type RigaNotifica,
 } from './notifiche.js';
-export { creaVocePulizie, vociPianoPulizie, type RigaVocePulizie } from './piano-pulizie.js';
+export {
+  creaVocePulizie,
+  leggiVocePulizie,
+  modificaVocePulizie,
+  vociPianoPulizie,
+  type RigaVocePulizie,
+} from './piano-pulizie.js';
 export {
   creaFornitore,
   elencoFornitori,

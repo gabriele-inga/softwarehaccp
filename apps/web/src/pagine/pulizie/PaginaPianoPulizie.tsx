@@ -1,10 +1,15 @@
+import type { VocePulizie } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto, queryLocali } from '../../api/query.js';
-import { queryPianoPulizie, useNuovaVocePulizie } from '../../api/pulizie.js';
+import {
+  queryPianoPulizie,
+  useModificaVocePulizie,
+  useNuovaVocePulizie,
+} from '../../api/pulizie.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -13,35 +18,55 @@ import { InviaModulo } from '../accesso/comune.js';
 const rotta = getRouteApi('/t/$tenantId/impostazioni/piano-pulizie');
 const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
 
-function NuovaVoce({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+/** Modulo di una voce: nuova (svuotato dopo il salvataggio) o in modifica (F-155). */
+function ModuloVoce({
+  tenantId,
+  sedeId,
+  voce,
+  onFine,
+}: {
+  tenantId: string;
+  sedeId: string;
+  voce?: VocePulizie;
+  onFine?: (salvata: boolean) => void;
+}) {
   const { t } = useTranslation('pulizie');
   const locali = useQuery(queryLocali(tenantId, sedeId));
-  const salva = useNuovaVocePulizie(tenantId, sedeId);
+  const nuova = useNuovaVocePulizie(tenantId, sedeId);
+  const modifica = useModificaVocePulizie(tenantId, sedeId);
+  const salva = voce ? modifica : nuova;
   const idLocale = useId();
-  const [superficie, setSuperficie] = useState('');
-  const [localeId, setLocaleId] = useState('');
-  const [prodotto, setProdotto] = useState('');
-  const [metodo, setMetodo] = useState('');
+  const [superficie, setSuperficie] = useState(voce?.superficie ?? '');
+  const [localeId, setLocaleId] = useState(voce?.localeId ?? '');
+  const [prodotto, setProdotto] = useState(voce?.prodotto ?? '');
+  const [metodo, setMetodo] = useState(voce?.metodo ?? '');
   const [tentato, setTentato] = useState(false);
 
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
     if (!superficie.trim()) return;
-    salva.mutate(
-      { superficie: superficie.trim(), localeId: localeId || null, prodotto, metodo },
-      {
-        onSuccess: () => {
-          setSuperficie('');
-          setProdotto('');
-          setMetodo('');
-          setTentato(false);
-        },
+    const dati = { superficie: superficie.trim(), localeId: localeId || null, prodotto, metodo };
+    if (voce) {
+      modifica.mutate({ id: voce.id, ...dati }, { onSuccess: () => onFine?.(true) });
+      return;
+    }
+    nuova.mutate(dati, {
+      onSuccess: () => {
+        setSuperficie('');
+        setProdotto('');
+        setMetodo('');
+        setTentato(false);
       },
-    );
+    });
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <form
+      noValidate
+      onSubmit={invia}
+      aria-label={voce ? t('modificaVoce', { nome: voce.superficie }) : undefined}
+      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+    >
       <Campo
         etichetta={t('superficie')}
         value={superficie}
@@ -87,13 +112,18 @@ function NuovaVoce({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
           setMetodo(e.target.value);
         }}
       />
-      <p className="text-sm text-neutro-700">{t('spiegazioneFrequenza')}</p>
+      {voce ? null : <p className="text-sm text-neutro-700">{t('spiegazioneFrequenza')}</p>}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
         inCorso={salva.isPending}
-        testo={t('aggiungi')}
+        testo={voce ? t('salvaModifiche') : t('aggiungi')}
         testoInCorso={t('salvataggio')}
       />
+      {voce ? (
+        <button type="button" className="min-h-tocco underline" onClick={() => onFine?.(false)}>
+          {t('annulla')}
+        </button>
+      ) : null}
     </form>
   );
 }
@@ -109,6 +139,8 @@ export function PaginaPianoPulizie() {
   });
   const contesto = useQuery(queryContesto(tenantId));
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
+  const [inModifica, setInModifica] = useState<string | null>(null);
+  const [salvata, setSalvata] = useState(false);
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <header className="flex flex-col gap-1">
@@ -117,40 +149,68 @@ export function PaginaPianoPulizie() {
       </header>
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
       {piano.isSuccess && piano.data.voci.length === 0 ? <p>{t('nessunaVoce')}</p> : null}
+      {salvata ? <p role="status">{t('salvata')}</p> : null}
       <ul className="flex flex-col gap-2">
-        {piano.data?.voci.map((v) => (
-          <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-            <span className="font-medium">
-              {v.superficie}
-              {v.locale ? ` · ${v.locale}` : ''}
-            </span>
-            {v.prodotto ? (
-              <span className="text-sm">{t('conProdotto', { prodotto: v.prodotto })}</span>
-            ) : null}
-            {v.metodo ? <span className="text-sm text-neutro-700">{v.metodo}</span> : null}
-            <span className="flex flex-wrap items-center gap-2">
-              {v.configurato ? (
-                <IndicatoreStato stato="ok">{t('configurata')}</IndicatoreStato>
-              ) : (
-                <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>
-              )}
-              {sede ? (
-                <Link
-                  to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
-                  params={{ tenantId, sedeId: sede.id, puntoId: v.puntoId }}
-                  className="min-h-tocco content-center underline"
-                >
-                  {t('frequenza', { nome: v.superficie })}
-                </Link>
+        {piano.data?.voci.map((v) =>
+          inModifica === v.id && sede ? (
+            <li key={v.id}>
+              <ModuloVoce
+                tenantId={tenantId}
+                sedeId={sede.id}
+                voce={v}
+                onFine={(ok) => {
+                  setInModifica(null);
+                  setSalvata(ok);
+                }}
+              />
+            </li>
+          ) : (
+            <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+              <span className="font-medium">
+                {v.superficie}
+                {v.locale ? ` · ${v.locale}` : ''}
+              </span>
+              {v.prodotto ? (
+                <span className="text-sm">{t('conProdotto', { prodotto: v.prodotto })}</span>
               ) : null}
-            </span>
-          </li>
-        ))}
+              {v.metodo ? <span className="text-sm text-neutro-700">{v.metodo}</span> : null}
+              <span className="flex flex-wrap items-center gap-2">
+                {v.configurato ? (
+                  <IndicatoreStato stato="ok">{t('configurata')}</IndicatoreStato>
+                ) : (
+                  <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>
+                )}
+                {sede ? (
+                  <Link
+                    to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
+                    params={{ tenantId, sedeId: sede.id, puntoId: v.puntoId }}
+                    className="min-h-tocco content-center underline"
+                  >
+                    {t('frequenza', { nome: v.superficie })}
+                  </Link>
+                ) : null}
+                {gestione ? (
+                  <button
+                    type="button"
+                    className="min-h-tocco underline"
+                    aria-label={t('modifica', { nome: v.superficie })}
+                    onClick={() => {
+                      setSalvata(false);
+                      setInModifica(v.id);
+                    }}
+                  >
+                    {t('modificaBreve')}
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          ),
+        )}
       </ul>
       {gestione && sede ? (
         <section className="flex flex-col gap-2" aria-label={t('nuovaVoce')}>
           <h2 className="text-lg font-semibold">{t('nuovaVoce')}</h2>
-          <NuovaVoce tenantId={tenantId} sedeId={sede.id} />
+          <ModuloVoce tenantId={tenantId} sedeId={sede.id} />
         </section>
       ) : null}
     </div>

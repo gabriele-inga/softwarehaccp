@@ -406,6 +406,12 @@ export const it = {
       'Ogni voce diventa un punto di controllo: la frequenza la imposti poi sul punto, con il consulente HACCP.',
     aggiungi: 'Aggiungi la voce',
     obbligatorio: 'Campo obbligatorio',
+    modifica: 'Modifica {{nome}}',
+    modificaBreve: 'Modifica',
+    modificaVoce: 'Modifica della voce {{nome}}',
+    salvaModifiche: 'Salva le modifiche',
+    annulla: 'Annulla',
+    salvata: 'Voce aggiornata.',
   },
   modelli: {
     titolo: 'Modelli di registro',

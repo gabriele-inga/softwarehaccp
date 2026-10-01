@@ -125,11 +125,14 @@ function rispondi(livello = 'gestione') {
       'GET /me': () => json(me),
       'GET /contesto': () => json(ctx),
       'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /sedi/${S}/oggi`]: () => json(oggi),
       [`GET /sedi/${S}/piano-pulizie`]: () => json({ voci }),
       [`GET /sedi/${S}/locali`]: () =>
         json({ locali: [{ id: L1, sedeId: S, nome: 'Cucina', ordine: 0, archiviato: false }] }),
       [`POST /sedi/${S}/piano-pulizie`]: () => json(voci[0], 201),
+      [`PATCH /sedi/${S}/piano-pulizie/${voci[0]?.id ?? ''}`]: () =>
+        json({ ...voci[0], ...corpi.at(-1)?.corpo }),
       [`POST /sedi/${S}/registrazioni`]: () =>
         json(
           {
@@ -205,5 +208,38 @@ describe('pulizie', () => {
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
     await screen.findByText('Piano di lavoro · Cucina');
     expect(screen.queryByRole('region', { name: 'Nuova voce del piano' })).toBeNull();
+  });
+
+  it('piano: modifica di una voce esistente (F-155)', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica Piano di lavoro' }));
+    const modulo = screen.getByRole('form', { name: 'Modifica della voce Piano di lavoro' });
+    const superficie = within(modulo).getByLabelText('Superficie o attrezzatura');
+    expect((superficie as HTMLInputElement).value).toBe('Piano di lavoro');
+    fireEvent.change(superficie, { target: { value: 'Bancone' } });
+    fireEvent.change(within(modulo).getByLabelText('Prodotto (facoltativo)'), {
+      target: { value: '' },
+    });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva le modifiche' }));
+    expect(await screen.findByText('Voce aggiornata.')).toBeDefined();
+    expect(corpi.find((c) => c.k.startsWith(`PATCH /sedi/${S}/piano-pulizie/`))?.corpo).toEqual({
+      superficie: 'Bancone',
+      localeId: L1,
+      prodotto: '',
+      metodo: '',
+    });
+    expect(screen.queryByRole('form', { name: /Modifica della voce/ })).toBeNull();
+    cleanup();
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
+    await screen.findByText('Piano di lavoro · Cucina');
+    expect(screen.queryByRole('button', { name: 'Modifica Piano di lavoro' })).toBeNull();
   });
 });

@@ -110,4 +110,81 @@ describe('piano pulizie', () => {
       select azione, entita_tipo from audit_log where entita_id = ${piano.id}`;
     expect(voci2).toEqual([{ azione: 'crea', entita_tipo: 'voce_piano_pulizie' }]);
   });
+
+  it('modifica di una voce: il punto collegato segue nome e locale, con audit (F-155)', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const locale = async (sede: string, nome: string) =>
+      (await chiama('POST', `${t}/sedi/${sede}/locali`, amministratore, { nome })).json<{
+        id: string;
+      }>().id;
+    const cucina = await locale(s1, 'Cucina');
+    const sala = await locale(s1, 'Sala');
+    const voce = (
+      await chiama('POST', `${t}/sedi/${s1}/piano-pulizie`, amministratore, {
+        superficie: 'Piano di lavoro',
+        localeId: cucina,
+        prodotto: 'Detergente',
+      })
+    ).json<Voce>();
+    const modifica = (corpo: object, u = amministratore, sede = s1, id = voce.id) =>
+      chiama('PATCH', `${t}/sedi/${sede}/piano-pulizie/${id}`, u, corpo);
+
+    const res = await modifica({ superficie: 'Bancone', localeId: sala, metodo: 'Lavare' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      superficie: 'Bancone',
+      locale: 'Sala',
+      prodotto: 'Detergente',
+      metodo: 'Lavare',
+      puntoId: voce.puntoId,
+    });
+    const punto = (
+      await chiama('GET', `${t}/sedi/${s1}/punti-controllo/${voce.puntoId}`, amministratore)
+    ).json<{ nome: string; localeId: string }>();
+    expect(punto).toMatchObject({ nome: 'Bancone', localeId: sala });
+    // Stringa vuota = campo tolto.
+    expect((await modifica({ prodotto: '' })).json()).toMatchObject({ prodotto: null });
+
+    const audit = await admin<{ entita_tipo: string; prima: unknown; dopo: unknown }[]>`
+      select entita_tipo, prima, dopo from audit_log
+      where azione = 'modifica' and entita_id in (${voce.id}, ${voce.puntoId}) order by id`;
+    expect(audit).toEqual([
+      {
+        entita_tipo: 'voce_piano_pulizie',
+        prima: { superficie: 'Piano di lavoro', localeId: cucina, metodo: null },
+        dopo: { superficie: 'Bancone', localeId: sala, metodo: 'Lavare' },
+      },
+      {
+        entita_tipo: 'punto_controllo',
+        prima: { nome: 'Piano di lavoro', localeId: cucina },
+        dopo: { nome: 'Bancone', localeId: sala },
+      },
+      {
+        entita_tipo: 'voce_piano_pulizie',
+        prima: { prodotto: 'Detergente' },
+        dopo: { prodotto: null },
+      },
+    ]);
+
+    // Permessi e ambito.
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await modifica({ superficie: 'x' }, dipendente)).statusCode).toBe(403);
+    const responsabile2 = await membro('responsabile_haccp', [s2]);
+    expect((await modifica({ superficie: 'x' }, responsabile2)).statusCode).toBe(404);
+    const bar = await locale(s2, 'Bar');
+    expect(codiceErrore(await modifica({ localeId: bar }))).toBe('LOCALE_NON_VALIDO');
+    // La voce esiste solo nella sua sede.
+    expect((await modifica({ superficie: 'x' }, amministratore, s2)).statusCode).toBe(404);
+    const altra = await azienda();
+    expect(
+      (
+        await chiama(
+          'PATCH',
+          `${altra.t}/sedi/${altra.s1}/piano-pulizie/${voce.id}`,
+          altra.amministratore,
+          { superficie: 'x' },
+        )
+      ).statusCode,
+    ).toBe(404);
+  });
 });

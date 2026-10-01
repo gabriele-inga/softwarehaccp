@@ -27,6 +27,21 @@ export const schemaNuovaVocePulizie = z.object({
 });
 export type NuovaVocePulizie = z.input<typeof schemaNuovaVocePulizie>;
 
+/** Modifica di una voce (F-155): solo i campi presenti cambiano; la frequenza resta sul punto. */
+export const schemaModificaVocePulizie = z.object({
+  superficie: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120).optional(),
+  localeId: z.uuid().nullable().optional(),
+  prodotto: facoltativo(200),
+  metodo: facoltativo(1000),
+});
+export type ModificaVocePulizie = z.input<typeof schemaModificaVocePulizie>;
+
+export const schemaParametriVocePulizie = z.object({
+  tenantId: z.uuid(),
+  sedeId: z.uuid(),
+  voceId: z.uuid(),
+});
+
 export const schemaVocePulizie = z
   .object({
     id: z.uuid(),

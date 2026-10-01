@@ -1,5 +1,5 @@
 /** Piano pulizie (F-041): voci di sede collegate a un punto di controllo, dentro `withTenant`. */
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { locale, puntoControllo, vocePianoPulizie } from './schema.js';
 
@@ -12,6 +12,33 @@ export async function creaVocePulizie(
   const [r] = await tx.insert(vocePianoPulizie).values(riga).returning();
   if (!r) throw new Error('voce non creata');
   return r;
+}
+
+export async function leggiVocePulizie(
+  tx: Tx,
+  id: string,
+  sedeId: string,
+): Promise<RigaVocePulizie | null> {
+  const [r] = await tx
+    .select()
+    .from(vocePianoPulizie)
+    .where(and(eq(vocePianoPulizie.id, id), eq(vocePianoPulizie.sedeId, sedeId)));
+  return r ?? null;
+}
+
+/** F-155: aggiorna i campi descrittivi della voce (il punto collegato si aggiorna a parte). */
+export async function modificaVocePulizie(
+  tx: Tx,
+  id: string,
+  sedeId: string,
+  campi: Partial<Pick<RigaVocePulizie, 'superficie' | 'localeId' | 'prodotto' | 'metodo'>>,
+): Promise<RigaVocePulizie | null> {
+  const [r] = await tx
+    .update(vocePianoPulizie)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(and(eq(vocePianoPulizie.id, id), eq(vocePianoPulizie.sedeId, sedeId)))
+    .returning();
+  return r ?? null;
 }
 
 /** Voci della sede con il punto collegato e il nome del locale, per locale e superficie. */

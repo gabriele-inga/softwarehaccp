@@ -443,3 +443,9 @@
 - Decisioni: il tipo "firma" non è proposto nell'editor (le firme sono gestite dal flusso di firma); nell'anteprima i campi foto sono descritti ma non caricabili.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-155
+
+## 2026-10-01 — F-155 Modifica delle voci del piano pulizie
+- Fatto: `PATCH /t/:t/sedi/:s/piano-pulizie/:voceId` (config_registri gestione, ambito di sede) per superficie, locale, prodotto e metodo; il punto di controllo collegato prende il nuovo nome e locale. Audit "modifica" con solo i campi cambiati, prima/dopo, sia sulla voce sia sul punto. Nella pagina "Piano pulizie" ogni voce ha "Modifica" (solo con gestione) che apre il modulo nella riga, con "Annulla" e conferma "Voce aggiornata.". Test api (modifica, punto allineato, audit, Dipendente 403, altra sede 404, locale di un'altra sede, altra azienda) e web (modifica, sola lettura, axe).
+- Decisioni: la frequenza resta modificabile solo sul punto di controllo (link già presente nella voce).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-042

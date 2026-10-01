@@ -1,5 +1,10 @@
 /** F-041: piano pulizie della sede. */
-import { schemaPianoPulizie, schemaVocePulizie, type NuovaVocePulizie } from '@haccp/shared';
+import {
+  schemaPianoPulizie,
+  schemaVocePulizie,
+  type ModificaVocePulizie,
+  type NuovaVocePulizie,
+} from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
 
@@ -20,6 +25,16 @@ export function useNuovaVocePulizie(tenantId: string, sedeId: string) {
   return useMutation({
     mutationFn: (dati: NuovaVocePulizie) =>
       api.post(base(tenantId, sedeId), dati, schemaVocePulizie),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId] }),
+  });
+}
+
+/** F-155: modifica superficie, locale, prodotto o metodo; il punto collegato si aggiorna. */
+export function useModificaVocePulizie(tenantId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...dati }: ModificaVocePulizie & { id: string }) =>
+      api.patch(`${base(tenantId, sedeId)}/${encodeURIComponent(id)}`, dati, schemaVocePulizie),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId] }),
   });
 }
