@@ -389,3 +389,9 @@
 - Decisioni: righe eliminate prima degli oggetti: se la transazione fallisce l'oggetto può essere già tolto ma la riga resta `in_attesa` e il giro successivo la ripulisce.
 - Problemi / debito tecnico: il worker ha una copia minima dell'accesso allo storage (solo eliminazione) invece di condividere il modulo dell'api.
 - Prossima feature suggerita: F-132
+
+## 2026-10-01 — F-132 Limite di storage del piano sui caricamenti
+- Fatto: funzione SECURITY DEFINER `spazio_file_tenant()` (somma dei file caricati e in attesa di tutto il tenant, anche per chi vede solo alcune sedi; la policy `sede_scope` di `file` ora vale per `app_user`, la funzione resta limitata al tenant) e `spazioUsatoFile` con lock advisory per tenant. `POST …/file/upload-url` rifiuta con 422 `LIMITE_PIANO` (`{limite:'storage', massimoByte, usatoByte}`) un file che supererebbe `limiti.storageGb` del piano; piano senza limite ⇒ nessun controllo. `GET /t/:t/file/spazio` ⇒ `{usatoByte, limiteByte}`, mostrato in "Altro" ("Spazio per i file dell’azienda: 1,5 MB di 5 GB"). Test api (consulente di una sede bloccata da un file di un'altra sede, enterprise senza limite, file in attesa conteggiati), web, E2E (54).
+- Decisioni: i limiti dei piani restano gli ESEMPI di `CONFIG_PIANI` (Q-203).
+- Problemi / debito tecnico: `punti.spec.ts` (mobile) è fallito una volta e poi è passato: da tenere d'occhio.
+- Prossima feature suggerita: F-015

@@ -102,3 +102,13 @@ export function funzioniEffettive(piano: Piano, flag: FeatureFlags): Funzione[] 
 export function haFunzione(ctx: { funzioni: readonly Funzione[] }, funzione: Funzione): boolean {
   return ctx.funzioni.includes(funzione);
 }
+
+/** F-132: byte in un GB (limiti di storage del piano). */
+export const BYTE_PER_GB = 1024 ** 3;
+
+/** F-132: spazio occupato dai file dell'azienda e limite del piano (`null` = nessun limite). */
+export const schemaSpazioFile = z.object({
+  usatoByte: z.number().int().min(0),
+  limiteByte: z.number().int().nullable(),
+});
+export type SpazioFile = z.infer<typeof schemaSpazioFile>;

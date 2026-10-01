@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PERCORSO_ACCESSO } from '../accesso.js';
+import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
 import { queryContesto } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
@@ -12,6 +13,21 @@ const rotta = getRouteApi('/t/$tenantId/altro');
 
 const classeVoce =
   'flex min-h-tocco w-full items-center justify-between gap-3 rounded-lg bg-white px-4 text-left hover:bg-neutro-100';
+
+/** Dimensione leggibile in italiano (KB, MB, GB). */
+export function dimensione(byte: number): string {
+  const unita = ['byte', 'KB', 'MB', 'GB'] as const;
+  let v = byte;
+  let i = 0;
+  while (v >= 1024 && i < unita.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const testo = new Intl.NumberFormat('it-IT', { maximumFractionDigits: i === 0 ? 0 : 1 }).format(
+    v,
+  );
+  return `${testo} ${unita[i] ?? 'GB'}`;
+}
 
 function Voce({ children }: { children: ReactNode }) {
   return (
@@ -29,6 +45,12 @@ export function PaginaAltro() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const contesto = useQuery(queryContesto(tenantId));
+  // F-132: spazio dei file dell'azienda rispetto al limite del piano.
+  const spazio = useQuery({
+    queryKey: ['t', tenantId, 'file', 'spazio'],
+    queryFn: ({ signal }) =>
+      api.get(`/t/${encodeURIComponent(tenantId)}/file/spazio`, schemaSpazioFile, signal),
+  });
   const permessi = contesto.data?.permessi;
   const esci = useMutation({
     mutationFn: () => api.post('/auth/logout'),
@@ -123,6 +145,16 @@ export function PaginaAltro() {
       ) : null}
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">{t('account')}</h2>
+        {spazio.data ? (
+          <p className="text-sm text-neutro-700">
+            {spazio.data.limiteByte === null
+              ? t('spazioSenzaLimite', { usato: dimensione(spazio.data.usatoByte) })
+              : t('spazio', {
+                  usato: dimensione(spazio.data.usatoByte),
+                  limite: dimensione(spazio.data.limiteByte),
+                })}
+          </p>
+        ) : null}
         <Link to="/profilo" className={classeVoce}>
           <Voce>{t('dueFattori')}</Voce>
         </Link>

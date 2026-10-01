@@ -68,3 +68,17 @@ export async function eliminaCaricamentiInAttesa(tx: Tx, ore: number): Promise<s
     .returning({ chiave: file.chiaveStorage });
   return righe.map((r) => r.chiave);
 }
+
+/**
+ * F-132: byte occupati dai file del tenant del contesto (caricati e in attesa), su tutte le
+ * sedi. Con `blocca` serializza i caricamenti concorrenti dello stesso tenant fino al commit.
+ */
+export async function spazioUsatoFile(tx: Tx, blocca = false): Promise<number> {
+  if (blocca) {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended('spazio_file:' || app_tenant_id()::text, 0))`,
+    );
+  }
+  const [r] = await tx.execute<{ n: string }>(sql`select spazio_file_tenant()::text as n`);
+  return Number(r?.n ?? 0);
+}

@@ -252,13 +252,13 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
   - Test: file in attesa vecchio eliminato (storage e DB), file recente e file confermati intatti
 - Completata il: 2026-09-30 · File: `apps/worker/src/{pulizia-caricamenti,storage,config,jobs}.ts` (+ test), `packages/db/src/file.ts`, `.env.example`
 
-### [ ] F-132 Limite di storage del piano sui caricamenti · S
+### [x] F-132 Limite di storage del piano sui caricamenti · S
 - Dipende da: F-012, F-013
 - Criteri di accettazione:
   - `upload-url` rifiuta con 422 `LIMITE_PIANO` un file che porterebbe lo spazio usato dall'azienda oltre `limiti.storageGb` del piano (somma dei file caricati e in attesa, calcolata su tutto il tenant anche per chi vede solo alcune sedi)
   - Spazio usato e limite esposti per la UI
   - Test: oltre il limite ⇒ 422; piano senza limite ⇒ nessun blocco
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/migrations/0053_spazio_file.sql`, `packages/db/src/file.ts`, `packages/shared/src/piani.ts`, `apps/api/src/file/rotte.ts` (+ `spazio.test.ts`), `apps/web/src/pagine/PaginaAltro.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [x] F-133 Email di sviluppo senza Docker · S
 - Dipende da: F-009

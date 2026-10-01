@@ -73,6 +73,8 @@ function rispondi({
       );
     }
     if (u.endsWith('/contesto')) return Promise.resolve(json(contesto(senza)));
+    if (u.endsWith('/file/spazio'))
+      return Promise.resolve(json({ usatoByte: 1536 * 1024, limiteByte: 5 * 1024 ** 3 }));
     return Promise.reject(new TypeError(`non previsto: ${u}`));
   });
 }
@@ -177,6 +179,8 @@ describe('Shell dell’azienda', () => {
     const { router } = await apriPagina(`/t/${A}/altro`);
     expect(await screen.findByRole('link', { name: 'Profilo e sicurezza' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Dati dell’azienda' })).toBeNull();
+    // F-132: spazio usato rispetto al limite del piano.
+    expect(await screen.findByText('Spazio per i file dell’azienda: 1,5 MB di 5 GB')).toBeDefined();
 
     const base = fetchFinto.getMockImplementation();
     fetchFinto.mockImplementation((url, init) =>

@@ -513,6 +513,8 @@ export const it = {
     salvate: 'Gravità salvate.',
   },
   altro: {
+    spazio: 'Spazio per i file dell’azienda: {{usato}} di {{limite}}',
+    spazioSenzaLimite: 'Spazio per i file dell’azienda: {{usato}}',
     pianoPulizie: 'Piano pulizie',
     fornitori: 'Fornitori',
     titolo: 'Altro',

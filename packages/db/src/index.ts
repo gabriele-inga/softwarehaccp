@@ -52,6 +52,7 @@ export {
   eliminaFileInAttesa,
   inserisciFileInAttesa,
   leggiFile,
+  spazioUsatoFile,
   type NuovoFile,
   type RigaFile,
 } from './file.js';

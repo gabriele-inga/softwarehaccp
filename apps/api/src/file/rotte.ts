@@ -10,11 +10,14 @@ import {
   eliminaFileInAttesa,
   inserisciFileInAttesa,
   leggiFile,
+  spazioUsatoFile,
   withTenant,
   type Db,
   type RigaFile,
 } from '@haccp/db';
 import {
+  BYTE_PER_GB,
+  CONFIG_PIANI,
   schemaCaricamento,
   schemaErrore,
   schemaFile,
@@ -22,6 +25,7 @@ import {
   schemaParametriTenant,
   schemaRichiestaCaricamento,
   schemaScaricamento,
+  schemaSpazioFile,
   TIPI_FILE_AMMESSI,
   type Funzionalita,
   type TipoFile,
@@ -115,8 +119,23 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
       }
       const id = randomUUID();
       const chiaveStorage = `t/${ctx.tenantId}/${id}`;
-      await withTenant(db, contestoDb(ctx), (tx) =>
-        inserisciFileInAttesa(tx, {
+      const limiteGb = CONFIG_PIANI[ctx.piano].limiti.storageGb;
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        // F-132: spazio del piano su tutto il tenant (caricati + in attesa), un caricamento alla
+        // volta per azienda così due richieste insieme non superano il limite.
+        if (limiteGb !== null) {
+          const usatoByte = await spazioUsatoFile(tx, true);
+          const massimoByte = limiteGb * BYTE_PER_GB;
+          if (usatoByte + dimensione > massimoByte) {
+            throw new ErroreApi(
+              422,
+              'LIMITE_PIANO',
+              `Spazio per i file esaurito: il piano dell'azienda consente ${String(limiteGb)} GB`,
+              { limite: 'storage', massimoByte, usatoByte },
+            );
+          }
+        }
+        await inserisciFileInAttesa(tx, {
           id,
           tenantId: ctx.tenantId,
           sedeId,
@@ -127,13 +146,32 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
           dimensione,
           sha256,
           caricatoDa: ctx.userId,
-        }),
-      );
+        });
+      });
       const { url, headers } = await archivio.urlCaricamento(chiaveStorage, {
         mime,
         scadenzaSecondi: SCADENZA_URL_SECONDI,
       });
       return reply.code(201).send({ fileId: id, url, headers, scadeIl: scadenza() });
+    },
+  );
+
+  app.get(
+    '/file/spazio',
+    {
+      schema: {
+        tags: ['file'],
+        summary: 'Spazio occupato dai file dell’azienda e limite del piano',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: schemaSpazioFile, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const limiteGb = CONFIG_PIANI[ctx.piano].limiti.storageGb;
+      const usatoByte = await withTenant(db, contestoDb(ctx), (tx) => spazioUsatoFile(tx));
+      return { usatoByte, limiteByte: limiteGb === null ? null : limiteGb * BYTE_PER_GB };
     },
   );
 
