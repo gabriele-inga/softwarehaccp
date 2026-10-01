@@ -116,6 +116,7 @@ describe('ruoli e configurazione RLS', () => {
       'non_conformita',
       'notifica',
       'notifica_outbox',
+      'permesso_override',
       'punto_controllo',
       'registrazione',
       'responsabile_haccp',
@@ -305,6 +306,7 @@ describe('contesto utente e vincoli', () => {
       statoTenant: 'prova',
       piano: 'base',
       featureFlags: {},
+      override: [],
     });
     expect(await membershipNelTenant(conn.db, UTENTE_MULTI, B)).toMatchObject({
       ruolo: 'consulente',

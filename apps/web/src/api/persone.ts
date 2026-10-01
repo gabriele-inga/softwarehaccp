@@ -1,5 +1,7 @@
 /** F-020: persone dell'azienda e inviti. */
 import {
+  schemaPermessiMembro,
+  type VoceOverrideApi,
   schemaInvitoAccettato,
   schemaInvitoInAttesa,
   schemaInvitoRicevuto,
@@ -76,5 +78,33 @@ export function useAccettaInvito(token: string) {
       api.post(`/inviti/${encodeURIComponent(token)}/accetta`, undefined, schemaInvitoAccettato),
     // Nuova azienda in `/me`: si ricarica la sessione.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
+  });
+}
+
+/** F-021: default, tetti e override dei permessi di un membro. */
+export function queryPermessi(tenantId: string, membroId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'persone', 'permessi', membroId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/membri/${encodeURIComponent(membroId)}/permessi`,
+        schemaPermessiMembro,
+        signal,
+      ),
+  });
+}
+
+export function useSalvaPermessi(tenantId: string, membroId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (override: VoceOverrideApi[]) =>
+      api.put(
+        `${t(tenantId)}/membri/${encodeURIComponent(membroId)}/permessi`,
+        { override },
+        schemaPermessiMembro,
+      ),
+    onSuccess: (dati) => {
+      queryClient.setQueryData(['t', tenantId, 'persone', 'permessi', membroId], dati);
+    },
   });
 }

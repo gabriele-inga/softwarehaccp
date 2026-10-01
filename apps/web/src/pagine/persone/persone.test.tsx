@@ -98,6 +98,14 @@ const membri = [
     io: false,
   },
 ];
+const tutteF = (livello: string, approvazione = false) =>
+  Object.fromEntries(FUNZIONALITA.map((f) => [f, { livello, approvazione }]));
+const permessiAhmed = {
+  ruolo: 'dipendente',
+  predefiniti: { ...tutteF('lettura'), anagrafica: { livello: 'nessuno', approvazione: false } },
+  tetti: { ...tutteF('scrittura'), utenti: { livello: 'nessuno', approvazione: false } },
+  override: [],
+};
 let corpi: { k: string; corpo: unknown }[] = [];
 let sessione: object | null = me;
 function rispondi(ruolo = 'admin', livello = 'gestione') {
@@ -148,6 +156,9 @@ function rispondi(ruolo = 'admin', livello = 'gestione') {
           201,
         ),
       [`PATCH /membri/${M2}`]: () => json({ ...membri[1], sedi: [S2] }),
+      [`GET /membri/${M2}/permessi`]: () => json(permessiAhmed),
+      [`PUT /membri/${M2}/permessi`]: () =>
+        json({ ...permessiAhmed, override: (corpo as { override: unknown[] }).override }),
       [`GET /inviti/${TOKEN}`]: () =>
         json({ azienda: 'Trattoria', ruolo: 'dipendente', email: 'a@b.it', stato: 'valido' }),
       [`POST /inviti/${TOKEN}/accetta`]: () => json({ tenantId: T }),
@@ -241,6 +252,31 @@ describe('persone', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Accetta l’invito' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/t/${T}`);
+    });
+  });
+
+  it('permessi (F-021): matrice per tutte le sedi o per una, entro il tetto', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Permessi di Ahmed' }));
+    const matrice = await screen.findByRole('form', { name: 'Permessi di Ahmed' });
+    const anagrafica = within(matrice).getByLabelText(
+      'Permesso su Azienda, sedi, addetti, fornitori',
+    );
+    // Oltre il tetto (gestione) non si può scegliere.
+    expect(within(anagrafica).queryByRole('option', { name: 'Gestione' })).toBeNull();
+    fireEvent.change(anagrafica, { target: { value: 'lettura' } });
+    fireEvent.change(within(matrice).getByLabelText('Valgono per'), { target: { value: S2 } });
+    fireEvent.change(within(matrice).getByLabelText('Permesso su Registri'), {
+      target: { value: 'nessuno' },
+    });
+    fireEvent.click(within(matrice).getByRole('button', { name: 'Salva i permessi' }));
+    expect(await within(matrice).findByText('Permessi salvati.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `PUT /membri/${M2}/permessi`)?.corpo).toEqual({
+      override: [
+        { livello: 'lettura', approvazione: false, funzionalita: 'anagrafica', sedeId: null },
+        { livello: 'nessuno', approvazione: false, funzionalita: 'registri', sedeId: S2 },
+      ],
     });
   });
 });

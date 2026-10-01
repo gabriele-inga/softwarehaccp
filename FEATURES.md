@@ -472,13 +472,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0040_invito,0041_invito_rls}.sql`, `packages/db/src/{persone,schema}.ts`, `packages/shared/src/{persone,email,auth}.ts`, `apps/api/src/persone/rotte.ts` (+ test), `apps/api/src/{app,main}.ts`, `apps/worker/src/email/{invio,modelli}.ts` (+ test), `apps/web/src/pagine/persone/{PaginaPersone,PaginaInvito,SceltaSedi}.tsx` (+ test), `apps/web/src/pagine/{PaginaAltro,accesso/PaginaRegistrati,accesso/PaginaAccedi}.tsx`, `apps/web/src/api/{persone,errori}.ts`, `apps/web/src/{router,accesso}.ts*`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/{persone.spec,fixture}.ts`, `docs/05`, `docs/06`
 - Nota: l'auditor (membership a tempo) si invita con F-024; il limite "chi concede non concede più di quanto possiede" sui permessi fini arriva con F-021
 
-### [ ] F-021 Permessi configurabili per sede e funzionalità · M
+### [x] F-021 Permessi configurabili per sede e funzionalità · M
 - Dipende da: F-020
 - Criteri di accettazione:
   - `permesso_override` per (membership, sede|tutte, funzionalità) con UI a matrice
   - Risoluzione override → default → tetto del ruolo; non si concede più di quanto si possiede
   - Test: un override riduce e amplia i permessi entro il tetto; il tentativo di superarlo → 422; audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/db/migrations/{0056_permessi_override,0057_permessi_override_rls}.sql`, `packages/db/src/{permessi,accessi,schema}.ts`, `packages/shared/src/persone.ts`, `apps/api/src/persone/rotte.ts` (+ `permessi.test.ts`), `apps/api/src/tenant/ambito.ts`, `apps/web/src/pagine/persone/{Permessi,PaginaPersone}.tsx` (+ test), `apps/web/src/api/persone.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-022 Dispositivo condiviso e login operatore con PIN · M
 - Dipende da: F-020

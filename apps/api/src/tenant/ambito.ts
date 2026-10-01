@@ -23,6 +23,7 @@ import {
   schemaContesto,
   schemaErrore,
   schemaParametriTenant,
+  schemaVoceOverride,
   verificaPermesso,
   type ContestoPermessi,
   type Funzionalita,
@@ -176,8 +177,19 @@ export function ambitoTenant(
           statoTenant: m.statoTenant,
           ruolo: m.ruolo,
           sedi: m.sedi,
-          // Gli override per sede × funzionalità arrivano con `permesso_override` (F-021).
-          override: [],
+          // F-021: override per sede × funzionalità (righe non valide ignorate).
+          override: m.override.flatMap((o) => {
+            const v = schemaVoceOverride.safeParse(o);
+            return v.success
+              ? [
+                  {
+                    sedeId: v.data.sedeId,
+                    funzionalita: v.data.funzionalita,
+                    permesso: { livello: v.data.livello, approvazione: v.data.approvazione },
+                  },
+                ]
+              : [];
+          }),
           ...metadatiRichiesta(req),
         };
       });

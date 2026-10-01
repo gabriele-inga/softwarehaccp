@@ -1241,3 +1241,44 @@ export const responsabileHaccp = pgTable(
     index('responsabile_haccp_ambito_idx').on(t.tenantId, t.sedeId, t.dal),
   ],
 );
+
+/**
+ * F-021 (docs/08): permesso di una membership su una funzionalità, per una sede o per tutte
+ * (`sede_id` nullo). Sostituisce il default del ruolo, sempre entro il tetto del ruolo.
+ */
+export const permessoOverride = pgTable(
+  'permesso_override',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    membershipId: uuid('membership_id').notNull(),
+    sedeId: uuid('sede_id'),
+    funzionalita: text('funzionalita').notNull(),
+    livello: text('livello').notNull(),
+    approvazione: boolean('approvazione').notNull().default(false),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('permesso_override_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('permesso_override_chiave')
+      .on(t.membershipId, t.sedeId, t.funzionalita)
+      .nullsNotDistinct(),
+    foreignKey({
+      name: 'permesso_override_membership_fk',
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [membership.tenantId, membership.id],
+    }),
+    foreignKey({
+      name: 'permesso_override_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check(
+      'permesso_override_livello',
+      sql`${t.livello} IN ('nessuno', 'lettura', 'scrittura', 'gestione')`,
+    ),
+  ],
+);

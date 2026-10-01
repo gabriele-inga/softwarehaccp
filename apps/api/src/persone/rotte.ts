@@ -20,14 +20,20 @@ import {
   leggiSede,
   membroAttivoConEmail,
   modificaMembership,
+  overrideMembership,
   revocaInvito,
+  sostituisciOverride,
   withTenant,
   type Db,
   type Membro,
   type RigaInvito,
+  type RigaOverride,
   type Tx,
 } from '@haccp/db';
 import {
+  FUNZIONALITA,
+  livelloAlmeno,
+  permessoEffettivo,
   schemaErrore,
   schemaInvitoAccettato,
   schemaInvitoInAttesa,
@@ -35,9 +41,16 @@ import {
   schemaModificaMembro,
   schemaNuovoInvito,
   schemaParametriTenant,
+  schemaPermessiMembro,
   schemaPersone,
+  schemaSalvaPermessi,
   schemaTokenInvito,
+  schemaVoceOverride,
+  TETTI,
   VALIDITA_LINK_ORE,
+  type Funzionalita,
+  type Permesso,
+  type PermessiMembro,
   type Ruolo,
 } from '@haccp/shared';
 import { fromNodeHeaders } from 'better-auth/node';
@@ -112,6 +125,25 @@ function soloAdminPerAdmin(ctx: ContestoRichiesta, ...ruoli: (string | undefined
   if (ruoli.includes('admin') && ctx.ruolo !== 'admin') {
     throw new ErroreApi(403, 'SOLO_ADMIN', 'Solo un Amministratore gestisce gli Amministratori');
   }
+}
+
+/** Il permesso chiesto non supera `massimo` (livello e flag A). */
+const entro = (chiesto: Permesso, massimo: Permesso) =>
+  livelloAlmeno(massimo.livello, chiesto.livello) &&
+  (!chiesto.approvazione || massimo.approvazione);
+
+function permessiPubblici(ruolo: Ruolo, righe: RigaOverride[]): PermessiMembro {
+  const perFunz = (f: (x: Funzionalita) => Permesso) =>
+    Object.fromEntries(FUNZIONALITA.map((x) => [x, f(x)])) as Record<Funzionalita, Permesso>;
+  return {
+    ruolo,
+    predefiniti: perFunz((x) => permessoEffettivo(ruolo, x, null)),
+    tetti: perFunz((x) => TETTI[ruolo][x]),
+    override: righe.flatMap((r) => {
+      const v = schemaVoceOverride.safeParse(r);
+      return v.success ? [v.data] : [];
+    }),
+  };
 }
 
 export function rottePersone(
@@ -300,6 +332,98 @@ export function rottePersone(
           dopo: { ruolo: dopo.ruolo, tutteLeSedi: dopo.tutteLeSedi, sedi: dopo.sedi },
         });
         return membroPubblico(dopo, ctx.userId);
+      });
+    },
+  );
+
+  // F-021: permessi per sede × funzionalità (override del default del ruolo, entro il tetto;
+  // chi concede non dà più di quanto ha).
+  app.get(
+    '/membri/:membroId/permessi',
+    {
+      schema: {
+        tags: ['persone'],
+        summary: 'Default del ruolo, tetti e override dei permessi di un membro',
+        security: [{ sessione: [] }],
+        params: parametriMembro,
+        response: { 200: schemaPermessiMembro, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'utenti', 'lettura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const m = await leggiMembro(tx, ctx.tenantId, req.params.membroId);
+        if (!m || m.stato === 'revocato') throw nonTrovato();
+        return permessiPubblici(m.ruolo, await overrideMembership(tx, m.id));
+      });
+    },
+  );
+
+  app.put(
+    '/membri/:membroId/permessi',
+    {
+      schema: {
+        tags: ['persone'],
+        summary: 'Sostituisce gli override dei permessi di un membro',
+        security: [{ sessione: [] }],
+        params: parametriMembro,
+        body: schemaSalvaPermessi,
+        response: { 200: schemaPermessiMembro, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'utenti', 'gestione');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const m = await membroModificabile(tx, ctx, req.params.membroId);
+        const voci = req.body.override;
+        await controllaSedi(
+          tx,
+          voci.flatMap((v) => (v.sedeId ? [v.sedeId] : [])),
+        );
+        for (const v of voci) {
+          const chiesto = { livello: v.livello, approvazione: v.approvazione };
+          const tetto = TETTI[m.ruolo][v.funzionalita];
+          if (!entro(chiesto, tetto)) {
+            throw new ErroreApi(
+              422,
+              'OLTRE_TETTO',
+              'Il permesso supera quanto consentito al ruolo',
+              { funzionalita: v.funzionalita, tetto },
+            );
+          }
+          const proprio = permessoEffettivo(ctx.ruolo, v.funzionalita, v.sedeId, ctx.override);
+          if (!entro(chiesto, proprio)) {
+            throw new ErroreApi(
+              422,
+              'OLTRE_PROPRI_PERMESSI',
+              'Non puoi concedere più di quanto possiedi',
+              { funzionalita: v.funzionalita },
+            );
+          }
+        }
+        const prima = await overrideMembership(tx, m.id);
+        const dopo = await sostituisciOverride(tx, ctx.tenantId, m.id, voci);
+        const breve = (r: {
+          sedeId: string | null;
+          funzionalita: string;
+          livello: string;
+          approvazione: boolean;
+        }) => ({
+          sedeId: r.sedeId,
+          funzionalita: r.funzionalita,
+          livello: r.livello,
+          approvazione: r.approvazione,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'permessi',
+          entitaTipo: 'membership',
+          entitaId: m.id,
+          prima: { override: prima.map(breve) },
+          dopo: { override: dopo.map(breve) },
+        });
+        return permessiPubblici(m.ruolo, dopo);
       });
     },
   );

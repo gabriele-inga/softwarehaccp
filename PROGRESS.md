@@ -407,3 +407,9 @@
 - Decisioni: il Responsabile HACCP aziendale lo nomina solo chi vede tutte le sedi.
 - Problemi / debito tecnico: corretto `punti.spec` (mobile) instabile: la creazione guidata poteva partire prima del caricamento dei template e inviava un tipo vuoto; ora il pulsante resta disabilitato finché i template non sono pronti.
 - Prossima feature suggerita: F-021
+
+## 2026-10-01 — F-021 Permessi configurabili per sede e funzionalità
+- Fatto: tabella `permesso_override` (membership, sede o tutte, funzionalità, livello, flag A; unique con `NULLS NOT DISTINCT`; RLS tenant + lettura dei propri per la risoluzione del contesto; migrazioni 0056/0057). Gli override si caricano con la membership in ogni richiesta e la risoluzione esistente di `@haccp/shared` applica override di sede → override aziendale → default → tetto del ruolo. Api `GET/PUT /t/:t/membri/:id/permessi`: entro il tetto (`OLTRE_TETTO`), non oltre i permessi di chi concede (`OLTRE_PROPRI_PERMESSI`), mai la propria membership, audit `permessi` con prima/dopo. Web: "Permessi di …" nella pagina Persone con matrice per funzionalità (Predefinito o livelli fino al tetto, flag A), per tutte le sedi o per una sede. Test api (amplia e riduce, override di una sola sede, tetto, permessi di chi concede, auto-modifica, altra azienda, sede estranea, audit), web.
+- Decisioni: il PUT sostituisce tutti gli override della membership (la UI modifica un ambito alla volta e reinvia l'insieme).
+- Problemi / debito tecnico: nessun E2E dedicato (i codici di backup del Marco demo sono già tutti usati dagli altri E2E); coperto da test api e web.
+- Prossima feature suggerita: F-024

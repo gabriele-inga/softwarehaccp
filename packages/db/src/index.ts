@@ -179,6 +179,12 @@ export {
 } from './documenti.js';
 export { datiDashboard, type DatiDashboard } from './dashboard.js';
 export {
+  overrideMembership,
+  sostituisciOverride,
+  type RigaOverride,
+  type VoceOverride,
+} from './permessi.js';
+export {
   addettoDiUtente,
   elencoAddetti,
   leggiAddetto,

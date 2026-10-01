@@ -2,7 +2,14 @@
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import type { Db } from './client.js';
 import { withUtente } from './contesto.js';
-import { dueFattori, membership, membershipSede, tenant, utente } from './schema.js';
+import {
+  dueFattori,
+  membership,
+  membershipSede,
+  permessoOverride,
+  tenant,
+  utente,
+} from './schema.js';
 
 export interface MembershipAttiva {
   id: string;
@@ -59,6 +66,13 @@ export interface MembershipTenant {
   /** F-013: piano e eccezioni per azienda (validati dall'api con `@haccp/shared`). */
   piano: string;
   featureFlags: unknown;
+  /** F-021: override dei permessi della membership (validati dall'api con `@haccp/shared`). */
+  override: {
+    sedeId: string | null;
+    funzionalita: string;
+    livello: string;
+    approvazione: boolean;
+  }[];
 }
 
 /**
@@ -87,12 +101,22 @@ export function membershipNelTenant(
         and(eq(membership.utenteId, utenteId), eq(membership.tenantId, tenantId), attivaOra()),
       );
     if (!m) return null;
+    const override = await tx
+      .select({
+        sedeId: permessoOverride.sedeId,
+        funzionalita: permessoOverride.funzionalita,
+        livello: permessoOverride.livello,
+        approvazione: permessoOverride.approvazione,
+      })
+      .from(permessoOverride)
+      .where(eq(permessoOverride.membershipId, m.id));
     const base = {
       id: m.id,
       ruolo: m.ruolo,
       statoTenant: m.statoTenant,
       piano: m.piano,
       featureFlags: m.featureFlags,
+      override,
     };
     if (m.tutteLeSedi) return { ...base, sedi: '*' };
     const righe = await tx

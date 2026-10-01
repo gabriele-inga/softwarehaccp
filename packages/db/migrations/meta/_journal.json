@@ -393,6 +393,20 @@
       "when": 1790886687137,
       "tag": "0055_addetti_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1790887556540,
+      "tag": "0056_permessi_override",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1790887557768,
+      "tag": "0057_permessi_override_rls",
+      "breakpoints": true
     }
   ]
 }

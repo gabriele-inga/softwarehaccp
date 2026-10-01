@@ -3,7 +3,7 @@
  * L'auditor ha una membership a tempo (F-024) e non si invita da qui.
  */
 import { z } from 'zod';
-import { RUOLI } from './permessi.js';
+import { FUNZIONALITA, LIVELLI, RUOLI } from './permessi.js';
 
 export const RUOLI_INVITABILI = [
   'admin',
@@ -78,3 +78,33 @@ export type InvitoRicevuto = z.infer<typeof schemaInvitoRicevuto>;
 
 export const schemaTokenInvito = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/) });
 export const schemaInvitoAccettato = z.object({ tenantId: z.uuid() });
+
+/** F-021: override di un permesso (una sede o tutte, `sedeId` nullo). */
+export const schemaVoceOverride = z.object({
+  sedeId: z.uuid().nullable(),
+  funzionalita: z.enum(FUNZIONALITA),
+  livello: z.enum(LIVELLI),
+  approvazione: z.boolean(),
+});
+export type VoceOverrideApi = z.infer<typeof schemaVoceOverride>;
+
+const schemaPermessoApi = z.object({ livello: z.enum(LIVELLI), approvazione: z.boolean() });
+
+export const schemaPermessiMembro = z.object({
+  ruolo: z.enum(RUOLI),
+  /** Default del ruolo (già entro il tetto) e tetto per funzionalità. */
+  predefiniti: z.record(z.enum(FUNZIONALITA), schemaPermessoApi),
+  tetti: z.record(z.enum(FUNZIONALITA), schemaPermessoApi),
+  override: z.array(schemaVoceOverride),
+});
+export type PermessiMembro = z.infer<typeof schemaPermessiMembro>;
+
+export const schemaSalvaPermessi = z.object({
+  override: z
+    .array(schemaVoceOverride)
+    .max(500)
+    .refine(
+      (v) => new Set(v.map((o) => `${o.sedeId ?? '*'}:${o.funzionalita}`)).size === v.length,
+      { error: 'Override ripetuti' },
+    ),
+});

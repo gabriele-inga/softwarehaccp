@@ -15,6 +15,7 @@ import { queryContesto, querySedi } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Permessi } from './Permessi.js';
 import { SceltaSedi } from './SceltaSedi.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/persone');
@@ -137,6 +138,7 @@ function Membro({
   const modifica = useModificaMembro(tenantId);
   const revoca = useRevocaMembro(tenantId);
   const [aperto, setAperto] = useState(false);
+  const [permessi, setPermessi] = useState(false);
   const [ruolo, setRuolo] = useState<RuoloInvitabile>(
     m.ruolo === 'auditor' ? 'dipendente' : m.ruolo,
   );
@@ -213,16 +215,29 @@ function Membro({
             {revoca.error ? <AvvisoErrore errore={revoca.error} /> : null}
           </div>
         ) : (
-          <Pulsante
-            variante="secondario"
-            className="self-start"
-            onClick={() => {
-              setAperto(true);
-            }}
-          >
-            {t('modifica', { nome: m.nome })}
-          </Pulsante>
+          <div className="flex flex-wrap gap-2">
+            <Pulsante
+              variante="secondario"
+              onClick={() => {
+                setAperto(true);
+              }}
+            >
+              {t('modifica', { nome: m.nome })}
+            </Pulsante>
+            <Pulsante
+              variante="fantasma"
+              aria-expanded={permessi}
+              onClick={() => {
+                setPermessi((v) => !v);
+              }}
+            >
+              {t('permessi', { nome: m.nome })}
+            </Pulsante>
+          </div>
         )
+      ) : null}
+      {modificabile && permessi && !aperto ? (
+        <Permessi tenantId={tenantId} membroId={m.id} nome={m.nome} sedi={sedi} />
       ) : null}
     </li>
   );
