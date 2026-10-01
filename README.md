@@ -53,7 +53,8 @@ consulente HACCP: l'interfaccia li segnala come tali.
    (es. `9` sul Frigo carni) devi scegliere l'azione correttiva e si apre da sola una
    **non conformità**. Da "Oggi" anche il **ricevimento merci** (fornitore, prodotto, lotto,
    checklist, foto del DDT), le **pulizie** da segnare insieme, le **postazioni infestanti**
-   (esito "Attività rilevata" ⇒ non conformità) e **Scansiona QR**.
+   (esito "Attività rilevata" ⇒ non conformità), il **controllo scadenze** per area e
+   **Scansiona QR**.
 2. **Giulia** (Responsabile HACCP): il **cruscotto** con l'indice di completamento, le NC per
    gravità e le scadenze; la **campanella** delle notifiche (fuori limite, NC aperte); le
    **non conformità** (trattamento, verifica di efficacia, chiusura con firma); i **documenti**

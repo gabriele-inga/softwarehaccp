@@ -461,3 +461,9 @@
 - Decisioni: riquadro chiuso di default per non allungare il modulo su smartphone; senza planimetria caricata non compare nulla.
 - Problemi / debito tecnico: offline la planimetria non è disponibile (URL a scadenza breve).
 - Prossima feature suggerita: F-043
+
+## 2026-10-01 — F-043 Template: controllo scadenze prodotti
+- Fatto: template di sistema "Controllo scadenze prodotti" (esito Nessun prodotto scaduto / Prodotti scaduti trovati ed eliminati, prodotti eliminati come testo, note, foto); un punto per area con la creazione guidata. Nessun limite né NC precompilati: il consulente indica l'esito ammesso e la NC automatica sul punto. Demo: aree frigoriferi e dispensa con valori di esempio (settimanale lunedì e giovedì). Test del template (shared) e api (senza limite nessuna valutazione; con limite non conforme + NC; esito obbligatorio).
+- Decisioni: a differenza degli infestanti qui la non conformità non è una definizione del registro (trovare e togliere prodotti scaduti può essere la procedura corretta): la decide il consulente.
+- Problemi / debito tecnico: `demo.spec` conta 14 punti con valori di esempio.
+- Prossima feature suggerita: F-044

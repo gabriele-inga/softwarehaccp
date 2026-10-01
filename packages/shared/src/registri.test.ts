@@ -105,4 +105,16 @@ describe('modelli di registro (F-026)', () => {
       ['foto', 'foto', false],
     ]);
   });
+
+  it('scadenze prodotti (F-043): esito per area ed elenco dei prodotti eliminati, senza limiti', () => {
+    const r = TEMPLATE_REGISTRO.find((t) => t.codice === 'scadenze');
+    expect(r?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['esito', 'scelta_singola', true],
+      ['prodotti_eliminati', 'testo', false],
+      ['note', 'testo', false],
+      ['foto', 'foto', false],
+    ]);
+    expect(r?.limitiStrutturali).toBeUndefined();
+    expect(r?.ncAutomatica).toBeUndefined();
+  });
 });

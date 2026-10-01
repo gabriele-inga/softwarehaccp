@@ -244,6 +244,30 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
     limitiStrutturali: { esito: { ammessi: ['Nessuna attività'] } },
     ncAutomatica: true,
   },
+  {
+    // F-043: un punto per area (frigo, dispensa…). Quale esito è non conforme e se apre una NC
+    // lo decide il consulente sul punto (limite "ammessi" e NC automatica).
+    codice: 'scadenze',
+    tipo: 'scadenze',
+    nome: 'Controllo scadenze prodotti',
+    campi: [
+      {
+        chiave: 'esito',
+        etichetta: 'Esito del controllo',
+        tipo: 'scelta_singola',
+        opzioni: ['Nessun prodotto scaduto', 'Prodotti scaduti trovati ed eliminati'],
+        obbligatorio: true,
+      },
+      {
+        chiave: 'prodotti_eliminati',
+        etichetta: 'Prodotti eliminati (nome e quantità)',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+      { chiave: 'foto', etichetta: 'Foto', tipo: 'foto', obbligatorio: false },
+    ],
+  },
 ];
 
 export const schemaModelloNuovo = z.object({

@@ -675,13 +675,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test web
 - Completata il: 2026-10-01 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/infestanti.test.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-043 Template: controllo scadenze prodotti · S
+### [x] F-043 Template: controllo scadenze prodotti · S
 - Dipende da: F-028
 - Criteri di accettazione:
   - Checklist per area (es. frigo, dispensa) con esito ed elenco dei prodotti eliminati (testo)
   - Esito non conforme apre una NC se configurato
   - Test del template
-- Completata il: — · File: —
+- Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/scadenze.test.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`
 
 ### [ ] F-044 Template: oli di frittura · S
 - Dipende da: F-028

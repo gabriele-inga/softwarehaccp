@@ -430,6 +430,41 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       rossi,
     );
 
+    // F-043: controllo scadenze per area. ESEMPIO – da definire dal consulente HACCP: esito
+    // ammesso, NC e frequenza servono solo alla demo (segnalati come valori di esempio).
+    const aree = await api.chiama<{ punti: { id: string }[] }>(
+      'POST',
+      `${t}/sedi/${sedeId}/punti-controllo/guidata`,
+      {
+        template: 'scadenze',
+        apparecchi: [
+          { nome: 'Scadenze – frigoriferi', localeId: locali.get('Cucina') },
+          { nome: 'Scadenze – dispensa', localeId: locali.get('Magazzino') },
+        ],
+      },
+      rossi,
+    );
+    for (const p of aree.corpo.punti) {
+      await api.chiama(
+        'PATCH',
+        `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+        {
+          limiti: { esito: { ammessi: ['Nessun prodotto scaduto'] } },
+          apreNcAuto: true,
+          frequenza: {
+            tipo: 'ricorrente',
+            periodo: 'settimanale',
+            giorniSettimana: [1, 4],
+            orari: ['10:00'],
+            finestraMinuti: 240,
+          },
+          azioniCorrettive: ['Prodotti eliminati', 'Rivista la rotazione delle scorte'],
+          valoriEsempio: true,
+        },
+        rossi,
+      );
+    }
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',
