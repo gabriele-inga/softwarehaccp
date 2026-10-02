@@ -605,6 +605,7 @@ export const it = {
     inCorso: 'Salvataggio…',
   },
   modelli: {
+    riferimenti: 'Riferimenti normativi collegati',
     titolo: 'Modelli di registro',
     spiegazione:
       'Un modello stabilisce quali dati si registrano in un controllo (campi e tipi). I limiti, le frequenze e le azioni correttive si impostano poi su ogni punto di controllo.',

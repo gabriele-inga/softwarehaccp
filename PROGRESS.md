@@ -539,3 +539,9 @@
 - Decisioni: nessun riferimento precaricato né suggerito, neanche nei dati demo.
 - Problemi / debito tecnico: export del piano con F-078 (criterio aggiunto); scelta dei riferimenti nell'editor dei modelli in F-159.
 - Prossima feature suggerita: F-159
+
+## 2026-10-02 — F-159 Riferimenti normativi nell'editor dei modelli di registro
+- Fatto: nell'editor dei modelli di registro compaiono i riferimenti del catalogo (se ce ne sono), con spuntati quelli già collegati al modello; al salvataggio, dopo il modello (anche nuovo), i collegamenti si aggiornano con l'api di F-065 solo se sono cambiati. Test web (stato iniziale, modifica, ordine delle chiamate).
+- Decisioni: con il catalogo vuoto la sezione non compare.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-061

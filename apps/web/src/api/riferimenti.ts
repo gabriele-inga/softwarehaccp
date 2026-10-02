@@ -18,6 +18,19 @@ export function queryRiferimenti(tenantId: string) {
   });
 }
 
+/** Riferimenti collegati a un'entità (es. un modello di registro). */
+export function queryCollegamenti(tenantId: string, entitaTipo: string, entitaId: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), 'collegamenti', entitaTipo, entitaId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${base(tenantId)}/collegamenti?entitaTipo=${encodeURIComponent(entitaTipo)}&entitaId=${encodeURIComponent(entitaId)}`,
+        schemaElencoRiferimenti,
+        signal,
+      ),
+  });
+}
+
 export function useSalvaRiferimento(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({

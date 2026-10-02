@@ -13,6 +13,11 @@ import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSalvaModello } from '../../api/modelli.js';
+import {
+  queryCollegamenti,
+  queryRiferimenti,
+  useCollegaRiferimenti,
+} from '../../api/riferimenti.js';
 import { queryContesto, queryModelli } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -187,6 +192,16 @@ function Editor({
   const [anteprima, setAnteprima] = useState(false);
   const [tentato, setTentato] = useState(false);
   const esito = campiDaBozza(bozze);
+  // F-159: riferimenti normativi del catalogo collegati al modello.
+  const catalogo = useQuery(queryRiferimenti(tenantId));
+  const collegati = useQuery({
+    ...queryCollegamenti(tenantId, 'modello_registro', iniziale?.id ?? ''),
+    enabled: iniziale !== undefined,
+  });
+  const collega = useCollegaRiferimenti(tenantId);
+  const caricati = (collegati.data?.riferimenti ?? []).map((r) => r.id);
+  const [scelti, setScelti] = useState<string[] | null>(null);
+  const riferimenti = scelti ?? caricati;
 
   function invia(e: FormEvent) {
     e.preventDefault();
@@ -194,7 +209,18 @@ function Editor({
     if (!nome.trim() || !esito.ok) return;
     salva.mutate(
       { ...(iniziale ? { id: iniziale.id } : {}), nome: nome.trim(), tipo, campi: esito.campi },
-      { onSuccess: onFatto },
+      {
+        onSuccess: (modello) => {
+          if (scelti === null) {
+            onFatto();
+            return;
+          }
+          collega.mutate(
+            { entitaTipo: 'modello_registro', entitaId: modello.id, riferimenti: scelti },
+            { onSuccess: onFatto },
+          );
+        },
+      },
     );
   }
   const datiAnteprima: Compilazione | null = esito.ok
@@ -326,8 +352,35 @@ function Editor({
           )}
         </section>
       ) : null}
+      {catalogo.data && catalogo.data.riferimenti.length > 0 ? (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="mb-1 font-medium">{t('riferimenti')}</legend>
+          {catalogo.data.riferimenti.map((r) => (
+            <label key={r.id} className="flex min-h-tocco items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={riferimenti.includes(r.id)}
+                onChange={(e) => {
+                  setScelti(
+                    e.target.checked
+                      ? [...riferimenti, r.id]
+                      : riferimenti.filter((x) => x !== r.id),
+                  );
+                }}
+              />
+              <span>{r.titolo}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('salvataggio')} />
+      {collega.error ? <AvvisoErrore errore={collega.error} /> : null}
+      <InviaModulo
+        inCorso={salva.isPending || collega.isPending}
+        testo={t('salva')}
+        testoInCorso={t('salvataggio')}
+      />
     </form>
   );
 }

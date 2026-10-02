@@ -71,6 +71,8 @@ const sede = {
 };
 
 const M1 = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const R1 = 'f1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const R2 = 'f2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const modello = {
   id: M1,
   tipo: 'pulizia',
@@ -98,6 +100,41 @@ function rispondi(livello = 'gestione') {
       'POST /modelli-registro': () =>
         json({ ...modello, id: 'e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f', template: null }, 201),
       [`PATCH /modelli-registro/${M1}`]: () => json({ ...modello, versione: 2 }),
+      'GET /riferimenti': () =>
+        json({
+          riferimenti: [
+            {
+              id: R1,
+              titolo: 'Riferimento A',
+              estremi: null,
+              articolo: null,
+              url: null,
+              note: null,
+            },
+            {
+              id: R2,
+              titolo: 'Riferimento B',
+              estremi: null,
+              articolo: null,
+              url: null,
+              note: null,
+            },
+          ],
+        }),
+      [`GET /riferimenti/collegamenti?entitaTipo=modello_registro&entitaId=${M1}`]: () =>
+        json({
+          riferimenti: [
+            {
+              id: R1,
+              titolo: 'Riferimento A',
+              estremi: null,
+              articolo: null,
+              url: null,
+              note: null,
+            },
+          ],
+        }),
+      'PUT /riferimenti/collegamenti': () => json({ riferimenti: [] }),
     };
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -189,5 +226,31 @@ describe('editor dei modelli', () => {
     await apriPagina(`/t/${T}/impostazioni/modelli`);
     await screen.findByText('Pulizia e sanificazione');
     expect(screen.queryByRole('button', { name: 'Nuovo modello' })).toBeNull();
+  });
+
+  it('riferimenti normativi del modello (F-159): spuntati quelli collegati, salvati dopo il modello', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/modelli`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Modifica Pulizia e sanificazione' }),
+    );
+    const a = (await screen.findByLabelText('Riferimento A')) as HTMLInputElement;
+    await waitFor(() => {
+      expect(a.checked).toBe(true);
+    });
+    fireEvent.click(screen.getByLabelText('Riferimento B'));
+    fireEvent.click(screen.getByLabelText('Riferimento A'));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il modello' }));
+    await waitFor(() => {
+      expect(corpi.map((c) => c.k)).toEqual([
+        `PATCH /modelli-registro/${M1}`,
+        'PUT /riferimenti/collegamenti',
+      ]);
+    });
+    expect(corpi[1]?.corpo).toEqual({
+      entitaTipo: 'modello_registro',
+      entitaId: M1,
+      riferimenti: [R2],
+    });
   });
 });

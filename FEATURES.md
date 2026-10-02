@@ -899,19 +899,19 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Associazione a sezioni, fasi, CCP/CP e modelli di registro; mostrati negli export del piano
   - Test di isolamento tenant
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0072_riferimenti,0073_riferimenti_rls}.sql`, `packages/db/src/{riferimenti,piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{riferimenti,piano-haccp,index}.ts`, `apps/api/src/piano/{riferimenti,rotte}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/riferimenti.ts`, `apps/web/src/pagine/piano/{PaginaRiferimenti,PaginaPiano}.tsx` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
-- Nota: fasi e CCP/CP si collegano con F-061/F-063 (oggi 422 `TIPO_NON_DISPONIBILE`); i riferimenti negli export arrivano con F-078; il collegamento ai modelli di registro è nell'api, l'interfaccia nell'editor dei modelli è da aggiungere (F-159)
+- Nota: fasi e CCP/CP si collegano con F-061/F-063 (oggi 422 `TIPO_NON_DISPONIBILE`); i riferimenti negli export arrivano con F-078; il collegamento ai modelli di registro è nell'api, l'interfaccia nell'editor dei modelli è in F-159
 
 ---
 
 ## MVP-5 — Notifiche e dashboard
 
 
-### [ ] F-159 Riferimenti normativi nell'editor dei modelli di registro · S
+### [x] F-159 Riferimenti normativi nell'editor dei modelli di registro · S
 - Dipende da: F-065, F-027
 - Criteri di accettazione:
   - Nell'editor dei modelli si scelgono i riferimenti del catalogo collegati al modello (api F-065)
   - Test web
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `apps/web/src/pagine/modelli/PaginaModelli.tsx` (+ test), `apps/web/src/api/riferimenti.ts`, `apps/web/src/i18n/it.ts`
 
 ### [x] F-066 Centro notifiche in-app · M
 - Dipende da: F-004, F-006, F-008
