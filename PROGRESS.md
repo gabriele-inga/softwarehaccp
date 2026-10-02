@@ -617,3 +617,9 @@
 - Decisioni: ora predefinita del digest 18 (ESEMPIO); il digest raccoglie le notifiche non lette degli ultimi 7 giorni non ancora riepilogate e solo di aziende in cui l'utente ha ancora accesso; l'in-app non si spegne (resta il centro notifiche).
 - Problemi / debito tecnico: il token di disiscrizione è salvato in chiaro (serve a comporre ogni email; consente solo di spegnere il digest).
 - Prossima feature suggerita: F-074
+
+## 2026-10-02 — F-074 Andamento storico
+- Fatto: endpoint `GET /sedi/:s/dashboard/andamento?granularita=` con le serie della sede (controlli previsti ed eseguiti in finestra con l'indice di F-073, NC aperte per data di rilevazione, NC chiuse per data di chiusura, valori fuori limite) per gli ultimi 30 giorni, 12 settimane o 12 mesi nel fuso Europe/Rome, con gli intervalli vuoti. Funzioni condivise per gli intervalli (settimana da lunedì, cambio d'anno). Web: sezione "Andamento" nel cruscotto con scelta Giorni/Settimane/Mesi e quattro grafici a barre a serie singola (un colore, scala indicata, valore di ogni barra al passaggio del mouse, riassunto per i lettori di schermo) e tabella dei dati come alternativa. Verificata a schermo su desktop e su smartphone con la demo. Test shared, api (serie, raggruppamenti, permessi, ambito, isolamento) e web (riassunti, tabella, cambio di raggruppamento, axe).
+- Decisioni: grafici separati per misura (scale diverse, nessun doppio asse); l'andamento è per sede, come il cruscotto; la vista multi-sede arriva con F-075.
+- Problemi / debito tecnico: un indice 0 % e "nessun controllo" non si distinguono nella barra (si distinguono nel tooltip e nella tabella).
+- Prossima feature suggerita: F-075

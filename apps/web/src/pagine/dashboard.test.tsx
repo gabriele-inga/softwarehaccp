@@ -95,6 +95,16 @@ const dati = (periodo: string, mancati: number) => ({
   inScadenza: 1,
   puntiIncompleti: 2,
 });
+const serie = (inizi: string[]) =>
+  inizi.map((inizio, i) => ({
+    inizio,
+    attesi: i === 0 ? 0 : 4,
+    inFinestra: i === 0 ? 0 : 3,
+    indice: i === 0 ? null : 75,
+    ncAperte: i,
+    ncChiuse: 0,
+    fuoriLimite: i * 2,
+  }));
 let richieste: string[] = [];
 function rispondi() {
   const ctx = {
@@ -111,6 +121,10 @@ function rispondi() {
       'GET /sedi': () => json({ sedi: [sede] }),
       [`GET /sedi/${S}/dashboard?periodo=oggi`]: () => json(dati('oggi', 0)),
       [`GET /sedi/${S}/dashboard?periodo=7g`]: () => json(dati('7g', 2)),
+      [`GET /sedi/${S}/dashboard/andamento?granularita=giorno`]: () =>
+        json({ granularita: 'giorno', serie: serie(['2026-09-30', '2026-10-01', '2026-10-02']) }),
+      [`GET /sedi/${S}/dashboard/andamento?granularita=mese`]: () =>
+        json({ granularita: 'mese', serie: serie(['2026-09-01', '2026-10-01']) }),
     };
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -126,7 +140,7 @@ describe('cruscotto', () => {
     const { router } = await apriPagina(`/t/${T}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Cruscotto' })).toBeDefined();
     expect(await screen.findByText('6 su 8')).toBeDefined();
-    expect(screen.getByText('75 %')).toBeDefined();
+    expect(screen.getAllByText('75 %').length).toBeGreaterThan(0);
     expect(screen.getByText(/Più 1 inserito in ritardo/)).toBeDefined();
     expect(screen.getByText('1 Maggiore · 2 senza gravità')).toBeDefined();
     expect(screen.getByText('2 punti senza limiti o frequenza')).toBeDefined();
@@ -153,5 +167,45 @@ describe('cruscotto', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/t/${T}/nc`);
     });
+  });
+
+  it('andamento (F-074): grafici con riassunto accessibile, tabella e cambio di raggruppamento', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}`);
+    const grafico = await screen.findByRole('img', { name: /^Indice di completamento\./ });
+    expect(grafico.getAttribute('aria-label')).toBe(
+      'Indice di completamento. Ultimo valore: 75 %; massimo nel periodo: 75 %.',
+    );
+    expect(
+      screen.getByRole('img', { name: /^Valori fuori limite\./ }).getAttribute('aria-label'),
+    ).toContain('Ultimo valore: 4');
+    // Ogni barra ha il suo valore al passaggio del mouse.
+    expect(grafico.querySelector('title')?.textContent).toBe('30/09: nessun controllo');
+    const tabella = screen.getByRole('table', { name: 'Andamento' });
+    const righe = within(tabella).getAllByRole('row');
+    expect(righe).toHaveLength(4);
+    expect(
+      within(righe[3] as HTMLElement)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['75 %', '2', '0', '4']);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Raggruppa per' })).getByRole('button', {
+        name: 'Mesi',
+      }),
+    );
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('table', { name: 'Andamento' })).getAllByRole('row'),
+      ).toHaveLength(3);
+    });
+    expect(screen.getByRole('columnheader', { name: 'Mese' })).toBeDefined();
   });
 });

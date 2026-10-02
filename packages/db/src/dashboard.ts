@@ -101,3 +101,109 @@ export async function datiDashboard(
     puntiIncompleti: incompleti?.n ?? 0,
   };
 }
+
+export interface VoceAndamento {
+  inizio: string;
+  attesi: number;
+  inFinestra: number;
+  ncAperte: number;
+  ncChiuse: number;
+  fuoriLimite: number;
+}
+
+const UNITA = { giorno: 'day', settimana: 'week', mese: 'month' } as const;
+
+/**
+ * F-074: serie della sede da `da` ad `adesso`, raggruppate per giorno, settimana (ISO, da lunedì)
+ * o mese nel fuso Europe/Rome. Chiave = primo giorno dell'intervallo; intervalli vuoti assenti.
+ */
+export async function andamentoSede(
+  tx: Tx,
+  sedeId: string,
+  da: Date,
+  adesso: Date,
+  granularita: keyof typeof UNITA,
+): Promise<VoceAndamento[]> {
+  const unita = sql.raw(`'${UNITA[granularita]}'`);
+  const chiave = (col: unknown) =>
+    sql<string>`to_char(date_trunc(${unita}, ${col} at time zone 'Europe/Rome'), 'YYYY-MM-DD')`;
+  const daIso = da.toISOString();
+  const oraIso = adesso.toISOString();
+  const kc = chiave(controlloAtteso.finestraInizio);
+  const controlli = await tx
+    .select({
+      k: kc,
+      attesi: sql<number>`count(*)::int`,
+      inFinestra: sql<number>`count(*) filter (where ${controlloAtteso.stato} = 'eseguito' and ${registrazione.eseguitaIl} < ${controlloAtteso.finestraFine} and not ${registrazione.tardiva})::int`,
+    })
+    .from(controlloAtteso)
+    .leftJoin(registrazione, eq(registrazione.id, controlloAtteso.registrazioneId))
+    .where(
+      and(
+        eq(controlloAtteso.sedeId, sedeId),
+        gte(controlloAtteso.finestraInizio, da),
+        lte(controlloAtteso.finestraInizio, adesso),
+        inArray(controlloAtteso.stato, ['atteso', 'eseguito', 'mancato']),
+      ),
+    )
+    .groupBy(kc);
+  const kf = chiave(registrazione.eseguitaIl);
+  const fuori = await tx
+    .select({ k: kf, n: sql<number>`count(*)::int` })
+    .from(registrazione)
+    .where(
+      and(
+        eq(registrazione.sedeId, sedeId),
+        eq(registrazione.esito, 'non_conforme'),
+        gte(registrazione.eseguitaIl, da),
+        lt(registrazione.eseguitaIl, adesso),
+        versioneCorrente,
+      ),
+    )
+    .groupBy(kf);
+  const ka = chiave(nonConformita.rilevataIl);
+  const aperte = await tx
+    .select({ k: ka, n: sql<number>`count(*)::int` })
+    .from(nonConformita)
+    .where(
+      and(
+        eq(nonConformita.sedeId, sedeId),
+        sql`${nonConformita.stato} <> 'annullata'`,
+        sql`${nonConformita.rilevataIl} >= ${daIso}::timestamptz`,
+        sql`${nonConformita.rilevataIl} < ${oraIso}::timestamptz`,
+      ),
+    )
+    .groupBy(ka);
+  const kch = chiave(nonConformita.chiusaIl);
+  const chiuse = await tx
+    .select({ k: kch, n: sql<number>`count(*)::int` })
+    .from(nonConformita)
+    .where(
+      and(
+        eq(nonConformita.sedeId, sedeId),
+        eq(nonConformita.stato, 'chiusa'),
+        sql`${nonConformita.chiusaIl} >= ${daIso}::timestamptz`,
+        sql`${nonConformita.chiusaIl} < ${oraIso}::timestamptz`,
+      ),
+    )
+    .groupBy(kch);
+  const mappa = new Map<string, VoceAndamento>();
+  const voce = (k: string) => {
+    const v = mappa.get(k) ?? {
+      inizio: k,
+      attesi: 0,
+      inFinestra: 0,
+      ncAperte: 0,
+      ncChiuse: 0,
+      fuoriLimite: 0,
+    };
+    mappa.set(k, v);
+    return v;
+  };
+  for (const r of controlli)
+    Object.assign(voce(r.k), { attesi: r.attesi, inFinestra: r.inFinestra });
+  for (const r of fuori) voce(r.k).fuoriLimite = r.n;
+  for (const r of aperte) voce(r.k).ncAperte = r.n;
+  for (const r of chiuse) voce(r.k).ncChiuse = r.n;
+  return [...mappa.values()].sort((a, b) => a.inizio.localeCompare(b.inizio));
+}

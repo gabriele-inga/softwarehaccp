@@ -7,6 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDashboard } from '../api/dashboard.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { SezioneAndamento } from './Andamento.js';
 
 const classeRiquadro =
   'flex h-full flex-col gap-2 rounded-lg bg-white p-4 hover:bg-neutro-100 focus-visible:outline-2 focus-visible:outline-primario';
@@ -223,6 +224,7 @@ export function PaginaDashboard({
           ) : null}
         </ul>
       ) : null}
+      <SezioneAndamento tenantId={tenantId} sedeId={sedeId} />
       <p className="text-sm text-neutro-700">{t('nota')}</p>
     </div>
   );

@@ -182,7 +182,12 @@ export {
   type RigaDocumento,
   type RigaVersioneDocumento,
 } from './documenti.js';
-export { datiDashboard, type DatiDashboard } from './dashboard.js';
+export {
+  andamentoSede,
+  type VoceAndamento,
+  datiDashboard,
+  type DatiDashboard,
+} from './dashboard.js';
 export {
   abbinaDispositivo,
   chiudiSessione,

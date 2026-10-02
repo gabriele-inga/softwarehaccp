@@ -1,11 +1,15 @@
 /** Cruscotto (F-072, docs/06 `GET /dashboard`): conteggi della sede nel periodo scelto. */
-import { datiDashboard, leggiSede, withTenant, type Db } from '@haccp/db';
+import { andamentoSede, datiDashboard, leggiSede, withTenant, type Db } from '@haccp/db';
 import {
   can,
   COLORI_GRAVITA,
   dataLocale,
   GIORNI_PERIODO,
+  GRANULARITA_ANDAMENTO,
   indiceCompletamento,
+  INTERVALLI_ANDAMENTO,
+  intervalliAndamento,
+  schemaAndamento,
   giornoLocale,
   PERIODI_DASHBOARD,
   schemaDashboard,
@@ -82,6 +86,62 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
           puntiIncompleti: can(ctx, 'config_registri', 'lettura', sedeId)
             ? d.puntiIncompleti
             : null,
+        };
+      });
+    },
+  );
+
+  // F-074: andamento storico della sede (stessa definizione di indice del cruscotto, F-073).
+  istanza.withTypeProvider<ZodTypeProvider>().get(
+    '/sedi/:sedeId/dashboard/andamento',
+    {
+      schema: {
+        tags: ['dashboard'],
+        summary:
+          'Serie storiche della sede: indice di completamento, NC aperte e chiuse, fuori limite',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: z.object({
+          granularita: z.enum(GRANULARITA_ANDAMENTO).default('giorno'),
+        }),
+        response: { 200: schemaAndamento, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      const { granularita } = req.query;
+      richiedi(ctx, 'dashboard', 'lettura', sedeId);
+      const adesso = new Date();
+      const intervalli = intervalliAndamento(
+        dataLocale(adesso),
+        granularita,
+        INTERVALLI_ANDAMENTO[granularita],
+      );
+      const da = giornoLocale(intervalli[0] ?? dataLocale(adesso)).inizio;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) {
+          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        }
+        const voci = new Map(
+          (await andamentoSede(tx, sedeId, da, adesso, granularita)).map((v) => [v.inizio, v]),
+        );
+        return {
+          granularita,
+          serie: intervalli.map((inizio) => {
+            const v = voci.get(inizio);
+            const attesi = v?.attesi ?? 0;
+            const inFinestra = v?.inFinestra ?? 0;
+            return {
+              inizio,
+              attesi,
+              inFinestra,
+              indice: indiceCompletamento(attesi, inFinestra),
+              ncAperte: v?.ncAperte ?? 0,
+              ncChiuse: v?.ncChiuse ?? 0,
+              fuoriLimite: v?.fuoriLimite ?? 0,
+            };
+          }),
         };
       });
     },

@@ -277,6 +277,22 @@ export const it = {
     apriScadenze: 'Apri i documenti',
     apriConfigurazione: 'Apri i punti di controllo',
     nota: 'Gli indicatori misurano il completamento dei controlli configurati, non la conformità normativa.',
+    andamento: {
+      titolo: 'Andamento',
+      granularita: 'Raggruppa per',
+      per: { giorno: 'Giorni', settimana: 'Settimane', mese: 'Mesi' },
+      metriche: {
+        indice: 'Indice di completamento',
+        ncAperte: 'NC aperte',
+        ncChiuse: 'NC chiuse',
+        fuoriLimite: 'Valori fuori limite',
+      },
+      nessunControllo: 'nessun controllo',
+      riassunto: 'Ultimo valore: {{ultimo}}; massimo nel periodo: {{massimo}}.',
+      tabella: 'Mostra i dati in tabella',
+      scala: 'scala 0–{{massimo}}',
+      colonnaPeriodo: { giorno: 'Giorno', settimana: 'Settimana dal', mese: 'Mese' },
+    },
   },
   documenti: {
     titolo: 'Documenti',

@@ -112,4 +112,93 @@ describe('cruscotto', () => {
       (await chiama('GET', `${altra.t}/sedi/${s1}/dashboard`, altra.amministratore)).statusCode,
     ).toBe(404);
   });
+
+  it('F-074: andamento per giorno, settimana e mese; permessi', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'temperatura',
+      })
+    ).json<{ id: string }>().id;
+    // ESEMPIO – da definire dal consulente HACCP: limite usato solo per la prova.
+    const punto = (
+      await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+        nome: 'Frigo',
+        modelloId,
+        limiti: { temperatura: { max: 4 } },
+        frequenza: { tipo: 'a_evento' },
+        apreNcAuto: true,
+        azioniCorrettive: ['Spostato'],
+      })
+    ).json<{ id: string }>().id;
+    const r = await chiama('POST', `${t}/sedi/${s1}/registrazioni`, amministratore, {
+      id: randomUUID(),
+      puntoId: punto,
+      eseguitaIl: new Date().toISOString(),
+      valori: { temperatura: 9 },
+      azioneCorrettiva: 'Spostato',
+    });
+    expect(r.json()).toMatchObject({ esito: 'non_conforme' });
+    // Tre giorni fa: un controllo mancato e una NC aperta e chiusa.
+    const fa = (giorni: number, ore = 10) =>
+      new Date(Date.now() - giorni * 86_400_000 - (ore - 10) * 3_600_000);
+    const [tenant] = await admin<
+      { tenant_id: string }[]
+    >`select tenant_id from sede where id = ${s1}`;
+    await admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+      values (${tenant?.tenant_id ?? ''}, ${s1}, ${punto}, ${fa(3)}, ${new Date(fa(3).getTime() + 3_600_000)}, 'mancato')`;
+    const nc = (
+      await chiama('POST', `${t}/sedi/${s1}/nc`, amministratore, { titolo: 'Vecchia' })
+    ).json<{ id: string }>().id;
+    await admin`update non_conformita set rilevata_il = ${fa(3)}, stato = 'chiusa', chiusa_il = ${fa(2)} where id = ${nc}`;
+
+    type Serie = {
+      inizio: string;
+      attesi: number;
+      indice: number | null;
+      ncAperte: number;
+      ncChiuse: number;
+      fuoriLimite: number;
+    }[];
+    const andamento = async (g: string) =>
+      (
+        await chiama('GET', `${t}/sedi/${s1}/dashboard/andamento?granularita=${g}`, amministratore)
+      ).json<{ granularita: string; serie: Serie }>();
+    const giorni = await andamento('giorno');
+    expect(giorni.serie).toHaveLength(30);
+    const oggi = giorni.serie.at(-1);
+    expect(oggi).toMatchObject({ fuoriLimite: 1, ncAperte: 1, ncChiuse: 0 });
+    const tre = giorni.serie.at(-4);
+    expect(tre).toMatchObject({ attesi: 1, indice: 0, ncAperte: 1 });
+    expect(giorni.serie.at(-3)).toMatchObject({ ncChiuse: 1 });
+    expect(giorni.serie[0]).toMatchObject({ attesi: 0, indice: null, fuoriLimite: 0 });
+    const sett = await andamento('settimana');
+    expect(sett.serie).toHaveLength(12);
+    const somma = (s: Serie, k: 'fuoriLimite' | 'ncAperte' | 'ncChiuse' | 'attesi') =>
+      s.reduce((a, v) => a + v[k], 0);
+    expect(somma(sett.serie, 'ncAperte')).toBe(2);
+    expect(somma(sett.serie, 'attesi')).toBe(1);
+    const mesi = await andamento('mese');
+    expect(mesi.serie).toHaveLength(12);
+    expect(mesi.serie.at(-1)?.inizio).toMatch(/-01$/);
+    expect(somma(mesi.serie, 'ncChiuse')).toBe(1);
+
+    const dipendente = await membro('dipendente', [s1]);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/dashboard/andamento`, dipendente)).statusCode,
+    ).toBe(403);
+    const responsabileS2 = await membro('responsabile_haccp', [s2]);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/dashboard/andamento`, responsabileS2)).statusCode,
+    ).toBe(404);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/dashboard/andamento?granularita=anno`, amministratore))
+        .statusCode,
+    ).toBe(400);
+    const altra = await azienda();
+    expect(
+      (await chiama('GET', `${altra.t}/sedi/${s1}/dashboard/andamento`, altra.amministratore))
+        .statusCode,
+    ).toBe(404);
+  });
 });
