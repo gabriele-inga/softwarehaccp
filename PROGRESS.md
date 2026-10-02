@@ -665,3 +665,9 @@
 - Decisioni: le colonne segrete si escludono per nome con un'espressione unica (`COLONNE_SEGRETE`), così una nuova tabella con un token non finisce nell'export; i dati personali sono self-service (l'Amministratore può comunque esportare tutto con l'export completo).
 - Problemi / debito tecnico: come il pacchetto, lo ZIP è composto in memoria.
 - Prossima feature suggerita: F-081
+
+## 2026-10-02 — F-081 Consultazione audit log
+- Fatto: `GET /audit` con filtri (utente, tipo e id dell'elemento, azione, periodo) e paginazione a cursore sul progressivo, voci con autore, prima e dopo; `GET /audit.csv` con gli stessi filtri (`;`, BOM UTF-8, al massimo 10.000 voci, l'export stesso registrato nell'audit); `GET /audit/verifica` con l'esito della verifica dell'intera catena hash (solo esito e progressivo del primo anello rotto). Solo con `audit` in lettura (Amministratore, Responsabile, Consulente; non Dipendente né Auditor); la RLS limita le voci alle sedi in ambito e quelle aziendali a chi vede tutte le sedi. Il job settimanale di verifica con allarme all'operatore esisteva già (F-123/F-128). Web: "Registro delle attività" in Altro con filtri, voci espandibili con prima e dopo, "Carica altre", scaricamento CSV con i filtri e verifica dell'integrità. Test api (filtri, ordine, cursore, ambito di sede, permessi, CSV, verifica, isolamento) e web.
+- Decisioni: azione e tipo di elemento come testo libero (con esempi): l'elenco delle azioni cresce con le funzioni.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-124

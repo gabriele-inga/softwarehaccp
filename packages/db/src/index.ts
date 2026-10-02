@@ -16,6 +16,8 @@ export {
 export {
   audit,
   diffAudit,
+  elencoAudit,
+  type FiltriAuditDb,
   eSegreto,
   mascheraSegreti,
   SEGRETO_OMESSO,

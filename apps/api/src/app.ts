@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
+import { rotteAudit } from './audit/rotte.js';
 import { rotteExport, type AccodaExport } from './export/rotte.js';
 import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
@@ -141,6 +142,7 @@ export function buildApp({
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
         rotteExport(t, { db: dipendenze.db, archivio, accodaExport });
+        rotteAudit(t, dipendenze);
       });
       fatto();
     },

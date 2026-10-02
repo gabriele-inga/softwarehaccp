@@ -2,10 +2,11 @@
  * Audit log append-only con catena hash per tenant (docs/09 parte B). La catena (progressivo,
  * `hash_prec`, `hash`) la calcola il trigger `audit_log_catena` nella stessa transazione.
  */
-import { sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db, Tx } from './client.js';
 import { UTENTE_SISTEMA, withTenant, type ContestoTenant } from './contesto.js';
+import { auditLog, utente } from './schema.js';
 
 type Oggetto = Record<string, unknown>;
 
@@ -209,4 +210,45 @@ export async function verificaCatenaAudit(
     }
     return { valida: true, righe };
   });
+}
+
+export interface FiltriAuditDb {
+  utenteId?: string | undefined;
+  entitaTipo?: string | undefined;
+  entitaId?: string | undefined;
+  azione?: string | undefined;
+  da?: Date | undefined;
+  a?: Date | undefined;
+  /** Voci con progressivo minore di questo (paginazione a cursore). */
+  prima?: number | undefined;
+  limite: number;
+}
+
+/**
+ * F-081: voci dell'audit log visibili nel contesto (RLS: tenant e sedi in ambito; le righe
+ * senza sede solo con tutte le sedi), dalla più recente, con il nome dell'autore.
+ */
+export function elencoAudit(tx: Tx, f: FiltriAuditDb) {
+  return tx
+    .select({
+      riga: auditLog,
+      nome: utente.nome,
+      cognome: utente.cognome,
+      email: utente.email,
+    })
+    .from(auditLog)
+    .leftJoin(utente, eq(utente.id, auditLog.utenteId))
+    .where(
+      and(
+        f.utenteId ? eq(auditLog.utenteId, f.utenteId) : undefined,
+        f.entitaTipo ? eq(auditLog.entitaTipo, f.entitaTipo) : undefined,
+        f.entitaId ? eq(auditLog.entitaId, f.entitaId) : undefined,
+        f.azione ? eq(auditLog.azione, f.azione) : undefined,
+        f.da ? gte(auditLog.il, f.da) : undefined,
+        f.a ? lt(auditLog.il, f.a) : undefined,
+        f.prima ? lt(auditLog.progressivo, f.prima) : undefined,
+      ),
+    )
+    .orderBy(desc(auditLog.progressivo))
+    .limit(f.limite + 1);
 }

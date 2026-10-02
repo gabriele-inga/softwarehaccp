@@ -1,4 +1,5 @@
 export * from './anagrafica.js';
+export * from './audit-log.js';
 export * from './api.js';
 export * from './auth.js';
 export * from './dashboard.js';

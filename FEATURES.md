@@ -1066,13 +1066,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: l'export non contiene righe di altri tenant né segreti (hash password/PIN, token)
 - Completata il: 2026-10-02 · File: `packages/db/migrations/0093_dati_personali.sql`, `packages/db/src/{export-completo,accessi,index}.ts`, `packages/shared/src/export.ts`, `apps/worker/src/{export,export-completo}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/persone/dati-personali.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/export/PaginaEsportazioni.tsx` (+ test), `apps/web/src/pagine/PaginaProfilo.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-081 Consultazione audit log · S
+### [x] F-081 Consultazione audit log · S
 - Dipende da: F-005, F-021
 - Criteri di accettazione:
   - Pagina con filtri (utente, entità, azione, periodo), dettaglio prima/dopo, export CSV
   - `GET /audit/verifica` + job settimanale di verifica della catena con alert all'operatore piattaforma
   - Test di permesso (solo `audit:L`) e di isolamento
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/src/{audit,index}.ts`, `packages/shared/src/audit-log.ts`, `apps/api/src/audit/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/audit/PaginaAudit.tsx` (+ test), `apps/web/src/api/audit.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `docs/06`. Job settimanale di verifica già presente (F-123/F-128)
 
 ### [ ] F-124 Consultazione degli eventi di accesso · S
 - Dipende da: F-121, F-010

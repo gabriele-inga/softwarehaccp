@@ -41,6 +41,7 @@ import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
+import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
 import { PaginaEsportazioni } from './pagine/export/PaginaEsportazioni.js';
 import { PaginaDisiscrizioneDigest } from './pagine/notifiche/PaginaDisiscrizioneDigest.js';
 import { PaginaRegole } from './pagine/notifiche/PaginaRegole.js';
@@ -327,6 +328,12 @@ const matriceRischio = createRoute({
   path: '/matrice-rischio',
   component: PaginaMatrice,
 });
+// F-081: registro delle attività (audit log).
+const registroAttivita = createRoute({
+  getParentRoute: () => tenant,
+  path: '/audit',
+  component: PaginaAudit,
+});
 // F-076: esportazioni in PDF dell'utente.
 const esportazioni = createRoute({
   getParentRoute: () => tenant,
@@ -436,6 +443,7 @@ const alberoRotte = radice.addChildren([
     matriceRischio,
     regoleNotifica,
     esportazioni,
+    registroAttivita,
     pulizie,
     scansiona,
     notifiche,

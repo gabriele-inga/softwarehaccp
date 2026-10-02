@@ -232,6 +232,11 @@ export function PaginaAltro() {
                 })}
           </p>
         ) : null}
+        {permessi && permessi.audit.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/audit" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('audit')}</Voce>
+          </Link>
+        ) : null}
         {permessi && permessi.export.livello !== 'nessuno' ? (
           <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('esportazioni')}</Voce>
