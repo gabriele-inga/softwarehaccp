@@ -491,3 +491,9 @@
 - Decisioni: la durata tra date e ore ignora il cambio dell'ora legale (differenza tra orari locali), documentato nel codice.
 - Problemi / debito tecnico: collegamento a preparazioni ed etichette con F-142/F-144. `demo.spec` conta 18 punti con valori di esempio.
 - Prossima feature suggerita: F-047
+
+## 2026-10-02 — F-047 Attrezzature
+- Fatto: tabella `attrezzatura` (sede, locale, nome, tipo, marca e modello, matricola, QR generato dal DB, attiva; RLS tenant + sede, migrazioni 0063–0064) e FK da `punto_controllo.attrezzatura_id`. Api: elenco, creazione, scheda (punti collegati, storico interventi vuoto fino a F-048), modifica/disattivazione con audit prima/dopo, etichetta QR in PDF; il QR (`/qr/:token`) risolve anche le attrezzature per chi le può vedere; i punti accettano `attrezzaturaId` della stessa sede. Web: "Attrezzature" in Altro (elenco e nuova), scheda con dati, modifica, disattiva, etichetta QR, punti collegati (collega/scollega) e storico; la scansione del QR di un'attrezzatura apre la scheda. Demo: frigoriferi, congelatore e friggitrice collegati ai loro punti. Test api (CRUD, collegamento, QR, permessi, isolamento di sede e azienda, audit) e web.
+- Decisioni: lettura con `manutenzioni` o `config_registri` in lettura (il Dipendente vede la scheda dal QR), modifiche con `config_registri` gestione come il resto della configurazione.
+- Problemi / debito tecnico: storico interventi con F-048.
+- Prossima feature suggerita: F-048

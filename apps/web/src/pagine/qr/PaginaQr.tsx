@@ -12,10 +12,16 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ultimaAzienda } from '../../navigazione.js';
 
 const rotta = getRouteApi('/q/$token');
-const schemaQr = z.object({ sedeId: z.uuid(), puntoId: z.uuid(), nome: z.string() });
+const schemaQr = z.object({
+  sedeId: z.uuid(),
+  puntoId: z.uuid().nullable(),
+  /** F-047: QR della scheda di un'attrezzatura. */
+  attrezzaturaId: z.uuid().nullable().optional(),
+  nome: z.string(),
+});
 
 /**
- * F-036: link del QR di un punto. Il token si cerca nelle aziende dell'utente (prima l'ultima
+ * F-036: link del QR di un punto (o, F-047, di un'attrezzatura). Il token si cerca nelle aziende dell'utente (prima l'ultima
  * usata); trovato ⇒ si apre il form di compilazione sulla sede del punto, altrimenti un avviso.
  */
 export function PaginaQr() {
@@ -56,6 +62,19 @@ export function PaginaQr() {
   useEffect(() => {
     if (!trovato) return;
     scegliSede(trovato.tenantId, trovato.sedeId);
+    if (trovato.attrezzaturaId) {
+      void navigate({
+        to: '/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId',
+        params: {
+          tenantId: trovato.tenantId,
+          sedeId: trovato.sedeId,
+          attrezzaturaId: trovato.attrezzaturaId,
+        },
+        replace: true,
+      });
+      return;
+    }
+    if (!trovato.puntoId) return;
     void navigate({
       to: '/t/$tenantId/compila/$puntoId',
       params: { tenantId: trovato.tenantId, puntoId: trovato.puntoId },

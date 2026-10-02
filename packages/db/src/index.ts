@@ -249,4 +249,14 @@ export {
   testaCatenaAudit,
   type PuntoCatena,
 } from './ancoraggio.js';
+export {
+  attrezzaturaDaQr,
+  creaAttrezzatura,
+  elencoAttrezzature,
+  leggiAttrezzatura,
+  modificaAttrezzatura,
+  puntiDiAttrezzatura,
+  type CampiAttrezzatura,
+  type RigaAttrezzatura,
+} from './attrezzature.js';
 export * as schema from './schema.js';

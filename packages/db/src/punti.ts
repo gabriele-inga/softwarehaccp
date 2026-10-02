@@ -8,6 +8,7 @@ export type RigaPunto = typeof puntoControllo.$inferSelect;
 export interface CampiPunto {
   nome: string;
   localeId: string | null;
+  attrezzaturaId?: string | null;
   limiti: unknown;
   frequenza: unknown;
   apreNcAuto: boolean;

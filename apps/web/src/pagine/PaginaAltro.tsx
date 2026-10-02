@@ -143,6 +143,16 @@ export function PaginaAltro() {
               <Voce>{t('infestanti')}</Voce>
             </Link>
           )}
+          {permessi.config_registri.livello === 'nessuno' &&
+          permessi.manutenzioni.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/attrezzature"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('attrezzature')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"

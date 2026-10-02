@@ -32,7 +32,7 @@ Convenzioni:
 | `addetto_sede` | 🏢 | tenant_id, addetto_id, sede_id |
 | `responsabile_haccp` | 🏢 | tenant_id, sede_id (null = aziendale), addetto_id, dal, al (opz.) — storico dei responsabili |
 | `fornitore` | 🏢 | tenant_id, ragione_sociale, piva (opz.), categorie text[], contatti jsonb, note, attivo |
-| `attrezzatura` | 📍 | tenant_id, sede_id, locale_id (opz.), nome, tipo, marca_modello, matricola, qr_token (unique), attiva |
+| `attrezzatura` | 📍 | tenant_id, sede_id, locale_id (opz.), nome, tipo, marca_modello, matricola, qr_token (unique, generato dal DB), attiva | F-047 (migrazioni 0063–0064): RLS tenant + sede; nessun DELETE (si disattiva); `punto_controllo.attrezzatura_id` con FK composita |
 
 ## 3. Piano HACCP
 | Tabella | Tipo | Colonne principali | Note |

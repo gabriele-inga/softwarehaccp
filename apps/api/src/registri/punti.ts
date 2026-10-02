@@ -8,6 +8,7 @@ import {
   audit,
   creaPunto,
   elencoPunti,
+  leggiAttrezzatura,
   leggiGravita,
   leggiLocale,
   leggiModello,
@@ -63,6 +64,7 @@ export function puntoPubblico(p: RigaPunto) {
     sedeId: p.sedeId,
     localeId: p.localeId,
     modelloId: p.modelloId,
+    attrezzaturaId: p.attrezzaturaId,
     nome: p.nome,
     limiti: schemaLimiti.parse(p.limiti),
     frequenza: p.frequenza === null ? null : schemaFrequenza.parse(p.frequenza),
@@ -100,6 +102,18 @@ async function controllaGravita(tx: Tx, gravitaId: string | null | undefined) {
   if (!g?.attiva) throw new ErroreApi(422, 'GRAVITA_NON_VALIDA', 'Gravità non valida');
 }
 
+/** F-047: l'attrezzatura collegata deve essere della stessa sede. */
+export async function controllaAttrezzatura(
+  tx: Tx,
+  attrezzaturaId: string | null | undefined,
+  sedeId: string,
+) {
+  if (!attrezzaturaId) return;
+  if (!(await leggiAttrezzatura(tx, attrezzaturaId, sedeId))) {
+    throw new ErroreApi(422, 'ATTREZZATURA_NON_VALIDA', 'L’attrezzatura non appartiene alla sede');
+  }
+}
+
 export async function controllaLocale(tx: Tx, localeId: string | null | undefined, sedeId: string) {
   if (!localeId) return;
   const l = await leggiLocale(tx, localeId);
@@ -111,6 +125,7 @@ export async function controllaLocale(tx: Tx, localeId: string | null | undefine
 export const CONFRONTATI = [
   'nome',
   'localeId',
+  'attrezzaturaId',
   'limiti',
   'frequenza',
   'apreNcAuto',
@@ -238,6 +253,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
         const frequenza: Frequenza | null = b.frequenza ?? null;
         controllaLimiti(campi, limiti);
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaAttrezzatura(tx, b.attrezzaturaId, sedeId);
         await controllaGravita(tx, b.gravitaNcId);
         const nuovo = await creaPunto(tx, {
           tenantId: ctx.tenantId,
@@ -245,6 +261,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           modelloId: b.modelloId,
           nome: b.nome,
           localeId: b.localeId ?? null,
+          attrezzaturaId: b.attrezzaturaId ?? null,
           limiti,
           frequenza,
           apreNcAuto: b.apreNcAuto ?? template?.ncAutomatica ?? false,
@@ -354,10 +371,12 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
         const frequenza = b.frequenza === undefined ? prima.frequenza : b.frequenza;
         controllaLimiti(campi, limiti);
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaAttrezzatura(tx, b.attrezzaturaId, sedeId);
         await controllaGravita(tx, b.gravitaNcId);
         const riga = await modificaPunto(tx, puntoId, sedeId, {
           ...(b.nome === undefined ? {} : { nome: b.nome }),
           ...(b.localeId === undefined ? {} : { localeId: b.localeId }),
+          ...(b.attrezzaturaId === undefined ? {} : { attrezzaturaId: b.attrezzaturaId }),
           ...(b.apreNcAuto === undefined ? {} : { apreNcAuto: b.apreNcAuto }),
           ...(b.gravitaNcId === undefined ? {} : { gravitaNcId: b.gravitaNcId }),
           ...(b.azioniCorrettive === undefined ? {} : { azioniCorrettive: b.azioniCorrettive }),

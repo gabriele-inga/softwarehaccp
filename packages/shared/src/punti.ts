@@ -145,6 +145,8 @@ export const schemaDatiPunto = z.object({
   nome: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120),
   modelloId: z.uuid(),
   localeId: z.uuid().nullable().optional(),
+  /** F-047: attrezzatura della stessa sede. */
+  attrezzaturaId: z.uuid().nullable().optional(),
   limiti: schemaLimiti.optional(),
   frequenza: schemaFrequenza.nullable().optional(),
   apreNcAuto: z.boolean().optional(),
@@ -167,6 +169,8 @@ export const schemaPunto = z
     sedeId: z.uuid(),
     localeId: z.uuid().nullable(),
     modelloId: z.uuid(),
+    /** F-047 (assente nelle risposte precedenti). */
+    attrezzaturaId: z.uuid().nullable().optional(),
     nome: z.string(),
     limiti: schemaLimiti,
     frequenza: schemaFrequenza.nullable(),

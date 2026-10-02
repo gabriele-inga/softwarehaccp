@@ -32,7 +32,12 @@ describe('QR dei punti di controllo', () => {
       chiama('GET', `${base}/qr/${token}`, u);
     let res = await risolvi(dipendente, frigo.qrToken);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ sedeId: s1, puntoId: frigo.id, nome: 'Frigo 1' });
+    expect(res.json()).toEqual({
+      sedeId: s1,
+      puntoId: frigo.id,
+      attrezzaturaId: null,
+      nome: 'Frigo 1',
+    });
     // Altra sede, sola lettura (auditor), token inesistente: 404.
     expect((await risolvi(dipendente, frigoS2.qrToken)).statusCode).toBe(404);
     const auditor = await membro('auditor', '*');

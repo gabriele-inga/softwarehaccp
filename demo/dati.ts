@@ -561,6 +561,37 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-047: attrezzature con QR proprio, collegate ai punti temperatura e all'olio.
+    for (const a of [
+      { nome: 'Frigo carni', tipo: 'Frigorifero', locale: 'Cucina', punto: 'Frigo carni' },
+      { nome: 'Frigo latticini', tipo: 'Frigorifero', locale: 'Cucina', punto: 'Frigo latticini' },
+      { nome: 'Congelatore 1', tipo: 'Congelatore', locale: 'Magazzino', punto: 'Congelatore 1' },
+      { nome: 'Friggitrice', tipo: 'Friggitrice', locale: 'Cucina', punto: null },
+    ]) {
+      const nuova = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/sedi/${sedeId}/attrezzature`,
+        {
+          nome: a.nome,
+          tipo: a.tipo,
+          localeId: locali.get(a.locale),
+          marcaModello: 'Modello di esempio',
+        },
+        rossi,
+      );
+      const collegati = a.punto
+        ? guidata.corpo.punti.filter((p) => p.nome === a.punto)
+        : friggitrici.corpo.punti;
+      for (const p of collegati) {
+        await api.chiama(
+          'PATCH',
+          `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+          { attrezzaturaId: nuova.corpo.id },
+          rossi,
+        );
+      }
+    }
+
     // F-050: gravità delle NC. ESEMPIO – da definire dal consulente HACCP (Q-019).
     const gravita = await api.chiama<{ gravita: { id: string; nome: string }[] }>(
       'PUT',

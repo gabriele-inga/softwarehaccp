@@ -34,6 +34,8 @@ import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
 import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaInfestanti } from './pagine/infestanti/PaginaInfestanti.js';
+import { PaginaAttrezzatura } from './pagine/attrezzature/PaginaAttrezzatura.js';
+import { PaginaAttrezzature } from './pagine/attrezzature/PaginaAttrezzature.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -269,6 +271,17 @@ const impostazioniInfestanti = createRoute({
   path: '/impostazioni/infestanti',
   component: PaginaInfestanti,
 });
+// F-047: attrezzature e scheda (aperta anche dal QR).
+const impostazioniAttrezzature = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/attrezzature',
+  component: PaginaAttrezzature,
+});
+const schedaAttrezzatura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/attrezzature/$sedeId/$attrezzaturaId',
+  component: PaginaAttrezzatura,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -356,6 +369,8 @@ const alberoRotte = radice.addChildren([
     impostazioniModelli,
     impostazioniPianoPulizie,
     impostazioniInfestanti,
+    impostazioniAttrezzature,
+    schedaAttrezzatura,
     pulizie,
     scansiona,
     notifiche,

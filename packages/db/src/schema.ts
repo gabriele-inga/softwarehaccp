@@ -131,6 +131,47 @@ export const locale = pgTable(
 );
 
 /**
+ * Attrezzature di una sede (F-047): frigoriferi, friggitrici, abbattitori… con un QR proprio
+ * (scheda) e collegabili ai punti di controllo. Si disattivano, non si cancellano.
+ */
+export const attrezzatura = pgTable(
+  'attrezzatura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id'),
+    nome: text('nome').notNull(),
+    tipo: text('tipo'),
+    marcaModello: text('marca_modello'),
+    matricola: text('matricola'),
+    qrToken: text('qr_token')
+      .notNull()
+      .unique()
+      .default(sql`replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')`),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('attrezzatura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'attrezzatura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'attrezzatura_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    index('attrezzatura_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
+
+/**
  * Modelli di registro del tenant (F-026). I campi stanno in `modello_registro_versione`
  * (immutabile): ogni modifica ne crea una nuova, le registrazioni puntano a quella compilata.
  */
@@ -222,7 +263,7 @@ export const puntoControllo = pgTable(
     sedeId: uuid('sede_id').notNull(),
     localeId: uuid('locale_id'),
     modelloId: uuid('modello_id').notNull(),
-    /** Attrezzatura collegata: la tabella arriva con F-047 (allora la FK). */
+    /** Attrezzatura collegata (F-047), della stessa sede. */
     attrezzaturaId: uuid('attrezzatura_id'),
     nome: text('nome').notNull(),
     qrToken: text('qr_token')
@@ -251,6 +292,11 @@ export const puntoControllo = pgTable(
   },
   (t) => [
     unique('punto_controllo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'punto_controllo_attrezzatura_fk',
+      columns: [t.tenantId, t.attrezzaturaId],
+      foreignColumns: [attrezzatura.tenantId, attrezzatura.id],
+    }),
     foreignKey({
       name: 'punto_controllo_gravita_fk',
       columns: [t.tenantId, t.gravitaNcId],

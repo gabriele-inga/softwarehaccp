@@ -442,6 +442,20 @@
       "when": 1790891798099,
       "tag": "0062_planimetria_infestanti",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1790894692366,
+      "tag": "0063_attrezzatura",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1790894693522,
+      "tag": "0064_attrezzatura_rls",
+      "breakpoints": true
     }
   ]
 }

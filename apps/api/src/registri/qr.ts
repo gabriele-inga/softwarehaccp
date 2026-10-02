@@ -3,14 +3,24 @@
  * a `/q/<token>` nell'app; il token è opaco (generato dal DB) e si risolve solo nel tenant e
  * nelle sedi di chi scansiona, con il permesso di compilare (altrimenti 404).
  */
-import { elencoLocali, elencoPunti, leggiSede, puntoDaQr, withTenant, type Db } from '@haccp/db';
-import { can, schemaErrore, schemaParametriSede } from '@haccp/shared';
+import {
+  attrezzaturaDaQr,
+  elencoLocali,
+  elencoPunti,
+  leggiAttrezzatura,
+  leggiSede,
+  puntoDaQr,
+  withTenant,
+  type Db,
+} from '@haccp/db';
+import { can, schemaErrore, schemaParametriAttrezzatura, schemaParametriSede } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { puoLeggereAttrezzature } from '../attrezzature/rotte.js';
 import { contesto, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -53,6 +63,8 @@ export interface Etichetta {
   nome: string;
   locale: string | null;
   url: string;
+  /** Due righe sotto il nome (predefinite: per registrare dal punto di controllo). */
+  istruzione?: readonly [string, string];
 }
 
 /** PDF A4 con più etichette per foglio: QR, nome del punto, locale e istruzione. */
@@ -114,7 +126,7 @@ export async function pdfEtichette(etichette: readonly Etichetta[], sede: string
       });
     }
     y -= 24;
-    for (const riga of ['Inquadra il codice', 'con l’app per registrare']) {
+    for (const riga of e.istruzione ?? ['Inquadra il codice', 'con l’app per registrare']) {
       pagina.drawText(taglia(normale, riga, 9, spazio), {
         x: xTesto,
         y,
@@ -140,20 +152,32 @@ export function rotteQr(
     {
       schema: {
         tags: ['registri'],
-        summary: 'Risolve il QR di un punto: solo nel tenant e nelle sedi di chi può compilarlo',
+        summary:
+          'Risolve il QR di un punto (chi può compilarlo) o di un’attrezzatura (F-047, chi può vederla)',
         security: [{ sessione: [] }],
         params: z.object({ tenantId: z.uuid(), token: z.string().min(1).max(100) }),
         response: {
-          200: z.object({ sedeId: z.uuid(), puntoId: z.uuid(), nome: z.string() }),
+          200: z.object({
+            sedeId: z.uuid(),
+            puntoId: z.uuid().nullable(),
+            attrezzaturaId: z.uuid().nullable(),
+            nome: z.string(),
+          }),
           ...errori,
         },
       },
     },
     async (req) => {
       const ctx = contesto(req);
-      const p = await withTenant(db, contestoDb(ctx), (tx) => puntoDaQr(tx, req.params.token));
-      if (!p?.attivo || !can(ctx, 'registri', 'scrittura', p.sedeId)) throw nonTrovato();
-      return { sedeId: p.sedeId, puntoId: p.id, nome: p.nome };
+      const { punto: p, attrezzatura: a } = await withTenant(db, contestoDb(ctx), async (tx) => ({
+        punto: await puntoDaQr(tx, req.params.token),
+        attrezzatura: await attrezzaturaDaQr(tx, req.params.token),
+      }));
+      if (p?.attivo && can(ctx, 'registri', 'scrittura', p.sedeId))
+        return { sedeId: p.sedeId, puntoId: p.id, attrezzaturaId: null, nome: p.nome };
+      if (a && puoLeggereAttrezzature(ctx, a.sedeId))
+        return { sedeId: a.sedeId, puntoId: null, attrezzaturaId: a.id, nome: a.nome };
+      throw nonTrovato();
     },
   );
 
@@ -190,6 +214,45 @@ export function rotteQr(
       return reply
         .header('content-type', 'application/pdf')
         .header('content-disposition', 'attachment; filename="etichette-qr.pdf"')
+        .header('cache-control', 'no-store')
+        .send(pdf);
+    },
+  );
+
+  app.get(
+    '/sedi/:sedeId/attrezzature/:attrezzaturaId/etichetta.pdf',
+    {
+      schema: {
+        tags: ['attrezzature'],
+        summary: 'Etichetta QR stampabile della scheda dell’attrezzatura (F-047)',
+        security: [{ sessione: [] }],
+        params: schemaParametriAttrezzatura,
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId, attrezzaturaId } = req.params;
+      if (!puoLeggereAttrezzature(ctx, sedeId)) richiedi(ctx, 'manutenzioni', 'lettura', sedeId);
+      const { sede, a, locali } = await withTenant(db, contestoDb(ctx), async (tx) => ({
+        sede: await leggiSede(tx, sedeId),
+        a: await leggiAttrezzatura(tx, attrezzaturaId, sedeId),
+        locali: await elencoLocali(tx, sedeId),
+      }));
+      if (!sede || !a) throw nonTrovato();
+      const pdf = await pdfEtichette(
+        [
+          {
+            nome: a.nome,
+            locale: locali.find((l) => l.id === a.localeId)?.nome ?? null,
+            url: urlQr(urlApp, a.qrToken),
+            istruzione: ['Inquadra il codice per', 'aprire la scheda'],
+          },
+        ],
+        sede.nome,
+      );
+      return reply
+        .header('content-type', 'application/pdf')
+        .header('content-disposition', 'attachment; filename="etichetta-attrezzatura.pdf"')
         .header('cache-control', 'no-store')
         .send(pdf);
     },

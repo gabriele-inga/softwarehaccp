@@ -95,6 +95,7 @@ describe('ruoli e configurazione RLS', () => {
       'addetto',
       'addetto_sede',
       'allegato',
+      'attrezzatura',
       'audit_catena',
       'audit_log',
       'categoria_documento',

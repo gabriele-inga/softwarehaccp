@@ -707,13 +707,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del template
 - Completata il: 2026-10-01 · File: `packages/shared/src/registri.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/acqua.test.ts`, `apps/web/src/pagine/compila/{CampoAllegato,ModuloCompilazione}.tsx`, `apps/web/src/pagine/compila/modulo-compila.ts`, `apps/web/src/pagine/compila/compila.test.tsx`, `apps/web/src/pagine/registri/{PaginaRegistrazione,Valori}.tsx`, `apps/web/src/pagine/modelli/PaginaModelli.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `README.md`, `docs/05`, `docs/06`
 
-### [ ] F-047 Attrezzature · S
+### [x] F-047 Attrezzature · S
 - Dipende da: F-018, F-036
 - Criteri di accettazione:
   - CRUD attrezzature per sede/locale con QR proprio; collegamento facoltativo ai punti di controllo
   - Scheda con storico interventi (vuota finché non c'è F-048)
   - Test di isolamento sede
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0063_attrezzatura,0064_attrezzatura_rls}.sql`, `packages/db/src/{attrezzature,punti,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{attrezzature,punti,index}.ts`, `apps/api/src/attrezzature/*` (+ test), `apps/api/src/registri/{punti,qr}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/attrezzature.ts`, `apps/web/src/pagine/attrezzature/*` (+ test), `apps/web/src/pagine/qr/PaginaQr.tsx`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
 ### [ ] F-048 Manutenzioni programmate e interventi · M
 - Dipende da: F-047, F-029
