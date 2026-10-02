@@ -126,7 +126,7 @@
 |---|---|---|---|
 | GET | `/t/:t/notifiche?nonLette=` · POST `/t/:t/notifiche/:id/letta` · POST `/t/:t/notifiche/lette` | Centro notifiche | autenticato |
 | GET/PUT | `/me/preferenze-notifiche` | Canali, digest | autenticato |
-| GET/PUT | `/t/:t/regole-notifica[/:id]` | Regole di notifica | notifiche:gestione |
+| GET/PUT/DELETE | `/t/:t/regole-notifica` · DELETE `…/:id` | F-067: `{regole:[{id, sedeId, evento, ruoli, utenti, canali, anticipoMinuti, attiva}]}`; PUT crea o sostituisce la regola per (sede, evento) con audit; DELETE torna al predefinito. Lettura e modifiche con notifiche:gestione (per la sede della regola) | notifiche:gestione |
 | GET | `/t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` | F-072: `{periodo, dal, attesi, eseguiti, mancati, fuoriLimite, ncAperte[{gravita, n}], inScadenza (null senza documenti:lettura), puntiIncompleti (null senza config_registri:lettura)}`; indice di completamento con F-073 | dashboard:lettura |
 | GET | `/t/:t/dashboard/andamento?metrica=&granularita=` | Serie storiche (giorno/settimana/mese) | dashboard:lettura |
 | POST | `/t/:t/export` | `{tipo: registri / piano / nc / pacchetto_ispezione / completo, sede, dal, al}` → job | export:scrittura |

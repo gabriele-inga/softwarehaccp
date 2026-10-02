@@ -132,6 +132,7 @@ describe('ruoli e configurazione RLS', () => {
       'punto_controllo',
       'punto_critico',
       'registrazione',
+      'regola_notifica',
       'responsabile_haccp',
       'riferimento_collegamento',
       'riferimento_normativo',

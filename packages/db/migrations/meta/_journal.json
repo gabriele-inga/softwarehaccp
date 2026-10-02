@@ -589,6 +589,20 @@
       "when": 1790907598387,
       "tag": "0083_proposte_piano_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1790908067124,
+      "tag": "0084_regole_notifica",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1790908068360,
+      "tag": "0085_regole_notifica_rls",
+      "breakpoints": true
     }
   ]
 }

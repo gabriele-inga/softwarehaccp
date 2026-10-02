@@ -1857,3 +1857,49 @@ export const propostaPiano = pgTable(
     index('proposta_piano_aperte_idx').on(t.tenantId, t.pianoId, t.stato),
   ],
 );
+
+/**
+ * F-067: regola di notifica per evento, aziendale (`sede_id` vuota) o di sede (prevale):
+ * destinatari, canali, anticipo e attivazione. Senza regola valgono i destinatari predefiniti
+ * dell'evento (esempio da adattare).
+ */
+export const regolaNotifica = pgTable(
+  'regola_notifica',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    evento: text('evento').notNull(),
+    ruoli: text('ruoli')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    utenti: uuid('utenti')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    canali: text('canali')
+      .array()
+      .notNull()
+      .default(sql`'{in_app}'::text[]`),
+    anticipoMinuti: integer('anticipo_minuti'),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('regola_notifica_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('regola_notifica_evento_key').on(t.tenantId, t.sedeId, t.evento).nullsNotDistinct(),
+    foreignKey({
+      name: 'regola_notifica_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check(
+      'regola_notifica_anticipo',
+      sql`${t.anticipoMinuti} IS NULL OR ${t.anticipoMinuti} BETWEEN 0 AND 525600`,
+    ),
+  ],
+);

@@ -115,4 +115,48 @@ describe('notifiche-smista', () => {
     await esegui(tenantId);
     expect(await destinatari('reg:2')).not.toContain(respAltra);
   });
+
+  it('regole (F-067): la regola di sede prevale sull’aziendale; disattivata o senza in-app non notifica', async () => {
+    const { tenantId, s1, s2, membro } = await azienda();
+    const resp = await membro('responsabile_haccp', '*');
+    const adminT = await membro('admin', '*');
+    const dip1 = await membro('dipendente', [s1]);
+    const assegnato = await membro('dipendente', [s1, s2]);
+    const regola = (sedeId: string | null, ruoli: string[], extra: Record<string, unknown> = {}) =>
+      admin`insert into regola_notifica (tenant_id, sede_id, evento, ruoli, canali, attiva)
+        values (${tenantId}, ${sedeId}, 'valore.fuori_limite', ${ruoli},
+          ${(extra['canali'] as string[] | undefined) ?? ['in_app']},
+          ${(extra['attiva'] as boolean | undefined) ?? true})`;
+    // ESEMPIO – destinatari scelti solo per la prova.
+    await regola(null, ['admin']);
+    await regola(s1, ['dipendente']);
+    const accoda = (chiave: string, sedeId: string, extra: object = {}) =>
+      withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+        accodaNotifica(tx, {
+          tenantId,
+          sedeId,
+          evento: 'valore.fuori_limite',
+          chiave,
+          titolo: 'Fuori limite',
+          link: '/x',
+          ruoli: ['responsabile_haccp'],
+          ...extra,
+        }),
+      );
+    await accoda('r:s1', s1, { utenti: [assegnato] });
+    await accoda('r:s2', s2);
+    await esegui(tenantId);
+    // Sede 1: regola di sede (dipendenti) + l'utente indicato dall'evento; sede 2: aziendale.
+    expect(await destinatari('r:s1')).toEqual([dip1, assegnato].sort());
+    expect(await destinatari('r:s2')).toEqual([adminT]);
+    expect(await destinatari('r:s2')).not.toContain(resp);
+
+    await admin`update regola_notifica set attiva = false where tenant_id = ${tenantId} and sede_id = ${s1}`;
+    await admin`update regola_notifica set canali = '{email}' where tenant_id = ${tenantId} and sede_id is null`;
+    await accoda('r2:s1', s1);
+    await accoda('r2:s2', s2);
+    await esegui(tenantId);
+    expect(await destinatari('r2:s1')).toEqual([]);
+    expect(await destinatari('r2:s2')).toEqual([]);
+  });
 });

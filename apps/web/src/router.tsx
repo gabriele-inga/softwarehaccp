@@ -41,6 +41,7 @@ import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
+import { PaginaRegole } from './pagine/notifiche/PaginaRegole.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -312,6 +313,12 @@ const matriceRischio = createRoute({
   path: '/matrice-rischio',
   component: PaginaMatrice,
 });
+// F-067: regole di notifica.
+const regoleNotifica = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/notifiche',
+  component: PaginaRegole,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -406,6 +413,7 @@ const alberoRotte = radice.addChildren([
     pianoHaccp,
     riferimenti,
     matriceRischio,
+    regoleNotifica,
     pulizie,
     scansiona,
     notifiche,

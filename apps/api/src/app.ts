@@ -27,6 +27,7 @@ import { rottePianoHaccp } from './piano/rotte.js';
 import { rotteAttrezzature } from './attrezzature/rotte.js';
 import { rotteQr } from './registri/qr.js';
 import { rotteNotifiche } from './notifiche/rotte.js';
+import { rotteRegoleNotifica } from './notifiche/regole.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
 import { rotteGravita } from './nc/gravita.js';
@@ -124,6 +125,7 @@ export function buildApp({
         rotteProposte(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
         rotteNotifiche(t, dipendenze);
+        rotteRegoleNotifica(t, dipendenze);
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });

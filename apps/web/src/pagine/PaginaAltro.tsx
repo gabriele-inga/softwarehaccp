@@ -173,6 +173,15 @@ export function PaginaAltro() {
               <Voce>{t('matrice')}</Voce>
             </Link>
           )}
+          {permessi.notifiche.livello === 'gestione' ? (
+            <Link
+              to="/t/$tenantId/impostazioni/notifiche"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('regoleNotifica')}</Voce>
+            </Link>
+          ) : null}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"

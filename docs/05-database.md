@@ -86,7 +86,7 @@ Convenzioni:
 | Tabella | Tipo | Colonne principali | Note |
 |---|---|---|---|
 | `firma` | 🏢🔒 | tenant_id, utente_id, entita_tipo, entita_id, azione (`approva`/`chiude`/`conferma`), hash_contenuto (SHA-256 del JSON canonico), firmata_il, metodo (`conferma_autenticata`/`grafometrica`), immagine_file_id, ip, user_agent | Firma elettronica semplice (Q-016) |
-| `regola_notifica` | 🏢 | tenant_id, sede_id, evento, destinatari jsonb (ruoli/utenti), canali text[], anticipo_giorni, attiva | |
+| `regola_notifica` | 🏢 | tenant_id, sede_id (null = aziendale), evento, ruoli text[], utenti uuid[], canali text[] (`in_app`/`email`), anticipo_minuti, attiva | F-067 (0084–0085): unique NULLS NOT DISTINCT (tenant, sede, evento); la regola della sede prevale su quella aziendale; senza regola valgono i predefiniti d'esempio di `EVENTI_NOTIFICA` |
 | `notifica` | 🏢 | tenant_id, utente_id, evento, titolo, corpo, link, gravita, chiave_dedup, letta_il, creata_il | unique(utente_id, chiave_dedup) |
 | `notifica_invio` | 🏢 | tenant_id, notifica_id, canale (`email`/`push`), stato, tentativi, errore | |
 | `preferenza_notifica` | 🌐 | utente_id, evento, canale, attiva, digest bool | |

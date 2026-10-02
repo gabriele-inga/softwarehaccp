@@ -931,13 +931,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: nessuna notifica a un utente senza accesso alla sede; niente duplicati
 - Completata il: 2026-09-30 · File: `packages/db/migrations/{0049_notifiche,0050_notifiche_rls}.sql`, `packages/db/src/{notifiche,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/api/src/notifiche/rotte.ts` (+ test), `apps/api/src/{registri/registrazioni,nc/servizio,nc/rotte}.ts`, `apps/worker/src/notifiche.ts` (+ test), `apps/web/src/componenti/{Campanella,Shell}.tsx`, `apps/web/src/pagine/notifiche/*` (+ test), `apps/web/src/api/notifiche.ts`, `e2e/test/{notifiche.spec,fixture}.ts`, `docs/06`, `docs/09`
 
-### [ ] F-067 Regole di notifica configurabili · M
+### [x] F-067 Regole di notifica configurabili · M
 - Dipende da: F-066
 - Criteri di accettazione:
   - `regola_notifica` per evento/sede: destinatari (ruoli/utenti), canali, anticipo in giorni/minuti; default marcati ESEMPIO
   - UI in impostazioni; solo `notifiche:G`
   - Test di risoluzione delle regole (regola di sede prevale su quella aziendale)
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0084_regole_notifica,0085_regole_notifica_rls}.sql`, `packages/db/src/{notifiche,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/api/src/notifiche/regole.ts` (+ test), `apps/worker/src/{notifiche,scadenze-manutenzioni}.ts` (+ test), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `apps/web/src/api/regole-notifica.ts`, `docs/05`, `docs/06`. Il canale email si salva già nella regola ma l'invio arriva con F-071
 
 ### [ ] F-068 Alert controlli non effettuati · S
 - Dipende da: F-067, F-029

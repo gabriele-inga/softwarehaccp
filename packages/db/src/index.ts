@@ -217,6 +217,12 @@ export {
   type RigaResponsabile,
 } from './addetti.js';
 export {
+  elencoRegole,
+  eliminaRegola,
+  leggiRegola,
+  regolaPer,
+  salvaRegola,
+  type RigaRegolaNotifica,
   accodaNotifica,
   contaNonLette,
   notificheUtente,

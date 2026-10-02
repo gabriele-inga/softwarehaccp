@@ -76,4 +76,31 @@ describe('scadenze-manutenzioni', () => {
       `manut:${scaduto}:2026-10-01`,
     ]);
   });
+
+  it('anticipo dalla regola di notifica (F-067): avviso "in scadenza" prima della data', async () => {
+    const tenantId = randomUUID();
+    const sedeId = randomUUID();
+    const attrezzatura = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into sede (id, tenant_id, nome) values (${sedeId}, ${tenantId}, 'S')`;
+    await admin`insert into attrezzatura (id, tenant_id, sede_id, nome)
+      values (${attrezzatura}, ${tenantId}, ${sedeId}, 'Forno')`;
+    const id = randomUUID();
+    await admin`insert into manutenzione_piano (id, tenant_id, sede_id, attrezzatura_id,
+        descrizione, frequenza, prossima_il)
+      values (${id}, ${tenantId}, ${sedeId}, ${attrezzatura}, 'Taratura',
+        ${admin.json({ ogni: 1, unita: 'mesi' })}, '2026-10-05')`;
+    const ora = new Date('2026-10-02T10:00:00Z');
+    await esegui(tenantId, ora);
+    expect((await admin`select 1 from notifica_outbox where tenant_id = ${tenantId}`).length).toBe(
+      0,
+    );
+    // ESEMPIO – anticipo di 7 giorni scelto solo per la prova.
+    await admin`insert into regola_notifica (tenant_id, evento, ruoli, anticipo_minuti)
+      values (${tenantId}, 'manutenzione.scaduta', '{admin}', ${7 * 1440})`;
+    await esegui(tenantId, ora);
+    const righe = await admin<{ titolo: string }[]>`
+      select titolo from notifica_outbox where tenant_id = ${tenantId}`;
+    expect(righe.map((r) => r.titolo)).toEqual(['Manutenzione in scadenza: Forno']);
+  });
 });

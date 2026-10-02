@@ -3,9 +3,9 @@
  * job `notifiche-smista` risolve i destinatari (ruoli o utenti indicati, membership attive e
  * valide, ambito di sede) e crea una notifica per utente, senza doppioni (utente + chiave).
  */
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { notifica, notificaOutbox } from './schema.js';
+import { notifica, notificaOutbox, regolaNotifica } from './schema.js';
 
 export interface NuovaNotifica {
   tenantId: string;
@@ -60,7 +60,25 @@ export async function smistaNotifiche(
     .for('update', { skipLocked: true });
   let notifiche = 0;
   for (const e of eventi) {
-    const d = e.destinatari as Destinatari;
+    // F-067: la regola di sede prevale su quella aziendale e sostituisce i ruoli predefiniti
+    // dell'evento; gli utenti indicati dall'evento stesso (es. chi riceve una NC assegnata)
+    // restano. Una regola disattivata o senza canale in-app non notifica qui.
+    const regola = await regolaPer(tx, e.evento, e.sedeId);
+    const predefiniti = e.destinatari as Destinatari;
+    const d: Destinatari = regola
+      ? {
+          ruoli: regola.ruoli,
+          utenti: [...new Set([...predefiniti.utenti, ...regola.utenti])],
+          escludi: predefiniti.escludi,
+        }
+      : predefiniti;
+    if (regola && (!regola.attiva || !regola.canali.includes('in_app'))) {
+      await tx
+        .update(notificaOutbox)
+        .set({ elaborataIl: sql`now()` })
+        .where(eq(notificaOutbox.id, e.id));
+      continue;
+    }
     // Membership attive e valide, con il ruolo o l'utente indicato e la sede nell'ambito.
     const righe = await tx.execute<{ utente_id: string }>(sql`
       select distinct m.utente_id
@@ -150,4 +168,66 @@ export async function segnaLette(tx: Tx, utenteId: string, id: string | null): P
     )
     .returning({ id: notifica.id });
   return righe.length;
+}
+
+export type RigaRegolaNotifica = typeof regolaNotifica.$inferSelect;
+
+/** F-067: regola valida per evento e sede (quella di sede prevale sull'aziendale). */
+export async function regolaPer(
+  tx: Tx,
+  evento: string,
+  sedeId: string | null,
+): Promise<RigaRegolaNotifica | null> {
+  const righe = await tx
+    .select()
+    .from(regolaNotifica)
+    .where(
+      and(
+        eq(regolaNotifica.evento, evento),
+        sedeId
+          ? or(isNull(regolaNotifica.sedeId), eq(regolaNotifica.sedeId, sedeId))
+          : isNull(regolaNotifica.sedeId),
+      ),
+    );
+  return righe.find((r) => r.sedeId !== null) ?? righe[0] ?? null;
+}
+
+export function elencoRegole(tx: Tx): Promise<RigaRegolaNotifica[]> {
+  return tx.select().from(regolaNotifica).orderBy(asc(regolaNotifica.evento));
+}
+
+export async function leggiRegola(tx: Tx, id: string): Promise<RigaRegolaNotifica | null> {
+  const [r] = await tx.select().from(regolaNotifica).where(eq(regolaNotifica.id, id));
+  return r ?? null;
+}
+
+/** Crea o sostituisce la regola per (sede, evento). */
+export async function salvaRegola(
+  tx: Tx,
+  d: Pick<
+    RigaRegolaNotifica,
+    'tenantId' | 'sedeId' | 'evento' | 'ruoli' | 'utenti' | 'canali' | 'anticipoMinuti' | 'attiva'
+  >,
+): Promise<RigaRegolaNotifica> {
+  const [r] = await tx
+    .insert(regolaNotifica)
+    .values(d)
+    .onConflictDoUpdate({
+      target: [regolaNotifica.tenantId, regolaNotifica.sedeId, regolaNotifica.evento],
+      set: {
+        ruoli: d.ruoli,
+        utenti: d.utenti,
+        canali: d.canali,
+        anticipoMinuti: d.anticipoMinuti,
+        attiva: d.attiva,
+        aggiornatoIl: sql`now()`,
+      },
+    })
+    .returning();
+  if (!r) throw new Error('regola non salvata');
+  return r;
+}
+
+export async function eliminaRegola(tx: Tx, id: string): Promise<void> {
+  await tx.delete(regolaNotifica).where(eq(regolaNotifica.id, id));
 }

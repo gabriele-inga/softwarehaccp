@@ -581,3 +581,9 @@
 - Decisioni: le sezioni suggerite per tipo di modifica sono un aiuto alla revisione, non un obbligo; i punti creati dal piano pulizie non generano proposte (vengono dal piano pulizie stesso).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-067
+
+## 2026-10-02 — F-067 Regole di notifica configurabili
+- Fatto: tabella `regola_notifica` (sede facoltativa, evento, ruoli, utenti, canali, anticipo in minuti, attiva; unica per tenant/sede/evento) con RLS tenant (0084–0085). Catalogo `EVENTI_NOTIFICA` con i destinatari predefiniti marcati come esempio. Lo smistamento delle notifiche usa la regola della sede se c'è, altrimenti quella aziendale, altrimenti i predefiniti: la regola sostituisce i ruoli, gli utenti indicati si aggiungono a quelli dell'evento, una regola disattivata o senza canale in-app non genera notifiche; permessi e ambito sede restano verificati. Il job delle manutenzioni usa l'anticipo della regola (titolo "in scadenza" prima della data). Api GET/PUT/DELETE `/regole-notifica` con `notifiche:gestione` e audit. Web: pagina "Regole di notifica" in Altro (solo con gestione), ambito azienda o sede corrente, modifica di ruoli, canali, anticipo e attivazione, "Torna al predefinito". Test db/worker (precedenza sede su azienda, regola disattivata, anticipo), api (permessi, upsert, audit, isolamento) e web.
+- Decisioni: anticipo espresso in giorni nell'interfaccia e salvato in minuti; senza regola il comportamento resta quello di F-066.
+- Problemi / debito tecnico: il canale email viene memorizzato ma l'invio arriva con F-071; la scelta di singoli utenti come destinatari è solo via api.
+- Prossima feature suggerita: F-068
