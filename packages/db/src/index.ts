@@ -407,3 +407,15 @@ export {
   tabelleDelTenant,
   type TabellaTenant,
 } from './export-completo.js';
+export {
+  creaLotti,
+  creaMateriaPrima,
+  elencoLotti,
+  elencoMateriePrime,
+  leggiLotto,
+  leggiMateriaPrima,
+  modificaMateriaPrima,
+  segnaLottoEsaurito,
+  type RigaLotto,
+  type RigaMateriaPrima,
+} from './lotti.js';

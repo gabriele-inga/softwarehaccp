@@ -1191,13 +1191,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 
 ### Magazzino, lotti ed etichette
 
-### [ ] F-139 Materie prime e lotti al ricevimento · M
+### [x] F-139 Materie prime e lotti al ricevimento · M
 - Dipende da: F-040, F-038
 - Criteri di accettazione:
   - Anagrafica materie prime (nome, categoria, fornitori abituali, unità) per azienda
   - Nel ricevimento merci, per ogni riga: materia prima, lotto, scadenza/TMC, quantità, fornitore, collegamento alla registrazione del ricevimento
   - Giacenza dei lotti ricevuti per sede; test di isolamento tenant/sede e audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0095_materie_prime_lotti,0096_materie_prime_lotti_rls}.sql`, `packages/db/src/{lotti,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/lotti/*` (+ test), `apps/web/src/api/lotti.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-140 Archivio dei DDT con foto al ricevimento · S
 - Dipende da: F-139, F-012

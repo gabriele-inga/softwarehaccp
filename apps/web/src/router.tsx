@@ -41,6 +41,8 @@ import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
+import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
+import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
 import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
 import { PaginaEsportazioni } from './pagine/export/PaginaEsportazioni.js';
 import { PaginaDisiscrizioneDigest } from './pagine/notifiche/PaginaDisiscrizioneDigest.js';
@@ -328,6 +330,13 @@ const matriceRischio = createRoute({
   path: '/matrice-rischio',
   component: PaginaMatrice,
 });
+// F-139: lotti in giacenza della sede e anagrafica delle materie prime.
+const lotti = createRoute({ getParentRoute: () => tenant, path: '/lotti', component: PaginaLotti });
+const materiePrime = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/materie-prime',
+  component: PaginaMateriePrime,
+});
 // F-081: registro delle attività (audit log).
 const registroAttivita = createRoute({
   getParentRoute: () => tenant,
@@ -444,6 +453,8 @@ const alberoRotte = radice.addChildren([
     regoleNotifica,
     esportazioni,
     registroAttivita,
+    lotti,
+    materiePrime,
     pulizie,
     scansiona,
     notifiche,

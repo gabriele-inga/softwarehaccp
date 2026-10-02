@@ -1,0 +1,203 @@
+/** Lotti in giacenza e materie prime (F-139). */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+
+const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const L1 = 'a1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let corpi: { k: string; corpo: unknown }[] = [];
+let esaurito = false;
+let materie: Record<string, unknown>[] = [];
+const lotto = () => ({
+  id: L1,
+  sedeId: S,
+  materiaPrimaId: MP,
+  materia: 'Mozzarella',
+  codice: 'L123',
+  scadenza: '2026-10-15',
+  tipoScadenza: 'tmc',
+  quantita: 2.5,
+  unita: 'kg',
+  fornitoreId: FORN,
+  fornitore: 'Latteria Rossi',
+  registrazioneId: null,
+  ricevutoIl: '2026-10-02T08:00:00.000Z',
+  esaurito,
+});
+function rispondi(livello = 'scrittura') {
+  const ctx = {
+    ...contesto,
+    permessi: {
+      ...contesto.permessi,
+      registri: { livello, approvazione: false },
+      anagrafica: { livello, approvazione: false },
+    },
+  };
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(ctx),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      [`GET /sedi/${S}/lotti?giacenza=true`]: () => json({ lotti: esaurito ? [] : [lotto()] }),
+      [`GET /sedi/${S}/lotti`]: () => json({ lotti: [lotto()] }),
+      [`POST /sedi/${S}/lotti/${L1}/esaurito`]: () => {
+        esaurito = (corpi.at(-1)?.corpo as { esaurito: boolean }).esaurito;
+        return new Response(null, { status: 204 });
+      },
+      'GET /materie-prime': () => json({ materie }),
+      'GET /fornitori': () =>
+        json({
+          fornitori: [
+            {
+              id: FORN,
+              ragioneSociale: 'Latteria Rossi',
+              partitaIva: null,
+              categorie: [],
+              contatti: { referente: null, telefono: null, email: null },
+              note: null,
+              attivo: true,
+            },
+          ],
+        }),
+      'POST /materie-prime': () => {
+        const c = corpi.at(-1)?.corpo as Record<string, unknown>;
+        const m = { id: MP, categoria: null, unita: null, fornitori: [], ...c, attiva: true };
+        materie = [m];
+        return json(m, 201);
+      },
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+  esaurito = false;
+  materie = [];
+});
+
+describe('lotti e materie prime', () => {
+  it('giacenza della sede con TMC, quantità e fornitore; segna esaurito', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti`);
+    expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
+    expect(
+      screen.getByText(
+        'da consumarsi preferibilmente entro il 15/10/2026 · 2,5 kg · Latteria Rossi · ricevuto il 02/10/2026',
+      ),
+    ).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Segna esaurito il lotto L123 di Mozzarella' }),
+    );
+    expect(await screen.findByText('Nessun lotto in giacenza.')).toBeDefined();
+    expect(corpi).toEqual([
+      { k: `POST /sedi/${S}/lotti/${L1}/esaurito`, corpo: { esaurito: true } },
+    ]);
+  });
+
+  it('sola lettura: niente comandi', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/lotti`);
+    expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Segna esaurito/ })).toBeNull();
+  });
+
+  it('materie prime: nuova con fornitore abituale', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    expect(await screen.findByText('Nessuna materia prima.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Mozzarella' } });
+    fireEvent.change(screen.getByLabelText('Unità di misura (facoltativa, es. kg)'), {
+      target: { value: 'kg' },
+    });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Latteria Rossi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /materie-prime')?.corpo).toEqual({
+        nome: 'Mozzarella',
+        categoria: null,
+        unita: 'kg',
+        fornitori: [FORN],
+      });
+    });
+    expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+  });
+});

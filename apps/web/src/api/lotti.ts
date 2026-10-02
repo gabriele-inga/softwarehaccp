@@ -1,0 +1,78 @@
+/** F-139: materie prime e lotti. */
+import {
+  schemaElencoLotti,
+  schemaElencoMateriePrime,
+  schemaMateriaPrima,
+  type DatiMateriaPrima,
+  type RigaLotto,
+} from '@haccp/shared';
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from './client.js';
+
+const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
+const chiaveMaterie = (tenantId: string) => ['t', tenantId, 'materie-prime'] as const;
+const chiaveLotti = (tenantId: string, sedeId: string) =>
+  ['t', tenantId, 'sedi', sedeId, 'lotti'] as const;
+
+export function queryMateriePrime(tenantId: string, tutte = false) {
+  return queryOptions({
+    queryKey: [...chiaveMaterie(tenantId), tutte] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/materie-prime${tutte ? '?tutte=true' : ''}`,
+        schemaElencoMateriePrime,
+        signal,
+      ),
+  });
+}
+
+export function useMateriePrime(tenantId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveMaterie(tenantId) });
+  return {
+    crea: useMutation({
+      mutationFn: (d: DatiMateriaPrima) =>
+        api.post(`${t(tenantId)}/materie-prime`, d, schemaMateriaPrima),
+      onSuccess: aggiorna,
+    }),
+    modifica: useMutation({
+      mutationFn: ({ id, ...d }: Partial<DatiMateriaPrima> & { id: string; attiva?: boolean }) =>
+        api.patch(`${t(tenantId)}/materie-prime/${encodeURIComponent(id)}`, d, schemaMateriaPrima),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+export function queryLotti(tenantId: string, sedeId: string, giacenza: boolean) {
+  return queryOptions({
+    queryKey: [...chiaveLotti(tenantId, sedeId), giacenza] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/lotti${giacenza ? '?giacenza=true' : ''}`,
+        schemaElencoLotti,
+        signal,
+      ),
+  });
+}
+
+export function useLotti(tenantId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveLotti(tenantId, sedeId) });
+  const base = `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}`;
+  return {
+    aggiungi: useMutation({
+      mutationFn: ({ registrazioneId, righe }: { registrazioneId: string; righe: RigaLotto[] }) =>
+        api.post(
+          `${base}/registrazioni/${encodeURIComponent(registrazioneId)}/lotti`,
+          { righe },
+          schemaElencoLotti,
+        ),
+      onSuccess: aggiorna,
+    }),
+    esaurito: useMutation({
+      mutationFn: ({ id, esaurito }: { id: string; esaurito: boolean }) =>
+        api.post(`${base}/lotti/${encodeURIComponent(id)}/esaurito`, { esaurito }),
+      onSuccess: aggiorna,
+    }),
+  };
+}

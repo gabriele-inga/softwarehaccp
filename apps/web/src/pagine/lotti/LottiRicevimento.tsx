@@ -1,0 +1,172 @@
+import type { Lotto, RigaLotto } from '@haccp/shared';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryMateriePrime, useLotti } from '../../api/lotti.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { InviaModulo } from '../accesso/comune.js';
+
+interface RigaModulo {
+  chiave: number;
+  materiaPrimaId: string;
+  codice: string;
+  scadenza: string;
+  tmc: boolean;
+  quantita: string;
+}
+const vuota = (chiave: number): RigaModulo => ({
+  chiave,
+  materiaPrimaId: '',
+  codice: '',
+  scadenza: '',
+  tmc: false,
+  quantita: '',
+});
+
+const classeSelect = 'min-h-tocco rounded-md border border-neutro-300 bg-white px-3';
+
+/**
+ * F-139: righe della consegna dopo una registrazione di ricevimento merci: materia prima, lotto,
+ * scadenza o TMC, quantità (il fornitore è quello del ricevimento).
+ */
+export function LottiRicevimento({
+  tenantId,
+  sedeId,
+  registrazioneId,
+}: {
+  tenantId: string;
+  sedeId: string;
+  registrazioneId: string;
+}) {
+  const { t } = useTranslation('lotti');
+  const materie = useQuery(queryMateriePrime(tenantId));
+  const op = useLotti(tenantId, sedeId);
+  const [righe, setRighe] = useState<RigaModulo[]>([vuota(0)]);
+  const [salvati, setSalvati] = useState<Lotto[] | null>(null);
+  const cambia = (chiave: number, campi: Partial<RigaModulo>) => {
+    setRighe((r) => r.map((x) => (x.chiave === chiave ? { ...x, ...campi } : x)));
+  };
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    const pronte: RigaLotto[] = righe
+      .filter((r) => r.materiaPrimaId && r.codice.trim())
+      .map((r) => ({
+        materiaPrimaId: r.materiaPrimaId,
+        codice: r.codice.trim(),
+        scadenza: r.scadenza || null,
+        tipoScadenza: r.tmc ? 'tmc' : 'scadenza',
+        quantita: r.quantita ? Number(r.quantita.replace(',', '.')) : null,
+      }));
+    if (pronte.length === 0) return;
+    op.aggiungi.mutate(
+      { registrazioneId, righe: pronte },
+      {
+        onSuccess: (d) => {
+          setSalvati(d.lotti);
+        },
+      },
+    );
+  }
+  if (salvati)
+    return (
+      <section
+        className="flex flex-col gap-2 rounded-lg bg-white p-4"
+        aria-labelledby="lotti-salvati"
+      >
+        <h2 id="lotti-salvati" className="text-lg font-semibold">
+          {t('salvati')}
+        </h2>
+        <ul className="flex flex-col gap-1">
+          {salvati.map((l) => (
+            <li key={l.id}>{t('voce', { materia: l.materia, codice: l.codice })}</li>
+          ))}
+        </ul>
+      </section>
+    );
+  if (materie.data?.materie.length === 0)
+    return <p className="text-sm text-neutro-700">{t('nessunaMateria')}</p>;
+  return (
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      aria-labelledby="titolo-lotti-ricevuti"
+    >
+      <h2 id="titolo-lotti-ricevuti" className="text-lg font-semibold">
+        {t('titoloRicevimento')}
+      </h2>
+      {righe.map((r, i) => (
+        <fieldset key={r.chiave} className="flex flex-col gap-2 border-t border-neutro-200 pt-2">
+          <legend className="font-medium">{t('riga', { n: i + 1 })}</legend>
+          <label className="flex flex-col gap-1">
+            <span>{t('materia')}</span>
+            <select
+              className={classeSelect}
+              value={r.materiaPrimaId}
+              onChange={(e) => {
+                cambia(r.chiave, { materiaPrimaId: e.target.value });
+              }}
+            >
+              <option value="">{t('scegli')}</option>
+              {materie.data?.materie.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Campo
+            etichetta={t('codice')}
+            value={r.codice}
+            onChange={(e) => {
+              cambia(r.chiave, { codice: e.target.value });
+            }}
+          />
+          <Campo
+            etichetta={t('scadenza')}
+            type="date"
+            value={r.scadenza}
+            onChange={(e) => {
+              cambia(r.chiave, { scadenza: e.target.value });
+            }}
+          />
+          <label className="flex min-h-tocco items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={r.tmc}
+              onChange={(e) => {
+                cambia(r.chiave, { tmc: e.target.checked });
+              }}
+            />
+            <span>{t('tmc')}</span>
+          </label>
+          <Campo
+            etichetta={t('quantita')}
+            inputMode="decimal"
+            value={r.quantita}
+            onChange={(e) => {
+              cambia(r.chiave, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
+            }}
+          />
+        </fieldset>
+      ))}
+      <button
+        type="button"
+        className="min-h-tocco self-start underline"
+        onClick={() => {
+          setRighe((rr) => [...rr, vuota((rr.at(-1)?.chiave ?? 0) + 1)]);
+        }}
+      >
+        {t('altraRiga')}
+      </button>
+      {op.aggiungi.error ? <AvvisoErrore errore={op.aggiungi.error} /> : null}
+      <InviaModulo
+        inCorso={op.aggiungi.isPending}
+        testo={t('salva')}
+        testoInCorso={t('salvataggio')}
+      />
+    </form>
+  );
+}

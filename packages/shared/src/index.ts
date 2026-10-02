@@ -44,3 +44,4 @@ export function formattaData(data: Date): string {
   }).format(data);
 }
 export * from './user-agent.js';
+export * from './lotti.js';

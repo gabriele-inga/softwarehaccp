@@ -677,3 +677,9 @@
 - Decisioni: anche l'export dei dati personali (F-080) usa la stessa funzione, quindi non include i tentativi falliti.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-139
+
+## 2026-10-02 — F-139 Materie prime e lotti al ricevimento
+- Fatto: tabelle `materia_prima` (aziendale: nome unico, categoria, unità, fornitori abituali, attiva) e `lotto` (per sede: materia prima, codice, scadenza o TMC, quantità, unità, fornitore, registrazione del ricevimento, data di ricevimento, esaurito), RLS tenant e sede (0095–0096). Api: anagrafica delle materie prime (lettura anche per chi registra i controlli, creazione e modifica con `anagrafica` in scrittura, nome duplicato 409), righe della consegna su una registrazione di ricevimento della sede (fornitore predefinito quello del ricevimento, unità quella della materia prima; registrazioni diverse dal ricevimento rifiutate), giacenza della sede e "esaurito"; audit su ogni materia prima e ogni lotto. Web: dopo il salvataggio di un ricevimento compare "Lotti ricevuti con questa consegna" (righe con materia prima, lotto, scadenza, TMC, quantità); pagine "Lotti in giacenza" e "Materie prime" in Altro. Demo: tre materie prime di fantasia e un ricevimento di Ahmed con due lotti. Test api (righe, fornitore del ricevimento, giacenza ed esaurito, permessi, sede fuori ambito, audit, isolamento) e web.
+- Decisioni: le righe dei lotti si aggiungono dopo la registrazione del ricevimento (che resta immutabile); la giacenza per ora è "ricevuto e non esaurito", senza scarico delle quantità (arriva con le preparazioni, F-142).
+- Problemi / debito tecnico: i campi prodotto/lotto/scadenza del template di ricevimento restano per chi non usa le materie prime.
+- Prossima feature suggerita: F-140

@@ -157,12 +157,56 @@ function rispondi(dati: object = compilazione) {
         );
       },
     };
+    // F-139: materie prime e lotti del ricevimento.
+    mappa['GET /materie-prime'] = () =>
+      json({
+        materie: [
+          {
+            id: MP,
+            nome: 'Mozzarella',
+            categoria: null,
+            unita: 'kg',
+            fornitori: [],
+            attiva: true,
+          },
+        ],
+      });
+    if (/^POST \/sedi\/[^/]+\/registrazioni\/[^/]+\/lotti$/.test(k)) {
+      const corpo = JSON.parse(String(init?.body)) as { righe: Record<string, unknown>[] };
+      lottiInviati.push(...corpo.righe);
+      return Promise.resolve(
+        json(
+          {
+            lotti: corpo.righe.map((r, i) => ({
+              id: `a${String(i)}000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+              sedeId: S,
+              materiaPrimaId: MP,
+              materia: 'Mozzarella',
+              codice: r.codice,
+              scadenza: r.scadenza ?? null,
+              tipoScadenza: r.tipoScadenza ?? null,
+              quantita: r.quantita ?? null,
+              unita: 'kg',
+              fornitoreId: null,
+              fornitore: null,
+              registrazioneId: null,
+              ricevutoIl: new Date().toISOString(),
+              esaurito: false,
+            })),
+          },
+          201,
+        ),
+      );
+    }
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
   });
 }
+const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let lottiInviati: Record<string, unknown>[] = [];
 beforeEach(() => {
   inviate = [];
+  lottiInviati = [];
 });
 
 const tasto = (nome: string) => {
@@ -422,5 +466,45 @@ describe('compilazione rapida', () => {
         }),
       ]);
     });
+  });
+
+  it('ricevimento (F-139): dopo il salvataggio, righe dei lotti ricevuti', async () => {
+    const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    rispondi({
+      ...compilazione,
+      nome: 'Ricevimento merci',
+      template: 'ricevimento',
+      campi: [
+        { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'fornitore', obbligatorio: true },
+      ],
+      limiti: {},
+      fornitori: [{ id: FORN, nome: 'Latteria Rossi' }],
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    fireEvent.change(await screen.findByLabelText('Fornitore'), { target: { value: FORN } });
+    tasto('Conferma');
+    const modulo = await screen.findByRole('form', { name: 'Lotti ricevuti con questa consegna' });
+    await within(modulo).findByRole('option', { name: 'Mozzarella' });
+    fireEvent.change(within(modulo).getByLabelText('Materia prima'), { target: { value: MP } });
+    fireEvent.change(within(modulo).getByLabelText('Lotto'), { target: { value: 'L123' } });
+    fireEvent.change(within(modulo).getByLabelText('Scadenza (facoltativa)'), {
+      target: { value: '2026-10-15' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Quantità (facoltativa)'), {
+      target: { value: '2,5' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva i lotti' }));
+    await waitFor(() => {
+      expect(lottiInviati).toEqual([
+        {
+          materiaPrimaId: MP,
+          codice: 'L123',
+          scadenza: '2026-10-15',
+          tipoScadenza: 'scadenza',
+          quantita: 2.5,
+        },
+      ]);
+    });
+    expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
   });
 });

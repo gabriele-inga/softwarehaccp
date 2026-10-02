@@ -1,0 +1,96 @@
+/**
+ * Materie prime e lotti ricevuti (F-139), dentro `withTenant`: la RLS limita i lotti alle sedi
+ * in ambito.
+ */
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import type { Tx } from './client.js';
+import { fornitore, lotto, materiaPrima } from './schema.js';
+
+export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
+export type RigaLotto = typeof lotto.$inferSelect;
+
+export function elencoMateriePrime(tx: Tx, tutte = false): Promise<RigaMateriaPrima[]> {
+  return tx
+    .select()
+    .from(materiaPrima)
+    .where(tutte ? undefined : eq(materiaPrima.attiva, true))
+    .orderBy(asc(materiaPrima.nome));
+}
+
+export async function leggiMateriaPrima(tx: Tx, id: string): Promise<RigaMateriaPrima | null> {
+  const [r] = await tx.select().from(materiaPrima).where(eq(materiaPrima.id, id));
+  return r ?? null;
+}
+
+export async function creaMateriaPrima(
+  tx: Tx,
+  d: Pick<RigaMateriaPrima, 'tenantId' | 'nome' | 'categoria' | 'unita' | 'fornitori'>,
+): Promise<RigaMateriaPrima | null> {
+  const [r] = await tx.insert(materiaPrima).values(d).onConflictDoNothing().returning();
+  return r ?? null;
+}
+
+export async function modificaMateriaPrima(
+  tx: Tx,
+  id: string,
+  campi: Partial<Pick<RigaMateriaPrima, 'nome' | 'categoria' | 'unita' | 'fornitori' | 'attiva'>>,
+): Promise<RigaMateriaPrima | null> {
+  const [r] = await tx
+    .update(materiaPrima)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(eq(materiaPrima.id, id))
+    .returning();
+  return r ?? null;
+}
+
+export async function creaLotti(
+  tx: Tx,
+  righe: readonly (typeof lotto.$inferInsert)[],
+): Promise<RigaLotto[]> {
+  if (righe.length === 0) return [];
+  return tx
+    .insert(lotto)
+    .values([...righe])
+    .returning();
+}
+
+export async function leggiLotto(tx: Tx, id: string): Promise<RigaLotto | null> {
+  const [r] = await tx.select().from(lotto).where(eq(lotto.id, id));
+  return r ?? null;
+}
+
+/** Lotti della sede (solo in giacenza se richiesto), per materia prima e scadenza. */
+export function elencoLotti(
+  tx: Tx,
+  sedeId: string,
+  f: { giacenza?: boolean; materiaPrimaId?: string | undefined; registrazioneId?: string } = {},
+) {
+  return tx
+    .select({ lotto, materia: materiaPrima.nome, fornitore: fornitore.ragioneSociale })
+    .from(lotto)
+    .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
+    .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
+    .where(
+      and(
+        eq(lotto.sedeId, sedeId),
+        f.giacenza ? isNull(lotto.esauritoIl) : undefined,
+        f.materiaPrimaId ? eq(lotto.materiaPrimaId, f.materiaPrimaId) : undefined,
+        f.registrazioneId ? eq(lotto.registrazioneId, f.registrazioneId) : undefined,
+      ),
+    )
+    .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))
+    .limit(2000);
+}
+
+export async function segnaLottoEsaurito(
+  tx: Tx,
+  id: string,
+  esaurito: boolean,
+): Promise<RigaLotto | null> {
+  const [r] = await tx
+    .update(lotto)
+    .set({ esauritoIl: esaurito ? sql`now()` : null })
+    .where(eq(lotto.id, id))
+    .returning();
+  return r ?? null;
+}

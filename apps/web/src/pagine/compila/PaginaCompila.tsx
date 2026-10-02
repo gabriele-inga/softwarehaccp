@@ -9,6 +9,7 @@ import { queryPlanimetria } from '../../api/infestanti.js';
 import { queryCompilazione, useRegistra } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { LottiRicevimento } from '../lotti/LottiRicevimento.js';
 import { ModuloCompilazione, RiepilogoLimiti } from './ModuloCompilazione.js';
 
 const rotta = getRouteApi('/t/$tenantId/compila/$puntoId');
@@ -17,10 +18,13 @@ function Esito({
   tenantId,
   esito,
   onNuova,
+  sedeRicevimento,
 }: {
   tenantId: string;
   esito: EsitoRegistrazione;
   onNuova: () => void;
+  /** F-139: sede del ricevimento merci, per registrare i lotti della consegna. */
+  sedeRicevimento: string | null;
 }) {
   const { t } = useTranslation('compila');
   const fuori = esito.esito === 'non_conforme';
@@ -43,6 +47,9 @@ function Esito({
       >
         {t('vediRegistrazione')}
       </Link>
+      {sedeRicevimento ? (
+        <LottiRicevimento tenantId={tenantId} sedeId={sedeRicevimento} registrazioneId={esito.id} />
+      ) : null}
       {esito.ncId ? (
         <p className="flex flex-wrap items-center gap-2">
           <span>{t('ncAperta')}</span>
@@ -162,6 +169,7 @@ export function PaginaCompila() {
           <Esito
             tenantId={tenantId}
             esito={salvata}
+            sedeRicevimento={d.template === 'ricevimento' ? d.sedeId : null}
             onNuova={() => {
               setSalvata(null);
               setGiro((g) => g + 1);

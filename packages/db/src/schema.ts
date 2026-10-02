@@ -14,6 +14,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -2062,5 +2063,93 @@ export const exportJob = pgTable(
     }),
     index('export_job_richiesto_idx').on(t.tenantId, t.richiestoDa, t.creatoIl),
     check('export_job_stato', sql`${t.stato} IN ('in_coda', 'in_corso', 'completato', 'errore')`),
+  ],
+);
+
+/** F-139: anagrafica delle materie prime dell'azienda (nessun elenco precaricato). */
+export const materiaPrima = pgTable(
+  'materia_prima',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    categoria: text('categoria'),
+    /** Unità di misura abituale (es. kg, pz, l). */
+    unita: text('unita'),
+    /** Fornitori abituali (per proporli al ricevimento). */
+    fornitori: uuid('fornitori')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('materia_prima_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('materia_prima_nome_key').on(t.tenantId, t.nome),
+  ],
+);
+
+/**
+ * F-139: lotti ricevuti in una sede (righe del ricevimento merci): materia prima, codice del
+ * lotto, scadenza o TMC, quantità, fornitore e registrazione del ricevimento. In giacenza finché
+ * non è segnato esaurito.
+ */
+export const lotto = pgTable(
+  'lotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    codice: text('codice').notNull(),
+    scadenza: date('scadenza', { mode: 'string' }),
+    /** `scadenza` (data di scadenza) o `tmc` (termine minimo di conservazione). */
+    tipoScadenza: text('tipo_scadenza'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }),
+    unita: text('unita'),
+    fornitoreId: uuid('fornitore_id'),
+    registrazioneId: uuid('registrazione_id'),
+    ricevutoIl: timestamp('ricevuto_il', { withTimezone: true }).notNull(),
+    esauritoIl: timestamp('esaurito_il', { withTimezone: true }),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('lotto_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'lotto_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_materia_prima_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    foreignKey({
+      name: 'lotto_fornitore_fk',
+      columns: [t.tenantId, t.fornitoreId],
+      foreignColumns: [fornitore.tenantId, fornitore.id],
+    }),
+    foreignKey({
+      name: 'lotto_registrazione_fk',
+      columns: [t.tenantId, t.registrazioneId],
+      foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
+    index('lotto_sede_idx').on(t.tenantId, t.sedeId, t.materiaPrimaId, t.scadenza),
+    index('lotto_registrazione_idx').on(t.registrazioneId),
+    check(
+      'lotto_tipo_scadenza',
+      sql`${t.tipoScadenza} IS NULL OR ${t.tipoScadenza} IN ('scadenza', 'tmc')`,
+    ),
+    check('lotto_quantita', sql`${t.quantita} IS NULL OR ${t.quantita} > 0`),
   ],
 );

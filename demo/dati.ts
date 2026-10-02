@@ -294,6 +294,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
       modelli.set(codice, m.corpo.id);
     }
+    const fornitori = new Map<string, string>();
     // F-038: fornitori di fantasia (P.IVA di prova con la sola cifra di controllo corretta).
     for (const f of [
       {
@@ -305,7 +306,8 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       { ragioneSociale: 'Ortofrutta Bianchi (demo)', categorie: ['Frutta', 'Verdura'] },
       { ragioneSociale: 'Carni Rossi (demo)', categorie: ['Carni'] },
     ]) {
-      await api.chiama('POST', `${t}/fornitori`, f, marco);
+      const r = await api.chiama<{ id: string }>('POST', `${t}/fornitori`, f, marco);
+      fornitori.set(f.ragioneSociale, r.corpo.id);
     }
 
     // Membership degli altri utenti: nel DB finché non ci sono gli inviti (F-020).
@@ -342,7 +344,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       rossi,
     );
     // F-038/F-040: ricevimento merci a evento.
-    await api.chiama(
+    const puntoRicevimento = await api.chiama<{ id: string }>(
       'POST',
       `${t}/sedi/${sedeId}/punti-controllo`,
       {
@@ -1024,6 +1026,86 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
           ahmed,
         );
       }
+    }
+
+    // F-139: materie prime di fantasia e un ricevimento di Ahmed con i lotti della consegna.
+    const materie = new Map<string, string>();
+    for (const m of [
+      {
+        nome: 'Mozzarella (demo)',
+        categoria: 'Latticini',
+        unita: 'kg',
+        fornitore: 'Latteria Val di Sole (demo)',
+      },
+      {
+        nome: 'Ricotta (demo)',
+        categoria: 'Latticini',
+        unita: 'kg',
+        fornitore: 'Latteria Val di Sole (demo)',
+      },
+      {
+        nome: 'Pomodori (demo)',
+        categoria: 'Verdura',
+        unita: 'kg',
+        fornitore: 'Ortofrutta Bianchi (demo)',
+      },
+    ]) {
+      const r = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/materie-prime`,
+        {
+          nome: m.nome,
+          categoria: m.categoria,
+          unita: m.unita,
+          fornitori: [fornitori.get(m.fornitore)],
+        },
+        marco,
+      );
+      materie.set(m.nome, r.corpo.id);
+    }
+    {
+      const ricevimentoId = randomUUID();
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/registrazioni`,
+        {
+          id: ricevimentoId,
+          puntoId: puntoRicevimento.corpo.id,
+          eseguitaIl: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+          valori: {
+            fornitore: { id: fornitori.get('Latteria Val di Sole (demo)'), nome: '' },
+            prodotto: 'Latticini',
+            lotto: 'LV-2026-10',
+            imballo_integro: true,
+            etichetta_presente: true,
+            ddt_presente: true,
+          },
+        },
+        ahmed,
+      );
+      const tra = (giorni: number) =>
+        new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/registrazioni/${ricevimentoId}/lotti`,
+        {
+          righe: [
+            {
+              materiaPrimaId: materie.get('Mozzarella (demo)'),
+              codice: 'MZ-0915',
+              scadenza: tra(6),
+              quantita: 5,
+            },
+            {
+              materiaPrimaId: materie.get('Ricotta (demo)'),
+              codice: 'RC-0912',
+              scadenza: tra(3),
+              quantita: 2,
+            },
+          ],
+        },
+        ahmed,
+      );
     }
 
     // F-051: una NC aperta a mano da Ahmed, presa in carico da Giulia.

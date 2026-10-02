@@ -1,0 +1,92 @@
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryLotti, useLotti } from '../../api/lotti.js';
+import { queryContesto } from '../../api/query.js';
+import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+
+const rotta = getRouteApi('/t/$tenantId/lotti');
+const data = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+const giorno = (iso: string) =>
+  new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
+
+/** F-139: lotti ricevuti nella sede corrente, in giacenza finché non sono segnati esauriti. */
+export function PaginaLotti() {
+  const { t } = useTranslation('lotti');
+  const { tenantId } = rotta.useParams();
+  const { sede } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const [tutti, setTutti] = useState(false);
+  const sedeId = sede?.id ?? '';
+  const lotti = useQuery({ ...queryLotti(tenantId, sedeId, !tutti), enabled: sede !== undefined });
+  const op = useLotti(tenantId, sedeId);
+  const scrive = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.registri.livello ?? 'nessuno',
+  );
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">{t('giacenza.titolo')}</h1>
+        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
+      </header>
+      <p className="text-neutro-700">{t('giacenza.spiegazione')}</p>
+      <label className="flex min-h-tocco items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={tutti}
+          onChange={(e) => {
+            setTutti(e.target.checked);
+          }}
+        />
+        <span>{t('giacenza.ancheEsauriti')}</span>
+      </label>
+      {lotti.error ? <AvvisoErrore errore={lotti.error} /> : null}
+      {op.esaurito.error ? <AvvisoErrore errore={op.esaurito.error} /> : null}
+      {lotti.data?.lotti.length === 0 ? <p>{t('giacenza.nessuno')}</p> : null}
+      <ul className="flex flex-col gap-2">
+        {lotti.data?.lotti.map((l) => (
+          <li key={l.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <span className="font-medium">
+              {t('voce', { materia: l.materia, codice: l.codice })}
+            </span>
+            <span className="text-sm text-neutro-700">
+              {[
+                l.scadenza
+                  ? t(l.tipoScadenza === 'tmc' ? 'giacenza.tmcIl' : 'giacenza.scade', {
+                      data: data(l.scadenza),
+                    })
+                  : t('giacenza.senzaScadenza'),
+                l.quantita !== null
+                  ? `${String(l.quantita).replace('.', ',')} ${l.unita ?? ''}`.trim()
+                  : null,
+                l.fornitore,
+                t('giacenza.ricevuto', { data: giorno(l.ricevutoIl) }),
+                l.esaurito ? t('giacenza.esaurito') : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {scrive ? (
+              <button
+                type="button"
+                className="min-h-tocco self-start underline"
+                aria-label={t(l.esaurito ? 'giacenza.rimettiDi' : 'giacenza.segnaEsauritoDi', {
+                  codice: l.codice,
+                  materia: l.materia,
+                })}
+                onClick={() => {
+                  op.esaurito.mutate({ id: l.id, esaurito: !l.esaurito });
+                }}
+              >
+                {l.esaurito ? t('giacenza.rimetti') : t('giacenza.segnaEsaurito')}
+              </button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

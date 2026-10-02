@@ -182,6 +182,15 @@ export function PaginaAltro() {
               <Voce>{t('regoleNotifica')}</Voce>
             </Link>
           ) : null}
+          {permessi.anagrafica.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/materie-prime"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('materiePrime')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"
@@ -231,6 +240,11 @@ export function PaginaAltro() {
                   limite: dimensione(spazio.data.limiteByte),
                 })}
           </p>
+        ) : null}
+        {permessi && permessi.registri.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/lotti" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('lotti')}</Voce>
+          </Link>
         ) : null}
         {permessi && permessi.audit.livello !== 'nessuno' ? (
           <Link to="/t/$tenantId/audit" params={{ tenantId }} className={classeVoce}>
