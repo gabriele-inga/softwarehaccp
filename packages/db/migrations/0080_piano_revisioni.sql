@@ -1,0 +1,1 @@
+ALTER TABLE "piano_versione" ADD COLUMN "nota_rifiuto" text;

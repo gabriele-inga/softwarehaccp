@@ -10,6 +10,7 @@ import {
   pianoVersione,
   puntoControllo,
   puntoCritico,
+  riferimentoCollegamento,
 } from './schema.js';
 
 export type RigaPiano = typeof piano.$inferSelect;
@@ -342,4 +343,142 @@ export async function puntiCollegatiPerCodice(
     )
     .groupBy(puntoControllo.puntoCriticoCodice);
   return new Map(righe.flatMap((r) => (r.codice ? [[r.codice, r.n]] : [])));
+}
+
+/** F-064: nuova versione del piano (bozza) con il numero successivo. */
+export async function creaVersionePiano(
+  tx: Tx,
+  d: { tenantId: string; pianoId: string; numero: number; noteRevisione: string | null },
+): Promise<RigaPianoVersione> {
+  const [r] = await tx.insert(pianoVersione).values(d).returning();
+  if (!r) throw new Error('versione non creata');
+  return r;
+}
+
+export async function aggiornaVersionePiano(
+  tx: Tx,
+  id: string,
+  campi: Partial<
+    Pick<
+      RigaPianoVersione,
+      | 'stato'
+      | 'noteRevisione'
+      | 'notaRifiuto'
+      | 'snapshot'
+      | 'hashSnapshot'
+      | 'inviataIl'
+      | 'approvataIl'
+      | 'approvataDa'
+      | 'firmaId'
+    >
+  >,
+): Promise<RigaPianoVersione | null> {
+  const [r] = await tx.update(pianoVersione).set(campi).where(eq(pianoVersione.id, id)).returning();
+  return r ?? null;
+}
+
+export async function impostaVersioneCorrente(tx: Tx, pianoId: string, versioneId: string) {
+  await tx
+    .update(piano)
+    .set({ versioneCorrenteId: versioneId, aggiornatoIl: sql`now()` })
+    .where(eq(piano.id, pianoId));
+}
+
+/**
+ * F-064: copia profonda del contenuto di una versione in un'altra (sezioni, fasi con i
+ * predecessori, pericoli, punti critici, diagramma e riferimenti collegati), con nuovi id.
+ */
+export async function copiaContenutoVersione(
+  tx: Tx,
+  tenantId: string,
+  da: string,
+  a: string,
+): Promise<void> {
+  const nuovoId = new Map<string, string>();
+  const collega = async (tipo: string, vecchio: string, nuovo: string) => {
+    const righe = await tx
+      .select()
+      .from(riferimentoCollegamento)
+      .where(
+        and(
+          eq(riferimentoCollegamento.entitaTipo, tipo),
+          eq(riferimentoCollegamento.entitaId, vecchio),
+        ),
+      );
+    if (righe.length > 0) {
+      await tx.insert(riferimentoCollegamento).values(
+        righe.map((r) => ({
+          tenantId,
+          riferimentoId: r.riferimentoId,
+          entitaTipo: tipo,
+          entitaId: nuovo,
+        })),
+      );
+    }
+  };
+  for (const s of await sezioniVersione(tx, da)) {
+    const n = await creaSezione(tx, {
+      tenantId,
+      versioneId: a,
+      chiave: s.chiave,
+      titolo: s.titolo,
+      contenuto: s.contenuto,
+      ordine: s.ordine,
+    });
+    await collega('piano_sezione', s.id, n.id);
+  }
+  const fasi = await fasiVersione(tx, da);
+  for (const f of fasi) {
+    const n = await creaFase(tx, {
+      tenantId,
+      versioneId: a,
+      codice: f.codice,
+      nome: f.nome,
+      descrizione: f.descrizione,
+      ordine: f.ordine,
+      fasiPrecedenti: [],
+    });
+    nuovoId.set(f.id, n.id);
+    await collega('fase_processo', f.id, n.id);
+  }
+  for (const f of fasi) {
+    if (f.fasiPrecedenti.length === 0) continue;
+    await modificaFase(tx, nuovoId.get(f.id) ?? '', {
+      fasiPrecedenti: f.fasiPrecedenti.flatMap((p) => {
+        const x = nuovoId.get(p);
+        return x ? [x] : [];
+      }),
+    });
+  }
+  for (const p of await pericoliVersione(tx, da)) {
+    const n = await creaPericolo(tx, {
+      tenantId,
+      versioneId: a,
+      faseId: nuovoId.get(p.faseId) ?? p.faseId,
+      categoria: p.categoria,
+      descrizione: p.descrizione,
+      valutazione: p.valutazione,
+      significativo: p.significativo,
+      misureControllo: p.misureControllo,
+    });
+    nuovoId.set(p.id, n.id);
+  }
+  for (const c of await puntiCriticiVersione(tx, da)) {
+    const n = await creaPuntoCritico(tx, {
+      tenantId,
+      versioneId: a,
+      faseId: nuovoId.get(c.faseId) ?? c.faseId,
+      pericoloId: c.pericoloId ? (nuovoId.get(c.pericoloId) ?? null) : null,
+      tipo: c.tipo,
+      codice: c.codice,
+      limitiCritici: c.limitiCritici,
+      monitoraggio: c.monitoraggio,
+      azioniCorrettive: c.azioniCorrettive,
+      verifiche: c.verifiche,
+      responsabile: c.responsabile,
+    });
+    if (n) await collega('punto_critico', c.id, n.id);
+  }
+  const [origine] = await tx.select().from(pianoVersione).where(eq(pianoVersione.id, da));
+  if (origine?.diagrammaFileId) await impostaDiagramma(tx, a, origine.diagrammaFileId);
 }

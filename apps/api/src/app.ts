@@ -20,6 +20,7 @@ import { rotteFormazione } from './formazione/rotte.js';
 import { rotteFasi } from './piano/fasi.js';
 import { rottePericoli } from './piano/pericoli.js';
 import { rottePuntiCritici } from './piano/punti-critici.js';
+import { rotteRevisioni } from './piano/revisioni.js';
 import { rotteRiferimenti } from './piano/riferimenti.js';
 import { rottePianoHaccp } from './piano/rotte.js';
 import { rotteAttrezzature } from './attrezzature/rotte.js';
@@ -118,6 +119,7 @@ export function buildApp({
         rotteFasi(t, dipendenze);
         rottePericoli(t, dipendenze);
         rottePuntiCritici(t, dipendenze);
+        rotteRevisioni(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
         rotteNotifiche(t, dipendenze);
         rotteDashboard(t, dipendenze);

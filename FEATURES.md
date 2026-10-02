@@ -893,14 +893,14 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: il collegamento sopravvive a una nuova versione del piano
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0078_punti_critici,0079_punti_critici_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{pericoli,piano-haccp}.ts`, `apps/api/src/piano/{punti-critici,rotte,riferimenti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{PuntiCritici,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-064 Revisioni del piano con approvazione · L
+### [x] F-064 Revisioni del piano con approvazione · L
 - Dipende da: F-063, F-035
 - Criteri di accettazione:
   - Nuova revisione = copia profonda della versione approvata; workflow bozza → in approvazione → approvata/rifiutata; la precedente diventa `superata`
   - All'approvazione: snapshot jsonb immutabile + hash + firma di chi ha `piano:A`
   - Confronto tra due versioni (sezioni/fasi/pericoli/CCP aggiunti, modificati, rimossi)
   - Test: una versione approvata non è modificabile; audit log di ogni transizione
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0080_piano_revisioni,0081_piano_snapshot_immutabile}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/shared/src/{revisioni-piano,piano-haccp,firme,index}.ts` (+ test), `apps/api/src/piano/{revisioni,snapshot,rotte}.ts` (+ test), `apps/api/src/firme/servizio.ts`, `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Revisioni,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `README.md`, `docs/05`, `docs/06`
 
 ### [x] F-065 Riferimenti normativi: catalogo e associazioni · S
 - Dipende da: F-060

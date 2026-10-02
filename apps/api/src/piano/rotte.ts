@@ -21,6 +21,7 @@ import {
   modificaSezione,
   modificaTitoloPiano,
   sezioniVersione,
+  versioniPiano,
   withTenant,
   type Db,
   type RigaPiano,
@@ -52,6 +53,7 @@ import { ErroreApi } from '../errori.js';
 import { fasePubblica } from './fasi.js';
 import { matriceCorrente, pericoloPubblico } from './pericoli.js';
 import { puntiCriticiConCollegati } from './punti-critici.js';
+import { versioniPubbliche } from './revisioni.js';
 import {
   contesto,
   contestoAudit,
@@ -214,9 +216,11 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
     {
       schema: {
         tags: ['piano'],
-        summary: 'Piano con la versione corrente e le sue sezioni',
+        summary:
+          'Piano con una versione (la più recente, o quella indicata) e il suo contenuto, con le versioni',
         security: [{ sessione: [] }],
         params: parametriPiano,
+        querystring: z.object({ versione: z.uuid().optional() }),
         response: { 200: schemaDettaglioPiano, ...errori },
       },
     },
@@ -225,8 +229,14 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const p = await leggiPiano(tx, req.params.pianoId);
         if (!p || !visibile(ctx, p)) throw nonTrovato();
-        const v = p.versioneCorrenteId ? await leggiVersionePiano(tx, p.versioneCorrenteId) : null;
+        const versioni = await versioniPiano(tx, p.id);
+        const v = req.query.versione
+          ? (versioni.find((x) => x.id === req.query.versione) ?? null)
+          : (versioni[0] ?? null);
+        if (req.query.versione && !v) throw nonTrovato();
         return {
+          versioni: await versioniPubbliche(tx, versioni),
+          versioneInVigoreId: versioni.find((x) => x.stato === 'approvata')?.id ?? null,
           piano: pianoPubblico(p, v),
           sezioni: v ? await sezioniConRiferimenti(tx, v.id) : [],
           fasi: v ? (await fasiVersione(tx, v.id)).map(fasePubblica) : [],

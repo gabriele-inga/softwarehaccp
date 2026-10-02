@@ -13,6 +13,8 @@ import { InviaModulo } from '../accesso/comune.js';
 import { Fasi } from './Fasi.js';
 import { Pericoli } from './Pericoli.js';
 import { PuntiCritici } from './PuntiCritici.js';
+import { Revisioni } from './Revisioni.js';
+import { queryContesto } from '../../api/query.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
@@ -291,7 +293,11 @@ function Bozza({
 export function PaginaPiano() {
   const { t } = useTranslation('piano');
   const { tenantId, pianoId } = rotta.useParams();
-  const dettaglio = useQuery(queryPiano(tenantId, pianoId));
+  const [versione, setVersione] = useState<string | undefined>(undefined);
+  const dettaglio = useQuery(queryPiano(tenantId, pianoId, versione));
+  const contesto = useQuery(queryContesto(tenantId));
+  const permesso = contesto.data?.permessi.piano;
+  const scrittura = permesso?.livello === 'scrittura' || permesso?.livello === 'gestione';
   const d = dettaglio.data;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -320,6 +326,15 @@ export function PaginaPiano() {
         {t('avviso')}
       </p>
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
+      {d ? (
+        <Revisioni
+          tenantId={tenantId}
+          dettaglio={d}
+          scrittura={scrittura}
+          approvazione={permesso?.approvazione === true}
+          onVersione={setVersione}
+        />
+      ) : null}
       {d && d.modificabile && d.piano.versione ? (
         <Bozza tenantId={tenantId} versioneId={d.piano.versione.id} sezioni={d.sezioni} />
       ) : (

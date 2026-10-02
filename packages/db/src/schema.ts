@@ -1574,6 +1574,8 @@ export const pianoVersione = pgTable(
     numero: integer('numero').notNull(),
     stato: text('stato').notNull().default('bozza'),
     noteRevisione: text('note_revisione'),
+    /** F-064: motivo del rifiuto. */
+    notaRifiuto: text('nota_rifiuto'),
     snapshot: jsonb('snapshot'),
     hashSnapshot: text('hash_snapshot'),
     inviataIl: timestamp('inviata_il', { withTimezone: true }),

@@ -24,6 +24,7 @@ import {
 } from '@haccp/shared';
 import { verificaPassword } from '../auth/password.js';
 import { ErroreApi } from '../errori.js';
+import { snapshotVersione } from '../piano/snapshot.js';
 import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
 export const hashCanonico = (v: unknown) =>
@@ -59,6 +60,12 @@ export async function contenutoFirmabile(
           esitoVerifica: nc.esitoVerifica,
         },
       };
+    }
+    case 'piano_versione': {
+      // F-064: si firma lo snapshot del contenuto della versione del piano.
+      const snapshot = await snapshotVersione(tx, id);
+      if (!snapshot) return null;
+      return { sedeId: snapshot.sedeId, funzionalita: 'piano', contenuto: snapshot };
     }
     case 'documento_versione': {
       // F-058: si firma il file della versione (impronta SHA-256) con titolo, numero e note.

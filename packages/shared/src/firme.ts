@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 export const AZIONI_FIRMA = ['approva', 'rifiuta', 'chiude', 'conferma'] as const;
 export type AzioneFirma = (typeof AZIONI_FIRMA)[number];
-export const ENTITA_FIRMABILI = ['non_conformita', 'documento_versione'] as const;
+export const ENTITA_FIRMABILI = ['non_conformita', 'documento_versione', 'piano_versione'] as const;
 export type EntitaFirmabile = (typeof ENTITA_FIRMABILI)[number];
 
 /** JSON canonico: chiavi ordinate a ogni livello, nessuno spazio; `undefined` omesso. */

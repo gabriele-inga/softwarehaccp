@@ -282,6 +282,10 @@ export {
   type RigaAttestato,
 } from './formazione.js';
 export {
+  aggiornaVersionePiano,
+  copiaContenutoVersione,
+  creaVersionePiano,
+  impostaVersioneCorrente,
   creaPuntoCritico,
   eliminaPuntoCritico,
   modificaPuntoCritico,

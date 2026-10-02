@@ -561,6 +561,20 @@
       "when": 1790906432702,
       "tag": "0079_punti_critici_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1790906951441,
+      "tag": "0080_piano_revisioni",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1790907030624,
+      "tag": "0081_piano_snapshot_immutabile",
+      "breakpoints": true
     }
   ]
 }

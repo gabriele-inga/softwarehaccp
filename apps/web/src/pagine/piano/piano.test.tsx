@@ -163,11 +163,26 @@ const puntoCritico = {
   responsabile: 'Giulia',
   puntiCollegati: 2,
 };
+const FIRMA = 'b8b80000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const voceV1 = {
+  id: V1,
+  numero: 1,
+  stato: 'bozza',
+  noteRevisione: null,
+  notaRifiuto: null,
+  inviataIl: null,
+  approvataIl: null,
+  approvataDa: null,
+  hashSnapshot: null,
+};
 let corpi: { k: string; corpo: unknown }[] = [];
-function rispondi(livello = 'gestione', modificabile = true) {
+function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
     ...contesto,
-    permessi: { ...contesto.permessi, piano: { livello, approvazione: false } },
+    permessi: {
+      ...contesto.permessi,
+      piano: { livello, approvazione: stato === 'in_approvazione' },
+    },
   };
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
@@ -183,7 +198,9 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'POST /piani': () => json(piano, 201),
       [`GET /piani/${P1}`]: () =>
         json({
-          piano,
+          piano: { ...piano, versione: { ...piano.versione, stato } },
+          versioni: [{ ...voceV1, stato }],
+          versioneInVigoreId: null,
           sezioni,
           modificabile,
           fasi,
@@ -191,6 +208,23 @@ function rispondi(livello = 'gestione', modificabile = true) {
           pericoli,
           puntiCritici: [puntoCritico],
         }),
+      [`POST /versioni/${V1}/invia`]: () => json({ ...voceV1, stato: 'in_approvazione' }),
+      [`POST /versioni/${V1}/esito`]: () => json({ ...voceV1, stato: 'approvata' }),
+      'POST /firme': () =>
+        json(
+          {
+            id: FIRMA,
+            entitaTipo: 'piano_versione',
+            entitaId: V1,
+            azione: 'approva',
+            utente: { id: me.utente.id, nome: 'Ahmed' },
+            firmataIl: '2026-10-02T10:00:00.000Z',
+            metodo: 'conferma_autenticata',
+            hashContenuto: 'a'.repeat(64),
+            immagineFileId: null,
+          },
+          201,
+        ),
       [`POST /versioni/${V1}/punti-critici`]: () => json({ ...puntoCritico, id: PC2 }, 201),
       'GET /matrice-rischio': () => json({ matrice: MATRICE }),
       'PUT /matrice-rischio': () => json({ matrice: MATRICE }),
@@ -448,6 +482,46 @@ describe('piano HACCP', () => {
         verifiche: '',
         responsabile: '',
       });
+    });
+  });
+
+  it('revisioni (F-064): invio della bozza e approvazione con firma', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    fireEvent.change(await screen.findByLabelText('Note per chi approva (facoltative)'), {
+      target: { value: 'Prima stesura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia in approvazione' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/invia`)?.corpo).toEqual({
+        note: 'Prima stesura',
+      });
+    });
+    cleanup();
+    corpi = [];
+    rispondi('gestione', false, 'in_approvazione');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(
+      await screen.findByText('In attesa di approvazione: il contenuto non è modificabile.'),
+    ).toBeDefined();
+    expect(screen.queryByRole('form', { name: 'Nuova sezione' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Approva' }));
+    expect(
+      await screen.findByText(/Approvi la versione 1 di «Piano HACCP Trattoria»/),
+    ).toBeDefined();
+    fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));
+    fireEvent.change(screen.getByLabelText('La tua password'), { target: { value: 'segreta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Firma' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/esito`)?.corpo).toEqual({
+        esito: 'approvata',
+        firmaId: FIRMA,
+      });
+    });
+    expect(corpi.find((c) => c.k === 'POST /firme')?.corpo).toMatchObject({
+      entitaTipo: 'piano_versione',
+      entitaId: V1,
+      azione: 'approva',
     });
   });
 });

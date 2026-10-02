@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { schemaPericolo, schemaPuntoCritico } from './pericoli.js';
+import { schemaVoceVersionePiano } from './revisioni-piano.js';
 
 /** Titoli delle sezioni proposte a un nuovo piano (modificabili ed eliminabili, Q-002). */
 export const SEZIONI_PIANO_PARTENZA: readonly { chiave: string; titolo: string }[] = [
@@ -92,6 +93,9 @@ export const schemaDettaglioPiano = z
     pericoli: z.array(schemaPericolo).optional(),
     /** F-063: punti critici con i punti di controllo collegati per codice. */
     puntiCritici: z.array(schemaPuntoCritico).optional(),
+    /** F-064: tutte le versioni (dalla più recente) e quella in vigore (ultima approvata). */
+    versioni: z.array(schemaVoceVersionePiano).optional(),
+    versioneInVigoreId: z.uuid().nullable().optional(),
     /** Il contenuto si modifica solo in bozza e con `piano` in scrittura. */
     modificabile: z.boolean(),
   })

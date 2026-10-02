@@ -5,7 +5,10 @@ import {
   schemaMatriceSalvata,
   schemaPericolo,
   schemaPuntoCritico,
+  schemaConfrontoPiano,
+  schemaVoceVersionePiano,
   type DatiFase,
+  type EsitoPiano,
   type DatiPuntoCritico,
   type DatiPericolo,
   type MatriceRischio,
@@ -29,11 +32,15 @@ export function queryPiani(tenantId: string) {
   });
 }
 
-export function queryPiano(tenantId: string, pianoId: string) {
+export function queryPiano(tenantId: string, pianoId: string, versione?: string) {
   return queryOptions({
-    queryKey: [...chiave(tenantId), pianoId] as const,
+    queryKey: [...chiave(tenantId), pianoId, versione ?? ''] as const,
     queryFn: ({ signal }) =>
-      api.get(`${t(tenantId)}/piani/${encodeURIComponent(pianoId)}`, schemaDettaglioPiano, signal),
+      api.get(
+        `${t(tenantId)}/piani/${encodeURIComponent(pianoId)}${versione ? `?versione=${encodeURIComponent(versione)}` : ''}`,
+        schemaDettaglioPiano,
+        signal,
+      ),
   });
 }
 
@@ -160,4 +167,48 @@ export function usePuntiCritici(tenantId: string, versioneId: string) {
       onSuccess: aggiorna,
     }),
   };
+}
+
+/** F-064: revisioni del piano (nuova, invio, ritiro, esito con firma) e confronto. */
+export function useRevisioni(tenantId: string, pianoId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  const v = (id: string) => `${t(tenantId)}/versioni/${encodeURIComponent(id)}`;
+  return {
+    nuova: useMutation({
+      mutationFn: (note: string) =>
+        api.post(
+          `${t(tenantId)}/piani/${encodeURIComponent(pianoId)}/versioni`,
+          { note },
+          schemaVoceVersionePiano,
+        ),
+      onSuccess: aggiorna,
+    }),
+    invia: useMutation({
+      mutationFn: ({ id, note }: { id: string; note: string }) =>
+        api.post(`${v(id)}/invia`, { note }, schemaVoceVersionePiano),
+      onSuccess: aggiorna,
+    }),
+    ritira: useMutation({
+      mutationFn: (id: string) => api.post(`${v(id)}/ritira`, {}, schemaVoceVersionePiano),
+      onSuccess: aggiorna,
+    }),
+    esito: useMutation({
+      mutationFn: ({ id, ...dati }: EsitoPiano & { id: string }) =>
+        api.post(`${v(id)}/esito`, dati, schemaVoceVersionePiano),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+export function queryConfronto(tenantId: string, pianoId: string, da: string, a: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), pianoId, 'confronto', da, a] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/piani/${encodeURIComponent(pianoId)}/confronto?da=${encodeURIComponent(da)}&a=${encodeURIComponent(a)}`,
+        schemaConfrontoPiano,
+        signal,
+      ),
+  });
 }

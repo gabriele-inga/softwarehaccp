@@ -67,7 +67,7 @@ consulente HACCP: l'interfaccia li segnala come tali.
    con anteprima), **piano pulizie** (modificabile), **controllo infestanti** (postazioni e
    planimetria), **attrezzature** (scheda con QR, punti collegati, piani di
    manutenzione e interventi), **formazione** (attestati con scadenza), **piano HACCP** (sezioni, fasi di processo, analisi dei pericoli con
-   matrice di esempio), **riferimenti normativi** (catalogo vuoto), gravità delle NC, **persone** (inviti, anche Auditor a scadenza, **permessi** per sede e PIN), **dispositivi
+   matrice di esempio, punti critici, revisioni con approvazione firmata e confronto), **riferimenti normativi** (catalogo vuoto), gravità delle NC, **persone** (inviti, anche Auditor a scadenza, **permessi** per sede e PIN), **dispositivi
    condivisi**, profilo e sicurezza.
 5. **Anna Rossi** (Consulente): **I miei clienti** con due aziende e il semaforo; con un tocco si
    passa all'altra azienda senza un nuovo accesso.

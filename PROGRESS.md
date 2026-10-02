@@ -569,3 +569,9 @@
 - Decisioni: i limiti critici restano testo del consulente; i limiti numerici operativi stanno sui punti di controllo.
 - Problemi / debito tecnico: la copia dei contenuti nella nuova versione arriva con F-064.
 - Prossima feature suggerita: F-064
+
+## 2026-10-02 — F-064 Revisioni del piano con approvazione
+- Fatto: snapshot del contenuto di una versione (sezioni con i riferimenti, fasi con i predecessori per nome, pericoli, punti critici, diagramma) usato per la firma (`piano_versione` tra le entità firmabili) e congelato all'approvazione con il suo hash; trigger del DB che rende immutabili snapshot, hash, firma e approvazione e consente da `approvata` solo `superata` (0080–0081). Nuova revisione = copia profonda dell'approvata (o dell'ultima), una sola revisione aperta per volta. Workflow bozza → in approvazione (con note) → approvata o rifiutata (motivo obbligatorio) con la firma elettronica semplice di chi ha `piano` con il flag A; la precedente approvata diventa superata e la nuova è in vigore; ritiro in bozza. Confronto tra due versioni con voci aggiunte, modificate e rimosse. Web: riquadro "Versioni e revisioni" nella pagina del piano (scelta della versione, invio, ritiro, approva/rifiuta con la firma, nuova revisione, confronto). Test shared (confronto), api (workflow completo con firme, permessi, immutabilità a livello DB, copia profonda, confronto, audit delle transizioni) e web.
+- Decisioni: il piano mostra di default la versione più recente; quella in vigore è l'ultima approvata. Nel confronto le voci si riconoscono per chiave (sezioni), nome (fasi), fase e descrizione (pericoli), codice (punti critici).
+- Problemi / debito tecnico: export PDF della versione con F-078.
+- Prossima feature suggerita: F-152
