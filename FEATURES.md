@@ -1042,13 +1042,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test su un periodo con correzioni (la correzione è mostrata insieme all'originale)
 - Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{documento,registri,index}.ts` (+ test), `packages/shared/src/export.ts`, `packages/db/src/{registrazioni,index}.ts`, `apps/worker/src/{export,export-registri}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/web/src/pagine/registri/{EsportaRegistri,PaginaRegistri}.tsx` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-078 Export PDF piano HACCP · M
+### [x] F-078 Export PDF piano HACCP · M
 - Dipende da: F-076, F-064
 - Criteri di accettazione:
   - PDF di una versione (bozza con filigrana "BOZZA", approvata con dati della firma e hash dello snapshot)
   - Sezioni, fasi, analisi pericoli, CCP/CP, riferimenti normativi, storico revisioni
   - Test: il PDF di una versione approvata è riproducibile (stesso hash dei contenuti)
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{piano,index}.ts` (+ test), `packages/db/src/{piano-snapshot,index}.ts` (snapshot spostato dall'api), `packages/shared/src/export.ts`, `apps/worker/src/{export,export-piano}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/{piano/revisioni,firme/servizio}.ts`, `apps/web/src/pagine/piano/{EsportaPiano,PaginaPiano}.tsx` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-079 Export NC e pacchetto ispezione · M
 - Dipende da: F-077, F-054

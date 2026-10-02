@@ -9,16 +9,20 @@ import {
   elencoExport,
   leggiExport,
   leggiFile,
+  leggiPiano,
   leggiSede,
+  leggiVersionePiano,
   withTenant,
   type Db,
   type RigaExport,
   type Tx,
 } from '@haccp/db';
 import {
+  can,
   schemaElencoExport,
   schemaErrore,
   schemaExport,
+  schemaParametriPiano,
   schemaParametriRegistri,
   schemaParametriTenant,
   schemaRichiestaExport,
@@ -37,9 +41,18 @@ const SCADENZA_URL_SECONDI = 300;
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
 
-function periodo(e: RigaExport): { dal: string | null; al: string | null } {
+function periodo(e: RigaExport): {
+  dal: string | null;
+  al: string | null;
+  versione: number | null;
+} {
   const p = schemaParametriRegistri.safeParse(e.parametri);
-  return p.success ? p.data : { dal: null, al: null };
+  const v = schemaParametriPiano.safeParse(e.parametri);
+  return {
+    dal: p.success ? p.data.dal : null,
+    al: p.success ? p.data.al : null,
+    versione: v.success ? v.data.numero : null,
+  };
 }
 
 async function pubblico(
@@ -95,25 +108,39 @@ export function rotteExport(
       const ctx = contesto(req);
       const sedeId = req.body.sedeId ?? null;
       const b = req.body;
-      richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
+      if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
       // F-077: i registri si esportano solo se si possono leggere su quella sede.
       if (b.tipo === 'registri') richiedi(ctx, 'registri', 'lettura', sedeId ?? undefined);
       const e = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (sedeId && !(await leggiSede(tx, sedeId))) {
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
         }
+        // F-078: la sede è quella del piano; servono la lettura del piano ed export lì.
+        let parametri: Record<string, unknown> =
+          b.tipo === 'registri' ? { dal: b.dal, al: b.al } : {};
+        let sedeExport = sedeId;
+        if (b.tipo === 'piano') {
+          const v = await leggiVersionePiano(tx, b.versioneId ?? '');
+          const p = v ? await leggiPiano(tx, v.pianoId) : null;
+          if (!v || !p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) {
+            throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+          }
+          richiedi(ctx, 'export', 'scrittura', p.sedeId ?? undefined);
+          parametri = { versioneId: v.id, numero: v.numero };
+          sedeExport = p.sedeId;
+        }
         const riga = await creaExport(tx, {
           tenantId: ctx.tenantId,
-          sedeId,
+          sedeId: sedeExport,
           richiestoDa: ctx.userId,
           tipo: b.tipo,
-          parametri: b.tipo === 'registri' ? { dal: b.dal, al: b.al } : {},
+          parametri,
         });
         await audit(tx, contestoAudit(ctx), {
           azione: 'export',
           entitaTipo: 'export_job',
           entitaId: riga.id,
-          sedeId,
+          sedeId: sedeExport,
           dopo: { tipo: riga.tipo, stato: 'in_coda', ...periodo(riga) },
         });
         return pubblico(tx, riga, archivio, new Date());

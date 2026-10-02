@@ -1,0 +1,208 @@
+/**
+ * PDF di una versione del piano HACCP (F-078): sezioni, diagramma, fasi, analisi dei pericoli,
+ * CCP/CP, riferimenti normativi e storico delle revisioni. La versione approvata riporta chi
+ * l'ha approvata, quando e l'hash dello snapshot; le altre la filigrana "BOZZA". L'impronta del
+ * documento copre solo snapshot e approvazione: la stessa versione approvata ha sempre la stessa.
+ */
+import { documentoPdf, escapa, type Intestazione } from './documento.js';
+
+export interface SnapshotPianoPdf {
+  titolo: string;
+  numero: number;
+  sezioni: { chiave: string; titolo: string; contenuto: string; riferimenti: string[] }[];
+  fasi: { codice: string | null; nome: string; descrizione: string | null; precedenti: string[] }[];
+  pericoli: {
+    fase: string;
+    categoria: string;
+    descrizione: string;
+    valutazione: Record<string, number>;
+    significativo: boolean;
+    misureControllo: string | null;
+  }[];
+  puntiCritici: {
+    codice: string;
+    tipo: string;
+    fase: string;
+    pericolo: string | null;
+    limitiCritici: string | null;
+    monitoraggio: string | null;
+    azioniCorrettive: string | null;
+    verifiche: string | null;
+    responsabile: string | null;
+  }[];
+}
+
+export type StatoVersionePiano =
+  'bozza' | 'in_approvazione' | 'approvata' | 'rifiutata' | 'superata';
+
+export interface DatiPiano {
+  stato: StatoVersionePiano;
+  snapshot: SnapshotPianoPdf;
+  approvazione: { da: string; il: string; hashSnapshot: string } | null;
+  /** Diagramma di flusso come data URL di immagine. */
+  diagramma: string | null;
+  storico: {
+    numero: number;
+    stato: StatoVersionePiano;
+    approvataIl: string | null;
+    approvataDa: string | null;
+    note: string | null;
+  }[];
+}
+
+const STATI: Record<StatoVersionePiano, string> = {
+  bozza: 'bozza',
+  in_approvazione: 'in approvazione',
+  approvata: 'approvata',
+  rifiutata: 'rifiutata',
+  superata: 'superata',
+};
+
+const dataOra = (iso: string) =>
+  new Date(iso).toLocaleString('it-IT', {
+    timeZone: 'Europe/Rome',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+
+const IMMAGINE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+/** Grassetto `**…**` e corsivo `_…_` su testo già escapato. */
+function inline(testo: string): string {
+  return escapa(testo)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])_([^_]+)_/g, '$1<em>$2</em>');
+}
+
+/** Markdown essenziale delle sezioni (titoli, elenchi, paragrafi) come HTML sicuro. */
+export function markdownHtml(testo: string): string {
+  const out: string[] = [];
+  let elenco: { ordinato: boolean; voci: string[] } | null = null;
+  let paragrafo: string[] = [];
+  const chiudi = () => {
+    if (paragrafo.length > 0) out.push(`<p>${inline(paragrafo.join(' '))}</p>`);
+    paragrafo = [];
+    if (elenco) {
+      const tag = elenco.ordinato ? 'ol' : 'ul';
+      out.push(`<${tag}>${elenco.voci.map((v) => `<li>${inline(v)}</li>`).join('')}</${tag}>`);
+      elenco = null;
+    }
+  };
+  for (const riga of testo.split('\n')) {
+    const titolo = /^(#{1,3})\s+(.*)$/.exec(riga);
+    const voce = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/.exec(riga);
+    if (titolo) {
+      chiudi();
+      out.push(`<p><strong>${inline(titolo[2] ?? '')}</strong></p>`);
+    } else if (voce) {
+      if (paragrafo.length > 0) chiudi();
+      const ordinato = voce[2] !== undefined;
+      if (elenco && elenco.ordinato !== ordinato) chiudi();
+      elenco ??= { ordinato, voci: [] };
+      elenco.voci.push(voce[3] ?? '');
+    } else if (riga.trim() === '') chiudi();
+    else {
+      if (elenco) chiudi();
+      paragrafo.push(riga.trim());
+    }
+  }
+  chiudi();
+  return out.join('\n');
+}
+
+const testo = (t: string | null) => (t ? escapa(t) : '—');
+
+export function pdfPiano(
+  intestazione: Omit<Intestazione, 'titolo'>,
+  d: DatiPiano,
+  generatoIl: Date,
+) {
+  const s = d.snapshot;
+  const titolo = `${s.titolo} · versione ${String(s.numero)}`;
+  const approvato = d.stato === 'approvata' || d.stato === 'superata';
+  const riferimenti = [...new Set(s.sezioni.flatMap((x) => x.riferimenti))].sort();
+  const filigrana = approvato ? '' : '<div class="filigrana" aria-hidden="true">BOZZA</div>';
+  const stato = d.approvazione
+    ? `<p class="riquadro">Versione ${String(s.numero)} ${STATI[d.stato]}. Approvata da ${escapa(d.approvazione.da)} il ${escapa(dataOra(d.approvazione.il))} con firma elettronica.<br>Hash SHA-256 dello snapshot approvato: <span class="hash">${escapa(d.approvazione.hashSnapshot)}</span></p>`
+    : `<p class="riquadro">Versione ${String(s.numero)} ${STATI[d.stato]}: non approvata, non in vigore.</p>`;
+  const sezioni = s.sezioni
+    .map(
+      (x) => `<h2>${escapa(x.titolo)}</h2>
+${x.contenuto.trim() ? markdownHtml(x.contenuto) : '<p class="nota">Sezione da completare.</p>'}
+${x.riferimenti.length ? `<p class="nota">Riferimenti: ${x.riferimenti.map(escapa).join('; ')}</p>` : ''}`,
+    )
+    .join('\n');
+  const diagramma =
+    d.diagramma && IMMAGINE.test(d.diagramma)
+      ? `<h2>Diagramma di flusso</h2><img src="${d.diagramma}" alt="" style="max-width:100%;max-height:200mm">`
+      : '';
+  const fasi = s.fasi.length
+    ? `<h2>Fasi del processo</h2><table><thead><tr><th style="width:10%">Codice</th><th style="width:22%">Fase</th><th>Descrizione</th><th style="width:22%">Dopo</th></tr></thead><tbody>
+${s.fasi.map((f) => `<tr><td>${testo(f.codice)}</td><td>${escapa(f.nome)}</td><td>${testo(f.descrizione)}</td><td>${f.precedenti.length ? f.precedenti.map(escapa).join(', ') : '—'}</td></tr>`).join('\n')}
+</tbody></table>`
+    : '';
+  const pericoli = s.pericoli.length
+    ? `<h2>Analisi dei pericoli</h2><table><thead><tr><th style="width:15%">Fase</th><th style="width:12%">Categoria</th><th>Pericolo</th><th style="width:15%">Valutazione</th><th style="width:10%">Significativo</th><th style="width:20%">Misure di controllo</th></tr></thead><tbody>
+${s.pericoli
+  .map(
+    (p) =>
+      `<tr><td>${escapa(p.fase)}</td><td>${escapa(p.categoria)}</td><td>${escapa(p.descrizione)}</td><td>${Object.entries(
+        p.valutazione,
+      )
+        .map(([k, v]) => `${escapa(k)}: ${String(v)}`)
+        .join(
+          '<br>',
+        )}</td><td>${p.significativo ? 'sì' : 'no'}</td><td>${testo(p.misureControllo)}</td></tr>`,
+  )
+  .join('\n')}
+</tbody></table>`
+    : '';
+  const punti = s.puntiCritici.length
+    ? `<h2>Punti critici</h2>${s.puntiCritici
+        .map(
+          (c) => `<h3>${escapa(c.tipo.toUpperCase())} ${escapa(c.codice)} · ${escapa(c.fase)}</h3>
+<table><tbody>
+<tr><th style="width:25%">Pericolo</th><td>${testo(c.pericolo)}</td></tr>
+<tr><th>Limiti critici</th><td>${testo(c.limitiCritici)}</td></tr>
+<tr><th>Monitoraggio</th><td>${testo(c.monitoraggio)}</td></tr>
+<tr><th>Azioni correttive</th><td>${testo(c.azioniCorrettive)}</td></tr>
+<tr><th>Verifiche</th><td>${testo(c.verifiche)}</td></tr>
+<tr><th>Responsabile</th><td>${testo(c.responsabile)}</td></tr>
+</tbody></table>`,
+        )
+        .join('\n')}`
+    : '';
+  const norme = riferimenti.length
+    ? `<h2>Riferimenti normativi</h2><ul>${riferimenti.map((r) => `<li>${escapa(r)}</li>`).join('')}</ul>`
+    : '';
+  const storico = `<h2>Storico delle revisioni</h2><table><thead><tr><th style="width:10%">Versione</th><th style="width:16%">Stato</th><th style="width:30%">Approvazione</th><th>Note</th></tr></thead><tbody>
+${d.storico
+  .map(
+    (v) =>
+      `<tr><td>${String(v.numero)}</td><td>${STATI[v.stato]}</td><td>${v.approvataIl ? `${escapa(v.approvataDa ?? '')} il ${escapa(dataOra(v.approvataIl))}` : '—'}</td><td>${testo(v.note)}</td></tr>`,
+  )
+  .join('\n')}
+</tbody></table>`;
+  const corpo = `<style>
+h3 { font-size: 10.5pt; margin: 4mm 0 1mm; break-after: avoid; }
+.riquadro { border: 0.3mm solid #c9c3b8; background: #f7f4ef; padding: 2mm 3mm; }
+.hash { font-family: monospace; font-size: 8pt; word-break: break-all; }
+.filigrana { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 80pt; font-weight: bold; color: rgba(160, 30, 30, 0.12); transform: rotate(-30deg); z-index: -1; }
+</style>
+${filigrana}
+<h1>${escapa(s.titolo)}</h1>
+${stato}
+${sezioni}
+${diagramma}
+${fasi}
+${pericoli}
+${punti}
+${norme}
+${storico}`;
+  return documentoPdf({
+    intestazione: { ...intestazione, titolo },
+    corpo,
+    dati: { snapshot: s, approvazione: d.approvazione },
+    generatoIl,
+  });
+}

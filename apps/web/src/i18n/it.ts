@@ -518,6 +518,12 @@ export const it = {
     archiviaDi: 'Archivia {{tipo}} di {{addetto}}',
   },
   piano: {
+    esporta: {
+      prepara: 'Esporta in PDF la versione {{n}}',
+      richiesta: 'Richiesta in corso…',
+      richiesto: 'Il PDF è in preparazione.',
+      vai: 'Lo trovi in Le mie esportazioni PDF',
+    },
     titolo: 'Piano HACCP',
     avviso:
       'Il contenuto del piano lo definisci con il consulente HACCP: il software propone solo i titoli delle sezioni.',
@@ -1285,7 +1291,8 @@ export const it = {
     prova: 'Genera un PDF di prova',
     richiesta: 'Richiesta in corso…',
     nessuna: 'Nessuna esportazione richiesta.',
-    tipi: { prova: 'PDF di prova', registri: 'Registri dei controlli' },
+    tipi: { prova: 'PDF di prova', registri: 'Registri dei controlli', piano: 'Piano HACCP' },
+    versione: 'versione {{n}}',
     periodo: 'dal {{dal}} al {{al}}',
     richiestaIl: 'Richiesto il {{data}}',
     stati: {

@@ -19,6 +19,7 @@ import {
   type Db,
   type RigaPianoVersione,
   type Tx,
+  snapshotVersione,
 } from '@haccp/db';
 import {
   can,
@@ -46,7 +47,6 @@ import {
   richiedi,
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
-import { snapshotVersione } from './snapshot.js';
 
 const errori = {
   400: schemaErrore,

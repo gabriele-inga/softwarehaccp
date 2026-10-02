@@ -166,6 +166,7 @@ function rispondi() {
             sedeId: S,
             dal: corpo.dal,
             al: corpo.al,
+            versione: null,
             stato: 'in_coda',
             creatoIl: new Date().toISOString(),
             completatoIl: null,

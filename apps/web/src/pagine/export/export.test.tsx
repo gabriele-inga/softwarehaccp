@@ -84,6 +84,7 @@ function rispondi(livello = 'scrittura') {
     sedeId: null,
     dal: null,
     al: null,
+    versione: null,
     stato,
     creatoIl: '2026-10-02T08:00:00.000Z',
     completatoIl: stato === 'completato' ? '2026-10-02T08:00:05.000Z' : null,

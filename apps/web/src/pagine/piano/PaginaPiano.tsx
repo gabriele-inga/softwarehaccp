@@ -14,6 +14,7 @@ import { Fasi } from './Fasi.js';
 import { Pericoli } from './Pericoli.js';
 import { PuntiCritici } from './PuntiCritici.js';
 import { Proposte } from './Proposte.js';
+import { EsportaPiano } from './EsportaPiano.js';
 import { Revisioni } from './Revisioni.js';
 import { queryContesto } from '../../api/query.js';
 
@@ -343,6 +344,15 @@ export function PaginaPiano() {
           scrittura={scrittura}
           approvazione={permesso?.approvazione === true}
           onVersione={setVersione}
+        />
+      ) : null}
+      {d?.piano.versione &&
+      ['scrittura', 'gestione'].includes(contesto.data?.permessi.export.livello ?? '') ? (
+        <EsportaPiano
+          key={d.piano.versione.id}
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          numero={d.piano.versione.numero}
         />
       ) : null}
       {d && d.modificabile && d.piano.versione ? (

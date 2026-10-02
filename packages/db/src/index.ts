@@ -391,3 +391,4 @@ export {
   leggiExport,
   type RigaExport,
 } from './export.js';
+export { snapshotVersione, type SnapshotPiano as SnapshotPianoDb } from './piano-snapshot.js';

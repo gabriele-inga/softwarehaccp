@@ -198,6 +198,24 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       'GET /sedi?archiviate=false': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /piani': () => json({ piani: [piano] }),
+      'POST /export': () =>
+        json(
+          {
+            id: 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+            tipo: 'piano',
+            sedeId: null,
+            dal: null,
+            al: null,
+            versione: 1,
+            stato: 'in_coda',
+            creatoIl: new Date().toISOString(),
+            completatoIl: null,
+            scadeIl: null,
+            impronta: null,
+            url: null,
+          },
+          202,
+        ),
       'POST /piani': () => json(piano, 201),
       [`GET /piani/${P1}`]: () =>
         json({
@@ -560,5 +578,20 @@ describe('piano HACCP', () => {
     expect(
       fetchFinto.mock.calls.some(([url]) => String(url).endsWith(`/proposte/${PR1}/ignora`)),
     ).toBe(true);
+  });
+
+  it('esporta in PDF (F-078) la versione mostrata', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Esporta in PDF la versione 1' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /export')?.corpo).toMatchObject({ tipo: 'piano' });
+    });
+    expect(
+      (corpi.find((c) => c.k === 'POST /export')?.corpo as { versioneId: string }).versioneId,
+    ).toMatch(/^[0-9a-f-]{36}$/);
+    expect(
+      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni PDF' }),
+    ).toBeDefined();
   });
 });

@@ -20,6 +20,7 @@ import {
 } from '@haccp/db';
 import {
   pdfDiProva,
+  pdfPiano,
   pdfRegistri,
   type DocumentoPdf,
   type Intestazione,
@@ -28,8 +29,10 @@ import {
   CODA_EXPORT,
   GIORNI_VALIDITA_EXPORT,
   schemaJobExport,
+  schemaParametriPiano,
   schemaParametriRegistri,
 } from '@haccp/shared';
+import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
 import type { StampaPdf } from './pdf.js';
@@ -44,9 +47,10 @@ type Componi = (
   e: RigaExport,
   intestazione: Omit<Intestazione, 'titolo'>,
   adesso: Date,
+  archivio: ArchivioWorker,
 ) => Promise<DocumentoPdf>;
 
-/** Modelli per tipo; F-078 aggiunge il piano. */
+/** Modelli per tipo. */
 const MODELLI: Record<string, Componi> = {
   prova: (_tx, _e, intestazione, adesso) => Promise.resolve(pdfDiProva(intestazione, adesso)),
   // F-077: la sede e il periodo sono stati verificati (ambito e permessi) alla richiesta.
@@ -55,13 +59,19 @@ const MODELLI: Record<string, Componi> = {
     if (!e.sedeId) throw new Error('sede mancante');
     return pdfRegistri(intestazione, await datiRegistri(tx, e.sedeId, p.dal, p.al), adesso);
   },
+  // F-078: versione e permessi verificati alla richiesta.
+  piano: async (tx, e, intestazione, adesso, archivio) => {
+    const p = schemaParametriPiano.parse(e.parametri);
+    return pdfPiano(intestazione, await datiPiano(tx, p.versioneId, archivio), adesso);
+  },
 };
 
 const nomeFile = (e: RigaExport, adesso: Date) => {
   const p = schemaParametriRegistri.safeParse(e.parametri);
-  return p.success
-    ? `${e.tipo}-${p.data.dal}-${p.data.al}.pdf`
-    : `${e.tipo}-${adesso.toISOString().slice(0, 10)}.pdf`;
+  const v = schemaParametriPiano.safeParse(e.parametri);
+  if (p.success) return `${e.tipo}-${p.data.dal}-${p.data.al}.pdf`;
+  if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.pdf`;
+  return `${e.tipo}-${adesso.toISOString().slice(0, 10)}.pdf`;
 };
 
 async function intestazioneDi(
@@ -102,7 +112,13 @@ export function jobExport(o: {
           if (!e) return null;
           const componi = MODELLI[e.tipo];
           if (!componi) throw new Error(`tipo di esportazione sconosciuto: ${e.tipo}`);
-          const documento = await componi(tx, e, await intestazioneDi(tx, e, o.archivio), ora);
+          const documento = await componi(
+            tx,
+            e,
+            await intestazioneDi(tx, e, o.archivio),
+            ora,
+            o.archivio,
+          );
           return { e, documento };
         });
         if (!preparato) return;

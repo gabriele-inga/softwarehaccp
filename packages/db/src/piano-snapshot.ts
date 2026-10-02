@@ -1,20 +1,49 @@
 /**
  * F-064: snapshot del contenuto di una versione del piano (congelato e firmato
- * all'approvazione, usato per il confronto). Le relazioni usano nomi e codici.
+ * all'approvazione, usato per il confronto e per il PDF, F-078). Le relazioni usano nomi e
+ * codici. Da usare dentro `withTenant`.
  */
+import { z } from 'zod';
+import type { Tx } from './client.js';
 import {
-  collegamentiDi,
-  elencoRiferimenti,
   fasiVersione,
   leggiPiano,
   leggiVersionePiano,
   pericoliVersione,
   puntiCriticiVersione,
   sezioniVersione,
-  type Tx,
-} from '@haccp/db';
-import type { SnapshotPiano } from '@haccp/shared';
-import { z } from 'zod';
+} from './piano-haccp.js';
+import { collegamentiDi, elencoRiferimenti } from './riferimenti.js';
+
+/** Stessa forma di `SnapshotPiano` di `@haccp/shared` (che valida lo snapshot salvato). */
+export interface SnapshotPiano {
+  pianoId: string;
+  titolo: string;
+  sedeId: string | null;
+  numero: number;
+  sezioni: { chiave: string; titolo: string; contenuto: string; riferimenti: string[] }[];
+  fasi: { codice: string | null; nome: string; descrizione: string | null; precedenti: string[] }[];
+  pericoli: {
+    fase: string;
+    categoria: string;
+    descrizione: string;
+    valutazione: Record<string, number>;
+    significativo: boolean;
+    misureControllo: string | null;
+  }[];
+  puntiCritici: {
+    codice: string;
+    tipo: string;
+    fase: string;
+    pericolo: string | null;
+    limitiCritici: string | null;
+    monitoraggio: string | null;
+    azioniCorrettive: string | null;
+    verifiche: string | null;
+    responsabile: string | null;
+  }[];
+  diagrammaFileId: string | null;
+}
 
 export async function snapshotVersione(tx: Tx, versioneId: string): Promise<SnapshotPiano | null> {
   const v = await leggiVersionePiano(tx, versioneId);

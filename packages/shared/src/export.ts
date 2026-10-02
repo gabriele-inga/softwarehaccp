@@ -5,8 +5,8 @@ import { z } from 'zod';
 export const CODA_EXPORT = 'export-pdf';
 export const schemaJobExport = z.object({ tenantId: z.uuid(), exportId: z.uuid() });
 
-/** Tipi disponibili (il piano si aggiunge con F-078). */
-export const TIPI_EXPORT = ['prova', 'registri'] as const;
+/** Tipi disponibili. */
+export const TIPI_EXPORT = ['prova', 'registri', 'piano'] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 
 /** Giorni in cui il PDF resta scaricabile (parametro tecnico, non un valore HACCP). */
@@ -25,8 +25,12 @@ export const schemaRichiestaExport = z
     /** F-077: periodo dei registri (date locali, estremi compresi). */
     dal: z.iso.date().optional(),
     al: z.iso.date().optional(),
+    /** F-078: versione del piano da esportare. */
+    versioneId: z.uuid().optional(),
   })
   .superRefine((r, c) => {
+    if (r.tipo === 'piano' && !r.versioneId)
+      c.addIssue({ code: 'custom', path: ['versioneId'], message: 'Campo obbligatorio' });
     if (r.tipo !== 'registri') return;
     if (!r.sedeId) c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (!r.dal) c.addIssue({ code: 'custom', path: ['dal'], message: 'Campo obbligatorio' });
@@ -43,6 +47,9 @@ export const schemaRichiestaExport = z
     }
   });
 
+/** F-078: parametri salvati nella richiesta del piano. */
+export const schemaParametriPiano = z.object({ versioneId: z.uuid(), numero: z.number().int() });
+
 /** Parametri salvati nella richiesta dei registri. */
 export const schemaParametriRegistri = z.object({ dal: z.iso.date(), al: z.iso.date() });
 export type RichiestaExport = z.input<typeof schemaRichiestaExport>;
@@ -57,6 +64,8 @@ export const schemaExport = z
     /** F-077: periodo dei registri. */
     dal: z.iso.date().nullable(),
     al: z.iso.date().nullable(),
+    /** F-078: numero della versione del piano. */
+    versione: z.number().int().nullable(),
     stato: z.enum(STATI_EXPORT),
     creatoIl: z.iso.datetime({ offset: true }),
     completatoIl: z.iso.datetime({ offset: true }).nullable(),

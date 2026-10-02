@@ -15,6 +15,7 @@ import {
   type Db,
   type RigaFirma,
   type Tx,
+  snapshotVersione,
 } from '@haccp/db';
 import {
   jsonCanonico,
@@ -24,7 +25,6 @@ import {
 } from '@haccp/shared';
 import { verificaPassword } from '../auth/password.js';
 import { ErroreApi } from '../errori.js';
-import { snapshotVersione } from '../piano/snapshot.js';
 import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
 export const hashCanonico = (v: unknown) =>

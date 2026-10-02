@@ -127,4 +127,49 @@ describe('esportazioni', () => {
       (await chiedi(responsabile, { sedeId: s1, dal: '2026-09-01', al: '2026-09-01' })).statusCode,
     ).toBe(403);
   });
+
+  it('F-078: piano per versione; la sede è quella del piano; permessi su piano ed export', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const crea = async (sedeId: string | null) => {
+      const id = (
+        await chiama('POST', `${t}/piani`, amministratore, { titolo: 'Piano HACCP', sedeId })
+      ).json<{ id: string }>().id;
+      return (await chiama('GET', `${t}/piani/${id}`, amministratore)).json<{
+        piano: { versione: { id: string } };
+      }>().piano.versione.id;
+    };
+    const vSede2 = await crea(s2);
+    const vAziendale = await crea(null);
+    expect(
+      (await chiama('POST', `${t}/export`, amministratore, { tipo: 'piano' })).statusCode,
+    ).toBe(400);
+    const ok = await chiama('POST', `${t}/export`, amministratore, {
+      tipo: 'piano',
+      versioneId: vSede2,
+    });
+    expect(ok.statusCode).toBe(202);
+    expect(ok.json()).toMatchObject({ tipo: 'piano', sedeId: s2, versione: 1 });
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    expect(
+      (await chiama('POST', `${t}/export`, responsabile, { tipo: 'piano', versioneId: vSede2 }))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await chiama('POST', `${t}/export`, responsabile, { tipo: 'piano', versioneId: vAziendale }))
+        .statusCode,
+    ).toBe(202);
+    const dipendente = await membro('dipendente', [s1]);
+    expect(
+      (await chiama('POST', `${t}/export`, dipendente, { tipo: 'piano', versioneId: vAziendale }))
+        .statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await chiama('POST', `${t}/export`, amministratore, {
+          tipo: 'piano',
+          versioneId: randomUUID(),
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
 });
