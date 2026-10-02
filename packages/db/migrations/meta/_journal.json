@@ -533,6 +533,20 @@
       "when": 1790905077702,
       "tag": "0075_fasi_processo_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1790905564974,
+      "tag": "0076_pericoli",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1790905565909,
+      "tag": "0077_pericoli_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1704,3 +1704,66 @@ export const faseProcesso = pgTable(
     index('fase_processo_ordine_idx').on(t.versioneId, t.ordine),
   ],
 );
+
+/**
+ * F-062: matrice del rischio del tenant (una), definita dal consulente (Q-003): assi con i
+ * livelli, operazione e soglie. Nessun valore predefinito.
+ */
+export const matriceRischio = pgTable(
+  'matrice_rischio',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    assi: jsonb('assi').notNull(),
+    operazione: text('operazione').notNull(),
+    soglie: jsonb('soglie').notNull(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('matrice_rischio_tenant_key').on(t.tenantId),
+    check('matrice_rischio_operazione', sql`${t.operazione} IN ('prodotto', 'somma')`),
+  ],
+);
+
+/** F-062: pericoli per fase con valutazione sulla matrice; nessuna classificazione CCP automatica. */
+export const pericolo = pgTable(
+  'pericolo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    versioneId: uuid('versione_id').notNull(),
+    faseId: uuid('fase_id').notNull(),
+    categoria: text('categoria').notNull(),
+    descrizione: text('descrizione').notNull(),
+    /** Livello scelto per ogni asse della matrice: `{chiave: valore}`. */
+    valutazione: jsonb('valutazione').notNull().default({}),
+    significativo: boolean('significativo').notNull().default(false),
+    misureControllo: text('misure_controllo'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('pericolo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'pericolo_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [pianoVersione.tenantId, pianoVersione.id],
+    }),
+    foreignKey({
+      name: 'pericolo_fase_fk',
+      columns: [t.tenantId, t.faseId],
+      foreignColumns: [faseProcesso.tenantId, faseProcesso.id],
+    }).onDelete('cascade'),
+    check(
+      'pericolo_categoria',
+      sql`${t.categoria} IN ('biologico', 'chimico', 'fisico', 'allergene', 'altro')`,
+    ),
+    index('pericolo_fase_idx').on(t.versioneId, t.faseId),
+  ],
+);

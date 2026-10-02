@@ -551,3 +551,9 @@
 - Decisioni: il diagramma visivo è il file caricato; la vista su mobile è la lista ordinata con le frecce.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-062
+
+## 2026-10-02 — F-062 Analisi dei pericoli con matrice configurabile
+- Fatto: tabelle `matrice_rischio` (una per tenant: assi con livelli, prodotto o somma, soglie con colore; nessun default) e `pericolo` (fase, categoria, descrizione, valutazione per asse, significativo, misure; cancellato con la fase), RLS tenant (0076–0077). Funzione pura `valutaMatrice` (punteggio e soglia più alta raggiunta; nulla se la valutazione è incompleta). Api: matrice (lettura, definizione con audit) e pericoli nella bozza (nuovo, modifica, elimina, audit) con validazione di fase e livelli; il dettaglio del piano riporta i pericoli con il valore calcolato. Il sistema non propone né crea punti critici (Q-003). Web: pagina "Matrice del rischio" (assi e livelli per riga, operazione, soglie per riga con colore), sezione "Analisi dei pericoli" nella pagina del piano raggruppata per fase con il valore colorato, nuovo pericolo con la valutazione sugli assi, eliminazione con conferma. Demo: matrice e pericolo di esempio marcati come tali. Test shared (calcolo con configurazioni diverse, validazione), api e web.
+- Decisioni: una sola matrice per azienda; il valore si ricalcola sempre con la matrice attuale (lo snapshot all'approvazione con F-064).
+- Problemi / debito tecnico: modifica in linea dei pericoli in F-160.
+- Prossima feature suggerita: F-160

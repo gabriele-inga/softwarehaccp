@@ -78,6 +78,35 @@ const R1 = 'd1d00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const F1 = 'e1e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const F2 = 'e2e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const F3 = 'e3e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PE1 = 'f1f00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PE2 = 'f2f00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+// ESEMPIO – da definire dal consulente HACCP: matrice usata solo per la prova.
+const MATRICE = {
+  nome: 'Prova',
+  assi: [
+    {
+      chiave: 'probabilita',
+      etichetta: 'Probabilità',
+      livelli: [
+        { valore: 1, etichetta: 'Bassa' },
+        { valore: 3, etichetta: 'Alta' },
+      ],
+    },
+    {
+      chiave: 'gravita',
+      etichetta: 'Gravità',
+      livelli: [
+        { valore: 1, etichetta: 'Lieve' },
+        { valore: 2, etichetta: 'Grave' },
+      ],
+    },
+  ],
+  operazione: 'prodotto',
+  soglie: [
+    { da: 0, etichetta: 'Basso', colore: 'verde' },
+    { da: 6, etichetta: 'Alto', colore: 'rosso' },
+  ],
+};
 const fasi = [
   { id: F1, codice: 'F1', nome: 'Ricevimento', descrizione: null, ordine: 0, precedenti: [] },
   { id: F2, codice: null, nome: 'Cottura', descrizione: 'In forno', ordine: 1, precedenti: [F1] },
@@ -107,6 +136,18 @@ const sezioni = [
   },
   { id: SZ2, chiave: 'gruppo', titolo: 'Gruppo di lavoro', contenuto: '', ordine: 1 },
 ];
+const pericoli = [
+  {
+    id: PE1,
+    faseId: F2,
+    categoria: 'biologico',
+    descrizione: 'Pericolo di prova',
+    valutazione: { probabilita: 3, gravita: 2 },
+    esito: { punteggio: 6, soglia: { etichetta: 'Alto', colore: 'rosso' } },
+    significativo: true,
+    misureControllo: 'Misura di prova',
+  },
+];
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true) {
   const ctx = {
@@ -126,7 +167,10 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'GET /piani': () => json({ piani: [piano] }),
       'POST /piani': () => json(piano, 201),
       [`GET /piani/${P1}`]: () =>
-        json({ piano, sezioni, modificabile, fasi, diagrammaFileId: null }),
+        json({ piano, sezioni, modificabile, fasi, diagrammaFileId: null, pericoli }),
+      'GET /matrice-rischio': () => json({ matrice: MATRICE }),
+      'PUT /matrice-rischio': () => json({ matrice: MATRICE }),
+      [`POST /versioni/${V1}/pericoli`]: () => json({ ...pericoli[0], id: PE2 }, 201),
       [`POST /versioni/${V1}/fasi`]: () =>
         json(
           {
@@ -277,5 +321,50 @@ describe('piano HACCP', () => {
     await screen.findByText('F1 · Ricevimento');
     expect(screen.queryByRole('form', { name: 'Nuova fase' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Modifica la fase/ })).toBeNull();
+  });
+
+  it('pericoli (F-062): valore della matrice e nuovo pericolo per fase', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('Biologico · Pericolo di prova')).toBeDefined();
+    expect(await screen.findByText('Valore 6 · Alto')).toBeDefined();
+    expect(screen.getByText('Probabilità: Alta · Gravità: Grave')).toBeDefined();
+    const modulo = screen.getByRole('form', { name: 'Nuovo pericolo' });
+    fireEvent.change(within(modulo).getByLabelText('Fase'), { target: { value: F1 } });
+    fireEvent.change(within(modulo).getByLabelText('Categoria'), {
+      target: { value: 'allergene' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Descrizione del pericolo'), {
+      target: { value: 'Contaminazione' },
+    });
+    fireEvent.change(await within(modulo).findByLabelText('Probabilità'), {
+      target: { value: '1' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi il pericolo' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/pericoli`)?.corpo).toEqual({
+        faseId: F1,
+        categoria: 'allergene',
+        descrizione: 'Contaminazione',
+        valutazione: { probabilita: 1 },
+        significativo: false,
+        misureControllo: '',
+      });
+    });
+  });
+
+  it('matrice del rischio (F-062): editor con livelli e soglie per riga', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/matrice-rischio`);
+    const livelli = await screen.findByLabelText('Livelli dell’asse 1');
+    expect((livelli as HTMLTextAreaElement).value).toBe('1 Bassa\n3 Alta');
+    fireEvent.change(screen.getByLabelText('Soglie'), {
+      target: { value: '0 Basso verde\n4 Medio giallo\n6 Alto rosso' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la matrice' }));
+    expect(await screen.findByText('Matrice salvata.')).toBeDefined();
+    expect(
+      (corpi.find((c) => c.k === 'PUT /matrice-rischio')?.corpo as { soglie: unknown[] }).soglie,
+    ).toHaveLength(3);
   });
 });

@@ -2,7 +2,11 @@
 import {
   schemaDettaglioPiano,
   schemaFase,
+  schemaMatriceSalvata,
+  schemaPericolo,
   type DatiFase,
+  type DatiPericolo,
+  type MatriceRischio,
   schemaElencoPianiHaccp,
   schemaPianoHaccp,
   schemaSezionePiano,
@@ -91,6 +95,41 @@ export function useFasi(tenantId: string, versioneId: string) {
     diagramma: useMutation({
       mutationFn: (fileId: string | null) =>
         api.put(`${base}/diagramma`, { fileId }, z.object({ fileId: z.uuid().nullable() })),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+/** F-062: matrice del rischio del tenant. */
+export function queryMatrice(tenantId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'matrice-rischio'] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/matrice-rischio`, schemaMatriceSalvata, signal),
+  });
+}
+
+export function useSalvaMatrice(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (m: MatriceRischio) =>
+      api.put(`${t(tenantId)}/matrice-rischio`, m, schemaMatriceSalvata),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId] }),
+  });
+}
+
+/** F-062: pericoli della bozza. */
+export function usePericoli(tenantId: string, versioneId: string) {
+  const queryClient = useQueryClient();
+  const base = `${t(tenantId)}/versioni/${encodeURIComponent(versioneId)}/pericoli`;
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    nuovo: useMutation({
+      mutationFn: (dati: DatiPericolo) => api.post(base, dati, schemaPericolo),
+      onSuccess: aggiorna,
+    }),
+    elimina: useMutation({
+      mutationFn: (id: string) => api.delete(`${base}/${encodeURIComponent(id)}`),
       onSuccess: aggiorna,
     }),
   };

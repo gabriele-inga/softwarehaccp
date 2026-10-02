@@ -282,6 +282,15 @@ export {
   type RigaAttestato,
 } from './formazione.js';
 export {
+  creaPericolo,
+  eliminaPericolo,
+  leggiMatrice,
+  modificaPericolo,
+  pericoliVersione,
+  pericoloPerId,
+  salvaMatrice,
+  type RigaMatrice,
+  type RigaPericolo,
   creaFase,
   creaPiano,
   creaSezione,

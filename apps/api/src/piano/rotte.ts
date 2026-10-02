@@ -12,6 +12,7 @@ import {
   elencoPiani,
   elencoRiferimenti,
   fasiVersione,
+  pericoliVersione,
   eliminaSezione,
   leggiPiano,
   leggiSede,
@@ -49,6 +50,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { fasePubblica } from './fasi.js';
+import { matriceCorrente, pericoloPubblico } from './pericoli.js';
 import {
   contesto,
   contestoAudit,
@@ -91,6 +93,12 @@ const sezionePubblica = (s: RigaPianoSezione): SezionePiano => ({
   contenuto: s.contenuto,
   ordine: s.ordine,
 });
+
+/** F-062: pericoli con il valore della matrice attuale. */
+async function pericoliConValore(tx: Tx, versioneId: string) {
+  const m = await matriceCorrente(tx);
+  return (await pericoliVersione(tx, versioneId)).map((p) => pericoloPubblico(p, m));
+}
 
 /** F-065: sezioni con i riferimenti normativi collegati. */
 async function sezioniConRiferimenti(tx: Tx, versioneId: string): Promise<SezionePiano[]> {
@@ -222,6 +230,7 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
           sezioni: v ? await sezioniConRiferimenti(tx, v.id) : [],
           fasi: v ? (await fasiVersione(tx, v.id)).map(fasePubblica) : [],
           diagrammaFileId: v?.diagrammaFileId ?? null,
+          pericoli: v ? await pericoliConValore(tx, v.id) : [],
           modificabile:
             v?.stato === 'bozza' && can(ctx, 'piano', 'scrittura', p.sedeId ?? undefined),
         };

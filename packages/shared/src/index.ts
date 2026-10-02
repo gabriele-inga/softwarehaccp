@@ -13,6 +13,7 @@ export * from './manutenzioni.js';
 export * from './formazione.js';
 export * from './piano-haccp.js';
 export * from './riferimenti.js';
+export * from './pericoli.js';
 export * from './notifiche.js';
 export * from './email.js';
 export * from './firme.js';

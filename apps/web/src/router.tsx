@@ -40,6 +40,7 @@ import { PaginaFormazione } from './pagine/formazione/PaginaFormazione.js';
 import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
+import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -305,6 +306,12 @@ const riferimenti = createRoute({
   path: '/riferimenti',
   component: PaginaRiferimenti,
 });
+// F-062: matrice del rischio.
+const matriceRischio = createRoute({
+  getParentRoute: () => tenant,
+  path: '/matrice-rischio',
+  component: PaginaMatrice,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -398,6 +405,7 @@ const alberoRotte = radice.addChildren([
     piani,
     pianoHaccp,
     riferimenti,
+    matriceRischio,
     pulizie,
     scansiona,
     notifiche,

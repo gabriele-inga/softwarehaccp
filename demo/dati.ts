@@ -833,6 +833,56 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       precedente = fase.corpo.id;
     }
 
+    // F-062: matrice del rischio e un pericolo. ESEMPIO – da definire dal consulente HACCP:
+    // assi, livelli e soglie servono solo a mostrare il calcolo (nessuna classificazione CCP).
+    await api.chiama(
+      'PUT',
+      `${t}/matrice-rischio`,
+      {
+        nome: 'Matrice di esempio (da definire con il consulente)',
+        assi: [
+          {
+            chiave: 'probabilita',
+            etichetta: 'Probabilità',
+            livelli: [
+              { valore: 1, etichetta: 'Bassa' },
+              { valore: 2, etichetta: 'Media' },
+              { valore: 3, etichetta: 'Alta' },
+            ],
+          },
+          {
+            chiave: 'gravita',
+            etichetta: 'Gravità',
+            livelli: [
+              { valore: 1, etichetta: 'Lieve' },
+              { valore: 2, etichetta: 'Media' },
+              { valore: 3, etichetta: 'Grave' },
+            ],
+          },
+        ],
+        operazione: 'prodotto',
+        soglie: [
+          { da: 1, etichetta: 'Basso (esempio)', colore: 'verde' },
+          { da: 3, etichetta: 'Medio (esempio)', colore: 'giallo' },
+          { da: 6, etichetta: 'Alto (esempio)', colore: 'rosso' },
+        ],
+      },
+      rossi,
+    );
+    if (precedente) {
+      await api.chiama(
+        'POST',
+        `${t}/versioni/${pianoDemo.corpo.versione.id}/pericoli`,
+        {
+          faseId: precedente,
+          categoria: 'biologico',
+          descrizione: 'Pericolo di esempio da descrivere con il consulente',
+          valutazione: { probabilita: 2, gravita: 2 },
+        },
+        rossi,
+      );
+    }
+
     // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
     // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
     const cliente2 = await api.chiama<{ id: string }>(

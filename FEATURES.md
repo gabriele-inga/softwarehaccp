@@ -94,36 +94,37 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 24. F-159 Riferimenti normativi nell'editor dei modelli di registro
 25. F-061 Fasi di processo e diagramma
 26. F-062 Analisi dei pericoli con matrice configurabile
-27. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
-28. F-064 Revisioni del piano con approvazione
-29. F-152 Proposte di aggiornamento del piano dalle modifiche operative
-30. F-067 Regole di notifica configurabili
-31. F-068 Alert controlli non effettuati
-32. F-069 Alert valori fuori limite
-33. F-070 Alert scadenze (documenti, formazione, manutenzioni)
-34. F-071 Notifiche email, digest e preferenze
-35. F-074 Andamento storico
-36. F-075 Vista multi-sede e semaforo clienti
-37. F-076 Infrastruttura export PDF
-38. F-077 Export PDF registri per periodo
-39. F-078 Export PDF piano HACCP
-40. F-079 Export NC e pacchetto ispezione
-41. F-080 Export completo dei dati dell'azienda
-42. F-081 Consultazione audit log
-43. F-124 Consultazione degli eventi di accesso
-44. F-139 Materie prime e lotti al ricevimento
-45. F-140 Archivio dei DDT con foto al ricevimento
-46. F-142 Preparazioni e tracciabilità dei lotti
-47. F-143 Ricerca di un lotto e richiamo
-48. F-148 Modalità ispezione
-49. F-097 Calendario attività
-50. F-098 Audit interni con checklist (verifiche)
-51. F-099 Report avanzati e confronto tra sedi
-52. F-096 Editor grafico dei diagrammi di flusso
-53. F-037 Offline base: coda e sincronizzazione
-54. F-095 Offline completo
-55. F-083 Pagine informative e privacy (segnaposto)
-56. F-086 Seed demo "Trattoria da Esempio"
+27. F-160 Modifica dei pericoli nell'interfaccia del piano
+28. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
+29. F-064 Revisioni del piano con approvazione
+30. F-152 Proposte di aggiornamento del piano dalle modifiche operative
+31. F-067 Regole di notifica configurabili
+32. F-068 Alert controlli non effettuati
+33. F-069 Alert valori fuori limite
+34. F-070 Alert scadenze (documenti, formazione, manutenzioni)
+35. F-071 Notifiche email, digest e preferenze
+36. F-074 Andamento storico
+37. F-075 Vista multi-sede e semaforo clienti
+38. F-076 Infrastruttura export PDF
+39. F-077 Export PDF registri per periodo
+40. F-078 Export PDF piano HACCP
+41. F-079 Export NC e pacchetto ispezione
+42. F-080 Export completo dei dati dell'azienda
+43. F-081 Consultazione audit log
+44. F-124 Consultazione degli eventi di accesso
+45. F-139 Materie prime e lotti al ricevimento
+46. F-140 Archivio dei DDT con foto al ricevimento
+47. F-142 Preparazioni e tracciabilità dei lotti
+48. F-143 Ricerca di un lotto e richiamo
+49. F-148 Modalità ispezione
+50. F-097 Calendario attività
+51. F-098 Audit interni con checklist (verifiche)
+52. F-099 Report avanzati e confronto tra sedi
+53. F-096 Editor grafico dei diagrammi di flusso
+54. F-037 Offline base: coda e sincronizzazione
+55. F-095 Offline completo
+56. F-083 Pagine informative e privacy (segnaposto)
+57. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -867,12 +868,21 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test di ordinamento e di validazione dei predecessori (niente cicli)
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0074_fasi_processo,0075_fasi_processo_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/piano-haccp.ts` (+ test), `apps/api/src/piano/{fasi,rotte,riferimenti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Fasi,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-062 Analisi dei pericoli con matrice configurabile · M
+### [x] F-062 Analisi dei pericoli con matrice configurabile · M
 - Dipende da: F-061
 - Criteri di accettazione:
   - Matrice rischio per tenant (assi e soglie definiti dal consulente); pericoli per fase con categoria, descrizione, valutazione, significativo sì/no, misure di controllo
   - Il sistema **non** classifica automaticamente CCP/CP (Q-003); la valutazione mostra solo il valore della matrice
   - Test del calcolo della matrice con configurazioni diverse
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0076_pericoli,0077_pericoli_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{pericoli,piano-haccp,index}.ts` (+ test), `apps/api/src/piano/{pericoli,rotte}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Pericoli,PaginaMatrice,PaginaPiano,matrice}.tsx/.ts` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
+- Nota: la modifica di un pericolo esistente è nell'api; nell'interfaccia si elimina e si reinserisce (modifica in linea da aggiungere con F-160)
+
+
+### [ ] F-160 Modifica dei pericoli nell'interfaccia del piano · S
+- Dipende da: F-062
+- Criteri di accettazione:
+  - Nella bozza un pericolo si modifica in linea (fase, categoria, descrizione, valutazione, significativo, misure)
+  - Test web
 - Completata il: — · File: —
 
 ### [ ] F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche · M

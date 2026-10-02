@@ -168,6 +168,11 @@ export function PaginaAltro() {
               <Voce>{t('riferimenti')}</Voce>
             </Link>
           )}
+          {permessi.piano.livello === 'nessuno' ? null : (
+            <Link to="/t/$tenantId/matrice-rischio" params={{ tenantId }} className={classeVoce}>
+              <Voce>{t('matrice')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"

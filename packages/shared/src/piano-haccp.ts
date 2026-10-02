@@ -3,6 +3,7 @@
  * partenza sono solo **titoli** da completare con il consulente: nessun contenuto normativo.
  */
 import { z } from 'zod';
+import { schemaPericolo } from './pericoli.js';
 
 /** Titoli delle sezioni proposte a un nuovo piano (modificabili ed eliminabili, Q-002). */
 export const SEZIONI_PIANO_PARTENZA: readonly { chiave: string; titolo: string }[] = [
@@ -87,6 +88,8 @@ export const schemaDettaglioPiano = z
     /** F-061: fasi di processo e diagramma caricato (file del piano). */
     fasi: z.array(z.lazy(() => schemaFase)).optional(),
     diagrammaFileId: z.uuid().nullable().optional(),
+    /** F-062: pericoli per fase con il valore della matrice. */
+    pericoli: z.array(schemaPericolo).optional(),
     /** Il contenuto si modifica solo in bozza e con `piano` in scrittura. */
     modificabile: z.boolean(),
   })

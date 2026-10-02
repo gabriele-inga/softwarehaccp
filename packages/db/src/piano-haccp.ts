@@ -1,7 +1,14 @@
 /** Piano HACCP (F-060): piani, versioni e sezioni, dentro `withTenant`. */
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { faseProcesso, piano, pianoSezione, pianoVersione } from './schema.js';
+import {
+  faseProcesso,
+  matriceRischio,
+  pericolo,
+  piano,
+  pianoSezione,
+  pianoVersione,
+} from './schema.js';
 
 export type RigaPiano = typeof piano.$inferSelect;
 export type RigaPianoVersione = typeof pianoVersione.$inferSelect;
@@ -181,4 +188,79 @@ export async function impostaDiagramma(tx: Tx, versioneId: string, fileId: strin
     .update(pianoVersione)
     .set({ diagrammaFileId: fileId })
     .where(eq(pianoVersione.id, versioneId));
+}
+
+export type RigaMatrice = typeof matriceRischio.$inferSelect;
+export type RigaPericolo = typeof pericolo.$inferSelect;
+
+/** F-062: la matrice del rischio del tenant, se configurata. */
+export async function leggiMatrice(tx: Tx): Promise<RigaMatrice | null> {
+  const [r] = await tx.select().from(matriceRischio).limit(1);
+  return r ?? null;
+}
+
+export async function salvaMatrice(
+  tx: Tx,
+  d: Pick<RigaMatrice, 'tenantId' | 'nome' | 'assi' | 'operazione' | 'soglie'>,
+): Promise<RigaMatrice> {
+  const [r] = await tx
+    .insert(matriceRischio)
+    .values(d)
+    .onConflictDoUpdate({
+      target: matriceRischio.tenantId,
+      set: {
+        nome: d.nome,
+        assi: d.assi,
+        operazione: d.operazione,
+        soglie: d.soglie,
+        aggiornatoIl: sql`now()`,
+      },
+    })
+    .returning();
+  if (!r) throw new Error('matrice non salvata');
+  return r;
+}
+
+export function pericoliVersione(tx: Tx, versioneId: string): Promise<RigaPericolo[]> {
+  return tx
+    .select()
+    .from(pericolo)
+    .where(eq(pericolo.versioneId, versioneId))
+    .orderBy(asc(pericolo.creatoIl));
+}
+
+export async function pericoloPerId(tx: Tx, id: string): Promise<RigaPericolo | null> {
+  const [r] = await tx.select().from(pericolo).where(eq(pericolo.id, id));
+  return r ?? null;
+}
+
+export async function creaPericolo(
+  tx: Tx,
+  riga: Omit<typeof pericolo.$inferInsert, 'id' | 'creatoIl' | 'aggiornatoIl'>,
+): Promise<RigaPericolo> {
+  const [r] = await tx.insert(pericolo).values(riga).returning();
+  if (!r) throw new Error('pericolo non creato');
+  return r;
+}
+
+export async function modificaPericolo(
+  tx: Tx,
+  id: string,
+  campi: Partial<
+    Pick<
+      RigaPericolo,
+      'faseId' | 'categoria' | 'descrizione' | 'valutazione' | 'significativo' | 'misureControllo'
+    >
+  >,
+): Promise<RigaPericolo | null> {
+  const [r] = await tx
+    .update(pericolo)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(eq(pericolo.id, id))
+    .returning();
+  return r ?? null;
+}
+
+export async function eliminaPericolo(tx: Tx, id: string): Promise<void> {
+  await tx.delete(pericolo).where(eq(pericolo.id, id));
 }

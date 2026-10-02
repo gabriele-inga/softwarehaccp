@@ -11,6 +11,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { Markdown } from '../../componenti/Markdown.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { Fasi } from './Fasi.js';
+import { Pericoli } from './Pericoli.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
@@ -342,6 +343,15 @@ export function PaginaPiano() {
           sedeId={d.piano.sedeId}
           fasi={d.fasi ?? []}
           diagrammaFileId={d.diagrammaFileId ?? null}
+          modificabile={d.modificabile}
+        />
+      ) : null}
+      {d?.piano.versione ? (
+        <Pericoli
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          fasi={d.fasi ?? []}
+          pericoli={d.pericoli ?? []}
           modificabile={d.modificabile}
         />
       ) : null}
