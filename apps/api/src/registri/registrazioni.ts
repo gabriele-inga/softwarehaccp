@@ -582,7 +582,8 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
               'Identificativo già usato per un’altra registrazione',
             );
           }
-          return { nuova: false, riga: esistente };
+          const nc = await ncDiRegistrazione(tx, esistente.id);
+          return { nuova: false, riga: esistente, ncId: nc?.id ?? null };
         }
         const daCorreggere = await leggiRegistrazione(tx, registrazioneId);
         if (!daCorreggere) throw nonTrovata();
@@ -716,9 +717,36 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             hash: nuova.hash,
           },
         });
-        return { nuova: true, riga: nuova };
+        // F-138 (Q-019): una correzione fuori limite apre la NC automatica se il punto lo
+        // prevede e nessuna versione della catena ne ha già una (una sola NC per catena).
+        let ncId: string | null = null;
+        if (risultato === 'non_conforme' && punto?.apreNcAuto) {
+          const catena = await catenaVersioni(tx, nuova.id);
+          const esistenti = await Promise.all(catena.map((v) => ncDiRegistrazione(tx, v.id)));
+          if (esistenti.every((n) => n === null)) {
+            const gravita = punto.gravitaNcId ? await leggiGravita(tx, punto.gravitaNcId) : null;
+            const nc = await apriNc(tx, ctx, {
+              sedeId: nuova.sedeId,
+              origine: 'automatica',
+              titolo: `${punto.nome}: valore fuori limite (da correzione)`,
+              descrizione: descriviFuoriLimite(
+                campi,
+                valori,
+                schemaLimiti.parse(punto.limiti),
+                fuoriLimite,
+              ),
+              gravitaId: gravita?.attiva ? gravita.id : null,
+              azioneImmediata: azioneCorrettiva,
+              puntoId: punto.id,
+              registrazioneId: nuova.id,
+              rilevataIl: adesso,
+            });
+            ncId = nc?.id ?? null;
+          }
+        }
+        return { nuova: true, riga: nuova, ncId };
       });
-      return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga));
+      return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga, esito.ncId));
     },
   );
 

@@ -509,3 +509,9 @@
 - Decisioni: il preavviso è per piano (come per le categorie dei documenti) invece di una finestra globale.
 - Problemi / debito tecnico: le scadenze sono ancora mostrate nella pagina Documenti; una pagina "Scadenze" unica può arrivare con la formazione (F-059).
 - Prossima feature suggerita: F-138
+
+## 2026-10-02 — F-138 NC automatica anche dalle correzioni
+- Fatto: una correzione che porta la registrazione fuori limite apre la NC automatica se il punto la prevede e nessuna versione della catena ne ha già una (titolo "… (da correzione)", gravità del punto, azione correttiva come azione immediata, collegata alla nuova versione); la risposta riporta `ncId`, anche nell'invio ripetuto. Il dettaglio della registrazione mostra già la NC della catena. Test api: correzione fuori limite ⇒ una NC, rientro e nuova uscita ⇒ nessuna NC in più; punto senza NC automatica ⇒ nessuna NC.
+- Decisioni: se la correzione rientra nei limiti la NC resta aperta; la scelta se proporne l'annullamento è aggiunta come sotto-domanda a Q-019.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-059

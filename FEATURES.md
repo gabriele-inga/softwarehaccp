@@ -772,11 +772,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-09-30 · File: `packages/shared/src/{punti,registrazioni}.ts` (+ test), `apps/api/src/registri/registrazioni.ts`, `apps/api/src/nc/nc.test.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/pagine/registri/PaginaRegistrazione.tsx` (+ test), `apps/web/src/i18n/it.ts`, `e2e/{server,ambiente,playwright.config}.ts`, `e2e/test/{nc-automatica.spec,fixture}.ts`, `README.md`, `docs/06`
 - Nota: una correzione (F-031) che porta fuori limite non apre una NC (vedi F-138)
 
-### [ ] F-138 NC automatica anche dalle correzioni · S
+### [x] F-138 NC automatica anche dalle correzioni · S
 - Dipende da: F-052, F-031
 - Criteri di accettazione:
   - Una correzione che rende fuori limite una registrazione nei limiti apre la NC automatica (se il punto lo prevede e la catena non ne ha già una); da definire con il consulente se una correzione che rientra nei limiti debba proporre l'annullamento della NC (Q-019)
   - Test: correzione fuori limite ⇒ una sola NC per catena
+- Completata il: 2026-10-02 · File: `apps/api/src/registri/registrazioni.ts`, `apps/api/src/registri/correzioni-nc.test.ts`, `DOMANDE_CONSULENTE.md` (Q-019), `docs/06`
+- Nota: l'eventuale annullamento della NC quando la correzione rientra nei limiti resta da decidere con il consulente (Q-019): oggi la NC resta aperta
 
 ### [x] F-053 Azione correttiva, verifica efficacia, chiusura con firma · M
 - Dipende da: F-051, F-035

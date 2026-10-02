@@ -131,6 +131,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Troppe NC automatiche rendono il sistema inutilizzabile; troppo poche lasciano scoperti i rischi.
 - **Blocca:** non conformità automatiche, dashboard, alert.
 - **Ipotesi di default provvisoria:** per ogni punto di controllo il consulente sceglie se un valore fuori limite **apre automaticamente una NC** (di default sì per i CCP, no per gli altri). Gravità configurabile (lista definita dal consulente). La chiusura spetta al Responsabile HACCP e richiede la verifica di efficacia.
+- **Sotto-domanda (F-138):** se la correzione di una registrazione la riporta nei limiti, la NC automatica già aperta va proposta per l'annullamento o resta da trattare? Oggi resta aperta (si gestisce dal suo dettaglio); la correzione fuori limite apre la NC solo se la catena di versioni non ne ha già una.
 
 ### Q-020 — Azioni correttive predefinite · APERTA
 - **Domanda:** Le azioni correttive vanno predefinite per ogni CCP/controllo (scelta da elenco) o sono sempre testo libero?
