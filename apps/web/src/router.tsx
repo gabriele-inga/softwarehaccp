@@ -41,6 +41,7 @@ import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
+import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
 import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
 import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
@@ -332,6 +333,11 @@ const matriceRischio = createRoute({
 });
 // F-139: lotti in giacenza della sede e anagrafica delle materie prime.
 const lotti = createRoute({ getParentRoute: () => tenant, path: '/lotti', component: PaginaLotti });
+const archivioDdt = createRoute({
+  getParentRoute: () => tenant,
+  path: '/ddt',
+  component: PaginaDdt,
+});
 const materiePrime = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/materie-prime',
@@ -454,6 +460,7 @@ const alberoRotte = radice.addChildren([
     esportazioni,
     registroAttivita,
     lotti,
+    archivioDdt,
     materiePrime,
     pulizie,
     scansiona,

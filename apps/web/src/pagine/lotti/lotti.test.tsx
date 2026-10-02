@@ -73,6 +73,21 @@ const sede = {
 const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const L1 = 'a1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PAG = 'b1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const ddt = (numero: string, data: string) => ({
+  id:
+    numero === 'DDT 9'
+      ? 'd2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f'
+      : 'd1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+  sedeId: S,
+  numero,
+  data,
+  fornitoreId: FORN,
+  fornitore: 'Latteria Rossi',
+  registrazioneId: null,
+  pagine: [PAG],
+  note: null,
+});
 let corpi: { k: string; corpo: unknown }[] = [];
 let esaurito = false;
 let materie: Record<string, unknown>[] = [];
@@ -117,6 +132,11 @@ function rispondi(livello = 'scrittura') {
         return new Response(null, { status: 204 });
       },
       'GET /materie-prime': () => json({ materie }),
+      [`GET /sedi/${S}/ddt`]: () =>
+        json({ ddt: [ddt('DDT 145', '2026-10-01'), ddt('DDT 9', '2026-09-01')] }),
+      [`GET /sedi/${S}/ddt?numero=145`]: () => json({ ddt: [ddt('DDT 145', '2026-10-01')] }),
+      [`GET /file/${PAG}/download`]: () =>
+        json({ url: 'http://storage.test/ddt.jpg', scadeIl: new Date().toISOString() }),
       'GET /fornitori': () =>
         json({
           fornitori: [
@@ -199,5 +219,23 @@ describe('lotti e materie prime', () => {
       });
     });
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+  });
+
+  it('archivio DDT (F-140): elenco con le pagine e ricerca per numero', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/ddt`);
+    expect(await screen.findByText('DDT DDT 145 del 01/10/2026')).toBeDefined();
+    expect(screen.getByText('DDT DDT 9 del 01/09/2026')).toBeDefined();
+    await waitFor(() => {
+      expect(screen.getAllByRole('img', { name: /Pagina 1 del DDT/ })[0]?.getAttribute('src')).toBe(
+        'http://storage.test/ddt.jpg',
+      );
+    });
+    const numero = screen.getByLabelText('Numero');
+    fireEvent.change(numero, { target: { value: '145' } });
+    fireEvent.blur(numero);
+    await waitFor(() => {
+      expect(screen.queryByText('DDT DDT 9 del 01/09/2026')).toBeNull();
+    });
   });
 });

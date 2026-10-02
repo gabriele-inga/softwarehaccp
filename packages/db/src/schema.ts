@@ -2153,3 +2153,49 @@ export const lotto = pgTable(
     check('lotto_quantita', sql`${t.quantita} IS NULL OR ${t.quantita} > 0`),
   ],
 );
+
+/**
+ * F-140: documenti di trasporto (DDT) fotografati al ricevimento: pagine come file della sede
+ * (funzionalità `registri`), collegati alla registrazione del ricevimento (e quindi ai lotti).
+ */
+export const ddt = pgTable(
+  'ddt',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    fornitoreId: uuid('fornitore_id'),
+    numero: text('numero').notNull(),
+    data: date('data', { mode: 'string' }).notNull(),
+    registrazioneId: uuid('registrazione_id'),
+    /** Pagine in ordine (file caricati della sede). */
+    pagine: uuid('pagine').array().notNull(),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('ddt_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'ddt_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'ddt_fornitore_fk',
+      columns: [t.tenantId, t.fornitoreId],
+      foreignColumns: [fornitore.tenantId, fornitore.id],
+    }),
+    foreignKey({
+      name: 'ddt_registrazione_fk',
+      columns: [t.tenantId, t.registrazioneId],
+      foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
+    index('ddt_sede_data_idx').on(t.tenantId, t.sedeId, t.data),
+    check('ddt_pagine', sql`cardinality(${t.pagine}) BETWEEN 1 AND 20`),
+  ],
+);

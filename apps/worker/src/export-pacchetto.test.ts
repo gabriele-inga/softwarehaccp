@@ -71,6 +71,15 @@ async function azienda() {
   };
   await documento('Contratto disinfestazione', '2999-01-01', 'Contratto Disinfestazione è.pdf');
   await documento('Autorizzazione scaduta', '2020-01-01', 'vecchia.pdf');
+  // F-140: DDT del periodo con una pagina.
+  const pagina = randomUUID();
+  const chiavePagina = `t/${tenantId}/${pagina}`;
+  mkdirSync(dirname(join(cartella, chiavePagina)), { recursive: true });
+  writeFileSync(join(cartella, chiavePagina), 'jpeg-finto');
+  await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
+    values (${pagina}, ${tenantId}, ${sede}, 'registri', ${chiavePagina}, 'ddt.jpg', 'image/jpeg', 10, ${'b'.repeat(64)}, 'caricato', ${utente})`;
+  await admin`insert into ddt (tenant_id, sede_id, numero, data, pagine, creato_da)
+    values (${tenantId}, ${sede}, 'DDT 145/2026', '2026-10-02', ${[pagina]}, ${utente})`;
   // Piano approvato.
   const piano = randomUUID();
   await admin`insert into piano (id, tenant_id, titolo) values (${piano}, ${tenantId}, 'Piano HACCP')`;
@@ -136,6 +145,7 @@ describe('pacchetto ispezione e NC', () => {
       expect(f?.nome_originale).toBe('pacchetto-ispezione-2026-10-01-2026-10-31.zip');
       const zip = unzipSync(readFileSync(join(cartella, f?.chiave_storage ?? '')));
       expect(Object.keys(zip).sort()).toEqual([
+        'ddt/2026-10-02-DDT-145-2026-pagina-1.jpg',
         'documenti/001-Contratto-Disinfestazione-e.pdf',
         'documenti/elenco-documenti.pdf',
         'manifest.json',
@@ -148,7 +158,7 @@ describe('pacchetto ispezione e NC', () => {
       const manifest = JSON.parse(Buffer.from(manifestBytes).toString('utf8')) as {
         file: { percorso: string; sha256: string; byte: number }[];
       };
-      expect(manifest.file).toHaveLength(5);
+      expect(manifest.file).toHaveLength(6);
       for (const voce of manifest.file) {
         const b = zip[voce.percorso] ?? new Uint8Array();
         expect(createHash('sha256').update(b).digest('hex')).toBe(voce.sha256);

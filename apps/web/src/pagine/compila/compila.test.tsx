@@ -171,6 +171,23 @@ function rispondi(dati: object = compilazione) {
           },
         ],
       });
+    if (k === `POST /sedi/${S}/ddt`) {
+      const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      ddtInviati.push(corpo);
+      return Promise.resolve(
+        json(
+          {
+            id: 'd1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+            sedeId: S,
+            fornitoreId: null,
+            fornitore: null,
+            note: null,
+            ...corpo,
+          },
+          201,
+        ),
+      );
+    }
     if (/^POST \/sedi\/[^/]+\/registrazioni\/[^/]+\/lotti$/.test(k)) {
       const corpo = JSON.parse(String(init?.body)) as { righe: Record<string, unknown>[] };
       lottiInviati.push(...corpo.righe);
@@ -204,9 +221,11 @@ function rispondi(dati: object = compilazione) {
 }
 const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let lottiInviati: Record<string, unknown>[] = [];
+let ddtInviati: Record<string, unknown>[] = [];
 beforeEach(() => {
   inviate = [];
   lottiInviati = [];
+  ddtInviati = [];
 });
 
 const tasto = (nome: string) => {
@@ -506,5 +525,46 @@ describe('compilazione rapida', () => {
       ]);
     });
     expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
+  });
+
+  it('ricevimento (F-140): foto del DDT collegata alla registrazione', async () => {
+    const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    rispondi({
+      ...compilazione,
+      nome: 'Ricevimento merci',
+      template: 'ricevimento',
+      campi: [
+        { chiave: 'fornitore', etichetta: 'Fornitore', tipo: 'fornitore', obbligatorio: true },
+      ],
+      limiti: {},
+      fornitori: [{ id: FORN, nome: 'Latteria Rossi' }],
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    fireEvent.change(await screen.findByLabelText('Fornitore'), { target: { value: FORN } });
+    tasto('Conferma');
+    const modulo = await screen.findByRole('form', { name: 'Documento di trasporto (DDT)' });
+    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'ddt.jpg', {
+      type: 'image/jpeg',
+    });
+    fireEvent.change(within(modulo).getByLabelText('Dalla galleria'), {
+      target: { files: [file] },
+    });
+    await within(modulo).findByRole('img', { name: 'Foto 1' });
+    fireEvent.change(within(modulo).getByLabelText('Numero del documento'), {
+      target: { value: 'DDT 145' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Data del documento'), {
+      target: { value: '2026-10-02' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Archivia il DDT' }));
+    expect(await screen.findByText('DDT DDT 145 archiviato (1 pagina).')).toBeDefined();
+    expect(ddtInviati).toEqual([
+      {
+        numero: 'DDT 145',
+        data: '2026-10-02',
+        pagine: [FOTO],
+        registrazioneId: inviate[0]?.id,
+      },
+    ]);
   });
 });

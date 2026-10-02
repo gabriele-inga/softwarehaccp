@@ -6,7 +6,10 @@
  */
 import {
   audit,
+  creaDdt,
   creaLotti,
+  elencoDdt,
+  leggiFile,
   creaMateriaPrima,
   elencoLotti,
   elencoMateriePrime,
@@ -24,7 +27,12 @@ import {
 } from '@haccp/db';
 import {
   can,
+  schemaDatiDdt,
   schemaDatiMateriaPrima,
+  schemaDdt,
+  schemaElencoDdt,
+  schemaFiltriDdt,
+  type Ddt,
   schemaElencoLotti,
   schemaElencoMateriePrime,
   schemaErrore,
@@ -91,6 +99,24 @@ function richiediLetturaMaterie(ctx: ContestoRichiesta) {
     (s) => can(ctx, 'anagrafica', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
   );
   if (!puo) richiedi(ctx, 'anagrafica', 'lettura');
+}
+
+const ddtPubblico = (r: Awaited<ReturnType<typeof elencoDdt>>[number]): Ddt => ({
+  id: r.ddt.id,
+  sedeId: r.ddt.sedeId,
+  numero: r.ddt.numero,
+  data: r.ddt.data,
+  fornitoreId: r.ddt.fornitoreId,
+  fornitore: r.fornitore,
+  registrazioneId: r.ddt.registrazioneId,
+  pagine: r.ddt.pagine,
+  note: r.ddt.note,
+});
+
+/** Fornitore indicato nei valori di una registrazione di ricevimento. */
+function fornitoreDi(valori: unknown): string | null {
+  const f = (valori as Record<string, unknown>)['fornitore'];
+  return f && typeof f === 'object' && 'id' in f ? String(f.id) : null;
 }
 
 async function lottiDiRegistrazione(tx: Tx, sedeId: string, registrazioneId: string) {
@@ -294,11 +320,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
             'La registrazione non è un ricevimento merci',
           );
         }
-        const daRegistrazione = (r.valori as Record<string, unknown>)['fornitore'];
-        const fornitoreRicevimento =
-          daRegistrazione && typeof daRegistrazione === 'object' && 'id' in daRegistrazione
-            ? String(daRegistrazione.id)
-            : null;
+        const fornitoreRicevimento = fornitoreDi(r.valori);
         const righe = [];
         for (const riga of req.body.righe) {
           const m = await leggiMateriaPrima(tx, riga.materiaPrimaId);
@@ -381,6 +403,97 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
         });
       });
       return reply.code(204).send(null);
+    },
+  );
+
+  // F-140: archivio dei DDT della sede.
+  app.get(
+    '/sedi/:sedeId/ddt',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'DDT della sede: ricerca per fornitore, numero e data',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: schemaFiltriDdt,
+        response: { 200: schemaElencoDdt, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+      const righe = await withTenant(db, contestoDb(ctx), (tx) =>
+        elencoDdt(tx, req.params.sedeId, req.query),
+      );
+      return { ddt: righe.map(ddtPubblico) };
+    },
+  );
+
+  app.post(
+    '/sedi/:sedeId/ddt',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Archivia un DDT (foto delle pagine), facoltativamente collegato a un ricevimento',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        body: schemaDatiDdt,
+        response: { 201: schemaDdt, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const b = req.body;
+      const d = await withTenant(db, contestoDb(ctx), async (tx) => {
+        let fornitoreId = b.fornitoreId ?? null;
+        if (b.registrazioneId) {
+          const r = await leggiRegistrazione(tx, b.registrazioneId);
+          if (r?.sedeId !== sedeId) throw nonTrovato();
+          if ((await leggiModello(tx, r.modelloId))?.tipo !== 'ricevimento')
+            throw new ErroreApi(
+              422,
+              'NON_RICEVIMENTO',
+              'La registrazione non è un ricevimento merci',
+            );
+          fornitoreId ??= fornitoreDi(r.valori);
+        }
+        if (fornitoreId && !(await leggiFornitore(tx, fornitoreId)))
+          throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente');
+        for (const id of b.pagine) {
+          const f = await leggiFile(tx, id);
+          if (f?.stato !== 'caricato' || f.funzionalita !== 'registri' || f.sedeId !== sedeId)
+            throw new ErroreApi(422, 'FILE_NON_VALIDO', 'Pagina non caricata o di un’altra sede');
+        }
+        const riga = await creaDdt(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          fornitoreId,
+          numero: b.numero,
+          data: b.data,
+          registrazioneId: b.registrazioneId ?? null,
+          pagine: b.pagine,
+          note: b.note ?? null,
+          creatoDa: ctx.userId,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'crea',
+          entitaTipo: 'ddt',
+          entitaId: riga.id,
+          sedeId,
+          dopo: {
+            numero: riga.numero,
+            data: riga.data,
+            fornitoreId: riga.fornitoreId,
+            registrazioneId: riga.registrazioneId,
+            pagine: riga.pagine,
+          },
+        });
+        const f = riga.fornitoreId ? await leggiFornitore(tx, riga.fornitoreId) : null;
+        return ddtPubblico({ ddt: riga, fornitore: f?.ragioneSociale ?? null });
+      });
+      return reply.code(201).send(d);
     },
   );
 }

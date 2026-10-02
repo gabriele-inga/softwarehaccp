@@ -1,8 +1,11 @@
 /** F-139: materie prime e lotti. */
 import {
+  schemaDdt,
+  schemaElencoDdt,
   schemaElencoLotti,
   schemaElencoMateriePrime,
   schemaMateriaPrima,
+  type DatiDdt,
   type DatiMateriaPrima,
   type RigaLotto,
 } from '@haccp/shared';
@@ -75,4 +78,34 @@ export function useLotti(tenantId: string, sedeId: string) {
       onSuccess: aggiorna,
     }),
   };
+}
+
+/** F-140: DDT della sede. */
+export function queryDdt(
+  tenantId: string,
+  sedeId: string,
+  filtri: Record<string, string | undefined>,
+) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(filtri)) if (v) q.set(k, v);
+  const s = q.toString();
+  return queryOptions({
+    queryKey: ['t', tenantId, 'sedi', sedeId, 'ddt', filtri] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/ddt${s ? `?${s}` : ''}`,
+        schemaElencoDdt,
+        signal,
+      ),
+  });
+}
+
+export function useSalvaDdt(tenantId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: DatiDdt) =>
+      api.post(`${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/ddt`, d, schemaDdt),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'sedi', sedeId, 'ddt'] }),
+  });
 }

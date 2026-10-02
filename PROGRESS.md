@@ -683,3 +683,9 @@
 - Decisioni: le righe dei lotti si aggiungono dopo la registrazione del ricevimento (che resta immutabile); la giacenza per ora è "ricevuto e non esaurito", senza scarico delle quantità (arriva con le preparazioni, F-142).
 - Problemi / debito tecnico: i campi prodotto/lotto/scadenza del template di ricevimento restano per chi non usa le materie prime.
 - Prossima feature suggerita: F-140
+
+## 2026-10-02 — F-140 Archivio dei DDT con foto al ricevimento
+- Fatto: tabella `ddt` (sede, fornitore, numero, data, registrazione del ricevimento, pagine come file della sede; RLS tenant e sede, solo inserimento e lettura; 0097–0098). Api: archiviazione con le pagine già caricate (file `registri` della stessa sede), collegamento facoltativo a un ricevimento della sede da cui prende il fornitore, audit; ricerca per fornitore, numero, periodo e ricevimento. I DDT del periodo entrano nel pacchetto per l'ispezione (cartella `ddt/`, con gli hash nel manifest). Web: dopo il salvataggio di un ricevimento, "Documento di trasporto (DDT)" con le foto delle pagine (fotocamera o galleria, compresse) e numero e data; pagina "Archivio DDT" in Altro con ricerca e miniature delle pagine. Demo: il DDT del ricevimento di Ahmed. Test api (pagine di un'altra sede rifiutate, fornitore dal ricevimento, ricerca, ambito di sede, audit), worker (DDT nello ZIP) e web.
+- Decisioni: i DDT sono legati ai lotti attraverso la registrazione del ricevimento; un DDT archiviato non si modifica (si archivia di nuovo).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-142

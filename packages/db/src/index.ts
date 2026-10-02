@@ -408,6 +408,9 @@ export {
   type TabellaTenant,
 } from './export-completo.js';
 export {
+  creaDdt,
+  elencoDdt,
+  type RigaDdt,
   creaLotti,
   creaMateriaPrima,
   elencoLotti,

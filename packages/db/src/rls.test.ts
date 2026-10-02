@@ -101,6 +101,7 @@ describe('ruoli e configurazione RLS', () => {
       'audit_log',
       'categoria_documento',
       'controllo_atteso',
+      'ddt',
       'dispositivo',
       'documento',
       'documento_versione',

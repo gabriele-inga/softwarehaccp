@@ -1106,6 +1106,25 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         },
         ahmed,
       );
+      // F-140: il DDT della consegna (immagine di prova al posto della foto).
+      const paginaDdt = await api.carica(t, ahmed, {
+        nome: 'ddt-demo.png',
+        mime: 'image/png',
+        contenuto: planimetriaDemo(),
+        funzionalita: 'registri',
+        sedeId,
+      });
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/ddt`,
+        {
+          numero: 'DDT 145/2026 (demo)',
+          data: new Date(Date.now() - 26 * 3_600_000).toISOString().slice(0, 10),
+          registrazioneId: ricevimentoId,
+          pagine: [paginaDdt],
+        },
+        ahmed,
+      );
     }
 
     // F-051: una NC aperta a mano da Ahmed, presa in carico da Giulia.

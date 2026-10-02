@@ -1,11 +1,12 @@
 /**
  * F-079: pacchetto per l'ispezione (ZIP) di una sede in un periodo: piano HACCP in vigore
  * (aziendale e della sede), registri e non conformità del periodo, elenco dei documenti validi
- * con i loro file e `manifest.json` con dimensione e SHA-256 di ogni file.
+ * con i loro file, i DDT del periodo (F-140) e `manifest.json` con dimensione e SHA-256 di ogni file.
  */
 import { createHash } from 'node:crypto';
 import {
   elencoCategorie,
+  elencoDdt,
   elencoDocumenti,
   elencoPiani,
   leggiFile,
@@ -99,6 +100,19 @@ export async function pacchettoIspezione(
       versione: v?.numero ?? null,
       file: percorso,
     });
+  }
+  // F-140: DDT del periodo con le pagine fotografate.
+  for (const d of await elencoDdt(tx, o.sedeId, { dal: o.dal, al: o.al })) {
+    for (const [i, id] of d.ddt.pagine.entries()) {
+      const f = await leggiFile(tx, id);
+      const contenuto = f?.stato === 'caricato' ? await o.archivio.leggi(f.chiaveStorage) : null;
+      if (!f || !contenuto) continue;
+      const estensione = f.nomeOriginale.includes('.') ? f.nomeOriginale.split('.').pop() : 'bin';
+      allegati.push({
+        percorso: `ddt/${d.ddt.data}-${nomeSicuro(d.ddt.numero)}-pagina-${String(i + 1)}.${nomeSicuro(estensione ?? 'bin')}`,
+        contenuto,
+      });
+    }
   }
   pdf.push({
     percorso: 'documenti/elenco-documenti.pdf',

@@ -1199,13 +1199,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Giacenza dei lotti ricevuti per sede; test di isolamento tenant/sede e audit log
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0095_materie_prime_lotti,0096_materie_prime_lotti_rls}.sql`, `packages/db/src/{lotti,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/lotti/*` (+ test), `apps/web/src/api/lotti.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-140 Archivio dei DDT con foto al ricevimento · S
+### [x] F-140 Archivio dei DDT con foto al ricevimento · S
 - Dipende da: F-139, F-012
 - Criteri di accettazione:
   - Foto o scansione del DDT dallo smartphone (più pagine), archiviata e collegata al ricevimento e ai lotti
   - Ricerca dei DDT per fornitore, data, numero documento; consultabile in ispezione
   - Test: DDT visibile solo alle sedi dell'ambito
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0097_ddt,0098_ddt_rls}.sql`, `packages/db/src/{lotti,schema,index}.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/rotte.ts` (+ test), `apps/worker/src/export-pacchetto.ts` (+ test), `apps/web/src/pagine/lotti/{DdtRicevimento,PaginaDdt}.tsx` (+ test), `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [!] F-141 Lettura automatica del DDT da foto · M
 - Dipende da: F-140

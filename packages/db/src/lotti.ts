@@ -2,9 +2,9 @@
  * Materie prime e lotti ricevuti (F-139), dentro `withTenant`: la RLS limita i lotti alle sedi
  * in ambito.
  */
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, isNull, lte, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { fornitore, lotto, materiaPrima } from './schema.js';
+import { ddt, fornitore, lotto, materiaPrima } from './schema.js';
 
 export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
 export type RigaLotto = typeof lotto.$inferSelect;
@@ -93,4 +93,44 @@ export async function segnaLottoEsaurito(
     .where(eq(lotto.id, id))
     .returning();
   return r ?? null;
+}
+
+export type RigaDdt = typeof ddt.$inferSelect;
+
+export async function creaDdt(tx: Tx, d: typeof ddt.$inferInsert): Promise<RigaDdt> {
+  const [r] = await tx.insert(ddt).values(d).returning();
+  if (!r) throw new Error('DDT non salvato');
+  return r;
+}
+
+/** F-140: DDT della sede, dal più recente, con il nome del fornitore. */
+export function elencoDdt(
+  tx: Tx,
+  sedeId: string,
+  f: {
+    fornitoreId?: string | undefined;
+    numero?: string | undefined;
+    dal?: string | undefined;
+    al?: string | undefined;
+    registrazioneId?: string | undefined;
+  } = {},
+) {
+  return tx
+    .select({ ddt, fornitore: fornitore.ragioneSociale })
+    .from(ddt)
+    .leftJoin(fornitore, eq(fornitore.id, ddt.fornitoreId))
+    .where(
+      and(
+        eq(ddt.sedeId, sedeId),
+        f.fornitoreId ? eq(ddt.fornitoreId, f.fornitoreId) : undefined,
+        f.numero
+          ? ilike(ddt.numero, `%${f.numero.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)
+          : undefined,
+        f.dal ? gte(ddt.data, f.dal) : undefined,
+        f.al ? lte(ddt.data, f.al) : undefined,
+        f.registrazioneId ? eq(ddt.registrazioneId, f.registrazioneId) : undefined,
+      ),
+    )
+    .orderBy(desc(ddt.data), desc(ddt.creatoIl))
+    .limit(500);
 }

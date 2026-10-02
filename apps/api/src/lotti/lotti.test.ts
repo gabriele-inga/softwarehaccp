@@ -173,4 +173,82 @@ describe('materie prime e lotti', () => {
       }>().materie,
     ).toEqual([]);
   });
+
+  it('F-140: DDT con le pagine, fornitore del ricevimento, ricerca e ambito di sede', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const fornitoreId = (
+      await chiama('POST', `${t}/fornitori`, amministratore, { ragioneSociale: 'Latteria' })
+    ).json<{ id: string }>().id;
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'ricevimento',
+      })
+    ).json<{ id: string }>().id;
+    // ESEMPIO – da definire dal consulente HACCP: checklist usata solo per la prova.
+    const punto = (
+      await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+        nome: 'Ricevimento',
+        modelloId,
+        limiti: { imballo_integro: { atteso: true } },
+        frequenza: { tipo: 'a_evento' },
+      })
+    ).json<{ id: string }>().id;
+    const reg = randomUUID();
+    await chiama('POST', `${t}/sedi/${s1}/registrazioni`, amministratore, {
+      id: reg,
+      puntoId: punto,
+      eseguitaIl: new Date().toISOString(),
+      valori: {
+        fornitore: { id: fornitoreId, nome: '' },
+        prodotto: 'Latticini',
+        imballo_integro: true,
+        etichetta_presente: true,
+        ddt_presente: true,
+      },
+    });
+    const [u] = await admin<
+      { id: string }[]
+    >`select utente_id as id from membership where tenant_id = ${tenantId} and ruolo = 'admin'`;
+    const pagina = async (sedeId: string) => {
+      const id = randomUUID();
+      await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
+        values (${id}, ${tenantId}, ${sedeId}, 'registri', ${`t/${tenantId}/${id}`}, 'ddt.jpg', 'image/jpeg', 10, ${'a'.repeat(64)}, 'caricato', ${u?.id ?? ''})`;
+      return id;
+    };
+    const p1 = await pagina(s1);
+    const p2 = await pagina(s1);
+    const altrove = await pagina(s2);
+    const dipendente = await membro('dipendente', [s1]);
+    const salva = (corpo: object) => chiama('POST', `${t}/sedi/${s1}/ddt`, dipendente, corpo);
+    expect(codiceErrore(await salva({ numero: '1', data: '2026-10-01', pagine: [altrove] }))).toBe(
+      'FILE_NON_VALIDO',
+    );
+    const ok = await salva({
+      numero: 'DDT 145/2026',
+      data: '2026-10-01',
+      registrazioneId: reg,
+      pagine: [p1, p2],
+    });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json()).toMatchObject({
+      fornitore: 'Latteria',
+      fornitoreId,
+      pagine: [p1, p2],
+      registrazioneId: reg,
+    });
+    await salva({ numero: 'DDT 9', data: '2026-09-01', pagine: [p1] });
+
+    const cerca = async (q: string) =>
+      (await chiama('GET', `${t}/sedi/${s1}/ddt${q}`, dipendente))
+        .json<{ ddt: { numero: string }[] }>()
+        .ddt.map((d) => d.numero);
+    expect(await cerca('')).toEqual(['DDT 145/2026', 'DDT 9']);
+    expect(await cerca('?numero=145')).toEqual(['DDT 145/2026']);
+    expect(await cerca(`?fornitoreId=${fornitoreId}`)).toEqual(['DDT 145/2026']);
+    expect(await cerca('?dal=2026-09-15&al=2026-10-31')).toEqual(['DDT 145/2026']);
+    expect((await chiama('GET', `${t}/sedi/${s2}/ddt`, dipendente)).statusCode).toBe(404);
+    const [voce] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log where tenant_id = ${tenantId} and entita_tipo = 'ddt'`;
+    expect(voce?.n).toBe(2);
+  });
 });
