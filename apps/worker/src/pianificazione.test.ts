@@ -149,4 +149,36 @@ describe('job di pianificazione', () => {
       select count(*)::int as n from notifica_outbox where tenant_id = ${T}`;
     expect(n?.n).toBe(1);
   });
+
+  it('F-161: in scadenza solo con una regola con anticipo, una volta per finestra', async () => {
+    const T = randomUUID();
+    const sede = randomUUID();
+    const punto = await puntoConfigurato(T, { sede });
+    await esegui(new Date('2026-01-12T05:00:00Z'), T);
+    const outbox = async () =>
+      (
+        await admin<{ titolo: string }[]>`
+          select titolo from notifica_outbox where tenant_id = ${T} and evento = 'controllo.in_scadenza' order by creata_il`
+      ).map((r) => r.titolo);
+    // Finestra 08:00 ora di Roma = 07:00Z (fine 08:00Z, valori di prova): senza regola nessun avviso.
+    await esegui(new Date('2026-01-12T07:40:00Z'), T, true);
+    expect(await outbox()).toEqual([]);
+    // Regola aziendale con 30 minuti di anticipo (valore di prova).
+    await admin`insert into regola_notifica (tenant_id, evento, ruoli, anticipo_minuti)
+      values (${T}, 'controllo.in_scadenza', '{dipendente}', 30)`;
+    await esegui(new Date('2026-01-12T07:20:00Z'), T, true);
+    expect(await outbox()).toEqual([]);
+    await esegui(new Date('2026-01-12T07:35:00Z'), T, true);
+    await esegui(new Date('2026-01-12T07:40:00Z'), T, true);
+    expect(await outbox()).toEqual(['Controllo da fare: S']);
+    const [c] = await admin<{ avvisato_in_scadenza: boolean }[]>`
+      select avvisato_in_scadenza from controllo_atteso
+      where punto_controllo_id = ${punto} and finestra_inizio = '2026-01-12T07:00:00Z'`;
+    expect(c?.avvisato_in_scadenza).toBe(true);
+    // Regola della sede disattivata: prevale e spegne gli avvisi.
+    await admin`insert into regola_notifica (tenant_id, sede_id, evento, anticipo_minuti, attiva)
+      values (${T}, ${sede}, 'controllo.in_scadenza', 30, false)`;
+    await esegui(new Date('2026-01-12T15:40:00Z'), T, true);
+    expect(await outbox()).toEqual(['Controllo da fare: S']);
+  });
 });

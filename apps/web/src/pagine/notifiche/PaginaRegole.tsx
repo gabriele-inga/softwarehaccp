@@ -192,7 +192,8 @@ export function PaginaRegole() {
               ) : (
                 <>
                   <span className="text-sm">
-                    {r ? t('regola') : t('predefinita')}: {descrivi(r, e.predefiniti)}
+                    {r ? t('regola') : t('predefinita')}:{' '}
+                    {!r && 'soloConRegola' in e ? t('soloConRegola') : descrivi(r, e.predefiniti)}
                     {r?.anticipoMinuti
                       ? ` · ${t('anticipoGiorni', { count: Math.floor(r.anticipoMinuti / 1440) })}`
                       : ''}

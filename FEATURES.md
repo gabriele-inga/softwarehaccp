@@ -948,13 +948,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test end-to-end del job → notifica
 - Completata il: 2026-10-02 · File: `packages/db/src/pianificazione.ts` (+ test), `packages/shared/src/notifiche.ts`, `apps/worker/src/{pianificazione,jobs}.ts` (+ test), `apps/web/src/i18n/it.ts`, `docs/09`. `controllo.in_scadenza` spostato in F-161
 
-### [ ] F-161 Avviso controllo in scadenza · S
+### [x] F-161 Avviso controllo in scadenza · S
 - Dipende da: F-068
 - Criteri di accettazione:
   - Evento `controllo.in_scadenza` (spento di default) con anticipo dalla regola di notifica, una sola volta per finestra (flag sul controllo atteso)
   - Destinatari predefiniti d'esempio: dipendenti della sede; nessun avviso per punti non configurati
   - Test del job con anticipo e senza regola
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/0086_controllo_in_scadenza.sql`, `packages/db/src/{pianificazione,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/pianificazione.ts` (+ test), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `docs/05`, `docs/09`
 
 ### [ ] F-069 Alert valori fuori limite · S
 - Dipende da: F-067, F-030

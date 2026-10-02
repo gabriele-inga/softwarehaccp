@@ -340,6 +340,8 @@ export const controlloAtteso = pgTable(
     finestraFine: timestamp('finestra_fine', { withTimezone: true }).notNull(),
     stato: text('stato').notNull().default('atteso'),
     registrazioneId: uuid('registrazione_id'),
+    /** F-161: avviso `controllo.in_scadenza` già inviato per questa finestra. */
+    avvisatoInScadenza: boolean('avvisato_in_scadenza').notNull().default(false),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },

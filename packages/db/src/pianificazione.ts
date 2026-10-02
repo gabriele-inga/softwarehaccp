@@ -132,3 +132,42 @@ export function attesiDellaSede(tx: Tx, sedeId: string, da: Date, a: Date) {
     )
     .orderBy(controlloAtteso.finestraInizio);
 }
+
+/**
+ * F-161: controlli ancora attesi con la finestra aperta che si chiude entro `entroMinuti`, di
+ * punti attivi e configurati, non ancora avvisati.
+ */
+export function attesiInScadenza(tx: Tx, adesso: Date, entroMinuti: number) {
+  const limite = new Date(adesso.getTime() + entroMinuti * 60_000);
+  return tx
+    .select({
+      id: controlloAtteso.id,
+      sedeId: controlloAtteso.sedeId,
+      sedeNome: sede.nome,
+      puntoNome: puntoControllo.nome,
+      finestraFine: controlloAtteso.finestraFine,
+    })
+    .from(controlloAtteso)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, controlloAtteso.puntoControlloId))
+    .innerJoin(sede, eq(sede.id, controlloAtteso.sedeId))
+    .where(
+      and(
+        eq(controlloAtteso.stato, 'atteso'),
+        eq(controlloAtteso.avvisatoInScadenza, false),
+        lte(controlloAtteso.finestraInizio, adesso),
+        gt(controlloAtteso.finestraFine, adesso),
+        lte(controlloAtteso.finestraFine, limite),
+        eq(puntoControllo.attivo, true),
+        eq(puntoControllo.configurato, true),
+      ),
+    )
+    .orderBy(controlloAtteso.sedeId, controlloAtteso.finestraFine);
+}
+
+export async function segnaAvvisatiInScadenza(tx: Tx, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await tx
+    .update(controlloAtteso)
+    .set({ avvisatoInScadenza: true, aggiornatoIl: sql`now()` })
+    .where(inArray(controlloAtteso.id, [...ids]));
+}

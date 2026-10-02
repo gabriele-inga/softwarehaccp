@@ -33,6 +33,13 @@ export const EVENTI_NOTIFICA = [
   { evento: 'nc.aperta', predefiniti: ['responsabile_haccp'], anticipo: false },
   { evento: 'nc.assegnata', predefiniti: [], anticipo: false },
   { evento: 'controllo.mancato', predefiniti: ['responsabile_haccp'], anticipo: false },
+  // F-161: spento finché una regola attiva non indica l'anticipo.
+  {
+    evento: 'controllo.in_scadenza',
+    predefiniti: ['dipendente'],
+    anticipo: true,
+    soloConRegola: true,
+  },
   { evento: 'manutenzione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: true },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];

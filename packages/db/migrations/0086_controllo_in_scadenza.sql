@@ -1,0 +1,1 @@
+ALTER TABLE "controllo_atteso" ADD COLUMN "avvisato_in_scadenza" boolean DEFAULT false NOT NULL;

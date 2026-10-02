@@ -593,3 +593,9 @@
 - Decisioni: raggruppamento per sede per non inondare di notifiche chi ha molti punti; `segnaMancati` ora restituisce gli id chiusi.
 - Problemi / debito tecnico: `controllo.in_scadenza` (facoltativo) spostato in F-161, perché richiede un flag per finestra.
 - Prossima feature suggerita: F-161
+
+## 2026-10-02 — F-161 Avviso controllo in scadenza
+- Fatto: colonna `avvisato_in_scadenza` sui controlli attesi (0086). Il job `controlli-mancati` cerca i controlli ancora attesi con la finestra aperta che si chiude entro l'anticipo della regola `controllo.in_scadenza` (di sede, altrimenti aziendale), di punti attivi e configurati, li segna avvisati e accoda una notifica per sede ("Controllo da fare: …"). Evento spento di default: senza una regola attiva con anticipo non parte nulla; nella pagina delle regole compare come "spenta: serve una regola con l'anticipo". Test del job (senza regola, prima dell'anticipo, una sola volta per finestra, regola di sede disattivata che prevale) e web.
+- Decisioni: destinatari predefiniti d'esempio i dipendenti della sede; l'avviso arriva solo a finestra già aperta.
+- Problemi / debito tecnico: precisione di 5 minuti (cadenza del job).
+- Prossima feature suggerita: F-069

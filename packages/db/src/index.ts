@@ -103,6 +103,8 @@ export {
   puntiDaPianificare,
   segnaMancati,
   descriviMancati,
+  attesiInScadenza,
+  segnaAvvisatiInScadenza,
   type FinestraAttesa,
 } from './pianificazione.js';
 export {
