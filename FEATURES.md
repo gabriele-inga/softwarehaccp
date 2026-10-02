@@ -1216,13 +1216,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test con DDT di esempio (dati inventati) e con foto illeggibile
 - Completata il: — · File: —
 
-### [ ] F-142 Preparazioni e tracciabilità dei lotti · M
+### [x] F-142 Preparazioni e tracciabilità dei lotti · M
 - Dipende da: F-139
 - Criteri di accettazione:
   - Registrazione di una preparazione (ricetta facoltativa, data/ora, operatore) con i lotti delle materie prime usate; la preparazione ha un proprio lotto interno
   - Ricette con ingredienti predefiniti per velocizzare la scelta dei lotti
   - Test: lotti di un'altra sede non selezionabili; audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0099_preparazioni,0100_preparazioni_rls}.sql`, `packages/db/src/{preparazioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/preparazioni.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/lotti/{PaginaRicette,PaginaPreparazioni}.tsx` (+ test in `lotti.test.tsx`), `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-143 Ricerca di un lotto e richiamo · S
 - Dipende da: F-142

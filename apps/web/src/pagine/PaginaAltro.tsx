@@ -182,6 +182,15 @@ export function PaginaAltro() {
               <Voce>{t('regoleNotifica')}</Voce>
             </Link>
           ) : null}
+          {permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/ricette"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('ricette')}</Voce>
+            </Link>
+          )}
           {permessi.anagrafica.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/materie-prime"
@@ -249,6 +258,11 @@ export function PaginaAltro() {
         {permessi && permessi.registri.livello !== 'nessuno' ? (
           <Link to="/t/$tenantId/ddt" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('ddt')}</Voce>
+          </Link>
+        ) : null}
+        {permessi && permessi.registri.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/preparazioni" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('preparazioni')}</Voce>
           </Link>
         ) : null}
         {permessi && permessi.audit.livello !== 'nessuno' ? (

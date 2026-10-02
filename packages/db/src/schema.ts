@@ -2199,3 +2199,114 @@ export const ddt = pgTable(
     check('ddt_pagine', sql`cardinality(${t.pagine}) BETWEEN 1 AND 20`),
   ],
 );
+
+/** F-142: ricette dell'azienda con gli ingredienti (materie prime) per velocizzare la scelta. */
+export const ricetta = pgTable(
+  'ricetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    /** Materie prime in ordine. */
+    ingredienti: uuid('ingredienti')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    note: text('note'),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('ricetta_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('ricetta_nome_key').on(t.tenantId, t.nome),
+  ],
+);
+
+/** F-142: preparazione della sede con il proprio lotto interno. */
+export const preparazione = pgTable(
+  'preparazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    ricettaId: uuid('ricetta_id'),
+    nome: text('nome').notNull(),
+    /** Lotto interno, unico nella sede (es. 20261002-1). */
+    lottoInterno: text('lotto_interno').notNull(),
+    preparataIl: timestamp('preparata_il', { withTimezone: true }).notNull(),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }),
+    unita: text('unita'),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('preparazione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('preparazione_lotto_key').on(t.tenantId, t.sedeId, t.lottoInterno),
+    foreignKey({
+      name: 'preparazione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'preparazione_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('preparazione_sede_idx').on(t.tenantId, t.sedeId, t.preparataIl),
+    check('preparazione_quantita', sql`${t.quantita} IS NULL OR ${t.quantita} > 0`),
+  ],
+);
+
+/**
+ * F-142: ingredienti di una preparazione: un lotto ricevuto o un'altra preparazione (più livelli
+ * di tracciabilità, F-143).
+ */
+export const preparazioneIngrediente = pgTable(
+  'preparazione_ingrediente',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    preparazioneId: uuid('preparazione_id').notNull(),
+    lottoId: uuid('lotto_id'),
+    daPreparazioneId: uuid('da_preparazione_id'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'preparazione_ingrediente_preparazione_fk',
+      columns: [t.tenantId, t.preparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    foreignKey({
+      name: 'preparazione_ingrediente_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    foreignKey({
+      name: 'preparazione_ingrediente_da_preparazione_fk',
+      columns: [t.tenantId, t.daPreparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    index('preparazione_ingrediente_preparazione_idx').on(t.preparazioneId),
+    index('preparazione_ingrediente_lotto_idx').on(t.lottoId),
+    index('preparazione_ingrediente_da_idx').on(t.daPreparazioneId),
+    check(
+      'preparazione_ingrediente_uno',
+      sql`(${t.lottoId} IS NULL) <> (${t.daPreparazioneId} IS NULL)`,
+    ),
+    check(
+      'preparazione_ingrediente_non_se_stessa',
+      sql`${t.daPreparazioneId} IS NULL OR ${t.daPreparazioneId} <> ${t.preparazioneId}`,
+    ),
+  ],
+);

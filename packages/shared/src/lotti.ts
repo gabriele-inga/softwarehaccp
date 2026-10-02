@@ -103,3 +103,74 @@ export const schemaFiltriDdt = z.object({
   al: z.iso.date().optional(),
   registrazioneId: z.uuid().optional(),
 });
+
+/** F-142: ricetta con gli ingredienti predefiniti (materie prime). */
+export const schemaDatiRicetta = z.object({
+  nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
+  ingredienti: z.array(z.uuid()).max(50).optional(),
+  note: testo(500).nullable().optional(),
+});
+export type DatiRicetta = z.input<typeof schemaDatiRicetta>;
+export const schemaModificaRicetta = schemaDatiRicetta
+  .partial()
+  .extend({ attiva: z.boolean().optional() });
+export const schemaRicetta = z
+  .object({
+    id: z.uuid(),
+    nome: z.string(),
+    ingredienti: z.array(z.uuid()),
+    note: z.string().nullable(),
+    attiva: z.boolean(),
+  })
+  .meta({ id: 'Ricetta' });
+export type Ricetta = z.infer<typeof schemaRicetta>;
+export const schemaElencoRicette = z.object({ ricette: z.array(schemaRicetta) });
+
+/** F-142: ingrediente usato: un lotto ricevuto oppure un'altra preparazione della sede. */
+export const schemaIngredienteUsato = z.union([
+  z.object({ lottoId: z.uuid() }),
+  z.object({ preparazioneId: z.uuid() }),
+]);
+export const schemaDatiPreparazione = z.object({
+  ricettaId: z.uuid().nullable().optional(),
+  nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
+  preparataIl: z.iso.datetime({ offset: true }),
+  ingredienti: z.array(schemaIngredienteUsato).min(1, { error: 'Almeno un ingrediente' }).max(50),
+  quantita: z.number().positive().max(1_000_000).nullable().optional(),
+  unita: testo(20).nullable().optional(),
+  note: testo(500).nullable().optional(),
+});
+export type DatiPreparazione = z.input<typeof schemaDatiPreparazione>;
+
+export const schemaIngredientePreparazione = z.object({
+  lottoId: z.uuid().nullable(),
+  codiceLotto: z.string().nullable(),
+  materia: z.string().nullable(),
+  scadenza: z.iso.date().nullable(),
+  fornitore: z.string().nullable(),
+  preparazioneId: z.uuid().nullable(),
+  preparazione: z.string().nullable(),
+  lottoInterno: z.string().nullable(),
+});
+export const schemaPreparazione = z
+  .object({
+    id: z.uuid(),
+    sedeId: z.uuid(),
+    nome: z.string(),
+    ricetta: z.string().nullable(),
+    lottoInterno: z.string(),
+    preparataIl: z.iso.datetime({ offset: true }),
+    quantita: z.number().nullable(),
+    unita: z.string().nullable(),
+    note: z.string().nullable(),
+    operatore: z.string(),
+    ingredienti: z.array(schemaIngredientePreparazione),
+  })
+  .meta({ id: 'Preparazione' });
+export type Preparazione = z.infer<typeof schemaPreparazione>;
+export const schemaVocePreparazione = schemaPreparazione
+  .omit({ ingredienti: true })
+  .extend({ numeroIngredienti: z.number().int() });
+export const schemaElencoPreparazioni = z.object({
+  preparazioni: z.array(schemaVocePreparazione),
+});

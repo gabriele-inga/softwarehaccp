@@ -1085,7 +1085,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
       const tra = (giorni: number) =>
         new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
-      await api.chiama(
+      const lottiRicevuti = await api.chiama<{ lotti: { id: string; codice: string }[] }>(
         'POST',
         `${t}/sedi/${sedeId}/registrazioni/${ricevimentoId}/lotti`,
         {
@@ -1103,6 +1103,31 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
               quantita: 2,
             },
           ],
+        },
+        ahmed,
+      );
+      // F-142: una ricetta di fantasia e la preparazione di Ahmed con i lotti appena ricevuti.
+      const ricetta = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/ricette`,
+        {
+          nome: 'Ravioli ricotta e mozzarella (demo)',
+          ingredienti: [materie.get('Ricotta (demo)'), materie.get('Mozzarella (demo)')],
+        },
+        marco,
+      );
+      const lottoDi = (codice: string) =>
+        lottiRicevuti.corpo.lotti.find((l) => l.codice === codice)?.id;
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/preparazioni`,
+        {
+          ricettaId: ricetta.corpo.id,
+          nome: 'Ravioli ricotta e mozzarella (demo)',
+          preparataIl: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+          ingredienti: [{ lottoId: lottoDi('RC-0912') }, { lottoId: lottoDi('MZ-0915') }],
+          quantita: 3,
+          unita: 'kg',
         },
         ahmed,
       );

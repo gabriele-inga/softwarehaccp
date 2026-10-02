@@ -4,6 +4,7 @@ import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
 import { rotteAudit } from './audit/rotte.js';
+import { rottePreparazioni } from './lotti/preparazioni.js';
 import { rotteLotti } from './lotti/rotte.js';
 import { rotteExport, type AccodaExport } from './export/rotte.js';
 import type { ArchivioFile } from './file/archivio.js';
@@ -145,6 +146,7 @@ export function buildApp({
         rotteExport(t, { db: dipendenze.db, archivio, accodaExport });
         rotteAudit(t, dipendenze);
         rotteLotti(t, dipendenze);
+        rottePreparazioni(t, dipendenze);
       });
       fatto();
     },

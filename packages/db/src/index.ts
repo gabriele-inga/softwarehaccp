@@ -422,3 +422,16 @@ export {
   type RigaLotto,
   type RigaMateriaPrima,
 } from './lotti.js';
+export {
+  creaPreparazione,
+  creaRicetta,
+  elencoPreparazioni,
+  elencoRicette,
+  ingredientiDi,
+  leggiPreparazione,
+  leggiRicetta,
+  modificaRicetta,
+  prossimoLottoInterno,
+  type RigaPreparazione,
+  type RigaRicetta,
+} from './preparazioni.js';

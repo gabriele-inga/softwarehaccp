@@ -689,3 +689,9 @@
 - Decisioni: i DDT sono legati ai lotti attraverso la registrazione del ricevimento; un DDT archiviato non si modifica (si archivia di nuovo).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-142
+
+## 2026-10-02 — F-142 Preparazioni e tracciabilità dei lotti
+- Fatto: tabelle `ricetta` (azienda), `preparazione` e `preparazione_ingrediente` (sede, RLS tenant + sede, solo SELECT/INSERT sulle preparazioni); rotte `/ricette` e `/sedi/:s/preparazioni` con lotto interno `AAAAMMGG-n` sul giorno locale, ingredienti che possono essere lotti ricevuti o altre preparazioni della sede (catena su più livelli), audit; pagine web "Preparazioni" (la ricetta precompila nome e un selettore di lotto per ogni materia prima) e "Ricette" in Impostazioni; dati demo con una ricetta e una preparazione di Ahmed dai lotti MZ-0915 e RC-0912.
+- Decisioni: lotti esauriti o di un'altra sede rifiutati con 422 (non 404) perché sono dati del corpo; la ricetta è solo un aiuto alla scelta, la preparazione conserva i lotti effettivi; nessuna scadenza interna calcolata (resta a F-144, bloccata da Q-014/Q-026).
+- Problemi / debito tecnico: la quantità di ogni ingrediente usato non si registra (non richiesta); le preparazioni non si correggono né si annullano.
+- Prossima feature suggerita: F-143

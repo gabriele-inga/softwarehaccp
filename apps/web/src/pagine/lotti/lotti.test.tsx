@@ -91,6 +91,10 @@ const ddt = (numero: string, data: string) => ({
 let corpi: { k: string; corpo: unknown }[] = [];
 let esaurito = false;
 let materie: Record<string, unknown>[] = [];
+let ricette: Record<string, unknown>[] = [];
+let preparazioni: Record<string, unknown>[] = [];
+const RIC = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PREP = 'e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const lotto = () => ({
   id: L1,
   sedeId: S,
@@ -151,6 +155,32 @@ function rispondi(livello = 'scrittura') {
             },
           ],
         }),
+      'GET /ricette': () => json({ ricette }),
+      'GET /ricette?tutte=true': () => json({ ricette }),
+      'POST /ricette': () => {
+        const c = corpi.at(-1)?.corpo as Record<string, unknown>;
+        const r = { id: RIC, note: null, attiva: true, ...c };
+        ricette = [r];
+        return json(r, 201);
+      },
+      [`GET /sedi/${S}/preparazioni`]: () => json({ preparazioni }),
+      [`POST /sedi/${S}/preparazioni`]: () => {
+        const c = corpi.at(-1)?.corpo as { nome: string; preparataIl: string };
+        const p = {
+          id: PREP,
+          sedeId: S,
+          nome: c.nome,
+          ricetta: 'Pizza margherita',
+          lottoInterno: '20261002-1',
+          preparataIl: c.preparataIl,
+          quantita: null,
+          unita: null,
+          note: null,
+          operatore: 'Ahmed',
+        };
+        preparazioni = [{ ...p, numeroIngredienti: 1 }];
+        return json({ ...p, ingredienti: [] }, 201);
+      },
       'POST /materie-prime': () => {
         const c = corpi.at(-1)?.corpo as Record<string, unknown>;
         const m = { id: MP, categoria: null, unita: null, fornitori: [], ...c, attiva: true };
@@ -166,6 +196,8 @@ beforeEach(() => {
   corpi = [];
   esaurito = false;
   materie = [];
+  ricette = [];
+  preparazioni = [];
 });
 
 describe('lotti e materie prime', () => {
@@ -236,6 +268,68 @@ describe('lotti e materie prime', () => {
     fireEvent.blur(numero);
     await waitFor(() => {
       expect(screen.queryByText('DDT DDT 9 del 01/09/2026')).toBeNull();
+    });
+  });
+
+  it('ricette (F-142): nuova con le materie prime come ingredienti', async () => {
+    rispondi();
+    materie = [
+      { id: MP, nome: 'Mozzarella', categoria: null, unita: 'kg', fornitori: [], attiva: true },
+    ];
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    expect(await screen.findByText('Nessuna ricetta.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Nome della ricetta'), {
+      target: { value: 'Pizza margherita' },
+    });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Mozzarella' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /ricette')?.corpo).toEqual({
+        nome: 'Pizza margherita',
+        ingredienti: [MP],
+      });
+    });
+    expect(await screen.findByRole('button', { name: 'Disattiva Pizza margherita' })).toBeDefined();
+  });
+
+  it('preparazioni (F-142): dalla ricetta si sceglie il lotto e si ottiene il lotto interno', async () => {
+    rispondi();
+    ricette = [{ id: RIC, nome: 'Pizza margherita', ingredienti: [MP], note: null, attiva: true }];
+    await apriPagina(`/t/${T}/preparazioni`);
+    expect(await screen.findByText('Nessuna preparazione registrata.')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    await screen.findByRole('option', { name: 'Pizza margherita' });
+    fireEvent.change(screen.getByLabelText('Ricetta (facoltativa)'), { target: { value: RIC } });
+    expect((screen.getByLabelText('Cosa hai preparato') as HTMLInputElement).value).toBe(
+      'Pizza margherita',
+    );
+    await screen.findByRole('option', { name: 'Mozzarella · lotto L123 · scad. 15/10/2026' });
+    fireEvent.change(screen.getByLabelText('Ingrediente 1'), { target: { value: `l:${L1}` } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la preparazione' }));
+    expect(
+      await screen.findByText('Preparazione registrata: lotto interno 20261002-1.'),
+    ).toBeDefined();
+    const corpo = corpi.find((c) => c.k === `POST /sedi/${S}/preparazioni`)?.corpo as Record<
+      string,
+      unknown
+    >;
+    expect(corpo).toMatchObject({
+      ricettaId: RIC,
+      nome: 'Pizza margherita',
+      ingredienti: [{ lottoId: L1 }],
+      quantita: null,
+    });
+    await waitFor(() => {
+      expect(
+        screen
+          .getAllByText('Pizza margherita · lotto 20261002-1')
+          .some((e) => e.tagName === 'SPAN'),
+      ).toBe(true);
     });
   });
 });
