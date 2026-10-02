@@ -32,6 +32,7 @@ export const EVENTI_NOTIFICA = [
   { evento: 'valore.fuori_limite', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
   { evento: 'nc.aperta', predefiniti: ['responsabile_haccp'], anticipo: false },
   { evento: 'nc.assegnata', predefiniti: [], anticipo: false },
+  { evento: 'controllo.mancato', predefiniti: ['responsabile_haccp'], anticipo: false },
   { evento: 'manutenzione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: true },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];

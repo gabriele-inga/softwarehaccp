@@ -4,7 +4,13 @@ import { creaDb, type ConnessioneDb } from '@haccp/db';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ContestoJob, DefinizioneJob } from './coda.js';
-import { jobPianificazione, NOME_PIANIFICAZIONE_TENANT } from './pianificazione.js';
+import { jobNotifiche, NOME_NOTIFICHE_TENANT } from './notifiche.js';
+import {
+  jobControlliMancati,
+  jobPianificazione,
+  NOME_MANCATI_TENANT,
+  NOME_PIANIFICAZIONE_TENANT,
+} from './pianificazione.js';
 
 const { url, urlAdmin } = inject('dbTest');
 let conn: ConnessioneDb;
@@ -31,22 +37,28 @@ const FREQUENZA = {
   finestraMinuti: 60,
 };
 
-async function puntoConfigurato(tenantId: string): Promise<string> {
-  const sede = randomUUID();
+async function puntoConfigurato(
+  tenantId: string,
+  { configurato = true, sede = randomUUID(), nuovoTenant = true } = {},
+): Promise<string> {
   const modello = randomUUID();
   const punto = randomUUID();
-  await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
-  await admin`insert into sede (id, tenant_id, nome) values (${sede}, ${tenantId}, 'S')`;
+  if (nuovoTenant) {
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into sede (id, tenant_id, nome) values (${sede}, ${tenantId}, 'S')`;
+  }
   await admin`insert into modello_registro (id, tenant_id, tipo, nome) values (${modello}, ${tenantId}, 'temperatura', 'M')`;
   await admin`insert into modello_registro_versione (tenant_id, modello_id, versione, campi) values (${tenantId}, ${modello}, 1, '[]')`;
   await admin`insert into punto_controllo (id, tenant_id, sede_id, modello_id, nome, frequenza, configurato)
-    values (${punto}, ${tenantId}, ${sede}, ${modello}, 'P', ${admin.json(FREQUENZA)}, true)`;
+    values (${punto}, ${tenantId}, ${sede}, ${modello}, ${configurato ? 'P' : 'Bozza'}, ${admin.json(FREQUENZA)}, ${configurato})`;
   return punto;
 }
 
-function esegui(adesso: Date, tenantId: string) {
-  const perTenant = jobPianificazione(() => adesso).find(
-    (j) => j.nome === NOME_PIANIFICAZIONE_TENANT,
+function esegui(adesso: Date, tenantId: string, soloMancati = false) {
+  const perTenant = (
+    soloMancati ? jobControlliMancati(() => adesso) : jobPianificazione(() => adesso)
+  ).find(
+    (j) => j.nome === (soloMancati ? NOME_MANCATI_TENANT : NOME_PIANIFICAZIONE_TENANT),
   ) as DefinizioneJob<{
     tenantId: string;
   }>;
@@ -88,5 +100,53 @@ describe('job di pianificazione', () => {
     const [voce] = await admin<{ attore: string; azione: string; dopo: unknown }[]>`
       select attore, azione, dopo from audit_log where tenant_id = ${A} and azione = 'segna_mancati'`;
     expect(voce).toEqual({ attore: 'sistema', azione: 'segna_mancati', dopo: { mancati: 3 } });
+  });
+
+  it('F-068: i mancati generano una notifica per sede, solo per punti configurati', async () => {
+    const T = randomUUID();
+    const sede = randomUUID();
+    await puntoConfigurato(T, { sede });
+    // Un punto non configurato con controlli attesi residui non genera avvisi.
+    const bozza = await puntoConfigurato(T, { sede, nuovoTenant: false, configurato: false });
+    await admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine)
+      values (${T}, ${sede}, ${bozza}, '2026-01-12T07:00:00Z', '2026-01-12T08:00:00Z')`;
+    const utente = randomUUID();
+    await admin`insert into utente (id, email) values (${utente}, ${`${utente}@esempio.test`})`;
+    await admin`insert into membership (utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+      values (${utente}, ${T}, 'responsabile_haccp', 'attivo', true)`;
+    await esegui(new Date('2026-01-12T05:00:00Z'), T);
+    // Il job ogni 5 minuti chiude i mancati senza attendere la pianificazione oraria.
+    await esegui(new Date('2026-01-13T10:00:00Z'), T, true);
+    const smista = jobNotifiche().find((j) => j.nome === NOME_NOTIFICHE_TENANT) as DefinizioneJob<{
+      tenantId: string;
+    }>;
+    await smista.esegui(
+      { tenantId: T },
+      {
+        id: randomUUID(),
+        ripetizione: 0,
+        db: conn.db,
+        log: () => undefined,
+        accoda: () => Promise.resolve(null),
+      },
+    );
+    const notifiche = await admin<
+      { utente_id: string; titolo: string; corpo: string; link: string }[]
+    >`
+      select utente_id, titolo, corpo, link from notifica where tenant_id = ${T} and evento = 'controllo.mancato'`;
+    expect(notifiche).toEqual([
+      {
+        utente_id: utente,
+        titolo: '3 controlli non effettuati: S',
+        corpo: 'P (3)',
+        link: `/t/${T}/oggi`,
+      },
+    ]);
+    // Nessun nuovo mancato ⇒ nessun nuovo avviso.
+    await esegui(new Date('2026-01-13T10:05:00Z'), T, true);
+    await esegui(new Date('2026-01-13T10:30:00Z'), T);
+    const [n] = await admin<{ n: number }[]>`
+      select count(*)::int as n from notifica_outbox where tenant_id = ${T}`;
+    expect(n?.n).toBe(1);
   });
 });

@@ -97,13 +97,12 @@ describe('controlli attesi', () => {
       allineaAttesi(tx, p, [finestra(14), finestra(16)], ora(13)),
     );
     // Un altro tenant non vede né chiude i controlli di A.
-    expect(await withTenant(conn.db, ctx(B), (tx) => segnaMancati(tx, ora(20)))).toBe(0);
+    expect(await withTenant(conn.db, ctx(B), (tx) => segnaMancati(tx, ora(20)))).toEqual([]);
     expect(
       await withTenant(conn.db, ctx(B), (tx) => attesiDellaSede(tx, S, ora(0), ora(23))),
     ).toEqual([]);
-    expect(
-      await withTenant(conn.db, ctx(A), (tx) => segnaMancati(tx, ora(15))),
-    ).toBeGreaterThanOrEqual(1);
+    const chiusi = await withTenant(conn.db, ctx(A), (tx) => segnaMancati(tx, ora(15)));
+    expect(chiusi.length).toBeGreaterThanOrEqual(1);
     expect((await stati(p.id)).slice(-2)).toEqual(['14:mancato', '16:atteso']);
   });
 });

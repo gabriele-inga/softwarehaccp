@@ -717,6 +717,7 @@ export const it = {
       'valore.fuori_limite': 'Valore fuori limite',
       'nc.aperta': 'Non conformità aperta',
       'nc.assegnata': 'Non conformità assegnata',
+      'controllo.mancato': 'Controllo non effettuato',
       'manutenzione.scaduta': 'Manutenzione in scadenza o scaduta',
     },
     regola: 'Regola',

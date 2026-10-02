@@ -112,7 +112,7 @@ describe('regole di notifica', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/notifiche`);
     expect(await screen.findByText('Manutenzione in scadenza o scaduta')).toBeDefined();
-    expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(4);
+    expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(5);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -146,7 +146,7 @@ describe('regole di notifica', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Torna al predefinito' }));
     await waitFor(() => {
-      expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(4);
+      expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(5);
     });
   });
 });

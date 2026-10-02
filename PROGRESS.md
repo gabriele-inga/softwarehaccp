@@ -587,3 +587,9 @@
 - Decisioni: anticipo espresso in giorni nell'interfaccia e salvato in minuti; senza regola il comportamento resta quello di F-066.
 - Problemi / debito tecnico: il canale email viene memorizzato ma l'invio arriva con F-071; la scelta di singoli utenti come destinatari è solo via api.
 - Prossima feature suggerita: F-068
+
+## 2026-10-02 — F-068 Alert controlli non effettuati
+- Fatto: nuovo job `controlli-mancati` ogni 5 minuti per tenant (oltre alla pianificazione oraria) che chiude le finestre scadute, scrive l'audit di sistema e accoda l'evento `controllo.mancato`: una notifica per sede ed esecuzione ("3 controlli non effettuati: Via Roma 1", corpo con i punti e quante volte), link alla schermata Oggi. Solo punti attivi e configurati. Destinatari predefiniti d'esempio (Resp. HACCP), modificabili con le regole di F-067 (evento aggiunto al catalogo e alla pagina delle regole). Test del job → outbox → smistamento → notifica, nessun avviso per i punti non configurati né senza nuovi mancati.
+- Decisioni: raggruppamento per sede per non inondare di notifiche chi ha molti punti; `segnaMancati` ora restituisce gli id chiusi.
+- Problemi / debito tecnico: `controllo.in_scadenza` (facoltativo) spostato in F-161, perché richiede un flag per finestra.
+- Prossima feature suggerita: F-161

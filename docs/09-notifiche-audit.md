@@ -5,7 +5,7 @@
 ### Eventi
 | Evento | Sorgente | Quando | Destinatari default | Canali default | Dedup |
 |---|---|---|---|---|---|
-| `controllo.mancato` | job `controlli-mancati` (ogni 5 min) | fine finestra senza registrazione | Resp. HACCP della sede | in-app + email (digest) | `pc:{id}:{finestra}` |
+| `controllo.mancato` | job `controlli-mancati` (ogni 5 min, F-068) e pianificazione oraria | fine finestra senza registrazione (solo punti attivi e configurati) | Resp. HACCP della sede (esempio, regole F-067) | in-app (email con F-071) | una notifica per sede ed esecuzione: `mancati:{sede}:{istante}` |
 | `controllo.in_scadenza` | job | X min prima della fine finestra (config., default spento) | Dipendenti della sede | in-app (push nel Pro) | idem |
 | `valore.fuori_limite` | registrazione (sincrono, dopo il commit) | subito | Resp. HACCP sede + Admin | in-app + email immediata | `reg:{id}` |
 | `nc.aperta` / `nc.assegnata` / `nc.scaduta_azione` | modulo NC / job | subito / scadenza superata | responsabile NC, Resp. HACCP | in-app + email | `nc:{id}:{evento}` |
@@ -31,7 +31,7 @@ evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
 ```
 - **Digest giornaliero** email (ora configurabile per utente, default 18:00 ESEMPIO): riepilogo per azienda/sede. Un consulente riceve un solo digest per tutti i clienti.
 - Email: testo in italiano, **nessun dato sensibile nel corpo** oltre al necessario (titolo + link all'app), link di disiscrizione dal digest.
-- **Implementato (F-066):** tabelle `notifica_outbox` (scritta nella transazione dell'evento con `accodaNotifica`) e `notifica` (unique `utente_id, chiave_dedup`; RLS: ognuno vede solo le proprie, il contesto di sistema del worker le crea); job `notifiche-smista` ogni minuto per tenant: destinatari = membership attive e valide con i ruoli o gli utenti dell'evento, con la sede nell'ambito, escluso l'autore. Eventi collegati: `valore.fuori_limite` (Resp. HACCP + Admin, solo punti configurati), `nc.aperta` (Resp. HACCP), `nc.assegnata` (il nuovo responsabile). Regole configurabili, email e digest: F-067 e successive.
+- **Implementato (F-066):** tabelle `notifica_outbox` (scritta nella transazione dell'evento con `accodaNotifica`) e `notifica` (unique `utente_id, chiave_dedup`; RLS: ognuno vede solo le proprie, il contesto di sistema del worker le crea); job `notifiche-smista` ogni minuto per tenant: destinatari = membership attive e valide con i ruoli o gli utenti dell'evento, con la sede nell'ambito, escluso l'autore. Eventi collegati: `valore.fuori_limite` (Resp. HACCP + Admin, solo punti configurati), `nc.aperta` (Resp. HACCP), `nc.assegnata` (il nuovo responsabile). Regole configurabili, email e digest: F-067 e successive. **F-068:** `controllo.mancato` raggruppato per sede (titolo con il numero, corpo con i punti), link alla schermata Oggi; `controllo.in_scadenza` in F-161.
 - Il centro notifiche in-app mostra badge del contatore, filtri (non lette/tutte), link profondo alla risorsa; "segna tutte come lette".
 - Sulla dashboard gli alert attivi sono **derivati dallo stato** (NC aperte, mancati, scadenze), non dalle notifiche: se una notifica viene letta, il problema resta visibile finché non è risolto.
 - Nessuna notifica per punti di controllo con `configurato = false` (tranne `configurazione.incompleta`).

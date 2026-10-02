@@ -100,31 +100,32 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 30. F-152 Proposte di aggiornamento del piano dalle modifiche operative
 31. F-067 Regole di notifica configurabili
 32. F-068 Alert controlli non effettuati
-33. F-069 Alert valori fuori limite
-34. F-070 Alert scadenze (documenti, formazione, manutenzioni)
-35. F-071 Notifiche email, digest e preferenze
-36. F-074 Andamento storico
-37. F-075 Vista multi-sede e semaforo clienti
-38. F-076 Infrastruttura export PDF
-39. F-077 Export PDF registri per periodo
-40. F-078 Export PDF piano HACCP
-41. F-079 Export NC e pacchetto ispezione
-42. F-080 Export completo dei dati dell'azienda
-43. F-081 Consultazione audit log
-44. F-124 Consultazione degli eventi di accesso
-45. F-139 Materie prime e lotti al ricevimento
-46. F-140 Archivio dei DDT con foto al ricevimento
-47. F-142 Preparazioni e tracciabilità dei lotti
-48. F-143 Ricerca di un lotto e richiamo
-49. F-148 Modalità ispezione
-50. F-097 Calendario attività
-51. F-098 Audit interni con checklist (verifiche)
-52. F-099 Report avanzati e confronto tra sedi
-53. F-096 Editor grafico dei diagrammi di flusso
-54. F-037 Offline base: coda e sincronizzazione
-55. F-095 Offline completo
-56. F-083 Pagine informative e privacy (segnaposto)
-57. F-086 Seed demo "Trattoria da Esempio"
+33. F-161 Avviso controllo in scadenza
+34. F-069 Alert valori fuori limite
+35. F-070 Alert scadenze (documenti, formazione, manutenzioni)
+36. F-071 Notifiche email, digest e preferenze
+37. F-074 Andamento storico
+38. F-075 Vista multi-sede e semaforo clienti
+39. F-076 Infrastruttura export PDF
+40. F-077 Export PDF registri per periodo
+41. F-078 Export PDF piano HACCP
+42. F-079 Export NC e pacchetto ispezione
+43. F-080 Export completo dei dati dell'azienda
+44. F-081 Consultazione audit log
+45. F-124 Consultazione degli eventi di accesso
+46. F-139 Materie prime e lotti al ricevimento
+47. F-140 Archivio dei DDT con foto al ricevimento
+48. F-142 Preparazioni e tracciabilità dei lotti
+49. F-143 Ricerca di un lotto e richiamo
+50. F-148 Modalità ispezione
+51. F-097 Calendario attività
+52. F-098 Audit interni con checklist (verifiche)
+53. F-099 Report avanzati e confronto tra sedi
+54. F-096 Editor grafico dei diagrammi di flusso
+55. F-037 Offline base: coda e sincronizzazione
+56. F-095 Offline completo
+57. F-083 Pagine informative e privacy (segnaposto)
+58. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -939,12 +940,20 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test di risoluzione delle regole (regola di sede prevale su quella aziendale)
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0084_regole_notifica,0085_regole_notifica_rls}.sql`, `packages/db/src/{notifiche,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/api/src/notifiche/regole.ts` (+ test), `apps/worker/src/{notifiche,scadenze-manutenzioni}.ts` (+ test), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `apps/web/src/api/regole-notifica.ts`, `docs/05`, `docs/06`. Il canale email si salva già nella regola ma l'invio arriva con F-071
 
-### [ ] F-068 Alert controlli non effettuati · S
+### [x] F-068 Alert controlli non effettuati · S
 - Dipende da: F-067, F-029
 - Criteri di accettazione:
   - Evento `controllo.mancato` quando un controllo atteso diventa mancato; opzionale `controllo.in_scadenza`
   - Nessun alert per punti non configurati
   - Test end-to-end del job → notifica
+- Completata il: 2026-10-02 · File: `packages/db/src/pianificazione.ts` (+ test), `packages/shared/src/notifiche.ts`, `apps/worker/src/{pianificazione,jobs}.ts` (+ test), `apps/web/src/i18n/it.ts`, `docs/09`. `controllo.in_scadenza` spostato in F-161
+
+### [ ] F-161 Avviso controllo in scadenza · S
+- Dipende da: F-068
+- Criteri di accettazione:
+  - Evento `controllo.in_scadenza` (spento di default) con anticipo dalla regola di notifica, una sola volta per finestra (flag sul controllo atteso)
+  - Destinatari predefiniti d'esempio: dipendenti della sede; nessun avviso per punti non configurati
+  - Test del job con anticipo e senza regola
 - Completata il: — · File: —
 
 ### [ ] F-069 Alert valori fuori limite · S

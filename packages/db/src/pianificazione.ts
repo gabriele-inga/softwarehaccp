@@ -5,7 +5,7 @@
  */
 import { and, eq, gt, inArray, lte, notInArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { controlloAtteso, puntoControllo } from './schema.js';
+import { controlloAtteso, puntoControllo, sede } from './schema.js';
 
 export interface FinestraAttesa {
   inizio: Date;
@@ -65,14 +65,42 @@ export async function allineaAttesi(
   return { inserite, annullate: annullate.length };
 }
 
-/** Finestre chiuse senza registrazione ⇒ `mancato`. Restituisce quante. */
-export async function segnaMancati(tx: Tx, adesso: Date): Promise<number> {
+/** Finestre chiuse senza registrazione ⇒ `mancato`. Restituisce gli id dei controlli chiusi. */
+export async function segnaMancati(tx: Tx, adesso: Date): Promise<string[]> {
   const righe = await tx
     .update(controlloAtteso)
     .set({ stato: 'mancato', aggiornatoIl: sql`now()` })
     .where(and(eq(controlloAtteso.stato, 'atteso'), lte(controlloAtteso.finestraFine, adesso)))
     .returning({ id: controlloAtteso.id });
-  return righe.length;
+  return righe.map((r) => r.id);
+}
+
+/**
+ * F-068: dettagli dei controlli mancati per l'avviso, solo di punti attivi e configurati,
+ * ordinati per sede e finestra.
+ */
+export function descriviMancati(tx: Tx, ids: readonly string[]) {
+  if (ids.length === 0) return Promise.resolve([]);
+  return tx
+    .select({
+      id: controlloAtteso.id,
+      sedeId: controlloAtteso.sedeId,
+      sedeNome: sede.nome,
+      puntoId: puntoControllo.id,
+      puntoNome: puntoControllo.nome,
+      finestraFine: controlloAtteso.finestraFine,
+    })
+    .from(controlloAtteso)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, controlloAtteso.puntoControlloId))
+    .innerJoin(sede, eq(sede.id, controlloAtteso.sedeId))
+    .where(
+      and(
+        inArray(controlloAtteso.id, [...ids]),
+        eq(puntoControllo.attivo, true),
+        eq(puntoControllo.configurato, true),
+      ),
+    )
+    .orderBy(controlloAtteso.sedeId, controlloAtteso.finestraFine);
 }
 
 /** Punti di controllo del contesto con i dati che servono alla pianificazione. */
