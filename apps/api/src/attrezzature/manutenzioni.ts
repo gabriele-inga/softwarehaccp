@@ -100,12 +100,14 @@ export async function scadenzeManutenzioni(
   tx: Tx,
   ctx: ContestoRichiesta,
   sede?: string,
+  tutte = false,
 ): Promise<Scadenza[]> {
   const oggi = dataLocale(new Date());
   const righe = await pianiAttivi(tx, sede);
   return righe.flatMap(({ piano: p, attrezzatura }) => {
     const stato = statoScadenza(p.prossimaIl, p.preavvisoGiorni, oggi);
-    return puoLeggereAttrezzature(ctx, p.sedeId) && (stato === 'in_scadenza' || stato === 'scaduto')
+    return puoLeggereAttrezzature(ctx, p.sedeId) &&
+      (stato === 'in_scadenza' || stato === 'scaduto' || (tutte && stato === 'valido'))
       ? [
           {
             tipo: 'manutenzione' as const,

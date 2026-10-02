@@ -43,6 +43,7 @@ import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
+import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
 import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
@@ -349,6 +350,12 @@ const preparazioni = createRoute({
   path: '/preparazioni',
   component: PaginaPreparazioni,
 });
+// F-097: calendario attività (funzione Pro).
+const calendario = createRoute({
+  getParentRoute: () => tenant,
+  path: '/calendario',
+  component: PaginaCalendario,
+});
 // F-148: modalità ispezione della sede corrente.
 const ispezione = createRoute({
   getParentRoute: () => tenant,
@@ -504,6 +511,7 @@ const alberoRotte = radice.addChildren([
     preparazioni,
     tracciabilita,
     ispezione,
+    calendario,
     ricette,
     materiePrime,
     pulizie,

@@ -1354,13 +1354,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Usabile da tablet
 - Completata il: — · File: —
 
-### [ ] F-097 Calendario attività · M
+### [x] F-097 Calendario attività · M
 - Dipende da: F-029
 - Criteri di accettazione:
   - Vista settimana/mese dei controlli attesi, delle manutenzioni e delle scadenze per sede
   - Filtri per tipo; link all'azione
   - Test dell'endpoint del calendario
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/shared/src/{calendario,documenti,index}.ts`, `packages/db/src/{pianificazione,index}.ts`, `apps/api/src/calendario/rotte.ts` (+ test), `apps/api/src/{app,documenti/rotte,formazione/rotte,attrezzature/manutenzioni}.ts`, `apps/web/src/pagine/calendario/PaginaCalendario.tsx` (+ test), `apps/web/src/api/calendario.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/06`
 
 ### [ ] F-098 Audit interni con checklist (verifiche) · M
 - Dipende da: F-027, F-053

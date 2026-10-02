@@ -110,6 +110,7 @@ export async function scadenzeFormazione(
   tx: Tx,
   ctx: ContestoRichiesta,
   sede?: string,
+  tutte = false,
 ): Promise<Scadenza[]> {
   if (!can(ctx, 'formazione', 'lettura', sede)) return [];
   const addetti = await addettiVisibili(tx, ctx, sede);
@@ -121,7 +122,9 @@ export async function scadenzeFormazione(
   return righe.flatMap((r) => {
     const stato = statoScadenza(r.scadeIl, r.preavvisoGiorni, oggi);
     const a = addetti.find((x) => x.id === r.addettoId);
-    return r.scadeIl && a && (stato === 'in_scadenza' || stato === 'scaduto')
+    return r.scadeIl &&
+      a &&
+      (stato === 'in_scadenza' || stato === 'scaduto' || (tutte && stato === 'valido'))
       ? [
           {
             tipo: 'formazione' as const,

@@ -3,7 +3,7 @@
  * dalla frequenza e chiusura delle finestre scadute. Da usare dentro `withTenant`.
  * Le finestre già iniziate non vengono mai toccate: si rigenerano solo quelle future.
  */
-import { and, eq, gt, inArray, lte, notInArray, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lt, lte, notInArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { controlloAtteso, puntoControllo, sede } from './schema.js';
 
@@ -170,4 +170,45 @@ export async function segnaAvvisatiInScadenza(tx: Tx, ids: readonly string[]): P
     .update(controlloAtteso)
     .set({ avvisatoInScadenza: true, aggiornatoIl: sql`now()` })
     .where(inArray(controlloAtteso.id, [...ids]));
+}
+
+/** F-097: finestre registrate della sede nel periodo (escluse le annullate) con il punto. */
+export function controlliDelPeriodo(tx: Tx, sedeId: string, da: Date, a: Date) {
+  return tx
+    .select({
+      id: controlloAtteso.id,
+      puntoId: controlloAtteso.puntoControlloId,
+      nome: puntoControllo.nome,
+      inizio: controlloAtteso.finestraInizio,
+      stato: controlloAtteso.stato,
+    })
+    .from(controlloAtteso)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, controlloAtteso.puntoControlloId))
+    .where(
+      and(
+        eq(controlloAtteso.sedeId, sedeId),
+        gte(controlloAtteso.finestraInizio, da),
+        lt(controlloAtteso.finestraInizio, a),
+        notInArray(controlloAtteso.stato, ['annullato']),
+      ),
+    )
+    .orderBy(controlloAtteso.finestraInizio, puntoControllo.nome);
+}
+
+/** F-097: punti attivi e configurati della sede, con la frequenza (per i controlli previsti). */
+export function puntiPianificatiDellaSede(tx: Tx, sedeId: string) {
+  return tx
+    .select({
+      id: puntoControllo.id,
+      nome: puntoControllo.nome,
+      frequenza: puntoControllo.frequenza,
+    })
+    .from(puntoControllo)
+    .where(
+      and(
+        eq(puntoControllo.sedeId, sedeId),
+        eq(puntoControllo.attivo, true),
+        eq(puntoControllo.configurato, true),
+      ),
+    );
 }

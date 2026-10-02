@@ -162,7 +162,8 @@ export const schemaScadenza = z.object({
   titolo: z.string(),
   sedeId: z.uuid().nullable(),
   scadenza: z.iso.date(),
-  stato: z.enum(['in_scadenza', 'scaduto']),
+  /** `valido` solo nel calendario (F-097): gli avvisi riportano in scadenza e scaduti. */
+  stato: z.enum(['valido', 'in_scadenza', 'scaduto']),
 });
 export type Scadenza = z.infer<typeof schemaScadenza>;
 export const schemaElencoScadenze = z

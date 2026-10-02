@@ -106,7 +106,9 @@ export {
 export {
   allineaAttesi,
   attesiDellaSede,
+  controlliDelPeriodo,
   puntiDaPianificare,
+  puntiPianificatiDellaSede,
   segnaMancati,
   descriviMancati,
   attesiInScadenza,

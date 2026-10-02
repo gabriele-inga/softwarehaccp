@@ -707,3 +707,9 @@
 - Decisioni: senza configurazione il periodo proposto è di 30 giorni (`GIORNI_ISPEZIONE_PREDEFINITI`: preferenza d'uso dell'app, non un valore normativo); la vista è di sola consultazione e non contiene diciture sulla conformità; il permesso minimo è la lettura dei registri della sede.
 - Problemi / debito tecnico: lo schermo intero usa la Fullscreen API del browser (su iPhone Safari non è disponibile per le pagine: il pulsante non compare); l'avvio si registra a ogni apertura della pagina.
 - Prossima feature suggerita: F-097
+
+## 2026-10-02 — F-097 Calendario attività
+- Fatto: rotta `GET /sedi/:s/calendario` (funzione Pro `calendario_attivita`) con i controlli attesi registrati e quelli previsti dalla frequenza oltre l'orizzonte di pianificazione (senza doppioni), le scadenze di manutenzioni, documenti e attestati anche fuori dal preavviso, filtro per tipo e periodo massimo di 62 giorni; le funzioni di scadenza accettano `ancheValide` e lo stato `valido`; pagina web "Calendario attività" con vista settimana (giorni in elenco) e mese (griglia con il numero di attività e dettaglio del giorno scelto), filtri per tipo e link all'azione (compilazione, scheda attrezzatura, documento, formazione); la demo passa al piano Pro.
+- Decisioni: i controlli `previsto` non sono salvati (calcolati al volo con la stessa funzione `finestre` della pianificazione) e sono limitati a 5000 eventi; il link alla compilazione solo per i controlli ancora da fare; la vista mese mostra solo i conteggi per stare in uno schermo da smartphone.
+- Problemi / debito tecnico: delle manutenzioni si vede solo la prossima scadenza (non le ricorrenze successive); nessuna esportazione del calendario (iCal) per ora.
+- Prossima feature suggerita: F-098

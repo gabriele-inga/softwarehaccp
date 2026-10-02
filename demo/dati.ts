@@ -258,6 +258,8 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       marco,
     );
     const tenantId = azienda.corpo.id;
+    // F-097: la demo mostra anche le funzioni Pro (calendario attività…).
+    await sql`update tenant set piano = 'pro' where id = ${tenantId}`;
     const dueFattoriMarco = await attivaDueFattori(api, marco);
 
     const t = `/t/${tenantId}`;

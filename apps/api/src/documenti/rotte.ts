@@ -101,14 +101,20 @@ const puoScrivere = (ctx: ContestoRichiesta, sedeId: string | null) =>
   can(ctx, 'documenti', 'scrittura', sedeId);
 
 /** F-057: documenti in scadenza o scaduti visibili a chi chiede, dal più vicino. */
-export async function scadenzeVisibili(tx: Tx, ctx: ContestoRichiesta, sede?: string) {
+export async function scadenzeVisibili(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  sede?: string,
+  tutte = false,
+) {
   const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
   const oggi = dataLocale(new Date());
   const righe = await elencoDocumenti(tx, { sede, soloCategorie: categorie.map((c) => c.id) });
   const scadenze = righe.flatMap((d) => {
     const c = categorie.find((x) => x.id === d.categoriaId);
     const stato = statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi);
-    return d.scadenza && (stato === 'in_scadenza' || stato === 'scaduto')
+    return d.scadenza &&
+      (stato === 'in_scadenza' || stato === 'scaduto' || (tutte && stato === 'valido'))
       ? [
           {
             tipo: 'documento' as const,
@@ -153,14 +159,20 @@ function puoVedereManutenzioni(ctx: ContestoRichiesta, sede?: string): boolean {
  * F-057/F-157/F-059: scadenze unificate dalla più vicina: documenti (con `documenti` in
  * lettura), piani di manutenzione (per chi vede le attrezzature della sede) e attestati.
  */
-export async function scadenzeUnificate(tx: Tx, ctx: ContestoRichiesta, sede?: string) {
+export async function scadenzeUnificate(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  sede?: string,
+  /** F-097: anche quelle non ancora nel preavviso (per il calendario). */
+  ancheValide = false,
+) {
   const documenti = can(ctx, 'documenti', 'lettura', sede)
-    ? await scadenzeVisibili(tx, ctx, sede)
+    ? await scadenzeVisibili(tx, ctx, sede, ancheValide)
     : [];
   const tutte: Scadenza[] = [
     ...documenti,
-    ...(await scadenzeManutenzioni(tx, ctx, sede)),
-    ...(await scadenzeFormazione(tx, ctx, sede)),
+    ...(await scadenzeManutenzioni(tx, ctx, sede, ancheValide)),
+    ...(await scadenzeFormazione(tx, ctx, sede, ancheValide)),
   ];
   return tutte.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
 }

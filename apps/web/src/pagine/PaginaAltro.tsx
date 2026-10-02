@@ -265,6 +265,11 @@ export function PaginaAltro() {
             <Voce>{t('preparazioni')}</Voce>
           </Link>
         ) : null}
+        {contesto.data?.funzioni.includes('calendario_attivita') ? (
+          <Link to="/t/$tenantId/calendario" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('calendario')}</Voce>
+          </Link>
+        ) : null}
         {permessi && permessi.registri.livello !== 'nessuno' ? (
           <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('tracciabilita')}</Voce>
