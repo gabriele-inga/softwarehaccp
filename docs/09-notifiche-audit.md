@@ -72,3 +72,5 @@ evento dominio ─► outbox (stessa transazione) ─► job "notifiche.smista"
 
 ### Storico modifiche visibile all'utente
 Oltre all'audit log tecnico, le entità HACCP mostrano uno **storico leggibile**: versioni delle registrazioni, `nc_evento`, versioni di piano e documenti. Questo storico è costruito sulle tabelle di dominio, non sull'audit log.
+
+- **F-070:** job `scadenze` (ogni ora al minuto 35, per tenant) per documenti (`documento.in_scadenza` / `documento.scaduto`), attestati (`formazione.in_scadenza` / `formazione.scaduta`) e piani di manutenzione (`manutenzione.scaduta` per entrambe le soglie). Preavviso dell'elemento (categoria, attestato, piano), altrimenti anticipo della regola; un avviso per soglia e data di scadenza registrato in `scadenza_avvisata` (un rinnovo riapre gli avvisi). Chiavi `doc|att|manut:{id}:{scadenza}:{soglia}`.

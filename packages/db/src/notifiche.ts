@@ -5,7 +5,7 @@
  */
 import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { notifica, notificaOutbox, regolaNotifica } from './schema.js';
+import { notifica, notificaOutbox, regolaNotifica, scadenzaAvvisata } from './schema.js';
 
 export interface NuovaNotifica {
   tenantId: string;
@@ -230,4 +230,26 @@ export async function salvaRegola(
 
 export async function eliminaRegola(tx: Tx, id: string): Promise<void> {
   await tx.delete(regolaNotifica).where(eq(regolaNotifica.id, id));
+}
+
+/**
+ * F-070: registra che la soglia di scadenza è stata avvisata; `false` se lo era già (in tal caso
+ * non si accoda nulla).
+ */
+export async function segnaSogliaAvvisata(
+  tx: Tx,
+  d: {
+    tenantId: string;
+    entitaTipo: 'documento' | 'attestato_formazione' | 'manutenzione_piano';
+    entitaId: string;
+    scadenza: string;
+    soglia: 'in_scadenza' | 'scaduto';
+  },
+): Promise<boolean> {
+  const righe = await tx
+    .insert(scadenzaAvvisata)
+    .values(d)
+    .onConflictDoNothing()
+    .returning({ id: scadenzaAvvisata.id });
+  return righe.length > 0;
 }

@@ -230,6 +230,7 @@ export {
   contaNonLette,
   notificheUtente,
   segnaLette,
+  segnaSogliaAvvisata,
   smistaNotifiche,
   type NuovaNotifica,
   type RigaNotifica,
@@ -276,8 +277,6 @@ export {
   modificaPianoManutenzione,
   pianiAttivi,
   pianiAttrezzatura,
-  scadutiDaNotificare,
-  segnaScadenzaNotificata,
   type RigaIntervento,
   type RigaPianoManutenzione,
 } from './manutenzioni.js';
@@ -353,3 +352,9 @@ export {
   type RigaRiferimento,
 } from './riferimenti.js';
 export * as schema from './schema.js';
+export {
+  attestatiInScadenza,
+  documentiInScadenza,
+  manutenzioniInScadenza,
+  type ScadenzaDaValutare,
+} from './scadenze.js';

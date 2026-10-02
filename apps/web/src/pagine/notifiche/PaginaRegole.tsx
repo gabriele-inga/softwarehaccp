@@ -20,6 +20,7 @@ function ModuloRegola({
   regola,
   predefiniti,
   anticipo,
+  inMinuti,
   onFine,
 }: {
   tenantId: string;
@@ -28,14 +29,16 @@ function ModuloRegola({
   regola: Regola | undefined;
   predefiniti: readonly string[];
   anticipo: boolean;
+  inMinuti: boolean;
   onFine: () => void;
 }) {
   const { t } = useTranslation('regoleNotifica');
   const op = useRegole(tenantId);
   const [ruoli, setRuoli] = useState<string[]>(regola?.ruoli ?? [...predefiniti]);
   const [canali, setCanali] = useState<string[]>(regola?.canali ?? ['in_app']);
+  const unita = inMinuti ? 1 : 1440;
   const [giorni, setGiorni] = useState(
-    regola?.anticipoMinuti ? String(Math.floor(regola.anticipoMinuti / 1440)) : '',
+    regola?.anticipoMinuti ? String(Math.floor(regola.anticipoMinuti / unita)) : '',
   );
   const [attiva, setAttiva] = useState(regola?.attiva ?? true);
   const alterna = (l: string[], x: string, si: boolean) =>
@@ -49,7 +52,7 @@ function ModuloRegola({
         ruoli: ruoli as Regola['ruoli'],
         utenti: regola?.utenti ?? [],
         canali: (canali.length > 0 ? canali : ['in_app']) as Regola['canali'],
-        anticipoMinuti: anticipo && giorni ? Number(giorni) * 1440 : null,
+        anticipoMinuti: anticipo && giorni ? Math.min(Number(giorni) * unita, 525_600) : null,
         attiva,
       },
       { onSuccess: onFine },
@@ -96,7 +99,7 @@ function ModuloRegola({
       </fieldset>
       {anticipo ? (
         <Campo
-          etichetta={t('anticipo')}
+          etichetta={inMinuti ? t('anticipoMinuti') : t('anticipo')}
           aiuto={t('aiutoAnticipo')}
           inputMode="numeric"
           value={giorni}
@@ -185,6 +188,7 @@ export function PaginaRegole() {
                   regola={r}
                   predefiniti={e.predefiniti}
                   anticipo={e.anticipo}
+                  inMinuti={'anticipoInMinuti' in e}
                   onFine={() => {
                     setInModifica(null);
                   }}
@@ -195,7 +199,11 @@ export function PaginaRegole() {
                     {r ? t('regola') : t('predefinita')}:{' '}
                     {!r && 'soloConRegola' in e ? t('soloConRegola') : descrivi(r, e.predefiniti)}
                     {r?.anticipoMinuti
-                      ? ` · ${t('anticipoGiorni', { count: Math.floor(r.anticipoMinuti / 1440) })}`
+                      ? ` · ${
+                          'anticipoInMinuti' in e
+                            ? t('anticipoMinutiN', { count: r.anticipoMinuti })
+                            : t('anticipoGiorni', { count: Math.floor(r.anticipoMinuti / 1440) })
+                        }`
                       : ''}
                   </span>
                   <span className="flex flex-wrap gap-3">

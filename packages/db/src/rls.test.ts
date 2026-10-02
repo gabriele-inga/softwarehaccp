@@ -136,6 +136,7 @@ describe('ruoli e configurazione RLS', () => {
       'responsabile_haccp',
       'riferimento_collegamento',
       'riferimento_normativo',
+      'scadenza_avvisata',
       'sede',
       'tenant',
       'voce_piano_pulizie',

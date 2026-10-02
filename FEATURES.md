@@ -964,13 +964,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: una registrazione conforme non genera alert
 - Completata il: 2026-10-02 · File: `apps/api/src/{app,main}.ts`, `apps/api/src/registri/registrazioni.ts`, `apps/api/src/notifiche/notifiche.test.ts`, `apps/api/test/app-test.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/notifiche.ts`, `docs/09`
 
-### [ ] F-070 Alert scadenze (documenti, formazione, manutenzioni) · S
+### [x] F-070 Alert scadenze (documenti, formazione, manutenzioni) · S
 - Dipende da: F-067, F-057, F-059, F-048
 - Criteri di accettazione:
   - Job giornaliero che emette `*.in_scadenza` / `*.scaduto` secondo gli anticipi configurati
   - Dedup per soglia (una notifica per soglia, non una al giorno)
   - Test con date simulate
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0087_scadenze_avvisate,0088_scadenze_avvisate_rls}.sql`, `packages/db/src/{scadenze,notifiche,manutenzioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/{scadenze,jobs}.ts` (+ test, sostituisce `scadenze-manutenzioni`), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/05`, `docs/09`
 
 ### [ ] F-071 Notifiche email, digest e preferenze · M
 - Dipende da: F-067, F-009

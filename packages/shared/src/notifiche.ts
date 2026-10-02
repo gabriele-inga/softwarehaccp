@@ -44,9 +44,20 @@ export const EVENTI_NOTIFICA = [
     evento: 'controllo.in_scadenza',
     predefiniti: ['dipendente'],
     anticipo: true,
+    /** Anticipo in minuti (gli altri eventi in giorni). */
+    anticipoInMinuti: true,
     soloConRegola: true,
   },
   { evento: 'manutenzione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: true },
+  // F-070: l'anticipo della regola vale quando categoria o attestato non hanno un preavviso.
+  { evento: 'documento.in_scadenza', predefiniti: ['responsabile_haccp', 'admin'], anticipo: true },
+  { evento: 'documento.scaduto', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
+  {
+    evento: 'formazione.in_scadenza',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: true,
+  },
+  { evento: 'formazione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];
 export const CANALI_NOTIFICA = ['in_app', 'email'] as const;

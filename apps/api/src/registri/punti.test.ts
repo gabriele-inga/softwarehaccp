@@ -1,6 +1,7 @@
 /** Punti di controllo (F-028) su PostgreSQL reale: configurazione, limiti, permessi, audit. */
 import { randomUUID } from 'node:crypto';
-import { afterAll, describe, expect, it } from 'vitest';
+import { dataLocale } from '@haccp/shared';
+import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
 
 const { app, admin, chiudi } = creaAppTest();
@@ -279,6 +280,13 @@ describe('punti di controllo', () => {
     };
     expect(await conta('atteso')).toBe(0);
     const url = `${t}/sedi/${s1}/punti-controllo/${p.id}`;
+    // Orologio fermo prima delle finestre del giorno (solo `Date`): una finestra già aperta non
+    // si annulla mai e renderebbe il test dipendente dall'ora di esecuzione.
+    const domani = new Date(Date.now() + 86_400_000);
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${dataLocale(domani)}T02:00:00Z`) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     await chiama('PATCH', url, amministratore, { frequenza: FREQUENZA });
     // Due orari al giorno per l'orizzonte di pianificazione (7 giorni, ± la giornata in corso).
     const attesi = await conta('atteso');

@@ -610,6 +610,20 @@
       "when": 1790909098407,
       "tag": "0086_controllo_in_scadenza",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1790909954596,
+      "tag": "0087_scadenze_avvisate",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1790909955651,
+      "tag": "0088_scadenze_avvisate_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -1905,3 +1905,30 @@ export const regolaNotifica = pgTable(
     ),
   ],
 );
+
+/**
+ * F-070: soglie di scadenza già avvisate (una notifica per soglia, non una al giorno). Una
+ * nuova data di scadenza riapre gli avvisi.
+ */
+export const scadenzaAvvisata = pgTable(
+  'scadenza_avvisata',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id').notNull(),
+    scadenza: date('scadenza', { mode: 'string' }).notNull(),
+    soglia: text('soglia').notNull(),
+    creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('scadenza_avvisata_key').on(t.tenantId, t.entitaTipo, t.entitaId, t.scadenza, t.soglia),
+    check('scadenza_avvisata_soglia', sql`${t.soglia} IN ('in_scadenza', 'scaduto')`),
+    check(
+      'scadenza_avvisata_tipo',
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano')`,
+    ),
+  ],
+);

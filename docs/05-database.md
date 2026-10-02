@@ -79,13 +79,14 @@ Convenzioni:
 | `documento` | 🏢 | tenant_id, sede_id (null = aziendale), categoria_id, titolo, descrizione, scadenza, versione_corrente_id, stato (`attivo`/`archiviato`) |
 | `documento_versione` | 🏢🔒 | tenant_id, documento_id, numero, file_id, note, caricata_da, caricata_il, stato (`bozza`/`approvata`/`rifiutata`), approvata_da, approvata_il, firma_id |
 | `attestato_formazione` | 🏢 | tenant_id, addetto_id, tipo, ente, rilasciato_il, scade_il (inserita a mano, Q-015), preavviso_giorni (opz.), file_id, attivo | F-059 (0068–0069): RLS tenant; nessun DELETE, si archivia; CHECK scadenza ≥ rilascio |
-| `manutenzione_piano` | 📍 | tenant_id, sede_id, attrezzatura_id, descrizione, frequenza jsonb (`{ogni, unita}`), prossima_il, preavviso_giorni (F-157, opz. 1–365), notificata_scadenza (F-157), fornitore_id, attivo | F-048 (0065–0066): nessun DELETE, si disattiva. F-157 (0067): il job `scadenze-manutenzioni` notifica una volta per scadenza |
+| `manutenzione_piano` | 📍 | tenant_id, sede_id, attrezzatura_id, descrizione, frequenza jsonb (`{ogni, unita}`), prossima_il, preavviso_giorni (F-157, opz. 1–365), notificata_scadenza (F-157), fornitore_id, attivo | F-048 (0065–0066): nessun DELETE, si disattiva. F-157 (0067): avviso di scadenza; F-070: lo gestisce il job `scadenze` con `scadenza_avvisata` (`notificata_scadenza` non più usata) |
 | `manutenzione_intervento` | 📍 | tenant_id, sede_id, attrezzatura_id, piano_id, tipo (`programmata`/`straordinaria`), eseguito_il, eseguito_da_testo, esito (`positivo`/`negativo`), note, allegati uuid[], nc_id, registrato_da | F-048: solo INSERT/SELECT per `app_user`; CHECK programmata ⇔ piano |
 
 ## 7. Firma, notifiche, audit, export
 | Tabella | Tipo | Colonne principali | Note |
 |---|---|---|---|
 | `firma` | 🏢🔒 | tenant_id, utente_id, entita_tipo, entita_id, azione (`approva`/`chiude`/`conferma`), hash_contenuto (SHA-256 del JSON canonico), firmata_il, metodo (`conferma_autenticata`/`grafometrica`), immagine_file_id, ip, user_agent | Firma elettronica semplice (Q-016) |
+| `scadenza_avvisata` | 🏢 | tenant_id, entita_tipo (`documento`/`attestato_formazione`/`manutenzione_piano`), entita_id, scadenza, soglia (`in_scadenza`/`scaduto`), creata_il | F-070 (0087–0088): unique su tutte le colonne chiave ⇒ un avviso per soglia e per data di scadenza; solo SELECT/INSERT per `app_user` |
 | `regola_notifica` | 🏢 | tenant_id, sede_id (null = aziendale), evento, ruoli text[], utenti uuid[], canali text[] (`in_app`/`email`), anticipo_minuti, attiva | F-067 (0084–0085): unique NULLS NOT DISTINCT (tenant, sede, evento); la regola della sede prevale su quella aziendale; senza regola valgono i predefiniti d'esempio di `EVENTI_NOTIFICA` |
 | `notifica` | 🏢 | tenant_id, utente_id, evento, titolo, corpo, link, gravita, chiave_dedup, letta_il, creata_il | unique(utente_id, chiave_dedup) |
 | `notifica_invio` | 🏢 | tenant_id, notifica_id, canale (`email`/`push`), stato, tentativi, errore | |

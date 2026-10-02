@@ -1,5 +1,5 @@
 /** Manutenzioni (F-048): piani per attrezzatura e interventi, dentro `withTenant`. */
-import { and, asc, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { attrezzatura, manutenzioneIntervento, manutenzionePiano } from './schema.js';
 
@@ -84,30 +84,4 @@ export function pianiAttivi(tx: Tx, sedeId?: string) {
       ),
     )
     .orderBy(asc(manutenzionePiano.prossimaIl));
-}
-
-/** F-157: piani scaduti (prima di `oggi`) la cui scadenza non è ancora stata notificata. */
-export function scadutiDaNotificare(tx: Tx, oggi: string) {
-  return tx
-    .select({ piano: manutenzionePiano, attrezzatura: attrezzatura.nome })
-    .from(manutenzionePiano)
-    .innerJoin(attrezzatura, eq(attrezzatura.id, manutenzionePiano.attrezzaturaId))
-    .where(
-      and(
-        eq(manutenzionePiano.attivo, true),
-        eq(attrezzatura.attiva, true),
-        lt(manutenzionePiano.prossimaIl, oggi),
-        or(
-          isNull(manutenzionePiano.notificataScadenza),
-          ne(manutenzionePiano.notificataScadenza, manutenzionePiano.prossimaIl),
-        ),
-      ),
-    );
-}
-
-export async function segnaScadenzaNotificata(tx: Tx, id: string, scadenza: string) {
-  await tx
-    .update(manutenzionePiano)
-    .set({ notificataScadenza: scadenza })
-    .where(eq(manutenzionePiano.id, id));
 }
