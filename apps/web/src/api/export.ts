@@ -1,0 +1,27 @@
+/** F-076: esportazioni PDF dell'utente. */
+import { schemaElencoExport, schemaExport, type RichiestaExport } from '@haccp/shared';
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from './client.js';
+
+const base = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}/export`;
+const chiave = (tenantId: string) => ['t', tenantId, 'export'] as const;
+
+export function queryExport(tenantId: string) {
+  return queryOptions({
+    queryKey: chiave(tenantId),
+    queryFn: ({ signal }) => api.get(base(tenantId), schemaElencoExport, signal),
+    // Finché c'è un PDF in preparazione si aggiorna da solo.
+    refetchInterval: (q) =>
+      q.state.data?.export.some((e) => e.stato === 'in_coda' || e.stato === 'in_corso')
+        ? 3000
+        : false,
+  });
+}
+
+export function useRichiediExport(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (r: RichiestaExport) => api.post(base(tenantId), r, schemaExport),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) }),
+  });
+}

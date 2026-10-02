@@ -1,0 +1,82 @@
+/** Esportazioni PDF (F-076): richiesta, permessi, solo le proprie, link a scadenza, audit. */
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { creaAppTest } from '../../test/app-test.js';
+import { scenario } from '../../test/scenario.js';
+
+const appTest = creaAppTest();
+afterAll(appTest.chiudi);
+const { chiama, azienda } = scenario(appTest);
+const { admin } = appTest;
+
+interface Export {
+  id: string;
+  stato: string;
+  url: string | null;
+  sedeId: string | null;
+}
+
+describe('esportazioni', () => {
+  it('richiesta accodata con audit; stato, url firmato e scadenza; solo le proprie', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const res = await chiama('POST', `${t}/export`, amministratore, { tipo: 'prova' });
+    expect(res.statusCode).toBe(202);
+    const e = res.json<Export>();
+    expect(e).toMatchObject({ stato: 'in_coda', url: null, sedeId: null });
+    expect(appTest.exportAccodati).toContainEqual({ tenantId, exportId: e.id });
+    const [voce] = await admin<{ azione: string }[]>`
+      select azione from audit_log where tenant_id = ${tenantId} and entita_id = ${e.id}`;
+    expect(voce?.azione).toBe('export');
+
+    // Il worker completa: file generato, scadenza tra 7 giorni.
+    const fileId = randomUUID();
+    const [u] = await admin<
+      { richiesto_da: string }[]
+    >`select richiesto_da from export_job where id = ${e.id}`;
+    await admin`insert into file (id, tenant_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
+      values (${fileId}, ${tenantId}, 'export', ${`t/${tenantId}/${fileId}`}, 'prova.pdf', 'application/pdf', 10, ${'a'.repeat(64)}, 'caricato', ${u?.richiesto_da ?? ''})`;
+    await admin`update export_job set stato = 'completato', file_id = ${fileId}, impronta = ${'b'.repeat(64)},
+      completato_il = now(), scade_il = now() + interval '7 days' where id = ${e.id}`;
+    const letto = (await chiama('GET', `${t}/export/${e.id}`, amministratore)).json<Export>();
+    expect(letto.stato).toBe('completato');
+    expect(decodeURIComponent(letto.url ?? '')).toContain(`t/${tenantId}/${fileId}`);
+    expect(
+      (await chiama('GET', `${t}/export`, amministratore)).json<{ export: Export[] }>().export,
+    ).toHaveLength(1);
+
+    await admin`update export_job set scade_il = now() - interval '1 minute' where id = ${e.id}`;
+    expect(
+      (await chiama('GET', `${t}/export/${e.id}`, amministratore)).json<Export>(),
+    ).toMatchObject({
+      stato: 'scaduto',
+      url: null,
+    });
+
+    // Un altro utente con export non vede la richiesta altrui.
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    expect((await chiama('GET', `${t}/export/${e.id}`, responsabile)).statusCode).toBe(404);
+    expect(
+      (await chiama('GET', `${t}/export`, responsabile)).json<{ export: Export[] }>().export,
+    ).toEqual([]);
+    // Sede fuori ambito ⇒ 403/404; sede propria ⇒ ok.
+    expect([403, 404]).toContain(
+      (await chiama('POST', `${t}/export`, responsabile, { tipo: 'prova', sedeId: s2 })).statusCode,
+    );
+    expect(
+      (await chiama('POST', `${t}/export`, responsabile, { tipo: 'prova', sedeId: s1 })).statusCode,
+    ).toBe(202);
+    // Dipendente senza export.
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await chiama('POST', `${t}/export`, dipendente, { tipo: 'prova' })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await chiama('POST', `${t}/export`, amministratore, { tipo: 'altro' })).statusCode,
+    ).toBe(400);
+    // Altra azienda.
+    const altra = await azienda();
+    expect(
+      (await chiama('GET', `${altra.t}/export/${e.id}`, altra.amministratore)).statusCode,
+    ).toBe(404);
+  });
+});

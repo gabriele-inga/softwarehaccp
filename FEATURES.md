@@ -107,25 +107,26 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 37. F-074 Andamento storico
 38. F-075 Vista multi-sede e semaforo clienti
 39. F-076 Infrastruttura export PDF
-40. F-077 Export PDF registri per periodo
-41. F-078 Export PDF piano HACCP
-42. F-079 Export NC e pacchetto ispezione
-43. F-080 Export completo dei dati dell'azienda
-44. F-081 Consultazione audit log
-45. F-124 Consultazione degli eventi di accesso
-46. F-139 Materie prime e lotti al ricevimento
-47. F-140 Archivio dei DDT con foto al ricevimento
-48. F-142 Preparazioni e tracciabilità dei lotti
-49. F-143 Ricerca di un lotto e richiamo
-50. F-148 Modalità ispezione
-51. F-097 Calendario attività
-52. F-098 Audit interni con checklist (verifiche)
-53. F-099 Report avanzati e confronto tra sedi
-54. F-096 Editor grafico dei diagrammi di flusso
-55. F-037 Offline base: coda e sincronizzazione
-56. F-095 Offline completo
-57. F-083 Pagine informative e privacy (segnaposto)
-58. F-086 Seed demo "Trattoria da Esempio"
+40. F-162 Pulizia delle esportazioni scadute
+41. F-077 Export PDF registri per periodo
+42. F-078 Export PDF piano HACCP
+43. F-079 Export NC e pacchetto ispezione
+44. F-080 Export completo dei dati dell'azienda
+45. F-081 Consultazione audit log
+46. F-124 Consultazione degli eventi di accesso
+47. F-139 Materie prime e lotti al ricevimento
+48. F-140 Archivio dei DDT con foto al ricevimento
+49. F-142 Preparazioni e tracciabilità dei lotti
+50. F-143 Ricerca di un lotto e richiamo
+51. F-148 Modalità ispezione
+52. F-097 Calendario attività
+53. F-098 Audit interni con checklist (verifiche)
+54. F-099 Report avanzati e confronto tra sedi
+55. F-096 Editor grafico dei diagrammi di flusso
+56. F-037 Offline base: coda e sincronizzazione
+57. F-095 Offline completo
+58. F-083 Pagine informative e privacy (segnaposto)
+59. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -1017,12 +1018,20 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 
 ## MVP-6 — Export, audit, GDPR
 
-### [ ] F-076 Infrastruttura export PDF · M
+### [x] F-076 Infrastruttura export PDF · M
 - Dipende da: F-008, F-012
 - Criteri di accettazione:
   - Worker con Chromium (Playwright) che genera PDF da template HTML (`packages/pdf-templates`), logo aziendale, intestazione, numerazione pagine
   - Piè di pagina con data/ora di generazione, hash SHA-256 e disclaimer provvisorio (Q-022, testo in un unico file di configurazione)
   - `export_job` con stato e link a scadenza; test di generazione di un PDF di prova; export nell'audit log
+- Completata il: 2026-10-02 · File: `packages/pdf-templates/*` (+ test), `packages/db/migrations/{0091_export_job,0092_export_job_rls}.sql`, `packages/db/src/{export,schema,index}.ts`, `packages/shared/src/export.ts`, `apps/worker/src/{export,pdf,storage,config,jobs}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/{app,main}.ts`, `apps/api/test/app-test.ts`, `apps/web/src/pagine/export/*` (+ test), `apps/web/src/api/export.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `README.md`, `docs/05`, `docs/06`. Pulizia dei PDF scaduti in F-162
+
+### [ ] F-162 Pulizia delle esportazioni scadute · S
+- Dipende da: F-076
+- Criteri di accettazione:
+  - Job del worker che elimina dallo storage e dalla tabella `file` i PDF delle esportazioni scadute (la richiesta resta, senza file)
+  - Le richieste rimaste `in_coda`/`in_corso` troppo a lungo passano in `errore`
+  - Test del job e dell'isolamento tenant
 - Completata il: — · File: —
 
 ### [ ] F-077 Export PDF registri per periodo · M

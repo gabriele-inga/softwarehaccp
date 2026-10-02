@@ -34,6 +34,8 @@ const schemaEnv = z
     FILE_CARTELLA: z.string().trim().min(1).optional(),
     // Parametro tecnico (non HACCP): ore dopo le quali un caricamento non confermato si elimina.
     CARICAMENTI_IN_ATTESA_ORE: z.coerce.number().int().min(1).default(24),
+    // F-076: eseguibile di Chromium per i PDF (vuoto: quello installato da Playwright).
+    CHROMIUM_PATH: z.string().trim().min(1).optional(),
   })
   .superRefine((env, c) => {
     if (env.NODE_ENV !== 'production') return;
@@ -59,6 +61,8 @@ export interface ConfigWorker {
   /** F-131: storage dei file e ore dopo cui un caricamento non confermato si elimina. */
   storage: ConfigStorage;
   caricamentiInAttesaOre: number;
+  /** F-076: eseguibile di Chromium per i PDF (assente: quello di Playwright). */
+  chromium?: string;
 }
 
 /** Legge e valida la configurazione del worker dalle variabili d'ambiente. */
@@ -94,5 +98,6 @@ export function leggiConfigWorker(
           }
         : { tipo: 'locale', cartella: e.FILE_CARTELLA },
     caricamentiInAttesaOre: e.CARICAMENTI_IN_ATTESA_ORE,
+    ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
   };
 }

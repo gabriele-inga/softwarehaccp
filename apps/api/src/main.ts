@@ -1,6 +1,13 @@
 import { existsSync } from 'node:fs';
 import { creaDb, creaProduttoreCoda } from '@haccp/db';
-import { CODA_EMAIL, CODA_SMISTA_NOTIFICHE, schemaJobEmail, type JobEmail } from '@haccp/shared';
+import {
+  CODA_EMAIL,
+  CODA_EXPORT,
+  CODA_SMISTA_NOTIFICHE,
+  schemaJobEmail,
+  schemaJobExport,
+  type JobEmail,
+} from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
@@ -41,6 +48,10 @@ const app = buildApp({
   auth,
   accodaEmail,
   urlApp: config.auth.baseUrl,
+  // F-076: la richiesta è già salvata; se l'accodamento fallisce l'errore torna all'utente.
+  accodaExport: async (job) => {
+    await coda.accoda(CODA_EXPORT, schemaJobExport.parse(job));
+  },
   // F-069: un errore qui non tocca la registrazione già salvata; il giro del worker recupera.
   smistaNotifiche: async (tenantId) => {
     try {

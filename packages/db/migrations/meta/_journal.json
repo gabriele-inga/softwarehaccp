@@ -638,6 +638,20 @@
       "when": 1790922324857,
       "tag": "0090_notifiche_email_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1790925071232,
+      "tag": "0091_export_job",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1790925072811,
+      "tag": "0092_export_job_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -12,7 +12,9 @@ import { jobPuliziaAuth } from './pulizia-auth.js';
 import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
 import { jobScadenzaAccessi } from './scadenza-accessi.js';
 import { jobScadenze } from './scadenze.js';
-import { eliminatoreStorage } from './storage.js';
+import { jobExport } from './export.js';
+import { stampanteChromium } from './pdf.js';
+import { archivioWorker, eliminatoreStorage } from './storage.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
 
 /** Cartella di default delle ancore (sviluppo): `.ancore-audit/` nella radice del repository. */
@@ -40,6 +42,11 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
       elimina: eliminatoreStorage(config.storage),
     }),
     ...jobVerificaAudit({ archivio, avvisa: avvisaOperatore(email) }),
+    // F-076: Chromium parte solo alla prima esportazione.
+    jobExport({
+      stampa: stampanteChromium(config.chromium).stampa,
+      archivio: archivioWorker(config.storage),
+    }),
     email as DefinizioneJob,
   ];
 }

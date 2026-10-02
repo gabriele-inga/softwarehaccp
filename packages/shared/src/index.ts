@@ -3,6 +3,7 @@ export * from './api.js';
 export * from './auth.js';
 export * from './dashboard.js';
 export * from './documenti.js';
+export * from './export.js';
 export * from './fornitori.js';
 export * from './addetti.js';
 export * from './dispositivi.js';

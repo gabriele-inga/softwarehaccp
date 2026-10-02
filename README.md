@@ -39,6 +39,10 @@ usando una copia vecchia: fai `git pull` e riavvia `pnpm demo` (non `pnpm dev`).
   `pnpm demo:reset` (a demo ferma) cancella i dati e fa ripartire da zero.
 - Se avevi già avviato una versione precedente della demo, esegui `pnpm demo:reset` per avere i
   dati nuovi (storico, gravità, non conformità).
+- PDF (Altro → "Le mie esportazioni PDF"): il worker li stampa con Chromium. Se non è già
+  presente sul computer, installalo una volta con
+  `pnpm --filter @haccp/e2e exec playwright install chromium` (oppure indica un Chromium
+  esistente con `CHROMIUM_PATH`).
 - Vista smartphone: strumenti per sviluppatori del browser, modalità dispositivo (es. 360×740).
 - Documentazione dell'API: <http://localhost:5173/api/docs>.
 

@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
+import { rotteExport, type AccodaExport } from './export/rotte.js';
 import type { ArchivioFile } from './file/archivio.js';
 import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-locale.js';
 import { rotteFile } from './file/rotte.js';
@@ -56,6 +57,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   accodaEmail?: AccodaEmail;
   /** F-036: indirizzo dell'app web (per i QR delle etichette). */
   urlApp?: string;
+  /** F-076: accodamento della generazione di un PDF (senza: la richiesta resta in coda). */
+  accodaExport?: AccodaExport;
   /** F-069: smistamento immediato delle notifiche di un tenant (dopo il commit). */
   smistaNotifiche?: (tenantId: string) => Promise<void>;
 }
@@ -73,6 +76,7 @@ export function buildApp({
   accodaEmail = () => Promise.resolve(),
   urlApp = 'http://localhost:5173',
   smistaNotifiche = () => Promise.resolve(),
+  accodaExport = () => Promise.resolve(),
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -134,6 +138,7 @@ export function buildApp({
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
+        rotteExport(t, { db: dipendenze.db, archivio, accodaExport });
       });
       fatto();
     },

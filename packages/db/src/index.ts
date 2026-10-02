@@ -378,3 +378,13 @@ export {
   manutenzioniInScadenza,
   type ScadenzaDaValutare,
 } from './scadenze.js';
+export {
+  avviaExport,
+  completaExport,
+  creaExport,
+  elencoExport,
+  erroreExport,
+  inserisciFileGenerato,
+  leggiExport,
+  type RigaExport,
+} from './export.js';

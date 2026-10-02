@@ -1196,6 +1196,7 @@ export const it = {
     riferimenti: 'Riferimenti normativi',
     matrice: 'Matrice del rischio',
     regoleNotifica: 'Regole di notifica',
+    esportazioni: 'Le mie esportazioni PDF',
     fornitori: 'Fornitori',
     titolo: 'Altro',
     impostazioni: 'Impostazioni dell’azienda',
@@ -1267,6 +1268,25 @@ export const it = {
     serveAccesso: 'Accedi per gestire la verifica in due passaggi.',
     vaiAccesso: 'Accedi',
     gestisciProfilo: 'Gestiscila dal tuo profilo',
+  },
+  esportazioni: {
+    titolo: 'Le mie esportazioni PDF',
+    spiegazione:
+      'I PDF si preparano in pochi istanti e restano scaricabili per qualche giorno. Ogni pagina riporta data e ora di generazione e l’impronta dei dati.',
+    prova: 'Genera un PDF di prova',
+    richiesta: 'Richiesta in corso…',
+    nessuna: 'Nessuna esportazione richiesta.',
+    tipi: { prova: 'PDF di prova' },
+    richiestaIl: 'Richiesto il {{data}}',
+    stati: {
+      in_coda: 'In preparazione…',
+      in_corso: 'In preparazione…',
+      completato: 'Pronto',
+      errore: 'Non è stato possibile generarlo: riprova più tardi',
+      scaduto: 'Scaduto: richiedilo di nuovo',
+    },
+    scade: 'scaricabile fino al {{data}}',
+    scarica: 'Scarica il PDF',
   },
   preferenzeNotifiche: {
     titolo: 'Notifiche via email',

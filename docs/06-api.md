@@ -131,8 +131,8 @@
 | GET | `/t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` | F-072: `{periodo, dal, attesi, eseguiti, mancati, fuoriLimite, ncAperte[{gravita, n}], inScadenza (null senza documenti:lettura), puntiIncompleti (null senza config_registri:lettura)}`; indice di completamento con F-073 | dashboard:lettura |
 | GET | `/t/:t/dashboard/sedi?periodo=oggi|7g|30g` | F-075: `{periodo, dal, sedi:[{sedeId, nome, attesi, inFinestra, indice, mancati, fuoriLimite, ncAperte}]}`: una riga per sede nell'ambito con dashboard:lettura su quella sede; 403 se nessuna | dashboard:lettura |
 | GET | `/t/:t/sedi/:s/dashboard/andamento?granularita=giorno|settimana|mese` | F-074: `{granularita, serie:[{inizio, attesi, inFinestra, indice, ncAperte, ncChiuse, fuoriLimite}]}`: ultimi 30 giorni, 12 settimane (da lunedì) o 12 mesi nel fuso Europe/Rome, intervalli vuoti compresi; indice come F-073; NC per data di rilevazione e di chiusura | dashboard:lettura |
-| POST | `/t/:t/export` | `{tipo: registri / piano / nc / pacchetto_ispezione / completo, sede, dal, al}` → job | export:scrittura |
-| GET | `/t/:t/export/:id` | Stato + link di download | export:lettura |
+| POST | `/t/:t/export` | `{tipo, sedeId?}` → 202 `Export` (`export_job` in coda, job `export-pdf` del worker, audit `export`). F-076: solo `prova`; registri / piano / nc / pacchetto_ispezione / completo con F-077 e seguenti (`dal`, `al`) | export:scrittura (sulla sede) |
+| GET | `/t/:t/export` · `/t/:t/export/:id` | F-076: le proprie richieste (RLS) `{id, tipo, sedeId, stato: in_coda/in_corso/completato/errore/scaduto, creatoIl, completatoIl, scadeIl, impronta, url}`; `url` firmato di 5 minuti solo se completato e non scaduto (7 giorni) | export:lettura |
 | GET | `/t/:t/audit?entita=&utente=&dal=&al=` · GET `/t/:t/audit/verifica` | Consultazione e verifica della catena hash | audit:lettura |
 
 ## Enterprise (anticipazione)

@@ -1,0 +1,161 @@
+/**
+ * Esportazioni PDF (F-076, docs/06 `/export`): la richiesta crea un `export_job` e accoda la
+ * generazione al worker; ognuno vede solo le proprie richieste (RLS) e scarica il PDF con un URL
+ * firmato di breve durata finché la richiesta non scade. Richiesta nell'audit log.
+ */
+import {
+  audit,
+  creaExport,
+  elencoExport,
+  leggiExport,
+  leggiFile,
+  leggiSede,
+  withTenant,
+  type Db,
+  type RigaExport,
+  type Tx,
+} from '@haccp/db';
+import {
+  schemaElencoExport,
+  schemaErrore,
+  schemaExport,
+  schemaParametriTenant,
+  schemaRichiestaExport,
+  type Export,
+} from '@haccp/shared';
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { ErroreApi } from '../errori.js';
+import type { ArchivioFile } from '../file/archivio.js';
+import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+
+const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
+/** Durata dell'URL di scaricamento (tecnica). */
+const SCADENZA_URL_SECONDI = 300;
+
+export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
+
+async function pubblico(
+  tx: Tx,
+  e: RigaExport,
+  archivio: ArchivioFile,
+  adesso: Date,
+): Promise<Export> {
+  const scaduto = e.stato === 'completato' && e.scadeIl !== null && e.scadeIl <= adesso;
+  let url: string | null = null;
+  if (e.stato === 'completato' && !scaduto && e.fileId) {
+    const f = await leggiFile(tx, e.fileId);
+    if (f)
+      url = await archivio.urlScaricamento(f.chiaveStorage, {
+        nome: f.nomeOriginale,
+        mime: f.mime,
+        scadenzaSecondi: SCADENZA_URL_SECONDI,
+      });
+  }
+  return {
+    id: e.id,
+    tipo: schemaExport.shape.tipo.parse(e.tipo),
+    sedeId: e.sedeId,
+    stato: scaduto ? 'scaduto' : schemaExport.shape.stato.parse(e.stato),
+    creatoIl: e.creatoIl.toISOString(),
+    completatoIl: e.completatoIl?.toISOString() ?? null,
+    scadeIl: e.scadeIl?.toISOString() ?? null,
+    impronta: e.impronta,
+    url,
+  };
+}
+
+export function rotteExport(
+  istanza: FastifyInstance,
+  { db, archivio, accodaExport }: { db: Db; archivio: ArchivioFile; accodaExport: AccodaExport },
+): void {
+  const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  app.post(
+    '/export',
+    {
+      schema: {
+        tags: ['export'],
+        summary: 'Richiede un’esportazione in PDF (generata dal worker)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaRichiestaExport,
+        response: { 202: schemaExport, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const sedeId = req.body.sedeId ?? null;
+      richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
+      const e = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (sedeId && !(await leggiSede(tx, sedeId))) {
+          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        }
+        const riga = await creaExport(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          richiestoDa: ctx.userId,
+          tipo: req.body.tipo,
+          parametri: {},
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'export',
+          entitaTipo: 'export_job',
+          entitaId: riga.id,
+          sedeId,
+          dopo: { tipo: riga.tipo, stato: 'in_coda' },
+        });
+        return pubblico(tx, riga, archivio, new Date());
+      });
+      await accodaExport({ tenantId: ctx.tenantId, exportId: e.id });
+      return reply.code(202).send(e);
+    },
+  );
+
+  app.get(
+    '/export',
+    {
+      schema: {
+        tags: ['export'],
+        summary: 'Le proprie esportazioni, dalla più recente',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: schemaElencoExport, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'export', 'lettura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const adesso = new Date();
+        const righe = await elencoExport(tx);
+        const elenco = [];
+        for (const r of righe) elenco.push(await pubblico(tx, r, archivio, adesso));
+        return { export: elenco };
+      });
+    },
+  );
+
+  app.get(
+    '/export/:exportId',
+    {
+      schema: {
+        tags: ['export'],
+        summary: 'Stato di un’esportazione e collegamento per scaricarla',
+        security: [{ sessione: [] }],
+        params: z.object({ tenantId: z.uuid(), exportId: z.uuid() }),
+        response: { 200: schemaExport, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'export', 'lettura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const e = await leggiExport(tx, req.params.exportId);
+        if (!e) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        return pubblico(tx, e, archivio, new Date());
+      });
+    },
+  );
+}

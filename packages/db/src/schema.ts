@@ -2021,3 +2021,46 @@ export const impostazioneDigest = pgTable(
   },
   (t) => [check('impostazione_digest_ora', sql`${t.ora} BETWEEN 0 AND 23`)],
 );
+
+/**
+ * F-076: esportazioni in PDF richieste da un utente. Il worker genera il file (Chromium), lo
+ * salva come `file` (funzionalità `export`) e lo rende scaricabile fino a `scade_il`.
+ */
+export const exportJob = pgTable(
+  'export_job',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    richiestoDa: uuid('richiesto_da')
+      .notNull()
+      .references(() => utente.id),
+    tipo: text('tipo').notNull(),
+    parametri: jsonb('parametri').notNull().default({}),
+    stato: text('stato').notNull().default('in_coda'),
+    fileId: uuid('file_id'),
+    /** Impronta SHA-256 dei dati stampata nel piè di pagina. */
+    impronta: text('impronta'),
+    errore: text('errore'),
+    creatoIl: creatoIl(),
+    completatoIl: timestamp('completato_il', { withTimezone: true }),
+    scadeIl: timestamp('scade_il', { withTimezone: true }),
+  },
+  (t) => [
+    unique('export_job_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'export_job_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'export_job_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    index('export_job_richiesto_idx').on(t.tenantId, t.richiestoDa, t.creatoIl),
+    check('export_job_stato', sql`${t.stato} IN ('in_coda', 'in_corso', 'completato', 'errore')`),
+  ],
+);

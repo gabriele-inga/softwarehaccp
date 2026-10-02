@@ -19,6 +19,8 @@ export interface AppTest {
   email: JobEmail[];
   /** F-069: tenant per cui l'api ha chiesto lo smistamento immediato delle notifiche. */
   smistati: string[];
+  /** F-076: esportazioni accodate per il worker. */
+  exportAccodati: { tenantId: string; exportId: string }[];
   /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
   admin: postgres.Sql;
   chiudi: () => Promise<void>;
@@ -33,6 +35,7 @@ export function creaAppTest(): AppTest {
     return Promise.resolve();
   };
   const smistati: string[] = [];
+  const exportAccodati: { tenantId: string; exportId: string }[] = [];
   const auth = creaAuth({
     accodaEmail,
     db: conn.db,
@@ -48,6 +51,10 @@ export function creaAppTest(): AppTest {
     chiaveDueFattori,
     archivio,
     dimensioneMaxFile: 1024 * 1024,
+    accodaExport: (job) => {
+      exportAccodati.push(job);
+      return Promise.resolve();
+    },
     smistaNotifiche: (tenantId) => {
       smistati.push(tenantId);
       return Promise.resolve();
@@ -61,6 +68,7 @@ export function creaAppTest(): AppTest {
     dipendenze: { db: conn.db, auth, chiaveDueFattori },
     email,
     smistati,
+    exportAccodati,
     archivio,
     admin,
     chiudi: async () => {
