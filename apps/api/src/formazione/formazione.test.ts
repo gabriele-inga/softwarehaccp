@@ -128,4 +128,47 @@ describe('formazione', () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it('file degli attestati (F-158): si aprono solo vedendo l’addetto', async () => {
+    const { t, tenantId, s1, amministratore, membro } = await azienda();
+    const dipendente = await membro('dipendente', [s1], 'Ahmed');
+    const addetto = async (nome: string, utenteId?: string) =>
+      (
+        await chiama('POST', `${t}/addetti`, amministratore, {
+          nome,
+          cognome: 'Prova',
+          sedi: [s1],
+          ...(utenteId ? { utenteId } : {}),
+        })
+      ).json<{ id: string }>().id;
+    const file = async () => {
+      const id = randomUUID();
+      await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage,
+          nome_originale, mime, dimensione, sha256, stato, caricato_da, caricato_il)
+        values (${id}, ${tenantId}, null, 'formazione', ${`t/${tenantId}/${id}`}, 'a.pdf',
+          'application/pdf', 10, ${'a'.repeat(64)}, 'caricato', ${amministratore.id}, now())`;
+      return id;
+    };
+    const proprio = await file();
+    const altrui = await file();
+    const sciolto = await file();
+    for (const [addettoId, fileId] of [
+      [await addetto('Ahmed', dipendente.id), proprio],
+      [await addetto('Luca'), altrui],
+    ] as const) {
+      await chiama('POST', `${t}/formazione/attestati`, amministratore, {
+        addettoId,
+        tipo: 'Corso',
+        rilasciatoIl: giorno(-10),
+        fileId,
+      });
+    }
+    const scarica = (u: typeof amministratore, id: string) =>
+      chiama('GET', `${t}/file/${id}/download`, u).then((r) => r.statusCode);
+    expect(await scarica(dipendente, proprio)).toBe(200);
+    expect(await scarica(dipendente, altrui)).toBe(404);
+    expect(await scarica(dipendente, sciolto)).toBe(404);
+    expect(await scarica(amministratore, altrui)).toBe(200);
+    expect(await scarica(amministratore, sciolto)).toBe(200);
+  });
 });

@@ -273,6 +273,7 @@ export {
   type RigaPianoManutenzione,
 } from './manutenzioni.js';
 export {
+  attestatoDiFile,
   creaAttestato,
   elencoAttestati,
   leggiAttestato,

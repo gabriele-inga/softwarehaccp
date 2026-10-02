@@ -6,6 +6,7 @@
  */
 import {
   addettoDiUtente,
+  attestatoDiFile,
   audit,
   creaAttestato,
   elencoAddetti,
@@ -123,6 +124,20 @@ export async function scadenzeFormazione(
         ]
       : [];
   });
+}
+
+/**
+ * F-158: chi può aprire il file di formazione: chi vede l'attestato che lo contiene; un file non
+ * ancora collegato solo chi può scrivere attestati (sta compilando il modulo).
+ */
+export async function puoAprireFileFormazione(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  fileId: string,
+): Promise<boolean> {
+  const a = await attestatoDiFile(tx, fileId);
+  if (!a) return can(ctx, 'formazione', 'scrittura');
+  return (await addettiVisibili(tx, ctx)).some((x) => x.id === a.addettoId);
 }
 
 async function controllaFile(tx: Tx, fileId: string | null | undefined) {

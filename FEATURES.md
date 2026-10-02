@@ -843,12 +843,12 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 ## MVP-4 — Piano HACCP
 
 
-### [ ] F-158 Download degli attestati solo per chi vede l'addetto · S
+### [x] F-158 Download degli attestati solo per chi vede l'addetto · S
 - Dipende da: F-059
 - Criteri di accettazione:
   - Il download del file di un attestato è consentito solo a chi vede l'attestato (Dipendente: solo i propri)
   - Test api
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/src/{formazione,index}.ts`, `apps/api/src/formazione/rotte.ts` (+ test), `apps/api/src/file/rotte.ts`, `docs/06`
 
 ### [ ] F-060 Piano HACCP: struttura a sezioni e descrizione attività · M
 - Dipende da: F-018, F-005

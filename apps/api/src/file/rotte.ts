@@ -33,6 +33,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ErroreApi } from '../errori.js';
+import { puoAprireFileFormazione } from '../formazione/rotte.js';
 import { contesto, contestoDb, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 import type { ArchivioFile } from './archivio.js';
 import { contenutoDelTipo } from './tipi.js';
@@ -81,7 +82,13 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
 
   /** File confermato e visibile (RLS: tenant e sedi in ambito), altrimenti 404. */
   async function fileCaricato(ctx: ContestoRichiesta, id: string): Promise<RigaFile> {
-    const f = await withTenant(db, contestoDb(ctx), (tx) => leggiFile(tx, id));
+    const f = await withTenant(db, contestoDb(ctx), async (tx) => {
+      const riga = await leggiFile(tx, id);
+      // F-158: gli attestati di formazione si aprono solo se si vede l'addetto.
+      if (riga?.funzionalita === 'formazione' && !(await puoAprireFileFormazione(tx, ctx, id)))
+        return null;
+      return riga;
+    });
     if (f?.stato !== 'caricato') throw nonTrovato();
     return f;
   }

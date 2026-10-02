@@ -521,3 +521,9 @@
 - Decisioni: il file dell'attestato è aziendale (`funzionalita` formazione, senza sede).
 - Problemi / debito tecnico: il download del file segue i permessi del file (`formazione` in lettura), non la visibilità per addetto: gli id sono casuali, ma una verifica per addetto andrebbe aggiunta (nuova F-158).
 - Prossima feature suggerita: F-060
+
+## 2026-10-02 — F-158 Download degli attestati solo per chi vede l'addetto
+- Fatto: metadati e download dei file con funzionalità `formazione` passano da una verifica in più: si aprono solo se chi chiede vede l'attestato che li contiene (Dipendente: solo i propri); un file non ancora collegato a un attestato solo con `formazione` in scrittura (chi sta compilando). Negli altri casi 404, come per un file inesistente. Test api.
+- Decisioni: la verifica sta nel recupero del file comune alle rotte, così vale per ogni accesso.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-060

@@ -53,3 +53,13 @@ export async function modificaAttestato(
     .returning();
   return r ?? null;
 }
+
+/** F-158: attestato a cui appartiene il file (se c'è). */
+export async function attestatoDiFile(tx: Tx, fileId: string): Promise<RigaAttestato | null> {
+  const [r] = await tx
+    .select()
+    .from(attestatoFormazione)
+    .where(eq(attestatoFormazione.fileId, fileId))
+    .limit(1);
+  return r ?? null;
+}
