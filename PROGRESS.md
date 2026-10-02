@@ -641,3 +641,9 @@
 - Decisioni: la richiesta resta come traccia (stato "scaduto" nell'elenco); soglia di un'ora come parametro tecnico.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-077
+
+## 2026-10-02 — F-077 Export PDF registri per periodo
+- Fatto: tipo di esportazione `registri` (sede, dal, al compresi, massimo un anno; serve `registri` in lettura sulla sede oltre a `export` in scrittura, verificati alla richiesta). Il worker legge tutte le versioni delle registrazioni della sede nel periodo (fuso Europe/Rome), le raggruppa per registro e punto e tiene insieme originale e correzioni; il modello PDF mostra per ogni controllo orario di esecuzione e di ricezione, valori con le etichette e le unità della versione del modello (fuori limite segnalati), azione correttiva, note, esito, autore e segnalazioni (inserita in ritardo con motivo, senza connessione, correzione con motivo e numero di versione); la versione sostituita è barrata accanto a quella in vigore. Web: "Esporta in PDF" nello storico dei registri con il periodo dei filtri, richiesta e rimando a "Le mie esportazioni PDF" (dove compare il periodo). Verificato il PDF reale. Test pdf-templates, worker (periodo e confini di giornata, altra sede esclusa, catena di versioni), api (validazione, permessi su registri e sede) e web.
+- Decisioni: l'ambito si controlla alla richiesta (sede e permessi dell'utente); il worker esporta solo la sede della richiesta. Le foto e gli allegati sono indicati con il loro numero (restano consultabili nell'app).
+- Problemi / debito tecnico: gli E2E girano senza worker (scelta di F-135), quindi il flusso completo richiesta → worker → Chromium → scaricamento è stato verificato a mano con `pnpm demo` (PDF di 52 KB scaricato). Durante la verifica emerso e corretto un errore 500 su richieste annullate dal client (`req.ip` assente in `metadatiRichiesta`), con test.
+- Prossima feature suggerita: F-078

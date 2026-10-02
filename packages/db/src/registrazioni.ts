@@ -1,7 +1,16 @@
 /** Registrazioni (F-030): query da usare dentro `withTenant` (RLS: tenant + sede). */
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { controlloAtteso, locale, puntoControllo, registrazione, sede, utente } from './schema.js';
+import {
+  controlloAtteso,
+  locale,
+  modelloRegistro,
+  modelloRegistroVersione,
+  puntoControllo,
+  registrazione,
+  sede,
+  utente,
+} from './schema.js';
 
 export type RigaRegistrazione = typeof registrazione.$inferSelect;
 export type NuovaRigaRegistrazione = Omit<typeof registrazione.$inferInsert, 'hash' | 'ricevutaIl'>;
@@ -233,4 +242,48 @@ export async function storicoRegistrazioni(tx: Tx, f: FiltriStoricoDb) {
     .where(and(...condizioni))
     .orderBy(desc(registrazione.eseguitaIl), desc(registrazione.id))
     .limit(f.limite + 1);
+}
+
+/**
+ * F-077: tutte le versioni delle registrazioni di una sede eseguite in [da, a) (le correzioni
+ * conservano l'orario dell'originale), con punto, locale, registro, campi della versione del
+ * modello e autore, per l'export in PDF.
+ */
+export function registrazioniPeriodo(tx: Tx, sedeId: string, da: Date, a: Date) {
+  return tx
+    .select({
+      riga: registrazione,
+      puntoNome: puntoControllo.nome,
+      locale: locale.nome,
+      registro: modelloRegistro.nome,
+      campi: modelloRegistroVersione.campi,
+      autoreNome: utente.nome,
+      autoreCognome: utente.cognome,
+      autoreEmail: utente.email,
+    })
+    .from(registrazione)
+    .innerJoin(puntoControllo, eq(puntoControllo.id, registrazione.puntoControlloId))
+    .leftJoin(locale, eq(locale.id, puntoControllo.localeId))
+    .innerJoin(modelloRegistro, eq(modelloRegistro.id, registrazione.modelloId))
+    .innerJoin(
+      modelloRegistroVersione,
+      and(
+        eq(modelloRegistroVersione.modelloId, registrazione.modelloId),
+        eq(modelloRegistroVersione.versione, registrazione.modelloVersione),
+      ),
+    )
+    .innerJoin(utente, eq(utente.id, registrazione.eseguitaDa))
+    .where(
+      and(
+        eq(registrazione.sedeId, sedeId),
+        gte(registrazione.eseguitaIl, da),
+        lt(registrazione.eseguitaIl, a),
+      ),
+    )
+    .orderBy(
+      asc(modelloRegistro.nome),
+      asc(puntoControllo.nome),
+      asc(registrazione.eseguitaIl),
+      asc(registrazione.versione),
+    );
 }

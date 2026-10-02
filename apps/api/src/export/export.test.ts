@@ -79,4 +79,52 @@ describe('esportazioni', () => {
       (await chiama('GET', `${altra.t}/export/${e.id}`, altra.amministratore)).statusCode,
     ).toBe(404);
   });
+
+  it('F-077: registri con sede e periodo validi; permessi su registri e sede', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const chiedi = (u: Parameters<typeof chiama>[2], corpo: object) =>
+      chiama('POST', `${t}/export`, u, { tipo: 'registri', ...corpo });
+    expect((await chiedi(amministratore, { dal: '2026-09-01', al: '2026-09-30' })).statusCode).toBe(
+      400,
+    );
+    expect(
+      (await chiedi(amministratore, { sedeId: s1, dal: '2026-09-30', al: '2026-09-01' }))
+        .statusCode,
+    ).toBe(400);
+    expect(
+      (await chiedi(amministratore, { sedeId: s1, dal: '2025-01-01', al: '2026-09-30' }))
+        .statusCode,
+    ).toBe(400);
+    const ok = await chiedi(amministratore, { sedeId: s1, dal: '2026-09-01', al: '2026-09-30' });
+    expect(ok.statusCode).toBe(202);
+    expect(ok.json()).toMatchObject({
+      tipo: 'registri',
+      sedeId: s1,
+      dal: '2026-09-01',
+      al: '2026-09-30',
+    });
+    const [riga] = await admin<
+      { parametri: unknown }[]
+    >`select parametri from export_job where id = ${ok.json<{ id: string }>().id}`;
+    expect(riga?.parametri).toEqual({ dal: '2026-09-01', al: '2026-09-30' });
+    expect(appTest.exportAccodati).toContainEqual({
+      tenantId,
+      exportId: ok.json<{ id: string }>().id,
+    });
+    // Responsabile della sede 1: ok sulla sua sede, non sull'altra.
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    expect(
+      (await chiedi(responsabile, { sedeId: s1, dal: '2026-09-01', al: '2026-09-01' })).statusCode,
+    ).toBe(202);
+    expect([403, 404]).toContain(
+      (await chiedi(responsabile, { sedeId: s2, dal: '2026-09-01', al: '2026-09-01' })).statusCode,
+    );
+    // Export senza lettura dei registri: negato.
+    await admin`insert into permesso_override (tenant_id, membership_id, funzionalita, livello, approvazione)
+      select tenant_id, id, 'registri', 'nessuno', false from membership
+      where tenant_id = ${tenantId} and ruolo = 'responsabile_haccp'`;
+    expect(
+      (await chiedi(responsabile, { sedeId: s1, dal: '2026-09-01', al: '2026-09-01' })).statusCode,
+    ).toBe(403);
+  });
 });

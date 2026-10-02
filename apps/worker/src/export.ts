@@ -18,8 +18,19 @@ import {
   type RigaExport,
   type Tx,
 } from '@haccp/db';
-import { pdfDiProva, type DocumentoPdf, type Intestazione } from '@haccp/pdf-templates';
-import { CODA_EXPORT, GIORNI_VALIDITA_EXPORT, schemaJobExport } from '@haccp/shared';
+import {
+  pdfDiProva,
+  pdfRegistri,
+  type DocumentoPdf,
+  type Intestazione,
+} from '@haccp/pdf-templates';
+import {
+  CODA_EXPORT,
+  GIORNI_VALIDITA_EXPORT,
+  schemaJobExport,
+  schemaParametriRegistri,
+} from '@haccp/shared';
+import { datiRegistri } from './export-registri.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
 import type { StampaPdf } from './pdf.js';
 import type { ArchivioWorker } from './storage.js';
@@ -35,12 +46,23 @@ type Componi = (
   adesso: Date,
 ) => Promise<DocumentoPdf>;
 
-/** Modelli per tipo; F-077/F-078 aggiungono registri e piano. */
+/** Modelli per tipo; F-078 aggiunge il piano. */
 const MODELLI: Record<string, Componi> = {
   prova: (_tx, _e, intestazione, adesso) => Promise.resolve(pdfDiProva(intestazione, adesso)),
+  // F-077: la sede e il periodo sono stati verificati (ambito e permessi) alla richiesta.
+  registri: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriRegistri.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    return pdfRegistri(intestazione, await datiRegistri(tx, e.sedeId, p.dal, p.al), adesso);
+  },
 };
 
-const nomeFile = (tipo: string, adesso: Date) => `${tipo}-${adesso.toISOString().slice(0, 10)}.pdf`;
+const nomeFile = (e: RigaExport, adesso: Date) => {
+  const p = schemaParametriRegistri.safeParse(e.parametri);
+  return p.success
+    ? `${e.tipo}-${p.data.dal}-${p.data.al}.pdf`
+    : `${e.tipo}-${adesso.toISOString().slice(0, 10)}.pdf`;
+};
 
 async function intestazioneDi(
   tx: Tx,
@@ -96,7 +118,7 @@ export function jobExport(o: {
             sedeId: e.sedeId,
             funzionalita: 'export',
             chiaveStorage: chiave,
-            nomeOriginale: nomeFile(e.tipo, ora),
+            nomeOriginale: nomeFile(e, ora),
             mime: 'application/pdf',
             dimensione: pdf.length,
             sha256: createHash('sha256').update(pdf).digest('hex'),

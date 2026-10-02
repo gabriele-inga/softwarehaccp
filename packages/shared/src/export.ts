@@ -5,17 +5,46 @@ import { z } from 'zod';
 export const CODA_EXPORT = 'export-pdf';
 export const schemaJobExport = z.object({ tenantId: z.uuid(), exportId: z.uuid() });
 
-/** Tipi disponibili (registri e piano si aggiungono con F-077/F-078). */
-export const TIPI_EXPORT = ['prova'] as const;
+/** Tipi disponibili (il piano si aggiunge con F-078). */
+export const TIPI_EXPORT = ['prova', 'registri'] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 
 /** Giorni in cui il PDF resta scaricabile (parametro tecnico, non un valore HACCP). */
 export const GIORNI_VALIDITA_EXPORT = 7;
 
-export const schemaRichiestaExport = z.object({
-  tipo: z.enum(TIPI_EXPORT),
-  sedeId: z.uuid().nullable().optional(),
-});
+/** Giorni massimi di un export dei registri (parametro tecnico: dimensione del PDF). */
+export const GIORNI_MAX_EXPORT_REGISTRI = 366;
+
+const giorniTra = (dal: string, al: string) =>
+  (Date.parse(`${al}T00:00:00Z`) - Date.parse(`${dal}T00:00:00Z`)) / 86_400_000;
+
+export const schemaRichiestaExport = z
+  .object({
+    tipo: z.enum(TIPI_EXPORT),
+    sedeId: z.uuid().nullable().optional(),
+    /** F-077: periodo dei registri (date locali, estremi compresi). */
+    dal: z.iso.date().optional(),
+    al: z.iso.date().optional(),
+  })
+  .superRefine((r, c) => {
+    if (r.tipo !== 'registri') return;
+    if (!r.sedeId) c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
+    if (!r.dal) c.addIssue({ code: 'custom', path: ['dal'], message: 'Campo obbligatorio' });
+    if (!r.al) c.addIssue({ code: 'custom', path: ['al'], message: 'Campo obbligatorio' });
+    if (r.dal && r.al) {
+      const g = giorniTra(r.dal, r.al);
+      if (g < 0) c.addIssue({ code: 'custom', path: ['al'], message: 'La fine precede l’inizio' });
+      else if (g >= GIORNI_MAX_EXPORT_REGISTRI)
+        c.addIssue({
+          code: 'custom',
+          path: ['al'],
+          message: 'Periodo troppo lungo (massimo un anno)',
+        });
+    }
+  });
+
+/** Parametri salvati nella richiesta dei registri. */
+export const schemaParametriRegistri = z.object({ dal: z.iso.date(), al: z.iso.date() });
 export type RichiestaExport = z.input<typeof schemaRichiestaExport>;
 
 export const STATI_EXPORT = ['in_coda', 'in_corso', 'completato', 'errore', 'scaduto'] as const;
@@ -25,6 +54,9 @@ export const schemaExport = z
     id: z.uuid(),
     tipo: z.enum(TIPI_EXPORT),
     sedeId: z.uuid().nullable(),
+    /** F-077: periodo dei registri. */
+    dal: z.iso.date().nullable(),
+    al: z.iso.date().nullable(),
     stato: z.enum(STATI_EXPORT),
     creatoIl: z.iso.datetime({ offset: true }),
     completatoIl: z.iso.datetime({ offset: true }).nullable(),

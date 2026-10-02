@@ -1034,13 +1034,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del job e dell'isolamento tenant
 - Completata il: 2026-10-02 · File: `packages/db/src/{export,index}.ts`, `apps/worker/src/{pulizia-export,jobs}.ts` (+ test), `docs/05`
 
-### [ ] F-077 Export PDF registri per periodo · M
+### [x] F-077 Export PDF registri per periodo · M
 - Dipende da: F-076, F-049
 - Criteri di accettazione:
   - PDF per sede e intervallo, raggruppato per registro/punto, con esito, autore, orari, versioni corrette e flag tardivo/offline
   - Dati limitati all'ambito dell'utente
   - Test su un periodo con correzioni (la correzione è mostrata insieme all'originale)
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{documento,registri,index}.ts` (+ test), `packages/shared/src/export.ts`, `packages/db/src/{registrazioni,index}.ts`, `apps/worker/src/{export,export-registri}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/web/src/pagine/registri/{EsportaRegistri,PaginaRegistri}.tsx` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-078 Export PDF piano HACCP · M
 - Dipende da: F-076, F-064

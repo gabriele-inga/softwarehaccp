@@ -6,8 +6,10 @@ export function metadatiRichiesta(req: FastifyRequest): {
   userAgent: string | null;
   requestId: string;
 } {
+  // Con la connessione già chiusa dal client (richiesta annullata) Fastify non ha l'indirizzo.
+  const ip = (req.ip as string | undefined) ?? '';
   return {
-    ip: req.ip.slice(0, 64),
+    ip: ip.slice(0, 64),
     userAgent: req.headers['user-agent']?.slice(0, 512) ?? null,
     requestId: req.id.slice(0, 128),
   };

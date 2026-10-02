@@ -119,6 +119,7 @@ export {
   inserisciCorrezione,
   nomiUtenti,
   storicoRegistrazioni,
+  registrazioniPeriodo,
   type FiltriStoricoDb,
   versioneCorrente,
   type NuovaRigaRegistrazione,

@@ -19,6 +19,7 @@ import {
   schemaElencoExport,
   schemaErrore,
   schemaExport,
+  schemaParametriRegistri,
   schemaParametriTenant,
   schemaRichiestaExport,
   type Export,
@@ -35,6 +36,11 @@ const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 const SCADENZA_URL_SECONDI = 300;
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
+
+function periodo(e: RigaExport): { dal: string | null; al: string | null } {
+  const p = schemaParametriRegistri.safeParse(e.parametri);
+  return p.success ? p.data : { dal: null, al: null };
+}
 
 async function pubblico(
   tx: Tx,
@@ -63,6 +69,7 @@ async function pubblico(
     scadeIl: e.scadeIl?.toISOString() ?? null,
     impronta: e.impronta,
     url,
+    ...periodo(e),
   };
 }
 
@@ -87,7 +94,10 @@ export function rotteExport(
     async (req, reply) => {
       const ctx = contesto(req);
       const sedeId = req.body.sedeId ?? null;
+      const b = req.body;
       richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
+      // F-077: i registri si esportano solo se si possono leggere su quella sede.
+      if (b.tipo === 'registri') richiedi(ctx, 'registri', 'lettura', sedeId ?? undefined);
       const e = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (sedeId && !(await leggiSede(tx, sedeId))) {
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -96,15 +106,15 @@ export function rotteExport(
           tenantId: ctx.tenantId,
           sedeId,
           richiestoDa: ctx.userId,
-          tipo: req.body.tipo,
-          parametri: {},
+          tipo: b.tipo,
+          parametri: b.tipo === 'registri' ? { dal: b.dal, al: b.al } : {},
         });
         await audit(tx, contestoAudit(ctx), {
           azione: 'export',
           entitaTipo: 'export_job',
           entitaId: riga.id,
           sedeId,
-          dopo: { tipo: riga.tipo, stato: 'in_coda' },
+          dopo: { tipo: riga.tipo, stato: 'in_coda', ...periodo(riga) },
         });
         return pubblico(tx, riga, archivio, new Date());
       });

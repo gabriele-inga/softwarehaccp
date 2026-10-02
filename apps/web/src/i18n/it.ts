@@ -112,6 +112,15 @@ export const it = {
     caricamentoAllegato: 'Caricamento dell’allegato…',
   },
   registri: {
+    esporta: {
+      titolo: 'Esporta in PDF',
+      dal: 'Dal giorno',
+      al: 'Al giorno (compreso)',
+      prepara: 'Prepara il PDF',
+      richiesta: 'Richiesta in corso…',
+      richiesto: 'Il PDF è in preparazione.',
+      vai: 'Lo trovi in Le mie esportazioni PDF',
+    },
     titolo: 'Registri',
     filtri: 'Filtri',
     punto: 'Punto di controllo',
@@ -1276,7 +1285,8 @@ export const it = {
     prova: 'Genera un PDF di prova',
     richiesta: 'Richiesta in corso…',
     nessuna: 'Nessuna esportazione richiesta.',
-    tipi: { prova: 'PDF di prova' },
+    tipi: { prova: 'PDF di prova', registri: 'Registri dei controlli' },
+    periodo: 'dal {{dal}} al {{al}}',
     richiestaIl: 'Richiesto il {{data}}',
     stati: {
       in_coda: 'In preparazione…',

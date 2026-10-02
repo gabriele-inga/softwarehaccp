@@ -8,6 +8,7 @@ import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/esportazioni');
 
+const data = (iso: string) => iso.split('-').reverse().join('/');
 const dataOra = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', {
     timeZone: 'Europe/Rome',
@@ -54,7 +55,10 @@ export function PaginaEsportazioni() {
       <ul className="flex flex-col gap-2">
         {elenco.data?.export.map((e) => (
           <li key={e.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-            <span className="font-medium">{t(`tipi.${e.tipo}`)}</span>
+            <span className="font-medium">
+              {t(`tipi.${e.tipo}`)}
+              {e.dal && e.al ? ` · ${t('periodo', { dal: data(e.dal), al: data(e.al) })}` : ''}
+            </span>
             <span className="text-sm text-neutro-700">
               {t('richiestaIl', { data: dataOra(e.creatoIl) })}
             </span>

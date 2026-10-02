@@ -15,6 +15,7 @@ import { queryContesto, queryPunti } from '../../api/query.js';
 import { queryStorico } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { EsportaRegistri } from './EsportaRegistri.js';
 import { Valori } from './Valori.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri');
@@ -184,6 +185,7 @@ export function PaginaRegistri() {
   const { t } = useTranslation('registri');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
   const { esito } = rotta.useSearch();
   const [filtri, setFiltri] = useState<Filtri>(esito ? { esito } : {});
   const storico = useInfiniteQuery({
@@ -212,6 +214,15 @@ export function PaginaRegistri() {
       </header>
       {sede ? (
         <Filtri tenantId={tenantId} sedeId={sede.id} filtri={filtri} onFiltri={setFiltri} />
+      ) : null}
+      {sede && ['scrittura', 'gestione'].includes(contesto.data?.permessi.export.livello ?? '') ? (
+        <EsportaRegistri
+          key={`${filtri.dal ?? ''}|${filtri.al ?? ''}`}
+          tenantId={tenantId}
+          sedeId={sede.id}
+          dal={filtri.dal}
+          al={filtri.al}
+        />
       ) : null}
       {storico.error ? <AvvisoErrore errore={storico.error} /> : null}
       {storico.isSuccess && voci.length === 0 ? <p>{t('nessuna')}</p> : null}

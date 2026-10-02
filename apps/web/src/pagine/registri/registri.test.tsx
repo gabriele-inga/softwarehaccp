@@ -156,6 +156,26 @@ function rispondi() {
       'GET /contesto': () => json(contesto),
       'GET /sedi': () => json({ sedi: [sede] }),
       [`GET /sedi/${S}/punti-controllo`]: () => json({ punti: [] }),
+      'POST /export': () => {
+        const corpo = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        corpi.push(corpo);
+        return json(
+          {
+            id: 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+            tipo: 'registri',
+            sedeId: S,
+            dal: corpo.dal,
+            al: corpo.al,
+            stato: 'in_coda',
+            creatoIl: new Date().toISOString(),
+            completatoIl: null,
+            scadeIl: null,
+            impronta: null,
+            url: null,
+          },
+          202,
+        );
+      },
       [`GET /sedi/${S}/registrazioni`]: () => {
         if (parametri.get('cursore') === 'pag2')
           return json({ voci: [voce(R3, 1)], campi: { [MOD]: campi }, cursore: null });
@@ -259,5 +279,24 @@ describe('storico dei registri', () => {
     expect(await screen.findByText('Versione 2 · in vigore')).toBeDefined();
     expect(screen.getByText('Versione 1 · sostituita')).toBeDefined();
     expect(screen.getByText('Termometro letto male')).toBeDefined();
+  });
+
+  it('esporta in PDF (F-077): periodo dai filtri, richiesta al server', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/registri`);
+    await screen.findByRole('table');
+    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-09-01' } });
+    fireEvent.click(screen.getByText('Esporta in PDF'));
+    expect((screen.getByLabelText('Dal giorno') as HTMLInputElement).value).toBe('2026-09-01');
+    fireEvent.change(screen.getByLabelText('Al giorno (compreso)'), {
+      target: { value: '2026-09-30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara il PDF' }));
+    await waitFor(() => {
+      expect(corpi).toEqual([{ tipo: 'registri', sedeId: S, dal: '2026-09-01', al: '2026-09-30' }]);
+    });
+    expect(
+      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni PDF' }),
+    ).toBeDefined();
   });
 });
