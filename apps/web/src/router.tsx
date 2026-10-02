@@ -36,6 +36,7 @@ import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
 import { PaginaInfestanti } from './pagine/infestanti/PaginaInfestanti.js';
 import { PaginaAttrezzatura } from './pagine/attrezzature/PaginaAttrezzatura.js';
 import { PaginaAttrezzature } from './pagine/attrezzature/PaginaAttrezzature.js';
+import { PaginaFormazione } from './pagine/formazione/PaginaFormazione.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -282,6 +283,12 @@ const schedaAttrezzatura = createRoute({
   path: '/attrezzature/$sedeId/$attrezzaturaId',
   component: PaginaAttrezzatura,
 });
+// F-059: formazione del personale.
+const formazione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/formazione',
+  component: PaginaFormazione,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -371,6 +378,7 @@ const alberoRotte = radice.addChildren([
     impostazioniInfestanti,
     impostazioniAttrezzature,
     schedaAttrezzatura,
+    formazione,
     pulizie,
     scansiona,
     notifiche,

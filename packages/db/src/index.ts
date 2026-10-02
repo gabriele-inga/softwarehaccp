@@ -272,4 +272,12 @@ export {
   type RigaIntervento,
   type RigaPianoManutenzione,
 } from './manutenzioni.js';
+export {
+  creaAttestato,
+  elencoAttestati,
+  leggiAttestato,
+  modificaAttestato,
+  type CampiAttestato,
+  type RigaAttestato,
+} from './formazione.js';
 export * as schema from './schema.js';

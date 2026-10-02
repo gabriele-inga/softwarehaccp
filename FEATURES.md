@@ -88,40 +88,41 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 18. F-157 Scadenze delle manutenzioni nel cruscotto e notifiche
 19. F-138 NC automatica anche dalle correzioni
 20. F-059 Formazione del personale
-21. F-060 Piano HACCP: struttura a sezioni e descrizione attività
-22. F-065 Riferimenti normativi: catalogo e associazioni
-23. F-061 Fasi di processo e diagramma
-24. F-062 Analisi dei pericoli con matrice configurabile
-25. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
-26. F-064 Revisioni del piano con approvazione
-27. F-152 Proposte di aggiornamento del piano dalle modifiche operative
-28. F-067 Regole di notifica configurabili
-29. F-068 Alert controlli non effettuati
-30. F-069 Alert valori fuori limite
-31. F-070 Alert scadenze (documenti, formazione, manutenzioni)
-32. F-071 Notifiche email, digest e preferenze
-33. F-074 Andamento storico
-34. F-075 Vista multi-sede e semaforo clienti
-35. F-076 Infrastruttura export PDF
-36. F-077 Export PDF registri per periodo
-37. F-078 Export PDF piano HACCP
-38. F-079 Export NC e pacchetto ispezione
-39. F-080 Export completo dei dati dell'azienda
-40. F-081 Consultazione audit log
-41. F-124 Consultazione degli eventi di accesso
-42. F-139 Materie prime e lotti al ricevimento
-43. F-140 Archivio dei DDT con foto al ricevimento
-44. F-142 Preparazioni e tracciabilità dei lotti
-45. F-143 Ricerca di un lotto e richiamo
-46. F-148 Modalità ispezione
-47. F-097 Calendario attività
-48. F-098 Audit interni con checklist (verifiche)
-49. F-099 Report avanzati e confronto tra sedi
-50. F-096 Editor grafico dei diagrammi di flusso
-51. F-037 Offline base: coda e sincronizzazione
-52. F-095 Offline completo
-53. F-083 Pagine informative e privacy (segnaposto)
-54. F-086 Seed demo "Trattoria da Esempio"
+21. F-158 Download degli attestati solo per chi vede l'addetto
+22. F-060 Piano HACCP: struttura a sezioni e descrizione attività
+23. F-065 Riferimenti normativi: catalogo e associazioni
+24. F-061 Fasi di processo e diagramma
+25. F-062 Analisi dei pericoli con matrice configurabile
+26. F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
+27. F-064 Revisioni del piano con approvazione
+28. F-152 Proposte di aggiornamento del piano dalle modifiche operative
+29. F-067 Regole di notifica configurabili
+30. F-068 Alert controlli non effettuati
+31. F-069 Alert valori fuori limite
+32. F-070 Alert scadenze (documenti, formazione, manutenzioni)
+33. F-071 Notifiche email, digest e preferenze
+34. F-074 Andamento storico
+35. F-075 Vista multi-sede e semaforo clienti
+36. F-076 Infrastruttura export PDF
+37. F-077 Export PDF registri per periodo
+38. F-078 Export PDF piano HACCP
+39. F-079 Export NC e pacchetto ispezione
+40. F-080 Export completo dei dati dell'azienda
+41. F-081 Consultazione audit log
+42. F-124 Consultazione degli eventi di accesso
+43. F-139 Materie prime e lotti al ricevimento
+44. F-140 Archivio dei DDT con foto al ricevimento
+45. F-142 Preparazioni e tracciabilità dei lotti
+46. F-143 Ricerca di un lotto e richiamo
+47. F-148 Modalità ispezione
+48. F-097 Calendario attività
+49. F-098 Audit interni con checklist (verifiche)
+50. F-099 Report avanzati e confronto tra sedi
+51. F-096 Editor grafico dei diagrammi di flusso
+52. F-037 Offline base: coda e sincronizzazione
+53. F-095 Offline completo
+54. F-083 Pagine informative e privacy (segnaposto)
+55. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -829,17 +830,25 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test di permesso e audit log
 - Completata il: 2026-09-30 · File: `packages/db/migrations/0044_firma_rifiuta.sql`, `packages/db/src/{documenti,schema}.ts`, `packages/shared/src/{documenti,firme}.ts`, `apps/api/src/documenti/rotte.ts` (+ test), `apps/api/src/firme/{servizio,rotte}.ts`, `apps/web/src/pagine/documenti/{Approvazione,PaginaDocumento}.tsx` (+ test), `apps/web/src/api/{documenti,firme}.ts`, `apps/web/src/componenti/Firma.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/approvazione.spec.ts`, `docs/06`
 
-### [ ] F-059 Formazione del personale · S
+### [x] F-059 Formazione del personale · S
 - Dipende da: F-019, F-012
 - Criteri di accettazione:
   - Attestati per addetto (tipo, ente, data di rilascio, **scadenza inserita a mano**, file); nessuna validità calcolata (Q-015)
   - Scadenze incluse in `GET /scadenze`
   - Il Dipendente vede solo i propri attestati (test); audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0068_formazione,0069_formazione_rls}.sql`, `packages/db/src/{formazione,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{formazione,documenti,index}.ts`, `apps/api/src/formazione/*` (+ test), `apps/api/src/{documenti,dashboard}/rotte.ts`, `apps/api/src/app.ts`, `apps/web/src/api/formazione.ts`, `apps/web/src/pagine/formazione/*` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx`, `apps/web/src/pagine/compila/CampoAllegato.tsx`, `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
 ---
 
 ## MVP-4 — Piano HACCP
+
+
+### [ ] F-158 Download degli attestati solo per chi vede l'addetto · S
+- Dipende da: F-059
+- Criteri di accettazione:
+  - Il download del file di un attestato è consentito solo a chi vede l'attestato (Dipendente: solo i propri)
+  - Test api
+- Completata il: — · File: —
 
 ### [ ] F-060 Piano HACCP: struttura a sezioni e descrizione attività · M
 - Dipende da: F-018, F-005

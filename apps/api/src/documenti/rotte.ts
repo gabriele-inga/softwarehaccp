@@ -56,6 +56,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { scadenzeManutenzioni } from '../attrezzature/manutenzioni.js';
+import { scadenzeFormazione } from '../formazione/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
 import {
@@ -133,14 +134,18 @@ function puoVedereManutenzioni(ctx: ContestoRichiesta, sede?: string): boolean {
 }
 
 /**
- * F-057/F-157: scadenze unificate dalla più vicina: documenti (con `documenti` in lettura) e
- * piani di manutenzione (per chi vede le attrezzature della sede).
+ * F-057/F-157/F-059: scadenze unificate dalla più vicina: documenti (con `documenti` in
+ * lettura), piani di manutenzione (per chi vede le attrezzature della sede) e attestati.
  */
 export async function scadenzeUnificate(tx: Tx, ctx: ContestoRichiesta, sede?: string) {
   const documenti = can(ctx, 'documenti', 'lettura', sede)
     ? await scadenzeVisibili(tx, ctx, sede)
     : [];
-  const tutte: Scadenza[] = [...documenti, ...(await scadenzeManutenzioni(tx, ctx, sede))];
+  const tutte: Scadenza[] = [
+    ...documenti,
+    ...(await scadenzeManutenzioni(tx, ctx, sede)),
+    ...(await scadenzeFormazione(tx, ctx, sede)),
+  ];
   return tutte.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
 }
 
@@ -642,7 +647,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
     {
       schema: {
         tags: ['documenti'],
-        summary: 'Scadenze in arrivo o passate (documenti e manutenzioni)',
+        summary: 'Scadenze in arrivo o passate (documenti, manutenzioni, formazione)',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
         querystring: schemaFiltriScadenze,
@@ -654,7 +659,8 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
       const { sede } = req.query;
       const documenti = can(ctx, 'documenti', 'lettura', sede);
       const manutenzioni = puoVedereManutenzioni(ctx, sede);
-      if (!documenti && !manutenzioni) richiedi(ctx, 'documenti', 'lettura', sede);
+      const formazione = can(ctx, 'formazione', 'lettura', sede);
+      if (!documenti && !manutenzioni && !formazione) richiedi(ctx, 'documenti', 'lettura', sede);
       return withTenant(db, contestoDb(ctx), async (tx) => ({
         scadenze: await scadenzeUnificate(tx, ctx, sede),
       }));

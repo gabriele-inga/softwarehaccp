@@ -1494,3 +1494,45 @@ export const manutenzioneIntervento = pgTable(
     ),
   ],
 );
+
+/**
+ * F-059: attestati di formazione degli addetti (aziendali). La scadenza si inserisce a mano
+ * (Q-015): nessuna validità calcolata. Si archiviano, non si cancellano.
+ */
+export const attestatoFormazione = pgTable(
+  'attestato_formazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    addettoId: uuid('addetto_id').notNull(),
+    tipo: text('tipo').notNull(),
+    ente: text('ente'),
+    rilasciatoIl: date('rilasciato_il', { mode: 'string' }).notNull(),
+    scadeIl: date('scade_il', { mode: 'string' }),
+    /** Giorni prima della scadenza in cui l'attestato è "in scadenza" (facoltativo). */
+    preavvisoGiorni: integer('preavviso_giorni'),
+    fileId: uuid('file_id'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('attestato_formazione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'attestato_formazione_addetto_fk',
+      columns: [t.tenantId, t.addettoId],
+      foreignColumns: [addetto.tenantId, addetto.id],
+    }),
+    index('attestato_formazione_scadenza_idx').on(t.tenantId, t.scadeIl),
+    check(
+      'attestato_formazione_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+    check(
+      'attestato_formazione_date',
+      sql`${t.scadeIl} IS NULL OR ${t.scadeIl} >= ${t.rilasciatoIl}`,
+    ),
+  ],
+);

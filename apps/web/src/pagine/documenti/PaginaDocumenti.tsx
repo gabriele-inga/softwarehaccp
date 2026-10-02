@@ -127,6 +127,16 @@ export function PaginaDocumenti() {
                     <span className="underline">{t('manutenzione', { titolo: s.titolo })}</span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
+                ) : s.tipo === 'formazione' ? (
+                  // F-059: attestati di formazione.
+                  <Link
+                    to="/t/$tenantId/formazione"
+                    params={{ tenantId }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="underline">{t('formazione', { titolo: s.titolo })}</span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
                 ) : (
                   <Link
                     to="/t/$tenantId/documenti/$documentoId"

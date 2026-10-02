@@ -515,3 +515,9 @@
 - Decisioni: se la correzione rientra nei limiti la NC resta aperta; la scelta se proporne l'annullamento è aggiunta come sotto-domanda a Q-019.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-059
+
+## 2026-10-02 — F-059 Formazione del personale
+- Fatto: tabella `attestato_formazione` (addetto, tipo, ente, rilascio, scadenza inserita a mano, preavviso facoltativo, file, attivo; RLS tenant, 0068–0069). Api `/formazione/attestati` (elenco, nuovo, modifica/archiviazione con audit): chi legge l'anagrafica vede gli attestati degli addetti delle sue sedi (o senza sede), gli altri — come il Dipendente — solo i propri tramite l'addetto collegato all'utente. Nessuna validità calcolata (Q-015): lo stato deriva solo dalla data inserita. Le scadenze entrano in `/scadenze` e nel cruscotto (`tipo: formazione`). Web: pagina "Formazione del personale" in Altro (elenco con stato della scadenza e file, nuovo attestato con PDF, archiviazione), attestati nell'elenco "In scadenza o scaduti". Demo: tre attestati (in scadenza, scaduto, senza scadenza). Test api (visibilità Dipendente e per sede, scadenze, date, file, audit, altra azienda) e web.
+- Decisioni: il file dell'attestato è aziendale (`funzionalita` formazione, senza sede).
+- Problemi / debito tecnico: il download del file segue i permessi del file (`formazione` in lettura), non la visibilità per addetto: gli id sono casuali, ma una verifica per addetto andrebbe aggiunta (nuova F-158).
+- Prossima feature suggerita: F-060

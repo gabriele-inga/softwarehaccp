@@ -41,7 +41,8 @@ export function CampoAllegato({
   funzionalita = 'registri',
 }: {
   tenantId: string;
-  sedeId: string;
+  /** `null` per i file aziendali (es. attestati, F-059). */
+  sedeId: string | null;
   etichetta: string;
   valore: string[];
   onValore: (v: string[]) => void;

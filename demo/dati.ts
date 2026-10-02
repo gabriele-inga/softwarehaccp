@@ -758,6 +758,42 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       marco,
     );
 
+    // F-059: attestati di formazione con scadenza inserita a mano (date di esempio): uno in
+    // scadenza, uno scaduto, uno senza scadenza; quello di Ahmed con il PDF dell'attestato.
+    const giorni = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const attestatoAhmed = await api.carica(t, marco, {
+      nome: 'attestato-ahmed.pdf',
+      mime: 'application/pdf',
+      contenuto: pdfDemo('Attestato di esempio - corso alimentaristi'),
+      funzionalita: 'formazione',
+      sedeId: null,
+    });
+    for (const a of [
+      {
+        nome: 'Ahmed',
+        tipo: 'Corso alimentaristi (esempio)',
+        scade: giorni(20),
+        file: attestatoAhmed,
+      },
+      { nome: 'Sara', tipo: 'Corso alimentaristi (esempio)', scade: giorni(-5), file: null },
+      { nome: 'Giulia', tipo: 'Corso responsabile HACCP (esempio)', scade: null, file: null },
+    ]) {
+      await api.chiama(
+        'POST',
+        `${t}/formazione/attestati`,
+        {
+          addettoId: addetti.get(a.nome),
+          tipo: a.tipo,
+          ente: 'Ente di formazione di esempio',
+          rilasciatoIl: giorni(-700),
+          scadeIl: a.scade,
+          preavvisoGiorni: a.scade ? 30 : null,
+          fileId: a.file,
+        },
+        marco,
+      );
+    }
+
     // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
     // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
     const cliente2 = await api.chiama<{ id: string }>(

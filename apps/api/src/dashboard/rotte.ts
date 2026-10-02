@@ -51,7 +51,9 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
         const d = await datiDashboard(tx, sedeId, da, adesso);
         // F-157: documenti e manutenzioni della sede, secondo i permessi.
         const scadenze =
-          can(ctx, 'documenti', 'lettura', sedeId) || puoLeggereAttrezzature(ctx, sedeId)
+          can(ctx, 'documenti', 'lettura', sedeId) ||
+          puoLeggereAttrezzature(ctx, sedeId) ||
+          can(ctx, 'formazione', 'lettura')
             ? (await scadenzeUnificate(tx, ctx, sedeId)).length
             : null;
         return {

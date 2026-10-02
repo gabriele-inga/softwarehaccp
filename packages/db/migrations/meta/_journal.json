@@ -477,6 +477,20 @@
       "when": 1790902107334,
       "tag": "0067_manutenzione_scadenze",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1790902931931,
+      "tag": "0068_formazione",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1790902932974,
+      "tag": "0069_formazione_rls",
+      "breakpoints": true
     }
   ]
 }

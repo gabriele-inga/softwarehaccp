@@ -153,6 +153,11 @@ export function PaginaAltro() {
               <Voce>{t('attrezzature')}</Voce>
             </Link>
           )}
+          {permessi.formazione.livello === 'nessuno' ? null : (
+            <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
+              <Voce>{t('formazione')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"
