@@ -2,6 +2,7 @@
 import {
   schemaAndamento,
   schemaDashboard,
+  schemaDashboardSedi,
   type GranularitaAndamento,
   type PeriodoDashboard,
 } from '@haccp/shared';
@@ -37,6 +38,21 @@ export function queryAndamento(
         schemaAndamento,
         signal,
       ),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** F-075: cruscotto aggregato per sede. */
+export function queryDashboardSedi(tenantId: string, periodo: PeriodoDashboard) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'dashboard', 'sedi', periodo] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `/t/${encodeURIComponent(tenantId)}/dashboard/sedi?periodo=${periodo}`,
+        schemaDashboardSedi,
+        signal,
+      ),
+    refetchInterval: 60_000,
     placeholderData: keepPreviousData,
   });
 }

@@ -1005,13 +1005,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test dell'endpoint delle serie
 - Completata il: 2026-10-02 · File: `packages/shared/src/dashboard.ts` (+ test), `packages/db/src/{dashboard,index}.ts`, `apps/api/src/dashboard/{rotte,dashboard.test}.ts`, `apps/web/src/pagine/{Andamento,PaginaDashboard}.tsx`, `apps/web/src/pagine/dashboard.test.tsx`, `apps/web/src/api/dashboard.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-075 Vista multi-sede e semaforo clienti · S
+### [x] F-075 Vista multi-sede e semaforo clienti · S
 - Dipende da: F-072, F-023
 - Criteri di accettazione:
   - Dashboard aggregata per Admin multi-sede (una riga per sede)
   - "I miei clienti" del consulente con mancati, NC aperte e scadenze per azienda
   - Test: aggregati calcolati solo su tenant/sedi accessibili
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/shared/src/{dashboard,persone}.ts`, `packages/db/src/clienti.ts`, `apps/api/src/dashboard/{rotte,dashboard.test}.ts`, `apps/api/src/consulente/clienti.test.ts`, `apps/web/src/pagine/{TutteLeSedi,PaginaDashboard}.tsx`, `apps/web/src/pagine/clienti/PaginaClienti.tsx` (+ test), `apps/web/src/pagine/dashboard.test.tsx`, `apps/web/src/api/dashboard.ts`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ---
 

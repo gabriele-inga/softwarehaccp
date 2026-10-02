@@ -201,4 +201,33 @@ describe('cruscotto', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('F-075: vista multi-sede solo sulle sedi accessibili con il cruscotto', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const nc = await chiama('POST', `${t}/sedi/${s2}/nc`, amministratore, { titolo: 'Cella' });
+    expect(nc.statusCode).toBe(201);
+    interface Righe {
+      sedi: { sedeId: string; ncAperte: number; indice: number | null }[];
+    }
+    const tutte = (
+      await chiama('GET', `${t}/dashboard/sedi?periodo=7g`, amministratore)
+    ).json<Righe>();
+    expect(tutte.sedi.map((s) => s.sedeId).sort()).toEqual([s1, s2].sort());
+    expect(tutte.sedi.find((s) => s.sedeId === s2)).toMatchObject({ ncAperte: 1, indice: null });
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    expect(
+      (await chiama('GET', `${t}/dashboard/sedi`, responsabile))
+        .json<Righe>()
+        .sedi.map((s) => s.sedeId),
+    ).toEqual([s1]);
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await chiama('GET', `${t}/dashboard/sedi`, dipendente)).statusCode).toBe(403);
+    const altra = await azienda();
+    expect(
+      (await chiama('GET', `${altra.t}/dashboard/sedi`, altra.amministratore))
+        .json<Righe>()
+        .sedi.map((s) => s.sedeId)
+        .sort(),
+    ).toEqual([altra.s1, altra.s2].sort());
+  });
 });

@@ -15,6 +15,8 @@ interface Cliente {
   punti: number;
   puntiDaConfigurare: number;
   ncAperte: number;
+  mancati: number;
+  scadenze: number;
   stato: string;
 }
 
@@ -63,6 +65,72 @@ describe('i miei clienti', () => {
     });
     expect((await chiama('GET', '/consulente/clienti', a.amministratore)).json()).toEqual({
       clienti: [],
+    });
+  });
+
+  it('F-075: mancati e scadenze nell’ambito; semaforo attenzione o in ordine', async () => {
+    const consulente = await utente('Bruno');
+    const d = await azienda();
+    const e = await azienda();
+    for (const [x, sedi] of [
+      [d, [d.s1]],
+      [e, '*'],
+    ] as const) {
+      const id = randomUUID();
+      await admin`insert into membership (id, utente_id, tenant_id, ruolo, stato, tutte_le_sedi)
+        values (${id}, ${consulente.id}, ${x.tenantId}, 'consulente', 'attivo', ${sedi === '*'})`;
+      if (sedi !== '*')
+        for (const s of sedi)
+          await admin`insert into membership_sede (tenant_id, membership_id, sede_id) values (${x.tenantId}, ${id}, ${s})`;
+    }
+    const puntoConfigurato = async (x: typeof d, sedeId: string) => {
+      const modelloId = (
+        await chiama('POST', `${x.t}/modelli-registro/da-template`, x.amministratore, {
+          codice: 'temperatura',
+        })
+      ).json<{ id: string }>().id;
+      // ESEMPIO – da definire dal consulente HACCP: limite usato solo per la prova.
+      return (
+        await chiama('POST', `${x.t}/sedi/${sedeId}/punti-controllo`, x.amministratore, {
+          nome: 'Frigo',
+          modelloId,
+          limiti: { temperatura: { max: 4 } },
+          frequenza: { tipo: 'a_evento' },
+        })
+      ).json<{ id: string }>().id;
+    };
+    const p1 = await puntoConfigurato(d, d.s1);
+    const p2 = await puntoConfigurato(d, d.s2);
+    await puntoConfigurato(e, e.s1);
+    const mancato = (x: typeof d, sedeId: string, punto: string) =>
+      admin`insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+        values (${x.tenantId}, ${sedeId}, ${punto}, now() - interval '2 days', now() - interval '47 hours', 'mancato')`;
+    await mancato(d, d.s1, p1);
+    await mancato(d, d.s2, p2);
+    // Attestato aziendale scaduto; manutenzione scaduta nella sede 2 (fuori ambito).
+    const addetto = randomUUID();
+    await admin`insert into addetto (id, tenant_id, nome, cognome) values (${addetto}, ${d.tenantId}, 'Ahmed', 'Rossi')`;
+    await admin`insert into attestato_formazione (tenant_id, addetto_id, tipo, rilasciato_il, scade_il)
+      values (${d.tenantId}, ${addetto}, 'Alimentarista', '2020-01-01', '2021-01-01')`;
+    const attrezzatura = randomUUID();
+    await admin`insert into attrezzatura (id, tenant_id, sede_id, nome) values (${attrezzatura}, ${d.tenantId}, ${d.s2}, 'Forno')`;
+    await admin`insert into manutenzione_piano (tenant_id, sede_id, attrezzatura_id, descrizione, frequenza, prossima_il)
+      values (${d.tenantId}, ${d.s2}, ${attrezzatura}, 'Taratura', ${admin.json({ ogni: 1, unita: 'mesi' })}, '2021-01-01')`;
+
+    const clienti = (await chiama('GET', '/consulente/clienti', consulente)).json<{
+      clienti: Cliente[];
+    }>().clienti;
+    expect(clienti.find((x) => x.tenantId === d.tenantId)).toMatchObject({
+      punti: 1,
+      mancati: 1,
+      scadenze: 1,
+      ncAperte: 0,
+      stato: 'attenzione',
+    });
+    expect(clienti.find((x) => x.tenantId === e.tenantId)).toMatchObject({
+      mancati: 0,
+      scadenze: 0,
+      stato: 'in_ordine',
     });
   });
 

@@ -57,7 +57,7 @@
 | GET · POST | `/inviti/:token` · `/inviti/:token/accetta` | Dati dell'invito (azienda, ruolo, email, stato) · accettazione con sessione e stessa email (403 `EMAIL_DIVERSA`, 422 `INVITO_SCADUTO`/`INVITO_USATO`) → `{tenantId}` | pubblico · sessione | ✓ |
 | PUT | `/t/:t/membri/:m/pin` | F-022: `{pin}` 4–6 cifre, argon2id, azzera tentativi e blocco; non per i ruoli con 2FA obbligatoria (`422 PIN_NON_AMMESSO`); audit `imposta_pin` | utenti:gestione o sé stesso | ✓ |
 | GET/POST/DELETE | `/t/:t/sedi/:s/dispositivi[/:id]` | Codice di abbinamento, revoca | utenti:gestione | ✓ |
-| GET | `/consulente/clienti` | F-023: aziende in cui l'utente è Consulente `{clienti:[{tenantId, ragioneSociale, sedi, punti, puntiDaConfigurare, ncAperte, stato: da_configurare|attenzione|in_ordine}]}`, ogni sintesi calcolata nel contesto (RLS) di quell'azienda e delle sedi della membership; gli altri indicatori con F-075 | sessione (ruolo consulente) | ✓ |
+| GET | `/consulente/clienti` | F-023: aziende in cui l'utente è Consulente `{clienti:[{tenantId, ragioneSociale, sedi, punti, puntiDaConfigurare, ncAperte, mancati (7 giorni), scadenze, stato: da_configurare|attenzione|in_ordine}]}`, ogni sintesi calcolata nel contesto (RLS) di quell'azienda e delle sedi della membership; F-075: attenzione anche per mancati e scadenze | sessione (ruolo consulente) | ✓ |
 
 ## Piano HACCP
 | Metodo | Path | Descrizione | Perm. | Audit |
@@ -129,6 +129,7 @@
 | POST | `/disiscrizione-digest` | F-071: `{token}` dal link dell'email ⇒ 204, digest spento; 404 se il token non esiste | pubblico |
 | GET/PUT/DELETE | `/t/:t/regole-notifica` · DELETE `…/:id` | F-067: `{regole:[{id, sedeId, evento, ruoli, utenti, canali, anticipoMinuti, attiva}]}`; PUT crea o sostituisce la regola per (sede, evento) con audit; DELETE torna al predefinito. Lettura e modifiche con notifiche:gestione (per la sede della regola) | notifiche:gestione |
 | GET | `/t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` | F-072: `{periodo, dal, attesi, eseguiti, mancati, fuoriLimite, ncAperte[{gravita, n}], inScadenza (null senza documenti:lettura), puntiIncompleti (null senza config_registri:lettura)}`; indice di completamento con F-073 | dashboard:lettura |
+| GET | `/t/:t/dashboard/sedi?periodo=oggi|7g|30g` | F-075: `{periodo, dal, sedi:[{sedeId, nome, attesi, inFinestra, indice, mancati, fuoriLimite, ncAperte}]}`: una riga per sede nell'ambito con dashboard:lettura su quella sede; 403 se nessuna | dashboard:lettura |
 | GET | `/t/:t/sedi/:s/dashboard/andamento?granularita=giorno|settimana|mese` | F-074: `{granularita, serie:[{inizio, attesi, inFinestra, indice, ncAperte, ncChiuse, fuoriLimite}]}`: ultimi 30 giorni, 12 settimane (da lunedì) o 12 mesi nel fuso Europe/Rome, intervalli vuoti compresi; indice come F-073; NC per data di rilevazione e di chiusura | dashboard:lettura |
 | POST | `/t/:t/export` | `{tipo: registri / piano / nc / pacchetto_ispezione / completo, sede, dal, al}` → job | export:scrittura |
 | GET | `/t/:t/export/:id` | Stato + link di download | export:lettura |

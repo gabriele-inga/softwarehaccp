@@ -70,6 +70,8 @@ function rispondi() {
               punti: 4,
               puntiDaConfigurare: 0,
               ncAperte: 2,
+              mancati: 3,
+              scadenze: 1,
               stato: 'attenzione',
             },
             {
@@ -79,6 +81,8 @@ function rispondi() {
               punti: 0,
               puntiDaConfigurare: 0,
               ncAperte: 0,
+              mancati: 0,
+              scadenze: 0,
               stato: 'da_configurare',
             },
           ],
@@ -98,6 +102,9 @@ describe('i miei clienti', () => {
     ).toBeDefined();
     const trattoria = screen.getByRole('link', { name: 'Apri Trattoria' });
     expect(within(trattoria).getByText('2 non conformità aperte')).toBeDefined();
+    expect(within(trattoria).getByText('3 controlli mancati in 7 giorni')).toBeDefined();
+    expect(within(trattoria).getByText('1 scadenza')).toBeDefined();
+    expect(trattoria.getAttribute('aria-describedby')).toMatch(/^sintesi-/);
     expect(
       within(screen.getByRole('link', { name: 'Apri Bar Centrale' })).getByText('da configurare'),
     ).toBeDefined();

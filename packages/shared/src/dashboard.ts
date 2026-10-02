@@ -96,3 +96,24 @@ export const schemaAndamento = z
   })
   .meta({ id: 'Andamento' });
 export type Andamento = z.infer<typeof schemaAndamento>;
+
+/** F-075: cruscotto aggregato, una riga per ogni sede accessibile con `dashboard` in lettura. */
+export const schemaDashboardSedi = z
+  .object({
+    periodo: z.enum(PERIODI_DASHBOARD),
+    dal: z.iso.date(),
+    sedi: z.array(
+      z.object({
+        sedeId: z.uuid(),
+        nome: z.string(),
+        attesi: z.number().int(),
+        inFinestra: z.number().int(),
+        indice: z.number().int().min(0).max(100).nullable(),
+        mancati: z.number().int(),
+        fuoriLimite: z.number().int(),
+        ncAperte: z.number().int(),
+      }),
+    ),
+  })
+  .meta({ id: 'DashboardSedi' });
+export type DashboardSedi = z.infer<typeof schemaDashboardSedi>;

@@ -21,7 +21,19 @@ function Semaforo({ c }: { c: Cliente }) {
     return <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>;
   if (c.stato === 'attenzione')
     return (
-      <IndicatoreStato stato="critico">{t('ncAperte', { count: c.ncAperte })}</IndicatoreStato>
+      <span className="flex flex-wrap gap-2">
+        {c.ncAperte > 0 ? (
+          <IndicatoreStato stato="critico">{t('ncAperte', { count: c.ncAperte })}</IndicatoreStato>
+        ) : null}
+        {c.mancati > 0 ? (
+          <IndicatoreStato stato="attenzione">{t('mancati', { count: c.mancati })}</IndicatoreStato>
+        ) : null}
+        {c.scadenze > 0 ? (
+          <IndicatoreStato stato="attenzione">
+            {t('scadenze', { count: c.scadenze })}
+          </IndicatoreStato>
+        ) : null}
+      </span>
     );
   return <IndicatoreStato stato="ok">{t('inOrdine')}</IndicatoreStato>;
 }
@@ -59,9 +71,10 @@ export function PaginaClienti() {
               to="/t/$tenantId"
               params={{ tenantId: c.tenantId }}
               aria-label={t('apri', { nome: c.ragioneSociale })}
+              aria-describedby={`sintesi-${c.tenantId}`}
               className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 hover:bg-neutro-100"
             >
-              <span className="flex min-w-0 flex-col gap-1">
+              <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
                 <span className="font-medium">{c.ragioneSociale}</span>
                 <span className="text-sm text-neutro-700">
                   {t('sedi', { count: c.sedi })}

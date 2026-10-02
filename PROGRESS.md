@@ -623,3 +623,9 @@
 - Decisioni: grafici separati per misura (scale diverse, nessun doppio asse); l'andamento è per sede, come il cruscotto; la vista multi-sede arriva con F-075.
 - Problemi / debito tecnico: un indice 0 % e "nessun controllo" non si distinguono nella barra (si distinguono nel tooltip e nella tabella).
 - Prossima feature suggerita: F-075
+
+## 2026-10-02 — F-075 Vista multi-sede e semaforo clienti
+- Fatto: endpoint `GET /dashboard/sedi` con una riga per ogni sede accessibile con il cruscotto (indice di completamento, mancati, fuori limite, NC aperte nel periodo scelto); nel cruscotto, per chi ha più sedi, la tabella "Tutte le sedi" il cui nome rende la sede corrente. "I miei clienti" riporta anche i controlli mancati degli ultimi 7 giorni e le scadenze (documenti, attestati, manutenzioni scaduti o nel preavviso), calcolati nell'ambito di sedi del consulente; il semaforo passa ad "attenzione" anche per mancati e scadenze, con un'indicazione per ogni motivo. Test api (solo sedi accessibili e con permesso, sedi fuori ambito escluse dai conteggi del cliente, semaforo) e web.
+- Decisioni: aggregati sempre ricalcolati con le query del cruscotto per sede (stessa definizione); le scadenze del cliente usano il preavviso dell'elemento.
+- Problemi / debito tecnico: i conteggi del cliente non filtrano per i permessi di funzionalità del consulente (solo per l'ambito di sedi): sono numeri, non dati.
+- Prossima feature suggerita: F-076

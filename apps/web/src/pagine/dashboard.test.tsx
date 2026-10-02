@@ -106,7 +106,8 @@ const serie = (inizi: string[]) =>
     fuoriLimite: i * 2,
   }));
 let richieste: string[] = [];
-function rispondi() {
+const S2 = '6a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+function rispondi(dueSedi = false) {
   const ctx = {
     ...contesto,
     ruolo: 'responsabile_haccp',
@@ -118,7 +119,38 @@ function rispondi() {
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
       'GET /contesto': () => json(ctx),
-      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /sedi': () =>
+        json({ sedi: dueSedi ? [sede, { ...sede, id: S2, nome: 'Via Po 2' }] : [sede] }),
+      'GET /dashboard/sedi?periodo=oggi': () =>
+        json({
+          periodo: 'oggi',
+          dal: '2026-10-02',
+          sedi: [
+            {
+              sedeId: S,
+              nome: 'Via Roma 1',
+              attesi: 8,
+              inFinestra: 6,
+              indice: 75,
+              mancati: 2,
+              fuoriLimite: 1,
+              ncAperte: 3,
+            },
+            {
+              sedeId: S2,
+              nome: 'Via Po 2',
+              attesi: 0,
+              inFinestra: 0,
+              indice: null,
+              mancati: 0,
+              fuoriLimite: 0,
+              ncAperte: 0,
+            },
+          ],
+        }),
+      [`GET /sedi/${S2}/dashboard?periodo=oggi`]: () => json(dati('oggi', 0)),
+      [`GET /sedi/${S2}/dashboard/andamento?granularita=giorno`]: () =>
+        json({ granularita: 'giorno', serie: [] }),
       [`GET /sedi/${S}/dashboard?periodo=oggi`]: () => json(dati('oggi', 0)),
       [`GET /sedi/${S}/dashboard?periodo=7g`]: () => json(dati('7g', 2)),
       [`GET /sedi/${S}/dashboard/andamento?granularita=giorno`]: () =>
@@ -207,5 +239,24 @@ describe('cruscotto', () => {
       ).toHaveLength(3);
     });
     expect(screen.getByRole('columnheader', { name: 'Mese' })).toBeDefined();
+  });
+
+  it('vista multi-sede (F-075): una riga per sede, il nome apre il cruscotto della sede', async () => {
+    rispondi(true);
+    await apriPagina(`/t/${T}`);
+    const tabella = await screen.findByRole('table', { name: 'Tutte le sedi' });
+    const righe = await within(tabella).findAllByRole('row');
+    expect(righe).toHaveLength(3);
+    expect(
+      within(righe[1] as HTMLElement)
+        .getAllByRole('cell')
+        .map((c) => c.textContent),
+    ).toEqual(['75 %', '2', '1', '3']);
+    expect(righe[1]?.getAttribute('aria-current')).toBe('true');
+    expect(within(righe[2] as HTMLElement).getAllByRole('cell')[0]?.textContent).toBe('—');
+    fireEvent.click(screen.getByRole('button', { name: 'Mostra il cruscotto di Via Po 2' }));
+    await waitFor(() => {
+      expect(richieste).toContain(`GET /sedi/${S2}/dashboard?periodo=oggi`);
+    });
   });
 });

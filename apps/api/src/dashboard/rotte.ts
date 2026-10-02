@@ -1,5 +1,12 @@
 /** Cruscotto (F-072, docs/06 `GET /dashboard`): conteggi della sede nel periodo scelto. */
-import { andamentoSede, datiDashboard, leggiSede, withTenant, type Db } from '@haccp/db';
+import {
+  andamentoSede,
+  datiDashboard,
+  elencoSedi,
+  leggiSede,
+  withTenant,
+  type Db,
+} from '@haccp/db';
 import {
   can,
   COLORI_GRAVITA,
@@ -13,6 +20,8 @@ import {
   giornoLocale,
   PERIODI_DASHBOARD,
   schemaDashboard,
+  schemaDashboardSedi,
+  schemaParametriTenant,
   schemaErrore,
   schemaParametriSede,
 } from '@haccp/shared';
@@ -144,6 +153,50 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
           }),
         };
       });
+    },
+  );
+
+  // F-075: vista multi-sede (Admin, responsabili su più sedi): solo le sedi con il cruscotto.
+  istanza.withTypeProvider<ZodTypeProvider>().get(
+    '/dashboard/sedi',
+    {
+      schema: {
+        tags: ['dashboard'],
+        summary: 'Cruscotto aggregato: una riga per sede accessibile',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        querystring: z.object({ periodo: z.enum(PERIODI_DASHBOARD).default('oggi') }),
+        response: { 200: schemaDashboardSedi, 403: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { periodo } = req.query;
+      const adesso = new Date();
+      const dal = dataLocale(
+        new Date(adesso.getTime() - (GIORNI_PERIODO[periodo] - 1) * 86_400_000),
+      );
+      const da = giornoLocale(dal).inizio;
+      const sedi = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const righe = [];
+        for (const s of await elencoSedi(tx)) {
+          if (!can(ctx, 'dashboard', 'lettura', s.id)) continue;
+          const d = await datiDashboard(tx, s.id, da, adesso);
+          righe.push({
+            sedeId: s.id,
+            nome: s.nome,
+            attesi: d.attesi,
+            inFinestra: d.inFinestra,
+            indice: indiceCompletamento(d.attesi, d.inFinestra),
+            mancati: d.mancati,
+            fuoriLimite: d.fuoriLimite,
+            ncAperte: d.ncAperte.reduce((n, g) => n + g.n, 0),
+          });
+        }
+        return righe;
+      });
+      if (sedi.length === 0) richiedi(ctx, 'dashboard', 'lettura');
+      return { periodo, dal, sedi };
     },
   );
 }
