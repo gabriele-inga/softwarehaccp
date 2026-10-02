@@ -4,9 +4,12 @@
  * esauriti o altre preparazioni della stessa sede; ogni preparazione ha un lotto interno.
  */
 import {
+  aMonteDi,
+  aValleDi,
   audit,
   creaPreparazione,
   creaRicetta,
+  elencoLotti,
   elencoPreparazioni,
   elencoRicette,
   ingredientiDi,
@@ -19,6 +22,7 @@ import {
   prossimoLottoInterno,
   withTenant,
   type Db,
+  type PreparazioneCollegata,
   type RigaPreparazione,
   type RigaRicetta,
   type Tx,
@@ -37,12 +41,15 @@ import {
   schemaParametriTenant,
   schemaPreparazione,
   schemaRicetta,
+  schemaTracciabilita,
   type Preparazione,
+  type Tracciabilita,
   type Ricetta,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { csv } from '../csv.js';
 import { ErroreApi } from '../errori.js';
 import {
   contesto,
@@ -51,6 +58,7 @@ import {
   richiedi,
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
+import { lottoPubblico } from './rotte.js';
 
 const errori = {
   400: schemaErrore,
@@ -106,6 +114,98 @@ async function preparazionePubblica(
       lottoInterno: i.lottoInterno,
     })),
   };
+}
+
+function vocePreparazione(
+  r: Awaited<ReturnType<typeof elencoPreparazioni>>[number],
+  nomi: Map<string, string>,
+) {
+  return {
+    id: r.preparazione.id,
+    sedeId: r.preparazione.sedeId,
+    nome: r.preparazione.nome,
+    ricetta: r.ricetta,
+    lottoInterno: r.preparazione.lottoInterno,
+    preparataIl: r.preparazione.preparataIl.toISOString(),
+    quantita: r.preparazione.quantita,
+    unita: r.preparazione.unita,
+    note: r.preparazione.note,
+    operatore: nomi.get(r.preparazione.creatoDa) ?? '',
+    numeroIngredienti: r.ingredienti,
+  };
+}
+
+const collegata = (p: PreparazioneCollegata) => ({
+  ...p,
+  preparataIl: p.preparataIl.toISOString(),
+});
+
+const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '');
+
+/** F-143: una riga per l'origine e per ogni lotto o preparazione collegati. */
+export function csvTracciabilita(c: Tracciabilita): string {
+  const righe: unknown[][] = [];
+  if (c.lotto)
+    righe.push([
+      'origine',
+      0,
+      'lotto ricevuto',
+      c.lotto.materia,
+      c.lotto.codice,
+      dataIt(c.lotto.scadenza),
+      c.lotto.fornitore,
+      '',
+    ]);
+  if (c.preparazione)
+    righe.push([
+      'origine',
+      0,
+      'preparazione',
+      c.preparazione.nome,
+      c.preparazione.lottoInterno,
+      '',
+      '',
+      dataIt(dataLocale(new Date(c.preparazione.preparataIl))),
+    ]);
+  for (const l of c.aMonte.lotti)
+    righe.push([
+      'a monte',
+      l.livello,
+      'lotto ricevuto',
+      l.materia,
+      l.codice,
+      dataIt(l.scadenza),
+      l.fornitore,
+      '',
+    ]);
+  for (const [direzione, elenco] of [
+    ['a monte', c.aMonte.preparazioni],
+    ['a valle', c.aValle],
+  ] as const)
+    for (const p of elenco)
+      righe.push([
+        direzione,
+        p.livello,
+        'preparazione',
+        p.nome,
+        p.lottoInterno,
+        '',
+        '',
+        dataIt(dataLocale(new Date(p.preparataIl))),
+      ]);
+  return csv(
+    [
+      'Direzione',
+      'Livello',
+      'Tipo',
+      'Materia o preparazione',
+      'Lotto',
+      'Scadenza',
+      'Fornitore',
+      'Preparata il',
+    ],
+    righe,
+  );
 }
 
 export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -232,7 +332,12 @@ export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }):
         summary: 'Preparazioni della sede, dalla più recente',
         security: [{ sessione: [] }],
         params: schemaParametriSede,
-        querystring: z.object({ dal: z.iso.date().optional(), al: z.iso.date().optional() }),
+        querystring: z.object({
+          dal: z.iso.date().optional(),
+          al: z.iso.date().optional(),
+          /** F-143: parte del lotto interno o del nome. */
+          cerca: z.string().trim().min(1).max(80).optional(),
+        }),
         response: { 200: schemaElencoPreparazioni, ...errori },
       },
     },
@@ -243,26 +348,13 @@ export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }):
         const righe = await elencoPreparazioni(tx, req.params.sedeId, {
           da: req.query.dal ? giornoLocale(req.query.dal).inizio : undefined,
           a: req.query.al ? giornoLocale(req.query.al).fine : undefined,
+          cerca: req.query.cerca,
         });
         const nomi = await nomiUtenti(
           tx,
           righe.map((r) => r.preparazione.creatoDa),
         );
-        return {
-          preparazioni: righe.map((r) => ({
-            id: r.preparazione.id,
-            sedeId: r.preparazione.sedeId,
-            nome: r.preparazione.nome,
-            ricetta: r.ricetta,
-            lottoInterno: r.preparazione.lottoInterno,
-            preparataIl: r.preparazione.preparataIl.toISOString(),
-            quantita: r.preparazione.quantita,
-            unita: r.preparazione.unita,
-            note: r.preparazione.note,
-            operatore: nomi.get(r.preparazione.creatoDa) ?? '',
-            numeroIngredienti: r.ingredienti,
-          })),
-        };
+        return { preparazioni: righe.map((r) => vocePreparazione(r, nomi)) };
       });
     },
   );
@@ -362,4 +454,102 @@ export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }):
       return reply.code(201).send(p);
     },
   );
+
+  /** F-143: catena di un lotto ricevuto o di una preparazione della sede (null: non trovata). */
+  async function catena(
+    tx: Tx,
+    sedeId: string,
+    tipo: 'lotto' | 'preparazione',
+    id: string,
+  ): Promise<Tracciabilita | null> {
+    if (tipo === 'lotto') {
+      const [l] = await elencoLotti(tx, sedeId, { id });
+      if (!l) return null;
+      return {
+        lotto: lottoPubblico(l),
+        preparazione: null,
+        aMonte: { lotti: [], preparazioni: [] },
+        aValle: (await aValleDi(tx, { lottoId: id })).map(collegata),
+      };
+    }
+    const [p] = await elencoPreparazioni(tx, sedeId, { id });
+    if (!p) return null;
+    const nomi = await nomiUtenti(tx, [p.preparazione.creatoDa]);
+    const monte = await aMonteDi(tx, id);
+    return {
+      lotto: null,
+      preparazione: vocePreparazione(p, nomi),
+      aMonte: { lotti: monte.lotti, preparazioni: monte.preparazioni.map(collegata) },
+      aValle: (await aValleDi(tx, { preparazioneId: id })).map(collegata),
+    };
+  }
+
+  for (const { percorso, tipo } of [
+    { percorso: 'lotti', tipo: 'lotto' },
+    { percorso: 'preparazioni', tipo: 'preparazione' },
+  ] as const) {
+    const params = schemaParametriSede.extend({ id: z.uuid() });
+    app.get(
+      `/sedi/:sedeId/${percorso}/:id/tracciabilita`,
+      {
+        schema: {
+          tags: ['lotti'],
+          summary:
+            tipo === 'lotto'
+              ? 'Preparazioni che contengono un lotto ricevuto, su più livelli (a valle)'
+              : 'Lotti e fornitori usati (a monte) e preparazioni che la contengono (a valle)',
+          security: [{ sessione: [] }],
+          params,
+          response: { 200: schemaTracciabilita, ...errori },
+        },
+      },
+      async (req) => {
+        const ctx = contesto(req);
+        richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+        const c = await withTenant(db, contestoDb(ctx), (tx) =>
+          catena(tx, req.params.sedeId, tipo, req.params.id),
+        );
+        if (!c) throw nonTrovato();
+        return c;
+      },
+    );
+
+    app.get(
+      `/sedi/:sedeId/${percorso}/:id/tracciabilita.csv`,
+      {
+        schema: {
+          tags: ['lotti'],
+          summary: 'Elenco CSV della catena, per un eventuale ritiro o richiamo',
+          security: [{ sessione: [] }],
+          params,
+          response: { 200: z.string(), ...errori },
+        },
+      },
+      async (req, reply) => {
+        const ctx = contesto(req);
+        const { sedeId, id } = req.params;
+        richiedi(ctx, 'registri', 'lettura', sedeId);
+        const c = await withTenant(db, contestoDb(ctx), async (tx) => {
+          const r = await catena(tx, sedeId, tipo, id);
+          if (!r) throw nonTrovato();
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'export',
+            entitaTipo: tipo,
+            entitaId: id,
+            sedeId,
+            dopo: { formato: 'csv', tracciabilita: true },
+          });
+          return r;
+        });
+        const origine = c.lotto?.codice ?? c.preparazione?.lottoInterno ?? id;
+        return reply
+          .header('content-type', 'text/csv; charset=utf-8')
+          .header(
+            'content-disposition',
+            `attachment; filename="tracciabilita-${origine.replace(/[^\w.-]/g, '_')}.csv"`,
+          )
+          .send(csvTracciabilita(c));
+      },
+    );
+  }
 }

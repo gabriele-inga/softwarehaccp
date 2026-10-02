@@ -1224,13 +1224,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test: lotti di un'altra sede non selezionabili; audit log
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0099_preparazioni,0100_preparazioni_rls}.sql`, `packages/db/src/{preparazioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/preparazioni.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/lotti/{PaginaRicette,PaginaPreparazioni}.tsx` (+ test in `lotti.test.tsx`), `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-143 Ricerca di un lotto e richiamo · S
+### [x] F-143 Ricerca di un lotto e richiamo · S
 - Dipende da: F-142
 - Criteri di accettazione:
   - Da un lotto di materia prima: preparazioni ed etichette che lo contengono (a valle); da una preparazione: lotti e fornitori usati (a monte)
   - Esportazione dell'elenco per un eventuale ritiro/richiamo; apertura facoltativa di una NC
   - Test della catena a monte e a valle su più livelli
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/src/{preparazioni,lotti,index}.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/{preparazioni,rotte}.ts` (+ test), `apps/api/src/csv.ts`, `apps/api/src/audit/rotte.ts`, `apps/web/src/pagine/lotti/{PaginaTracciabilita,PaginaLotti,PaginaPreparazioni}.tsx` (+ test in `lotti.test.tsx`), `apps/web/src/pagine/nc/PaginaNuovaNc.tsx`, `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/06`
 
 ### [!] F-144 Etichette di produzione e di abbattimento · M
 - Dipende da: F-142

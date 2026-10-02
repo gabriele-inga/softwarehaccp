@@ -1118,7 +1118,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
       const lottoDi = (codice: string) =>
         lottiRicevuti.corpo.lotti.find((l) => l.codice === codice)?.id;
-      await api.chiama(
+      const ravioli = await api.chiama<{ id: string }>(
         'POST',
         `${t}/sedi/${sedeId}/preparazioni`,
         {
@@ -1128,6 +1128,17 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
           ingredienti: [{ lottoId: lottoDi('RC-0912') }, { lottoId: lottoDi('MZ-0915') }],
           quantita: 3,
           unita: 'kg',
+        },
+        ahmed,
+      );
+      // F-143: secondo livello della catena, visibile in "Tracciabilità e richiamo".
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/preparazioni`,
+        {
+          nome: 'Teglia di ravioli gratinati (demo)',
+          preparataIl: new Date(Date.now() - 3_600_000).toISOString(),
+          ingredienti: [{ preparazioneId: ravioli.corpo.id }, { lottoId: lottoDi('MZ-0915') }],
         },
         ahmed,
       );

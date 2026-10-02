@@ -137,5 +137,99 @@ describe('preparazioni', () => {
     const [n] = await admin<{ n: number }[]>`
       select count(*)::int as n from audit_log where tenant_id = ${tenantId} and entita_tipo = 'preparazione'`;
     expect(n?.n).toBe(2);
+
+    // F-143: terzo livello con anche un lotto diretto; catena a valle e a monte.
+    const lasagne = p2.json<{ id: string }>().id;
+    const forno = (
+      await prepara({
+        nome: 'Lasagne al forno',
+        ingredienti: [{ preparazioneId: lasagne }, { lottoId: lUova }],
+      })
+    ).json<{ id: string }>().id;
+    interface Catena {
+      lotto: { codice: string } | null;
+      preparazione: { nome: string } | null;
+      aMonte: {
+        lotti: { codice: string; materia: string; fornitore: string | null; livello: number }[];
+        preparazioni: { nome: string; livello: number }[];
+      };
+      aValle: { nome: string; livello: number }[];
+    }
+    const traccia = async (percorso: string) =>
+      (await chiama('GET', `${t}/sedi/${s1}/${percorso}/tracciabilita`, dipendente)).json<Catena>();
+    const valle = (c: Catena) => c.aValle.map((p) => `${p.nome}:${String(p.livello)}`);
+    const farinaTr = await traccia(`lotti/${lFarina ?? ''}`);
+    expect(farinaTr.lotto?.codice).toBe('F1');
+    expect(valle(farinaTr)).toEqual(['Pasta fresca:1', 'Lasagne:2', 'Lasagne al forno:3']);
+    expect(valle(await traccia(`lotti/${lUova ?? ''}`)).sort()).toEqual([
+      'Lasagne al forno:1',
+      'Lasagne:2',
+      'Pasta fresca:1',
+    ]);
+    const fornoTr = await traccia(`preparazioni/${forno}`);
+    expect(fornoTr.preparazione?.nome).toBe('Lasagne al forno');
+    expect(fornoTr.aValle).toEqual([]);
+    expect(fornoTr.aMonte.preparazioni.map((p) => `${p.nome}:${String(p.livello)}`)).toEqual([
+      'Lasagne:1',
+      'Pasta fresca:2',
+    ]);
+    expect(
+      fornoTr.aMonte.lotti.map((l) => `${l.materia}:${l.codice}:${String(l.livello)}`),
+    ).toEqual(['Uova:U1:1', 'Farina:F1:3']);
+    expect(fornoTr.aMonte.lotti.every((l) => l.fornitore?.startsWith('F '))).toBe(true);
+    expect(valle(await traccia(`preparazioni/${pasta.id}`))).toEqual([
+      'Lasagne:1',
+      'Lasagne al forno:2',
+    ]);
+    // Elenco CSV per il richiamo, con l'export nell'audit.
+    const elencoCsv = await chiama(
+      'GET',
+      `${t}/sedi/${s1}/lotti/${lFarina ?? ''}/tracciabilita.csv`,
+      dipendente,
+    );
+    expect(elencoCsv.headers['content-type']).toContain('text/csv');
+    expect(elencoCsv.headers['content-disposition']).toContain('tracciabilita-F1.csv');
+    const righeCsv = elencoCsv.body
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
+    expect(righeCsv[0]).toBe(
+      'Direzione;Livello;Tipo;Materia o preparazione;Lotto;Scadenza;Fornitore;Preparata il',
+    );
+    expect(righeCsv[1]).toMatch(/^origine;0;lotto ricevuto;Farina;F1;;F /);
+    expect(righeCsv.slice(2)).toEqual([
+      'a valle;1;preparazione;Pasta fresca;20261002-1;;;02/10/2026',
+      'a valle;2;preparazione;Lasagne;20261002-2;;;02/10/2026',
+      'a valle;3;preparazione;Lasagne al forno;20261002-3;;;02/10/2026',
+    ]);
+    const [esportati] = await admin<{ n: number }[]>`
+      select count(*)::int as n from audit_log
+       where tenant_id = ${tenantId} and azione = 'export' and entita_tipo = 'lotto'`;
+    expect(esportati?.n).toBe(1);
+    // Ricerca per codice del lotto e per lotto interno.
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/lotti?codice=f`, dipendente))
+        .json<{ lotti: { codice: string }[] }>()
+        .lotti.map((l) => l.codice),
+    ).toEqual(['F1']);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/preparazioni?cerca=20261002-3`, dipendente))
+        .json<{ preparazioni: { nome: string }[] }>()
+        .preparazioni.map((p) => p.nome),
+    ).toEqual(['Lasagne al forno']);
+    // Fuori ambito o di un'altra sede: non trovato.
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/lotti/${lAltrove ?? ''}/tracciabilita`, dipendente))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s2}/lotti/${lAltrove ?? ''}/tracciabilita`, dipendente))
+        .statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await chiama('GET', `${t}/sedi/${s2}/lotti/${lAltrove ?? ''}/tracciabilita`, amministratore)
+      ).json<Catena>().aValle,
+    ).toEqual([]);
   });
 });

@@ -4,6 +4,7 @@ import {
   schemaElencoRicette,
   schemaPreparazione,
   schemaRicetta,
+  schemaTracciabilita,
   type DatiPreparazione,
   type DatiRicetta,
   schemaDdt,
@@ -164,5 +165,53 @@ export function useNuovaPreparazione(tenantId: string, sedeId: string) {
       ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'sedi', sedeId, 'preparazioni'] }),
+  });
+}
+
+/** F-143: ricerca di lotti (per codice) e preparazioni (per lotto interno o nome) della sede. */
+export function queryCercaLotti(tenantId: string, sedeId: string, codice: string) {
+  return queryOptions({
+    queryKey: [...chiaveLotti(tenantId, sedeId), 'cerca', codice] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/lotti?codice=${encodeURIComponent(codice)}`,
+        schemaElencoLotti,
+        signal,
+      ),
+  });
+}
+
+export function queryCercaPreparazioni(tenantId: string, sedeId: string, cerca: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'sedi', sedeId, 'preparazioni', 'cerca', cerca] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/preparazioni?cerca=${encodeURIComponent(cerca)}`,
+        schemaElencoPreparazioni,
+        signal,
+      ),
+  });
+}
+
+export type OrigineTracciabilita = 'lotti' | 'preparazioni';
+
+export const percorsoTracciabilita = (
+  tenantId: string,
+  sedeId: string,
+  origine: OrigineTracciabilita,
+  id: string,
+) =>
+  `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/${origine}/${encodeURIComponent(id)}/tracciabilita`;
+
+export function queryTracciabilita(
+  tenantId: string,
+  sedeId: string,
+  origine: OrigineTracciabilita,
+  id: string,
+) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'sedi', sedeId, 'tracciabilita', origine, id] as const,
+    queryFn: ({ signal }) =>
+      api.get(percorsoTracciabilita(tenantId, sedeId, origine, id), schemaTracciabilita, signal),
   });
 }

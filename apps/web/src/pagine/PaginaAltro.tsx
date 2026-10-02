@@ -265,6 +265,11 @@ export function PaginaAltro() {
             <Voce>{t('preparazioni')}</Voce>
           </Link>
         ) : null}
+        {permessi && permessi.registri.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('tracciabilita')}</Voce>
+          </Link>
+        ) : null}
         {permessi && permessi.audit.livello !== 'nessuno' ? (
           <Link to="/t/$tenantId/audit" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('audit')}</Voce>

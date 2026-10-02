@@ -164,6 +164,24 @@ function rispondi(livello = 'scrittura') {
         return json(r, 201);
       },
       [`GET /sedi/${S}/preparazioni`]: () => json({ preparazioni }),
+      [`GET /sedi/${S}/lotti?codice=L12`]: () => json({ lotti: [lotto()] }),
+      [`GET /sedi/${S}/preparazioni?cerca=L12`]: () => json({ preparazioni: [] }),
+      [`GET /sedi/${S}/lotti/${L1}/tracciabilita`]: () =>
+        json({
+          lotto: lotto(),
+          preparazione: null,
+          aMonte: { lotti: [], preparazioni: [] },
+          aValle: [
+            {
+              id: PREP,
+              nome: 'Pizza margherita',
+              lottoInterno: '20261002-1',
+              preparataIl: '2026-10-02T10:00:00.000Z',
+              livello: 1,
+            },
+          ],
+        }),
+      'GET /gravita-nc': () => json({ gravita: [] }),
       [`POST /sedi/${S}/preparazioni`]: () => {
         const c = corpi.at(-1)?.corpo as { nome: string; preparataIl: string };
         const p = {
@@ -331,5 +349,37 @@ describe('lotti e materie prime', () => {
           .some((e) => e.tagName === 'SPAN'),
       ).toBe(true);
     });
+  });
+
+  it('tracciabilità (F-143): ricerca del lotto, catena a valle, CSV e NC proposta', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/tracciabilita`);
+    fireEvent.change(await screen.findByLabelText('Codice del lotto, lotto interno o nome'), {
+      target: { value: 'L12' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Mozzarella · lotto L123' }));
+    expect(
+      await screen.findByRole('heading', { name: 'A valle: preparazioni che lo contengono' }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: /Pizza margherita · lotto 20261002-1 · 02\/10\/2026/ }),
+    ).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Scarica l’elenco (CSV)' }).getAttribute('href')).toBe(
+      `/api/v1/t/${T}/sedi/${S}/lotti/${L1}/tracciabilita.csv`,
+    );
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('link', { name: 'Apri una non conformità' }));
+    expect(((await screen.findByLabelText(/Titolo/)) as HTMLInputElement).value).toBe(
+      'Possibile richiamo: lotto L123',
+    );
+    expect((screen.getByLabelText(/Descrizione/) as HTMLTextAreaElement).value).toBe(
+      'Origine: Mozzarella · lotto L123. Preparazioni coinvolte a valle: Pizza margherita · lotto 20261002-1.',
+    );
   });
 });

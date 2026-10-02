@@ -43,6 +43,7 @@ import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
+import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
 import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
@@ -235,6 +236,13 @@ const nuovaNc = createRoute({
   getParentRoute: () => tenant,
   path: '/nc/nuova',
   component: PaginaNuovaNc,
+  // F-143: dalla tracciabilità si arriva con titolo e descrizione già proposti.
+  validateSearch: (search: Record<string, unknown>): { titolo?: string; descrizione?: string } => ({
+    ...(typeof search['titolo'] === 'string' ? { titolo: search['titolo'].slice(0, 200) } : {}),
+    ...(typeof search['descrizione'] === 'string'
+      ? { descrizione: search['descrizione'].slice(0, 2000) }
+      : {}),
+  }),
 });
 const dettaglioNc = createRoute({
   getParentRoute: () => tenant,
@@ -339,6 +347,19 @@ const preparazioni = createRoute({
   getParentRoute: () => tenant,
   path: '/preparazioni',
   component: PaginaPreparazioni,
+});
+// F-143: catena a monte e a valle di un lotto o di una preparazione.
+const idOpzionale = (v: unknown) =>
+  typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined;
+const tracciabilita = createRoute({
+  getParentRoute: () => tenant,
+  path: '/tracciabilita',
+  component: PaginaTracciabilita,
+  validateSearch: (search: Record<string, unknown>): { lotto?: string; preparazione?: string } => {
+    const lotto = idOpzionale(search['lotto']);
+    const preparazione = idOpzionale(search['preparazione']);
+    return { ...(lotto ? { lotto } : {}), ...(preparazione ? { preparazione } : {}) };
+  },
 });
 const ricette = createRoute({
   getParentRoute: () => tenant,
@@ -474,6 +495,7 @@ const alberoRotte = radice.addChildren([
     lotti,
     archivioDdt,
     preparazioni,
+    tracciabilita,
     ricette,
     materiePrime,
     pulizie,

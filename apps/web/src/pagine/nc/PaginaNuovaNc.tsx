@@ -17,8 +17,9 @@ function Modulo({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const navigate = useNavigate();
   const apri = useApriNc(tenantId, sedeId);
   const gravita = useQuery(queryGravita(tenantId));
-  const [titolo, setTitolo] = useState('');
-  const [descrizione, setDescrizione] = useState('');
+  const proposta = rotta.useSearch();
+  const [titolo, setTitolo] = useState(proposta.titolo ?? '');
+  const [descrizione, setDescrizione] = useState(proposta.descrizione ?? '');
   const [azione, setAzione] = useState('');
   const [gravitaId, setGravitaId] = useState('');
   const [tentato, setTentato] = useState(false);

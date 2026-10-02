@@ -1,6 +1,6 @@
 import type { DatiPreparazione, Lotto } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -216,6 +216,17 @@ export function PaginaPreparazioni() {
                 t('preparazioni.numeroIngredienti', { count: p.numeroIngredienti }),
               ].join(' · ')}
             </span>
+            <Link
+              to="/t/$tenantId/tracciabilita"
+              params={{ tenantId }}
+              search={{ preparazione: p.id }}
+              className="flex min-h-tocco items-center self-start underline"
+              aria-label={t('tracciabilita.apriDi', {
+                nome: t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno }),
+              })}
+            >
+              {t('tracciabilita.apri')}
+            </Link>
           </li>
         ))}
       </ul>

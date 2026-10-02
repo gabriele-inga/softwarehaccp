@@ -63,7 +63,14 @@ export async function leggiLotto(tx: Tx, id: string): Promise<RigaLotto | null> 
 export function elencoLotti(
   tx: Tx,
   sedeId: string,
-  f: { giacenza?: boolean; materiaPrimaId?: string | undefined; registrazioneId?: string } = {},
+  f: {
+    giacenza?: boolean;
+    materiaPrimaId?: string | undefined;
+    registrazioneId?: string;
+    /** F-143: parte del codice del lotto (senza distinzione di maiuscole). */
+    codice?: string | undefined;
+    id?: string;
+  } = {},
 ) {
   return tx
     .select({ lotto, materia: materiaPrima.nome, fornitore: fornitore.ragioneSociale })
@@ -76,6 +83,10 @@ export function elencoLotti(
         f.giacenza ? isNull(lotto.esauritoIl) : undefined,
         f.materiaPrimaId ? eq(lotto.materiaPrimaId, f.materiaPrimaId) : undefined,
         f.registrazioneId ? eq(lotto.registrazioneId, f.registrazioneId) : undefined,
+        f.id ? eq(lotto.id, f.id) : undefined,
+        f.codice
+          ? ilike(lotto.codice, `%${f.codice.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)
+          : undefined,
       ),
     )
     .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryLotti, useLotti } from '../../api/lotti.js';
@@ -69,21 +69,34 @@ export function PaginaLotti() {
                 .filter(Boolean)
                 .join(' · ')}
             </span>
-            {scrive ? (
-              <button
-                type="button"
-                className="min-h-tocco self-start underline"
-                aria-label={t(l.esaurito ? 'giacenza.rimettiDi' : 'giacenza.segnaEsauritoDi', {
-                  codice: l.codice,
-                  materia: l.materia,
+            <span className="flex flex-wrap gap-4">
+              <Link
+                to="/t/$tenantId/tracciabilita"
+                params={{ tenantId }}
+                search={{ lotto: l.id }}
+                className="flex min-h-tocco items-center underline"
+                aria-label={t('tracciabilita.apriDi', {
+                  nome: t('voce', { materia: l.materia, codice: l.codice }),
                 })}
-                onClick={() => {
-                  op.esaurito.mutate({ id: l.id, esaurito: !l.esaurito });
-                }}
               >
-                {l.esaurito ? t('giacenza.rimetti') : t('giacenza.segnaEsaurito')}
-              </button>
-            ) : null}
+                {t('tracciabilita.apri')}
+              </Link>
+              {scrive ? (
+                <button
+                  type="button"
+                  className="min-h-tocco self-start underline"
+                  aria-label={t(l.esaurito ? 'giacenza.rimettiDi' : 'giacenza.segnaEsauritoDi', {
+                    codice: l.codice,
+                    materia: l.materia,
+                  })}
+                  onClick={() => {
+                    op.esaurito.mutate({ id: l.id, esaurito: !l.esaurito });
+                  }}
+                >
+                  {l.esaurito ? t('giacenza.rimetti') : t('giacenza.segnaEsaurito')}
+                </button>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>

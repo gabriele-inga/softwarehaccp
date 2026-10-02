@@ -18,6 +18,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import { csv } from '../csv.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore };
 const PAGINA = 50;
@@ -55,15 +56,6 @@ const filtriDb = (q: z.output<typeof schemaFiltriAudit>) => ({
   prima: q.cursore,
 });
 
-/** BOM UTF-8: i fogli di calcolo riconoscono la codifica degli accenti. */
-const BOM = String.fromCharCode(0xfeff);
-
-function cella(v: unknown): string {
-  const t =
-    v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-  return /[;"\n\r]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t;
-}
-
 export function csvAudit(voci: readonly VoceAudit[]): string {
   const intestazione = [
     'progressivo',
@@ -78,24 +70,20 @@ export function csvAudit(voci: readonly VoceAudit[]): string {
     'dopo',
     'motivo',
   ];
-  const righe = voci.map((v) =>
-    [
-      v.progressivo,
-      v.il,
-      v.attore,
-      v.utente?.nome ?? '',
-      v.azione,
-      v.entitaTipo,
-      v.entitaId,
-      v.sedeId,
-      v.prima,
-      v.dopo,
-      v.motivo,
-    ]
-      .map(cella)
-      .join(';'),
-  );
-  return `${BOM}${[intestazione.join(';'), ...righe].join('\r\n')}\r\n`;
+  const righe = voci.map((v) => [
+    v.progressivo,
+    v.il,
+    v.attore,
+    v.utente?.nome ?? '',
+    v.azione,
+    v.entitaTipo,
+    v.entitaId,
+    v.sedeId,
+    v.prima,
+    v.dopo,
+    v.motivo,
+  ]);
+  return csv(intestazione, righe);
 }
 
 export function rotteAudit(istanza: FastifyInstance, { db }: { db: Db }): void {

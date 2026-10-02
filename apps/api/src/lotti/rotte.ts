@@ -75,7 +75,7 @@ const materiaPubblica = (m: RigaMateriaPrima): MateriaPrima => ({
   attiva: m.attiva,
 });
 
-const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]): Lotto => ({
+export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]): Lotto => ({
   id: r.lotto.id,
   sedeId: r.lotto.sedeId,
   materiaPrimaId: r.lotto.materiaPrimaId,
@@ -266,6 +266,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
         elencoLotti(tx, req.params.sedeId, {
           giacenza: req.query.giacenza === true,
           materiaPrimaId: req.query.materiaPrimaId,
+          codice: req.query.codice,
         }),
       );
       return { lotti: righe.map(lottoPubblico) };

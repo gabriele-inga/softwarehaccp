@@ -67,6 +67,8 @@ export const schemaElencoLotti = z.object({ lotti: z.array(schemaLotto) });
 export const schemaFiltriLotti = z.object({
   giacenza: z.stringbool().optional(),
   materiaPrimaId: z.uuid().optional(),
+  /** F-143: ricerca per parte del codice del lotto. */
+  codice: testo(80).min(1).optional(),
 });
 
 /** F-140: DDT fotografato al ricevimento (pagine come file della sede). */
@@ -174,3 +176,39 @@ export const schemaVocePreparazione = schemaPreparazione
 export const schemaElencoPreparazioni = z.object({
   preparazioni: z.array(schemaVocePreparazione),
 });
+
+/** F-143: preparazione collegata nella catena, con la distanza dall'origine (1 = diretta). */
+export const schemaPreparazioneCollegata = z.object({
+  id: z.uuid(),
+  nome: z.string(),
+  lottoInterno: z.string(),
+  preparataIl: z.iso.datetime({ offset: true }),
+  livello: z.number().int(),
+});
+export type PreparazioneCollegata = z.infer<typeof schemaPreparazioneCollegata>;
+export const schemaLottoCollegato = z.object({
+  id: z.uuid(),
+  codice: z.string(),
+  materia: z.string(),
+  scadenza: z.iso.date().nullable(),
+  fornitoreId: z.uuid().nullable(),
+  fornitore: z.string().nullable(),
+  livello: z.number().int(),
+});
+export type LottoCollegato = z.infer<typeof schemaLottoCollegato>;
+/**
+ * F-143: tracciabilità di un lotto ricevuto o di una preparazione: a monte i lotti e le
+ * preparazioni usati (vuoto per un lotto ricevuto), a valle le preparazioni che lo contengono.
+ */
+export const schemaTracciabilita = z
+  .object({
+    lotto: schemaLotto.nullable(),
+    preparazione: schemaVocePreparazione.nullable(),
+    aMonte: z.object({
+      lotti: z.array(schemaLottoCollegato),
+      preparazioni: z.array(schemaPreparazioneCollegata),
+    }),
+    aValle: z.array(schemaPreparazioneCollegata),
+  })
+  .meta({ id: 'Tracciabilita' });
+export type Tracciabilita = z.infer<typeof schemaTracciabilita>;

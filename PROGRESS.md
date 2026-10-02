@@ -695,3 +695,9 @@
 - Decisioni: lotti esauriti o di un'altra sede rifiutati con 422 (non 404) perché sono dati del corpo; la ricetta è solo un aiuto alla scelta, la preparazione conserva i lotti effettivi; nessuna scadenza interna calcolata (resta a F-144, bloccata da Q-014/Q-026).
 - Problemi / debito tecnico: la quantità di ogni ingrediente usato non si registra (non richiesta); le preparazioni non si correggono né si annullano.
 - Prossima feature suggerita: F-143
+
+## 2026-10-02 — F-143 Ricerca di un lotto e richiamo
+- Fatto: query ricorsive `aValleDi` (preparazioni che contengono un lotto o una preparazione, su più livelli) e `aMonteDi` (preparazioni e lotti ricevuti con materia, scadenza e fornitore); rotte `…/{lotti|preparazioni}/:id/tracciabilita` (JSON) e `.csv` (export nell'audit); ricerca per codice del lotto e per lotto interno/nome; pagina web "Tracciabilità e richiamo" con ricerca, catena navigabile, download CSV e apertura di una NC con titolo e descrizione proposti (nuova NC accetta `titolo`/`descrizione` nella query); collegamenti da lotti e preparazioni; demo con una preparazione di secondo livello.
+- Decisioni: la catena resta nella sede (gli ingredienti sono sempre della stessa sede, la RLS fa il resto); per ogni voce si mostra il livello più vicino; il CSV è generato al volo dall'api (piccolo) invece che con un job di export; helper CSV comune in `apps/api/src/csv.ts` (riusato dall'audit).
+- Problemi / debito tecnico: le etichette (F-144) non sono ancora collegate alla catena; nessun PDF del richiamo (il CSV basta per ora).
+- Prossima feature suggerita: F-148
