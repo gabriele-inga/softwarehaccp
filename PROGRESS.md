@@ -497,3 +497,9 @@
 - Decisioni: lettura con `manutenzioni` o `config_registri` in lettura (il Dipendente vede la scheda dal QR), modifiche con `config_registri` gestione come il resto della configurazione.
 - Problemi / debito tecnico: storico interventi con F-048.
 - Prossima feature suggerita: F-048
+
+## 2026-10-02 — F-048 Manutenzioni programmate e interventi
+- Fatto: tabelle `manutenzione_piano` (frequenza "ogni N giorni/settimane/mesi" senza default, prossima data, fornitore facoltativo, attivo) e `manutenzione_intervento` (programmato con piano o straordinario, data, esecutore, esito positivo/negativo, note, allegati, NC; solo inserimento), RLS tenant + sede (0065–0066). Funzione pura `prossimaData` (fine mese gestita). Api: piani (crea, modifica, disattiva) e interventi; il programmato sposta la prossima data del piano a esecuzione + frequenza, con audit; con esito negativo si può aprire una NC (serve nc:scrittura); allegati solo file `manutenzioni` della sede. La scheda dell'attrezzatura include piani e storico. Web: nella scheda, piani con frequenza e prossima scadenza (aggiungi, disattiva/riattiva) e storico interventi con allegati e link alla NC; modulo "Registra un intervento" (programmato o straordinario, esito, NC facoltativa, rapportino allegato). Demo: piano sul Frigo carni con un intervento. Test shared (date), api (prossima data, NC, regole, permessi, ambito, audit) e web.
+- Decisioni: i piani sono configurazione (config_registri o manutenzioni in gestione); gli interventi li registra chi ha manutenzioni in scrittura. Il fornitore del piano è nell'api ma non ancora nel modulo web.
+- Problemi / debito tecnico: scadenze delle manutenzioni nel cruscotto e notifiche di scadenza ancora da fare (nuova F-157).
+- Prossima feature suggerita: F-138

@@ -1,7 +1,7 @@
 /** Attrezzature (F-047): elenco, nuova, scheda con punti collegati e QR. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -73,6 +73,8 @@ const sede = {
 const A1 = 'a1a00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P1 = 'b1b00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P2 = 'b2b00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PIANO = 'c1c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const INT = 'd1d00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const attrezzatura = {
   id: A1,
   sedeId: S,
@@ -123,6 +125,17 @@ function rispondi(livello = 'gestione') {
         json({
           ...attrezzatura,
           punti: [{ id: P1, nome: 'Frigo carni – temperatura', attivo: true }],
+          piani: [
+            {
+              id: PIANO,
+              attrezzaturaId: A1,
+              descrizione: 'Pulizia condensatore',
+              frequenza: { ogni: 3, unita: 'mesi' },
+              prossimaIl: '2026-10-15',
+              fornitoreId: null,
+              attivo: true,
+            },
+          ],
           interventi: [],
         }),
       [`PATCH /sedi/${S}/attrezzature/${A1}`]: () => json({ ...attrezzatura, attiva: false }),
@@ -131,6 +144,35 @@ function rispondi(livello = 'gestione') {
           punti: [punto(P1, 'Frigo carni – temperatura', A1), punto(P2, 'Frigo latticini', null)],
         }),
       [`PATCH /sedi/${S}/punti-controllo/${P2}`]: () => json(punto(P2, 'Frigo latticini', A1)),
+      [`POST /sedi/${S}/attrezzature/${A1}/piani`]: () =>
+        json(
+          {
+            id: PIANO,
+            attrezzaturaId: A1,
+            descrizione: 'x',
+            frequenza: { ogni: 1, unita: 'mesi' },
+            prossimaIl: '2026-11-01',
+            fornitoreId: null,
+            attivo: true,
+          },
+          201,
+        ),
+      [`POST /sedi/${S}/attrezzature/${A1}/interventi`]: () =>
+        json(
+          {
+            id: INT,
+            attrezzaturaId: A1,
+            pianoId: null,
+            tipo: 'straordinaria',
+            eseguitoIl: '2026-10-01',
+            eseguitoDaTesto: 'x',
+            esito: 'negativo',
+            note: null,
+            allegati: [],
+            ncId: null,
+          },
+          201,
+        ),
       'GET /qr/tok': () =>
         json({ sedeId: S, puntoId: null, attrezzaturaId: A1, nome: 'Frigo carni' }),
     };
@@ -174,7 +216,8 @@ describe('attrezzature', () => {
     expect(
       screen.getByRole('link', { name: 'Scarica l’etichetta QR (PDF)' }).getAttribute('href'),
     ).toBe(`/api/v1/t/${T}/sedi/${S}/attrezzature/${A1}/etichetta.pdf`);
-    expect(screen.getByText(/Nessun intervento registrato/)).toBeDefined();
+    expect(screen.getByText('Nessun intervento registrato.')).toBeDefined();
+    expect(screen.getByText('Ogni 3 mesi · prossima il 15/10/2026')).toBeDefined();
     const scelta = await screen.findByLabelText('Collega un punto di controllo');
     await screen.findByRole('option', { name: 'Frigo latticini' });
     fireEvent.change(scelta, { target: { value: P2 } });
@@ -189,5 +232,57 @@ describe('attrezzature', () => {
     await screen.findByRole('link', { name: 'Frigo carni – temperatura' });
     expect(screen.queryByRole('button', { name: 'Disattiva' })).toBeNull();
     expect(screen.queryByLabelText('Collega un punto di controllo')).toBeNull();
+  });
+
+  it('manutenzioni (F-048): nuovo piano e intervento con esito negativo e NC', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/attrezzature/${S}/${A1}`);
+    const piano = await screen.findByRole('form', { name: 'Nuovo piano di manutenzione' });
+    fireEvent.change(within(piano).getByLabelText('Descrizione (es. pulizia del condensatore)'), {
+      target: { value: 'Sanificazione guarnizioni' },
+    });
+    fireEvent.change(within(piano).getByLabelText('Ogni'), { target: { value: '2' } });
+    fireEvent.change(within(piano).getByLabelText('Unità'), { target: { value: 'settimane' } });
+    fireEvent.change(within(piano).getByLabelText('Prossima scadenza'), {
+      target: { value: '2026-10-20' },
+    });
+    fireEvent.click(within(piano).getByRole('button', { name: 'Aggiungi il piano' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k.endsWith('/piani'))?.corpo).toEqual({
+        descrizione: 'Sanificazione guarnizioni',
+        frequenza: { ogni: 2, unita: 'settimane' },
+        prossimaIl: '2026-10-20',
+      });
+    });
+
+    const intervento = screen.getByRole('form', { name: 'Registra un intervento' });
+    fireEvent.change(within(intervento).getByLabelText('Intervento'), { target: { value: PIANO } });
+    fireEvent.change(within(intervento).getByLabelText('Eseguito il'), {
+      target: { value: '2026-10-01' },
+    });
+    fireEvent.change(within(intervento).getByLabelText('Eseguito da (persona o ditta)'), {
+      target: { value: 'Ditta Freddo' },
+    });
+    fireEvent.click(within(intervento).getByLabelText('Esito negativo'));
+    fireEvent.click(within(intervento).getByLabelText('Apri una non conformità'));
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(within(intervento).getByRole('button', { name: 'Registra l’intervento' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k.endsWith('/interventi'))?.corpo).toEqual({
+        tipo: 'programmata',
+        pianoId: PIANO,
+        eseguitoIl: '2026-10-01',
+        eseguitoDaTesto: 'Ditta Freddo',
+        esito: 'negativo',
+        note: '',
+        allegati: [],
+        apriNc: true,
+      });
+    });
   });
 });

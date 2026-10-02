@@ -582,6 +582,32 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       const collegati = a.punto
         ? guidata.corpo.punti.filter((p) => p.nome === a.punto)
         : friggitrici.corpo.punti;
+      // F-048: piano di manutenzione con un intervento già registrato (sposta la scadenza).
+      // ESEMPIO – da definire con il manutentore: descrizione e frequenza servono alla demo.
+      if (a.nome === 'Frigo carni') {
+        const piano = await api.chiama<{ id: string }>(
+          'POST',
+          `${t}/sedi/${sedeId}/attrezzature/${nuova.corpo.id}/piani`,
+          {
+            descrizione: 'Pulizia del condensatore (esempio)',
+            frequenza: { ogni: 3, unita: 'mesi' },
+            prossimaIl: new Date().toISOString().slice(0, 10),
+          },
+          rossi,
+        );
+        await api.chiama(
+          'POST',
+          `${t}/sedi/${sedeId}/attrezzature/${nuova.corpo.id}/interventi`,
+          {
+            tipo: 'programmata',
+            pianoId: piano.corpo.id,
+            eseguitoIl: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+            eseguitoDaTesto: 'Ditta di esempio',
+            esito: 'positivo',
+          },
+          marco,
+        );
+      }
       for (const p of collegati) {
         await api.chiama(
           'PATCH',

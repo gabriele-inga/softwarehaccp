@@ -4,8 +4,12 @@ import {
   schemaElencoAttrezzature,
   schemaPunto,
   schemaSchedaAttrezzatura,
+  schemaIntervento,
+  schemaPianoManutenzione,
   type DatiAttrezzatura,
   type ModificaAttrezzatura,
+  type NuovoIntervento,
+  type NuovoPianoManutenzione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
@@ -71,5 +75,35 @@ export function useCollegaPunto(tenantId: string, sedeId: string) {
         schemaPunto,
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'sedi', sedeId] }),
+  });
+}
+
+/** F-048: nuovo piano di manutenzione, o modifica (es. disattivazione) di uno esistente. */
+export function useSalvaPiano(tenantId: string, sedeId: string, attrezzaturaId: string) {
+  const queryClient = useQueryClient();
+  const percorso = `${base(tenantId, sedeId)}/attrezzature/${encodeURIComponent(attrezzaturaId)}/piani`;
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...dati
+    }: Partial<NuovoPianoManutenzione> & { id?: string; attivo?: boolean }) =>
+      id
+        ? api.patch(`${percorso}/${encodeURIComponent(id)}`, dati, schemaPianoManutenzione)
+        : api.post(percorso, dati, schemaPianoManutenzione),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId, sedeId) }),
+  });
+}
+
+/** F-048: registra un intervento (il programmato aggiorna la prossima data del piano). */
+export function useNuovoIntervento(tenantId: string, sedeId: string, attrezzaturaId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dati: NuovoIntervento) =>
+      api.post(
+        `${base(tenantId, sedeId)}/attrezzature/${encodeURIComponent(attrezzaturaId)}/interventi`,
+        dati,
+        schemaIntervento,
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId] }),
   });
 }

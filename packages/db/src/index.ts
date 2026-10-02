@@ -259,4 +259,14 @@ export {
   type CampiAttrezzatura,
   type RigaAttrezzatura,
 } from './attrezzature.js';
+export {
+  creaPianoManutenzione,
+  inserisciIntervento,
+  interventiAttrezzatura,
+  leggiPianoManutenzione,
+  modificaPianoManutenzione,
+  pianiAttrezzatura,
+  type RigaIntervento,
+  type RigaPianoManutenzione,
+} from './manutenzioni.js';
 export * as schema from './schema.js';

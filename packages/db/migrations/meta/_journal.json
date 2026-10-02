@@ -456,6 +456,20 @@
       "when": 1790894693522,
       "tag": "0064_attrezzatura_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1790901560723,
+      "tag": "0065_manutenzioni",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1790901561655,
+      "tag": "0066_manutenzioni_rls",
+      "breakpoints": true
     }
   ]
 }

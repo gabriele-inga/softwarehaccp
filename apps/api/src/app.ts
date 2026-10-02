@@ -15,6 +15,7 @@ import { rotteDispositivo, rotteDispositiviTenant } from './dispositivi/rotte.js
 import { rotteFornitori } from './fornitori/rotte.js';
 import { rottePianoPulizie } from './registri/piano-pulizie.js';
 import { rotteInfestanti } from './registri/infestanti.js';
+import { rotteManutenzioni } from './attrezzature/manutenzioni.js';
 import { rotteAttrezzature } from './attrezzature/rotte.js';
 import { rotteQr } from './registri/qr.js';
 import { rotteNotifiche } from './notifiche/rotte.js';
@@ -104,6 +105,7 @@ export function buildApp({
         rottePianoPulizie(t, dipendenze);
         rotteInfestanti(t, { db: dipendenze.db, archivio });
         rotteAttrezzature(t, dipendenze);
+        rotteManutenzioni(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
         rotteNotifiche(t, dipendenze);
         rotteDashboard(t, dipendenze);

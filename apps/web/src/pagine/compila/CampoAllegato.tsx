@@ -1,3 +1,4 @@
+import type { Funzionalita } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -37,12 +38,15 @@ export function CampoAllegato({
   etichetta,
   valore,
   onValore,
+  funzionalita = 'registri',
 }: {
   tenantId: string;
   sedeId: string;
   etichetta: string;
   valore: string[];
   onValore: (v: string[]) => void;
+  /** F-048: anche per gli allegati delle manutenzioni. */
+  funzionalita?: Funzionalita;
 }) {
   const { t } = useTranslation('compila');
   const id = useId();
@@ -59,7 +63,7 @@ export function CampoAllegato({
     const caricati: string[] = [];
     for (const f of file) {
       try {
-        const esito = await caricaFile(tenantId, f, { funzionalita: 'registri', sedeId });
+        const esito = await caricaFile(tenantId, f, { funzionalita, sedeId });
         caricati.push(esito.id);
         setNomi((n) => ({ ...n, [esito.id]: f.name }));
       } catch (e) {

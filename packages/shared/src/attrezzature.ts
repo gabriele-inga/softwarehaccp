@@ -1,5 +1,6 @@
 /** Attrezzature di sede (F-047): scheda con QR proprio, collegabili ai punti di controllo. */
 import { z } from 'zod';
+import { schemaIntervento, schemaPianoManutenzione } from './manutenzioni.js';
 
 const facoltativo = (max: number) =>
   z
@@ -40,11 +41,12 @@ export type Attrezzatura = z.infer<typeof schemaAttrezzatura>;
 
 export const schemaElencoAttrezzature = z.object({ attrezzature: z.array(schemaAttrezzatura) });
 
-/** Scheda: punti collegati; lo storico degli interventi arriva con le manutenzioni (F-048). */
+/** Scheda: punti collegati, piani di manutenzione e storico degli interventi (F-048). */
 export const schemaSchedaAttrezzatura = schemaAttrezzatura
   .extend({
     punti: z.array(z.object({ id: z.uuid(), nome: z.string(), attivo: z.boolean() })),
-    interventi: z.array(z.never()),
+    piani: z.array(schemaPianoManutenzione),
+    interventi: z.array(schemaIntervento),
   })
   .meta({ id: 'SchedaAttrezzatura' });
 export type SchedaAttrezzatura = z.infer<typeof schemaSchedaAttrezzatura>;

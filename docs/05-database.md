@@ -78,8 +78,8 @@ Convenzioni:
 | `documento` | 🏢 | tenant_id, sede_id (null = aziendale), categoria_id, titolo, descrizione, scadenza, versione_corrente_id, stato (`attivo`/`archiviato`) |
 | `documento_versione` | 🏢🔒 | tenant_id, documento_id, numero, file_id, note, caricata_da, caricata_il, stato (`bozza`/`approvata`/`rifiutata`), approvata_da, approvata_il, firma_id |
 | `attestato_formazione` | 🏢 | tenant_id, addetto_id, tipo, ente, rilasciato_il, scade_il (inserita a mano, Q-015), file_id |
-| `manutenzione_piano` | 📍 | tenant_id, sede_id, attrezzatura_id, descrizione, frequenza jsonb, prossima_il, fornitore_id |
-| `manutenzione_intervento` | 📍 | tenant_id, sede_id, attrezzatura_id, piano_id, tipo (`programmata`/`straordinaria`), eseguito_il, eseguito_da_testo, esito, note, nc_id |
+| `manutenzione_piano` | 📍 | tenant_id, sede_id, attrezzatura_id, descrizione, frequenza jsonb (`{ogni, unita}`), prossima_il, fornitore_id, attivo | F-048 (0065–0066): nessun DELETE, si disattiva |
+| `manutenzione_intervento` | 📍 | tenant_id, sede_id, attrezzatura_id, piano_id, tipo (`programmata`/`straordinaria`), eseguito_il, eseguito_da_testo, esito (`positivo`/`negativo`), note, allegati uuid[], nc_id, registrato_da | F-048: solo INSERT/SELECT per `app_user`; CHECK programmata ⇔ piano |
 
 ## 7. Firma, notifiche, audit, export
 | Tabella | Tipo | Colonne principali | Note |

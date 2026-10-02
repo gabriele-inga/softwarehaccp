@@ -14,6 +14,7 @@ import { queryContesto, queryLocali, queryPunti } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { Manutenzioni } from './Manutenzioni.js';
 
 const rotta = getRouteApi('/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId');
 const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -170,7 +171,7 @@ function CollegaPunto({ tenantId, scheda }: { tenantId: string; scheda: SchedaAt
   );
 }
 
-/** F-047: scheda dell'attrezzatura (aperta anche dal suo QR). */
+/** F-047: scheda dell'attrezzatura (aperta anche dal suo QR), con le manutenzioni (F-048). */
 export function PaginaAttrezzatura() {
   const { t } = useTranslation('attrezzature');
   const { tenantId, sedeId, attrezzaturaId } = rotta.useParams();
@@ -180,6 +181,7 @@ export function PaginaAttrezzatura() {
   const collega = useCollegaPunto(tenantId, sedeId);
   const [inModifica, setInModifica] = useState(false);
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
+  const livelloManutenzioni = contesto.data?.permessi.manutenzioni.livello;
   const a = scheda.data;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4">
@@ -272,10 +274,15 @@ export function PaginaAttrezzatura() {
             </ul>
             {gestione ? <CollegaPunto tenantId={tenantId} scheda={a} /> : null}
           </section>
-          <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">{t('interventi')}</h2>
-            <p className="text-neutro-700">{t('nessunIntervento')}</p>
-          </section>
+          <Manutenzioni
+            tenantId={tenantId}
+            scheda={a}
+            gestionePiani={gestione || livelloManutenzioni === 'gestione'}
+            scrittura={livelloManutenzioni === 'scrittura' || livelloManutenzioni === 'gestione'}
+            puoAprireNc={['scrittura', 'gestione'].includes(
+              contesto.data?.permessi.nc.livello ?? '',
+            )}
+          />
         </>
       ) : null}
     </div>

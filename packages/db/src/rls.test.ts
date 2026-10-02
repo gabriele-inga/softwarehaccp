@@ -109,6 +109,8 @@ describe('ruoli e configurazione RLS', () => {
       'gravita_nc',
       'invito',
       'locale',
+      'manutenzione_intervento',
+      'manutenzione_piano',
       'membership',
       'membership_sede',
       'modello_registro',

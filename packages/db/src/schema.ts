@@ -1380,3 +1380,109 @@ export const dispositivo = pgTable(
     check('dispositivo_timeout', sql`${t.timeoutInattivitaSec} BETWEEN 60 AND 86400`),
   ],
 );
+
+/**
+ * F-048: piano di manutenzione di un'attrezzatura: ogni N giorni/settimane/mesi (nessun
+ * default), prossima data, fornitore facoltativo. Si disattiva, non si cancella.
+ */
+export const manutenzionePiano = pgTable(
+  'manutenzione_piano',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    attrezzaturaId: uuid('attrezzatura_id').notNull(),
+    descrizione: text('descrizione').notNull(),
+    /** `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}` */
+    frequenza: jsonb('frequenza').notNull(),
+    prossimaIl: date('prossima_il', { mode: 'string' }).notNull(),
+    fornitoreId: uuid('fornitore_id'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('manutenzione_piano_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'manutenzione_piano_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manutenzione_piano_attrezzatura_fk',
+      columns: [t.tenantId, t.attrezzaturaId],
+      foreignColumns: [attrezzatura.tenantId, attrezzatura.id],
+    }),
+    foreignKey({
+      name: 'manutenzione_piano_fornitore_fk',
+      columns: [t.tenantId, t.fornitoreId],
+      foreignColumns: [fornitore.tenantId, fornitore.id],
+    }),
+    index('manutenzione_piano_prossima_idx').on(t.tenantId, t.prossimaIl),
+  ],
+);
+
+/** F-048: intervento programmato (da un piano) o straordinario su un'attrezzatura. */
+export const manutenzioneIntervento = pgTable(
+  'manutenzione_intervento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    attrezzaturaId: uuid('attrezzatura_id').notNull(),
+    pianoId: uuid('piano_id'),
+    tipo: text('tipo').notNull(),
+    eseguitoIl: date('eseguito_il', { mode: 'string' }).notNull(),
+    eseguitoDaTesto: text('eseguito_da_testo').notNull(),
+    esito: text('esito').notNull(),
+    note: text('note'),
+    /** Id di file (funzionalità manutenzioni) della stessa sede. */
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    ncId: uuid('nc_id'),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('manutenzione_intervento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'manutenzione_intervento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manutenzione_intervento_attrezzatura_fk',
+      columns: [t.tenantId, t.attrezzaturaId],
+      foreignColumns: [attrezzatura.tenantId, attrezzatura.id],
+    }),
+    foreignKey({
+      name: 'manutenzione_intervento_piano_fk',
+      columns: [t.tenantId, t.pianoId],
+      foreignColumns: [manutenzionePiano.tenantId, manutenzionePiano.id],
+    }),
+    foreignKey({
+      name: 'manutenzione_intervento_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('manutenzione_intervento_tipo', sql`${t.tipo} IN ('programmata', 'straordinaria')`),
+    check('manutenzione_intervento_esito', sql`${t.esito} IN ('positivo', 'negativo')`),
+    check(
+      'manutenzione_intervento_piano',
+      sql`(${t.tipo} = 'programmata') = (${t.pianoId} IS NOT NULL)`,
+    ),
+    index('manutenzione_intervento_attrezzatura_idx').on(
+      t.tenantId,
+      t.attrezzaturaId,
+      t.eseguitoIl,
+    ),
+  ],
+);

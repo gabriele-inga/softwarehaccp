@@ -1,15 +1,17 @@
 /**
  * Attrezzature di sede (F-047, docs/06): anagrafica con QR proprio, scheda con i punti di
- * controllo collegati (lo storico degli interventi arriva con F-048). Lettura con le
+ * controllo collegati, piani di manutenzione e interventi (F-048). Lettura con le
  * manutenzioni o la configurazione dei registri; modifiche con `config_registri` gestione.
  */
 import {
   audit,
   creaAttrezzatura,
   elencoAttrezzature,
+  interventiAttrezzatura,
   leggiAttrezzatura,
   leggiSede,
   modificaAttrezzatura,
+  pianiAttrezzatura,
   puntiDiAttrezzatura,
   withTenant,
   type Db,
@@ -31,6 +33,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ErroreApi } from '../errori.js';
 import { controllaLocale } from '../registri/punti.js';
+import { interventoPubblico, pianoPubblico } from './manutenzioni.js';
 import {
   contesto,
   contestoAudit,
@@ -155,7 +158,8 @@ export function rotteAttrezzature(istanza: FastifyInstance, { db }: { db: Db }):
         return {
           ...attrezzaturaPubblica(a),
           punti: await puntiDiAttrezzatura(tx, a.id),
-          interventi: [],
+          piani: (await pianiAttrezzatura(tx, a.id)).map(pianoPubblico),
+          interventi: (await interventiAttrezzatura(tx, a.id)).map(interventoPubblico),
         };
       });
     },
