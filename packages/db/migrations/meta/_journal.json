@@ -624,6 +624,20 @@
       "when": 1790909955651,
       "tag": "0088_scadenze_avvisate_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1790922323334,
+      "tag": "0089_notifiche_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1790922324857,
+      "tag": "0090_notifiche_email_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -125,7 +125,8 @@
 | Metodo | Path | Descrizione | Perm. |
 |---|---|---|---|
 | GET | `/t/:t/notifiche?nonLette=` · POST `/t/:t/notifiche/:id/letta` · POST `/t/:t/notifiche/lette` | Centro notifiche | autenticato |
-| GET/PUT | `/me/preferenze-notifiche` | Canali, digest | autenticato |
+| GET/PUT | `/me/preferenze-notifiche` | F-071: `{digest: {attivo, ora}, spente: [{evento, canale: email/digest}]}` (globali per l'utente) | autenticato |
+| POST | `/disiscrizione-digest` | F-071: `{token}` dal link dell'email ⇒ 204, digest spento; 404 se il token non esiste | pubblico |
 | GET/PUT/DELETE | `/t/:t/regole-notifica` · DELETE `…/:id` | F-067: `{regole:[{id, sedeId, evento, ruoli, utenti, canali, anticipoMinuti, attiva}]}`; PUT crea o sostituisce la regola per (sede, evento) con audit; DELETE torna al predefinito. Lettura e modifiche con notifiche:gestione (per la sede della regola) | notifiche:gestione |
 | GET | `/t/:t/sedi/:s/dashboard?periodo=oggi|7g|30g` | F-072: `{periodo, dal, attesi, eseguiti, mancati, fuoriLimite, ncAperte[{gravita, n}], inScadenza (null senza documenti:lettura), puntiIncompleti (null senza config_registri:lettura)}`; indice di completamento con F-073 | dashboard:lettura |
 | GET | `/t/:t/dashboard/andamento?metrica=&granularita=` | Serie storiche (giorno/settimana/mese) | dashboard:lettura |

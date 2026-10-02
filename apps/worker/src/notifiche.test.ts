@@ -116,7 +116,7 @@ describe('notifiche-smista', () => {
     expect(await destinatari('reg:2')).not.toContain(respAltra);
   });
 
-  it('regole (F-067): la regola di sede prevale sull’aziendale; disattivata o senza in-app non notifica', async () => {
+  it('regole (F-067): la regola di sede prevale sull’aziendale; disattivata non notifica, solo email senza badge', async () => {
     const { tenantId, s1, s2, membro } = await azienda();
     const resp = await membro('responsabile_haccp', '*');
     const adminT = await membro('admin', '*');
@@ -157,6 +157,12 @@ describe('notifiche-smista', () => {
     await accoda('r2:s2', s2);
     await esegui(tenantId);
     expect(await destinatari('r2:s1')).toEqual([]);
-    expect(await destinatari('r2:s2')).toEqual([]);
+    // F-071: solo email ⇒ notifica registrata già letta (niente badge) e invio email in coda.
+    expect(await destinatari('r2:s2')).toEqual([adminT]);
+    const [n] = await admin<{ letta: boolean; invii: number }[]>`
+      select n.letta_il is not null as letta,
+        (select count(*)::int from notifica_invio i where i.notifica_id = n.id) as invii
+      from notifica n where n.chiave_dedup = 'r2:s2'`;
+    expect(n).toEqual({ letta: true, invii: 1 });
   });
 });

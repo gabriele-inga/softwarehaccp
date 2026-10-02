@@ -10,6 +10,8 @@ export const MODELLI_EMAIL = [
   'verifica_email',
   'reset_password',
   'invito',
+  // F-071: notifica immediata (solo titolo e link).
+  'notifica',
 ] as const;
 export type ModelloEmail = (typeof MODELLI_EMAIL)[number];
 

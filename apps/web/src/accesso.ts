@@ -58,5 +58,6 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   '/nuova-password',
   '/verifica-email',
   '/invito',
+  '/disiscrizione-digest',
   PERCORSO_DISPOSITIVO,
 ];

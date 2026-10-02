@@ -3,9 +3,17 @@
  * job `notifiche-smista` risolve i destinatari (ruoli o utenti indicati, membership attive e
  * valide, ambito di sede) e crea una notifica per utente, senza doppioni (utente + chiave).
  */
-import { and, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
-import type { Tx } from './client.js';
-import { notifica, notificaOutbox, regolaNotifica, scadenzaAvvisata } from './schema.js';
+import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import type { Db, Tx } from './client.js';
+import {
+  impostazioneDigest,
+  notifica,
+  notificaInvio,
+  notificaOutbox,
+  preferenzaNotifica,
+  regolaNotifica,
+  scadenzaAvvisata,
+} from './schema.js';
 
 export interface NuovaNotifica {
   tenantId: string;
@@ -72,7 +80,11 @@ export async function smistaNotifiche(
           escludi: predefiniti.escludi,
         }
       : predefiniti;
-    if (regola && (!regola.attiva || !regola.canali.includes('in_app'))) {
+    // F-071: canale email della regola (se l'utente non l'ha spento); senza in-app la notifica
+    // si registra già letta, solo per la deduplica e l'invio.
+    const email = regola?.canali.includes('email') === true;
+    const inApp = !regola || regola.canali.includes('in_app');
+    if (regola && (!regola.attiva || (!inApp && !email))) {
       await tx
         .update(notificaOutbox)
         .set({ elaborataIl: sql`now()` })
@@ -113,11 +125,34 @@ export async function smistaNotifiche(
             corpo: e.corpo,
             link: e.link,
             chiaveDedup: e.chiave,
+            lettaIl: inApp ? null : sql`now()`,
           })),
         )
         .onConflictDoNothing({ target: [notifica.utenteId, notifica.chiaveDedup] })
-        .returning({ id: notifica.id });
+        .returning({ id: notifica.id, utenteId: notifica.utenteId });
       notifiche += inserite.length;
+      if (email && inserite.length > 0) {
+        const spente = new Set(
+          (
+            await tx
+              .select({ utenteId: preferenzaNotifica.utenteId })
+              .from(preferenzaNotifica)
+              .where(
+                and(
+                  eq(preferenzaNotifica.evento, e.evento),
+                  eq(preferenzaNotifica.canale, 'email'),
+                  eq(preferenzaNotifica.attiva, false),
+                ),
+              )
+          ).map((r) => r.utenteId),
+        );
+        const daInviare = inserite.filter((n) => !spente.has(n.utenteId));
+        if (daInviare.length > 0) {
+          await tx
+            .insert(notificaInvio)
+            .values(daInviare.map((n) => ({ tenantId: e.tenantId, notificaId: n.id })));
+        }
+      }
     }
     await tx
       .update(notificaOutbox)
@@ -252,4 +287,152 @@ export async function segnaSogliaAvvisata(
     .onConflictDoNothing()
     .returning({ id: scadenzaAvvisata.id });
   return righe.length > 0;
+}
+
+/** F-071: tentativi massimi di un invio email e attesa (minuti) prima del tentativo n+1. */
+export const TENTATIVI_INVIO_MAX = 5;
+export const attesaTentativoMinuti = (tentativo: number) => 2 ** (tentativo - 1);
+
+/** F-071: invii email in coda e dovuti, con i dati della notifica (bloccati per questo giro). */
+export function inviiDaFare(tx: Tx, adesso: Date, limite = 100) {
+  return tx
+    .select({
+      id: notificaInvio.id,
+      tentativi: notificaInvio.tentativi,
+      utenteId: notifica.utenteId,
+      titolo: notifica.titolo,
+      link: notifica.link,
+    })
+    .from(notificaInvio)
+    .innerJoin(notifica, eq(notifica.id, notificaInvio.notificaId))
+    .where(and(eq(notificaInvio.stato, 'in_coda'), lte(notificaInvio.prossimoTentativo, adesso)))
+    .orderBy(notificaInvio.prossimoTentativo)
+    .limit(limite)
+    .for('update', { of: notificaInvio, skipLocked: true });
+}
+
+/** Esito di un tentativo: inviata, annullata (destinatario non attivo) o errore con backoff. */
+export async function esitoInvio(
+  tx: Tx,
+  invio: { id: string; tentativi: number },
+  esito: { tipo: 'inviata' } | { tipo: 'annullata' } | { tipo: 'errore'; errore: string },
+  adesso: Date,
+): Promise<void> {
+  if (esito.tipo !== 'errore') {
+    await tx
+      .update(notificaInvio)
+      .set({
+        stato: esito.tipo,
+        tentativi: invio.tentativi + 1,
+        inviataIl: esito.tipo === 'inviata' ? adesso : null,
+      })
+      .where(eq(notificaInvio.id, invio.id));
+    return;
+  }
+  const tentativi = invio.tentativi + 1;
+  await tx
+    .update(notificaInvio)
+    .set({
+      tentativi,
+      errore: esito.errore.slice(0, 500),
+      stato: tentativi >= TENTATIVI_INVIO_MAX ? 'fallita' : 'in_coda',
+      prossimoTentativo: new Date(adesso.getTime() + attesaTentativoMinuti(tentativi) * 60_000),
+    })
+    .where(eq(notificaInvio.id, invio.id));
+}
+
+export type RigaPreferenza = typeof preferenzaNotifica.$inferSelect;
+export type RigaDigest = typeof impostazioneDigest.$inferSelect;
+
+/** F-071: preferenze dell'utente del contesto (`withUtente`). */
+export function preferenzeUtente(tx: Tx, utenteId: string): Promise<RigaPreferenza[]> {
+  return tx.select().from(preferenzaNotifica).where(eq(preferenzaNotifica.utenteId, utenteId));
+}
+
+/** Sostituisce le preferenze dell'utente (solo le eccezioni al comportamento predefinito). */
+export async function salvaPreferenze(
+  tx: Tx,
+  utenteId: string,
+  voci: readonly { evento: string; canale: 'email' | 'digest'; attiva: boolean }[],
+): Promise<void> {
+  await tx.delete(preferenzaNotifica).where(eq(preferenzaNotifica.utenteId, utenteId));
+  if (voci.length > 0)
+    await tx.insert(preferenzaNotifica).values(voci.map((v) => ({ ...v, utenteId })));
+}
+
+export async function leggiDigest(tx: Tx, utenteId: string): Promise<RigaDigest | null> {
+  const [r] = await tx
+    .select()
+    .from(impostazioneDigest)
+    .where(eq(impostazioneDigest.utenteId, utenteId));
+  return r ?? null;
+}
+
+/** Crea o aggiorna le impostazioni del digest (il token si genera alla creazione). */
+export async function salvaDigest(
+  tx: Tx,
+  utenteId: string,
+  d: { attivo?: boolean; ora: number; ultimoInvio?: string },
+): Promise<RigaDigest> {
+  const [r] = await tx
+    .insert(impostazioneDigest)
+    .values({ utenteId, ...d })
+    .onConflictDoUpdate({
+      target: impostazioneDigest.utenteId,
+      set: {
+        ...(d.attivo === undefined ? {} : { attivo: d.attivo }),
+        ...(d.ultimoInvio === undefined ? {} : { ultimoInvio: d.ultimoInvio }),
+        ora: d.ora,
+        aggiornatoIl: sql`now()`,
+      },
+    })
+    .returning();
+  if (!r) throw new Error('impostazioni del digest non salvate');
+  return r;
+}
+
+/** Impostazioni del digest di tutti gli utenti che ne hanno una (contesto di sistema). */
+export function impostazioniDigest(tx: Tx): Promise<RigaDigest[]> {
+  return tx.select().from(impostazioneDigest);
+}
+
+export interface NotificaDigest {
+  id: string;
+  utenteId: string;
+  tenantId: string;
+  azienda: string;
+  titolo: string;
+  creataIl: Date;
+}
+
+/** F-071: notifiche candidate al digest di tutti gli utenti (solo contesto di sistema). */
+export async function notificheDigestCandidate(tx: Tx): Promise<NotificaDigest[]> {
+  const righe = await tx.execute<{
+    id: string;
+    utente_id: string;
+    tenant_id: string;
+    azienda: string;
+    titolo: string;
+    creata_il: string | Date;
+  }>(sql`select * from notifiche_digest_candidate()`);
+  return [...righe].map((r) => ({
+    id: r.id,
+    utenteId: r.utente_id,
+    tenantId: r.tenant_id,
+    azienda: r.azienda,
+    titolo: r.titolo,
+    creataIl: new Date(r.creata_il),
+  }));
+}
+
+export async function segnaInDigest(tx: Tx, utenteId: string, ids: readonly string[]) {
+  await tx.execute(
+    sql`select segna_notifiche_in_digest(${utenteId}::uuid, ${`{${ids.join(',')}}`}::uuid[])`,
+  );
+}
+
+/** Link di disiscrizione dal digest (rotta pubblica, nessun contesto). */
+export async function disiscriviDigest(db: Db, token: string): Promise<boolean> {
+  const [r] = await db.execute<{ ok: boolean }>(sql`select disiscrivi_digest(${token}) as ok`);
+  return r?.ok === true;
 }

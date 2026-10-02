@@ -972,13 +972,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test con date simulate
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0087_scadenze_avvisate,0088_scadenze_avvisate_rls}.sql`, `packages/db/src/{scadenze,notifiche,manutenzioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/{scadenze,jobs}.ts` (+ test, sostituisce `scadenze-manutenzioni`), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/05`, `docs/09`
 
-### [ ] F-071 Notifiche email, digest e preferenze · M
+### [x] F-071 Notifiche email, digest e preferenze · M
 - Dipende da: F-067, F-009
 - Criteri di accettazione:
   - Email immediate per gli eventi configurati, digest giornaliero (un solo digest per il consulente multi-cliente)
   - Preferenze per utente (evento × canale, orario del digest), link di disiscrizione dal digest
   - Test: il contenuto dell'email non include dati oltre titolo e link; retry con backoff
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0089_notifiche_email,0090_notifiche_email_rls}.sql`, `packages/db/src/{notifiche,schema,index}.ts` (+ `notifiche-email.test.ts`), `packages/shared/src/{notifiche,email,pianificazione}.ts`, `apps/worker/src/{notifiche-email,jobs}.ts` (+ test), `apps/worker/src/email/modelli.ts`, `apps/api/src/notifiche/preferenze.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/notifiche/{PreferenzeNotifiche,PaginaDisiscrizioneDigest}.tsx` (+ test), `apps/web/src/pagine/PaginaProfilo.tsx`, `apps/web/src/{router,accesso}.ts*`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`, `docs/09`
 
 ### [x] F-072 Dashboard responsabile/admin · M
 - Dipende da: F-032, F-051, F-057

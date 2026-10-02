@@ -79,3 +79,32 @@ export const schemaRegola = schemaDatiRegola
   .meta({ id: 'RegolaNotifica' });
 export type Regola = z.infer<typeof schemaRegola>;
 export const schemaElencoRegole = z.object({ regole: z.array(schemaRegola) });
+
+/** F-071: ora locale predefinita del digest giornaliero. */
+export const ORA_DIGEST_PREDEFINITA = 18; // ESEMPIO – da adattare con il cliente
+
+/** Canali che l'utente può spegnere per evento (l'in-app resta sempre nel centro notifiche). */
+export const CANALI_PREFERENZA = ['email', 'digest'] as const;
+
+export const schemaPreferenzeNotifiche = z
+  .object({
+    digest: z.object({
+      attivo: z.boolean(),
+      ora: z.number().int().min(0).max(23),
+    }),
+    /** Solo le eccezioni: un evento/canale assente è attivo. */
+    spente: z
+      .array(
+        z.object({
+          evento: z.enum(
+            EVENTI_NOTIFICA.map((e) => e.evento) as [EventoNotifica, ...EventoNotifica[]],
+          ),
+          canale: z.enum(CANALI_PREFERENZA),
+        }),
+      )
+      .max(100),
+  })
+  .meta({ id: 'PreferenzeNotifiche' });
+export type PreferenzeNotifiche = z.infer<typeof schemaPreferenzeNotifiche>;
+
+export const schemaDisiscrizione = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) });

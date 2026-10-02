@@ -122,6 +122,7 @@ describe('ruoli e configurazione RLS', () => {
       'nc_evento',
       'non_conformita',
       'notifica',
+      'notifica_invio',
       'notifica_outbox',
       'pericolo',
       'permesso_override',

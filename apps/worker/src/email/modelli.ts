@@ -19,6 +19,8 @@ interface Contenuto {
   titolo: string;
   paragrafi: string[];
   azione?: { etichetta: string; percorso: string };
+  /** F-071: percorso della disiscrizione (digest), mostrato nel piè di pagina. */
+  disiscrizione?: string;
 }
 
 interface Modello<P> {
@@ -100,6 +102,21 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       azione: { etichetta: 'Apri l’invito', percorso: conToken('/invito', p.token) },
     }),
   },
+  // F-071: notifica immediata. Solo il titolo e il link all'app: il dettaglio resta nell'app.
+  notifica: {
+    parametri: z
+      .object({
+        titolo: z.string().min(1).max(300),
+        percorso: z.string().regex(/^\/t\/[0-9a-f-]{36}(\/[A-Za-z0-9/_-]*)?$/),
+      })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `${p.titolo ?? ''} — ${NOME_PRODOTTO}`,
+      titolo: p.titolo ?? '',
+      paragrafi: ['Apri l’app per i dettagli.'],
+      azione: { etichetta: 'Apri nell’app', percorso: p.percorso ?? '/' },
+    }),
+  },
   // F-128: all'operatore piattaforma. Solo catena, progressivo e tipo: nessun dato personale.
   allarme_audit: {
     parametri: z
@@ -121,6 +138,8 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
 };
 
 export const PIE_DI_PAGINA = `Email automatica di ${NOME_PRODOTTO}: non rispondere a questo messaggio.`;
+
+const PIE_DIGEST = 'Ricevi questo riepilogo perché il digest giornaliero è attivo nel tuo profilo.';
 
 const PERCORSO_INTERNO = /^\/(?!\/)[^\s\\]*$/;
 
@@ -145,6 +164,7 @@ function escapa(testo: string): string {
 /** Layout comune: HTML semplice e leggibile anche da smartphone, più la versione solo testo. */
 function impagina(c: Contenuto, urlBase: string): EmailComposta {
   const link = c.azione ? collegamento(urlBase, c.azione.percorso) : null;
+  const disiscrizione = c.disiscrizione ? collegamento(urlBase, c.disiscrizione) : null;
   const testo = [
     c.titolo,
     '',
@@ -152,6 +172,7 @@ function impagina(c: Contenuto, urlBase: string): EmailComposta {
     ...(link && c.azione ? [`${c.azione.etichetta}: ${link}`, ''] : []),
     '—',
     PIE_DI_PAGINA,
+    ...(disiscrizione ? [`${PIE_DIGEST} Per non riceverlo più: ${disiscrizione}`] : []),
   ].join('\n');
   const html = `<!doctype html>
 <html lang="it">
@@ -170,7 +191,11 @@ ${
     : ''
 }
 </td></tr>
-<tr><td style="padding:16px 24px;border-top:1px solid #e6e1d8;font-size:12px;color:#5c574f">${escapa(PIE_DI_PAGINA)}</td></tr>
+<tr><td style="padding:16px 24px;border-top:1px solid #e6e1d8;font-size:12px;color:#5c574f">${escapa(PIE_DI_PAGINA)}${
+    disiscrizione
+      ? `<br>${escapa(PIE_DIGEST)} <a href="${escapa(disiscrizione)}" style="color:#1f5f8b">Non ricevere più il riepilogo</a>`
+      : ''
+  }</td></tr>
 </table>
 </td></tr></table>
 </body>
@@ -186,4 +211,39 @@ export function componiEmail(
 ): EmailComposta {
   const m = MODELLI[modello];
   return impagina(m.componi(m.parametri.parse(parametri)), urlBase);
+}
+
+/** Voci del digest per azienda mostrate al massimo (le altre si contano). */
+export const VOCI_DIGEST_MAX = 20;
+
+/**
+ * F-071: riepilogo giornaliero di un utente (uno solo per tutte le aziende). Solo i titoli delle
+ * notifiche, raggruppati per azienda, e il link all'app; link di disiscrizione nel piè di pagina.
+ */
+export function componiDigest(
+  voci: readonly { azienda: string; titolo: string }[],
+  token: string,
+  urlBase: string,
+): EmailComposta {
+  const perAzienda = new Map<string, string[]>();
+  for (const v of voci) perAzienda.set(v.azienda, [...(perAzienda.get(v.azienda) ?? []), v.titolo]);
+  const paragrafi = [...perAzienda].flatMap(([azienda, titoli]) => {
+    const mostrati = titoli.slice(0, VOCI_DIGEST_MAX).map((t) => `• ${t}`);
+    const altre = titoli.length - mostrati.length;
+    return [
+      `${azienda}: ${String(titoli.length)} ${titoli.length === 1 ? 'notifica non letta' : 'notifiche non lette'}`,
+      ...mostrati,
+      ...(altre > 0 ? [`… e altre ${String(altre)}`] : []),
+    ];
+  });
+  return impagina(
+    {
+      oggetto: `Riepilogo delle notifiche — ${NOME_PRODOTTO}`,
+      titolo: 'Riepilogo delle notifiche',
+      paragrafi,
+      azione: { etichetta: 'Apri l’app', percorso: '/' },
+      disiscrizione: `/disiscrizione-digest?token=${encodeURIComponent(TOKEN.parse(token))}`,
+    },
+    urlBase,
+  );
 }

@@ -1237,6 +1237,23 @@ export const it = {
     vaiAccesso: 'Accedi',
     gestisciProfilo: 'Gestiscila dal tuo profilo',
   },
+  preferenzeNotifiche: {
+    titolo: 'Notifiche via email',
+    digestAttivo: 'Ricevi un riepilogo giornaliero (uno solo per tutte le aziende)',
+    oraDigest: 'Ora del riepilogo',
+    spiegazione:
+      'Per ogni evento scegli se ricevere l’email subito (quando l’azienda la prevede) e se includerlo nel riepilogo. Nell’app le notifiche restano sempre visibili.',
+    canali: { email: 'Email subito', digest: 'Nel riepilogo' },
+    salva: 'Salva le preferenze',
+    salvataggio: 'Salvataggio…',
+    salvate: 'Preferenze salvate.',
+    disiscrizioneTitolo: 'Riepilogo giornaliero',
+    disiscrizioneMancaToken: 'Il collegamento non è completo: aprilo di nuovo dall’email.',
+    disiscrizioneInCorso: 'Disattivazione in corso…',
+    disiscrizioneFatta:
+      'Non riceverai più il riepilogo giornaliero. Puoi riattivarlo dal tuo profilo.',
+    vaiProfilo: 'Vai al profilo',
+  },
   profilo: {
     titolo: 'Profilo e sicurezza',
     nome: 'Nome',

@@ -6,6 +6,7 @@ import { SMTP_CONSOLE, type ConfigWorker } from './config.js';
 import { trasportoConsole } from './email/console.js';
 import { jobEmail } from './email/invio.js';
 import { jobNotifiche } from './notifiche.js';
+import { jobDigest, jobNotificheEmail } from './notifiche-email.js';
 import { jobControlliMancati, jobPianificazione } from './pianificazione.js';
 import { jobPuliziaAuth } from './pulizia-auth.js';
 import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
@@ -30,6 +31,8 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
     ...jobPianificazione(),
     ...jobControlliMancati(),
     ...jobNotifiche(),
+    ...jobNotificheEmail({ trasporto, ...opzioniEmail }),
+    ...jobDigest({ trasporto, ...opzioniEmail }),
     ...jobScadenzaAccessi(),
     ...jobScadenze(),
     ...jobPuliziaCaricamenti({

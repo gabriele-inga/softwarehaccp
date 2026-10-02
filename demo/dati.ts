@@ -1028,6 +1028,22 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
 
     // F-051: una NC aperta a mano da Ahmed, presa in carico da Giulia.
     const giulia = cookie.get('giulia@esempio.it') ?? '';
+    // F-071: regola d'esempio con l'email immediata per le NC aperte (nella demo le email si
+    // stampano nel terminale); il digest giornaliero parte all'ora predefinita d'esempio.
+    await api.chiama(
+      'PUT',
+      `${t}/regole-notifica`,
+      {
+        sedeId: null,
+        evento: 'nc.aperta',
+        ruoli: ['responsabile_haccp', 'admin'],
+        utenti: [],
+        canali: ['in_app', 'email'],
+        anticipoMinuti: null,
+        attiva: true,
+      },
+      marco,
+    );
     const nc = await api.chiama<{ id: string }>(
       'POST',
       `${t}/sedi/${sedeId}/nc`,

@@ -41,6 +41,7 @@ import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
+import { PaginaDisiscrizioneDigest } from './pagine/notifiche/PaginaDisiscrizioneDigest.js';
 import { PaginaRegole } from './pagine/notifiche/PaginaRegole.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
@@ -164,6 +165,18 @@ const profilo = createRoute({
   getParentRoute: () => radice,
   path: '/profilo',
   component: PaginaProfilo,
+});
+// F-071: disiscrizione dal digest dal link dell'email (senza accesso).
+const disiscrizioneDigest = createRoute({
+  getParentRoute: () => radice,
+  path: '/disiscrizione-digest',
+  component: PaginaDisiscrizioneDigest,
+  validateSearch: (search: Record<string, unknown>): { token: string | undefined } => ({
+    token:
+      typeof search['token'] === 'string' && /^[0-9a-f]{64}$/.test(search['token'])
+        ? search['token']
+        : undefined,
+  }),
 });
 // F-036: link dei QR dei punti e scansione in-app.
 const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
@@ -385,6 +398,7 @@ const alberoRotte = radice.addChildren([
   creaAzienda,
   qr,
   profilo,
+  disiscrizioneDigest,
   clienti,
   dispositivo,
   tenant.addChildren([

@@ -27,6 +27,7 @@ import { rottePianoHaccp } from './piano/rotte.js';
 import { rotteAttrezzature } from './attrezzature/rotte.js';
 import { rotteQr } from './registri/qr.js';
 import { rotteNotifiche } from './notifiche/rotte.js';
+import { rottePreferenzeNotifiche } from './notifiche/preferenze.js';
 import { rotteRegoleNotifica } from './notifiche/regole.js';
 import { rotteFirme } from './firme/rotte.js';
 import { rotteAccettazioneInviti, rottePersone } from './persone/rotte.js';
@@ -96,6 +97,7 @@ export function buildApp({
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
       rotteAuth(api, dipendenze);
       rotteConsulente(api, dipendenze);
+      rottePreferenzeNotifiche(api, dipendenze);
       rotteDispositivo(api, dipendenze);
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.

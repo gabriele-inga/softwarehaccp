@@ -144,6 +144,11 @@ export function dataLocale(d: Date): string {
   return `${String(l.anno)}-${String(l.mese).padStart(2, '0')}-${String(l.giorno).padStart(2, '0')}`;
 }
 
+/** F-071: ora locale (Europe/Rome, 0–23) di un istante. */
+export function oraLocale(d: Date): number {
+  return inLocale(d).ora % 24;
+}
+
 /** Inizio (mezzanotte locale) del giorno `YYYY-MM-DD` e del giorno successivo. */
 export function giornoLocale(data: string): { inizio: Date; fine: Date } {
   const [anno, mese, giorno] = data.split('-').map(Number) as [number, number, number];

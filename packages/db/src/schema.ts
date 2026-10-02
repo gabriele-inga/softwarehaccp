@@ -1217,6 +1217,8 @@ export const notifica = pgTable(
     link: text('link').notNull(),
     chiaveDedup: text('chiave_dedup').notNull(),
     lettaIl: timestamp('letta_il', { withTimezone: true }),
+    /** F-071: quando è entrata in un digest email (una volta sola). */
+    inDigestIl: timestamp('in_digest_il', { withTimezone: true }),
     creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -1931,4 +1933,91 @@ export const scadenzaAvvisata = pgTable(
       sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano')`,
     ),
   ],
+);
+
+/**
+ * F-071: invii email immediati di una notifica (canale `email` della regola). Il job
+ * `notifiche-email` li spedisce con ripetizioni a backoff (massimo 5 tentativi).
+ */
+export const notificaInvio = pgTable(
+  'notifica_invio',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    notificaId: uuid('notifica_id').notNull(),
+    canale: text('canale').notNull().default('email'),
+    stato: text('stato').notNull().default('in_coda'),
+    tentativi: integer('tentativi').notNull().default(0),
+    prossimoTentativo: timestamp('prossimo_tentativo', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    errore: text('errore'),
+    inviataIl: timestamp('inviata_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('notifica_invio_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('notifica_invio_notifica_canale_key').on(t.notificaId, t.canale),
+    foreignKey({
+      name: 'notifica_invio_notifica_fk',
+      columns: [t.tenantId, t.notificaId],
+      foreignColumns: [notifica.tenantId, notifica.id],
+    }),
+    index('notifica_invio_da_inviare_idx')
+      .on(t.tenantId, t.prossimoTentativo)
+      .where(sql`stato = 'in_coda'`),
+    check('notifica_invio_canale', sql`${t.canale} IN ('email')`),
+    check(
+      'notifica_invio_stato',
+      sql`${t.stato} IN ('in_coda', 'inviata', 'fallita', 'annullata')`,
+    ),
+  ],
+);
+
+/**
+ * F-071: preferenze dell'utente per evento e canale (`email` immediata, `digest`). Globale (vale
+ * per tutte le aziende); una riga solo quando l'utente cambia il comportamento predefinito.
+ */
+export const preferenzaNotifica = pgTable(
+  'preferenza_notifica',
+  {
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    evento: text('evento').notNull(),
+    canale: text('canale').notNull(),
+    attiva: boolean('attiva').notNull(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    primaryKey({ name: 'preferenza_notifica_pkey', columns: [t.utenteId, t.evento, t.canale] }),
+    check('preferenza_notifica_canale', sql`${t.canale} IN ('email', 'digest')`),
+  ],
+);
+
+/**
+ * F-071: digest email giornaliero dell'utente (uno solo per tutte le aziende). Il token di
+ * disiscrizione serve solo a spegnere il digest dal link nell'email.
+ */
+export const impostazioneDigest = pgTable(
+  'impostazione_digest',
+  {
+    utenteId: uuid('utente_id')
+      .primaryKey()
+      .references(() => utente.id),
+    attivo: boolean('attivo').notNull().default(true),
+    /** Ora locale (Europe/Rome) di invio. */
+    ora: integer('ora').notNull(),
+    tokenDisiscrizione: text('token_disiscrizione')
+      .notNull()
+      .unique('impostazione_digest_token_key')
+      .default(
+        sql`replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')`,
+      ),
+    ultimoInvio: date('ultimo_invio', { mode: 'string' }),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [check('impostazione_digest_ora', sql`${t.ora} BETWEEN 0 AND 23`)],
 );
