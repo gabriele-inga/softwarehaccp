@@ -599,3 +599,9 @@
 - Decisioni: destinatari predefiniti d'esempio i dipendenti della sede; l'avviso arriva solo a finestra già aperta.
 - Problemi / debito tecnico: precisione di 5 minuti (cadenza del job).
 - Prossima feature suggerita: F-069
+
+## 2026-10-02 — F-069 Alert valori fuori limite
+- Fatto: oltre all'outbox scritto nella transazione (F-066), l'api accoda il job `notifiche-smista-tenant` subito dopo il commit di una registrazione fuori limite, così l'avviso non aspetta il giro del minuto; vale anche per la sincronizzazione offline, che usa la stessa rotta. Una correzione che porta una registrazione da conforme a fuori limite genera l'avviso "Fuori limite (da correzione)". Il contenuto riporta punto, valore e limite; il link apre la registrazione, che rimanda alla NC collegata. Test api: registrazione conforme senza avviso né smistamento, fuori limite con valore e limite nel testo e smistamento richiesto, correzione.
+- Decisioni: un errore nell'accodamento immediato viene registrato senza far fallire la registrazione (il worker smista comunque entro un minuto); nessun nuovo avviso se la versione corretta era già fuori limite.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-070

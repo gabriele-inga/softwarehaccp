@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|
 | `controllo.mancato` | job `controlli-mancati` (ogni 5 min, F-068) e pianificazione oraria | fine finestra senza registrazione (solo punti attivi e configurati) | Resp. HACCP della sede (esempio, regole F-067) | in-app (email con F-071) | una notifica per sede ed esecuzione: `mancati:{sede}:{istante}` |
 | `controllo.in_scadenza` | job `controlli-mancati` (F-161) | anticipo della regola prima della fine della finestra aperta; spento senza una regola attiva con anticipo; una volta per finestra (`avvisato_in_scadenza`) | Dipendenti della sede (esempio) | in-app (push nel Pro) | `inscadenza:{sede}:{istante}` |
-| `valore.fuori_limite` | registrazione (sincrono, dopo il commit) | subito | Resp. HACCP sede + Admin | in-app + email immediata | `reg:{id}` |
+| `valore.fuori_limite` | registrazione o correzione che porta fuori limite (outbox nella transazione; F-069: l'api accoda lo smistamento del tenant subito dopo il commit) | subito | Resp. HACCP sede + Admin | in-app + email immediata | `reg:{id}` |
 | `nc.aperta` / `nc.assegnata` / `nc.scaduta_azione` | modulo NC / job | subito / scadenza superata | responsabile NC, Resp. HACCP | in-app + email | `nc:{id}:{evento}` |
 | `documento.in_scadenza` / `documento.scaduto` | job giornaliero 06:00 | N giorni prima (per categoria) / alla data | Admin, Resp. HACCP | in-app + digest | `doc:{id}:{soglia}` |
 | `formazione.in_scadenza` / `…scaduta` | job giornaliero | N giorni prima | Admin, Resp. HACCP | in-app + digest | `att:{id}:{soglia}` |

@@ -21,6 +21,12 @@ export const schemaElencoNotifiche = z.object({
   nonLette: z.number().int(),
 });
 
+/**
+ * F-069: coda del job di smistamento per un tenant; l'api la usa per smistare subito dopo il
+ * commit di un evento urgente (oltre al giro di ogni minuto del worker).
+ */
+export const CODA_SMISTA_NOTIFICHE = 'notifiche-smista-tenant';
+
 export const schemaFiltriNotifiche = z.object({ nonLette: z.stringbool().optional() });
 export const schemaContatoreNotifiche = z.object({ nonLette: z.number().int() });
 

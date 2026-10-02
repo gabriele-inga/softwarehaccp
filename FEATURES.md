@@ -956,13 +956,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del job con anticipo e senza regola
 - Completata il: 2026-10-02 · File: `packages/db/migrations/0086_controllo_in_scadenza.sql`, `packages/db/src/{pianificazione,schema}.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/pianificazione.ts` (+ test), `apps/web/src/pagine/notifiche/PaginaRegole.tsx` (+ test), `docs/05`, `docs/09`
 
-### [ ] F-069 Alert valori fuori limite · S
+### [x] F-069 Alert valori fuori limite · S
 - Dipende da: F-067, F-030
 - Criteri di accettazione:
   - Evento `valore.fuori_limite` subito dopo il commit della registrazione (anche da sync offline)
   - Contenuto: punto, valore, limite, link alla registrazione/NC
   - Test: una registrazione conforme non genera alert
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `apps/api/src/{app,main}.ts`, `apps/api/src/registri/registrazioni.ts`, `apps/api/src/notifiche/notifiche.test.ts`, `apps/api/test/app-test.ts`, `packages/shared/src/notifiche.ts`, `apps/worker/src/notifiche.ts`, `docs/09`
 
 ### [ ] F-070 Alert scadenze (documenti, formazione, manutenzioni) · S
 - Dipende da: F-067, F-057, F-059, F-048

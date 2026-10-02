@@ -185,7 +185,13 @@ async function fornitoriDaAnagrafica(
   }
 }
 
-export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
+export function rotteRegistrazioni(
+  istanza: FastifyInstance,
+  {
+    db,
+    smistaNotifiche = () => Promise.resolve(),
+  }: { db: Db; smistaNotifiche?: (tenantId: string) => Promise<void> },
+): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
   // F-032: schermata "Oggi" (docs/07 W-01) nel fuso Europe/Rome.
@@ -497,6 +503,8 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
         }
         return { ...salvata, ncId };
       });
+      // F-069: l'avviso fuori limite parte subito dopo il commit (anche dalla sync offline).
+      if (esito.nuova && esito.riga.esito === 'non_conforme') await smistaNotifiche(ctx.tenantId);
       return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga, esito.ncId));
     },
   );
@@ -744,8 +752,32 @@ export function rotteRegistrazioni(istanza: FastifyInstance, { db }: { db: Db })
             ncId = nc?.id ?? null;
           }
         }
-        return { nuova: true, riga: nuova, ncId };
+        // F-069: una correzione che porta fuori limite avvisa come una nuova registrazione.
+        const avvisa =
+          risultato === 'non_conforme' &&
+          daCorreggere.esito !== 'non_conforme' &&
+          punto?.configurato === true;
+        if (avvisa) {
+          await accodaNotifica(tx, {
+            tenantId: ctx.tenantId,
+            sedeId: nuova.sedeId,
+            evento: 'valore.fuori_limite',
+            chiave: `reg:${nuova.id}`,
+            titolo: `Fuori limite (da correzione): ${punto.nome}`,
+            corpo: descriviFuoriLimite(
+              campi,
+              valori,
+              schemaLimiti.parse(punto.limiti),
+              fuoriLimite,
+            ),
+            link: `/t/${ctx.tenantId}/registri/${nuova.id}`,
+            ruoli: ['responsabile_haccp', 'admin'],
+            escludi: [ctx.userId],
+          });
+        }
+        return { nuova: true, riga: nuova, ncId, avvisa };
       });
+      if (esito.nuova && esito.avvisa) await smistaNotifiche(ctx.tenantId);
       return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga, esito.ncId));
     },
   );

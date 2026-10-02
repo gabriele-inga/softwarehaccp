@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { creaDb, creaProduttoreCoda } from '@haccp/db';
-import { CODA_EMAIL, schemaJobEmail, type JobEmail } from '@haccp/shared';
+import { CODA_EMAIL, CODA_SMISTA_NOTIFICHE, schemaJobEmail, type JobEmail } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
@@ -41,6 +41,14 @@ const app = buildApp({
   auth,
   accodaEmail,
   urlApp: config.auth.baseUrl,
+  // F-069: un errore qui non tocca la registrazione già salvata; il giro del worker recupera.
+  smistaNotifiche: async (tenantId) => {
+    try {
+      await coda.accoda(CODA_SMISTA_NOTIFICHE, { tenantId });
+    } catch (e) {
+      registraErrore(e);
+    }
+  },
   chiaveDueFattori: config.chiaveDueFattori,
   archivio:
     config.storage.tipo === 's3'

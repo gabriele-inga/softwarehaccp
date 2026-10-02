@@ -55,6 +55,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   accodaEmail?: AccodaEmail;
   /** F-036: indirizzo dell'app web (per i QR delle etichette). */
   urlApp?: string;
+  /** F-069: smistamento immediato delle notifiche di un tenant (dopo il commit). */
+  smistaNotifiche?: (tenantId: string) => Promise<void>;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -69,6 +71,7 @@ export function buildApp({
   dimensioneMaxFile = DIMENSIONE_MAX_FILE_DEFAULT,
   accodaEmail = () => Promise.resolve(),
   urlApp = 'http://localhost:5173',
+  smistaNotifiche = () => Promise.resolve(),
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -103,7 +106,7 @@ export function buildApp({
         rotteSedi(t, dipendenze);
         rotteModelli(t, dipendenze);
         rottePunti(t, dipendenze);
-        rotteRegistrazioni(t, dipendenze);
+        rotteRegistrazioni(t, { db: dipendenze.db, smistaNotifiche });
         rotteGravita(t, dipendenze);
         rotteNc(t, dipendenze);
         rotteFirme(t, dipendenze);

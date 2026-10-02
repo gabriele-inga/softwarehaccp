@@ -3,12 +3,13 @@
  * diventano notifiche in-app per i destinatari (ruoli o utenti, ambito di sede), senza doppioni.
  */
 import { smistaNotifiche } from '@haccp/db';
+import { CODA_SMISTA_NOTIFICHE } from '@haccp/shared';
 import { z } from 'zod';
 import { jobPerTenant, jobSuTuttiITenant, type DefinizioneJob } from './coda.js';
 
 export const CRON_NOTIFICHE = '* * * * *';
 export const NOME_NOTIFICHE = 'notifiche-smista';
-export const NOME_NOTIFICHE_TENANT = 'notifiche-smista-tenant';
+export const NOME_NOTIFICHE_TENANT = CODA_SMISTA_NOTIFICHE;
 
 export function jobNotifiche(): DefinizioneJob[] {
   const perTenant = jobPerTenant({

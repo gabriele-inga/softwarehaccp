@@ -89,4 +89,67 @@ describe('centro notifiche', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('F-069: conforme senza avviso; fuori limite smistato subito con valore e limite; correzione', async () => {
+    const { t, tenantId, s1, amministratore, membro } = await azienda();
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'temperatura',
+      })
+    ).json<{ id: string }>().id;
+    // ESEMPIO – da definire dal consulente HACCP: limite usato solo per la prova.
+    const puntoId = (
+      await chiama('POST', `${t}/sedi/${s1}/punti-controllo`, amministratore, {
+        nome: 'Frigo',
+        modelloId,
+        limiti: { temperatura: { max: 4 } },
+        frequenza: { tipo: 'a_evento' },
+        apreNcAuto: false,
+        azioniCorrettive: ['Spostato'],
+      })
+    ).json<{ id: string }>().id;
+    const dipendente = await membro('dipendente', [s1]);
+    const outbox = () =>
+      appTest.admin<{ titolo: string; corpo: string }[]>`
+        select titolo, corpo from notifica_outbox
+        where tenant_id = ${tenantId} and evento = 'valore.fuori_limite' order by creata_il`;
+    const registra = (temperatura: number) =>
+      chiama('POST', `${t}/sedi/${s1}/registrazioni`, dipendente, {
+        id: randomUUID(),
+        puntoId,
+        eseguitaIl: new Date().toISOString(),
+        valori: { temperatura },
+        ...(temperatura > 4 ? { azioneCorrettiva: 'Spostato' } : {}),
+      });
+    const conforme = await registra(3);
+    expect(conforme.json()).toMatchObject({ esito: 'conforme' });
+    expect(await outbox()).toEqual([]);
+    expect(appTest.smistati).not.toContain(tenantId);
+
+    expect((await registra(9)).json()).toMatchObject({ esito: 'non_conforme' });
+    const [avviso] = await outbox();
+    expect(avviso?.titolo).toBe('Fuori limite: Frigo');
+    expect(avviso?.corpo).toMatch(/9/);
+    expect(avviso?.corpo).toMatch(/4/);
+    expect(appTest.smistati.filter((x) => x === tenantId)).toHaveLength(1);
+
+    // Correzione della registrazione conforme che la porta fuori limite: nuovo avviso.
+    const corretta = await chiama(
+      'POST',
+      `${t}/registrazioni/${conforme.json<{ id: string }>().id}/correzioni`,
+      amministratore,
+      {
+        id: randomUUID(),
+        valori: { temperatura: 8 },
+        azioneCorrettiva: 'Spostato',
+        motivo: 'Lettura sbagliata',
+      },
+    );
+    expect(corretta.statusCode).toBe(201);
+    expect((await outbox()).map((o) => o.titolo)).toEqual([
+      'Fuori limite: Frigo',
+      'Fuori limite (da correzione): Frigo',
+    ]);
+    expect(appTest.smistati.filter((x) => x === tenantId)).toHaveLength(2);
+  });
 });

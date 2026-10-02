@@ -17,6 +17,8 @@ export interface AppTest {
   archivio: ArchivioMemoria;
   /** Email accodate dall'api (al posto della coda pg-boss), già validate. */
   email: JobEmail[];
+  /** F-069: tenant per cui l'api ha chiesto lo smistamento immediato delle notifiche. */
+  smistati: string[];
   /** Superutente sul DB di test: scavalca la RLS, solo per preparare/ispezionare i dati. */
   admin: postgres.Sql;
   chiudi: () => Promise<void>;
@@ -30,6 +32,7 @@ export function creaAppTest(): AppTest {
     email.push(schemaJobEmail.parse(job));
     return Promise.resolve();
   };
+  const smistati: string[] = [];
   const auth = creaAuth({
     accodaEmail,
     db: conn.db,
@@ -45,6 +48,10 @@ export function creaAppTest(): AppTest {
     chiaveDueFattori,
     archivio,
     dimensioneMaxFile: 1024 * 1024,
+    smistaNotifiche: (tenantId) => {
+      smistati.push(tenantId);
+      return Promise.resolve();
+    },
   });
   const urlAdminDb = new URL(urlAdmin);
   urlAdminDb.pathname = new URL(url).pathname;
@@ -53,6 +60,7 @@ export function creaAppTest(): AppTest {
     app,
     dipendenze: { db: conn.db, auth, chiaveDueFattori },
     email,
+    smistati,
     archivio,
     admin,
     chiudi: async () => {
