@@ -163,6 +163,11 @@ export function PaginaAltro() {
               <Voce>{t('pianoHaccp')}</Voce>
             </Link>
           )}
+          {permessi.piano.livello === 'nessuno' ? null : (
+            <Link to="/t/$tenantId/riferimenti" params={{ tenantId }} className={classeVoce}>
+              <Voce>{t('riferimenti')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"

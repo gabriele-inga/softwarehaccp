@@ -45,7 +45,7 @@ Convenzioni:
 | `matrice_rischio` | 🏢 | tenant_id, nome, assi jsonb, soglie jsonb | Configurata dal consulente |
 | `punto_critico` | 🏢 | tenant_id, versione_id, pericolo_id (opz.), fase_id, tipo (`CCP`/`CP`/`altro`), codice, limiti_critici (testo + jsonb), monitoraggio, azioni_correttive, verifiche, responsabile | |
 | `riferimento_normativo` | 🏢 | tenant_id, titolo, estremi, articolo, url, note | Catalogo del tenant, vuoto di default (Q-001) |
-| `riferimento_collegamento` | 🏢 | tenant_id, riferimento_id, entita_tipo, entita_id | Associazione polimorfica |
+| `riferimento_collegamento` | 🏢 | tenant_id, riferimento_id, entita_tipo, entita_id | Associazione polimorfica. F-065 (0072–0073): UNIQUE (riferimento, tipo, entità), CHECK sui tipi, FK composita con ON DELETE CASCADE dal riferimento; `app_user` solo INSERT/SELECT/DELETE |
 
 `punto_controllo.punto_critico_codice` collega l'operatività al piano tramite `codice` (stabile tra le versioni).
 

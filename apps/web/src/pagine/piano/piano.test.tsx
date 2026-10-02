@@ -74,6 +74,15 @@ const P1 = 'a1a00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const V1 = 'b1b00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const SZ1 = 'c1c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const SZ2 = 'c2c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const R1 = 'd1d00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const riferimento = {
+  id: R1,
+  titolo: 'Riferimento di prova',
+  estremi: 'Estremi di prova',
+  articolo: null,
+  url: null,
+  note: null,
+};
 const piano = {
   id: P1,
   sedeId: null,
@@ -87,6 +96,7 @@ const sezioni = [
     titolo: 'Descrizione dell’attività',
     contenuto: '## Cucina\n- **primi** piatti\n- secondi\n\n<b>non html</b>',
     ordine: 0,
+    riferimenti: [{ id: R1, titolo: 'Riferimento di prova', estremi: 'Estremi di prova' }],
   },
   { id: SZ2, chiave: 'gruppo', titolo: 'Gruppo di lavoro', contenuto: '', ordine: 1 },
 ];
@@ -109,6 +119,8 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'GET /piani': () => json({ piani: [piano] }),
       'POST /piani': () => json(piano, 201),
       [`GET /piani/${P1}`]: () => json({ piano, sezioni, modificabile }),
+      'GET /riferimenti': () => json({ riferimenti: [riferimento] }),
+      'PUT /riferimenti/collegamenti': () => json({ riferimenti: [riferimento] }),
       [`PATCH /versioni/${V1}/sezioni/${SZ2}`]: () => json({ ...sezioni[1], contenuto: 'Testo' }),
       [`PUT /versioni/${V1}/sezioni/ordine`]: () => json({ sezioni }),
       [`DELETE /versioni/${V1}/sezioni/${SZ2}`]: () => new Response(null, { status: 204 }),
@@ -145,6 +157,8 @@ describe('piano HACCP', () => {
     // Nessun HTML interpretato.
     expect(document.querySelector('b')).toBeNull();
     expect(screen.getByText('Sezione da completare.')).toBeDefined();
+    // F-065: riferimenti collegati alla sezione.
+    expect(screen.getByText('Riferimento di prova · Estremi di prova')).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -155,6 +169,7 @@ describe('piano HACCP', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Modifica la sezione Gruppo di lavoro' }));
     const editor = screen.getByRole('form', { name: 'Modifica la sezione Gruppo di lavoro' });
     fireEvent.change(within(editor).getByLabelText('Contenuto'), { target: { value: 'Testo' } });
+    fireEvent.click(await within(editor).findByLabelText('Riferimento di prova'));
     fireEvent.click(within(editor).getByRole('button', { name: 'Salva la sezione' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sposta su Gruppo di lavoro' }));
     fireEvent.click(screen.getByRole('button', { name: 'Elimina la sezione Gruppo di lavoro' }));
@@ -162,11 +177,17 @@ describe('piano HACCP', () => {
     await waitFor(() => {
       expect(corpi.map((c) => c.k)).toEqual([
         `PATCH /versioni/${V1}/sezioni/${SZ2}`,
+        'PUT /riferimenti/collegamenti',
         `PUT /versioni/${V1}/sezioni/ordine`,
       ]);
     });
     expect(corpi[0]?.corpo).toEqual({ titolo: 'Gruppo di lavoro', contenuto: 'Testo' });
-    expect(corpi[1]?.corpo).toEqual({ ordine: [SZ2, SZ1] });
+    expect(corpi[1]?.corpo).toEqual({
+      entitaTipo: 'piano_sezione',
+      entitaId: SZ2,
+      riferimenti: [R1],
+    });
+    expect(corpi[2]?.corpo).toEqual({ ordine: [SZ2, SZ1] });
     await waitFor(() => {
       expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
     });
@@ -178,5 +199,36 @@ describe('piano HACCP', () => {
     expect(await screen.findByText('Cucina')).toBeDefined();
     expect(screen.queryByRole('button', { name: /Modifica la sezione/ })).toBeNull();
     expect(screen.queryByRole('form', { name: 'Nuova sezione' })).toBeNull();
+  });
+
+  it('catalogo dei riferimenti (F-065): nuovo riferimento ed eliminazione con conferma', async () => {
+    rispondi();
+    fetchFinto.mockImplementation((url, init) => {
+      const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+      if (init?.body && typeof init.body === 'string')
+        corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+      const mappa: Record<string, () => Response> = {
+        'GET /me': () => json(me),
+        'GET /contesto': () => json(contesto),
+        'GET /sedi': () => json({ sedi: [sede] }),
+        'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+        'GET /riferimenti': () => json({ riferimenti: [riferimento] }),
+        'POST /riferimenti': () => json(riferimento, 201),
+        [`DELETE /riferimenti/${R1}`]: () => new Response(null, { status: 204 }),
+      };
+      const g = mappa[k];
+      return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+    });
+    await apriPagina(`/t/${T}/riferimenti`);
+    expect(await screen.findByText('Riferimento di prova')).toBeDefined();
+    const modulo = screen.getByRole('form', { name: 'Nuovo riferimento' });
+    fireEvent.change(within(modulo).getByLabelText('Titolo'), { target: { value: 'Altro' } });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi il riferimento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elimina Riferimento di prova' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma: elimina Riferimento di prova' }));
+    await waitFor(() => {
+      expect(corpi[0]).toMatchObject({ k: 'POST /riferimenti', corpo: { titolo: 'Altro' } });
+      expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
+    });
   });
 });

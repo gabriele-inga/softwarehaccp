@@ -72,6 +72,10 @@ export const schemaSezionePiano = z
     titolo: z.string(),
     contenuto: z.string(),
     ordine: z.number().int(),
+    /** F-065: riferimenti normativi collegati (titolo ed estremi), nel dettaglio del piano. */
+    riferimenti: z
+      .array(z.object({ id: z.uuid(), titolo: z.string(), estremi: z.string().nullable() }))
+      .optional(),
   })
   .meta({ id: 'SezionePiano' });
 export type SezionePiano = z.infer<typeof schemaSezionePiano>;

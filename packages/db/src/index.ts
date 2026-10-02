@@ -291,10 +291,23 @@ export {
   leggiVersionePiano,
   modificaSezione,
   modificaTitoloPiano,
+  sezionePerId,
   sezioniVersione,
   versioniPiano,
   type RigaPiano,
   type RigaPianoSezione,
   type RigaPianoVersione,
 } from './piano-haccp.js';
+export {
+  collegamentiDi,
+  creaRiferimento,
+  elencoRiferimenti,
+  eliminaRiferimento,
+  leggiRiferimento,
+  modificaRiferimento,
+  riferimentiDi,
+  sostituisciCollegamenti,
+  type CampiRiferimento,
+  type RigaRiferimento,
+} from './riferimenti.js';
 export * as schema from './schema.js';

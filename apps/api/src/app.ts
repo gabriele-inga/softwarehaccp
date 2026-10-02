@@ -17,6 +17,7 @@ import { rottePianoPulizie } from './registri/piano-pulizie.js';
 import { rotteInfestanti } from './registri/infestanti.js';
 import { rotteManutenzioni } from './attrezzature/manutenzioni.js';
 import { rotteFormazione } from './formazione/rotte.js';
+import { rotteRiferimenti } from './piano/riferimenti.js';
 import { rottePianoHaccp } from './piano/rotte.js';
 import { rotteAttrezzature } from './attrezzature/rotte.js';
 import { rotteQr } from './registri/qr.js';
@@ -110,6 +111,7 @@ export function buildApp({
         rotteManutenzioni(t, dipendenze);
         rotteFormazione(t, dipendenze);
         rottePianoHaccp(t, dipendenze);
+        rotteRiferimenti(t, dipendenze);
         rotteQr(t, { db: dipendenze.db, urlApp });
         rotteNotifiche(t, dipendenze);
         rotteDashboard(t, dipendenze);

@@ -6,9 +6,11 @@
 import { randomUUID } from 'node:crypto';
 import {
   audit,
+  collegamentiDi,
   creaPiano,
   creaSezione,
   elencoPiani,
+  elencoRiferimenti,
   eliminaSezione,
   leggiPiano,
   leggiSede,
@@ -87,6 +89,26 @@ const sezionePubblica = (s: RigaPianoSezione): SezionePiano => ({
   contenuto: s.contenuto,
   ordine: s.ordine,
 });
+
+/** F-065: sezioni con i riferimenti normativi collegati. */
+async function sezioniConRiferimenti(tx: Tx, versioneId: string): Promise<SezionePiano[]> {
+  const sezioni = await sezioniVersione(tx, versioneId);
+  const collegamenti = await collegamentiDi(
+    tx,
+    'piano_sezione',
+    sezioni.map((s) => s.id),
+  );
+  const catalogo = collegamenti.length > 0 ? await elencoRiferimenti(tx) : [];
+  return sezioni.map((s) => ({
+    ...sezionePubblica(s),
+    riferimenti: collegamenti
+      .filter((c) => c.entitaId === s.id)
+      .flatMap((c) => {
+        const r = catalogo.find((x) => x.id === c.riferimentoId);
+        return r ? [{ id: r.id, titolo: r.titolo, estremi: r.estremi }] : [];
+      }),
+  }));
+}
 
 /** Versione in bozza del piano visibile, modificabile da chi ha `piano` in scrittura. */
 async function bozzaModificabile(tx: Tx, ctx: ContestoRichiesta, versioneId: string) {
@@ -195,7 +217,7 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
         const v = p.versioneCorrenteId ? await leggiVersionePiano(tx, p.versioneCorrenteId) : null;
         return {
           piano: pianoPubblico(p, v),
-          sezioni: v ? (await sezioniVersione(tx, v.id)).map(sezionePubblica) : [],
+          sezioni: v ? await sezioniConRiferimenti(tx, v.id) : [],
           modificabile:
             v?.stato === 'bozza' && can(ctx, 'piano', 'scrittura', p.sedeId ?? undefined),
         };

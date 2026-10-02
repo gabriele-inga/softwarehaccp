@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPiano, useSezioni } from '../../api/piano.js';
+import { queryRiferimenti, useCollegaRiferimenti } from '../../api/riferimenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Markdown } from '../../componenti/Markdown.js';
@@ -14,25 +15,60 @@ const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
   'flex size-11 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
 
+/** F-065: riferimenti normativi collegati alla sezione. */
+function RiferimentiSezione({ sezione }: { sezione: SezionePiano }) {
+  const { t } = useTranslation('piano');
+  if (!sezione.riferimenti || sezione.riferimenti.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1 border-t border-neutro-200 pt-2 text-sm">
+      <span className="font-medium">{t('riferimenti')}</span>
+      <ul className="list-disc pl-6">
+        {sezione.riferimenti.map((r) => (
+          <li key={r.id}>{[r.titolo, r.estremi].filter(Boolean).join(' · ')}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function Editor({
+  tenantId,
   sezione,
   operazioni,
   onFine,
 }: {
+  tenantId: string;
   sezione: SezionePiano;
   operazioni: ReturnType<typeof useSezioni>;
   onFine: () => void;
 }) {
   const { t } = useTranslation('piano');
   const id = useId();
+  const catalogo = useQuery(queryRiferimenti(tenantId));
+  const collega = useCollegaRiferimenti(tenantId);
   const [titolo, setTitolo] = useState(sezione.titolo);
   const [contenuto, setContenuto] = useState(sezione.contenuto);
+  const iniziali = (sezione.riferimenti ?? []).map((r) => r.id);
+  const [scelti, setScelti] = useState<string[]>(iniziali);
   function invia(e: FormEvent) {
     e.preventDefault();
     if (!titolo.trim()) return;
     operazioni.modifica.mutate(
       { id: sezione.id, titolo: titolo.trim(), contenuto },
-      { onSuccess: onFine },
+      {
+        onSuccess: () => {
+          const cambiati =
+            scelti.length !== iniziali.length || scelti.some((x) => !iniziali.includes(x));
+          if (!cambiati) {
+            onFine();
+            return;
+          }
+          collega.mutate(
+            { entitaTipo: 'piano_sezione', entitaId: sezione.id, riferimenti: scelti },
+            { onSuccess: onFine },
+          );
+        },
+      },
     );
   }
   return (
@@ -68,9 +104,36 @@ function Editor({
           {t('aiutoMarkdown')}
         </p>
       </div>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-medium">{t('collegaRiferimenti')}</legend>
+        {catalogo.isSuccess && catalogo.data.riferimenti.length === 0 ? (
+          <p className="text-sm text-neutro-700">{t('nessunRiferimentoCatalogo')}</p>
+        ) : null}
+        {(catalogo.data?.riferimenti ?? []).map((r) => (
+          <label key={r.id} className="flex min-h-tocco items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={scelti.includes(r.id)}
+              onChange={(e) => {
+                setScelti((s) => (e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id)));
+              }}
+            />
+            <span>{r.titolo}</span>
+          </label>
+        ))}
+        <Link
+          to="/t/$tenantId/riferimenti"
+          params={{ tenantId }}
+          className="min-h-tocco content-center text-sm underline"
+        >
+          {t('apriCatalogo')}
+        </Link>
+      </fieldset>
       {operazioni.modifica.error ? <AvvisoErrore errore={operazioni.modifica.error} /> : null}
+      {collega.error ? <AvvisoErrore errore={collega.error} /> : null}
       <InviaModulo
-        inCorso={operazioni.modifica.isPending}
+        inCorso={operazioni.modifica.isPending || collega.isPending}
         testo={t('salva')}
         testoInCorso={t('salvataggio')}
       />
@@ -108,6 +171,7 @@ function Bozza({
           <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
             {inModifica === s.id ? (
               <Editor
+                tenantId={tenantId}
                 sezione={s}
                 operazioni={operazioni}
                 onFine={() => {
@@ -122,6 +186,7 @@ function Bozza({
                 ) : (
                   <p className="text-neutro-700">{t('vuota')}</p>
                 )}
+                <RiferimentiSezione sezione={s} />
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -264,6 +329,7 @@ export function PaginaPiano() {
               ) : (
                 <p className="text-neutro-700">{t('vuota')}</p>
               )}
+              <RiferimentiSezione sezione={s} />
             </li>
           ))}
         </ol>

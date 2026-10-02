@@ -505,6 +505,20 @@
       "when": 1790903730840,
       "tag": "0071_piano_haccp_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1790904311035,
+      "tag": "0072_riferimenti",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1790904312040,
+      "tag": "0073_riferimenti_rls",
+      "breakpoints": true
     }
   ]
 }

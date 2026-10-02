@@ -97,6 +97,12 @@ export async function leggiSezione(
   return r ?? null;
 }
 
+/** F-065: sezione per id, di qualunque versione. */
+export async function sezionePerId(tx: Tx, id: string): Promise<RigaPianoSezione | null> {
+  const [r] = await tx.select().from(pianoSezione).where(eq(pianoSezione.id, id));
+  return r ?? null;
+}
+
 export async function creaSezione(
   tx: Tx,
   riga: Omit<typeof pianoSezione.$inferInsert, 'id' | 'creatoIl' | 'aggiornatoIl'>,

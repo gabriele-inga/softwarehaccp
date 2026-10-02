@@ -533,3 +533,9 @@
 - Decisioni: le sezioni di partenza sono titoli strutturali (gli stessi passi di un piano HACCP), senza testo: il contenuto lo scrive il consulente.
 - Problemi / debito tecnico: revisioni e approvazione con F-064.
 - Prossima feature suggerita: F-065
+
+## 2026-10-02 — F-065 Riferimenti normativi: catalogo e associazioni
+- Fatto: tabelle `riferimento_normativo` (catalogo del tenant, vuoto di default come da Q-001) e `riferimento_collegamento` (associazione a sezioni del piano, fasi, CCP/CP, modelli di registro; CHECK sui tipi, cascade all'eliminazione), RLS tenant (0072–0073). Api: catalogo (elenco, nuovo, modifica, elimina, audit; URL solo http/https) e collegamenti (lettura e sostituzione con audit): sezioni solo nella bozza del piano, modelli con `config_registri` gestione, fasi e CCP/CP 422 finché non esistono. Il dettaglio del piano include i riferimenti di ogni sezione. Web: pagina "Riferimenti normativi" in Altro (catalogo con modifica ed eliminazione confermata), riferimenti mostrati sotto ogni sezione e scelti nell'editor della sezione. La demo lascia il catalogo vuoto (lo compila il consulente). Test api (catalogo vuoto, URL, collegamenti, bozza, permessi, cascade, audit, altra azienda) e web.
+- Decisioni: nessun riferimento precaricato né suggerito, neanche nei dati demo.
+- Problemi / debito tecnico: export del piano con F-078 (criterio aggiunto); scelta dei riferimenti nell'editor dei modelli in F-159.
+- Prossima feature suggerita: F-159

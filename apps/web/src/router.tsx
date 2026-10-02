@@ -39,6 +39,7 @@ import { PaginaAttrezzature } from './pagine/attrezzature/PaginaAttrezzature.js'
 import { PaginaFormazione } from './pagine/formazione/PaginaFormazione.js';
 import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
 import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
+import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -298,6 +299,12 @@ const pianoHaccp = createRoute({
   path: '/piano/$pianoId',
   component: PaginaPiano,
 });
+// F-065: catalogo dei riferimenti normativi.
+const riferimenti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/riferimenti',
+  component: PaginaRiferimenti,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -390,6 +397,7 @@ const alberoRotte = radice.addChildren([
     formazione,
     piani,
     pianoHaccp,
+    riferimenti,
     pulizie,
     scansiona,
     notifiche,

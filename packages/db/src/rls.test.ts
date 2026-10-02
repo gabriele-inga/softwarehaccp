@@ -128,6 +128,8 @@ describe('ruoli e configurazione RLS', () => {
       'punto_controllo',
       'registrazione',
       'responsabile_haccp',
+      'riferimento_collegamento',
+      'riferimento_normativo',
       'sede',
       'tenant',
       'voce_piano_pulizie',

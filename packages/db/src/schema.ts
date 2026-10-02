@@ -1624,3 +1624,50 @@ export const pianoSezione = pgTable(
     index('piano_sezione_ordine_idx').on(t.versioneId, t.ordine),
   ],
 );
+
+/** F-065: catalogo dei riferimenti normativi del tenant, vuoto di default (Q-001). */
+export const riferimentoNormativo = pgTable(
+  'riferimento_normativo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    titolo: text('titolo').notNull(),
+    estremi: text('estremi'),
+    articolo: text('articolo'),
+    url: text('url'),
+    note: text('note'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [unique('riferimento_normativo_tenant_id_id_key').on(t.tenantId, t.id)],
+);
+
+/** F-065: associazione di un riferimento a sezioni, fasi, CCP/CP o modelli di registro. */
+export const riferimentoCollegamento = pgTable(
+  'riferimento_collegamento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    riferimentoId: uuid('riferimento_id').notNull(),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id').notNull(),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('riferimento_collegamento_key').on(t.riferimentoId, t.entitaTipo, t.entitaId),
+    foreignKey({
+      name: 'riferimento_collegamento_riferimento_fk',
+      columns: [t.tenantId, t.riferimentoId],
+      foreignColumns: [riferimentoNormativo.tenantId, riferimentoNormativo.id],
+    }).onDelete('cascade'),
+    index('riferimento_collegamento_entita_idx').on(t.tenantId, t.entitaTipo, t.entitaId),
+    check(
+      'riferimento_collegamento_tipo',
+      sql`${t.entitaTipo} IN ('piano_sezione', 'fase_processo', 'punto_critico', 'modello_registro')`,
+    ),
+  ],
+);
