@@ -635,3 +635,9 @@
 - Decisioni: l'impronta nel piè di pagina è quella dei dati (il PDF non può contenere il proprio hash); l'SHA-256 del file è salvato nella tabella `file`. Ognuno vede solo le proprie esportazioni.
 - Problemi / debito tecnico: la pulizia dei PDF scaduti è in F-162; nella demo serve Chromium installato (istruzioni nel README).
 - Prossima feature suggerita: F-162
+
+## 2026-10-02 — F-162 Pulizia delle esportazioni scadute
+- Fatto: job `pulizia-export` (ogni ora, per tenant): le esportazioni completate e scadute perdono il file (riga `file` cancellata, `file_id` nullo, oggetto eliminato dallo storage); le richieste rimaste in coda o in corso da più di un'ora passano in `errore`. Test su DB reale e cartella locale (scaduti eliminati, validi intatti, bloccate chiuse, recenti intatte, altro tenant intatto, idempotenza).
+- Decisioni: la richiesta resta come traccia (stato "scaduto" nell'elenco); soglia di un'ora come parametro tecnico.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-077

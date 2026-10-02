@@ -1026,13 +1026,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - `export_job` con stato e link a scadenza; test di generazione di un PDF di prova; export nell'audit log
 - Completata il: 2026-10-02 · File: `packages/pdf-templates/*` (+ test), `packages/db/migrations/{0091_export_job,0092_export_job_rls}.sql`, `packages/db/src/{export,schema,index}.ts`, `packages/shared/src/export.ts`, `apps/worker/src/{export,pdf,storage,config,jobs}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/{app,main}.ts`, `apps/api/test/app-test.ts`, `apps/web/src/pagine/export/*` (+ test), `apps/web/src/api/export.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `README.md`, `docs/05`, `docs/06`. Pulizia dei PDF scaduti in F-162
 
-### [ ] F-162 Pulizia delle esportazioni scadute · S
+### [x] F-162 Pulizia delle esportazioni scadute · S
 - Dipende da: F-076
 - Criteri di accettazione:
   - Job del worker che elimina dallo storage e dalla tabella `file` i PDF delle esportazioni scadute (la richiesta resta, senza file)
   - Le richieste rimaste `in_coda`/`in_corso` troppo a lungo passano in `errore`
   - Test del job e dell'isolamento tenant
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/src/{export,index}.ts`, `apps/worker/src/{pulizia-export,jobs}.ts` (+ test), `docs/05`
 
 ### [ ] F-077 Export PDF registri per periodo · M
 - Dipende da: F-076, F-049

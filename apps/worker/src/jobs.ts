@@ -13,6 +13,7 @@ import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
 import { jobScadenzaAccessi } from './scadenza-accessi.js';
 import { jobScadenze } from './scadenze.js';
 import { jobExport } from './export.js';
+import { jobPuliziaExport } from './pulizia-export.js';
 import { stampanteChromium } from './pdf.js';
 import { archivioWorker, eliminatoreStorage } from './storage.js';
 import { avvisaOperatore, jobVerificaAudit } from './verifica-audit.js';
@@ -47,6 +48,7 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
       stampa: stampanteChromium(config.chromium).stampa,
       archivio: archivioWorker(config.storage),
     }),
+    ...jobPuliziaExport({ elimina: eliminatoreStorage(config.storage) }),
     email as DefinizioneJob,
   ];
 }

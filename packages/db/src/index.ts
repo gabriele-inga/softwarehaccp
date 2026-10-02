@@ -380,6 +380,8 @@ export {
 } from './scadenze.js';
 export {
   avviaExport,
+  chiudiExportBloccati,
+  liberaExportScaduti,
   completaExport,
   creaExport,
   elencoExport,
