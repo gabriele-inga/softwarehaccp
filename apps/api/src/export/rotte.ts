@@ -26,7 +26,10 @@ import {
   schemaParametriRegistri,
   schemaParametriTenant,
   schemaRichiestaExport,
+  TIPI_CON_PERIODO,
   type Export,
+  type Funzionalita,
+  type TipoExport,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -38,6 +41,16 @@ import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 /** Durata dell'URL di scaricamento (tecnica). */
 const SCADENZA_URL_SECONDI = 300;
+
+/** Funzionalità da poter leggere sulla sede per ogni tipo (il piano si verifica sul piano). */
+const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
+  prova: [],
+  registri: ['registri'],
+  piano: [],
+  nc: ['nc'],
+  // F-079: piano in vigore, registri, NC e documenti della sede.
+  pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti'],
+};
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
 
@@ -109,15 +122,16 @@ export function rotteExport(
       const sedeId = req.body.sedeId ?? null;
       const b = req.body;
       if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
-      // F-077: i registri si esportano solo se si possono leggere su quella sede.
-      if (b.tipo === 'registri') richiedi(ctx, 'registri', 'lettura', sedeId ?? undefined);
+      // F-077/F-079: si esporta solo ciò che si può leggere su quella sede.
+      for (const f of LETTURE_NECESSARIE[b.tipo]) richiedi(ctx, f, 'lettura', sedeId ?? undefined);
       const e = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (sedeId && !(await leggiSede(tx, sedeId))) {
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
         }
         // F-078: la sede è quella del piano; servono la lettura del piano ed export lì.
-        let parametri: Record<string, unknown> =
-          b.tipo === 'registri' ? { dal: b.dal, al: b.al } : {};
+        let parametri: Record<string, unknown> = TIPI_CON_PERIODO.includes(b.tipo)
+          ? { dal: b.dal, al: b.al }
+          : {};
         let sedeExport = sedeId;
         if (b.tipo === 'piano') {
           const v = await leggiVersionePiano(tx, b.versioneId ?? '');

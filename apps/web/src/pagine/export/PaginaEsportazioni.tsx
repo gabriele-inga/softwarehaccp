@@ -1,12 +1,18 @@
+import { dataLocale } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryExport, useRichiediExport } from '../../api/export.js';
 import { queryContesto } from '../../api/query.js';
+import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { Campo } from '../../componenti/Campo.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/esportazioni');
+const TIPI = ['registri', 'nc', 'pacchetto_ispezione'] as const;
+type TipoConPeriodo = (typeof TIPI)[number];
 
 const data = (iso: string) => iso.split('-').reverse().join('/');
 const dataOra = (iso: string) =>
@@ -17,8 +23,9 @@ const dataOra = (iso: string) =>
   });
 
 /**
- * F-076: le proprie esportazioni in PDF, con lo stato della preparazione e il collegamento per
- * scaricarle finché non scadono. I PDF dei registri e del piano si richiedono dalle loro pagine.
+ * F-076: le proprie esportazioni, con lo stato della preparazione e il collegamento per
+ * scaricarle finché non scadono. F-079: nuova esportazione della sede corrente (registri, non
+ * conformità, pacchetto per l'ispezione); il piano si esporta dalla sua pagina.
  */
 export function PaginaEsportazioni() {
   const { t } = useTranslation('esportazioni');
@@ -26,6 +33,13 @@ export function PaginaEsportazioni() {
   const contesto = useQuery(queryContesto(tenantId));
   const elenco = useQuery(queryExport(tenantId));
   const richiedi = useRichiediExport(tenantId);
+  const { sede } = useSedeCorrente(tenantId);
+  const oggi = dataLocale(new Date());
+  const [nuovo, setNuovo] = useState<{ tipo: TipoConPeriodo; dal: string; al: string }>({
+    tipo: 'registri',
+    dal: `${oggi.slice(0, 8)}01`,
+    al: oggi,
+  });
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
@@ -33,19 +47,60 @@ export function PaginaEsportazioni() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
       <p className="text-neutro-700">{t('spiegazione')}</p>
-      {scrive ? (
+      {scrive && sede ? (
         <form
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            richiedi.mutate({ tipo: 'prova' });
+            richiedi.mutate({ tipo: nuovo.tipo, sedeId: sede.id, dal: nuovo.dal, al: nuovo.al });
           }}
-          className="flex flex-col gap-2"
+          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          aria-labelledby="titolo-nuova-esportazione"
         >
+          <h2 id="titolo-nuova-esportazione" className="text-lg font-semibold">
+            {t('nuova', { sede: sede.nome })}
+          </h2>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">{t('cosa')}</span>
+            <select
+              className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+              value={nuovo.tipo}
+              onChange={(e) => {
+                setNuovo((n) => ({ ...n, tipo: e.target.value as TipoConPeriodo }));
+              }}
+            >
+              {TIPI.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipi.${x}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {nuovo.tipo === 'pacchetto_ispezione' ? (
+            <p className="text-sm text-neutro-700">{t('spiegazionePacchetto')}</p>
+          ) : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo
+              etichetta={t('dal')}
+              type="date"
+              value={nuovo.dal}
+              onChange={(e) => {
+                setNuovo((n) => ({ ...n, dal: e.target.value }));
+              }}
+            />
+            <Campo
+              etichetta={t('al')}
+              type="date"
+              value={nuovo.al}
+              onChange={(e) => {
+                setNuovo((n) => ({ ...n, al: e.target.value }));
+              }}
+            />
+          </div>
           {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}
           <InviaModulo
             inCorso={richiedi.isPending}
-            testo={t('prova')}
+            testo={t('prepara')}
             testoInCorso={t('richiesta')}
           />
         </form>

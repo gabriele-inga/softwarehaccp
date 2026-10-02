@@ -1050,13 +1050,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: il PDF di una versione approvata è riproducibile (stesso hash dei contenuti)
 - Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{piano,index}.ts` (+ test), `packages/db/src/{piano-snapshot,index}.ts` (snapshot spostato dall'api), `packages/shared/src/export.ts`, `apps/worker/src/{export,export-piano}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/{piano/revisioni,firme/servizio}.ts`, `apps/web/src/pagine/piano/{EsportaPiano,PaginaPiano}.tsx` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-079 Export NC e pacchetto ispezione · M
+### [x] F-079 Export NC e pacchetto ispezione · M
 - Dipende da: F-077, F-054
 - Criteri di accettazione:
   - PDF delle NC di un periodo con storico e allegati elencati
   - Pacchetto ispezione ZIP: piano in vigore, registri, NC, elenco documenti validi (+ file), manifest con hash di ogni file
   - Test del contenuto dello ZIP; accessibile all'Auditor se concesso
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{nc,documenti,index}.ts`, `packages/shared/src/export.ts`, `packages/db/src/nc.ts`, `apps/worker/src/{export,export-nc,export-pacchetto}.ts` (+ test), `apps/worker/package.json` (fflate), `apps/api/src/export/rotte.ts` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx` (+ test), `apps/web/src/i18n/it.ts`, `README.md`, `docs/06`
 
 ### [ ] F-080 Export completo dei dati dell'azienda · M
 - Dipende da: F-076, F-055

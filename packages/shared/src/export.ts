@@ -6,8 +6,10 @@ export const CODA_EXPORT = 'export-pdf';
 export const schemaJobExport = z.object({ tenantId: z.uuid(), exportId: z.uuid() });
 
 /** Tipi disponibili. */
-export const TIPI_EXPORT = ['prova', 'registri', 'piano'] as const;
+export const TIPI_EXPORT = ['prova', 'registri', 'piano', 'nc', 'pacchetto_ispezione'] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
+/** Tipi con sede e periodo (dal–al). */
+export const TIPI_CON_PERIODO: readonly TipoExport[] = ['registri', 'nc', 'pacchetto_ispezione'];
 
 /** Giorni in cui il PDF resta scaricabile (parametro tecnico, non un valore HACCP). */
 export const GIORNI_VALIDITA_EXPORT = 7;
@@ -31,7 +33,7 @@ export const schemaRichiestaExport = z
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
       c.addIssue({ code: 'custom', path: ['versioneId'], message: 'Campo obbligatorio' });
-    if (r.tipo !== 'registri') return;
+    if (!TIPI_CON_PERIODO.includes(r.tipo)) return;
     if (!r.sedeId) c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (!r.dal) c.addIssue({ code: 'custom', path: ['dal'], message: 'Campo obbligatorio' });
     if (!r.al) c.addIssue({ code: 'custom', path: ['al'], message: 'Campo obbligatorio' });
@@ -50,7 +52,7 @@ export const schemaRichiestaExport = z
 /** F-078: parametri salvati nella richiesta del piano. */
 export const schemaParametriPiano = z.object({ versioneId: z.uuid(), numero: z.number().int() });
 
-/** Parametri salvati nella richiesta dei registri. */
+/** Parametri salvati nelle richieste con periodo (registri, NC, pacchetto ispezione). */
 export const schemaParametriRegistri = z.object({ dal: z.iso.date(), al: z.iso.date() });
 export type RichiestaExport = z.input<typeof schemaRichiestaExport>;
 

@@ -20,6 +20,7 @@ import {
 } from '@haccp/db';
 import {
   pdfDiProva,
+  pdfNc,
   pdfPiano,
   pdfRegistri,
   type DocumentoPdf,
@@ -32,6 +33,8 @@ import {
   schemaParametriPiano,
   schemaParametriRegistri,
 } from '@haccp/shared';
+import { datiNc } from './export-nc.js';
+import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
@@ -42,36 +45,76 @@ import type { ArchivioWorker } from './storage.js';
 export const TENTATIVI_EXPORT = 3;
 const LOGO_MAX_BYTE = 2 * 1024 * 1024;
 
+/** File prodotto da un'esportazione. */
+export interface Prodotto {
+  contenuto: Buffer;
+  mime: string;
+  estensione: string;
+  impronta: string;
+}
+/** Seconda fase, fuori dalla transazione: stampa dei PDF ed eventuale archivio ZIP. */
+export type Genera = (stampa: StampaPdf) => Promise<Prodotto>;
 type Componi = (
   tx: Tx,
   e: RigaExport,
   intestazione: Omit<Intestazione, 'titolo'>,
   adesso: Date,
   archivio: ArchivioWorker,
-) => Promise<DocumentoPdf>;
+) => Promise<Genera>;
+
+const comePdf =
+  (documento: DocumentoPdf): Genera =>
+  async (stampa) => ({
+    contenuto: await stampa(documento),
+    mime: 'application/pdf',
+    estensione: 'pdf',
+    impronta: documento.impronta,
+  });
 
 /** Modelli per tipo. */
 const MODELLI: Record<string, Componi> = {
-  prova: (_tx, _e, intestazione, adesso) => Promise.resolve(pdfDiProva(intestazione, adesso)),
+  prova: (_tx, _e, intestazione, adesso) =>
+    Promise.resolve(comePdf(pdfDiProva(intestazione, adesso))),
   // F-077: la sede e il periodo sono stati verificati (ambito e permessi) alla richiesta.
   registri: async (tx, e, intestazione, adesso) => {
     const p = schemaParametriRegistri.parse(e.parametri);
     if (!e.sedeId) throw new Error('sede mancante');
-    return pdfRegistri(intestazione, await datiRegistri(tx, e.sedeId, p.dal, p.al), adesso);
+    return comePdf(
+      pdfRegistri(intestazione, await datiRegistri(tx, e.sedeId, p.dal, p.al), adesso),
+    );
+  },
+  // F-079: NC del periodo; pacchetto ispezione (ZIP).
+  nc: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriRegistri.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    return comePdf(pdfNc(intestazione, await datiNc(tx, e.sedeId, p.dal, p.al), adesso));
+  },
+  pacchetto_ispezione: async (tx, e, intestazione, adesso, archivio) => {
+    const p = schemaParametriRegistri.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    return pacchettoIspezione(tx, {
+      sedeId: e.sedeId,
+      dal: p.dal,
+      al: p.al,
+      intestazione,
+      adesso,
+      archivio,
+    });
   },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriPiano.parse(e.parametri);
-    return pdfPiano(intestazione, await datiPiano(tx, p.versioneId, archivio), adesso);
+    return comePdf(pdfPiano(intestazione, await datiPiano(tx, p.versioneId, archivio), adesso));
   },
 };
 
-const nomeFile = (e: RigaExport, adesso: Date) => {
+const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const p = schemaParametriRegistri.safeParse(e.parametri);
   const v = schemaParametriPiano.safeParse(e.parametri);
-  if (p.success) return `${e.tipo}-${p.data.dal}-${p.data.al}.pdf`;
-  if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.pdf`;
-  return `${e.tipo}-${adesso.toISOString().slice(0, 10)}.pdf`;
+  const tipo = e.tipo.replaceAll('_', '-');
+  if (p.success) return `${tipo}-${p.data.dal}-${p.data.al}.${estensione}`;
+  if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.${estensione}`;
+  return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
 };
 
 async function intestazioneDi(
@@ -112,21 +155,22 @@ export function jobExport(o: {
           if (!e) return null;
           const componi = MODELLI[e.tipo];
           if (!componi) throw new Error(`tipo di esportazione sconosciuto: ${e.tipo}`);
-          const documento = await componi(
+          const genera = await componi(
             tx,
             e,
             await intestazioneDi(tx, e, o.archivio),
             ora,
             o.archivio,
           );
-          return { e, documento };
+          return { e, genera };
         });
         if (!preparato) return;
-        const { e, documento } = preparato;
-        const pdf = await o.stampa(documento);
+        const { e, genera } = preparato;
+        const prodotto = await genera(o.stampa);
+        const pdf = prodotto.contenuto;
         const fileId = randomUUID();
         const chiave = `t/${tenantId}/${fileId}`;
-        await o.archivio.scrivi(chiave, pdf, 'application/pdf');
+        await o.archivio.scrivi(chiave, pdf, prodotto.mime);
         await withTenant(db, ctx, async (tx) => {
           await inserisciFileGenerato(tx, {
             id: fileId,
@@ -134,15 +178,15 @@ export function jobExport(o: {
             sedeId: e.sedeId,
             funzionalita: 'export',
             chiaveStorage: chiave,
-            nomeOriginale: nomeFile(e, ora),
-            mime: 'application/pdf',
+            nomeOriginale: nomeFile(e, ora, prodotto.estensione),
+            mime: prodotto.mime,
             dimensione: pdf.length,
             sha256: createHash('sha256').update(pdf).digest('hex'),
             caricatoDa: e.richiestoDa,
           });
           await completaExport(tx, e.id, {
             fileId,
-            impronta: documento.impronta,
+            impronta: prodotto.impronta,
             scadeIl: new Date(ora.getTime() + GIORNI_VALIDITA_EXPORT * 86_400_000),
           });
           await audit(tx, ctx, {
@@ -150,7 +194,7 @@ export function jobExport(o: {
             entitaTipo: 'export_job',
             entitaId: e.id,
             sedeId: e.sedeId,
-            dopo: { tipo: e.tipo, stato: 'completato', fileId, impronta: documento.impronta },
+            dopo: { tipo: e.tipo, stato: 'completato', fileId, impronta: prodotto.impronta },
           });
         });
         log('info', 'esportazione completata', { tenantId, exportId, byte: pdf.length });

@@ -591,7 +591,7 @@ describe('piano HACCP', () => {
       (corpi.find((c) => c.k === 'POST /export')?.corpo as { versioneId: string }).versioneId,
     ).toMatch(/^[0-9a-f-]{36}$/);
     expect(
-      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni PDF' }),
+      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni' }),
     ).toBeDefined();
   });
 });

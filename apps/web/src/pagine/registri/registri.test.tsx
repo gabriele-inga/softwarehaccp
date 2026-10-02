@@ -297,7 +297,7 @@ describe('storico dei registri', () => {
       expect(corpi).toEqual([{ tipo: 'registri', sedeId: S, dal: '2026-09-01', al: '2026-09-30' }]);
     });
     expect(
-      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni PDF' }),
+      await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni' }),
     ).toBeDefined();
   });
 });

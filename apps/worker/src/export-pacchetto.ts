@@ -1,0 +1,131 @@
+/**
+ * F-079: pacchetto per l'ispezione (ZIP) di una sede in un periodo: piano HACCP in vigore
+ * (aziendale e della sede), registri e non conformità del periodo, elenco dei documenti validi
+ * con i loro file e `manifest.json` con dimensione e SHA-256 di ogni file.
+ */
+import { createHash } from 'node:crypto';
+import {
+  elencoCategorie,
+  elencoDocumenti,
+  elencoPiani,
+  leggiFile,
+  leggiVersioneDocumento,
+  versioniPiano,
+  type Tx,
+} from '@haccp/db';
+import {
+  pdfElencoDocumenti,
+  pdfNc,
+  pdfPiano,
+  pdfRegistri,
+  type DatiElencoDocumenti,
+  type DocumentoPdf,
+  type Intestazione,
+} from '@haccp/pdf-templates';
+import { dataLocale } from '@haccp/shared';
+import { zipSync } from 'fflate';
+import type { Genera } from './export.js';
+import { datiNc } from './export-nc.js';
+import { datiPiano } from './export-piano.js';
+import { datiRegistri } from './export-registri.js';
+import type { ArchivioWorker } from './storage.js';
+
+/** Nome di file sicuro dentro lo ZIP. */
+export function nomeSicuro(nome: string): string {
+  const pulito = [...nome.normalize('NFKD')]
+    .filter((c) => c.charCodeAt(0) >= 32 && c.charCodeAt(0) < 127)
+    .join('')
+    .replace(/[^A-Za-z0-9._-]+/g, '-')
+    .replace(/^[-.]+/, '')
+    .slice(0, 80);
+  return pulito || 'file';
+}
+
+const sha256 = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+
+export async function pacchettoIspezione(
+  tx: Tx,
+  o: {
+    sedeId: string;
+    dal: string;
+    al: string;
+    intestazione: Omit<Intestazione, 'titolo'>;
+    adesso: Date;
+    archivio: ArchivioWorker;
+  },
+): Promise<Genera> {
+  const pdf: { percorso: string; documento: DocumentoPdf }[] = [];
+  // Piani in vigore (ultima versione approvata) aziendali o della sede.
+  for (const p of await elencoPiani(tx)) {
+    if (p.sedeId !== null && p.sedeId !== o.sedeId) continue;
+    const v = (await versioniPiano(tx, p.id)).find((x) => x.stato === 'approvata');
+    if (!v) continue;
+    pdf.push({
+      percorso: `piano/${nomeSicuro(p.titolo)}-versione-${String(v.numero)}.pdf`,
+      documento: pdfPiano(o.intestazione, await datiPiano(tx, v.id, o.archivio), o.adesso),
+    });
+  }
+  pdf.push({
+    percorso: 'registri.pdf',
+    documento: pdfRegistri(o.intestazione, await datiRegistri(tx, o.sedeId, o.dal, o.al), o.adesso),
+  });
+  pdf.push({
+    percorso: 'non-conformita.pdf',
+    documento: pdfNc(o.intestazione, await datiNc(tx, o.sedeId, o.dal, o.al), o.adesso),
+  });
+
+  // Documenti validi oggi (senza scadenza o non scaduti) con il file della versione corrente.
+  const oggi = dataLocale(o.adesso);
+  const categorie = new Map((await elencoCategorie(tx)).map((c) => [c.id, c.nome]));
+  const allegati: { percorso: string; contenuto: Uint8Array }[] = [];
+  const elenco: DatiElencoDocumenti['documenti'] = [];
+  for (const d of await elencoDocumenti(tx, { sede: o.sedeId })) {
+    if (d.scadenza !== null && d.scadenza < oggi) continue;
+    const v = d.versioneCorrenteId ? await leggiVersioneDocumento(tx, d.versioneCorrenteId) : null;
+    let percorso: string | null = null;
+    if (v) {
+      const f = await leggiFile(tx, v.fileId);
+      const contenuto = f?.stato === 'caricato' ? await o.archivio.leggi(f.chiaveStorage) : null;
+      if (contenuto) {
+        percorso = `documenti/${String(allegati.length + 1).padStart(3, '0')}-${nomeSicuro(v.nomeFile)}`;
+        allegati.push({ percorso, contenuto });
+      }
+    }
+    elenco.push({
+      titolo: d.titolo,
+      categoria: categorie.get(d.categoriaId) ?? '',
+      aziendale: d.sedeId === null,
+      scadenza: d.scadenza,
+      versione: v?.numero ?? null,
+      file: percorso,
+    });
+  }
+  pdf.push({
+    percorso: 'documenti/elenco-documenti.pdf',
+    documento: pdfElencoDocumenti(o.intestazione, { alGiorno: oggi, documenti: elenco }, o.adesso),
+  });
+
+  return async (stampa) => {
+    const file: Record<string, Uint8Array> = {};
+    for (const p of pdf) file[p.percorso] = await stampa(p.documento);
+    for (const a of allegati) file[a.percorso] = a.contenuto;
+    const manifest = {
+      azienda: o.intestazione.azienda,
+      sede: o.intestazione.sede ?? null,
+      dal: o.dal,
+      al: o.al,
+      generatoIl: o.adesso.toISOString(),
+      file: Object.entries(file)
+        .map(([percorso, b]) => ({ percorso, byte: b.length, sha256: sha256(b) }))
+        .sort((a, b) => a.percorso.localeCompare(b.percorso)),
+    };
+    const json = Buffer.from(JSON.stringify(manifest, null, 2), 'utf8');
+    const zip = zipSync({ ...file, 'manifest.json': json }, { level: 6 });
+    return {
+      contenuto: Buffer.from(zip),
+      mime: 'application/zip',
+      estensione: 'zip',
+      impronta: sha256(json),
+    };
+  };
+}

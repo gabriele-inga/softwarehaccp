@@ -172,4 +172,30 @@ describe('esportazioni', () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it('F-079: NC e pacchetto ispezione per sede e periodo; Auditor ammesso, Dipendente no', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const periodo = { dal: '2026-10-01', al: '2026-10-31' };
+    const chiedi = (u: Parameters<typeof chiama>[2], tipo: string, sedeId: string) =>
+      chiama('POST', `${t}/export`, u, { tipo, sedeId, ...periodo });
+    expect((await chiedi(amministratore, 'nc', s1)).json()).toMatchObject({
+      tipo: 'nc',
+      dal: '2026-10-01',
+      al: '2026-10-31',
+    });
+    expect((await chiedi(amministratore, 'pacchetto_ispezione', s1)).statusCode).toBe(202);
+    expect(
+      (
+        await chiama('POST', `${t}/export`, amministratore, {
+          tipo: 'pacchetto_ispezione',
+          ...periodo,
+        })
+      ).statusCode,
+    ).toBe(400);
+    const auditor = await membro('auditor', [s1]);
+    expect((await chiedi(auditor, 'pacchetto_ispezione', s1)).statusCode).toBe(202);
+    expect([403, 404]).toContain((await chiedi(auditor, 'pacchetto_ispezione', s2)).statusCode);
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await chiedi(dipendente, 'nc', s1)).statusCode).toBe(403);
+  });
 });

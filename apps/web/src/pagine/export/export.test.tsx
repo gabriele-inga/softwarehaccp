@@ -127,11 +127,24 @@ describe('esportazioni', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Genera un PDF di prova' }));
+    fireEvent.change(screen.getByLabelText('Cosa esportare'), {
+      target: { value: 'pacchetto_ispezione' },
+    });
+    expect(screen.getByText(/Un file ZIP con il piano HACCP in vigore/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Dal giorno'), { target: { value: '2026-09-01' } });
+    fireEvent.change(screen.getByLabelText('Al giorno (compreso)'), {
+      target: { value: '2026-09-30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara l’esportazione' }));
     expect(await screen.findByText('In preparazione…')).toBeDefined();
-    expect(corpi).toEqual([{ k: 'POST /export', corpo: { tipo: 'prova' } }]);
+    expect(corpi).toEqual([
+      {
+        k: 'POST /export',
+        corpo: { tipo: 'pacchetto_ispezione', sedeId: S, dal: '2026-09-01', al: '2026-09-30' },
+      },
+    ]);
     stato = 'completato';
-    const link = await screen.findByRole('link', { name: 'Scarica il PDF' }, { timeout: 5000 });
+    const link = await screen.findByRole('link', { name: 'Scarica' }, { timeout: 5000 });
     expect(link.getAttribute('href')).toBe('http://storage.test/prova.pdf');
     expect(screen.getByText(/Pronto · scaricabile fino al 09\/10\/26/)).toBeDefined();
   });
@@ -140,7 +153,7 @@ describe('esportazioni', () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/esportazioni`);
     expect(await screen.findByText('Nessuna esportazione richiesta.')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Genera un PDF di prova' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Prepara l’esportazione' })).toBeNull();
     await waitFor(() => {
       expect(corpi).toEqual([]);
     });

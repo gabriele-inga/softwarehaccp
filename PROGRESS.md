@@ -653,3 +653,9 @@
 - Decisioni: la valutazione dei pericoli è stampata con i livelli per asse (il valore calcolato dipende dalla matrice attuale, non congelata nello snapshot).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-079
+
+## 2026-10-02 — F-079 Export NC e pacchetto ispezione
+- Fatto: tipi di esportazione `nc` (PDF delle NC della sede rilevate nel periodo: dati, gravità, responsabile, azioni, verifica, chiusura, storico degli eventi in italiano e allegati elencati) e `pacchetto_ispezione` (ZIP: PDF del piano in vigore aziendale e della sede, registri e NC del periodo, PDF dell'elenco dei documenti validi con i loro file, `manifest.json` con dimensione e SHA-256 di ogni file; l'impronta della richiesta è lo SHA-256 del manifest). Il job del worker ora compone i dati nella transazione e stampa o comprime dopo (più PDF per il pacchetto); ZIP con `fflate`, nomi di file ripuliti. Permessi: per le NC serve nc in lettura, per il pacchetto la lettura di piano, registri, NC e documenti sulla sede (l'Auditor, che li legge, lo può richiedere; il Dipendente no). Web: "Nuova esportazione" della sede corrente in "Le mie esportazioni" (registri, NC o pacchetto con il periodo), al posto del pulsante del PDF di prova; i testi ora parlano di esportazioni (non solo PDF). Test worker con Chromium vero (contenuto dello ZIP e verifica degli hash del manifest), NC del periodo, api (validazione, permessi, Auditor) e web.
+- Decisioni: il piano incluso è l'ultima versione approvata di ciascun piano aziendale o della sede; i documenti validi sono quelli senza scadenza o non scaduti, con il file della versione corrente.
+- Problemi / debito tecnico: lo ZIP è composto in memoria (adatto ai volumi di una sede; per archivi molto grandi servirà uno ZIP in streaming).
+- Prossima feature suggerita: F-080

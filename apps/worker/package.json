@@ -19,6 +19,7 @@
     "@haccp/db": "workspace:^",
     "@haccp/pdf-templates": "workspace:^",
     "@haccp/shared": "workspace:^",
+    "fflate": "^0.8",
     "nodemailer": "^10.0.12",
     "pg-boss": "^12.35.0",
     "playwright-core": "1.56.1",

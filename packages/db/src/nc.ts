@@ -50,7 +50,14 @@ export async function ncDiRegistrazione(tx: Tx, registrazioneId: string): Promis
 export function elencoNc(
   tx: Tx,
   sedeId: string,
-  f: { stato?: string | undefined; gravitaId?: string | undefined; da?: Date; a?: Date } = {},
+  f: {
+    stato?: string | undefined;
+    gravitaId?: string | undefined;
+    da?: Date;
+    a?: Date;
+    /** F-079: l'export ne legge di più dell'elenco a video. */
+    limite?: number;
+  } = {},
 ): Promise<RigaNc[]> {
   return tx
     .select()
@@ -69,7 +76,7 @@ export function elencoNc(
       ),
     )
     .orderBy(desc(nonConformita.rilevataIl), desc(nonConformita.codice))
-    .limit(200);
+    .limit(f.limite ?? 200);
 }
 
 export async function modificaNc(
