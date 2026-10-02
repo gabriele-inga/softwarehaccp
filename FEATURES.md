@@ -121,12 +121,13 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 51. F-148 Modalità ispezione
 52. F-097 Calendario attività
 53. F-098 Audit interni con checklist (verifiche)
-54. F-099 Report avanzati e confronto tra sedi
-55. F-096 Editor grafico dei diagrammi di flusso
-56. F-037 Offline base: coda e sincronizzazione
-57. F-095 Offline completo
-58. F-083 Pagine informative e privacy (segnaposto)
-59. F-086 Seed demo "Trattoria da Esempio"
+54. F-163 Audit interni nel calendario e nella modalità ispezione
+55. F-099 Report avanzati e confronto tra sedi
+56. F-096 Editor grafico dei diagrammi di flusso
+57. F-037 Offline base: coda e sincronizzazione
+58. F-095 Offline completo
+59. F-083 Pagine informative e privacy (segnaposto)
+60. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -1362,12 +1363,20 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test dell'endpoint del calendario
 - Completata il: 2026-10-02 · File: `packages/shared/src/{calendario,documenti,index}.ts`, `packages/db/src/{pianificazione,index}.ts`, `apps/api/src/calendario/rotte.ts` (+ test), `apps/api/src/{app,documenti/rotte,formazione/rotte,attrezzature/manutenzioni}.ts`, `apps/web/src/pagine/calendario/PaginaCalendario.tsx` (+ test), `apps/web/src/api/calendario.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/06`
 
-### [ ] F-098 Audit interni con checklist (verifiche) · M
+### [x] F-098 Audit interni con checklist (verifiche) · M
 - Dipende da: F-027, F-053
 - Criteri di accettazione:
   - Checklist di audit configurabili dal consulente, pianificazione, compilazione con esito per voce
   - Le voci non conformi generano NC con origine `audit`
   - Report PDF dell'audit
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0102_verifiche_interne,0103_verifiche_interne_rls}.sql`, `packages/db/src/{verifiche,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{verifiche,export,index}.ts`, `packages/pdf-templates/src/verifiche.ts` (+ test), `apps/worker/src/{export,export-verifica}.ts` (+ test), `apps/api/src/verifiche/rotte.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/web/src/pagine/verifiche/*` (+ test), `apps/web/src/api/verifiche.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
+
+### [ ] F-163 Audit interni nel calendario e nella modalità ispezione · S
+- Dipende da: F-098, F-097, F-148
+- Criteri di accettazione:
+  - Gli audit interni pianificati e completati compaiono nel calendario attività (tipo `audit`, link alla compilazione)
+  - La modalità ispezione elenca gli audit interni del periodo con l'esito e le NC aperte
+  - Test degli endpoint del calendario e dell'ispezione con gli audit
 - Completata il: — · File: —
 
 ### [ ] F-099 Report avanzati e confronto tra sedi · M

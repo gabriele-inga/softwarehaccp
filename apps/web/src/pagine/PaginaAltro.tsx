@@ -265,6 +265,24 @@ export function PaginaAltro() {
             <Voce>{t('preparazioni')}</Voce>
           </Link>
         ) : null}
+        {contesto.data?.funzioni.includes('audit_interni') &&
+        permessi &&
+        permessi.piano.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/verifiche" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('verifiche')}</Voce>
+          </Link>
+        ) : null}
+        {contesto.data?.funzioni.includes('audit_interni') &&
+        permessi &&
+        ['scrittura', 'gestione'].includes(permessi.piano.livello) ? (
+          <Link
+            to="/t/$tenantId/impostazioni/checklist-verifica"
+            params={{ tenantId }}
+            className={classeVoce}
+          >
+            <Voce>{t('checklistVerifica')}</Voce>
+          </Link>
+        ) : null}
         {contesto.data?.funzioni.includes('calendario_attivita') ? (
           <Link to="/t/$tenantId/calendario" params={{ tenantId }} className={classeVoce}>
             <Voce>{t('calendario')}</Voce>

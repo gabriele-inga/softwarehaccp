@@ -441,3 +441,15 @@ export {
   type RigaRicetta,
 } from './preparazioni.js';
 export { riepilogoRegistri } from './ispezione.js';
+export {
+  aggiornaVerificaInterna,
+  creaChecklistVerifica,
+  creaVerificaInterna,
+  elencoChecklistVerifica,
+  elencoVerificheInterne,
+  leggiChecklistVerifica,
+  leggiVerificaInterna,
+  modificaChecklistVerifica,
+  type RigaChecklistVerifica,
+  type RigaVerificaInterna,
+} from './verifiche.js';

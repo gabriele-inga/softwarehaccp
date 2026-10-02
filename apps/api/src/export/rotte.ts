@@ -12,6 +12,7 @@ import {
   leggiPiano,
   leggiSede,
   leggiVersionePiano,
+  leggiVerificaInterna,
   withTenant,
   type Db,
   type RigaExport,
@@ -37,7 +38,13 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import type { ArchivioFile } from '../file/archivio.js';
-import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  richiediFunzione,
+} from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 /** Durata dell'URL di scaricamento (tecnica). */
@@ -53,6 +60,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti'],
   // F-080: serve la capacità `export_completo` (solo Amministratore), verificata a parte.
   completo: [],
+  // F-098: report di un audit interno della sede.
+  verifica_interna: ['piano'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -148,6 +157,13 @@ export function rotteExport(
           richiedi(ctx, 'export', 'scrittura', p.sedeId ?? undefined);
           parametri = { versioneId: v.id, numero: v.numero };
           sedeExport = p.sedeId;
+        }
+        if (b.tipo === 'verifica_interna') {
+          richiediFunzione(ctx, 'audit_interni');
+          const v = await leggiVerificaInterna(tx, b.verificaId ?? '');
+          if (!v || v.sedeId !== sedeId)
+            throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+          parametri = { verificaId: v.id };
         }
         const riga = await creaExport(tx, {
           tenantId: ctx.tenantId,

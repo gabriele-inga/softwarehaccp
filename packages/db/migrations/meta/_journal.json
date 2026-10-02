@@ -715,6 +715,20 @@
       "when": 1790941986716,
       "tag": "0101_sede_giorni_ispezione",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1790943518580,
+      "tag": "0102_verifiche_interne",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1790943520374,
+      "tag": "0103_verifiche_interne_rls",
+      "breakpoints": true
     }
   ]
 }

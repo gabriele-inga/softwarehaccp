@@ -13,6 +13,7 @@ export const TIPI_EXPORT = [
   'nc',
   'pacchetto_ispezione',
   'completo',
+  'verifica_interna',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -36,10 +37,18 @@ export const schemaRichiestaExport = z
     al: z.iso.date().optional(),
     /** F-078: versione del piano da esportare. */
     versioneId: z.uuid().optional(),
+    /** F-098: audit interno (report). */
+    verificaId: z.uuid().optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
       c.addIssue({ code: 'custom', path: ['versioneId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'verifica_interna') {
+      if (!r.verificaId)
+        c.addIssue({ code: 'custom', path: ['verificaId'], message: 'Campo obbligatorio' });
+      if (!r.sedeId)
+        c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
+    }
     if (!TIPI_CON_PERIODO.includes(r.tipo)) return;
     if (!r.sedeId) c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (!r.dal) c.addIssue({ code: 'custom', path: ['dal'], message: 'Campo obbligatorio' });
@@ -58,6 +67,9 @@ export const schemaRichiestaExport = z
 
 /** F-078: parametri salvati nella richiesta del piano. */
 export const schemaParametriPiano = z.object({ versioneId: z.uuid(), numero: z.number().int() });
+
+/** F-098: parametri del report di un audit interno. */
+export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });
 
 /** Parametri salvati nelle richieste con periodo (registri, NC, pacchetto ispezione). */
 export const schemaParametriRegistri = z.object({ dal: z.iso.date(), al: z.iso.date() });

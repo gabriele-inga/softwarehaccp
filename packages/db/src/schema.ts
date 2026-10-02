@@ -2318,3 +2318,73 @@ export const preparazioneIngrediente = pgTable(
     ),
   ],
 );
+
+/**
+ * F-098: checklist per gli audit interni (verifiche), configurate dal consulente: voci
+ * `[{id, testo, sezione?}]`. Nessuna checklist precaricata.
+ */
+export const checklistVerifica = pgTable(
+  'checklist_verifica',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    descrizione: text('descrizione'),
+    voci: jsonb('voci').notNull().default([]),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('checklist_verifica_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('checklist_verifica_nome_key').on(t.tenantId, t.nome),
+  ],
+);
+
+/**
+ * F-098: audit interno di una sede: pianificato con una checklist (copiata al momento della
+ * pianificazione), compilato con l'esito di ogni voce `{[voceId]: {esito, note, ncId}}` e
+ * completato; da completato non si modifica più.
+ */
+export const verificaInterna = pgTable(
+  'verifica_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    checklistId: uuid('checklist_id').notNull(),
+    titolo: text('titolo').notNull(),
+    voci: jsonb('voci').notNull(),
+    pianificataIl: date('pianificata_il').notNull(),
+    stato: text('stato').notNull().default('pianificata'),
+    auditore: text('auditore'),
+    esiti: jsonb('esiti').notNull().default({}),
+    note: text('note'),
+    eseguitaIl: timestamp('eseguita_il', { withTimezone: true }),
+    completataDa: uuid('completata_da').references(() => utente.id),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('verifica_interna_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'verifica_interna_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'verifica_interna_checklist_fk',
+      columns: [t.tenantId, t.checklistId],
+      foreignColumns: [checklistVerifica.tenantId, checklistVerifica.id],
+    }),
+    index('verifica_interna_sede_idx').on(t.tenantId, t.sedeId, t.pianificataIl),
+    check('verifica_interna_stato', sql`${t.stato} IN ('pianificata', 'completata', 'annullata')`),
+  ],
+);

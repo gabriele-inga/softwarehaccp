@@ -47,3 +47,4 @@ export * from './user-agent.js';
 export * from './lotti.js';
 export * from './ispezione.js';
 export * from './calendario.js';
+export * from './verifiche.js';

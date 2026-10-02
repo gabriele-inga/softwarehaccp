@@ -100,6 +100,7 @@ describe('ruoli e configurazione RLS', () => {
       'audit_catena',
       'audit_log',
       'categoria_documento',
+      'checklist_verifica',
       'controllo_atteso',
       'ddt',
       'dispositivo',
@@ -147,6 +148,7 @@ describe('ruoli e configurazione RLS', () => {
       'scadenza_avvisata',
       'sede',
       'tenant',
+      'verifica_interna',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)

@@ -6,6 +6,7 @@ import { gestoreErrori, inviaErrore } from './errori.js';
 import { rotteAudit } from './audit/rotte.js';
 import { rotteCalendario } from './calendario/rotte.js';
 import { rotteIspezione } from './ispezione/rotte.js';
+import { rotteVerifiche } from './verifiche/rotte.js';
 import { rottePreparazioni } from './lotti/preparazioni.js';
 import { rotteLotti } from './lotti/rotte.js';
 import { rotteExport, type AccodaExport } from './export/rotte.js';
@@ -151,6 +152,7 @@ export function buildApp({
         rottePreparazioni(t, dipendenze);
         rotteIspezione(t, dipendenze);
         rotteCalendario(t, dipendenze);
+        rotteVerifiche(t, dipendenze);
       });
       fatto();
     },

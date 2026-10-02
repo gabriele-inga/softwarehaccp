@@ -23,6 +23,7 @@ import {
   pdfNc,
   pdfPiano,
   pdfRegistri,
+  pdfVerificaInterna,
   type DocumentoPdf,
   type Intestazione,
 } from '@haccp/pdf-templates';
@@ -32,12 +33,14 @@ import {
   schemaJobExport,
   schemaParametriPiano,
   schemaParametriRegistri,
+  schemaParametriVerifica,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { datiNc } from './export-nc.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
+import { datiVerifica } from './export-verifica.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
 import type { StampaPdf } from './pdf.js';
 import type { ArchivioWorker } from './storage.js';
@@ -104,6 +107,14 @@ const MODELLI: Record<string, Componi> = {
       adesso,
       archivio,
     });
+  },
+  // F-098: report di un audit interno della sede (verificati sede e permessi alla richiesta).
+  verifica_interna: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriVerifica.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    return comePdf(
+      pdfVerificaInterna(intestazione, await datiVerifica(tx, e.sedeId, p.verificaId), adesso),
+    );
   },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {

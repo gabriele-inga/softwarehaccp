@@ -1167,6 +1167,55 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-098: checklist di prova della consulente, un audit interno completato (una voce non
+    // conforme apre la NC) e uno pianificato. ESEMPIO – voci da definire dal consulente HACCP.
+    {
+      const checklist = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/checklist-verifica`,
+        {
+          nome: 'Igiene dei locali (demo)',
+          voci: [
+            { testo: 'Pavimenti e pareti puliti (esempio)', sezione: 'Locali' },
+            { testo: 'Zanzariere integre (esempio)', sezione: 'Locali' },
+            { testo: 'Registri dei controlli compilati (esempio)', sezione: 'Documenti' },
+          ],
+        },
+        rossi,
+      );
+      const tra = (giorni: number) =>
+        new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+      const audit = await api.chiama<{ id: string; voci: { id: string }[] }>(
+        'POST',
+        `${t}/sedi/${sedeId}/verifiche`,
+        { checklistId: checklist.corpo.id, pianificataIl: tra(-3), auditore: 'Anna Rossi' },
+        rossi,
+      );
+      const [v1, v2, v3] = audit.corpo.voci.map((v) => v.id);
+      await api.chiama(
+        'PUT',
+        `${t}/sedi/${sedeId}/verifiche/${audit.corpo.id}`,
+        {
+          esiti: {
+            [v1 ?? '']: { esito: 'conforme' },
+            [v2 ?? '']: {
+              esito: 'non_conforme',
+              note: 'Rete della finestra del magazzino strappata',
+            },
+            [v3 ?? '']: { esito: 'conforme' },
+          },
+          completa: true,
+        },
+        rossi,
+      );
+      await api.chiama(
+        'POST',
+        `${t}/sedi/${sedeId}/verifiche`,
+        { checklistId: checklist.corpo.id, pianificataIl: tra(25), auditore: 'Anna Rossi' },
+        rossi,
+      );
+    }
+
     // F-051: una NC aperta a mano da Ahmed, presa in carico da Giulia.
     const giulia = cookie.get('giulia@esempio.it') ?? '';
     // F-071: regola d'esempio con l'email immediata per le NC aperte (nella demo le email si

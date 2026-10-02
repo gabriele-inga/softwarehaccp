@@ -713,3 +713,9 @@
 - Decisioni: i controlli `previsto` non sono salvati (calcolati al volo con la stessa funzione `finestre` della pianificazione) e sono limitati a 5000 eventi; il link alla compilazione solo per i controlli ancora da fare; la vista mese mostra solo i conteggi per stare in uno schermo da smartphone.
 - Problemi / debito tecnico: delle manutenzioni si vede solo la prossima scadenza (non le ricorrenze successive); nessuna esportazione del calendario (iCal) per ora.
 - Prossima feature suggerita: F-098
+
+## 2026-10-02 — F-098 Audit interni con checklist (verifiche)
+- Fatto: tabelle `checklist_verifica` (azienda) e `verifica_interna` (sede, RLS tenant + sede); rotte per configurare le checklist (scrittura del piano), pianificare un audit (le voci si copiano), compilarlo anche a più riprese con esito e note per voce, completarlo (tutte le voci compilate; ogni non conforme apre una NC con origine `audit` collegata alla voce) o annullarlo; report PDF `verifica_interna` generato dal worker con il modello `pdfVerificaInterna`; pagine web "Audit interni" (pianificazione ed elenco), compilazione da smartphone con radio per esito e "Checklist degli audit interni" in Impostazioni (una voce per riga, `#` per le sezioni); demo con una checklist d'esempio, un audit completato con una NC e uno pianificato.
+- Decisioni: funzione Pro `audit_interni`; i permessi seguono la funzionalità `piano` (le verifiche sono attività del piano HACCP: il consulente configura, chi ha scrittura del piano sulla sede compila); nessuna checklist precaricata (contenuti dal consulente); la verifica completata è immutabile.
+- Problemi / debito tecnico: nessuna ricorrenza automatica degli audit (si pianificano uno per uno) e gli audit non compaiono ancora nel calendario attività (F-097) né nella modalità ispezione.
+- Prossima feature suggerita: F-163 (nuova: audit nel calendario e nella modalità ispezione)

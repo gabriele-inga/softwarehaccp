@@ -44,6 +44,9 @@ import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
 import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
+import { PaginaChecklistVerifica } from './pagine/verifiche/PaginaChecklistVerifica.js';
+import { PaginaVerifica } from './pagine/verifiche/PaginaVerifica.js';
+import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
 import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
@@ -356,6 +359,22 @@ const calendario = createRoute({
   path: '/calendario',
   component: PaginaCalendario,
 });
+// F-098: audit interni con checklist (funzione Pro).
+const verifiche = createRoute({
+  getParentRoute: () => tenant,
+  path: '/verifiche',
+  component: PaginaVerifiche,
+});
+const verifica = createRoute({
+  getParentRoute: () => tenant,
+  path: '/verifiche/$verificaId',
+  component: PaginaVerifica,
+});
+const checklistVerifica = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/checklist-verifica',
+  component: PaginaChecklistVerifica,
+});
 // F-148: modalità ispezione della sede corrente.
 const ispezione = createRoute({
   getParentRoute: () => tenant,
@@ -512,6 +531,9 @@ const alberoRotte = radice.addChildren([
     tracciabilita,
     ispezione,
     calendario,
+    verifiche,
+    verifica,
+    checklistVerifica,
     ricette,
     materiePrime,
     pulizie,
