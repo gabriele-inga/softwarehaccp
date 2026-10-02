@@ -84,6 +84,9 @@ export const schemaDettaglioPiano = z
   .object({
     piano: schemaPianoHaccp,
     sezioni: z.array(schemaSezionePiano),
+    /** F-061: fasi di processo e diagramma caricato (file del piano). */
+    fasi: z.array(z.lazy(() => schemaFase)).optional(),
+    diagrammaFileId: z.uuid().nullable().optional(),
     /** Il contenuto si modifica solo in bozza e con `piano` in scrittura. */
     modificabile: z.boolean(),
   })
@@ -100,3 +103,68 @@ export const schemaModificaSezione = z.object({
 });
 export type ModificaSezione = z.input<typeof schemaModificaSezione>;
 export const schemaOrdineSezioni = z.object({ ordine: z.array(z.uuid()).min(1).max(200) });
+
+/** F-061: fase di processo con i predecessori (id di altre fasi della stessa versione). */
+export const schemaDatiFase = z.object({
+  codice: z
+    .string()
+    .trim()
+    .max(20)
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
+  nome: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(160),
+  descrizione: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((v) => (v === '' ? null : sanitizzaMarkdown(v)))
+    .nullable()
+    .optional(),
+  precedenti: z
+    .array(z.uuid())
+    .max(50)
+    .refine((v) => new Set(v).size === v.length, { error: 'Predecessori ripetuti' })
+    .optional(),
+});
+export type DatiFase = z.input<typeof schemaDatiFase>;
+
+export const schemaFase = z
+  .object({
+    id: z.uuid(),
+    codice: z.string().nullable(),
+    nome: z.string(),
+    descrizione: z.string().nullable(),
+    ordine: z.number().int(),
+    precedenti: z.array(z.uuid()),
+  })
+  .meta({ id: 'FaseProcesso' });
+export type Fase = z.infer<typeof schemaFase>;
+
+/**
+ * F-061: errore nei predecessori di una fase (nel grafo `fasi` con la fase già aggiornata):
+ * predecessore inesistente o la fase stessa, oppure un ciclo. `null` se il grafo è valido.
+ */
+export function erroreFasi(
+  fasi: readonly { id: string; precedenti: readonly string[] }[],
+): 'PREDECESSORE_NON_VALIDO' | 'CICLO' | null {
+  const ids = new Set(fasi.map((f) => f.id));
+  for (const f of fasi) {
+    if (f.precedenti.some((p) => p === f.id || !ids.has(p))) return 'PREDECESSORE_NON_VALIDO';
+  }
+  // Ordinamento topologico (Kahn): se non si visitano tutte le fasi c'è un ciclo.
+  const entranti = new Map(fasi.map((f) => [f.id, f.precedenti.length]));
+  const coda = fasi.filter((f) => f.precedenti.length === 0).map((f) => f.id);
+  let visitate = 0;
+  while (coda.length > 0) {
+    const id = coda.shift() ?? '';
+    visitate++;
+    for (const f of fasi) {
+      if (!f.precedenti.includes(id)) continue;
+      const n = (entranti.get(f.id) ?? 0) - 1;
+      entranti.set(f.id, n);
+      if (n === 0) coda.push(f.id);
+    }
+  }
+  return visitate === fasi.length ? null : 'CICLO';
+}

@@ -1,6 +1,8 @@
 /** F-060: piano HACCP (piani, sezioni della bozza). */
 import {
   schemaDettaglioPiano,
+  schemaFase,
+  type DatiFase,
   schemaElencoPianiHaccp,
   schemaPianoHaccp,
   schemaSezionePiano,
@@ -59,6 +61,36 @@ export function useSezioni(tenantId: string, versioneId: string) {
     ordina: useMutation({
       mutationFn: (ordine: string[]) =>
         api.put(`${base}/ordine`, { ordine }, z.object({ sezioni: z.array(schemaSezionePiano) })),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+/** F-061: fasi di processo e diagramma della bozza. */
+export function useFasi(tenantId: string, versioneId: string) {
+  const queryClient = useQueryClient();
+  const base = `${t(tenantId)}/versioni/${encodeURIComponent(versioneId)}`;
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    salva: useMutation({
+      mutationFn: ({ id, ...dati }: DatiFase & { id?: string }) =>
+        id
+          ? api.patch(`${base}/fasi/${encodeURIComponent(id)}`, dati, schemaFase)
+          : api.post(`${base}/fasi`, dati, schemaFase),
+      onSuccess: aggiorna,
+    }),
+    elimina: useMutation({
+      mutationFn: (id: string) => api.delete(`${base}/fasi/${encodeURIComponent(id)}`),
+      onSuccess: aggiorna,
+    }),
+    ordina: useMutation({
+      mutationFn: (ordine: string[]) =>
+        api.put(`${base}/fasi/ordine`, { ordine }, z.object({ fasi: z.array(schemaFase) })),
+      onSuccess: aggiorna,
+    }),
+    diagramma: useMutation({
+      mutationFn: (fileId: string | null) =>
+        api.put(`${base}/diagramma`, { fileId }, z.object({ fileId: z.uuid().nullable() })),
       onSuccess: aggiorna,
     }),
   };

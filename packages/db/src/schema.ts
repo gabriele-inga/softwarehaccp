@@ -1580,6 +1580,8 @@ export const pianoVersione = pgTable(
     approvataIl: timestamp('approvata_il', { withTimezone: true }),
     approvataDa: uuid('approvata_da').references(() => utente.id),
     firmaId: uuid('firma_id'),
+    /** F-061: diagramma di flusso caricato (immagine o PDF, tabella `file`). */
+    diagrammaFileId: uuid('diagramma_file_id'),
     creatoIl: creatoIl(),
   },
   (t) => [
@@ -1669,5 +1671,36 @@ export const riferimentoCollegamento = pgTable(
       'riferimento_collegamento_tipo',
       sql`${t.entitaTipo} IN ('piano_sezione', 'fase_processo', 'punto_critico', 'modello_registro')`,
     ),
+  ],
+);
+
+/** F-061: fasi di processo di una versione del piano, con i predecessori (diagramma testuale). */
+export const faseProcesso = pgTable(
+  'fase_processo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    versioneId: uuid('versione_id').notNull(),
+    codice: text('codice'),
+    nome: text('nome').notNull(),
+    descrizione: text('descrizione'),
+    ordine: integer('ordine').notNull().default(0),
+    fasiPrecedenti: uuid('fasi_precedenti')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('fase_processo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'fase_processo_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [pianoVersione.tenantId, pianoVersione.id],
+    }),
+    index('fase_processo_ordine_idx').on(t.versioneId, t.ordine),
   ],
 );

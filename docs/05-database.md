@@ -40,7 +40,7 @@ Convenzioni:
 | `piano` | 🏢 | tenant_id, sede_id (null = piano aziendale), titolo, versione_corrente_id | |
 | `piano_versione` | 🏢🔒 | tenant_id, piano_id, numero, stato (`bozza`/`in_approvazione`/`approvata`/`superata`/`rifiutata`), note_revisione, snapshot jsonb (congelato all'approvazione), hash_snapshot, inviata_il, approvata_il, approvata_da, firma_id | Il contenuto è modificabile solo in `bozza` |
 | `piano_sezione` | 🏢 | tenant_id, versione_id, chiave, titolo, contenuto (markdown), ordine | Sezioni configurabili (Q-002). F-060 (0070–0071): RLS tenant (ambito di sede verificato dall'api); DELETE consentito (solo in bozza, controllato dall'api) |
-| `fase_processo` | 🏢 | tenant_id, versione_id, codice, nome, descrizione, ordine, fasi_precedenti uuid[] | Diagramma testuale |
+| `fase_processo` | 🏢 | tenant_id, versione_id, codice, nome, descrizione, ordine, fasi_precedenti uuid[] | Diagramma testuale. F-061 (0074–0075): niente cicli (verificato dall'api, `erroreFasi`); `piano_versione.diagramma_file_id` per il diagramma caricato |
 | `pericolo` | 🏢 | tenant_id, versione_id, fase_id, categoria (`biologico`/`chimico`/`fisico`/`allergene`/`altro`), descrizione, valutazione jsonb (scale di `matrice_rischio`), significativo bool, misure_controllo | Nessun calcolo automatico di CCP (Q-003) |
 | `matrice_rischio` | 🏢 | tenant_id, nome, assi jsonb, soglie jsonb | Configurata dal consulente |
 | `punto_critico` | 🏢 | tenant_id, versione_id, pericolo_id (opz.), fase_id, tipo (`CCP`/`CP`/`altro`), codice, limiti_critici (testo + jsonb), monitoraggio, azioni_correttive, verifiche, responsabile | |

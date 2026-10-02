@@ -11,6 +11,7 @@ import {
   creaSezione,
   elencoPiani,
   elencoRiferimenti,
+  fasiVersione,
   eliminaSezione,
   leggiPiano,
   leggiSede,
@@ -47,6 +48,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { fasePubblica } from './fasi.js';
 import {
   contesto,
   contestoAudit,
@@ -111,7 +113,7 @@ async function sezioniConRiferimenti(tx: Tx, versioneId: string): Promise<Sezion
 }
 
 /** Versione in bozza del piano visibile, modificabile da chi ha `piano` in scrittura. */
-async function bozzaModificabile(tx: Tx, ctx: ContestoRichiesta, versioneId: string) {
+export async function bozzaModificabile(tx: Tx, ctx: ContestoRichiesta, versioneId: string) {
   const v = await leggiVersionePiano(tx, versioneId);
   const p = v ? await leggiPiano(tx, v.pianoId) : null;
   if (!v || !p || !visibile(ctx, p)) throw nonTrovato();
@@ -218,6 +220,8 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
         return {
           piano: pianoPubblico(p, v),
           sezioni: v ? await sezioniConRiferimenti(tx, v.id) : [],
+          fasi: v ? (await fasiVersione(tx, v.id)).map(fasePubblica) : [],
+          diagrammaFileId: v?.diagrammaFileId ?? null,
           modificabile:
             v?.stato === 'bozza' && can(ctx, 'piano', 'scrittura', p.sedeId ?? undefined),
         };

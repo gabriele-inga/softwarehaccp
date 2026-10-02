@@ -821,6 +821,18 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-061: fasi di processo di esempio (struttura del flusso, nessun contenuto normativo).
+    let precedente: string | null = null;
+    for (const nome of ['Ricevimento merci', 'Stoccaggio', 'Preparazione', 'Cottura', 'Servizio']) {
+      const fase: { corpo: { id: string } } = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/versioni/${pianoDemo.corpo.versione.id}/fasi`,
+        { nome, precedenti: precedente ? [precedente] : [] },
+        rossi,
+      );
+      precedente = fase.corpo.id;
+    }
+
     // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
     // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
     const cliente2 = await api.chiama<{ id: string }>(

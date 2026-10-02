@@ -545,3 +545,9 @@
 - Decisioni: con il catalogo vuoto la sezione non compare.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-061
+
+## 2026-10-02 — F-061 Fasi di processo e diagramma
+- Fatto: tabella `fase_processo` (codice, nome, descrizione, ordine, predecessori) e `piano_versione.diagramma_file_id` (0074–0075). Funzione pura `erroreFasi` (predecessori esistenti, mai la fase stessa, niente cicli con ordinamento topologico). Api: fasi nuove, modifica, eliminazione (tolta anche dai predecessori), ordine completo e diagramma (immagine o PDF del piano) solo in bozza, con audit; il dettaglio del piano riporta fasi e diagramma; le fasi si possono collegare ai riferimenti normativi. Web: sezione "Fasi di processo" nella pagina del piano come diagramma testuale (frecce tra le fasi, "Dopo: …" per i predecessori), modifica in linea con i predecessori, su/giù, eliminazione con conferma, nuova fase, caricamento del diagramma di flusso. Demo: cinque fasi in sequenza. Test shared (cicli), api (cicli, predecessori, ordine, eliminazione, diagramma, bozza, permessi, audit) e web.
+- Decisioni: il diagramma visivo è il file caricato; la vista su mobile è la lista ordinata con le frecce.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-062

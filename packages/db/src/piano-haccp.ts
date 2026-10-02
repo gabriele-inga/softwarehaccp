@@ -1,7 +1,7 @@
 /** Piano HACCP (F-060): piani, versioni e sezioni, dentro `withTenant`. */
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { piano, pianoSezione, pianoVersione } from './schema.js';
+import { faseProcesso, piano, pianoSezione, pianoVersione } from './schema.js';
 
 export type RigaPiano = typeof piano.$inferSelect;
 export type RigaPianoVersione = typeof pianoVersione.$inferSelect;
@@ -127,4 +127,58 @@ export async function modificaSezione(
 
 export async function eliminaSezione(tx: Tx, id: string): Promise<void> {
   await tx.delete(pianoSezione).where(eq(pianoSezione.id, id));
+}
+
+export type RigaFase = typeof faseProcesso.$inferSelect;
+
+/** F-061: fasi di processo della versione, nell'ordine. */
+export function fasiVersione(tx: Tx, versioneId: string): Promise<RigaFase[]> {
+  return tx
+    .select()
+    .from(faseProcesso)
+    .where(eq(faseProcesso.versioneId, versioneId))
+    .orderBy(asc(faseProcesso.ordine), asc(faseProcesso.creatoIl));
+}
+
+export async function fasePerId(tx: Tx, id: string): Promise<RigaFase | null> {
+  const [r] = await tx.select().from(faseProcesso).where(eq(faseProcesso.id, id));
+  return r ?? null;
+}
+
+export async function creaFase(
+  tx: Tx,
+  riga: Omit<typeof faseProcesso.$inferInsert, 'id' | 'creatoIl' | 'aggiornatoIl'>,
+): Promise<RigaFase> {
+  const [r] = await tx.insert(faseProcesso).values(riga).returning();
+  if (!r) throw new Error('fase non creata');
+  return r;
+}
+
+export async function modificaFase(
+  tx: Tx,
+  id: string,
+  campi: Partial<Pick<RigaFase, 'codice' | 'nome' | 'descrizione' | 'ordine' | 'fasiPrecedenti'>>,
+): Promise<RigaFase | null> {
+  const [r] = await tx
+    .update(faseProcesso)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(eq(faseProcesso.id, id))
+    .returning();
+  return r ?? null;
+}
+
+/** Elimina la fase e la toglie dai predecessori delle altre fasi della versione. */
+export async function eliminaFase(tx: Tx, fase: RigaFase): Promise<void> {
+  await tx.delete(faseProcesso).where(eq(faseProcesso.id, fase.id));
+  await tx
+    .update(faseProcesso)
+    .set({ fasiPrecedenti: sql`array_remove(${faseProcesso.fasiPrecedenti}, ${fase.id}::uuid)` })
+    .where(eq(faseProcesso.versioneId, fase.versioneId));
+}
+
+export async function impostaDiagramma(tx: Tx, versioneId: string, fileId: string | null) {
+  await tx
+    .update(pianoVersione)
+    .set({ diagrammaFileId: fileId })
+    .where(eq(pianoVersione.id, versioneId));
 }

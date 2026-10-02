@@ -282,8 +282,15 @@ export {
   type RigaAttestato,
 } from './formazione.js';
 export {
+  creaFase,
   creaPiano,
   creaSezione,
+  eliminaFase,
+  fasePerId,
+  fasiVersione,
+  impostaDiagramma,
+  modificaFase,
+  type RigaFase,
   elencoPiani,
   eliminaSezione,
   leggiPiano,

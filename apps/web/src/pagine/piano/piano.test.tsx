@@ -75,6 +75,13 @@ const V1 = 'b1b00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const SZ1 = 'c1c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const SZ2 = 'c2c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const R1 = 'd1d00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const F1 = 'e1e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const F2 = 'e2e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const F3 = 'e3e00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const fasi = [
+  { id: F1, codice: 'F1', nome: 'Ricevimento', descrizione: null, ordine: 0, precedenti: [] },
+  { id: F2, codice: null, nome: 'Cottura', descrizione: 'In forno', ordine: 1, precedenti: [F1] },
+];
 const riferimento = {
   id: R1,
   titolo: 'Riferimento di prova',
@@ -118,7 +125,20 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /piani': () => json({ piani: [piano] }),
       'POST /piani': () => json(piano, 201),
-      [`GET /piani/${P1}`]: () => json({ piano, sezioni, modificabile }),
+      [`GET /piani/${P1}`]: () =>
+        json({ piano, sezioni, modificabile, fasi, diagrammaFileId: null }),
+      [`POST /versioni/${V1}/fasi`]: () =>
+        json(
+          {
+            id: F3,
+            codice: null,
+            nome: 'Servizio',
+            descrizione: null,
+            ordine: 2,
+            precedenti: [F2],
+          },
+          201,
+        ),
       'GET /riferimenti': () => json({ riferimenti: [riferimento] }),
       'PUT /riferimenti/collegamenti': () => json({ riferimenti: [riferimento] }),
       [`PATCH /versioni/${V1}/sezioni/${SZ2}`]: () => json({ ...sezioni[1], contenuto: 'Testo' }),
@@ -230,5 +250,32 @@ describe('piano HACCP', () => {
       expect(corpi[0]).toMatchObject({ k: 'POST /riferimenti', corpo: { titolo: 'Altro' } });
       expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
     });
+  });
+
+  it('fasi di processo (F-061): diagramma testuale e nuova fase con predecessore', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('F1 · Ricevimento')).toBeDefined();
+    expect(screen.getByText('Dopo: Ricevimento')).toBeDefined();
+    const modulo = screen.getByRole('form', { name: 'Nuova fase' });
+    fireEvent.change(within(modulo).getByLabelText('Nome della fase'), {
+      target: { value: 'Servizio' },
+    });
+    fireEvent.click(within(modulo).getByLabelText('Cottura'));
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi la fase' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/fasi`)?.corpo).toEqual({
+        nome: 'Servizio',
+        codice: '',
+        descrizione: '',
+        precedenti: [F2],
+      });
+    });
+    cleanup();
+    rispondi('lettura', false);
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    await screen.findByText('F1 · Ricevimento');
+    expect(screen.queryByRole('form', { name: 'Nuova fase' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Modifica la fase/ })).toBeNull();
   });
 });

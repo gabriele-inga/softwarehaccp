@@ -859,13 +859,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Modificabile solo in `bozza` (test); audit log
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0070_piano_haccp,0071_piano_haccp_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{piano-haccp,index}.ts` (+ test), `apps/api/src/piano/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/componenti/Markdown.tsx`, `apps/web/src/pagine/piano/*` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
-### [ ] F-061 Fasi di processo e diagramma · M
+### [x] F-061 Fasi di processo e diagramma · M
 - Dipende da: F-060, F-012
 - Criteri di accettazione:
   - Elenco ordinato di fasi con predecessori (diagramma testuale) e visualizzazione a lista/frecce su mobile
   - Upload del diagramma come immagine/PDF
   - Test di ordinamento e di validazione dei predecessori (niente cicli)
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0074_fasi_processo,0075_fasi_processo_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/piano-haccp.ts` (+ test), `apps/api/src/piano/{fasi,rotte,riferimenti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Fasi,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-062 Analisi dei pericoli con matrice configurabile · M
 - Dipende da: F-061

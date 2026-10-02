@@ -74,7 +74,7 @@ describe('riferimenti normativi', () => {
     expect(letti.map((r) => r.id)).toEqual([r2]);
     expect(
       codiceErrore(
-        await collega({ entitaTipo: 'fase_processo', entitaId: randomUUID(), riferimenti: [] }),
+        await collega({ entitaTipo: 'punto_critico', entitaId: randomUUID(), riferimenti: [] }),
       ),
     ).toBe('TIPO_NON_DISPONIBILE');
     expect(

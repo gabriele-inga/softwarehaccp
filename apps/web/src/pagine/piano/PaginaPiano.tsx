@@ -10,6 +10,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Markdown } from '../../componenti/Markdown.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { Fasi } from './Fasi.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
@@ -334,6 +335,16 @@ export function PaginaPiano() {
           ))}
         </ol>
       )}
+      {d?.piano.versione ? (
+        <Fasi
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          sedeId={d.piano.sedeId}
+          fasi={d.fasi ?? []}
+          diagrammaFileId={d.diagrammaFileId ?? null}
+          modificabile={d.modificabile}
+        />
+      ) : null}
     </div>
   );
 }
