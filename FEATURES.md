@@ -875,15 +875,15 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Il sistema **non** classifica automaticamente CCP/CP (Q-003); la valutazione mostra solo il valore della matrice
   - Test del calcolo della matrice con configurazioni diverse
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0076_pericoli,0077_pericoli_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{pericoli,piano-haccp,index}.ts` (+ test), `apps/api/src/piano/{pericoli,rotte}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Pericoli,PaginaMatrice,PaginaPiano,matrice}.tsx/.ts` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
-- Nota: la modifica di un pericolo esistente è nell'api; nell'interfaccia si elimina e si reinserisce (modifica in linea da aggiungere con F-160)
+- Nota: modifica in linea dei pericoli con F-160
 
 
-### [ ] F-160 Modifica dei pericoli nell'interfaccia del piano · S
+### [x] F-160 Modifica dei pericoli nell'interfaccia del piano · S
 - Dipende da: F-062
 - Criteri di accettazione:
   - Nella bozza un pericolo si modifica in linea (fase, categoria, descrizione, valutazione, significativo, misure)
   - Test web
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `apps/web/src/pagine/piano/Pericoli.tsx`, `apps/web/src/pagine/piano/piano.test.tsx`, `apps/web/src/api/piano.ts`, `apps/web/src/i18n/it.ts`
 
 ### [ ] F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche · M
 - Dipende da: F-062, F-028

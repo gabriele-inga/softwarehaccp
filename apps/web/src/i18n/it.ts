@@ -616,6 +616,10 @@ export const it = {
     elimina: 'Elimina',
     eliminaDi: 'Elimina il pericolo {{descrizione}}',
     confermaElimina: 'Conferma l’eliminazione',
+    modifica: 'Modifica',
+    modificaDi: 'Modifica il pericolo {{descrizione}}',
+    salva: 'Salva il pericolo',
+    annulla: 'Annulla',
   },
   manutenzioni: {
     piani: 'Piani di manutenzione',

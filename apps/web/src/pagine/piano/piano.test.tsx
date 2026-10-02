@@ -171,6 +171,7 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'GET /matrice-rischio': () => json({ matrice: MATRICE }),
       'PUT /matrice-rischio': () => json({ matrice: MATRICE }),
       [`POST /versioni/${V1}/pericoli`]: () => json({ ...pericoli[0], id: PE2 }, 201),
+      [`PATCH /versioni/${V1}/pericoli/${PE1}`]: () => json(pericoli[0]),
       [`POST /versioni/${V1}/fasi`]: () =>
         json(
           {
@@ -366,5 +367,35 @@ describe('piano HACCP', () => {
     expect(
       (corpi.find((c) => c.k === 'PUT /matrice-rischio')?.corpo as { soglie: unknown[] }).soglie,
     ).toHaveLength(3);
+  });
+
+  it('pericoli (F-160): modifica in linea con i valori attuali', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Modifica il pericolo Pericolo di prova' }),
+    );
+    const modulo = screen.getByRole('form', { name: 'Modifica il pericolo Pericolo di prova' });
+    expect(
+      (within(modulo).getByLabelText('Descrizione del pericolo') as HTMLInputElement).value,
+    ).toBe('Pericolo di prova');
+    expect(
+      (within(modulo).getByLabelText('Pericolo significativo') as HTMLInputElement).checked,
+    ).toBe(true);
+    fireEvent.change(await within(modulo).findByLabelText('Gravità'), { target: { value: '1' } });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il pericolo' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PATCH /versioni/${V1}/pericoli/${PE1}`)?.corpo).toEqual({
+        faseId: F2,
+        categoria: 'biologico',
+        descrizione: 'Pericolo di prova',
+        valutazione: { probabilita: 3, gravita: 1 },
+        significativo: true,
+        misureControllo: 'Misura di prova',
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: /Modifica il pericolo/ })).toBeNull();
+    });
   });
 });

@@ -557,3 +557,9 @@
 - Decisioni: una sola matrice per azienda; il valore si ricalcola sempre con la matrice attuale (lo snapshot all'approvazione con F-064).
 - Problemi / debito tecnico: modifica in linea dei pericoli in F-160.
 - Prossima feature suggerita: F-160
+
+## 2026-10-02 — F-160 Modifica dei pericoli nell'interfaccia del piano
+- Fatto: nella bozza ogni pericolo ha "Modifica", che apre in linea lo stesso modulo della creazione con i valori attuali (fase, categoria, descrizione, livelli della matrice, significativo, misure) e salva con la PATCH di F-062; "Annulla" chiude senza salvare. Test web (valori precompilati, corpo inviato, chiusura dopo il salvataggio).
+- Decisioni: un solo modulo per creazione e modifica.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-063

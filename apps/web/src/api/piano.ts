@@ -128,6 +128,11 @@ export function usePericoli(tenantId: string, versioneId: string) {
       mutationFn: (dati: DatiPericolo) => api.post(base, dati, schemaPericolo),
       onSuccess: aggiorna,
     }),
+    modifica: useMutation({
+      mutationFn: ({ id, ...dati }: DatiPericolo & { id: string }) =>
+        api.patch(`${base}/${encodeURIComponent(id)}`, dati, schemaPericolo),
+      onSuccess: aggiorna,
+    }),
     elimina: useMutation({
       mutationFn: (id: string) => api.delete(`${base}/${encodeURIComponent(id)}`),
       onSuccess: aggiorna,

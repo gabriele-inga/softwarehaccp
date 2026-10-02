@@ -41,54 +41,66 @@ function Valore({ p, m }: { p: Pericolo; m: MatriceRischio | null }) {
   );
 }
 
-function NuovoPericolo({
+/** Nuovo pericolo o (F-160) modifica in linea di uno esistente. */
+function ModuloPericolo({
   operazioni,
   fasi,
   matrice,
+  pericolo,
+  onFine,
 }: {
   operazioni: ReturnType<typeof usePericoli>;
   fasi: readonly Fase[];
   matrice: MatriceRischio | null;
+  pericolo?: Pericolo;
+  onFine?: () => void;
 }) {
   const { t } = useTranslation('pericoli');
   const id = useId();
-  const [faseId, setFaseId] = useState('');
-  const [categoria, setCategoria] = useState<(typeof CATEGORIE_PERICOLO)[number]>('biologico');
-  const [descrizione, setDescrizione] = useState('');
-  const [valutazione, setValutazione] = useState<Record<string, number>>({});
-  const [significativo, setSignificativo] = useState(false);
-  const [misure, setMisure] = useState('');
+  const [faseId, setFaseId] = useState(pericolo?.faseId ?? '');
+  const [categoria, setCategoria] = useState<(typeof CATEGORIE_PERICOLO)[number]>(
+    pericolo?.categoria ?? 'biologico',
+  );
+  const [descrizione, setDescrizione] = useState(pericolo?.descrizione ?? '');
+  const [valutazione, setValutazione] = useState<Record<string, number>>(
+    pericolo?.valutazione ?? {},
+  );
+  const [significativo, setSignificativo] = useState(pericolo?.significativo ?? false);
+  const [misure, setMisure] = useState(pericolo?.misureControllo ?? '');
   const [tentato, setTentato] = useState(false);
   const valido = faseId !== '' && descrizione.trim() !== '';
+  const salva = pericolo ? operazioni.modifica : operazioni.nuovo;
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
     if (!valido) return;
-    operazioni.nuovo.mutate(
-      {
-        faseId,
-        categoria,
-        descrizione: descrizione.trim(),
-        valutazione,
-        significativo,
-        misureControllo: misure,
+    const dati = {
+      faseId,
+      categoria,
+      descrizione: descrizione.trim(),
+      valutazione,
+      significativo,
+      misureControllo: misure,
+    };
+    if (pericolo) {
+      operazioni.modifica.mutate({ id: pericolo.id, ...dati }, { onSuccess: onFine });
+      return;
+    }
+    operazioni.nuovo.mutate(dati, {
+      onSuccess: () => {
+        setDescrizione('');
+        setValutazione({});
+        setSignificativo(false);
+        setMisure('');
+        setTentato(false);
       },
-      {
-        onSuccess: () => {
-          setDescrizione('');
-          setValutazione({});
-          setSignificativo(false);
-          setMisure('');
-          setTentato(false);
-        },
-      },
-    );
+    });
   }
   return (
     <form
       noValidate
       onSubmit={invia}
-      aria-label={t('nuovo')}
+      aria-label={pericolo ? t('modificaDi', { descrizione: pericolo.descrizione }) : t('nuovo')}
       className="flex flex-col gap-3 rounded-lg bg-white p-4"
     >
       <div className="flex flex-col gap-1">
@@ -184,12 +196,17 @@ function NuovoPericolo({
         }}
       />
       {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
-      {operazioni.nuovo.error ? <AvvisoErrore errore={operazioni.nuovo.error} /> : null}
+      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
-        inCorso={operazioni.nuovo.isPending}
-        testo={t('aggiungi')}
+        inCorso={salva.isPending}
+        testo={pericolo ? t('salva') : t('aggiungi')}
         testoInCorso={t('salvataggio')}
       />
+      {pericolo ? (
+        <button type="button" className="min-h-tocco underline" onClick={onFine}>
+          {t('annulla')}
+        </button>
+      ) : null}
     </form>
   );
 }
@@ -216,6 +233,7 @@ export function Pericoli({
   const m = matrice.data?.matrice ?? null;
   const operazioni = usePericoli(tenantId, versioneId);
   const [daEliminare, setDaEliminare] = useState<string | null>(null);
+  const [inModifica, setInModifica] = useState<string | null>(null);
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-pericoli">
       <h2 id="titolo-pericoli" className="text-xl font-bold">
@@ -239,53 +257,79 @@ export function Pericoli({
             <ul className="flex flex-col gap-2">
               {pericoli
                 .filter((p) => p.faseId === f.id)
-                .map((p) => (
-                  <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-                    <span className="font-medium">
-                      {t(`categorie.${p.categoria}`)} · {p.descrizione}
-                    </span>
-                    <Valore p={p} m={m} />
-                    {p.significativo ? (
-                      <span className="text-sm font-semibold">{t('significativoSi')}</span>
-                    ) : null}
-                    {p.misureControllo ? (
-                      <span className="text-sm">
-                        {t('misureDi', { misure: p.misureControllo })}
+                .map((p) =>
+                  inModifica === p.id ? (
+                    <li key={p.id}>
+                      <ModuloPericolo
+                        operazioni={operazioni}
+                        fasi={fasi}
+                        matrice={m}
+                        pericolo={p}
+                        onFine={() => {
+                          setInModifica(null);
+                        }}
+                      />
+                    </li>
+                  ) : (
+                    <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                      <span className="font-medium">
+                        {t(`categorie.${p.categoria}`)} · {p.descrizione}
                       </span>
-                    ) : null}
-                    {modificabile ? (
-                      daEliminare === p.id ? (
-                        <button
-                          type="button"
-                          className="min-h-tocco self-start font-semibold text-stato-critico underline"
-                          onClick={() => {
-                            operazioni.elimina.mutate(p.id);
-                            setDaEliminare(null);
-                          }}
-                        >
-                          {t('confermaElimina')}
-                        </button>
-                      ) : (
+                      <Valore p={p} m={m} />
+                      {p.significativo ? (
+                        <span className="text-sm font-semibold">{t('significativoSi')}</span>
+                      ) : null}
+                      {p.misureControllo ? (
+                        <span className="text-sm">
+                          {t('misureDi', { misure: p.misureControllo })}
+                        </span>
+                      ) : null}
+                      {modificabile ? (
                         <button
                           type="button"
                           className="min-h-tocco self-start underline"
-                          aria-label={t('eliminaDi', { descrizione: p.descrizione })}
+                          aria-label={t('modificaDi', { descrizione: p.descrizione })}
                           onClick={() => {
-                            setDaEliminare(p.id);
+                            setInModifica(p.id);
                           }}
                         >
-                          {t('elimina')}
+                          {t('modifica')}
                         </button>
-                      )
-                    ) : null}
-                  </li>
-                ))}
+                      ) : null}
+                      {modificabile ? (
+                        daEliminare === p.id ? (
+                          <button
+                            type="button"
+                            className="min-h-tocco self-start font-semibold text-stato-critico underline"
+                            onClick={() => {
+                              operazioni.elimina.mutate(p.id);
+                              setDaEliminare(null);
+                            }}
+                          >
+                            {t('confermaElimina')}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="min-h-tocco self-start underline"
+                            aria-label={t('eliminaDi', { descrizione: p.descrizione })}
+                            onClick={() => {
+                              setDaEliminare(p.id);
+                            }}
+                          >
+                            {t('elimina')}
+                          </button>
+                        )
+                      ) : null}
+                    </li>
+                  ),
+                )}
             </ul>
           </div>
         ))}
       {operazioni.elimina.error ? <AvvisoErrore errore={operazioni.elimina.error} /> : null}
       {modificabile && fasi.length > 0 ? (
-        <NuovoPericolo operazioni={operazioni} fasi={fasi} matrice={m} />
+        <ModuloPericolo operazioni={operazioni} fasi={fasi} matrice={m} />
       ) : null}
     </section>
   );
