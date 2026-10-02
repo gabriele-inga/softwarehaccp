@@ -11,7 +11,7 @@ export interface Utente {
   cookie: string;
 }
 
-type Metodo = 'GET' | 'POST' | 'PATCH' | 'PUT';
+type Metodo = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 export function scenario({ app, admin }: Pick<AppTest, 'app' | 'admin'>) {
   async function utente(nome = 'U'): Promise<Utente> {

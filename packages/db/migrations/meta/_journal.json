@@ -491,6 +491,20 @@
       "when": 1790902932974,
       "tag": "0069_formazione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1790903729761,
+      "tag": "0070_piano_haccp",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1790903730840,
+      "tag": "0071_piano_haccp_rls",
+      "breakpoints": true
     }
   ]
 }

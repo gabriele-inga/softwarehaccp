@@ -1,0 +1,182 @@
+/** Piano HACCP (F-060): elenco, nuovo piano, sezioni in bozza e in sola lettura. */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+
+const P1 = 'a1a00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const V1 = 'b1b00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const SZ1 = 'c1c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const SZ2 = 'c2c00000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const piano = {
+  id: P1,
+  sedeId: null,
+  titolo: 'Piano HACCP Trattoria',
+  versione: { id: V1, numero: 1, stato: 'bozza' },
+};
+const sezioni = [
+  {
+    id: SZ1,
+    chiave: 'attivita',
+    titolo: 'Descrizione dell’attività',
+    contenuto: '## Cucina\n- **primi** piatti\n- secondi\n\n<b>non html</b>',
+    ordine: 0,
+  },
+  { id: SZ2, chiave: 'gruppo', titolo: 'Gruppo di lavoro', contenuto: '', ordine: 1 },
+];
+let corpi: { k: string; corpo: unknown }[] = [];
+function rispondi(livello = 'gestione', modificabile = true) {
+  const ctx = {
+    ...contesto,
+    permessi: { ...contesto.permessi, piano: { livello, approvazione: false } },
+  };
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(ctx),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /sedi?archiviate=false': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      'GET /piani': () => json({ piani: [piano] }),
+      'POST /piani': () => json(piano, 201),
+      [`GET /piani/${P1}`]: () => json({ piano, sezioni, modificabile }),
+      [`PATCH /versioni/${V1}/sezioni/${SZ2}`]: () => json({ ...sezioni[1], contenuto: 'Testo' }),
+      [`PUT /versioni/${V1}/sezioni/ordine`]: () => json({ sezioni }),
+      [`DELETE /versioni/${V1}/sezioni/${SZ2}`]: () => new Response(null, { status: 204 }),
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+});
+
+describe('piano HACCP', () => {
+  it('elenco e nuovo piano: si apre il piano creato', async () => {
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/piano`);
+    expect(await screen.findByText('Piano HACCP Trattoria')).toBeDefined();
+    const modulo = screen.getByRole('form', { name: 'Nuovo piano' });
+    fireEvent.change(within(modulo).getByLabelText('Titolo del piano'), {
+      target: { value: 'Piano 2026' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea il piano' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}/piano/${P1}`);
+    });
+    expect(corpi[0]).toEqual({ k: 'POST /piani', corpo: { titolo: 'Piano 2026', sedeId: null } });
+  });
+
+  it('bozza: markdown come testo, modifica, ordine ed eliminazione con conferma', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('Cucina')).toBeDefined();
+    expect(screen.getByText('primi').tagName).toBe('STRONG');
+    // Nessun HTML interpretato.
+    expect(document.querySelector('b')).toBeNull();
+    expect(screen.getByText('Sezione da completare.')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Modifica la sezione Gruppo di lavoro' }));
+    const editor = screen.getByRole('form', { name: 'Modifica la sezione Gruppo di lavoro' });
+    fireEvent.change(within(editor).getByLabelText('Contenuto'), { target: { value: 'Testo' } });
+    fireEvent.click(within(editor).getByRole('button', { name: 'Salva la sezione' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sposta su Gruppo di lavoro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elimina la sezione Gruppo di lavoro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Conferma: elimina Gruppo di lavoro' }));
+    await waitFor(() => {
+      expect(corpi.map((c) => c.k)).toEqual([
+        `PATCH /versioni/${V1}/sezioni/${SZ2}`,
+        `PUT /versioni/${V1}/sezioni/ordine`,
+      ]);
+    });
+    expect(corpi[0]?.corpo).toEqual({ titolo: 'Gruppo di lavoro', contenuto: 'Testo' });
+    expect(corpi[1]?.corpo).toEqual({ ordine: [SZ2, SZ1] });
+    await waitFor(() => {
+      expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
+    });
+  });
+
+  it('sola lettura: nessun comando di modifica', async () => {
+    rispondi('lettura', false);
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('Cucina')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /Modifica la sezione/ })).toBeNull();
+    expect(screen.queryByRole('form', { name: 'Nuova sezione' })).toBeNull();
+  });
+});

@@ -62,10 +62,10 @@
 ## Piano HACCP
 | Metodo | Path | Descrizione | Perm. | Audit |
 |---|---|---|---|---|
-| GET/POST | `/t/:t/piani` | Elenco/crea piano (aziendale o per sede) | piano | ✓ |
+| GET/POST · GET/PATCH | `/t/:t/piani` · `/t/:t/piani/:p` | F-060: elenco (aziendali e delle proprie sedi) e nuovo piano `{titolo, sedeId?}` con la versione 1 in `bozza` e le sezioni di partenza (solo titoli, `SEZIONI_PIANO_PARTENZA`); il dettaglio dà la versione corrente, le sezioni e `modificabile`; PATCH rinomina | piano (lettura sulla sede del piano o aziendale; scrittura per creare/modificare) | ✓ |
 | GET | `/t/:t/piani/:p/versioni[/:v]` | Versioni e snapshot | piano:lettura | — |
 | POST | `/t/:t/piani/:p/versioni` | Nuova bozza (copia dell'approvata) | piano:scrittura | ✓ |
-| GET/PUT | `/t/:t/versioni/:v/{sezioni,fasi,pericoli,punti-critici}[/:id]` | Contenuto (solo in `bozza`) | piano:scrittura | ✓ |
+| POST/PATCH/DELETE · PUT | `/t/:t/versioni/:v/sezioni[/:id]` · `…/sezioni/ordine` | F-060: sezioni `{titolo, contenuto}` (markdown sanitizzato: HTML e caratteri di controllo tolti), ordine completo; solo nella versione in `bozza` (409 `VERSIONE_NON_MODIFICABILE`), audit. Fasi, pericoli e punti critici con F-061..F-063 | piano:scrittura | ✓ |
 | POST | `/t/:t/versioni/:v/invia` · `/approva` · `/rifiuta` | Workflow; `approva` richiede la firma | piano:approvazione | ✓ |
 | GET | `/t/:t/versioni/:v/confronto?con=:v2` | Differenze tra versioni | piano:lettura | — |
 | GET/PUT | `/t/:t/matrici-rischio[/:id]` | Matrice configurabile | piano:gestione | ✓ |

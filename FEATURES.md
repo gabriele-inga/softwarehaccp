@@ -850,13 +850,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test api
 - Completata il: 2026-10-02 · File: `packages/db/src/{formazione,index}.ts`, `apps/api/src/formazione/rotte.ts` (+ test), `apps/api/src/file/rotte.ts`, `docs/06`
 
-### [ ] F-060 Piano HACCP: struttura a sezioni e descrizione attività · M
+### [x] F-060 Piano HACCP: struttura a sezioni e descrizione attività · M
 - Dipende da: F-018, F-005
 - Criteri di accettazione:
   - Piano aziendale o per sede con versione in `bozza`; sezioni configurabili (titolo, contenuto markdown sanitizzato, ordine)
   - Modello di sezioni di partenza **senza contenuti normativi**; ogni sezione è modificabile/eliminabile
   - Modificabile solo in `bozza` (test); audit log
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0070_piano_haccp,0071_piano_haccp_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{piano-haccp,index}.ts` (+ test), `apps/api/src/piano/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/componenti/Markdown.tsx`, `apps/web/src/pagine/piano/*` (+ test), `apps/web/src/pagine/PaginaAltro.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
 ### [ ] F-061 Fasi di processo e diagramma · M
 - Dipende da: F-060, F-012

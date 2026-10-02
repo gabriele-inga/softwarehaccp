@@ -37,6 +37,8 @@ import { PaginaInfestanti } from './pagine/infestanti/PaginaInfestanti.js';
 import { PaginaAttrezzatura } from './pagine/attrezzature/PaginaAttrezzatura.js';
 import { PaginaAttrezzature } from './pagine/attrezzature/PaginaAttrezzature.js';
 import { PaginaFormazione } from './pagine/formazione/PaginaFormazione.js';
+import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
+import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
 import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
 import { PaginaProfilo } from './pagine/PaginaProfilo.js';
@@ -289,6 +291,13 @@ const formazione = createRoute({
   path: '/formazione',
   component: PaginaFormazione,
 });
+// F-060: piano HACCP (sezioni).
+const piani = createRoute({ getParentRoute: () => tenant, path: '/piano', component: PaginaPiani });
+const pianoHaccp = createRoute({
+  getParentRoute: () => tenant,
+  path: '/piano/$pianoId',
+  component: PaginaPiano,
+});
 const pulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/pulizie',
@@ -379,6 +388,8 @@ const alberoRotte = radice.addChildren([
     impostazioniAttrezzature,
     schedaAttrezzatura,
     formazione,
+    piani,
+    pianoHaccp,
     pulizie,
     scansiona,
     notifiche,

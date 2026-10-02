@@ -1,0 +1,65 @@
+/** F-060: piano HACCP (piani, sezioni della bozza). */
+import {
+  schemaDettaglioPiano,
+  schemaElencoPianiHaccp,
+  schemaPianoHaccp,
+  schemaSezionePiano,
+  type ModificaSezione,
+  type NuovoPiano,
+} from '@haccp/shared';
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import { api } from './client.js';
+
+const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
+const chiave = (tenantId: string) => ['t', tenantId, 'piani'] as const;
+
+export function queryPiani(tenantId: string) {
+  return queryOptions({
+    queryKey: chiave(tenantId),
+    queryFn: ({ signal }) => api.get(`${t(tenantId)}/piani`, schemaElencoPianiHaccp, signal),
+  });
+}
+
+export function queryPiano(tenantId: string, pianoId: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), pianoId] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/piani/${encodeURIComponent(pianoId)}`, schemaDettaglioPiano, signal),
+  });
+}
+
+export function useNuovoPiano(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dati: NuovoPiano) => api.post(`${t(tenantId)}/piani`, dati, schemaPianoHaccp),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) }),
+  });
+}
+
+/** Operazioni sulle sezioni della bozza (modifica, nuova, elimina, ordine). */
+export function useSezioni(tenantId: string, versioneId: string) {
+  const queryClient = useQueryClient();
+  const base = `${t(tenantId)}/versioni/${encodeURIComponent(versioneId)}/sezioni`;
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    modifica: useMutation({
+      mutationFn: ({ id, ...dati }: ModificaSezione & { id: string }) =>
+        api.patch(`${base}/${encodeURIComponent(id)}`, dati, schemaSezionePiano),
+      onSuccess: aggiorna,
+    }),
+    nuova: useMutation({
+      mutationFn: (titolo: string) => api.post(base, { titolo }, schemaSezionePiano),
+      onSuccess: aggiorna,
+    }),
+    elimina: useMutation({
+      mutationFn: (id: string) => api.delete(`${base}/${encodeURIComponent(id)}`),
+      onSuccess: aggiorna,
+    }),
+    ordina: useMutation({
+      mutationFn: (ordine: string[]) =>
+        api.put(`${base}/ordine`, { ordine }, z.object({ sezioni: z.array(schemaSezionePiano) })),
+      onSuccess: aggiorna,
+    }),
+  };
+}

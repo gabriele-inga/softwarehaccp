@@ -1,0 +1,124 @@
+/** Piano HACCP (F-060): piani, versioni e sezioni, dentro `withTenant`. */
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import type { Tx } from './client.js';
+import { piano, pianoSezione, pianoVersione } from './schema.js';
+
+export type RigaPiano = typeof piano.$inferSelect;
+export type RigaPianoVersione = typeof pianoVersione.$inferSelect;
+export type RigaPianoSezione = typeof pianoSezione.$inferSelect;
+
+export function elencoPiani(tx: Tx): Promise<RigaPiano[]> {
+  return tx.select().from(piano).orderBy(asc(piano.titolo));
+}
+
+export async function leggiPiano(tx: Tx, id: string): Promise<RigaPiano | null> {
+  const [r] = await tx.select().from(piano).where(eq(piano.id, id));
+  return r ?? null;
+}
+
+/** Nuovo piano con la versione 1 in bozza e le sezioni di partenza indicate. */
+export async function creaPiano(
+  tx: Tx,
+  d: {
+    tenantId: string;
+    sedeId: string | null;
+    titolo: string;
+    sezioni: readonly { chiave: string; titolo: string }[];
+  },
+): Promise<{ piano: RigaPiano; versione: RigaPianoVersione }> {
+  const [p] = await tx
+    .insert(piano)
+    .values({ tenantId: d.tenantId, sedeId: d.sedeId, titolo: d.titolo })
+    .returning();
+  if (!p) throw new Error('piano non creato');
+  const [v] = await tx
+    .insert(pianoVersione)
+    .values({ tenantId: d.tenantId, pianoId: p.id, numero: 1 })
+    .returning();
+  if (!v) throw new Error('versione non creata');
+  if (d.sezioni.length > 0) {
+    await tx.insert(pianoSezione).values(
+      d.sezioni.map((s, i) => ({
+        tenantId: d.tenantId,
+        versioneId: v.id,
+        chiave: s.chiave,
+        titolo: s.titolo,
+        ordine: i,
+      })),
+    );
+  }
+  const [aggiornato] = await tx
+    .update(piano)
+    .set({ versioneCorrenteId: v.id })
+    .where(eq(piano.id, p.id))
+    .returning();
+  return { piano: aggiornato ?? p, versione: v };
+}
+
+export async function modificaTitoloPiano(tx: Tx, id: string, titolo: string) {
+  const [r] = await tx
+    .update(piano)
+    .set({ titolo, aggiornatoIl: sql`now()` })
+    .where(eq(piano.id, id))
+    .returning();
+  return r ?? null;
+}
+
+export function versioniPiano(tx: Tx, pianoId: string): Promise<RigaPianoVersione[]> {
+  return tx
+    .select()
+    .from(pianoVersione)
+    .where(eq(pianoVersione.pianoId, pianoId))
+    .orderBy(desc(pianoVersione.numero));
+}
+
+export async function leggiVersionePiano(tx: Tx, id: string): Promise<RigaPianoVersione | null> {
+  const [r] = await tx.select().from(pianoVersione).where(eq(pianoVersione.id, id));
+  return r ?? null;
+}
+
+export function sezioniVersione(tx: Tx, versioneId: string): Promise<RigaPianoSezione[]> {
+  return tx
+    .select()
+    .from(pianoSezione)
+    .where(eq(pianoSezione.versioneId, versioneId))
+    .orderBy(asc(pianoSezione.ordine), asc(pianoSezione.creatoIl));
+}
+
+export async function leggiSezione(
+  tx: Tx,
+  id: string,
+  versioneId: string,
+): Promise<RigaPianoSezione | null> {
+  const [r] = await tx
+    .select()
+    .from(pianoSezione)
+    .where(and(eq(pianoSezione.id, id), eq(pianoSezione.versioneId, versioneId)));
+  return r ?? null;
+}
+
+export async function creaSezione(
+  tx: Tx,
+  riga: Omit<typeof pianoSezione.$inferInsert, 'id' | 'creatoIl' | 'aggiornatoIl'>,
+): Promise<RigaPianoSezione> {
+  const [r] = await tx.insert(pianoSezione).values(riga).returning();
+  if (!r) throw new Error('sezione non creata');
+  return r;
+}
+
+export async function modificaSezione(
+  tx: Tx,
+  id: string,
+  campi: Partial<Pick<RigaPianoSezione, 'titolo' | 'contenuto' | 'ordine'>>,
+): Promise<RigaPianoSezione | null> {
+  const [r] = await tx
+    .update(pianoSezione)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(eq(pianoSezione.id, id))
+    .returning();
+  return r ?? null;
+}
+
+export async function eliminaSezione(tx: Tx, id: string): Promise<void> {
+  await tx.delete(pianoSezione).where(eq(pianoSezione.id, id));
+}

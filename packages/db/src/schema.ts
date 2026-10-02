@@ -1536,3 +1536,91 @@ export const attestatoFormazione = pgTable(
     ),
   ],
 );
+
+/** F-060: piano HACCP aziendale (`sede_id` vuota) o di una sede. */
+export const piano = pgTable(
+  'piano',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    titolo: text('titolo').notNull(),
+    /** Versione in uso (la bozza finché non c'è un'approvata, F-064). */
+    versioneCorrenteId: uuid('versione_corrente_id'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('piano_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'piano_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/** F-060: versioni del piano; il contenuto si modifica solo in `bozza` (workflow con F-064). */
+export const pianoVersione = pgTable(
+  'piano_versione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    pianoId: uuid('piano_id').notNull(),
+    numero: integer('numero').notNull(),
+    stato: text('stato').notNull().default('bozza'),
+    noteRevisione: text('note_revisione'),
+    snapshot: jsonb('snapshot'),
+    hashSnapshot: text('hash_snapshot'),
+    inviataIl: timestamp('inviata_il', { withTimezone: true }),
+    approvataIl: timestamp('approvata_il', { withTimezone: true }),
+    approvataDa: uuid('approvata_da').references(() => utente.id),
+    firmaId: uuid('firma_id'),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('piano_versione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('piano_versione_numero_key').on(t.pianoId, t.numero),
+    foreignKey({
+      name: 'piano_versione_piano_fk',
+      columns: [t.tenantId, t.pianoId],
+      foreignColumns: [piano.tenantId, piano.id],
+    }),
+    check(
+      'piano_versione_stato',
+      sql`${t.stato} IN ('bozza', 'in_approvazione', 'approvata', 'superata', 'rifiutata')`,
+    ),
+  ],
+);
+
+/** F-060: sezioni di una versione del piano (titolo, contenuto markdown, ordine). */
+export const pianoSezione = pgTable(
+  'piano_sezione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    versioneId: uuid('versione_id').notNull(),
+    chiave: text('chiave').notNull(),
+    titolo: text('titolo').notNull(),
+    contenuto: text('contenuto').notNull().default(''),
+    ordine: integer('ordine').notNull().default(0),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('piano_sezione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('piano_sezione_chiave_key').on(t.versioneId, t.chiave),
+    foreignKey({
+      name: 'piano_sezione_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [pianoVersione.tenantId, pianoVersione.id],
+    }),
+    index('piano_sezione_ordine_idx').on(t.versioneId, t.ordine),
+  ],
+);

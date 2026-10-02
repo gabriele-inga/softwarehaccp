@@ -527,3 +527,9 @@
 - Decisioni: la verifica sta nel recupero del file comune alle rotte, così vale per ogni accesso.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-060
+
+## 2026-10-02 — F-060 Piano HACCP: struttura a sezioni e descrizione attività
+- Fatto: tabelle `piano` (aziendale o di sede), `piano_versione` (stati previsti da docs/05; per ora solo `bozza`) e `piano_sezione` (titolo, contenuto markdown, ordine), RLS tenant (0070–0071). Api: elenco e nuovo piano (versione 1 in bozza con le sezioni di partenza: solo titoli), dettaglio, rinomina; sezioni nuove, modifica, eliminazione e ordine solo nella versione in bozza (409 altrimenti), markdown sanitizzato (HTML e caratteri di controllo tolti), audit su tutto; ambito di sede come per i documenti. Web: "Piano HACCP" in Altro (elenco, nuovo piano aziendale o di sede), pagina del piano con le sezioni resa da un renderer markdown essenziale che produce solo elementi React (titoli, elenchi, grassetto, corsivo), modifica in linea, su/giù, eliminazione con conferma, nuova sezione; sola lettura per chi non scrive o fuori bozza. Demo: piano aziendale con la descrizione dell'attività di esempio. Test shared (sanitizzazione, sezioni solo titoli), api (bozza, 409, ordine, ambito, Dipendente in lettura, altra azienda, audit) e web.
+- Decisioni: le sezioni di partenza sono titoli strutturali (gli stessi passi di un piano HACCP), senza testo: il contenuto lo scrive il consulente.
+- Problemi / debito tecnico: revisioni e approvazione con F-064.
+- Prossima feature suggerita: F-065

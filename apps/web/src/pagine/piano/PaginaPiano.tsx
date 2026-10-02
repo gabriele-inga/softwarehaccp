@@ -1,0 +1,273 @@
+import type { SezionePiano } from '@haccp/shared';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryPiano, useSezioni } from '../../api/piano.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { Markdown } from '../../componenti/Markdown.js';
+import { InviaModulo } from '../accesso/comune.js';
+
+const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
+const bottoneIcona =
+  'flex size-11 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
+
+function Editor({
+  sezione,
+  operazioni,
+  onFine,
+}: {
+  sezione: SezionePiano;
+  operazioni: ReturnType<typeof useSezioni>;
+  onFine: () => void;
+}) {
+  const { t } = useTranslation('piano');
+  const id = useId();
+  const [titolo, setTitolo] = useState(sezione.titolo);
+  const [contenuto, setContenuto] = useState(sezione.contenuto);
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    if (!titolo.trim()) return;
+    operazioni.modifica.mutate(
+      { id: sezione.id, titolo: titolo.trim(), contenuto },
+      { onSuccess: onFine },
+    );
+  }
+  return (
+    <form
+      noValidate
+      onSubmit={invia}
+      aria-label={t('modificaSezione', { titolo: sezione.titolo })}
+      className="flex flex-col gap-3"
+    >
+      <Campo
+        etichetta={t('titoloSezione')}
+        value={titolo}
+        maxLength={160}
+        onChange={(e) => {
+          setTitolo(e.target.value);
+        }}
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor={id} className="font-medium">
+          {t('contenuto')}
+        </label>
+        <textarea
+          id={id}
+          rows={10}
+          value={contenuto}
+          aria-describedby={`${id}-aiuto`}
+          onChange={(e) => {
+            setContenuto(e.target.value);
+          }}
+          className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2 font-mono text-sm"
+        />
+        <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+          {t('aiutoMarkdown')}
+        </p>
+      </div>
+      {operazioni.modifica.error ? <AvvisoErrore errore={operazioni.modifica.error} /> : null}
+      <InviaModulo
+        inCorso={operazioni.modifica.isPending}
+        testo={t('salva')}
+        testoInCorso={t('salvataggio')}
+      />
+      <button type="button" className="min-h-tocco underline" onClick={onFine}>
+        {t('annulla')}
+      </button>
+    </form>
+  );
+}
+
+function Bozza({
+  tenantId,
+  versioneId,
+  sezioni,
+}: {
+  tenantId: string;
+  versioneId: string;
+  sezioni: SezionePiano[];
+}) {
+  const { t } = useTranslation('piano');
+  const operazioni = useSezioni(tenantId, versioneId);
+  const [inModifica, setInModifica] = useState<string | null>(null);
+  const [daEliminare, setDaEliminare] = useState<string | null>(null);
+  const [nuovoTitolo, setNuovoTitolo] = useState('');
+  const sposta = (i: number, d: -1 | 1) => {
+    const ids = sezioni.map((s) => s.id);
+    const [x] = ids.splice(i, 1);
+    if (x) ids.splice(i + d, 0, x);
+    operazioni.ordina.mutate(ids);
+  };
+  return (
+    <>
+      <ol className="flex flex-col gap-3">
+        {sezioni.map((s, i) => (
+          <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+            {inModifica === s.id ? (
+              <Editor
+                sezione={s}
+                operazioni={operazioni}
+                onFine={() => {
+                  setInModifica(null);
+                }}
+              />
+            ) : (
+              <>
+                <h2 className="text-lg font-semibold">{s.titolo}</h2>
+                {s.contenuto ? (
+                  <Markdown testo={s.contenuto} />
+                ) : (
+                  <p className="text-neutro-700">{t('vuota')}</p>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="min-h-tocco underline"
+                    aria-label={t('modificaSezione', { titolo: s.titolo })}
+                    onClick={() => {
+                      setInModifica(s.id);
+                    }}
+                  >
+                    {t('modifica')}
+                  </button>
+                  <button
+                    type="button"
+                    className={bottoneIcona}
+                    aria-label={t('su', { titolo: s.titolo })}
+                    disabled={i === 0 || operazioni.ordina.isPending}
+                    onClick={() => {
+                      sposta(i, -1);
+                    }}
+                  >
+                    <ArrowUp aria-hidden="true" className="size-5" />
+                  </button>
+                  <button
+                    type="button"
+                    className={bottoneIcona}
+                    aria-label={t('giu', { titolo: s.titolo })}
+                    disabled={i === sezioni.length - 1 || operazioni.ordina.isPending}
+                    onClick={() => {
+                      sposta(i, 1);
+                    }}
+                  >
+                    <ArrowDown aria-hidden="true" className="size-5" />
+                  </button>
+                  {daEliminare === s.id ? (
+                    <button
+                      type="button"
+                      className="min-h-tocco font-semibold text-stato-critico underline"
+                      onClick={() => {
+                        operazioni.elimina.mutate(s.id);
+                        setDaEliminare(null);
+                      }}
+                    >
+                      {t('confermaElimina', { titolo: s.titolo })}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="min-h-tocco underline"
+                      aria-label={t('eliminaSezione', { titolo: s.titolo })}
+                      onClick={() => {
+                        setDaEliminare(s.id);
+                      }}
+                    >
+                      {t('elimina')}
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
+      {[operazioni.elimina.error, operazioni.ordina.error, operazioni.nuova.error].map((e, i) =>
+        e ? <AvvisoErrore key={i} errore={e} /> : null,
+      )}
+      <form
+        noValidate
+        aria-label={t('nuovaSezione')}
+        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!nuovoTitolo.trim()) return;
+          operazioni.nuova.mutate(nuovoTitolo.trim(), {
+            onSuccess: () => {
+              setNuovoTitolo('');
+            },
+          });
+        }}
+      >
+        <Campo
+          etichetta={t('titoloSezione')}
+          value={nuovoTitolo}
+          maxLength={160}
+          onChange={(e) => {
+            setNuovoTitolo(e.target.value);
+          }}
+        />
+        <InviaModulo
+          inCorso={operazioni.nuova.isPending}
+          testo={t('aggiungiSezione')}
+          testoInCorso={t('salvataggio')}
+        />
+      </form>
+    </>
+  );
+}
+
+/** F-060: piano HACCP con le sezioni della versione corrente; modificabile solo in bozza. */
+export function PaginaPiano() {
+  const { t } = useTranslation('piano');
+  const { tenantId, pianoId } = rotta.useParams();
+  const dettaglio = useQuery(queryPiano(tenantId, pianoId));
+  const d = dettaglio.data;
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <header className="flex items-start gap-2">
+        <Link
+          to="/t/$tenantId/piano"
+          params={{ tenantId }}
+          aria-label={t('indietro')}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+        >
+          <ArrowLeft aria-hidden="true" className="size-6" />
+        </Link>
+        <div className="flex flex-col">
+          <h1 className="text-2xl font-bold">{d?.piano.titolo ?? '…'}</h1>
+          {d?.piano.versione ? (
+            <p className="text-neutro-700">
+              {t('versione', {
+                n: d.piano.versione.numero,
+                stato: t(`stati.${d.piano.versione.stato}`),
+              })}
+            </p>
+          ) : null}
+        </div>
+      </header>
+      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+        {t('avviso')}
+      </p>
+      {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
+      {d && d.modificabile && d.piano.versione ? (
+        <Bozza tenantId={tenantId} versioneId={d.piano.versione.id} sezioni={d.sezioni} />
+      ) : (
+        <ol className="flex flex-col gap-3">
+          {d?.sezioni.map((s) => (
+            <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+              <h2 className="text-lg font-semibold">{s.titolo}</h2>
+              {s.contenuto ? (
+                <Markdown testo={s.contenuto} />
+              ) : (
+                <p className="text-neutro-700">{t('vuota')}</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}

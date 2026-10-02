@@ -794,6 +794,33 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-060: piano HACCP aziendale in bozza; una sola sezione descrittiva compilata (testo di
+    // esempio, nessun contenuto normativo), le altre da completare con il consulente.
+    const pianoDemo = await api.chiama<{ id: string; versione: { id: string } }>(
+      'POST',
+      `${t}/piani`,
+      { titolo: 'Piano HACCP – Trattoria da Esempio' },
+      rossi,
+    );
+    const dettaglioPiano = await api.chiama<{ sezioni: { id: string; chiave: string }[] }>(
+      'GET',
+      `${t}/piani/${pianoDemo.corpo.id}`,
+      undefined,
+      rossi,
+    );
+    const attivita = dettaglioPiano.corpo.sezioni.find((x) => x.chiave === 'attivita');
+    if (attivita) {
+      await api.chiama(
+        'PATCH',
+        `${t}/versioni/${pianoDemo.corpo.versione.id}/sezioni/${attivita.id}`,
+        {
+          contenuto:
+            '## Trattoria da Esempio\nRistorante con cucina tradizionale (testo di esempio).\n\n- Pranzo e cena\n- Cucina, sala, magazzino',
+        },
+        rossi,
+      );
+    }
+
     // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
     // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
     const cliente2 = await api.chiama<{ id: string }>(

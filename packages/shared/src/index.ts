@@ -11,6 +11,7 @@ export * from './infestanti.js';
 export * from './attrezzature.js';
 export * from './manutenzioni.js';
 export * from './formazione.js';
+export * from './piano-haccp.js';
 export * from './notifiche.js';
 export * from './email.js';
 export * from './firme.js';

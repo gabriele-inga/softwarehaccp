@@ -281,4 +281,20 @@ export {
   type CampiAttestato,
   type RigaAttestato,
 } from './formazione.js';
+export {
+  creaPiano,
+  creaSezione,
+  elencoPiani,
+  eliminaSezione,
+  leggiPiano,
+  leggiSezione,
+  leggiVersionePiano,
+  modificaSezione,
+  modificaTitoloPiano,
+  sezioniVersione,
+  versioniPiano,
+  type RigaPiano,
+  type RigaPianoSezione,
+  type RigaPianoVersione,
+} from './piano-haccp.js';
 export * as schema from './schema.js';
