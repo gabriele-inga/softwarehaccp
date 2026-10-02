@@ -96,10 +96,18 @@ export const sede = pgTable(
     finestraCorrezioneMinuti: integer('finestra_correzione_minuti'),
     /** F-042: immagine con le postazioni del controllo infestanti (tabella `file`). */
     planimetriaInfestantiFileId: uuid('planimetria_infestanti_file_id'),
+    /** F-148: giorni del periodo proposto dalla modalità ispezione (vuoto: predefinito dell'app). */
+    giorniIspezione: integer('giorni_ispezione'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
-  (t) => [unique('sede_tenant_id_id_key').on(t.tenantId, t.id)],
+  (t) => [
+    unique('sede_tenant_id_id_key').on(t.tenantId, t.id),
+    check(
+      'sede_giorni_ispezione_check',
+      sql`${t.giorniIspezione} IS NULL OR ${t.giorniIspezione} BETWEEN 1 AND 730`,
+    ),
+  ],
 );
 
 /**

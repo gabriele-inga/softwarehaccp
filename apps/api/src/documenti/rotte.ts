@@ -125,6 +125,22 @@ export async function scadenzeVisibili(tx: Tx, ctx: ContestoRichiesta, sede?: st
   return scadenze;
 }
 
+/** F-148: documenti non scaduti della sede e aziendali che chi chiede può vedere. */
+export async function documentiValidi(tx: Tx, ctx: ContestoRichiesta, sede: string) {
+  const categorie = categorieVisibili(ctx, await elencoCategorie(tx));
+  const oggi = dataLocale(new Date());
+  const righe = await elencoDocumenti(tx, { sede, soloCategorie: categorie.map((c) => c.id) });
+  return righe
+    .filter((d) => d.scadenza === null || d.scadenza >= oggi)
+    .map((d) => ({
+      id: d.id,
+      titolo: d.titolo,
+      categoria: categorie.find((c) => c.id === d.categoriaId)?.nome ?? '',
+      aziendale: d.sedeId === null,
+      scadenza: d.scadenza,
+    }));
+}
+
 /** Lettura delle attrezzature in almeno una sede (o in quella indicata). */
 function puoVedereManutenzioni(ctx: ContestoRichiesta, sede?: string): boolean {
   const sedi = sede ? [sede] : ctx.sedi === '*' ? [undefined] : ctx.sedi;

@@ -45,3 +45,4 @@ export function formattaData(data: Date): string {
 }
 export * from './user-agent.js';
 export * from './lotti.js';
+export * from './ispezione.js';

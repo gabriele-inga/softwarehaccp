@@ -9,6 +9,7 @@ import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { ObbligoDueFattori } from './ObbligoDueFattori.js';
+import { PulsanteIspezione } from './PulsanteIspezione.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
 
@@ -115,6 +116,7 @@ export function Shell() {
           ) : (
             <p className="text-lg font-bold text-primario">{t('nomeApp')}</p>
           )}
+          {tenantId ? <PulsanteIspezione tenantId={tenantId} /> : null}
           {tenantId ? <Campanella tenantId={tenantId} /> : null}
         </header>
 

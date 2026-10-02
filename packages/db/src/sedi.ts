@@ -20,6 +20,7 @@ export interface CampiSede {
   telefono: string | null;
   sogliaTardivaMinuti: number | null;
   finestraCorrezioneMinuti: number | null;
+  giorniIspezione: number | null;
 }
 
 export function elencoSedi(tx: Tx, conArchiviate = false): Promise<RigaSede[]> {

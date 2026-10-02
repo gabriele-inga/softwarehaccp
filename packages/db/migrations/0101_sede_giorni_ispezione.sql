@@ -1,0 +1,2 @@
+ALTER TABLE "sede" ADD COLUMN "giorni_ispezione" integer;--> statement-breakpoint
+ALTER TABLE "sede" ADD CONSTRAINT "sede_giorni_ispezione_check" CHECK ("sede"."giorni_ispezione" IS NULL OR "sede"."giorni_ispezione" BETWEEN 1 AND 730);

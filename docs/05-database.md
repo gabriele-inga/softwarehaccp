@@ -26,7 +26,7 @@ Convenzioni:
 ## 2. Anagrafica
 | Tabella | Tipo | Colonne principali |
 |---|---|---|
-| `sede` | 🏢 | tenant_id, nome, indirizzo, comune, provincia, cap, numero_registrazione (testo libero), telefono, archiviata_il, soglia_tardiva_minuti (F-030, opz.: oltre questa soglia una registrazione è "inserimento tardivo" e serve il motivo, Q-007), finestra_correzione_minuti (F-031, opz.: entro questi minuti dalla ricezione chi ha registrato può correggere, Q-006), planimetria_infestanti_file_id (F-042, opz.: immagine con le postazioni, riferimento a `file`) |
+| `sede` | 🏢 | tenant_id, nome, indirizzo, comune, provincia, cap, numero_registrazione (testo libero), telefono, archiviata_il, soglia_tardiva_minuti (F-030, opz.: oltre questa soglia una registrazione è "inserimento tardivo" e serve il motivo, Q-007), finestra_correzione_minuti (F-031, opz.: entro questi minuti dalla ricezione chi ha registrato può correggere, Q-006), planimetria_infestanti_file_id (F-042, opz.: immagine con le postazioni, riferimento a `file`), giorni_ispezione (F-148, opz. 1–730: periodo proposto dalla modalità ispezione; 0101) |
 | `locale` | 📍 | tenant_id, sede_id, nome, ordine, archiviato_il | F-018: RLS `tenant_isolation` + `sede_scope`; FK composta con la sede; si archivia, non si cancella (niente `descrizione` per ora) |
 | `addetto` | 🏢 | tenant_id, utente_id (opz.), nome, cognome, mansione, attivo, data_cessazione (opz.) — sedi via `addetto_sede` |
 | `addetto_sede` | 🏢 | tenant_id, addetto_id, sede_id |

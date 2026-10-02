@@ -24,6 +24,14 @@ const minuti = z
   .nullable()
   .optional();
 
+/** F-148: giorni del periodo proposto in modalità ispezione. */
+const giorni = z
+  .union([z.number(), z.string()])
+  .transform((v) => (v === '' ? null : Number(v)))
+  .pipe(z.number().int({ error: 'Numero intero di giorni' }).min(1).max(730).nullable())
+  .nullable()
+  .optional();
+
 export const schemaDatiSede = z.object({
   nome,
   indirizzo: testo(200),
@@ -66,6 +74,7 @@ export const schemaDatiSede = z.object({
    * approvazione. Nessun default: vuota ⇒ ogni correzione richiede il flag `A`.
    */
   finestraCorrezioneMinuti: minuti,
+  giorniIspezione: giorni,
 });
 export type DatiSede = z.input<typeof schemaDatiSede>;
 export const schemaModificaSede = schemaDatiSede.partial();
@@ -82,6 +91,7 @@ export const schemaSede = z
     telefono: z.string().nullable(),
     sogliaTardivaMinuti: z.number().int().nullable(),
     finestraCorrezioneMinuti: z.number().int().nullable(),
+    giorniIspezione: z.number().int().nullable().default(null),
     archiviata: z.boolean(),
   })
   .meta({ id: 'Sede' });

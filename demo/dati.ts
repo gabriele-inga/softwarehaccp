@@ -269,6 +269,8 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         indirizzo: 'Via Roma 1',
         // ESEMPIO – da definire dal consulente HACCP: finestra per le correzioni (F-031).
         finestraCorrezioneMinuti: 60,
+        // F-148: la modalità ispezione propone gli ultimi 14 giorni di registri.
+        giorniIspezione: 14,
       },
       marco,
     );

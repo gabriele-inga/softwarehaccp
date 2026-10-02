@@ -701,3 +701,9 @@
 - Decisioni: la catena resta nella sede (gli ingredienti sono sempre della stessa sede, la RLS fa il resto); per ogni voce si mostra il livello più vicino; il CSV è generato al volo dall'api (piccolo) invece che con un job di export; helper CSV comune in `apps/api/src/csv.ts` (riusato dall'audit).
 - Problemi / debito tecnico: le etichette (F-144) non sono ancora collegate alla catena; nessun PDF del richiamo (il CSV basta per ora).
 - Prossima feature suggerita: F-148
+
+## 2026-10-02 — F-148 Modalità ispezione
+- Fatto: rotta `GET /sedi/:s/ispezione` con piano in vigore, registri del periodo per punto (solo ultime versioni), NC aperte o del periodo, documenti e attestati validi, DDT del periodo e numero di lotti in giacenza, ogni sezione solo con la lettura sulla sua funzione; `POST …/ispezione/avvio` scrive `avvio_ispezione` nell'audit; colonna `sede.giorni_ispezione` (migrazione 0101) per il periodo proposto, modificabile nella scheda della sede; pagina web "Ispezione in corso" raggiungibile da un pulsante sempre presente nell'intestazione, con scelta del periodo, richiesta del pacchetto ZIP (F-079) e schermo intero; demo con 14 giorni.
+- Decisioni: senza configurazione il periodo proposto è di 30 giorni (`GIORNI_ISPEZIONE_PREDEFINITI`: preferenza d'uso dell'app, non un valore normativo); la vista è di sola consultazione e non contiene diciture sulla conformità; il permesso minimo è la lettura dei registri della sede.
+- Problemi / debito tecnico: lo schermo intero usa la Fullscreen API del browser (su iPhone Safari non è disponibile per le pagine: il pulsante non compare); l'avvio si registra a ogni apertura della pagina.
+- Prossima feature suggerita: F-097

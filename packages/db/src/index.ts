@@ -438,3 +438,4 @@ export {
   type RigaPreparazione,
   type RigaRicetta,
 } from './preparazioni.js';
+export { riepilogoRegistri } from './ispezione.js';

@@ -58,6 +58,7 @@ const CAMPI_SEDE = [
   'telefono',
   'sogliaTardivaMinuti',
   'finestraCorrezioneMinuti',
+  'giorniIspezione',
 ] as const;
 
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -76,6 +77,7 @@ function sedePubblica(s: RigaSede, completa: boolean) {
     telefono: completa ? s.telefono : vuoto,
     sogliaTardivaMinuti: completa ? s.sogliaTardivaMinuti : null,
     finestraCorrezioneMinuti: completa ? s.finestraCorrezioneMinuti : null,
+    giorniIspezione: s.giorniIspezione,
     archiviata: s.archiviataIl !== null,
   };
 }
@@ -173,6 +175,7 @@ export function rotteSedi(istanza: FastifyInstance, { db }: { db: Db }): void {
         telefono: b.telefono ?? null,
         sogliaTardivaMinuti: b.sogliaTardivaMinuti ?? null,
         finestraCorrezioneMinuti: b.finestraCorrezioneMinuti ?? null,
+        giorniIspezione: b.giorniIspezione ?? null,
       };
       const s = await withTenant(db, contestoDb(ctx), async (tx) => {
         await controllaLimiteSedi(tx, ctx);

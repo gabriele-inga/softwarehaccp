@@ -43,6 +43,7 @@ import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
 import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
+import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
@@ -348,6 +349,12 @@ const preparazioni = createRoute({
   path: '/preparazioni',
   component: PaginaPreparazioni,
 });
+// F-148: modalità ispezione della sede corrente.
+const ispezione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/ispezione',
+  component: PaginaIspezione,
+});
 // F-143: catena a monte e a valle di un lotto o di una preparazione.
 const idOpzionale = (v: unknown) =>
   typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined;
@@ -496,6 +503,7 @@ const alberoRotte = radice.addChildren([
     archivioDdt,
     preparazioni,
     tracciabilita,
+    ispezione,
     ricette,
     materiePrime,
     pulizie,

@@ -1,0 +1,86 @@
+/** F-148: vista unica della sede per un'ispezione, in sola lettura. */
+import { z } from 'zod';
+import { STATI_NC } from './nc.js';
+
+/** Giorni proposti quando la sede non ne ha configurati (preferenza dell'app, non normativa). */
+export const GIORNI_ISPEZIONE_PREDEFINITI = 30;
+
+export const schemaPeriodoIspezione = z
+  .object({ dal: z.iso.date().optional(), al: z.iso.date().optional() })
+  .refine((p) => !p.dal || !p.al || p.dal <= p.al, { error: 'Periodo non valido' });
+
+/** Ogni sezione è `null` quando chi guarda non ha il permesso di lettura su quella funzione. */
+export const schemaIspezione = z
+  .object({
+    sedeId: z.uuid(),
+    dal: z.iso.date(),
+    al: z.iso.date(),
+    piani: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          aziendale: z.boolean(),
+          versione: z.number().int(),
+          approvataIl: z.iso.datetime({ offset: true }).nullable(),
+        }),
+      )
+      .nullable(),
+    registri: z
+      .array(
+        z.object({
+          puntoId: z.uuid(),
+          punto: z.string(),
+          registro: z.string(),
+          numero: z.number().int(),
+          nonConformi: z.number().int(),
+          ultima: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .nullable(),
+    nc: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          codice: z.string(),
+          titolo: z.string(),
+          stato: z.enum(STATI_NC),
+          rilevataIl: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .nullable(),
+    documenti: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          categoria: z.string(),
+          aziendale: z.boolean(),
+          scadenza: z.iso.date().nullable(),
+        }),
+      )
+      .nullable(),
+    attestati: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          addetto: z.string(),
+          tipo: z.string(),
+          scadeIl: z.string().nullable(),
+        }),
+      )
+      .nullable(),
+    ddt: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          numero: z.string(),
+          data: z.iso.date(),
+          fornitore: z.string().nullable(),
+        }),
+      )
+      .nullable(),
+    lottiInGiacenza: z.number().int().nullable(),
+  })
+  .meta({ id: 'Ispezione' });
+export type Ispezione = z.infer<typeof schemaIspezione>;

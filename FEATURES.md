@@ -1268,13 +1268,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 
 ### Ispezione, sensori e automazione
 
-### [ ] F-148 Modalità ispezione · M
+### [x] F-148 Modalità ispezione · M
 - Dipende da: F-049, F-051, F-055
 - Criteri di accettazione:
   - Pulsante "Ispezione in corso" sempre raggiungibile da smartphone: in pochi secondi una vista unica della sede con piano in vigore, registri di un periodo scelto (default configurabile), NC, documenti e attestati validi, DDT e lotti se presenti
   - Da lì si genera il pacchetto PDF/ZIP (con F-079) e si può mostrare a schermo intero in sola lettura; attivazione registrata nell'audit log
   - Test: la vista rispetta l'ambito di sede; nessuna dicitura di "conformità garantita"
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/0101_sede_giorni_ispezione.sql`, `packages/db/src/{ispezione,sedi,schema,index}.ts`, `packages/shared/src/{ispezione,sedi,index}.ts`, `apps/api/src/ispezione/rotte.ts` (+ test), `apps/api/src/{app,sedi/rotte,documenti/rotte,formazione/rotte}.ts`, `apps/web/src/pagine/ispezione/PaginaIspezione.tsx` (+ test), `apps/web/src/componenti/{PulsanteIspezione,Shell}.tsx`, `apps/web/src/api/ispezione.ts`, `apps/web/src/pagine/sedi/CampiSede.tsx`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-149 Sensori: registro continuo di temperatura e umidità · L
 - Dipende da: F-113

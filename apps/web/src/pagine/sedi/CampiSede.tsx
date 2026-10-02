@@ -63,6 +63,15 @@ export function CampiSede({
         disabled={disabilitati}
         errori={errori['finestraCorrezioneMinuti']}
       />
+      <Campo
+        etichetta={t('giorniIspezione')}
+        aiuto={t('aiutoGiorniIspezione')}
+        name="giorniIspezione"
+        inputMode="numeric"
+        defaultValue={valori?.giorniIspezione ?? ''}
+        disabled={disabilitati}
+        errori={errori['giorniIspezione']}
+      />
     </>
   );
 }

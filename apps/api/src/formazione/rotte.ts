@@ -94,6 +94,17 @@ function pubblico(r: RigaAttestato, addetti: readonly RigaAddetto[], oggi: strin
   };
 }
 
+/** F-148: attestati attivi non scaduti degli addetti della sede visibili a chi chiede. */
+export async function attestatiValidi(tx: Tx, ctx: ContestoRichiesta, sede: string) {
+  const addetti = await addettiVisibili(tx, ctx, sede);
+  const oggi = dataLocale(new Date());
+  const righe = await elencoAttestati(tx, { addetti: addetti.map((a) => a.id), soloAttivi: true });
+  return righe
+    .map((r) => pubblico(r, addetti, oggi))
+    .filter((a) => a.statoScadenza !== 'scaduto')
+    .map((a) => ({ id: a.id, addetto: a.addetto, tipo: a.tipo, scadeIl: a.scadeIl }));
+}
+
 /** F-059: attestati attivi scaduti o nel preavviso, per chi li può vedere. */
 export async function scadenzeFormazione(
   tx: Tx,

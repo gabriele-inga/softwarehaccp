@@ -1,0 +1,204 @@
+/** Modalità ispezione (F-148). */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+
+const ID = (n: number) => `${String(n).padStart(8, '0')}-4b5a-4c6d-8e7f-9a0b1c2d3e4f`;
+const vista = (dal: string, al: string) => ({
+  sedeId: S,
+  dal,
+  al,
+  piani: [
+    {
+      id: ID(1),
+      titolo: 'Piano HACCP',
+      aziendale: true,
+      versione: 2,
+      approvataIl: '2026-09-01T10:00:00.000Z',
+    },
+  ],
+  registri: [
+    {
+      puntoId: ID(2),
+      punto: 'Frigo 1',
+      registro: 'Temperature',
+      numero: 3,
+      nonConformi: 1,
+      ultima: '2026-10-01T08:00:00.000Z',
+    },
+  ],
+  nc: [
+    {
+      id: ID(3),
+      codice: 'NC-2026-1',
+      titolo: 'Frigo fuori temperatura',
+      stato: 'aperta',
+      rilevataIl: '2026-10-01T08:00:00.000Z',
+    },
+  ],
+  documenti: [
+    { id: ID(4), titolo: 'Analisi acqua', categoria: 'Analisi', aziendale: false, scadenza: null },
+  ],
+  attestati: null,
+  ddt: [{ id: ID(5), numero: '145', data: '2026-09-30', fornitore: 'Latteria Rossi' }],
+  lottiInGiacenza: 4,
+});
+let corpi: { k: string; corpo: unknown }[] = [];
+let chiamate: string[] = [];
+function rispondi() {
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    chiamate.push(k);
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(contesto),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      [`GET /sedi/${S}/ispezione`]: () => json(vista('2026-09-03', '2026-10-02')),
+      [`GET /sedi/${S}/ispezione?dal=2026-09-01&al=2026-10-02`]: () =>
+        json(vista('2026-09-01', '2026-10-02')),
+      [`POST /sedi/${S}/ispezione/avvio`]: () => new Response(null, { status: 204 }),
+      'POST /export': () =>
+        json(
+          {
+            id: ID(6),
+            tipo: 'pacchetto_ispezione',
+            sedeId: S,
+            dal: '2026-09-01',
+            al: '2026-10-02',
+            versione: null,
+            stato: 'in_coda',
+            creatoIl: new Date().toISOString(),
+            completatoIl: null,
+            scadeIl: null,
+            impronta: null,
+            url: null,
+          },
+          202,
+        ),
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+  chiamate = [];
+});
+
+describe('modalità ispezione', () => {
+  it('dal pulsante nell’intestazione: vista della sede, periodo, avvio e pacchetto', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/oggi`);
+    fireEvent.click(await screen.findByRole('link', { name: 'Ispezione in corso' }));
+    expect(await screen.findByText('Piano HACCP · versione 2')).toBeDefined();
+    expect(screen.getByText('Temperature · Frigo 1')).toBeDefined();
+    expect(
+      screen.getByText(/^3 registrazioni · non conformi: 1 · ultima il 0?1\/10\/2026$/),
+    ).toBeDefined();
+    expect(screen.getByText('NC-2026-1 · Frigo fuori temperatura')).toBeDefined();
+    expect(screen.getByText('Analisi · della sede · senza scadenza')).toBeDefined();
+    expect(screen.getByText('DDT 145 del 30/09/2026')).toBeDefined();
+    expect(screen.getByText('Lotti in giacenza: 4')).toBeDefined();
+    // Senza permesso sugli attestati la sezione non c'è.
+    expect(screen.queryByRole('heading', { name: 'Attestati di formazione validi' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/garantit|certificat/i);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    await waitFor(() => {
+      expect(chiamate.filter((c) => c === `POST /sedi/${S}/ispezione/avvio`)).toHaveLength(1);
+    });
+
+    const dal = screen.getByLabelText('Dal giorno') as HTMLInputElement;
+    expect(dal.value).toBe('2026-09-03');
+    fireEvent.change(dal, { target: { value: '2026-09-01' } });
+    await waitFor(() => {
+      expect(chiamate).toContain(`GET /sedi/${S}/ispezione?dal=2026-09-01&al=2026-10-02`);
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Prepara il pacchetto per l’ispezione (ZIP)' }),
+    );
+    expect(
+      await screen.findByText(/Pacchetto in preparazione: lo trovi tra le esportazioni\./),
+    ).toBeDefined();
+    expect(corpi.find((c) => c.k === 'POST /export')?.corpo).toEqual({
+      tipo: 'pacchetto_ispezione',
+      sedeId: S,
+      dal: '2026-09-01',
+      al: '2026-10-02',
+    });
+  });
+});
