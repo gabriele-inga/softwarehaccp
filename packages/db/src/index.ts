@@ -3,7 +3,9 @@ export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
 export { creaProduttoreCoda, SCHEMA_CODA, type ProduttoreCoda } from './coda.js';
 export { UTENTE_SISTEMA, withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {
+  accessiOperatore,
   accessiPropri,
+  type AccessoOperatore,
   datiAccount,
   emailUtenteAttivo,
   membershipAttive,

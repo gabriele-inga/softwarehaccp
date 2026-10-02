@@ -6,6 +6,7 @@ import { api } from '../api/client.js';
 import { chiaviQuery, querySessione } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { AvvisoOk, RiquadroAccesso } from './accesso/comune.js';
+import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
 import { ModuloCodice } from './PaginaDueFattori.js';
 
@@ -119,6 +120,7 @@ export function PaginaProfilo() {
         )}
       </section>
       <PreferenzeNotifiche />
+      <MieiAccessi />
       <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
         <h2 id="titolo-dati-personali" className="text-lg font-semibold">
           {t('datiPersonali')}

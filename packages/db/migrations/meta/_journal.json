@@ -659,6 +659,13 @@
       "when": 1790929577157,
       "tag": "0093_dati_personali",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1790931196787,
+      "tag": "0094_accessi_operatore",
+      "breakpoints": true
     }
   ]
 }

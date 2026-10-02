@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "ops:reset-2fa": "tsx src/ops/reset-due-fattori.ts"
+    "ops:reset-2fa": "tsx src/ops/reset-due-fattori.ts",
+    "ops:accessi": "tsx src/ops/accessi.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143",

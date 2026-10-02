@@ -204,3 +204,42 @@ export async function datiAccount(db: Db, utenteId: string) {
     .where(eq(utente.id, utenteId));
   return r ?? null;
 }
+
+export interface AccessoOperatore {
+  il: string;
+  azione: string;
+  email: string | null;
+  utenteId: string | null;
+  ip: string | null;
+  userAgent: string | null;
+  operatore: string | null;
+}
+
+/**
+ * F-124: tutti gli eventi di accesso di un indirizzo (anche falliti), dal più recente; solo per
+ * l'operatore della piattaforma (contesto di sistema `withUtente(db, UTENTE_SISTEMA, …)`).
+ */
+export async function accessiOperatore(
+  tx: Tx,
+  email: string,
+  limite: number,
+): Promise<AccessoOperatore[]> {
+  const righe = await tx.execute<{
+    il: string | Date;
+    azione: string;
+    email: string | null;
+    utente_id: string | null;
+    ip: string | null;
+    user_agent: string | null;
+    operatore: string | null;
+  }>(sql`select * from accessi_operatore(${email}, ${limite})`);
+  return [...righe].map((r) => ({
+    il: new Date(r.il).toISOString(),
+    azione: r.azione,
+    email: r.email,
+    utenteId: r.utente_id,
+    ip: r.ip,
+    userAgent: r.user_agent,
+    operatore: r.operatore,
+  }));
+}

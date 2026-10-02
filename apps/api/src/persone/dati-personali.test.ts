@@ -64,4 +64,27 @@ describe('dati personali', () => {
       (await appTest.app.inject({ method: 'GET', url: '/api/v1/me/dati-personali' })).statusCode,
     ).toBe(401);
   });
+
+  it('F-124: i miei accessi senza tentativi falliti né eventi altrui, dispositivo leggibile', async () => {
+    const { amministratore, membro } = await azienda();
+    const giulia = await membro('responsabile_haccp', '*', 'Giulia');
+    const [u] = await admin<{ email: string }[]>`select email from utente where id = ${giulia.id}`;
+    const fallito = await appTest.app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: { 'x-requested-with': 'haccp', 'user-agent': 'Attaccante/1.0' },
+      payload: { email: u?.email ?? '', password: 'sbagliata-sbagliata' },
+    });
+    expect(fallito.statusCode).toBe(401);
+    const res = await chiama('GET', '/me/accessi', giulia);
+    expect(res.statusCode).toBe(200);
+    const accessi = res.json<{ accessi: { azione: string; dispositivo: string | null }[] }>()
+      .accessi;
+    expect(accessi.map((a) => a.azione)).toEqual(['registrazione']);
+    expect(res.body).not.toContain('Attaccante');
+    expect(res.body).not.toContain(amministratore.id);
+    expect(
+      (await appTest.app.inject({ method: 'GET', url: '/api/v1/me/accessi' })).statusCode,
+    ).toBe(401);
+  });
 });

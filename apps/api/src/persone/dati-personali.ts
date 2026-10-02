@@ -17,17 +17,55 @@ import {
   withUtente,
   type Db,
 } from '@haccp/db';
-import { ORA_DIGEST_PREDEFINITA, schemaDatiPersonali, schemaErrore } from '@haccp/shared';
+import {
+  descriviUserAgent,
+  ORA_DIGEST_PREDEFINITA,
+  schemaDatiPersonali,
+  schemaErrore,
+  schemaMieiAccessi,
+} from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
 import { stato as statoDueFattori } from '../auth/due-fattori/servizio.js';
 import { inviaErrore } from '../errori.js';
 
+/** Accessi mostrati in "I miei accessi" (parametro di visualizzazione). */
+const ULTIMI_ACCESSI = 30;
+
 export function rotteDatiPersonali(
   istanza: FastifyInstance,
   { db, auth }: { db: Db; auth: Auth },
 ): void {
+  // F-124: "I miei accessi": gli ultimi eventi riusciti dell'utente (niente tentativi falliti).
+  istanza.withTypeProvider<ZodTypeProvider>().get(
+    '/me/accessi',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'I propri ultimi accessi (login, logout e altri eventi riusciti)',
+        security: [{ sessione: [] }],
+        response: { 200: schemaMieiAccessi, 401: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const sessione = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+      if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      const accessi = await withUtente(db, sessione.user.id, (tx) => accessiPropri(tx));
+      return reply.send({
+        accessi: accessi
+          .slice(-ULTIMI_ACCESSI)
+          .reverse()
+          .map((a) => ({
+            il: a.il,
+            azione: a.azione,
+            ip: a.ip,
+            dispositivo: descriviUserAgent(a.userAgent),
+          })),
+      });
+    },
+  );
+
   istanza.withTypeProvider<ZodTypeProvider>().get(
     '/me/dati-personali',
     {

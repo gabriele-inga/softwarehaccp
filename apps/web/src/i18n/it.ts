@@ -1370,6 +1370,22 @@ export const it = {
     vaiProfilo: 'Vai al profilo',
   },
   profilo: {
+    accessi: {
+      titolo: 'I miei accessi',
+      spiegazione:
+        'Gli ultimi accessi al tuo account. Se ne vedi uno che non riconosci, cambia la password e avvisa l’amministratore.',
+      azioni: {
+        registrazione: 'Account creato',
+        login: 'Accesso',
+        logout: 'Uscita',
+        reset_password: 'Password reimpostata',
+        due_fattori_attivata: 'Verifica in due passaggi attivata',
+        due_fattori_disattivata: 'Verifica in due passaggi disattivata',
+        due_fattori_codici_rigenerati: 'Nuovi codici di backup',
+        due_fattori_reset: 'Verifica in due passaggi azzerata dal supporto',
+        login_pin: 'Accesso con il PIN su un dispositivo condiviso',
+      },
+    },
     datiPersonali: 'I tuoi dati',
     spiegazioneDatiPersonali:
       'Scarica in un file JSON i dati del tuo account, gli accessi e, per ogni azienda, le registrazioni e le firme fatte da te.',

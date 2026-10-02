@@ -671,3 +671,9 @@
 - Decisioni: azione e tipo di elemento come testo libero (con esempi): l'elenco delle azioni cresce con le funzioni.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-124
+
+## 2026-10-02 — F-124 Consultazione degli eventi di accesso
+- Fatto: `accessi_propri()` (SECURITY DEFINER) ora esclude i tentativi falliti, che possono essere di altri (0094); `GET /me/accessi` restituisce gli ultimi 30 eventi riusciti dell'utente con data, IP e dispositivo leggibile dallo user agent ("Chrome su Android", funzione condivisa `descriviUserAgent`). La consultazione completa (falliti con l'email digitata, operatore dei reset) è solo per l'operatore della piattaforma con `pnpm --filter @haccp/api ops:accessi -- --email …`, tramite la funzione `accessi_operatore()` riservata al contesto di sistema. Web: "I miei accessi" nel profilo. Test db (propri riusciti, mai altrui né falliti, funzione dell'operatore rifiutata a un utente), shared (user agent), api (un login fallito sul proprio indirizzo non compare) e web.
+- Decisioni: anche l'export dei dati personali (F-080) usa la stessa funzione, quindi non include i tentativi falliti.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-139

@@ -125,6 +125,7 @@
 | Metodo | Path | Descrizione | Perm. |
 |---|---|---|---|
 | GET | `/t/:t/notifiche?nonLette=` · POST `/t/:t/notifiche/:id/letta` · POST `/t/:t/notifiche/lette` | Centro notifiche | autenticato |
+| GET | `/me/accessi` | F-124: "I miei accessi": ultimi 30 eventi riusciti dell'utente `{accessi:[{il, azione, ip, dispositivo}]}` (funzione `accessi_propri()`, senza tentativi falliti). La consultazione completa (falliti ed email tentate) è solo dell'operatore: `pnpm --filter @haccp/api ops:accessi -- --email …` | autenticato |
 | GET | `/me/dati-personali` | F-080: JSON scaricabile con account, preferenze, eventi di accesso propri e, per ogni azienda attiva, registrazioni e firme dell'utente nell'ambito della propria membership; nessun segreto | autenticato (2FA se richiesta) |
 | GET/PUT | `/me/preferenze-notifiche` | F-071: `{digest: {attivo, ora}, spente: [{evento, canale: email/digest}]}` (globali per l'utente) | autenticato |
 | POST | `/disiscrizione-digest` | F-071: `{token}` dal link dell'email ⇒ 204, digest spento; 404 se il token non esiste | pubblico |

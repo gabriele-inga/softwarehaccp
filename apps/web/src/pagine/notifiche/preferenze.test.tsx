@@ -53,6 +53,17 @@ function rispondi(disiscrizione = 204) {
           spente: [{ evento: 'nc.aperta', canale: 'email' }],
         }),
       'PUT /me/preferenze-notifiche': () => json(corpi.at(-1)?.corpo),
+      'GET /me/accessi': () =>
+        json({
+          accessi: [
+            {
+              il: '2026-10-02T08:00:00.000Z',
+              azione: 'login',
+              ip: '10.0.0.1',
+              dispositivo: 'Chrome su Android',
+            },
+          ],
+        }),
       'POST /disiscrizione-digest': () =>
         disiscrizione === 204
           ? new Response(null, { status: 204 })
@@ -101,6 +112,8 @@ describe('preferenze delle notifiche', () => {
       });
     });
     expect(await screen.findByText('Preferenze salvate.')).toBeDefined();
+    // F-124: i miei accessi.
+    expect(screen.getByText('02/10/26, 10:00 · Chrome su Android · 10.0.0.1')).toBeDefined();
     // F-080: scaricamento dei dati personali.
     expect(
       screen.getByRole('link', { name: 'Scarica i miei dati personali' }).getAttribute('href'),

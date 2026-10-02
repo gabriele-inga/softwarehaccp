@@ -1074,13 +1074,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test di permesso (solo `audit:L`) e di isolamento
 - Completata il: 2026-10-02 · File: `packages/db/src/{audit,index}.ts`, `packages/shared/src/audit-log.ts`, `apps/api/src/audit/rotte.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/audit/PaginaAudit.tsx` (+ test), `apps/web/src/api/audit.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `docs/06`. Job settimanale di verifica già presente (F-123/F-128)
 
-### [ ] F-124 Consultazione degli eventi di accesso · S
+### [x] F-124 Consultazione degli eventi di accesso · S
 - Dipende da: F-121, F-010
 - Criteri di accettazione:
   - "I miei accessi": ogni utente vede i propri ultimi login/logout (data, IP, dispositivo dal user agent) tramite una funzione `SECURITY DEFINER` filtrata sull'utente della sessione (`app_user` non legge `audit_accessi`)
   - Consultazione completa (con i login falliti e le email tentate) riservata all'operatore piattaforma, fuori dalle rotte dei tenant
   - Test: un utente non vede gli eventi di altri né i tentativi falliti
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/0094_accessi_operatore.sql`, `packages/db/src/{accessi,index}.ts` (+ `accessi-propri.test.ts`), `packages/shared/src/user-agent.ts` (+ test), `apps/api/src/persone/dati-personali.ts` (+ test), `apps/api/src/ops/accessi.ts`, `apps/api/package.json`, `apps/web/src/pagine/notifiche/MieiAccessi.tsx`, `apps/web/src/pagine/PaginaProfilo.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-082 Hardening sicurezza · S
 - Dipende da: F-010

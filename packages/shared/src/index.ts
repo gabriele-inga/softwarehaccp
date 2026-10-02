@@ -43,3 +43,4 @@ export function formattaData(data: Date): string {
     year: 'numeric',
   }).format(data);
 }
+export * from './user-agent.js';
