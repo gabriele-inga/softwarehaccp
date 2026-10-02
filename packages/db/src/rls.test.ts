@@ -128,6 +128,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano',
       'piano_sezione',
       'piano_versione',
+      'proposta_piano',
       'punto_controllo',
       'punto_critico',
       'registrazione',

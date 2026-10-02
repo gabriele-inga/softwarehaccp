@@ -13,6 +13,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import { Fasi } from './Fasi.js';
 import { Pericoli } from './Pericoli.js';
 import { PuntiCritici } from './PuntiCritici.js';
+import { Proposte } from './Proposte.js';
 import { Revisioni } from './Revisioni.js';
 import { queryContesto } from '../../api/query.js';
 
@@ -326,6 +327,15 @@ export function PaginaPiano() {
         {t('avviso')}
       </p>
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
+      {d ? (
+        <Proposte
+          tenantId={tenantId}
+          pianoId={pianoId}
+          sezioni={d.sezioni}
+          scrittura={scrittura}
+          onBozza={setVersione}
+        />
+      ) : null}
       {d ? (
         <Revisioni
           tenantId={tenantId}

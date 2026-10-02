@@ -26,6 +26,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { proponiAggiornamento } from '../piano/proposte.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
@@ -106,6 +107,13 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
           entitaTipo: 'fornitore',
           entitaId: nuovo.id,
           dopo: fornitorePubblico(nuovo),
+        });
+        // F-152: un nuovo fornitore può richiedere di aggiornare il piano.
+        await proponiAggiornamento(tx, ctx, {
+          evento: 'fornitore',
+          entitaId: nuovo.id,
+          sedeId: null,
+          descrizione: `Nuovo fornitore: ${nuovo.ragioneSociale}`,
         });
         return nuovo;
       });

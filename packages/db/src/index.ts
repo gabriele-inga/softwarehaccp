@@ -282,6 +282,11 @@ export {
   type RigaAttestato,
 } from './formazione.js';
 export {
+  creaProposte,
+  gestisciProposte,
+  leggiProposta,
+  proposteAperte,
+  type RigaProposta,
   aggiornaVersionePiano,
   copiaContenutoVersione,
   creaVersionePiano,

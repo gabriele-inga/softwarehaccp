@@ -696,6 +696,16 @@ export const it = {
       rimosse: '{{ambito}} rimossa: {{voce}}',
     },
   },
+  proposte: {
+    titolo_one: '{{count}} proposta di aggiornamento',
+    titolo_other: '{{count}} proposte di aggiornamento',
+    spiegazione:
+      'Nate da modifiche della configurazione. Il piano in vigore non cambia finché una revisione non viene approvata.',
+    daRivedere: 'Da rivedere: {{sezioni}}',
+    ignora: 'Ignora',
+    ignoraDi: 'Ignora: {{descrizione}}',
+    prepara: 'Prepara la revisione',
+  },
   manutenzioni: {
     piani: 'Piani di manutenzione',
     nessunPiano: 'Nessun piano di manutenzione.',

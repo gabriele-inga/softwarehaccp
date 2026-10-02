@@ -905,6 +905,14 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       );
     }
 
+    // F-152: un fornitore aggiunto dopo il piano genera una proposta di aggiornamento.
+    await api.chiama(
+      'POST',
+      `${t}/fornitori`,
+      { ragioneSociale: 'Pescheria del Porto (demo)', categorie: ['Pesce'] },
+      marco,
+    );
+
     // F-023: un secondo cliente della consulente Anna Rossi, ancora da configurare, per
     // mostrare "I miei clienti" (nome dopo "Trattoria": l'ingresso resta sulla Trattoria).
     const cliente2 = await api.chiama<{ id: string }>(

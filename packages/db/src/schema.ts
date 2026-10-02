@@ -1817,3 +1817,43 @@ export const puntoCritico = pgTable(
     check('punto_critico_tipo', sql`${t.tipo} IN ('CCP', 'CP', 'altro')`),
   ],
 );
+
+/**
+ * F-152: proposta di aggiornamento di un piano nata da una modifica della configurazione
+ * (nuovo punto di controllo, attrezzatura, modello di registro, fornitore). Non tocca il piano:
+ * si accoglie preparando una revisione (approvata poi con F-064) o si ignora.
+ */
+export const propostaPiano = pgTable(
+  'proposta_piano',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    pianoId: uuid('piano_id').notNull(),
+    evento: text('evento').notNull(),
+    entitaTipo: text('entita_tipo').notNull(),
+    entitaId: uuid('entita_id').notNull(),
+    descrizione: text('descrizione').notNull(),
+    /** Chiavi delle sezioni suggerite da rivedere. */
+    sezioni: text('sezioni')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    stato: text('stato').notNull().default('aperta'),
+    versioneId: uuid('versione_id'),
+    gestitaIl: timestamp('gestita_il', { withTimezone: true }),
+    gestitaDa: uuid('gestita_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('proposta_piano_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'proposta_piano_piano_fk',
+      columns: [t.tenantId, t.pianoId],
+      foreignColumns: [piano.tenantId, piano.id],
+    }),
+    check('proposta_piano_stato', sql`${t.stato} IN ('aperta', 'accolta', 'ignorata')`),
+    index('proposta_piano_aperte_idx').on(t.tenantId, t.pianoId, t.stato),
+  ],
+);

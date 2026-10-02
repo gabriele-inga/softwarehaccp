@@ -6,6 +6,8 @@ import {
   schemaPericolo,
   schemaPuntoCritico,
   schemaConfrontoPiano,
+  schemaElencoProposte,
+  schemaProposta,
   schemaVoceVersionePiano,
   type DatiFase,
   type EsitoPiano,
@@ -211,4 +213,38 @@ export function queryConfronto(tenantId: string, pianoId: string, da: string, a:
         signal,
       ),
   });
+}
+
+/** F-152: proposte di aggiornamento del piano. */
+export function queryProposte(tenantId: string, pianoId: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), pianoId, 'proposte'] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/piani/${encodeURIComponent(pianoId)}/proposte`,
+        schemaElencoProposte,
+        signal,
+      ),
+  });
+}
+
+export function useProposte(tenantId: string, pianoId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    prepara: useMutation({
+      mutationFn: (proposte: string[]) =>
+        api.post(
+          `${t(tenantId)}/piani/${encodeURIComponent(pianoId)}/proposte/prepara`,
+          { proposte },
+          schemaVoceVersionePiano,
+        ),
+      onSuccess: aggiorna,
+    }),
+    ignora: useMutation({
+      mutationFn: (id: string) =>
+        api.post(`${t(tenantId)}/proposte/${encodeURIComponent(id)}/ignora`, {}, schemaProposta),
+      onSuccess: aggiorna,
+    }),
+  };
 }

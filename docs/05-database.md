@@ -44,6 +44,7 @@ Convenzioni:
 | `pericolo` | 🏢 | tenant_id, versione_id, fase_id, categoria (`biologico`/`chimico`/`fisico`/`allergene`/`altro`), descrizione, valutazione jsonb (scale di `matrice_rischio`), significativo bool, misure_controllo | Nessun calcolo automatico di CCP (Q-003); F-062: FK alla fase con ON DELETE CASCADE |
 | `matrice_rischio` | 🏢 | tenant_id, nome, assi jsonb, operazione (`prodotto`/`somma`), soglie jsonb | Configurata dal consulente; F-062 (0076–0077): una per tenant (UNIQUE tenant_id), nessun valore predefinito |
 | `punto_critico` | 🏢 | tenant_id, versione_id, pericolo_id (opz.), fase_id, tipo (`CCP`/`CP`/`altro`), codice, limiti_critici (testo), monitoraggio, azioni_correttive, verifiche, responsabile | F-063 (0078–0079): UNIQUE (versione, codice); cancellato con la fase; il pericolo eliminato lascia `pericolo_id` vuoto (`ON DELETE SET NULL (pericolo_id)`) |
+| `proposta_piano` | 🏢 | tenant_id, piano_id, evento, entita_tipo, entita_id, descrizione, sezioni text[], stato (`aperta`/`accolta`/`ignorata`), versione_id, gestita_il, gestita_da | F-152 (0082–0083): nessun DELETE; accolta = collegata alla revisione in bozza |
 | `riferimento_normativo` | 🏢 | tenant_id, titolo, estremi, articolo, url, note | Catalogo del tenant, vuoto di default (Q-001) |
 | `riferimento_collegamento` | 🏢 | tenant_id, riferimento_id, entita_tipo, entita_id | Associazione polimorfica. F-065 (0072–0073): UNIQUE (riferimento, tipo, entità), CHECK sui tipi, FK composita con ON DELETE CASCADE dal riferimento; `app_user` solo INSERT/SELECT/DELETE |
 

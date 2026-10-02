@@ -575,6 +575,20 @@
       "when": 1790907030624,
       "tag": "0081_piano_snapshot_immutabile",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1790907597255,
+      "tag": "0082_proposte_piano",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1790907598387,
+      "tag": "0083_proposte_piano_rls",
+      "breakpoints": true
     }
   ]
 }

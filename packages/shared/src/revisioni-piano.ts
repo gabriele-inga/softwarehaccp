@@ -158,3 +158,31 @@ export const schemaEsitoPiano = z
     path: ['nota'],
   });
 export type EsitoPiano = z.input<typeof schemaEsitoPiano>;
+
+/**
+ * F-152: modifiche della configurazione che propongono di rivedere il piano, con le sezioni di
+ * partenza da guardare (suggerimento, non obbligo).
+ */
+export const EVENTI_PROPOSTA = {
+  punto_controllo: ['punti_critici', 'registrazioni'],
+  attrezzatura: ['prerequisiti', 'processo'],
+  modello_registro: ['registrazioni'],
+  fornitore: ['prerequisiti', 'prodotti'],
+} as const satisfies Record<string, readonly string[]>;
+export type EventoProposta = keyof typeof EVENTI_PROPOSTA;
+
+export const schemaProposta = z
+  .object({
+    id: z.uuid(),
+    evento: z.enum(['punto_controllo', 'attrezzatura', 'modello_registro', 'fornitore']),
+    entitaId: z.uuid(),
+    descrizione: z.string(),
+    sezioni: z.array(z.string()),
+    creataIl: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'PropostaPiano' });
+export type Proposta = z.infer<typeof schemaProposta>;
+export const schemaElencoProposte = z.object({ proposte: z.array(schemaProposta) });
+export const schemaPreparaRevisione = z.object({
+  proposte: z.array(z.uuid()).min(1).max(100),
+});

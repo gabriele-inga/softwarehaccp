@@ -8,6 +8,7 @@ import {
   piano,
   pianoSezione,
   pianoVersione,
+  propostaPiano,
   puntoControllo,
   puntoCritico,
   riferimentoCollegamento,
@@ -481,4 +482,42 @@ export async function copiaContenutoVersione(
   }
   const [origine] = await tx.select().from(pianoVersione).where(eq(pianoVersione.id, da));
   if (origine?.diagrammaFileId) await impostaDiagramma(tx, a, origine.diagrammaFileId);
+}
+
+export type RigaProposta = typeof propostaPiano.$inferSelect;
+
+/** F-152: nuove proposte (una per piano). */
+export async function creaProposte(
+  tx: Tx,
+  righe: readonly Omit<
+    typeof propostaPiano.$inferInsert,
+    'id' | 'creatoIl' | 'stato' | 'gestitaIl' | 'gestitaDa' | 'versioneId'
+  >[],
+): Promise<void> {
+  if (righe.length > 0) await tx.insert(propostaPiano).values([...righe]);
+}
+
+export function proposteAperte(tx: Tx, pianoId: string): Promise<RigaProposta[]> {
+  return tx
+    .select()
+    .from(propostaPiano)
+    .where(and(eq(propostaPiano.pianoId, pianoId), eq(propostaPiano.stato, 'aperta')))
+    .orderBy(asc(propostaPiano.creatoIl));
+}
+
+export async function leggiProposta(tx: Tx, id: string): Promise<RigaProposta | null> {
+  const [r] = await tx.select().from(propostaPiano).where(eq(propostaPiano.id, id));
+  return r ?? null;
+}
+
+export async function gestisciProposte(
+  tx: Tx,
+  ids: readonly string[],
+  d: { stato: 'accolta' | 'ignorata'; utenteId: string; versioneId: string | null },
+): Promise<void> {
+  if (ids.length === 0) return;
+  await tx
+    .update(propostaPiano)
+    .set({ stato: d.stato, gestitaDa: d.utenteId, gestitaIl: sql`now()`, versioneId: d.versioneId })
+    .where(and(inArray(propostaPiano.id, [...ids]), eq(propostaPiano.stato, 'aperta')));
 }

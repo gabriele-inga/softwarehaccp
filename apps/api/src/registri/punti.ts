@@ -46,6 +46,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { proponiAggiornamento } from '../piano/proposte.js';
 import {
   contesto,
   contestoAudit,
@@ -281,6 +282,13 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           sedeId,
           dopo: Object.fromEntries(CONFRONTATI.map((k) => [k, pubblico[k]])),
         });
+        // F-152: un nuovo punto di controllo può richiedere di aggiornare il piano.
+        await proponiAggiornamento(tx, ctx, {
+          evento: 'punto_controllo',
+          entitaId: nuovo.id,
+          sedeId,
+          descrizione: `Nuovo punto di controllo: ${nuovo.nome}`,
+        });
         return pubblico;
       });
       return reply.code(201).send(p);
@@ -336,6 +344,12 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
             entitaId: nuovo.id,
             sedeId,
             dopo: Object.fromEntries(CONFRONTATI.map((k) => [k, nuovo[k]])),
+          });
+          await proponiAggiornamento(tx, ctx, {
+            evento: 'punto_controllo',
+            entitaId: nuovo.id,
+            sedeId,
+            descrizione: `Nuovo punto di controllo: ${nuovo.nome}`,
           });
           creati.push(nuovo);
         }

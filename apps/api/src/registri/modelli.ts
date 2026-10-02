@@ -29,6 +29,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { proponiAggiornamento } from '../piano/proposte.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const parametriModello = z.object({ tenantId: z.uuid(), modelloId: z.uuid() });
@@ -139,6 +140,13 @@ export function rotteModelli(istanza: FastifyInstance, { db }: { db: Db }): void
           entitaId: nuovo.id,
           dopo: { nome, tipo, versione: 1, campi },
         });
+        // F-152: un nuovo registro può richiedere di aggiornare il piano.
+        await proponiAggiornamento(tx, ctx, {
+          evento: 'modello_registro',
+          entitaId: nuovo.id,
+          sedeId: null,
+          descrizione: `Nuovo modello di registro: ${nome}`,
+        });
         return nuovo;
       });
       return reply.code(201).send(modelloPubblico(m));
@@ -177,6 +185,12 @@ export function rotteModelli(istanza: FastifyInstance, { db }: { db: Db }): void
           entitaTipo: 'modello_registro',
           entitaId: nuovo.id,
           dopo: { nome, tipo: t.tipo, template: t.codice, versione: 1, campi: t.campi },
+        });
+        await proponiAggiornamento(tx, ctx, {
+          evento: 'modello_registro',
+          entitaId: nuovo.id,
+          sedeId: null,
+          descrizione: `Nuovo modello di registro: ${nome}`,
         });
         return nuovo;
       });

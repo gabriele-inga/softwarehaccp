@@ -575,3 +575,9 @@
 - Decisioni: il piano mostra di default la versione più recente; quella in vigore è l'ultima approvata. Nel confronto le voci si riconoscono per chiave (sezioni), nome (fasi), fase e descrizione (pericoli), codice (punti critici).
 - Problemi / debito tecnico: export PDF della versione con F-078.
 - Prossima feature suggerita: F-152
+
+## 2026-10-02 — F-152 Proposte di aggiornamento del piano dalle modifiche operative
+- Fatto: tabella `proposta_piano` (piano, evento, entità, descrizione, sezioni suggerite, stato aperta/accolta/ignorata; 0082–0083). Un nuovo punto di controllo (anche dalla creazione guidata), attrezzatura, modello di registro o fornitore crea nella stessa transazione una proposta per ogni piano interessato (aziendali e della stessa sede). Api: elenco delle aperte, "prepara" che le accoglie nella revisione in bozza (creandola come copia dell'approvata se manca, con le note; 409 se una revisione è in approvazione), "ignora"; audit. Il piano in vigore non cambia (verificato sull'hash dello snapshot). Web: riquadro delle proposte nella pagina del piano con le sezioni da rivedere, "Prepara la revisione" (apre la bozza) e "Ignora". Demo: un fornitore aggiunto dopo il piano genera una proposta. Test api e web.
+- Decisioni: le sezioni suggerite per tipo di modifica sono un aiuto alla revisione, non un obbligo; i punti creati dal piano pulizie non generano proposte (vengono dal piano pulizie stesso).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-067

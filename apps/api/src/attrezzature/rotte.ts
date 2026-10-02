@@ -32,6 +32,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ErroreApi } from '../errori.js';
+import { proponiAggiornamento } from '../piano/proposte.js';
 import { controllaLocale } from '../registri/punti.js';
 import { interventoPubblico, pianoPubblico } from './manutenzioni.js';
 import {
@@ -130,6 +131,13 @@ export function rotteAttrezzature(istanza: FastifyInstance, { db }: { db: Db }):
           entitaId: nuova.id,
           sedeId,
           dopo: Object.fromEntries(CAMPI.map((k) => [k, pubblica[k]])),
+        });
+        // F-152: una nuova attrezzatura può richiedere di aggiornare il piano.
+        await proponiAggiornamento(tx, ctx, {
+          evento: 'attrezzatura',
+          entitaId: nuova.id,
+          sedeId,
+          descrizione: `Nuova attrezzatura: ${nuova.nome}`,
         });
         return pubblica;
       });

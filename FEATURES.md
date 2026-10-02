@@ -1283,13 +1283,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Rispetta permessi e ambito dell'utente; test di isolamento tenant sulle risposte
 - Completata il: — · File: —
 
-### [ ] F-152 Proposte di aggiornamento del piano dalle modifiche operative · M
+### [x] F-152 Proposte di aggiornamento del piano dalle modifiche operative · M
 - Dipende da: F-064, F-063
 - Criteri di accettazione:
   - Quando cambia la configurazione (nuovo punto di controllo, attrezzatura, modello di registro, fornitore) il sistema segnala le sezioni del piano da rivedere e prepara una bozza di revisione
   - Nessuna modifica al piano in vigore senza approvazione (flag `A`, F-064)
   - Test: una modifica ai punti genera la proposta; il piano in vigore resta invariato
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0082_proposte_piano,0083_proposte_piano_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/revisioni-piano.ts`, `apps/api/src/piano/proposte.ts` (+ test), `apps/api/src/{registri/punti,registri/modelli,attrezzature/rotte,fornitori/rotte,app}.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Proposte,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [!] F-153 Piano HACCP guidato da questionario · L
 - Dipende da: F-060, F-025

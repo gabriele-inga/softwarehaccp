@@ -175,6 +175,9 @@ const voceV1 = {
   approvataDa: null,
   hashSnapshot: null,
 };
+const V2 = 'b2b20000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let proposteAperte: unknown[] = [];
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
@@ -208,6 +211,10 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           pericoli,
           puntiCritici: [puntoCritico],
         }),
+      [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
+      [`POST /piani/${P1}/proposte/prepara`]: () =>
+        json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
+      [`POST /proposte/${PR1}/ignora`]: () => json(proposteAperte[0]),
       [`POST /versioni/${V1}/invia`]: () => json({ ...voceV1, stato: 'in_approvazione' }),
       [`POST /versioni/${V1}/esito`]: () => json({ ...voceV1, stato: 'approvata' }),
       'POST /firme': () =>
@@ -253,6 +260,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   });
 }
 beforeEach(() => {
+  proposteAperte = [];
   corpi = [];
 });
 
@@ -523,5 +531,34 @@ describe('piano HACCP', () => {
       entitaId: V1,
       azione: 'approva',
     });
+  });
+
+  it('proposte (F-152): elenco con le sezioni da rivedere, prepara la revisione o ignora', async () => {
+    proposteAperte = [
+      {
+        id: PR1,
+        evento: 'punto_controllo',
+        entitaId: F1,
+        descrizione: 'Nuovo punto di controllo: Frigo nuovo',
+        sezioni: ['attivita', 'registrazioni'],
+        creataIl: '2026-10-02T10:00:00.000Z',
+      },
+    ];
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('1 proposta di aggiornamento')).toBeDefined();
+    expect(screen.getByText('Da rivedere: Descrizione dell’attività, registrazioni')).toBeDefined();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ignora: Nuovo punto di controllo: Frigo nuovo' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara la revisione' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /piani/${P1}/proposte/prepara`)?.corpo).toEqual({
+        proposte: [PR1],
+      });
+    });
+    expect(
+      fetchFinto.mock.calls.some(([url]) => String(url).endsWith(`/proposte/${PR1}/ignora`)),
+    ).toBe(true);
   });
 });
