@@ -33,6 +33,7 @@ import {
   schemaParametriPiano,
   schemaParametriRegistri,
 } from '@haccp/shared';
+import { exportCompleto } from './export-completo.js';
 import { datiNc } from './export-nc.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -89,6 +90,9 @@ const MODELLI: Record<string, Componi> = {
     if (!e.sedeId) throw new Error('sede mancante');
     return comePdf(pdfNc(intestazione, await datiNc(tx, e.sedeId, p.dal, p.al), adesso));
   },
+  // F-080: tutto il tenant (capacità `export_completo` verificata alla richiesta).
+  completo: (tx, _e, intestazione, adesso, archivio) =>
+    exportCompleto(tx, { intestazione, adesso, archivio }),
   pacchetto_ispezione: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriRegistri.parse(e.parametri);
     if (!e.sedeId) throw new Error('sede mancante');

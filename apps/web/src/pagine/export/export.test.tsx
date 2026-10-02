@@ -73,9 +73,10 @@ const sede = {
 const E = 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let corpi: { k: string; corpo: unknown }[] = [];
 let stato = 'nessuna';
-function rispondi(livello = 'scrittura') {
+function rispondi(livello = 'scrittura', capacita: string[] = []) {
   const ctx = {
     ...contesto,
+    capacita,
     permessi: { ...contesto.permessi, export: { livello, approvazione: false } },
   };
   const voce = () => ({
@@ -157,5 +158,21 @@ describe('esportazioni', () => {
     await waitFor(() => {
       expect(corpi).toEqual([]);
     });
+  });
+
+  it('export completo (F-080) solo con la capacità dell’Amministratore', async () => {
+    rispondi('scrittura', ['export_completo']);
+    await apriPagina(`/t/${T}/esportazioni`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Prepara l’export completo' }));
+    await waitFor(() => {
+      expect(corpi).toEqual([{ k: 'POST /export', corpo: { tipo: 'completo' } }]);
+    });
+  });
+
+  it('senza capacità: niente export completo', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/esportazioni`);
+    expect(await screen.findByRole('button', { name: 'Prepara l’esportazione' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Prepara l’export completo' })).toBeNull();
   });
 });

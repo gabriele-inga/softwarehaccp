@@ -33,6 +33,7 @@ export function PaginaEsportazioni() {
   const contesto = useQuery(queryContesto(tenantId));
   const elenco = useQuery(queryExport(tenantId));
   const richiedi = useRichiediExport(tenantId);
+  const completo = useRichiediExport(tenantId);
   const { sede } = useSedeCorrente(tenantId);
   const oggi = dataLocale(new Date());
   const [nuovo, setNuovo] = useState<{ tipo: TipoConPeriodo; dal: string; al: string }>({
@@ -101,6 +102,28 @@ export function PaginaEsportazioni() {
           <InviaModulo
             inCorso={richiedi.isPending}
             testo={t('prepara')}
+            testoInCorso={t('richiesta')}
+          />
+        </form>
+      ) : null}
+      {scrive && contesto.data?.capacita.includes('export_completo') ? (
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            completo.mutate({ tipo: 'completo' });
+          }}
+          className="flex flex-col gap-2 rounded-lg bg-white p-4"
+          aria-labelledby="titolo-export-completo"
+        >
+          <h2 id="titolo-export-completo" className="text-lg font-semibold">
+            {t('completo.titolo')}
+          </h2>
+          <p className="text-sm text-neutro-700">{t('completo.spiegazione')}</p>
+          {completo.error ? <AvvisoErrore errore={completo.error} /> : null}
+          <InviaModulo
+            inCorso={completo.isPending}
+            testo={t('completo.prepara')}
             testoInCorso={t('richiesta')}
           />
         </form>

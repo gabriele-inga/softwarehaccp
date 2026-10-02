@@ -6,7 +6,14 @@ export const CODA_EXPORT = 'export-pdf';
 export const schemaJobExport = z.object({ tenantId: z.uuid(), exportId: z.uuid() });
 
 /** Tipi disponibili. */
-export const TIPI_EXPORT = ['prova', 'registri', 'piano', 'nc', 'pacchetto_ispezione'] as const;
+export const TIPI_EXPORT = [
+  'prova',
+  'registri',
+  'piano',
+  'nc',
+  'pacchetto_ispezione',
+  'completo',
+] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
 export const TIPI_CON_PERIODO: readonly TipoExport[] = ['registri', 'nc', 'pacchetto_ispezione'];
@@ -79,3 +86,57 @@ export const schemaExport = z
   .meta({ id: 'Export' });
 export type Export = z.infer<typeof schemaExport>;
 export const schemaElencoExport = z.object({ export: z.array(schemaExport) });
+
+/** F-080: dati personali dell'utente (diritto di accesso), in JSON. */
+export const schemaDatiPersonali = z
+  .object({
+    generatoIl: z.iso.datetime({ offset: true }),
+    utente: z.object({
+      id: z.uuid(),
+      email: z.string(),
+      nome: z.string().nullable(),
+      cognome: z.string().nullable(),
+      emailVerificata: z.boolean(),
+      creatoIl: z.iso.datetime({ offset: true }),
+    }),
+    preferenzeNotifiche: z.object({
+      digest: z.object({ attivo: z.boolean(), ora: z.number().int() }),
+      spente: z.array(z.object({ evento: z.string(), canale: z.string() })),
+    }),
+    accessi: z.array(
+      z.object({
+        il: z.iso.datetime({ offset: true }),
+        azione: z.string(),
+        ip: z.string().nullable(),
+        userAgent: z.string().nullable(),
+      }),
+    ),
+    aziende: z.array(
+      z.object({
+        tenantId: z.uuid(),
+        ragioneSociale: z.string(),
+        ruolo: z.string(),
+        validoAl: z.iso.datetime({ offset: true }).nullable(),
+        registrazioni: z.array(
+          z.object({
+            id: z.uuid(),
+            eseguitaIl: z.iso.datetime({ offset: true }),
+            punto: z.string(),
+            esito: z.string(),
+            versione: z.number().int(),
+          }),
+        ),
+        firme: z.array(
+          z.object({
+            entitaTipo: z.string(),
+            entitaId: z.uuid(),
+            azione: z.string(),
+            firmataIl: z.iso.datetime({ offset: true }),
+            metodo: z.string(),
+          }),
+        ),
+      }),
+    ),
+  })
+  .meta({ id: 'DatiPersonali' });
+export type DatiPersonali = z.infer<typeof schemaDatiPersonali>;

@@ -119,6 +119,19 @@ export function PaginaProfilo() {
         )}
       </section>
       <PreferenzeNotifiche />
+      <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
+        <h2 id="titolo-dati-personali" className="text-lg font-semibold">
+          {t('datiPersonali')}
+        </h2>
+        <p className="text-sm text-neutro-700">{t('spiegazioneDatiPersonali')}</p>
+        <a
+          href="/api/v1/me/dati-personali"
+          download
+          className="min-h-tocco content-center underline"
+        >
+          {t('scaricaDatiPersonali')}
+        </a>
+      </section>
     </RiquadroAccesso>
   );
 }

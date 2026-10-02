@@ -1303,6 +1303,13 @@ export const it = {
       piano: 'Piano HACCP (PDF)',
       nc: 'Non conformità (PDF)',
       pacchetto_ispezione: 'Pacchetto per l’ispezione (ZIP)',
+      completo: 'Tutti i dati dell’azienda (ZIP)',
+    },
+    completo: {
+      titolo: 'Tutti i dati dell’azienda',
+      spiegazione:
+        'Un file ZIP con tutte le tabelle dell’azienda in JSON e CSV, i file caricati e i PDF dei piani in vigore, con gli hash SHA-256. Non contiene password, PIN né codici di accesso.',
+      prepara: 'Prepara l’export completo',
     },
     versione: 'versione {{n}}',
     periodo: 'dal {{dal}} al {{al}}',
@@ -1335,6 +1342,10 @@ export const it = {
     vaiProfilo: 'Vai al profilo',
   },
   profilo: {
+    datiPersonali: 'I tuoi dati',
+    spiegazioneDatiPersonali:
+      'Scarica in un file JSON i dati del tuo account, gli accessi e, per ogni azienda, le registrazioni e le firme fatte da te.',
+    scaricaDatiPersonali: 'Scarica i miei dati personali',
     titolo: 'Profilo e sicurezza',
     nome: 'Nome',
     email: 'Email',

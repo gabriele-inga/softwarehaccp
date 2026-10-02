@@ -652,6 +652,13 @@
       "when": 1790925072811,
       "tag": "0092_export_job_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1790929577157,
+      "tag": "0093_dati_personali",
+      "breakpoints": true
     }
   ]
 }

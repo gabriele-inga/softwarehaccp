@@ -1,6 +1,6 @@
 /** Query del modulo accessi usate dall'autenticazione (F-003). */
 import { and, eq, gt, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
-import type { Db } from './client.js';
+import type { Db, Tx } from './client.js';
 import { withUtente } from './contesto.js';
 import {
   dueFattori,
@@ -171,4 +171,36 @@ export function statoDueFattori(
       .where(eq(dueFattori.utenteId, utenteId));
     return { richiesta: conRuolo !== undefined, attiva: Boolean(df?.attivataIl) };
   });
+}
+
+/** F-080: eventi di accesso dell'utente del contesto (`withUtente`), dal più vecchio. */
+export async function accessiPropri(tx: Tx) {
+  const righe = await tx.execute<{
+    il: string | Date;
+    azione: string;
+    ip: string | null;
+    user_agent: string | null;
+  }>(sql`select * from accessi_propri()`);
+  return [...righe].map((r) => ({
+    il: new Date(r.il).toISOString(),
+    azione: r.azione,
+    ip: r.ip,
+    userAgent: r.user_agent,
+  }));
+}
+
+/** F-080: dati dell'account (nessun segreto: le credenziali stanno in altre tabelle). */
+export async function datiAccount(db: Db, utenteId: string) {
+  const [r] = await db
+    .select({
+      id: utente.id,
+      email: utente.email,
+      nome: utente.nome,
+      cognome: utente.cognome,
+      emailVerificata: utente.emailVerificata,
+      creatoIl: utente.creatoIl,
+    })
+    .from(utente)
+    .where(eq(utente.id, utenteId));
+  return r ?? null;
 }

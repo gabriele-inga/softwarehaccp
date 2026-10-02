@@ -1058,13 +1058,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del contenuto dello ZIP; accessibile all'Auditor se concesso
 - Completata il: 2026-10-02 · File: `packages/pdf-templates/src/{nc,documenti,index}.ts`, `packages/shared/src/export.ts`, `packages/db/src/nc.ts`, `apps/worker/src/{export,export-nc,export-pacchetto}.ts` (+ test), `apps/worker/package.json` (fflate), `apps/api/src/export/rotte.ts` (+ test), `apps/web/src/pagine/export/PaginaEsportazioni.tsx` (+ test), `apps/web/src/i18n/it.ts`, `README.md`, `docs/06`
 
-### [ ] F-080 Export completo dei dati dell'azienda · M
+### [x] F-080 Export completo dei dati dell'azienda · M
 - Dipende da: F-076, F-055
 - Criteri di accettazione:
   - ZIP con JSON/CSV di tutte le tabelle del tenant + file + PDF principali; solo Amministratore
   - Export dei dati personali di un singolo utente (JSON)
   - Test: l'export non contiene righe di altri tenant né segreti (hash password/PIN, token)
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/0093_dati_personali.sql`, `packages/db/src/{export-completo,accessi,index}.ts`, `packages/shared/src/export.ts`, `apps/worker/src/{export,export-completo}.ts` (+ test), `apps/api/src/export/rotte.ts` (+ test), `apps/api/src/persone/dati-personali.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/export/PaginaEsportazioni.tsx` (+ test), `apps/web/src/pagine/PaginaProfilo.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-081 Consultazione audit log · S
 - Dipende da: F-005, F-021

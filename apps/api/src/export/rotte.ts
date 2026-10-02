@@ -19,6 +19,7 @@ import {
 } from '@haccp/db';
 import {
   can,
+  haCapacita,
   schemaElencoExport,
   schemaErrore,
   schemaExport,
@@ -50,6 +51,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   nc: ['nc'],
   // F-079: piano in vigore, registri, NC e documenti della sede.
   pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti'],
+  // F-080: serve la capacità `export_completo` (solo Amministratore), verificata a parte.
+  completo: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -122,6 +125,9 @@ export function rotteExport(
       const sedeId = req.body.sedeId ?? null;
       const b = req.body;
       if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
+      if (b.tipo === 'completo' && (sedeId || !haCapacita(ctx, 'export_completo'))) {
+        throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');
+      }
       // F-077/F-079: si esporta solo ciò che si può leggere su quella sede.
       for (const f of LETTURE_NECESSARIE[b.tipo]) richiedi(ctx, f, 'lettura', sedeId ?? undefined);
       const e = await withTenant(db, contestoDb(ctx), async (tx) => {

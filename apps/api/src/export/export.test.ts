@@ -198,4 +198,23 @@ describe('esportazioni', () => {
     const dipendente = await membro('dipendente', [s1]);
     expect((await chiedi(dipendente, 'nc', s1)).statusCode).toBe(403);
   });
+
+  it('F-080: export completo solo per l’Amministratore, aziendale', async () => {
+    const { t, s1, amministratore, membro } = await azienda();
+    expect(
+      (await chiama('POST', `${t}/export`, amministratore, { tipo: 'completo' })).json(),
+    ).toMatchObject({ tipo: 'completo', sedeId: null });
+    expect(
+      (await chiama('POST', `${t}/export`, amministratore, { tipo: 'completo', sedeId: s1 }))
+        .statusCode,
+    ).toBe(403);
+    const responsabile = await membro('responsabile_haccp', '*');
+    expect(
+      (await chiama('POST', `${t}/export`, responsabile, { tipo: 'completo' })).statusCode,
+    ).toBe(403);
+    const consulente = await membro('consulente', '*');
+    expect((await chiama('POST', `${t}/export`, consulente, { tipo: 'completo' })).statusCode).toBe(
+      403,
+    );
+  });
 });

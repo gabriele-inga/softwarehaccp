@@ -659,3 +659,9 @@
 - Decisioni: il piano incluso è l'ultima versione approvata di ciascun piano aziendale o della sede; i documenti validi sono quelli senza scadenza o non scaduti, con il file della versione corrente.
 - Problemi / debito tecnico: lo ZIP è composto in memoria (adatto ai volumi di una sede; per archivi molto grandi servirà uno ZIP in streaming).
 - Prossima feature suggerita: F-080
+
+## 2026-10-02 — F-080 Export completo dei dati dell'azienda
+- Fatto: tipo di esportazione `completo` (solo con la capacità `export_completo`, cioè l'Amministratore, e senza sede): ZIP con ogni tabella del tenant in JSON e in CSV (separatore `;`, BOM UTF-8), le colonne con segreti escluse per nome (hash di PIN e codici, token, password, segreti, token dei QR), i file caricati (non le esportazioni), i PDF dei piani in vigore e `manifest.json` con gli SHA-256. Le righe si leggono nel contesto di sistema del tenant: la RLS esclude gli altri. Dati personali: `GET /me/dati-personali` (JSON da scaricare) con account, preferenze, eventi di accesso propri (funzione SECURITY DEFINER `accessi_propri()`, 0093) e, per ogni azienda, registrazioni eseguite e firme apposte nell'ambito della propria membership. Web: "Tutti i dati dell'azienda" in "Le mie esportazioni" per l'Amministratore e "Scarica i miei dati personali" nel profilo. Test worker (nessuna riga né id di un altro tenant, nessun valore segreto, colonne segrete assenti, hash del manifest), api (solo Amministratore, dati personali solo propri e senza segreti) e web.
+- Decisioni: le colonne segrete si escludono per nome con un'espressione unica (`COLONNE_SEGRETE`), così una nuova tabella con un token non finisce nell'export; i dati personali sono self-service (l'Amministratore può comunque esportare tutto con l'export completo).
+- Problemi / debito tecnico: come il pacchetto, lo ZIP è composto in memoria.
+- Prossima feature suggerita: F-081

@@ -101,6 +101,10 @@ describe('preferenze delle notifiche', () => {
       });
     });
     expect(await screen.findByText('Preferenze salvate.')).toBeDefined();
+    // F-080: scaricamento dei dati personali.
+    expect(
+      screen.getByRole('link', { name: 'Scarica i miei dati personali' }).getAttribute('href'),
+    ).toBe('/api/v1/me/dati-personali');
   });
 
   it('disiscrizione dal link dell’email, anche senza accesso', async () => {

@@ -3,6 +3,8 @@ export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
 export { creaProduttoreCoda, SCHEMA_CODA, type ProduttoreCoda } from './coda.js';
 export { UTENTE_SISTEMA, withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {
+  accessiPropri,
+  datiAccount,
   emailUtenteAttivo,
   membershipAttive,
   membershipNelTenant,
@@ -392,3 +394,12 @@ export {
   type RigaExport,
 } from './export.js';
 export { snapshotVersione, type SnapshotPiano as SnapshotPianoDb } from './piano-snapshot.js';
+export {
+  COLONNE_SEGRETE,
+  fileDaEsportare,
+  firmeDiUtente,
+  registrazioniDiUtente,
+  righeTabella,
+  tabelleDelTenant,
+  type TabellaTenant,
+} from './export-completo.js';
