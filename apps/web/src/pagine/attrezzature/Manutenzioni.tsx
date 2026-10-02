@@ -20,21 +20,34 @@ function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttr
   const [ogni, setOgni] = useState('');
   const [unita, setUnita] = useState<(typeof UNITA_FREQUENZA_MANUTENZIONE)[number]>('mesi');
   const [prossimaIl, setProssimaIl] = useState('');
+  const [preavviso, setPreavviso] = useState('');
   const [tentato, setTentato] = useState(false);
   const n = Number(ogni);
-  const valido = descrizione.trim() !== '' && Number.isInteger(n) && n >= 1 && prossimaIl !== '';
+  const p = Number(preavviso);
+  const valido =
+    descrizione.trim() !== '' &&
+    Number.isInteger(n) &&
+    n >= 1 &&
+    prossimaIl !== '' &&
+    (preavviso === '' || (p >= 1 && p <= 365));
 
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
     if (!valido) return;
     salva.mutate(
-      { descrizione: descrizione.trim(), frequenza: { ogni: n, unita }, prossimaIl },
+      {
+        descrizione: descrizione.trim(),
+        frequenza: { ogni: n, unita },
+        prossimaIl,
+        preavvisoGiorni: preavviso ? Number(preavviso) : null,
+      },
       {
         onSuccess: () => {
           setDescrizione('');
           setOgni('');
           setProssimaIl('');
+          setPreavviso('');
           setTentato(false);
         },
       },
@@ -90,6 +103,14 @@ function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttr
         value={prossimaIl}
         onChange={(e) => {
           setProssimaIl(e.target.value);
+        }}
+      />
+      <Campo
+        etichetta={t('preavviso')}
+        inputMode="numeric"
+        value={preavviso}
+        onChange={(e) => {
+          setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
         }}
       />
       {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}

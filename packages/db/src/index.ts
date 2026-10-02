@@ -265,7 +265,10 @@ export {
   interventiAttrezzatura,
   leggiPianoManutenzione,
   modificaPianoManutenzione,
+  pianiAttivi,
   pianiAttrezzatura,
+  scadutiDaNotificare,
+  segnaScadenzaNotificata,
   type RigaIntervento,
   type RigaPianoManutenzione,
 } from './manutenzioni.js';

@@ -503,3 +503,9 @@
 - Decisioni: i piani sono configurazione (config_registri o manutenzioni in gestione); gli interventi li registra chi ha manutenzioni in scrittura. Il fornitore del piano è nell'api ma non ancora nel modulo web.
 - Problemi / debito tecnico: scadenze delle manutenzioni nel cruscotto e notifiche di scadenza ancora da fare (nuova F-157).
 - Prossima feature suggerita: F-138
+
+## 2026-10-02 — F-157 Scadenze delle manutenzioni nel cruscotto e notifiche
+- Fatto: `manutenzione_piano.preavviso_giorni` (facoltativo, 1–365: la "finestra" configurabile per piano, nessun default) e `notificata_scadenza` (migrazione 0067). Le scadenze unificate (`/scadenze`) includono i piani scaduti o nel preavviso per chi vede le attrezzature della sede, con il link alla scheda; il riquadro del cruscotto conta documenti e manutenzioni. Nuovo job del worker `scadenze-manutenzioni` (ogni ora, per tenant): notifica ai responsabili HACCP e agli amministratori della sede i piani scaduti, una sola volta per scadenza (un intervento sposta la data e riapre l'avviso). Web: preavviso nel modulo del piano, manutenzioni nell'elenco "In scadenza o scaduti". Demo: un piano già scaduto sul Frigo carni. Test api (scadenze, preavviso, cruscotto, ambito), worker (una notifica per scadenza, futuri e disattivati esclusi) e web.
+- Decisioni: il preavviso è per piano (come per le categorie dei documenti) invece di una finestra globale.
+- Problemi / debito tecnico: le scadenze sono ancora mostrate nella pagina Documenti; una pagina "Scadenze" unica può arrivare con la formazione (F-059).
+- Prossima feature suggerita: F-138

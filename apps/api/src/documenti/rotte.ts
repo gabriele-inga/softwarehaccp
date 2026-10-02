@@ -50,10 +50,12 @@ import {
   schemaParametriTenant,
   statoScadenza,
   type Documento,
+  type Scadenza,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { scadenzeManutenzioni } from '../attrezzature/manutenzioni.js';
 import { ErroreApi } from '../errori.js';
 import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
 import {
@@ -120,6 +122,26 @@ export async function scadenzeVisibili(tx: Tx, ctx: ContestoRichiesta, sede?: st
   });
   scadenze.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
   return scadenze;
+}
+
+/** Lettura delle attrezzature in almeno una sede (o in quella indicata). */
+function puoVedereManutenzioni(ctx: ContestoRichiesta, sede?: string): boolean {
+  const sedi = sede ? [sede] : ctx.sedi === '*' ? [undefined] : ctx.sedi;
+  return sedi.some(
+    (s) => can(ctx, 'manutenzioni', 'lettura', s) || can(ctx, 'config_registri', 'lettura', s),
+  );
+}
+
+/**
+ * F-057/F-157: scadenze unificate dalla più vicina: documenti (con `documenti` in lettura) e
+ * piani di manutenzione (per chi vede le attrezzature della sede).
+ */
+export async function scadenzeUnificate(tx: Tx, ctx: ContestoRichiesta, sede?: string) {
+  const documenti = can(ctx, 'documenti', 'lettura', sede)
+    ? await scadenzeVisibili(tx, ctx, sede)
+    : [];
+  const tutte: Scadenza[] = [...documenti, ...(await scadenzeManutenzioni(tx, ctx, sede))];
+  return tutte.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
 }
 
 export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -620,7 +642,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
     {
       schema: {
         tags: ['documenti'],
-        summary: 'Scadenze in arrivo o passate (documenti)',
+        summary: 'Scadenze in arrivo o passate (documenti e manutenzioni)',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
         querystring: schemaFiltriScadenze,
@@ -630,9 +652,11 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
     async (req) => {
       const ctx = contesto(req);
       const { sede } = req.query;
-      richiedi(ctx, 'documenti', 'lettura', sede);
+      const documenti = can(ctx, 'documenti', 'lettura', sede);
+      const manutenzioni = puoVedereManutenzioni(ctx, sede);
+      if (!documenti && !manutenzioni) richiedi(ctx, 'documenti', 'lettura', sede);
       return withTenant(db, contestoDb(ctx), async (tx) => ({
-        scadenze: await scadenzeVisibili(tx, ctx, sede),
+        scadenze: await scadenzeUnificate(tx, ctx, sede),
       }));
     },
   );

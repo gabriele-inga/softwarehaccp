@@ -136,4 +136,50 @@ describe('manutenzioni', () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it('scadenze (F-157): piani scaduti o nel preavviso in /scadenze e nel cruscotto', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const a = (
+      await chiama('POST', `${t}/sedi/${s1}/attrezzature`, amministratore, { nome: 'Forno' })
+    ).json<{ id: string }>();
+    const piano = (corpo: object) =>
+      chiama('POST', `${t}/sedi/${s1}/attrezzature/${a.id}/piani`, amministratore, {
+        frequenza: { ogni: 1, unita: 'mesi' },
+        ...corpo,
+      });
+    // ESEMPIO – da definire con il manutentore: date e preavviso della prova.
+    const scaduto = (await piano({ descrizione: 'Taratura', prossimaIl: giorno(-2) })).json<{
+      id: string;
+    }>();
+    const vicino = (
+      await piano({ descrizione: 'Pulizia', prossimaIl: giorno(5), preavvisoGiorni: 7 })
+    ).json<{ id: string; preavvisoGiorni: number }>();
+    expect(vicino.preavvisoGiorni).toBe(7);
+    // Senza preavviso un piano futuro non è "in scadenza".
+    await piano({ descrizione: 'Revisione', prossimaIl: giorno(3) });
+
+    const scadenze = (await chiama('GET', `${t}/scadenze?sede=${s1}`, amministratore)).json<{
+      scadenze: {
+        tipo: string;
+        id: string;
+        attrezzaturaId: string;
+        titolo: string;
+        stato: string;
+      }[];
+    }>().scadenze;
+    expect(scadenze.filter((x) => x.tipo === 'manutenzione')).toEqual([
+      expect.objectContaining({ id: scaduto.id, titolo: 'Forno: Taratura', stato: 'scaduto' }),
+      expect.objectContaining({ id: vicino.id, attrezzaturaId: a.id, stato: 'in_scadenza' }),
+    ]);
+    const cruscotto = await chiama('GET', `${t}/sedi/${s1}/dashboard`, amministratore);
+    expect(cruscotto.json<{ inScadenza: number }>().inScadenza).toBe(2);
+
+    // Chi vede solo l'altra sede non le vede.
+    const responsabile2 = await membro('responsabile_haccp', [s2]);
+    const altrove = (await chiama('GET', `${t}/scadenze`, responsabile2)).json<{
+      scadenze: { tipo: string }[];
+    }>().scadenze;
+    expect(altrove.filter((x) => x.tipo === 'manutenzione')).toEqual([]);
+  });
 });

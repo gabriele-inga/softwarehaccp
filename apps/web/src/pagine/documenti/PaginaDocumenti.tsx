@@ -117,14 +117,26 @@ export function PaginaDocumenti() {
           <ul className="flex flex-col gap-1">
             {scadenze.data.scadenze.map((s) => (
               <li key={s.id}>
-                <Link
-                  to="/t/$tenantId/documenti/$documentoId"
-                  params={{ tenantId, documentoId: s.id }}
-                  className="flex min-h-tocco flex-wrap items-center gap-2"
-                >
-                  <span className="underline">{s.titolo}</span>
-                  <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                </Link>
+                {s.tipo === 'manutenzione' && s.attrezzaturaId && s.sedeId ? (
+                  // F-157: piani di manutenzione, aperti nella scheda dell'attrezzatura.
+                  <Link
+                    to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
+                    params={{ tenantId, sedeId: s.sedeId, attrezzaturaId: s.attrezzaturaId }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="underline">{t('manutenzione', { titolo: s.titolo })}</span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
+                ) : (
+                  <Link
+                    to="/t/$tenantId/documenti/$documentoId"
+                    params={{ tenantId, documentoId: s.id }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="underline">{s.titolo}</span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

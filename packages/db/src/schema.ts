@@ -1398,6 +1398,10 @@ export const manutenzionePiano = pgTable(
     /** `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}` */
     frequenza: jsonb('frequenza').notNull(),
     prossimaIl: date('prossima_il', { mode: 'string' }).notNull(),
+    /** F-157: giorni di preavviso per "in scadenza" (vuoto: solo scaduto). Nessun default. */
+    preavvisoGiorni: integer('preavviso_giorni'),
+    /** F-157: scadenza già notificata (una sola notifica per scadenza). */
+    notificataScadenza: date('notificata_scadenza', { mode: 'string' }),
     fornitoreId: uuid('fornitore_id'),
     attivo: boolean('attivo').notNull().default(true),
     creatoIl: creatoIl(),
@@ -1421,6 +1425,10 @@ export const manutenzionePiano = pgTable(
       foreignColumns: [fornitore.tenantId, fornitore.id],
     }),
     index('manutenzione_piano_prossima_idx').on(t.tenantId, t.prossimaIl),
+    check(
+      'manutenzione_piano_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
   ],
 );
 

@@ -149,11 +149,14 @@ export type FiltriDocumenti = z.input<typeof schemaFiltriDocumenti>;
 export const schemaElencoDocumenti = z.object({ documenti: z.array(schemaDocumento) });
 export const schemaElencoCategorie = z.object({ categorie: z.array(schemaCategoriaDocumento) });
 
-/** F-057: scadenze unificate (documenti; formazione e manutenzioni con F-059 e F-048). */
-export const TIPI_SCADENZA = ['documento'] as const;
+/** F-057: scadenze unificate (documenti, manutenzioni con F-157; formazione con F-059). */
+export const TIPI_SCADENZA = ['documento', 'manutenzione'] as const;
 export const schemaScadenza = z.object({
   tipo: z.enum(TIPI_SCADENZA),
+  /** Documento o piano di manutenzione. */
   id: z.uuid(),
+  /** F-157: per le manutenzioni, l'attrezzatura (per aprirne la scheda). */
+  attrezzaturaId: z.uuid().nullable().optional(),
   titolo: z.string(),
   sedeId: z.uuid().nullable(),
   scadenza: z.iso.date(),

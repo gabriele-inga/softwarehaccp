@@ -725,13 +725,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0065_manutenzioni,0066_manutenzioni_rls}.sql`, `packages/db/src/{manutenzioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{manutenzioni,attrezzature,index}.ts` (+ test), `apps/api/src/attrezzature/{manutenzioni,rotte}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/attrezzature.ts`, `apps/web/src/pagine/attrezzature/{Manutenzioni,PaginaAttrezzatura}.tsx` (+ test), `apps/web/src/pagine/compila/CampoAllegato.tsx`, `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `README.md`, `docs/05`, `docs/06`
 
 
-### [ ] F-157 Scadenze delle manutenzioni nel cruscotto e notifiche · S
+### [x] F-157 Scadenze delle manutenzioni nel cruscotto e notifiche · S
 - Dipende da: F-048, F-066
 - Criteri di accettazione:
   - Il cruscotto mostra i piani di manutenzione scaduti o in scadenza (finestra configurabile, nessun default normativo)
   - Notifica ai responsabili quando un piano è scaduto, una sola volta per scadenza
   - Test api e web
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/0067_manutenzione_scadenze.sql`, `packages/db/src/{manutenzioni,schema,index}.ts`, `packages/shared/src/{manutenzioni,documenti,dashboard}.ts`, `apps/api/src/attrezzature/manutenzioni.ts` (+ test), `apps/api/src/documenti/rotte.ts`, `apps/api/src/dashboard/rotte.ts`, `apps/worker/src/{scadenze-manutenzioni,jobs}.ts` (+ test), `apps/web/src/pagine/attrezzature/Manutenzioni.tsx` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [x] F-049 Consultazione registri · M
 - Dipende da: F-031

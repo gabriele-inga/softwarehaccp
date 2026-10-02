@@ -470,6 +470,13 @@
       "when": 1790901561655,
       "tag": "0066_manutenzioni_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1790902107334,
+      "tag": "0067_manutenzione_scadenze",
+      "breakpoints": true
     }
   ]
 }

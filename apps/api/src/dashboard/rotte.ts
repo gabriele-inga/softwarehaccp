@@ -15,7 +15,8 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { scadenzeVisibili } from '../documenti/rotte.js';
+import { scadenzeUnificate } from '../documenti/rotte.js';
+import { puoLeggereAttrezzature } from '../attrezzature/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { contesto, contestoDb, richiedi } from '../tenant/ambito.js';
 
@@ -48,9 +49,11 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
         }
         const d = await datiDashboard(tx, sedeId, da, adesso);
-        const scadenze = can(ctx, 'documenti', 'lettura', sedeId)
-          ? (await scadenzeVisibili(tx, ctx, sedeId)).length
-          : null;
+        // F-157: documenti e manutenzioni della sede, secondo i permessi.
+        const scadenze =
+          can(ctx, 'documenti', 'lettura', sedeId) || puoLeggereAttrezzature(ctx, sedeId)
+            ? (await scadenzeUnificate(tx, ctx, sedeId)).length
+            : null;
         return {
           periodo,
           dal,

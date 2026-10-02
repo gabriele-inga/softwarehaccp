@@ -153,6 +153,15 @@ function rispondi(livello = 'gestione') {
               scadenza: '2026-10-10',
               stato: 'in_scadenza',
             },
+            {
+              tipo: 'manutenzione',
+              id: 'b9b9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              attrezzaturaId: 'a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              titolo: 'Forno: Taratura',
+              sedeId: S,
+              scadenza: '2026-09-20',
+              stato: 'scaduto',
+            },
           ],
         }),
       [`GET /documenti/${D1}`]: () =>
@@ -218,6 +227,13 @@ describe('documenti', () => {
     const voce = await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' });
     const rinnovi = await screen.findByRole('region', { name: 'In scadenza o scaduti' });
     expect(within(rinnovi).getByText('in scadenza il 10/10/2026')).toBeDefined();
+    // F-157: anche le manutenzioni, con il link alla scheda dell'attrezzatura.
+    expect(
+      within(rinnovi)
+        .getByText('Manutenzione · Forno: Taratura')
+        .closest('a')
+        ?.getAttribute('href'),
+    ).toBe(`/t/${T}/attrezzature/${S}/a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f`);
     expect(within(voce).getByText('in scadenza il 10/10/2026')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'scaduto' } });
     fireEvent.click(screen.getByLabelText('Solo documenti aziendali'));

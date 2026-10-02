@@ -33,7 +33,7 @@ export const schemaDashboard = z
     indice: z.number().int().min(0).max(100).nullable(),
     fuoriLimite: z.number().int(),
     ncAperte: z.array(z.object({ gravita: schemaGravita.nullable(), n: z.number().int() })),
-    /** `null` se chi chiede non legge i documenti. */
+    /** Documenti e manutenzioni (F-157); `null` se chi chiede non legge né gli uni né le altre. */
     inScadenza: z.number().int().nullable(),
     /** `null` se chi chiede non legge la configurazione dei registri. */
     puntiIncompleti: z.number().int().nullable(),

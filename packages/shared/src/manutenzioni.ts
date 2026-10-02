@@ -41,6 +41,8 @@ export const schemaNuovoPianoManutenzione = z.object({
   descrizione: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(200),
   frequenza: schemaFrequenzaManutenzione,
   prossimaIl: z.iso.date(),
+  /** F-157: giorni prima della scadenza in cui il piano è "in scadenza" (vuoto: nessun avviso). */
+  preavvisoGiorni: z.number().int().min(1).max(365).nullable().optional(),
   fornitoreId: z.uuid().nullable().optional(),
 });
 export type NuovoPianoManutenzione = z.input<typeof schemaNuovoPianoManutenzione>;
@@ -56,6 +58,7 @@ export const schemaPianoManutenzione = z
     descrizione: z.string(),
     frequenza: schemaFrequenzaManutenzione,
     prossimaIl: z.string(),
+    preavvisoGiorni: z.number().int().nullable(),
     fornitoreId: z.uuid().nullable(),
     attivo: z.boolean(),
   })

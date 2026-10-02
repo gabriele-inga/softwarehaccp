@@ -132,6 +132,7 @@ function rispondi(livello = 'gestione') {
               descrizione: 'Pulizia condensatore',
               frequenza: { ogni: 3, unita: 'mesi' },
               prossimaIl: '2026-10-15',
+              preavvisoGiorni: null,
               fornitoreId: null,
               attivo: true,
             },
@@ -152,6 +153,7 @@ function rispondi(livello = 'gestione') {
             descrizione: 'x',
             frequenza: { ogni: 1, unita: 'mesi' },
             prossimaIl: '2026-11-01',
+            preavvisoGiorni: 7,
             fornitoreId: null,
             attivo: true,
           },
@@ -246,12 +248,17 @@ describe('attrezzature', () => {
     fireEvent.change(within(piano).getByLabelText('Prossima scadenza'), {
       target: { value: '2026-10-20' },
     });
+    fireEvent.change(
+      within(piano).getByLabelText('Avviso “in scadenza” (giorni prima, facoltativo)'),
+      { target: { value: '7' } },
+    );
     fireEvent.click(within(piano).getByRole('button', { name: 'Aggiungi il piano' }));
     await waitFor(() => {
       expect(corpi.find((c) => c.k.endsWith('/piani'))?.corpo).toEqual({
         descrizione: 'Sanificazione guarnizioni',
         frequenza: { ogni: 2, unita: 'settimane' },
         prossimaIl: '2026-10-20',
+        preavvisoGiorni: 7,
       });
     });
 

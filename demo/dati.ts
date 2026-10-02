@@ -592,6 +592,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
             descrizione: 'Pulizia del condensatore (esempio)',
             frequenza: { ogni: 3, unita: 'mesi' },
             prossimaIl: new Date().toISOString().slice(0, 10),
+            preavvisoGiorni: 15,
           },
           rossi,
         );
@@ -606,6 +607,17 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
             esito: 'positivo',
           },
           marco,
+        );
+        // F-157: un secondo piano già scaduto, per vedere la scadenza e la notifica.
+        await api.chiama(
+          'POST',
+          `${t}/sedi/${sedeId}/attrezzature/${nuova.corpo.id}/piani`,
+          {
+            descrizione: 'Controllo guarnizioni (esempio)',
+            frequenza: { ogni: 6, unita: 'mesi' },
+            prossimaIl: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10),
+          },
+          rossi,
         );
       }
       for (const p of collegati) {

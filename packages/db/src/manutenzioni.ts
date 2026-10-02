@@ -1,7 +1,7 @@
 /** Manutenzioni (F-048): piani per attrezzatura e interventi, dentro `withTenant`. */
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { manutenzioneIntervento, manutenzionePiano } from './schema.js';
+import { attrezzatura, manutenzioneIntervento, manutenzionePiano } from './schema.js';
 
 export type RigaPianoManutenzione = typeof manutenzionePiano.$inferSelect;
 export type RigaIntervento = typeof manutenzioneIntervento.$inferSelect;
@@ -68,4 +68,46 @@ export async function inserisciIntervento(
   const [r] = await tx.insert(manutenzioneIntervento).values(riga).returning();
   if (!r) throw new Error('intervento non registrato');
   return r;
+}
+
+/** F-157: piani attivi di attrezzature in uso (della sede, se indicata) con il nome. */
+export function pianiAttivi(tx: Tx, sedeId?: string) {
+  return tx
+    .select({ piano: manutenzionePiano, attrezzatura: attrezzatura.nome })
+    .from(manutenzionePiano)
+    .innerJoin(attrezzatura, eq(attrezzatura.id, manutenzionePiano.attrezzaturaId))
+    .where(
+      and(
+        eq(manutenzionePiano.attivo, true),
+        eq(attrezzatura.attiva, true),
+        sedeId ? eq(manutenzionePiano.sedeId, sedeId) : undefined,
+      ),
+    )
+    .orderBy(asc(manutenzionePiano.prossimaIl));
+}
+
+/** F-157: piani scaduti (prima di `oggi`) la cui scadenza non è ancora stata notificata. */
+export function scadutiDaNotificare(tx: Tx, oggi: string) {
+  return tx
+    .select({ piano: manutenzionePiano, attrezzatura: attrezzatura.nome })
+    .from(manutenzionePiano)
+    .innerJoin(attrezzatura, eq(attrezzatura.id, manutenzionePiano.attrezzaturaId))
+    .where(
+      and(
+        eq(manutenzionePiano.attivo, true),
+        eq(attrezzatura.attiva, true),
+        lt(manutenzionePiano.prossimaIl, oggi),
+        or(
+          isNull(manutenzionePiano.notificataScadenza),
+          ne(manutenzionePiano.notificataScadenza, manutenzionePiano.prossimaIl),
+        ),
+      ),
+    );
+}
+
+export async function segnaScadenzaNotificata(tx: Tx, id: string, scadenza: string) {
+  await tx
+    .update(manutenzionePiano)
+    .set({ notificataScadenza: scadenza })
+    .where(eq(manutenzionePiano.id, id));
 }

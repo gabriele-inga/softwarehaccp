@@ -12,6 +12,7 @@ import {
   leggiFornitore,
   leggiPianoManutenzione,
   modificaPianoManutenzione,
+  pianiAttivi,
   withTenant,
   type Db,
   type RigaIntervento,
@@ -20,7 +21,9 @@ import {
 } from '@haccp/db';
 import {
   can,
+  dataLocale,
   prossimaData,
+  statoScadenza,
   schemaErrore,
   schemaFrequenzaManutenzione,
   schemaIntervento,
@@ -32,10 +35,12 @@ import {
   schemaPianoManutenzione,
   type Intervento,
   type PianoManutenzione,
+  type Scadenza,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ErroreApi } from '../errori.js';
+import { puoLeggereAttrezzature } from './rotte.js';
 import { apriNc } from '../nc/servizio.js';
 import {
   contesto,
@@ -54,6 +59,7 @@ export const pianoPubblico = (p: RigaPianoManutenzione): PianoManutenzione => ({
   descrizione: p.descrizione,
   frequenza: schemaFrequenzaManutenzione.parse(p.frequenza),
   prossimaIl: p.prossimaIl,
+  preavvisoGiorni: p.preavvisoGiorni,
   fornitoreId: p.fornitoreId,
   attivo: p.attivo,
 });
@@ -89,6 +95,32 @@ async function controllaFornitore(tx: Tx, fornitoreId: string | null | undefined
   }
 }
 
+/** F-157: piani scaduti o nel preavviso, per chi può vedere le attrezzature della loro sede. */
+export async function scadenzeManutenzioni(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  sede?: string,
+): Promise<Scadenza[]> {
+  const oggi = dataLocale(new Date());
+  const righe = await pianiAttivi(tx, sede);
+  return righe.flatMap(({ piano: p, attrezzatura }) => {
+    const stato = statoScadenza(p.prossimaIl, p.preavvisoGiorni, oggi);
+    return puoLeggereAttrezzature(ctx, p.sedeId) && (stato === 'in_scadenza' || stato === 'scaduto')
+      ? [
+          {
+            tipo: 'manutenzione' as const,
+            id: p.id,
+            attrezzaturaId: p.attrezzaturaId,
+            titolo: `${attrezzatura}: ${p.descrizione}`,
+            sedeId: p.sedeId,
+            scadenza: p.prossimaIl,
+            stato,
+          },
+        ]
+      : [];
+  });
+}
+
 export function rotteManutenzioni(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
@@ -120,6 +152,7 @@ export function rotteManutenzioni(istanza: FastifyInstance, { db }: { db: Db }):
             descrizione: b.descrizione,
             frequenza: b.frequenza,
             prossimaIl: b.prossimaIl,
+            preavvisoGiorni: b.preavvisoGiorni ?? null,
             fornitoreId: b.fornitoreId ?? null,
           }),
         );
@@ -163,6 +196,7 @@ export function rotteManutenzioni(istanza: FastifyInstance, { db }: { db: Db }):
           ...(b.frequenza === undefined ? {} : { frequenza: b.frequenza }),
           ...(b.prossimaIl === undefined ? {} : { prossimaIl: b.prossimaIl }),
           ...(b.fornitoreId === undefined ? {} : { fornitoreId: b.fornitoreId }),
+          ...(b.preavvisoGiorni === undefined ? {} : { preavvisoGiorni: b.preavvisoGiorni }),
           ...(b.attivo === undefined ? {} : { attivo: b.attivo }),
         });
         if (!riga) throw nonTrovato();
