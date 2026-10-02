@@ -148,6 +148,21 @@ const pericoli = [
     misureControllo: 'Misura di prova',
   },
 ];
+const PC1 = 'a9a90000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PC2 = 'a9a80000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const puntoCritico = {
+  id: PC1,
+  faseId: F2,
+  pericoloId: PE1,
+  tipo: 'CCP',
+  codice: 'CCP1',
+  limitiCritici: 'Testo del consulente',
+  monitoraggio: null,
+  azioniCorrettive: null,
+  verifiche: null,
+  responsabile: 'Giulia',
+  puntiCollegati: 2,
+};
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true) {
   const ctx = {
@@ -167,7 +182,16 @@ function rispondi(livello = 'gestione', modificabile = true) {
       'GET /piani': () => json({ piani: [piano] }),
       'POST /piani': () => json(piano, 201),
       [`GET /piani/${P1}`]: () =>
-        json({ piano, sezioni, modificabile, fasi, diagrammaFileId: null, pericoli }),
+        json({
+          piano,
+          sezioni,
+          modificabile,
+          fasi,
+          diagrammaFileId: null,
+          pericoli,
+          puntiCritici: [puntoCritico],
+        }),
+      [`POST /versioni/${V1}/punti-critici`]: () => json({ ...puntoCritico, id: PC2 }, 201),
       'GET /matrice-rischio': () => json({ matrice: MATRICE }),
       'PUT /matrice-rischio': () => json({ matrice: MATRICE }),
       [`POST /versioni/${V1}/pericoli`]: () => json({ ...pericoli[0], id: PE2 }, 201),
@@ -396,6 +420,34 @@ describe('piano HACCP', () => {
     });
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: /Modifica il pericolo/ })).toBeNull();
+    });
+  });
+
+  it('punti critici (F-063): punti collegati per codice e nuovo punto critico', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByText('CCP CCP1 · Cottura')).toBeDefined();
+    expect(screen.getByText('Collegato a 2 punti di controllo')).toBeDefined();
+    expect(screen.getByText('Per: Pericolo di prova')).toBeDefined();
+    const modulo = screen.getByRole('form', { name: 'Nuovo punto critico' });
+    fireEvent.change(within(modulo).getByLabelText('Fase'), { target: { value: F1 } });
+    fireEvent.change(within(modulo).getByLabelText('Tipo (scelto dal consulente)'), {
+      target: { value: 'CP' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Codice'), { target: { value: 'CP2' } });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi il punto critico' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/punti-critici`)?.corpo).toEqual({
+        faseId: F1,
+        pericoloId: null,
+        tipo: 'CP',
+        codice: 'CP2',
+        limitiCritici: '',
+        monitoraggio: '',
+        azioniCorrettive: '',
+        verifiche: '',
+        responsabile: '',
+      });
     });
   });
 });

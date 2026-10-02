@@ -885,13 +885,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test web
 - Completata il: 2026-10-02 · File: `apps/web/src/pagine/piano/Pericoli.tsx`, `apps/web/src/pagine/piano/piano.test.tsx`, `apps/web/src/api/piano.ts`, `apps/web/src/i18n/it.ts`
 
-### [ ] F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche · M
+### [x] F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche · M
 - Dipende da: F-062, F-028
 - Criteri di accettazione:
   - Punti critici con tipo CCP/CP/altro scelto dal consulente, codice stabile, limiti critici, monitoraggio, azioni correttive, verifiche, responsabile
   - Collegamento ai punti di controllo operativi tramite codice e vista "collegato a N punti di controllo"
   - Test: il collegamento sopravvive a una nuova versione del piano
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/db/migrations/{0078_punti_critici,0079_punti_critici_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{pericoli,piano-haccp}.ts`, `apps/api/src/piano/{punti-critici,rotte,riferimenti}.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{PuntiCritici,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-064 Revisioni del piano con approvazione · L
 - Dipende da: F-063, F-035

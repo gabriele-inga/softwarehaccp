@@ -129,6 +129,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano_sezione',
       'piano_versione',
       'punto_controllo',
+      'punto_critico',
       'registrazione',
       'responsabile_haccp',
       'riferimento_collegamento',

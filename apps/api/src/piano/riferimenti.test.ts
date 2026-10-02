@@ -76,7 +76,7 @@ describe('riferimenti normativi', () => {
       codiceErrore(
         await collega({ entitaTipo: 'punto_critico', entitaId: randomUUID(), riferimenti: [] }),
       ),
-    ).toBe('TIPO_NON_DISPONIBILE');
+    ).toBe('NON_TROVATO');
     expect(
       codiceErrore(
         await collega({

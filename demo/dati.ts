@@ -870,6 +870,28 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       rossi,
     );
     if (precedente) {
+      // F-063: un punto critico di esempio (tipo e testi da definire con il consulente),
+      // collegato per codice al punto di controllo "Abbattitore".
+      await api.chiama(
+        'POST',
+        `${t}/versioni/${pianoDemo.corpo.versione.id}/punti-critici`,
+        {
+          faseId: precedente,
+          tipo: 'CP',
+          codice: 'ESEMPIO-1',
+          limitiCritici: 'Da definire con il consulente HACCP (esempio)',
+          responsabile: 'Giulia Verdi',
+        },
+        rossi,
+      );
+      for (const p of abbattitore.corpo.punti) {
+        await api.chiama(
+          'PATCH',
+          `${t}/sedi/${sedeId}/punti-controllo/${p.id}`,
+          { puntoCriticoCodice: 'ESEMPIO-1' },
+          rossi,
+        );
+      }
       await api.chiama(
         'POST',
         `${t}/versioni/${pianoDemo.corpo.versione.id}/pericoli`,

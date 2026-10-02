@@ -4,7 +4,9 @@ import {
   schemaFase,
   schemaMatriceSalvata,
   schemaPericolo,
+  schemaPuntoCritico,
   type DatiFase,
+  type DatiPuntoCritico,
   type DatiPericolo,
   type MatriceRischio,
   schemaElencoPianiHaccp,
@@ -131,6 +133,26 @@ export function usePericoli(tenantId: string, versioneId: string) {
     modifica: useMutation({
       mutationFn: ({ id, ...dati }: DatiPericolo & { id: string }) =>
         api.patch(`${base}/${encodeURIComponent(id)}`, dati, schemaPericolo),
+      onSuccess: aggiorna,
+    }),
+    elimina: useMutation({
+      mutationFn: (id: string) => api.delete(`${base}/${encodeURIComponent(id)}`),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+/** F-063: punti critici della bozza. */
+export function usePuntiCritici(tenantId: string, versioneId: string) {
+  const queryClient = useQueryClient();
+  const base = `${t(tenantId)}/versioni/${encodeURIComponent(versioneId)}/punti-critici`;
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    salva: useMutation({
+      mutationFn: ({ id, ...dati }: DatiPuntoCritico & { id?: string }) =>
+        id
+          ? api.patch(`${base}/${encodeURIComponent(id)}`, dati, schemaPuntoCritico)
+          : api.post(base, dati, schemaPuntoCritico),
       onSuccess: aggiorna,
     }),
     elimina: useMutation({

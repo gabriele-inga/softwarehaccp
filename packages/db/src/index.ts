@@ -282,6 +282,14 @@ export {
   type RigaAttestato,
 } from './formazione.js';
 export {
+  creaPuntoCritico,
+  eliminaPuntoCritico,
+  modificaPuntoCritico,
+  puntiCollegatiPerCodice,
+  puntiCriticiVersione,
+  puntoCriticoPerId,
+  type CampiPuntoCritico,
+  type RigaPuntoCritico,
   creaPericolo,
   eliminaPericolo,
   leggiMatrice,

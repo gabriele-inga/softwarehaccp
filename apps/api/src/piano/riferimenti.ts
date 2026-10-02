@@ -2,7 +2,7 @@
  * Riferimenti normativi (F-065, docs/06): catalogo del tenant vuoto di default (Q-001) e
  * associazioni. Lettura con `piano` o `config_registri` in lettura; catalogo modificabile con
  * `piano` in scrittura. Le sezioni si collegano solo nella bozza del piano, i modelli di
- * registro con `config_registri` gestione, le fasi (F-061) come le sezioni; i CCP/CP con F-063.
+ * registro con `config_registri` gestione, fasi (F-061) e punti critici (F-063) come le sezioni.
  */
 import {
   audit,
@@ -15,6 +15,7 @@ import {
   leggiRiferimento,
   leggiVersionePiano,
   modificaRiferimento,
+  puntoCriticoPerId,
   riferimentiDi,
   sezionePerId,
   sostituisciCollegamenti,
@@ -85,8 +86,13 @@ async function entitaModificabile(
   tipo: EntitaRiferibile,
   id: string,
 ): Promise<string | null> {
-  if (tipo === 'piano_sezione' || tipo === 'fase_processo') {
-    const s = tipo === 'piano_sezione' ? await sezionePerId(tx, id) : await fasePerId(tx, id);
+  if (tipo !== 'modello_registro') {
+    const s =
+      tipo === 'piano_sezione'
+        ? await sezionePerId(tx, id)
+        : tipo === 'fase_processo'
+          ? await fasePerId(tx, id)
+          : await puntoCriticoPerId(tx, id);
     const v = s ? await leggiVersionePiano(tx, s.versioneId) : null;
     const p = v ? await leggiPiano(tx, v.pianoId) : null;
     if (!s || !v || !p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) throw nonTrovato();
@@ -100,16 +106,9 @@ async function entitaModificabile(
     }
     return p.sedeId;
   }
-  if (tipo === 'modello_registro') {
-    richiedi(ctx, 'config_registri', 'gestione');
-    if (!(await leggiModello(tx, id))) throw nonTrovato();
-    return null;
-  }
-  throw new ErroreApi(
-    422,
-    'TIPO_NON_DISPONIBILE',
-    'I punti critici del piano non sono ancora disponibili',
-  );
+  richiedi(ctx, 'config_registri', 'gestione');
+  if (!(await leggiModello(tx, id))) throw nonTrovato();
+  return null;
 }
 
 export function rotteRiferimenti(istanza: FastifyInstance, { db }: { db: Db }): void {

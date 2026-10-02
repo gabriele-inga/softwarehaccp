@@ -1767,3 +1767,51 @@ export const pericolo = pgTable(
     index('pericolo_fase_idx').on(t.versioneId, t.faseId),
   ],
 );
+
+/**
+ * F-063: punti critici (CCP/CP/altro, scelti dal consulente) di una versione del piano. Il
+ * `codice` è stabile tra le versioni e collega i punti di controllo operativi
+ * (`punto_controllo.punto_critico_codice`).
+ */
+export const puntoCritico = pgTable(
+  'punto_critico',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    versioneId: uuid('versione_id').notNull(),
+    faseId: uuid('fase_id').notNull(),
+    pericoloId: uuid('pericolo_id'),
+    tipo: text('tipo').notNull(),
+    codice: text('codice').notNull(),
+    limitiCritici: text('limiti_critici'),
+    monitoraggio: text('monitoraggio'),
+    azioniCorrettive: text('azioni_correttive'),
+    verifiche: text('verifiche'),
+    responsabile: text('responsabile'),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('punto_critico_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('punto_critico_codice_key').on(t.versioneId, t.codice),
+    foreignKey({
+      name: 'punto_critico_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [pianoVersione.tenantId, pianoVersione.id],
+    }),
+    foreignKey({
+      name: 'punto_critico_fase_fk',
+      columns: [t.tenantId, t.faseId],
+      foreignColumns: [faseProcesso.tenantId, faseProcesso.id],
+    }).onDelete('cascade'),
+    // In migrazione: ON DELETE SET NULL ("pericolo_id"), così il tenant resta valorizzato.
+    foreignKey({
+      name: 'punto_critico_pericolo_fk',
+      columns: [t.tenantId, t.pericoloId],
+      foreignColumns: [pericolo.tenantId, pericolo.id],
+    }).onDelete('set null'),
+    check('punto_critico_tipo', sql`${t.tipo} IN ('CCP', 'CP', 'altro')`),
+  ],
+);

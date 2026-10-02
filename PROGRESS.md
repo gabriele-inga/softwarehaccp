@@ -563,3 +563,9 @@
 - Decisioni: un solo modulo per creazione e modifica.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-063
+
+## 2026-10-02 — F-063 CCP/CP: limiti, monitoraggio, azioni, verifiche
+- Fatto: tabella `punto_critico` (fase, pericolo facoltativo, tipo CCP/CP/altro scelto dal consulente, codice unico nella versione, limiti critici, monitoraggio, azioni correttive, verifiche e responsabile come testo del consulente), RLS tenant (0078–0079); cancellato con la fase, il pericolo eliminato lascia il riferimento vuoto. Api: nuovo, modifica, elimina solo in bozza con audit; il dettaglio del piano riporta per ogni punto critico quanti punti di controllo attivi portano lo stesso codice (della sede del piano, o di tutte se aziendale), quindi il collegamento vale per ogni versione; i punti critici si collegano anche ai riferimenti normativi. Web: sezione "Punti critici" nella pagina del piano ("CCP CCP1 · fase", pericolo, testi, "Collegato a N punti di controllo"), nuovo e modifica in linea, eliminazione con conferma. Demo: un punto critico di esempio collegato all'abbattitore. Test api (codice duplicato, fase, collegamento per codice anche su una nuova versione, modifica, permessi, pericolo eliminato, audit) e web.
+- Decisioni: i limiti critici restano testo del consulente; i limiti numerici operativi stanno sui punti di controllo.
+- Problemi / debito tecnico: la copia dei contenuti nella nuova versione arriva con F-064.
+- Prossima feature suggerita: F-064

@@ -12,6 +12,7 @@ import { Markdown } from '../../componenti/Markdown.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { Fasi } from './Fasi.js';
 import { Pericoli } from './Pericoli.js';
+import { PuntiCritici } from './PuntiCritici.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
@@ -352,6 +353,16 @@ export function PaginaPiano() {
           versioneId={d.piano.versione.id}
           fasi={d.fasi ?? []}
           pericoli={d.pericoli ?? []}
+          modificabile={d.modificabile}
+        />
+      ) : null}
+      {d?.piano.versione ? (
+        <PuntiCritici
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          fasi={d.fasi ?? []}
+          pericoli={d.pericoli ?? []}
+          punti={d.puntiCritici ?? []}
           modificabile={d.modificabile}
         />
       ) : null}

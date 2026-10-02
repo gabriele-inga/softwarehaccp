@@ -124,3 +124,38 @@ export const schemaPericolo = z
   })
   .meta({ id: 'Pericolo' });
 export type Pericolo = z.infer<typeof schemaPericolo>;
+
+/** F-063: tipi di punto critico, scelti dal consulente (nessuna classificazione automatica). */
+export const TIPI_PUNTO_CRITICO = ['CCP', 'CP', 'altro'] as const;
+
+export const schemaDatiPuntoCritico = z.object({
+  faseId: z.uuid(),
+  pericoloId: z.uuid().nullable().optional(),
+  tipo: z.enum(TIPI_PUNTO_CRITICO),
+  /** Stabile tra le versioni: collega i punti di controllo operativi. */
+  codice: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(40),
+  limitiCritici: testo(2000),
+  monitoraggio: testo(2000),
+  azioniCorrettive: testo(2000),
+  verifiche: testo(2000),
+  responsabile: testo(200),
+});
+export type DatiPuntoCritico = z.input<typeof schemaDatiPuntoCritico>;
+
+export const schemaPuntoCritico = z
+  .object({
+    id: z.uuid(),
+    faseId: z.uuid(),
+    pericoloId: z.uuid().nullable(),
+    tipo: z.enum(TIPI_PUNTO_CRITICO),
+    codice: z.string(),
+    limitiCritici: z.string().nullable(),
+    monitoraggio: z.string().nullable(),
+    azioniCorrettive: z.string().nullable(),
+    verifiche: z.string().nullable(),
+    responsabile: z.string().nullable(),
+    /** Punti di controllo attivi con questo codice (visibili a chi chiede). */
+    puntiCollegati: z.number().int(),
+  })
+  .meta({ id: 'PuntoCritico' });
+export type PuntoCritico = z.infer<typeof schemaPuntoCritico>;

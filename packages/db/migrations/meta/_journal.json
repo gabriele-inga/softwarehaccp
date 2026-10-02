@@ -547,6 +547,20 @@
       "when": 1790905565909,
       "tag": "0077_pericoli_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1790906431640,
+      "tag": "0078_punti_critici",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1790906432702,
+      "tag": "0079_punti_critici_rls",
+      "breakpoints": true
     }
   ]
 }

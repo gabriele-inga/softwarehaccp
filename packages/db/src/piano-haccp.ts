@@ -1,5 +1,5 @@
 /** Piano HACCP (F-060): piani, versioni e sezioni, dentro `withTenant`. */
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import {
   faseProcesso,
@@ -8,6 +8,8 @@ import {
   piano,
   pianoSezione,
   pianoVersione,
+  puntoControllo,
+  puntoCritico,
 } from './schema.js';
 
 export type RigaPiano = typeof piano.$inferSelect;
@@ -263,4 +265,81 @@ export async function modificaPericolo(
 
 export async function eliminaPericolo(tx: Tx, id: string): Promise<void> {
   await tx.delete(pericolo).where(eq(pericolo.id, id));
+}
+
+export type RigaPuntoCritico = typeof puntoCritico.$inferSelect;
+export type CampiPuntoCritico = Pick<
+  RigaPuntoCritico,
+  | 'faseId'
+  | 'pericoloId'
+  | 'tipo'
+  | 'codice'
+  | 'limitiCritici'
+  | 'monitoraggio'
+  | 'azioniCorrettive'
+  | 'verifiche'
+  | 'responsabile'
+>;
+
+/** F-063: punti critici della versione, per codice. */
+export function puntiCriticiVersione(tx: Tx, versioneId: string): Promise<RigaPuntoCritico[]> {
+  return tx
+    .select()
+    .from(puntoCritico)
+    .where(eq(puntoCritico.versioneId, versioneId))
+    .orderBy(asc(puntoCritico.codice));
+}
+
+export async function puntoCriticoPerId(tx: Tx, id: string): Promise<RigaPuntoCritico | null> {
+  const [r] = await tx.select().from(puntoCritico).where(eq(puntoCritico.id, id));
+  return r ?? null;
+}
+
+export async function creaPuntoCritico(
+  tx: Tx,
+  riga: CampiPuntoCritico & { tenantId: string; versioneId: string },
+): Promise<RigaPuntoCritico | null> {
+  const [r] = await tx.insert(puntoCritico).values(riga).onConflictDoNothing().returning();
+  return r ?? null;
+}
+
+export async function modificaPuntoCritico(
+  tx: Tx,
+  id: string,
+  campi: Partial<CampiPuntoCritico>,
+): Promise<RigaPuntoCritico | null> {
+  const [r] = await tx
+    .update(puntoCritico)
+    .set({ ...campi, aggiornatoIl: sql`now()` })
+    .where(eq(puntoCritico.id, id))
+    .returning();
+  return r ?? null;
+}
+
+export async function eliminaPuntoCritico(tx: Tx, id: string): Promise<void> {
+  await tx.delete(puntoCritico).where(eq(puntoCritico.id, id));
+}
+
+/**
+ * Punti di controllo collegati per codice (visibili a chi chiede), della sede indicata o di
+ * tutte: il collegamento vale per ogni versione del piano con lo stesso codice.
+ */
+export async function puntiCollegatiPerCodice(
+  tx: Tx,
+  codici: readonly string[],
+  sedeId: string | null,
+): Promise<Map<string, number>> {
+  if (codici.length === 0) return new Map();
+  const righe = await tx
+    .select({ codice: puntoControllo.puntoCriticoCodice, n: sql<number>`count(*)::int` })
+    .from(puntoControllo)
+    .where(
+      and(
+        inArray(puntoControllo.puntoCriticoCodice, [...codici]),
+        eq(puntoControllo.attivo, true),
+        sedeId ? eq(puntoControllo.sedeId, sedeId) : undefined,
+      ),
+    )
+    .groupBy(puntoControllo.puntoCriticoCodice);
+  return new Map(righe.flatMap((r) => (r.codice ? [[r.codice, r.n]] : [])));
 }

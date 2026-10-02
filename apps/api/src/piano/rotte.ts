@@ -51,6 +51,7 @@ import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { fasePubblica } from './fasi.js';
 import { matriceCorrente, pericoloPubblico } from './pericoli.js';
+import { puntiCriticiConCollegati } from './punti-critici.js';
 import {
   contesto,
   contestoAudit,
@@ -231,6 +232,7 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
           fasi: v ? (await fasiVersione(tx, v.id)).map(fasePubblica) : [],
           diagrammaFileId: v?.diagrammaFileId ?? null,
           pericoli: v ? await pericoliConValore(tx, v.id) : [],
+          puntiCritici: v ? await puntiCriticiConCollegati(tx, v.id, p.sedeId) : [],
           modificabile:
             v?.stato === 'bozza' && can(ctx, 'piano', 'scrittura', p.sedeId ?? undefined),
         };
