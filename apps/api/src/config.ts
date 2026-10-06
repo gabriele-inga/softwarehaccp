@@ -48,6 +48,13 @@ const schemaEnv = z.object({
   // fiducia nell'header X-Forwarded-For del reverse proxy (per l'IP dei limiti).
   LIMITI_ACCESSO: z.enum(['attivi', 'disattivati']).default('attivi'),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  // F-100: ClamAV (clamd) per la scansione dei file caricati, es. `tcp://clamav:3310`;
+  // assente = antivirus non configurato (i file restano con scansione `n/d`).
+  CLAMAV_URL: z
+    .string()
+    .trim()
+    .regex(/^tcp:\/\/[^\s:/]+:\d+$/, { error: 'formato atteso tcp://host:porta' })
+    .optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
   SUB_RESPONSABILI: z.string().trim().optional(),
 });
@@ -65,6 +72,8 @@ export interface ConfigApi {
   storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
   documentazione: boolean;
+  /** F-100: antivirus configurato (la scansione la fa il worker con lo stesso `CLAMAV_URL`). */
+  antivirus: boolean;
   /** F-082: limiti di accesso, HSTS (in produzione) e proxy fidato. */
   sicurezza: { limitiAccesso: boolean; hsts: boolean; trustProxy: boolean };
   /** F-015: livello del log; DSN degli errori remoti (assente = disattivato) e ambiente. */
@@ -137,6 +146,7 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
     subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
+    antivirus: e.CLAMAV_URL !== undefined,
     sicurezza: {
       limitiAccesso: e.LIMITI_ACCESSO === 'attivi',
       hsts: produzione,

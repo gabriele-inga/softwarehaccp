@@ -35,7 +35,13 @@ describe('leggiConfigApi', () => {
       subResponsabili: [],
       log: { livello: 'info', ambiente: 'development' },
       sicurezza: { limitiAccesso: true, hsts: false, trustProxy: false },
+      antivirus: false,
     });
+  });
+
+  it('F-100: antivirus attivo con CLAMAV_URL valido', () => {
+    expect(leggiConfigApi({ ...base, CLAMAV_URL: 'tcp://clamav:3310' }).antivirus).toBe(true);
+    expect(() => leggiConfigApi({ ...base, CLAMAV_URL: 'clamav' })).toThrow(/CLAMAV_URL/);
   });
 
   it('F-082: limiti disattivabili solo fuori produzione; proxy fidato', () => {

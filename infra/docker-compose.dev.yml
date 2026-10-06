@@ -55,6 +55,22 @@ services:
       /bin/sh -c "mc alias set locale http://minio:9000 minioadmin minioadmin &&
       mc mb --ignore-existing locale/haccp && mc version enable locale/haccp"
 
+  # F-100: antivirus ClamAV (clamd su :3310) per la scansione dei file caricati (piano Pro).
+  # Nel .env: CLAMAV_URL=tcp://127.0.0.1:3310 (api e worker). Al primo avvio scarica le firme.
+  clamav:
+    image: clamav/clamav:1.4
+    ports:
+      - '127.0.0.1:3310:3310'
+    volumes:
+      - clamavdb:/var/lib/clamav
+    healthcheck:
+      test: ['CMD', 'clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
 volumes:
   pgdata:
   miniodata:
+  clamavdb:

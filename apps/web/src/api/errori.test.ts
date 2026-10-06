@@ -26,6 +26,9 @@ describe('mappaErrore', () => {
     ],
     ['conflitto', errore(409, 'CONFLITTO'), 'messaggio', 'conflitto'],
     ['rate limit', errore(429, 'TROPPE_RICHIESTE'), 'messaggio', 'troppeRichieste'],
+    ['limite di accesso (F-082)', errore(429, 'TROPPI_TENTATIVI'), 'messaggio', 'troppeRichieste'],
+    ['account bloccato (F-082)', errore(429, 'ACCOUNT_BLOCCATO'), 'messaggio', 'troppeRichieste'],
+    ['file infetto (F-100)', errore(422, 'FILE_INFETTO'), 'messaggio', 'fileInfetto'],
     ['codice 2FA errato', errore(400, 'CODICE_NON_VALIDO'), 'messaggio', 'codiceNonValido'],
     ['sfida 2FA scaduta', errore(401, 'SFIDA_NON_VALIDA'), 'messaggio', 'sfidaNonValida'],
     [

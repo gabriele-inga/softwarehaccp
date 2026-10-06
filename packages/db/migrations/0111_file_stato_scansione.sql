@@ -1,0 +1,2 @@
+ALTER TABLE "file" DROP CONSTRAINT "file_stato_scansione";--> statement-breakpoint
+ALTER TABLE "file" ADD CONSTRAINT "file_stato_scansione" CHECK ("file"."stato_scansione" IN ('n/d', 'in_attesa', 'pulito', 'infetto', 'errore'));

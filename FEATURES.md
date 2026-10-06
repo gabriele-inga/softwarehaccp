@@ -1433,13 +1433,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test di isolamento sui dati aggregati
 - Completata il: 2026-10-06 · File: `packages/shared/src/{report,export,index}.ts` (+ test), `packages/db/src/{dashboard,index}.ts`, `packages/pdf-templates/src/{report,index}.ts` (+ test), `apps/api/src/report/rotte.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/worker/src/{export,export-report}.ts` (+ test), `apps/web/src/pagine/report/PaginaReport.tsx` (+ test), `apps/web/src/api/report.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `docs/06`
 
-### [ ] F-100 Antivirus sugli upload · S
+### [x] F-100 Antivirus sugli upload · S
 - Dipende da: F-012
 - Criteri di accettazione:
   - ClamAV nella compose; scansione asincrona con `stato_scansione`
   - File `infetto` non scaricabile, notifica all'Admin
   - Test con il file di test EICAR
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{antivirus,api,notifiche,index}.ts`, `packages/db/src/{file,schema,index}.ts`, `packages/db/migrations/0111_file_stato_scansione.sql`, `apps/api/src/file/rotte.ts` (+ test `antivirus.test.ts`), `apps/api/src/{app,config,main}.ts`, `apps/api/src/registri/infestanti.ts`, `apps/worker/src/{antivirus,jobs,config}.ts` (+ test `antivirus.test.ts`), `apps/web/src/api/errori.ts` (+ test), `apps/web/src/i18n/it.ts`, `apps/web/src/pagine/notifiche/regole.test.tsx`, `infra/docker-compose.dev.yml`, `.env.example`, `docs/05`, `docs/06`
 
 ### [!] F-101 Qualifica e valutazione fornitori · M
 - Dipende da: F-038

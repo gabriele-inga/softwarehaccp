@@ -54,6 +54,7 @@ export {
 } from './due-fattori.js';
 export {
   confermaFile,
+  impostaStatoScansione,
   eliminaCaricamentiInAttesa,
   eliminaFileInAttesa,
   inserisciFileInAttesa,

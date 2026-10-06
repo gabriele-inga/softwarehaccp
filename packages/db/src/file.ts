@@ -34,10 +34,19 @@ export async function leggiFile(tx: Tx, id: string): Promise<RigaFile | null> {
 }
 
 /** Seconda fase: il server ha verificato il contenuto. `null` se non era più `in_attesa`. */
-export async function confermaFile(tx: Tx, id: string): Promise<RigaFile | null> {
+export async function confermaFile(
+  tx: Tx,
+  id: string,
+  /** F-100: il file va scansionato dall'antivirus (stato `in_attesa` fino all'esito). */
+  o: { scansione?: boolean } = {},
+): Promise<RigaFile | null> {
   const [riga] = await tx
     .update(file)
-    .set({ stato: 'caricato', caricatoIl: sql`now()` })
+    .set({
+      stato: 'caricato',
+      caricatoIl: sql`now()`,
+      ...(o.scansione ? { statoScansione: 'in_attesa' } : {}),
+    })
     .where(and(eq(file.id, id), eq(file.stato, 'in_attesa')))
     .returning();
   return riga ?? null;
@@ -81,4 +90,18 @@ export async function spazioUsatoFile(tx: Tx, blocca = false): Promise<number> {
   }
   const [r] = await tx.execute<{ n: string }>(sql`select spazio_file_tenant()::text as n`);
   return Number(r?.n ?? 0);
+}
+
+/** F-100: esito della scansione antivirus (solo per file caricati e ancora da scansionare). */
+export async function impostaStatoScansione(
+  tx: Tx,
+  id: string,
+  stato: 'pulito' | 'infetto' | 'errore',
+): Promise<RigaFile | null> {
+  const [riga] = await tx
+    .update(file)
+    .set({ statoScansione: stato })
+    .where(and(eq(file.id, id), eq(file.stato, 'caricato'), eq(file.statoScansione, 'in_attesa')))
+    .returning();
+  return riga ?? null;
 }

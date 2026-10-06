@@ -58,6 +58,8 @@ export const EVENTI_NOTIFICA = [
     anticipo: true,
   },
   { evento: 'formazione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
+  // F-100: file bloccato dall'antivirus.
+  { evento: 'file.infetto', predefiniti: ['admin'], anticipo: false },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];
 export const CANALI_NOTIFICA = ['in_app', 'email'] as const;

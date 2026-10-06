@@ -29,7 +29,7 @@ export interface AppTest {
 export function creaAppTest(
   opzioni: Pick<
     Parameters<typeof buildApp>[0],
-    'fastify' | 'tracciatoErrori' | 'limitiAccesso' | 'hsts'
+    'fastify' | 'tracciatoErrori' | 'limitiAccesso' | 'hsts' | 'accodaScansione'
   > = {},
 ): AppTest {
   const { url, urlAdmin } = inject('dbTest');

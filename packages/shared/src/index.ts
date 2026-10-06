@@ -30,6 +30,7 @@ export * from './registrazioni.js';
 export * from './legale.js';
 export * from './errori-remoti.js';
 export * from './password-comuni.js';
+export * from './antivirus.js';
 export * from './registri.js';
 export * from './sedi.js';
 

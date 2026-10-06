@@ -810,6 +810,7 @@ export const it = {
       'documento.scaduto': 'Documento scaduto',
       'formazione.in_scadenza': 'Attestato di formazione in scadenza',
       'formazione.scaduta': 'Attestato di formazione scaduto',
+      'file.infetto': 'File bloccato dall’antivirus',
     },
     regola: 'Regola',
     predefinita: 'Predefinita (esempio)',
@@ -1804,6 +1805,8 @@ export const it = {
     collegamentoNonValido:
       'Il collegamento non è valido, è scaduto o è già stato usato. Richiedine uno nuovo.',
     troppeRichieste: 'Troppi tentativi ravvicinati: attendi qualche istante e riprova.',
+    fileInfetto:
+      'Il file è stato bloccato: l’antivirus ha rilevato un contenuto dannoso. Avvisa l’amministratore.',
     puntoNonConfigurato:
       'Il controllo non è attivo o non ha ancora limiti e frequenza definiti dal consulente HACCP.',
     orarioNelFuturo: 'L’orario del controllo è nel futuro: controlla l’ora del dispositivo.',

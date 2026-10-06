@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createTransport } from 'nodemailer';
+import { jobScansioneFile, scansioneClamd } from './antivirus.js';
 import { archivioSuFile } from './archivio-ancore.js';
 import type { DefinizioneJob } from './coda.js';
 import { SMTP_CONSOLE, type ConfigWorker } from './config.js';
@@ -49,6 +50,11 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
       archivio: archivioWorker(config.storage),
     }),
     ...jobPuliziaExport({ elimina: eliminatoreStorage(config.storage) }),
+    // F-100: scansione antivirus dei file caricati (accodata dall'api).
+    jobScansioneFile({
+      scansiona: config.clamavUrl ? scansioneClamd(config.clamavUrl) : null,
+      archivio: archivioWorker(config.storage),
+    }),
     email as DefinizioneJob,
   ];
 }

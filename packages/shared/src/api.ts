@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { CAPACITA, FUNZIONALITA, LIVELLI, RUOLI } from './permessi.js';
 import { FUNZIONI, PIANI } from './piani.js';
+import { STATI_SCANSIONE } from './antivirus.js';
 
 /** Header obbligatorio sulle mutazioni (docs/06): un form di un altro sito non può impostarlo. */
 export const HEADER_ANTI_CSRF = { nome: 'x-requested-with', valore: 'haccp' } as const;
@@ -162,6 +163,8 @@ export const schemaFile = z
     dimensione: z.number().int(),
     sha256: z.string(),
     caricatoIl: z.iso.datetime({ offset: true }),
+    /** F-100: esito della scansione antivirus (`infetto` ⇒ non scaricabile). */
+    statoScansione: z.enum(STATI_SCANSIONE).optional(),
   })
   .meta({ id: 'File' });
 export type FileApi = z.infer<typeof schemaFile>;

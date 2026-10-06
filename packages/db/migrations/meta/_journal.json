@@ -778,6 +778,13 @@
       "when": 1791305885049,
       "tag": "0110_fasi_posizione",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1791324590584,
+      "tag": "0111_file_stato_scansione",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import {
   HEADER_ANTI_CSRF,
   schemaInfoLegali,
+  type JobScansione,
   type SubResponsabile,
   type TracciatoErrori,
 } from '@haccp/shared';
@@ -77,6 +78,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   urlApp?: string;
   /** F-076: accodamento della generazione di un PDF (senza: la richiesta resta in coda). */
   accodaExport?: AccodaExport;
+  /** F-100: accoda la scansione antivirus di un file confermato (assente = antivirus spento). */
+  accodaScansione?: (job: JobScansione) => Promise<void>;
   /** F-082: limiti di frequenza e blocco degli account sulle rotte di accesso (default attivi). */
   limitiAccesso?: boolean;
   /** F-082: header HSTS (solo dietro HTTPS, in produzione). */
@@ -106,6 +109,7 @@ export function buildApp({
   subResponsabili = [],
   tracciatoErrori,
   limitiAccesso = true,
+  accodaScansione,
   hsts = false,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
@@ -196,7 +200,7 @@ export function buildApp({
         rotteRegoleNotifica(t, dipendenze);
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
-        rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile });
+        rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile, accodaScansione });
         rotteExport(t, { db: dipendenze.db, archivio, accodaExport });
         rotteAudit(t, dipendenze);
         rotteLotti(t, dipendenze);

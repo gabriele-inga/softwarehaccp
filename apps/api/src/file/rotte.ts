@@ -28,6 +28,8 @@ import {
   schemaSpazioFile,
   TIPI_FILE_AMMESSI,
   type Funzionalita,
+  type JobScansione,
+  type StatoScansione,
   type TipoFile,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -43,6 +45,8 @@ export interface DipendenzeFile {
   archivio: ArchivioFile;
   /** Dimensione massima di un file in byte (parametro tecnico, `FILE_DIMENSIONE_MAX_MB`). */
   dimensioneMaxFile: number;
+  /** F-100: accoda la scansione antivirus; assente ⇒ antivirus non configurato (`n/d`). */
+  accodaScansione?: ((job: JobScansione) => Promise<void>) | undefined;
 }
 
 /** Validità degli URL firmati (docs/04: scadenza breve, al massimo 5 minuti). */
@@ -63,7 +67,19 @@ function pubblico(f: RigaFile) {
     dimensione: f.dimensione,
     sha256: f.sha256,
     caricatoIl: (f.caricatoIl ?? f.creatoIl).toISOString(),
+    statoScansione: f.statoScansione as StatoScansione,
   };
+}
+
+/** F-100: un file bloccato dall'antivirus non si scarica più (resta per l'audit). */
+export function verificaNonInfetto(f: Pick<RigaFile, 'statoScansione'>): void {
+  if (f.statoScansione === 'infetto') {
+    throw new ErroreApi(
+      422,
+      'FILE_INFETTO',
+      'Il file è stato bloccato: l’antivirus ha rilevato un contenuto dannoso',
+    );
+  }
 }
 
 const contestoAudit = (ctx: ContestoRichiesta) => ({
@@ -78,7 +94,7 @@ const scadenza = () => new Date(Date.now() + SCADENZA_URL_SECONDI * 1000).toISOS
 /** Rotte da registrare dentro `ambitoTenant` (prefisso `/t/:tenantId`). */
 export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
-  const { db, archivio } = dip;
+  const { db, archivio, accodaScansione } = dip;
 
   /** File confermato e visibile (RLS: tenant e sedi in ambito), altrimenti 404. */
   async function fileCaricato(ctx: ContestoRichiesta, id: string): Promise<RigaFile> {
@@ -229,8 +245,10 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
         );
       }
 
+      // F-100: con la funzione del piano e l'antivirus configurato il file si scansiona.
+      const scansione = accodaScansione !== undefined && ctx.funzioni.includes('antivirus_upload');
       const confermato = await withTenant(db, contestoDb(ctx), async (tx) => {
-        const riga = await confermaFile(tx, f.id);
+        const riga = await confermaFile(tx, f.id, { scansione });
         if (!riga)
           throw new ErroreApi(409, 'FILE_GIA_CONFERMATO', 'Il file è già stato confermato');
         await audit(tx, contestoAudit(ctx), {
@@ -244,10 +262,19 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
             dimensione: riga.dimensione,
             sha256: riga.sha256,
             funzionalita: riga.funzionalita,
+            statoScansione: riga.statoScansione,
           },
         });
         return riga;
       });
+      if (scansione) {
+        // Una coda non raggiungibile non annulla il caricamento: il file resta `in_attesa`.
+        await accodaScansione({ tenantId: ctx.tenantId, fileId: confermato.id }).catch(
+          (e: unknown) => {
+            req.log.warn({ err: e, fileId: confermato.id }, 'scansione antivirus non accodata');
+          },
+        );
+      }
       return reply.send(pubblico(confermato));
     },
   );
@@ -286,6 +313,7 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
       const ctx = contesto(req);
       const f = await fileCaricato(ctx, req.params.fileId);
       richiedi(ctx, f.funzionalita as Funzionalita, 'lettura', f.sedeId ?? undefined);
+      verificaNonInfetto(f);
       const url = await archivio.urlScaricamento(f.chiaveStorage, {
         nome: f.nomeOriginale,
         mime: f.mime,

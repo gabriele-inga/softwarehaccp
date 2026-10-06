@@ -24,6 +24,7 @@ import { ErroreApi } from '../errori.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import { SCADENZA_URL_SECONDI } from '../file/rotte.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import { verificaNonInfetto } from '../file/rotte.js';
 
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
@@ -56,6 +57,7 @@ export function rotteInfestanti(
         return s.planimetriaInfestantiFileId ? leggiFile(tx, s.planimetriaInfestantiFileId) : null;
       });
       if (!f) return { fileId: null, url: null, scadeIl: null };
+      verificaNonInfetto(f);
       // Il file è del consulente (config_registri): chi compila lo vede tramite il registro.
       const url = await archivio.urlScaricamento(f.chiaveStorage, {
         nome: f.nomeOriginale,

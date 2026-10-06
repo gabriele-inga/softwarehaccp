@@ -86,6 +86,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 422 && codice === 'AZIONE_CORRETTIVA_OBBLIGATORIA')
     return messaggio('azioneObbligatoria');
   if (stato === 422 && codice === 'MOTIVO_RITARDO_OBBLIGATORIO') return messaggio('motivoRitardo');
+  if (stato === 422 && codice === 'FILE_INFETTO') return messaggio('fileInfetto');
   if (stato === 400 || stato === 422) {
     const campi = erroriPerCampo(errore.dettagli);
     return {

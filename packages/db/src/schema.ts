@@ -512,7 +512,11 @@ export const file = pgTable(
     index('file_tenant_id_idx').on(t.tenantId),
     index('file_caricato_da_idx').on(t.caricatoDa),
     check('file_stato', sql`${t.stato} IN ('in_attesa', 'caricato')`),
-    check('file_stato_scansione', sql`${t.statoScansione} IN ('n/d', 'pulito', 'infetto')`),
+    // F-100: `in_attesa` dalla conferma all'esito della scansione, `errore` se non si è conclusa.
+    check(
+      'file_stato_scansione',
+      sql`${t.statoScansione} IN ('n/d', 'in_attesa', 'pulito', 'infetto', 'errore')`,
+    ),
     check('file_dimensione', sql`${t.dimensione} > 0`),
     check('file_sha256', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
   ],

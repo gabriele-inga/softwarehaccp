@@ -2,12 +2,15 @@ import { existsSync } from 'node:fs';
 import { creaDb, creaProduttoreCoda } from '@haccp/db';
 import {
   CODA_EMAIL,
+  CODA_SCANSIONE_FILE,
   CODA_EXPORT,
   CODA_SMISTA_NOTIFICHE,
   schemaJobEmail,
   creaTracciatoErrori,
   schemaJobExport,
+  schemaJobScansione,
   type JobEmail,
+  type JobScansione,
 } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
@@ -77,6 +80,13 @@ const app = buildApp({
   documentazione: config.documentazione,
   fastify: { ...opzioniLog(config.log.livello), trustProxy: config.sicurezza.trustProxy },
   limitiAccesso: config.sicurezza.limitiAccesso,
+  ...(config.antivirus
+    ? {
+        accodaScansione: async (job: JobScansione) => {
+          await coda.accoda(CODA_SCANSIONE_FILE, schemaJobScansione.parse(job));
+        },
+      }
+    : {}),
   hsts: config.sicurezza.hsts,
   tracciatoErrori: creaTracciatoErrori({
     dsn: config.log.dsnErrori,

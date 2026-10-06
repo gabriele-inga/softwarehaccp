@@ -48,6 +48,12 @@ const schemaEnv = z
       )
       .optional(),
     ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
+    // F-100: ClamAV (clamd) per la scansione dei file caricati, come nell'api.
+    CLAMAV_URL: z
+      .string()
+      .trim()
+      .regex(/^tcp:\/\/[^\s:/]+:\d+$/, { error: 'formato atteso tcp://host:porta' })
+      .optional(),
   })
   .superRefine((env, c) => {
     if (env.NODE_ENV !== 'production') return;
@@ -78,6 +84,8 @@ export interface ConfigWorker {
   /** F-015: file del battito (assente: solo il controllo del DB) ed errori remoti. */
   battitoFile?: string;
   errori: { dsn?: string; ambiente: string };
+  /** F-100: indirizzo di clamd (assente: antivirus non configurato). */
+  clamavUrl?: string;
 }
 
 /** Legge e valida la configurazione del worker dalle variabili d'ambiente. */
@@ -115,6 +123,7 @@ export function leggiConfigWorker(
     caricamentiInAttesaOre: e.CARICAMENTI_IN_ATTESA_ORE,
     ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
     ...(e.WORKER_BATTITO_FILE === undefined ? {} : { battitoFile: e.WORKER_BATTITO_FILE }),
+    ...(e.CLAMAV_URL === undefined ? {} : { clamavUrl: e.CLAMAV_URL }),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
       ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,
