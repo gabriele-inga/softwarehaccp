@@ -450,6 +450,7 @@ export {
   leggiChecklistVerifica,
   leggiVerificaInterna,
   modificaChecklistVerifica,
+  verificheDelPeriodo,
   type RigaChecklistVerifica,
   type RigaVerificaInterna,
 } from './verifiche.js';

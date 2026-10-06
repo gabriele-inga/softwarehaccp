@@ -6,6 +6,8 @@ export const TIPI_EVENTO_CALENDARIO = [
   'manutenzione',
   'documento',
   'formazione',
+  /** F-163: audit interni (funzione Pro `audit_interni`). */
+  'audit',
 ] as const;
 export type TipoEventoCalendario = (typeof TIPI_EVENTO_CALENDARIO)[number];
 
@@ -52,6 +54,8 @@ export const schemaEventoCalendario = z.object({
   puntoId: z.uuid().nullable(),
   attrezzaturaId: z.uuid().nullable(),
   documentoId: z.uuid().nullable(),
+  /** F-163: audit interno da aprire. */
+  verificaId: z.uuid().nullable(),
   sedeId: z.uuid().nullable(),
 });
 export type EventoCalendario = z.infer<typeof schemaEventoCalendario>;

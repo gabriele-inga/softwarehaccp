@@ -1823,6 +1823,12 @@ export const it = {
     lotti_one: 'Lotti in giacenza: {{count}}',
     lotti_other: 'Lotti in giacenza: {{count}}',
     vediLotti: 'Vedi i lotti',
+    verifiche: 'Audit interni del periodo',
+    nessunaVerifica: 'Nessun audit interno nel periodo.',
+    voceVerifica: '{{titolo}} · previsto il {{data}}',
+    verificaCompletata_one: 'completato il {{data}} · {{count}} voce non conforme',
+    verificaCompletata_other: 'completato il {{data}} · {{count}} voci non conformi',
+    verificaPianificata: 'pianificato',
   },
   calendario: {
     titolo: 'Calendario attività',
@@ -1839,6 +1845,7 @@ export const it = {
       manutenzione: 'Manutenzioni',
       documento: 'Documenti',
       formazione: 'Formazione',
+      audit: 'Audit interni',
     },
     stati: {
       atteso: 'da fare',

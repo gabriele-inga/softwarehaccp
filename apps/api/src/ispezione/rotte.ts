@@ -11,6 +11,7 @@ import {
   elencoPiani,
   leggiSede,
   riepilogoRegistri,
+  verificheDelPeriodo,
   versioniPiano,
   withTenant,
   type Db,
@@ -20,6 +21,8 @@ import {
   dataLocale,
   giornoLocale,
   GIORNI_ISPEZIONE_PREDEFINITI,
+  haFunzione,
+  schemaEsitoVoce,
   schemaErrore,
   schemaIspezione,
   schemaParametriSede,
@@ -126,6 +129,21 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
             fornitore: d.fornitore,
           })),
           lottiInGiacenza: (await elencoLotti(tx, sedeId, { giacenza: true })).length,
+          // F-163: audit interni del periodo, se inclusi nel piano dell'azienda.
+          verifiche:
+            vede('piano') && haFunzione(ctx, 'audit_interni')
+              ? (await verificheDelPeriodo(tx, sedeId, { dal, al, da, a })).map((v) => ({
+                  id: v.id,
+                  titolo: v.titolo,
+                  pianificataIl: v.pianificataIl,
+                  stato:
+                    v.stato === 'completata' ? ('completata' as const) : ('pianificata' as const),
+                  eseguitaIl: v.eseguitaIl?.toISOString() ?? null,
+                  nonConformi: Object.values(
+                    z.record(z.string(), schemaEsitoVoce).parse(v.esiti),
+                  ).filter((e) => e.esito === 'non_conforme').length,
+                }))
+              : null,
         };
       });
     },

@@ -216,6 +216,32 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
               }))}
             />
           ) : null}
+          {v.verifiche ? (
+            <Sezione
+              id="ispezione-verifiche"
+              titolo={t('verifiche')}
+              vuoto={t('nessunaVerifica')}
+              voci={v.verifiche.map((x) => ({
+                chiave: x.id,
+                testo: (
+                  <Link
+                    to="/t/$tenantId/verifiche/$verificaId"
+                    params={{ tenantId, verificaId: x.id }}
+                    className="underline"
+                  >
+                    {t('voceVerifica', { titolo: x.titolo, data: data(x.pianificataIl) })}
+                  </Link>
+                ),
+                dettaglio:
+                  x.stato === 'completata' && x.eseguitaIl
+                    ? t('verificaCompletata', {
+                        count: x.nonConformi,
+                        data: giornoDi(x.eseguitaIl),
+                      })
+                    : t('verificaPianificata'),
+              }))}
+            />
+          ) : null}
           {v.lottiInGiacenza !== null && v.lottiInGiacenza > 0 ? (
             <p className="flex flex-wrap items-center gap-3">
               <span>{t('lotti', { count: v.lottiInGiacenza })}</span>

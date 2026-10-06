@@ -78,6 +78,7 @@ const evento = (o: Record<string, unknown>) => ({
   puntoId: null,
   attrezzaturaId: null,
   documentoId: null,
+  verificaId: null,
   sedeId: S,
   ...o,
 });
@@ -112,7 +113,7 @@ function rispondi(funzioni: string[] = ['calendario_attivita']) {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /sedi/${S}/calendario?dal=2026-09-28&al=2026-10-04`]: () =>
         json({ dal: '2026-09-28', al: '2026-10-04', eventi }),
-      [`GET /sedi/${S}/calendario?dal=2026-09-28&al=2026-10-04&tipi=manutenzione%2Cdocumento%2Cformazione`]:
+      [`GET /sedi/${S}/calendario?dal=2026-09-28&al=2026-10-04&tipi=manutenzione%2Cdocumento%2Cformazione%2Caudit`]:
         () => json({ dal: '2026-09-28', al: '2026-10-04', eventi: eventi.slice(1) }),
       [`GET /sedi/${S}/calendario?dal=2026-09-28&al=2026-11-01`]: () =>
         json({ dal: '2026-09-28', al: '2026-11-01', eventi }),

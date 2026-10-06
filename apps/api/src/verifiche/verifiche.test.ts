@@ -1,4 +1,5 @@
 /** Audit interni (F-098): checklist, pianificazione, esiti, NC con origine audit, report. */
+import { dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -165,10 +166,39 @@ describe('audit interni', () => {
       'verifica_interna:annulla',
     ]);
 
+    // F-163: audit nel calendario (eseguito oggi, pianificato fra 5 giorni) e nell'ispezione.
+    const tra = (g: number) => dataLocale(new Date(Date.now() + g * 86_400_000));
+    await chiama('POST', `${t}/sedi/${s1}/verifiche`, consulente, {
+      checklistId: c.id,
+      pianificataIl: tra(5),
+    });
+    const eventi = (
+      await chiama(
+        'GET',
+        `${t}/sedi/${s1}/calendario?dal=${tra(0)}&al=${tra(20)}&tipi=audit`,
+        dipendente,
+      )
+    ).json<{ eventi: { giorno: string; stato: string; verificaId: string }[] }>().eventi;
+    expect(eventi.map((e) => [e.giorno, e.stato])).toEqual([
+      [tra(0), 'eseguito'],
+      [tra(5), 'atteso'],
+    ]);
+    expect(eventi[0]?.verificaId).toBe(v.id);
+    const ispezione = (await chiama('GET', `${t}/sedi/${s1}/ispezione`, dipendente)).json<{
+      verifiche: { id: string; stato: string; nonConformi: number }[];
+    }>();
+    expect(ispezione.verifiche).toEqual([
+      expect.objectContaining({ id: v.id, stato: 'completata', nonConformi: 1 }),
+    ]);
+
     // Funzione Pro: con il piano base non è inclusa.
     await admin`update tenant set piano = 'base' where id = ${tenantId}`;
     expect(codiceErrore(await chiama('GET', `${t}/sedi/${s1}/verifiche`, consulente))).toBe(
       'FUNZIONE_NON_INCLUSA',
     );
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/ispezione`, dipendente)).json<{ verifiche: unknown }>()
+        .verifiche,
+    ).toBeNull();
   });
 });

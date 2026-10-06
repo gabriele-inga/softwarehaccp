@@ -109,6 +109,16 @@ const vista = (dal: string, al: string) => ({
   attestati: null,
   ddt: [{ id: ID(5), numero: '145', data: '2026-09-30', fornitore: 'Latteria Rossi' }],
   lottiInGiacenza: 4,
+  verifiche: [
+    {
+      id: ID(7),
+      titolo: 'Igiene generale',
+      pianificataIl: '2026-09-30',
+      stato: 'completata',
+      eseguitaIl: '2026-09-30T08:00:00.000Z',
+      nonConformi: 1,
+    },
+  ],
 });
 let corpi: { k: string; corpo: unknown }[] = [];
 let chiamate: string[] = [];
@@ -169,6 +179,12 @@ describe('modalità ispezione', () => {
     expect(screen.getByText('Analisi · della sede · senza scadenza')).toBeDefined();
     expect(screen.getByText('DDT 145 del 30/09/2026')).toBeDefined();
     expect(screen.getByText('Lotti in giacenza: 4')).toBeDefined();
+    expect(
+      screen
+        .getByRole('link', { name: 'Igiene generale · previsto il 30/09/2026' })
+        .getAttribute('href'),
+    ).toBe(`/t/${T}/verifiche/${ID(7)}`);
+    expect(screen.getByText(/^completato il 0?30\/0?9\/2026 · 1 voce non conforme$/)).toBeDefined();
     // Senza permesso sugli attestati la sezione non c'è.
     expect(screen.queryByRole('heading', { name: 'Attestati di formazione validi' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/garantit|certificat/i);

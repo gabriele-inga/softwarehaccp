@@ -103,6 +103,16 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoCalendario }) {
         {testo}
       </Link>
     );
+  if (e.tipo === 'audit' && e.verificaId)
+    return (
+      <Link
+        to="/t/$tenantId/verifiche/$verificaId"
+        params={{ tenantId, verificaId: e.verificaId }}
+        className={`${classe} underline`}
+      >
+        {testo}
+      </Link>
+    );
   if (e.tipo === 'formazione')
     return (
       <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={`${classe} underline`}>

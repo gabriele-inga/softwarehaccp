@@ -1371,13 +1371,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Report PDF dell'audit
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0102_verifiche_interne,0103_verifiche_interne_rls}.sql`, `packages/db/src/{verifiche,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/{verifiche,export,index}.ts`, `packages/pdf-templates/src/verifiche.ts` (+ test), `apps/worker/src/{export,export-verifica}.ts` (+ test), `apps/api/src/verifiche/rotte.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/web/src/pagine/verifiche/*` (+ test), `apps/web/src/api/verifiche.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-163 Audit interni nel calendario e nella modalità ispezione · S
+### [x] F-163 Audit interni nel calendario e nella modalità ispezione · S
 - Dipende da: F-098, F-097, F-148
 - Criteri di accettazione:
   - Gli audit interni pianificati e completati compaiono nel calendario attività (tipo `audit`, link alla compilazione)
   - La modalità ispezione elenca gli audit interni del periodo con l'esito e le NC aperte
   - Test degli endpoint del calendario e dell'ispezione con gli audit
-- Completata il: — · File: —
+- Completata il: 2026-10-02 · File: `packages/shared/src/{calendario,ispezione}.ts`, `packages/db/src/{verifiche,index}.ts`, `apps/api/src/{calendario,ispezione}/rotte.ts`, `apps/api/src/verifiche/verifiche.test.ts`, `apps/web/src/pagine/{calendario/PaginaCalendario,ispezione/PaginaIspezione}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 
 ### [ ] F-099 Report avanzati e confronto tra sedi · M
 - Dipende da: F-074, F-075

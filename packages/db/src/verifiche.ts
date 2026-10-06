@@ -2,7 +2,7 @@
  * Audit interni (F-098): checklist dell'azienda e verifiche delle sedi, dentro `withTenant`
  * (la RLS limita le verifiche alle sedi in ambito).
  */
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, lte, ne, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { checklistVerifica, verificaInterna } from './schema.js';
 
@@ -89,4 +89,29 @@ export async function aggiornaVerificaInterna(
     .where(and(eq(verificaInterna.id, id), eq(verificaInterna.stato, 'pianificata')))
     .returning();
   return r ?? null;
+}
+
+/**
+ * F-163: audit interni non annullati della sede pianificati nel periodo (giorni locali) o
+ * eseguiti tra `da` e `a`.
+ */
+export function verificheDelPeriodo(
+  tx: Tx,
+  sedeId: string,
+  p: { dal: string; al: string; da: Date; a: Date },
+): Promise<RigaVerificaInterna[]> {
+  return tx
+    .select()
+    .from(verificaInterna)
+    .where(
+      and(
+        eq(verificaInterna.sedeId, sedeId),
+        ne(verificaInterna.stato, 'annullata'),
+        or(
+          and(gte(verificaInterna.pianificataIl, p.dal), lte(verificaInterna.pianificataIl, p.al)),
+          and(gte(verificaInterna.eseguitaIl, p.da), lt(verificaInterna.eseguitaIl, p.a)),
+        ),
+      ),
+    )
+    .orderBy(asc(verificaInterna.pianificataIl));
 }

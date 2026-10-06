@@ -719,3 +719,9 @@
 - Decisioni: funzione Pro `audit_interni`; i permessi seguono la funzionalità `piano` (le verifiche sono attività del piano HACCP: il consulente configura, chi ha scrittura del piano sulla sede compila); nessuna checklist precaricata (contenuti dal consulente); la verifica completata è immutabile.
 - Problemi / debito tecnico: nessuna ricorrenza automatica degli audit (si pianificano uno per uno) e gli audit non compaiono ancora nel calendario attività (F-097) né nella modalità ispezione.
 - Prossima feature suggerita: F-163 (nuova: audit nel calendario e nella modalità ispezione)
+
+## 2026-10-02 — F-163 Audit interni nel calendario e nella modalità ispezione
+- Fatto: query `verificheDelPeriodo` (non annullati, pianificati nel periodo o eseguiti nell'intervallo); il calendario ha il tipo `audit` (da fare il giorno previsto, eseguito il giorno di chiusura) con link alla compilazione; la modalità ispezione ha la sezione "Audit interni del periodo" con il numero di voci non conformi e il link all'audit; test api (nel test degli audit) e web aggiornati.
+- Decisioni: le due viste mostrano gli audit solo con la lettura del piano e la funzione `audit_interni` inclusa; i dati demo di F-098 (audit completato e pianificato) bastano a mostrarli, nessun dato nuovo.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-099

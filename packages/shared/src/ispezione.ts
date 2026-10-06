@@ -81,6 +81,19 @@ export const schemaIspezione = z
       )
       .nullable(),
     lottiInGiacenza: z.number().int().nullable(),
+    /** F-163: audit interni del periodo (pianificati o eseguiti), non annullati. */
+    verifiche: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          pianificataIl: z.iso.date(),
+          stato: z.enum(['pianificata', 'completata']),
+          eseguitaIl: z.iso.datetime({ offset: true }).nullable(),
+          nonConformi: z.number().int(),
+        }),
+      )
+      .nullable(),
   })
   .meta({ id: 'Ispezione' });
 export type Ispezione = z.infer<typeof schemaIspezione>;

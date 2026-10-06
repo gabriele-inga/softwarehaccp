@@ -4,12 +4,19 @@
  * scadenze di documenti e attestati della sede in un periodo. Ogni tipo compare solo con la
  * lettura sulla sua funzione.
  */
-import { controlliDelPeriodo, puntiPianificatiDellaSede, withTenant, type Db } from '@haccp/db';
+import {
+  controlliDelPeriodo,
+  puntiPianificatiDellaSede,
+  verificheDelPeriodo,
+  withTenant,
+  type Db,
+} from '@haccp/db';
 import {
   can,
   dataLocale,
   finestre,
   giornoLocale,
+  haFunzione,
   schemaCalendario,
   schemaErrore,
   schemaFiltriCalendario,
@@ -55,6 +62,8 @@ export function rotteCalendario(istanza: FastifyInstance, { db }: { db: Db }): v
         manutenzione: puoLeggereAttrezzature(ctx, sedeId),
         documento: can(ctx, 'documenti', 'lettura', sedeId),
         formazione: can(ctx, 'formazione', 'lettura', sedeId),
+        // F-163: audit interni, se inclusi nel piano dell'azienda.
+        audit: can(ctx, 'piano', 'lettura', sedeId) && haFunzione(ctx, 'audit_interni'),
       };
       // Nessuna delle quattro: errore come per i registri (404 fuori ambito, altrimenti 403).
       if (!Object.values(vede).some(Boolean)) richiedi(ctx, 'registri', 'lettura', sedeId);
@@ -80,6 +89,7 @@ export function rotteCalendario(istanza: FastifyInstance, { db }: { db: Db }): v
               puntoId: c.puntoId,
               attrezzaturaId: null,
               documentoId: null,
+              verificaId: null,
               sedeId,
             });
           // Oltre l'orizzonte delle finestre già create: previste dalla frequenza del punto.
@@ -101,6 +111,7 @@ export function rotteCalendario(istanza: FastifyInstance, { db }: { db: Db }): v
                 puntoId: p.id,
                 attrezzaturaId: null,
                 documentoId: null,
+                verificaId: null,
                 sedeId,
               });
             }
@@ -119,7 +130,29 @@ export function rotteCalendario(istanza: FastifyInstance, { db }: { db: Db }): v
               puntoId: null,
               attrezzaturaId: s.attrezzaturaId ?? null,
               documentoId: s.tipo === 'documento' ? s.id : null,
+              verificaId: null,
               sedeId: s.sedeId,
+            });
+          }
+        }
+        if (vuoi('audit')) {
+          const da = giornoLocale(dal).inizio;
+          const a = giornoLocale(al).fine;
+          for (const v of await verificheDelPeriodo(tx, sedeId, { dal, al, da, a })) {
+            const giorno = v.eseguitaIl ? dataLocale(v.eseguitaIl) : v.pianificataIl;
+            if (giorno < dal || giorno > al) continue;
+            eventi.push({
+              tipo: 'audit',
+              id: v.id,
+              giorno,
+              ora: null,
+              titolo: v.titolo,
+              stato: v.stato === 'completata' ? 'eseguito' : 'atteso',
+              puntoId: null,
+              attrezzaturaId: null,
+              documentoId: null,
+              verificaId: v.id,
+              sedeId,
             });
           }
         }
