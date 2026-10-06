@@ -33,6 +33,11 @@ export interface OpzioniAmbiente {
   worker: boolean;
   /** Livello di log dell'api (`warn` per un terminale leggibile). */
   logApi: string;
+  /**
+   * F-082: limiti di frequenza sugli accessi (default attivi). Gli E2E li spengono: decine di
+   * accessi dallo stesso indirizzo in pochi minuti (i limiti hanno i loro test nell'api).
+   */
+  limitiAccesso?: boolean;
   /** Eseguita dopo le migrazioni con l'URL superutente del database (es. dati demo). */
   dopoMigrazioni?: (urlAdminDb: string) => Promise<void>;
 }
@@ -138,6 +143,7 @@ export async function avviaAmbiente(o: OpzioniAmbiente): Promise<Ambiente> {
       API_HOST: '127.0.0.1',
       API_PORT: String(o.portaApi),
       API_DOCS: 'true',
+      LIMITI_ACCESSO: o.limitiAccesso === false ? 'disattivati' : 'attivi',
       DATABASE_URL: `postgres://app_user:${passwordApp}@127.0.0.1:${String(portaPg)}/${nomeDb}`,
       AUTH_SECRET: 'segreto-di-sviluppo-locale-non-usare-in-produzione',
       AUTH_BASE_URL: urlWeb,

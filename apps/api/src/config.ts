@@ -44,6 +44,10 @@ const schemaEnv = z.object({
     )
     .optional(),
   ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
+  // F-082: limiti sulle rotte di accesso (disattivabili solo fuori produzione, es. test E2E) e
+  // fiducia nell'header X-Forwarded-For del reverse proxy (per l'IP dei limiti).
+  LIMITI_ACCESSO: z.enum(['attivi', 'disattivati']).default('attivi'),
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
   SUB_RESPONSABILI: z.string().trim().optional(),
 });
@@ -61,6 +65,8 @@ export interface ConfigApi {
   storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
   documentazione: boolean;
+  /** F-082: limiti di accesso, HSTS (in produzione) e proxy fidato. */
+  sicurezza: { limitiAccesso: boolean; hsts: boolean; trustProxy: boolean };
   /** F-015: livello del log; DSN degli errori remoti (assente = disattivato) e ambiente. */
   log: { livello: string; dsnErrori?: string; ambiente: string };
   /** F-083: sub-responsabili del trattamento (vuoto se non configurato). */
@@ -102,6 +108,9 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
       }`,
     );
   }
+  if (produzione && e.LIMITI_ACCESSO === 'disattivati') {
+    throw new Error('Configurazione api non valida — LIMITI_ACCESSO: in produzione restano attivi');
+  }
   if (produzione && e.DUE_FATTORI_CHIAVE === CHIAVE_SVILUPPO) {
     throw new Error(
       'Configurazione api non valida — DUE_FATTORI_CHIAVE: in produzione serve una chiave propria',
@@ -128,6 +137,11 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
     subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
+    sicurezza: {
+      limitiAccesso: e.LIMITI_ACCESSO === 'attivi',
+      hsts: produzione,
+      trustProxy: e.TRUST_PROXY === 'true',
+    },
     log: {
       livello: e.LOG_LEVEL,
       ...(e.ERROR_TRACKING_DSN ? { dsnErrori: e.ERROR_TRACKING_DSN } : {}),

@@ -245,10 +245,13 @@ describe('coda dei job', () => {
     });
     const w = await avvia({ jobs: [job] });
     await w.accoda(job, { tenantId: A, azione: 'pulizia' });
-    await attendi(() => fatto);
+    // `fatto` diventa vero dentro la transazione: si aspetta anche il commit della riga.
+    const leggi = () =>
+      admin<{ utente_id: string | null; attore: string; azione: string }[]>`
+        select utente_id, attore, azione from audit_log where tenant_id = ${A}`;
+    await attendi(async () => fatto && (await leggi()).length > 0);
 
-    const righeAudit = await admin<{ utente_id: string | null; attore: string; azione: string }[]>`
-      select utente_id, attore, azione from audit_log where tenant_id = ${A}`;
+    const righeAudit = await leggi();
     expect(righeAudit).toEqual([{ utente_id: null, attore: 'sistema', azione: 'pulizia' }]);
     expect(await verificaCatenaAudit(conn.db, contestoSistema(A))).toEqual({
       valida: true,

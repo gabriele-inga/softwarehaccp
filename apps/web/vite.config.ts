@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { intestazioniSicurezzaWeb } from './src/sicurezza-web.js';
 
 const COLORE_TEMA = '#0f766e'; // = --color-primario in packages/ui/src/tema.css
 
@@ -44,6 +45,13 @@ export default defineConfig({
       },
     }),
   ],
+  // F-082: header di sicurezza sulla build servita in locale (`vite preview`); in produzione li
+  // applica il reverse proxy con gli stessi valori.
+  preview: {
+    headers: intestazioniSicurezzaWeb({
+      origineStorage: process.env.S3_ENDPOINT_PUBBLICO ?? process.env.S3_ENDPOINT,
+    }),
+  },
   server: {
     port: 5173,
     proxy: {

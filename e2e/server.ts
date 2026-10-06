@@ -26,6 +26,7 @@ const ambiente = await avviaAmbiente({
   portaWeb: PORTA_WEB,
   worker: false,
   logApi: 'warn',
+  limitiAccesso: false,
 });
 mkdirSync(dirname(FILE_STATO), { recursive: true });
 const stato: StatoDb = { urlAdmin: ambiente.urlAdminDb };

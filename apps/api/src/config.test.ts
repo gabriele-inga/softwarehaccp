@@ -34,7 +34,17 @@ describe('leggiConfigApi', () => {
       documentazione: true,
       subResponsabili: [],
       log: { livello: 'info', ambiente: 'development' },
+      sicurezza: { limitiAccesso: true, hsts: false, trustProxy: false },
     });
+  });
+
+  it('F-082: limiti disattivabili solo fuori produzione; proxy fidato', () => {
+    expect(
+      leggiConfigApi({ ...base, LIMITI_ACCESSO: 'disattivati', TRUST_PROXY: 'true' }).sicurezza,
+    ).toEqual({ limitiAccesso: false, hsts: false, trustProxy: true });
+    expect(() =>
+      leggiConfigApi({ ...base, NODE_ENV: 'production', LIMITI_ACCESSO: 'disattivati' }),
+    ).toThrow(/LIMITI_ACCESSO/);
   });
 
   it('F-015: livello del log e DSN degli errori (validato)', () => {

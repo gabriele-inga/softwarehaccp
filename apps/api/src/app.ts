@@ -10,6 +10,7 @@ import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { creaGestoreErrori, inviaErrore } from './errori.js';
 import { registraRequestId, rotteSalute } from './osservabilita.js';
+import { registraIntestazioni, registraLimitiAccesso } from './sicurezza.js';
 import { rotteAudit } from './audit/rotte.js';
 import { rotteCalendario } from './calendario/rotte.js';
 import { rotteIspezione } from './ispezione/rotte.js';
@@ -76,6 +77,10 @@ export interface OpzioniApp extends DipendenzeAuth {
   urlApp?: string;
   /** F-076: accodamento della generazione di un PDF (senza: la richiesta resta in coda). */
   accodaExport?: AccodaExport;
+  /** F-082: limiti di frequenza e blocco degli account sulle rotte di accesso (default attivi). */
+  limitiAccesso?: boolean;
+  /** F-082: header HSTS (solo dietro HTTPS, in produzione). */
+  hsts?: boolean;
   /** F-015: errori imprevisti (500) inviati a Sentry/GlitchTip; senza, solo nel log. */
   tracciatoErrori?: TracciatoErrori;
   /** F-083: sub-responsabili mostrati nell'informativa privacy (pubblici). */
@@ -100,6 +105,8 @@ export function buildApp({
   accodaExport = () => Promise.resolve(),
   subResponsabili = [],
   tracciatoErrori,
+  limitiAccesso = true,
+  hsts = false,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -117,6 +124,8 @@ export function buildApp({
     ),
   );
   registraRequestId(app);
+  registraIntestazioni(app, { hsts });
+  if (limitiAccesso) registraLimitiAccesso(app);
   rotteSalute(app, { db: dipendenze.db, archivio });
   usaSchemiZod(app);
   if (documentazione) registraDocumentazione(app);

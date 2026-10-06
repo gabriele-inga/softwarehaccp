@@ -1088,13 +1088,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: un utente non vede gli eventi di altri né i tentativi falliti
 - Completata il: 2026-10-02 · File: `packages/db/migrations/0094_accessi_operatore.sql`, `packages/db/src/{accessi,index}.ts` (+ `accessi-propri.test.ts`), `packages/shared/src/user-agent.ts` (+ test), `apps/api/src/persone/dati-personali.ts` (+ test), `apps/api/src/ops/accessi.ts`, `apps/api/package.json`, `apps/web/src/pagine/notifiche/MieiAccessi.tsx`, `apps/web/src/pagine/PaginaProfilo.tsx`, `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-082 Hardening sicurezza · S
+### [x] F-082 Hardening sicurezza · S
 - Dipende da: F-010
 - Criteri di accettazione:
   - Rate limit su login/reset/PIN, lockout, header (CSP, HSTS, frame-ancestors, Permissions-Policy), anti-CSRF verificato su tutte le mutazioni
   - Lista locale di password compromesse
   - Test automatici su header, CSRF e rate limit
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{password-comuni,auth,index}.ts` (+ test), `apps/api/src/{sicurezza,app,config,main}.ts` (+ test `sicurezza.test.ts`, `config.test.ts`), `apps/api/test/app-test.ts`, `apps/web/src/sicurezza-web.ts` (+ test), `apps/web/vite.config.ts`, `demo/ambiente.ts`, `e2e/server.ts`, `apps/worker/src/worker.test.ts`, `.env.example`, `docs/06`, `docs/10`
 
 ### [x] F-083 Pagine informative e privacy (segnaposto) · S
 - Dipende da: F-006

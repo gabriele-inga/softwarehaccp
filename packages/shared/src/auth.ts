@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { passwordCompromessa } from './password-comuni.js';
 import type { Ruolo } from './permessi.js';
 
 /** Lunghezza minima della password (docs/10). La massima limita il costo di argon2id. */
@@ -18,6 +19,10 @@ const nuovaPassword = z
   .min(PASSWORD_MIN, { error: `La password deve avere almeno ${String(PASSWORD_MIN)} caratteri` })
   .max(PASSWORD_MAX, {
     error: `La password può avere al massimo ${String(PASSWORD_MAX)} caratteri`,
+  })
+  // F-082: niente password note dalle violazioni (lista locale).
+  .refine((p) => !passwordCompromessa(p), {
+    error: 'Password troppo comune o già comparsa in violazioni di dati: scegline un’altra',
   });
 
 export const schemaRegistrazione = z.object({

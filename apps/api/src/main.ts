@@ -75,7 +75,9 @@ const app = buildApp({
         }),
   dimensioneMaxFile: config.dimensioneMaxFile,
   documentazione: config.documentazione,
-  fastify: opzioniLog(config.log.livello),
+  fastify: { ...opzioniLog(config.log.livello), trustProxy: config.sicurezza.trustProxy },
+  limitiAccesso: config.sicurezza.limitiAccesso,
+  hsts: config.sicurezza.hsts,
   tracciatoErrori: creaTracciatoErrori({
     dsn: config.log.dsnErrori,
     ambiente: config.log.ambiente,

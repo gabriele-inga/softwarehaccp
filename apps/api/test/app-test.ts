@@ -27,7 +27,10 @@ export interface AppTest {
 }
 
 export function creaAppTest(
-  opzioni: Pick<Parameters<typeof buildApp>[0], 'fastify' | 'tracciatoErrori'> = {},
+  opzioni: Pick<
+    Parameters<typeof buildApp>[0],
+    'fastify' | 'tracciatoErrori' | 'limitiAccesso' | 'hsts'
+  > = {},
 ): AppTest {
   const { url, urlAdmin } = inject('dbTest');
   const conn = creaDb(url, { max: 5 });
@@ -47,6 +50,8 @@ export function creaAppTest(
   const chiaveDueFattori = Buffer.alloc(32, 42);
   const archivio = archivioMemoria();
   const app = buildApp({
+    // Molti accessi dallo stesso indirizzo nei test: i limiti si provano in `sicurezza.test.ts`.
+    limitiAccesso: false,
     ...opzioni,
     db: conn.db,
     auth,

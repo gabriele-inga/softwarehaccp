@@ -1,0 +1,127 @@
+/**
+ * F-082: header di sicurezza, anti-CSRF verificato su tutte le mutazioni, limiti di frequenza
+ * sulle rotte di accesso e blocco temporaneo dell'account dopo troppi login falliti.
+ */
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { creaAppTest, CSRF } from '../test/app-test.js';
+import { codiceErrore } from '../test/scenario.js';
+import { BLOCCO_ACCOUNT, LIMITI_PER_IP, Limitatore, RECUPERO_PER_EMAIL } from './sicurezza.js';
+
+const appTest = creaAppTest({ limitiAccesso: true, hsts: true });
+afterAll(appTest.chiudi);
+const { app } = appTest;
+
+const rotte: { method: string; url: string }[] = [];
+app.addHook('onRoute', (r) => {
+  for (const m of [r.method].flat()) rotte.push({ method: m, url: r.url });
+});
+
+const login = (email: string, password: string, ip = '10.0.0.1') =>
+  app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    headers: CSRF,
+    payload: { email, password },
+    remoteAddress: ip,
+  });
+
+describe('sicurezza', () => {
+  it('header di sicurezza su api e controlli di salute, HSTS se richiesto', async () => {
+    for (const url of ['/health', '/api/v1/info/legali', '/api/v1/non-esiste']) {
+      const res = await app.inject({ url });
+      expect(res.headers['content-security-policy']).toBe(
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      );
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('DENY');
+      expect(res.headers['referrer-policy']).toBe('no-referrer');
+      expect(res.headers['permissions-policy']).toContain('camera=()');
+      expect(res.headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
+    }
+  });
+
+  it('anti-CSRF: ogni mutazione senza header è rifiutata prima di qualsiasi altra verifica', async () => {
+    await app.ready();
+    const mutazioni = rotte.filter((r) => ['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method));
+    expect(mutazioni.length).toBeGreaterThan(100);
+    for (const r of mutazioni) {
+      const url = r.url.replace(/:[A-Za-z]+/g, randomUUID());
+      const res = await app.inject({ method: r.method as 'POST', url, payload: {} });
+      expect(res.statusCode, `${r.method} ${r.url}`).toBe(403);
+      expect(codiceErrore(res), `${r.method} ${r.url}`).toBe('CSRF');
+    }
+  });
+
+  it('limite per IP sul login: oltre la soglia 429 con Retry-After', async () => {
+    const soglia = LIMITI_PER_IP['/api/v1/auth/login']?.massimo ?? 0;
+    for (let i = 0; i < soglia; i++) {
+      expect((await login(`ip-${String(i)}@esempio.test`, 'x', '10.0.0.9')).statusCode).toBe(401);
+    }
+    const oltre = await login('ip-oltre@esempio.test', 'x', '10.0.0.9');
+    expect(oltre.statusCode).toBe(429);
+    expect(codiceErrore(oltre)).toBe('TROPPI_TENTATIVI');
+    expect(Number(oltre.headers['retry-after'])).toBeGreaterThan(0);
+    // Un altro indirizzo non è toccato.
+    expect((await login('ip-altro@esempio.test', 'x', '10.0.0.10')).statusCode).toBe(401);
+  });
+
+  it('blocco dell’account dopo i login falliti, anche da indirizzi diversi; altre email libere', async () => {
+    const email = `blocco-${randomUUID()}@esempio.test`;
+    const password = 'una-password-lunga-1';
+    const reg = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/registrazione',
+      headers: CSRF,
+      payload: { email, password, nome: 'B' },
+      remoteAddress: '10.1.0.1',
+    });
+    expect(reg.statusCode).toBe(201);
+    // Un accesso riuscito azzera i fallimenti precedenti.
+    expect((await login(email, 'sbagliata', '10.1.0.2')).statusCode).toBe(401);
+    expect((await login(email, password, '10.1.0.2')).statusCode).toBe(200);
+    for (let i = 0; i < BLOCCO_ACCOUNT.massimo; i++) {
+      expect((await login(email, 'sbagliata', `10.1.1.${String(i)}`)).statusCode).toBe(401);
+    }
+    // Ora anche la password giusta è respinta finché dura il blocco.
+    const bloccato = await login(email, password, '10.1.2.1');
+    expect(bloccato.statusCode).toBe(429);
+    expect(codiceErrore(bloccato)).toBe('ACCOUNT_BLOCCATO');
+    // Stessa risposta per un'email inesistente bloccata: nessun indizio sull'account.
+    const inesistente = `nessuno-${randomUUID()}@esempio.test`;
+    for (let i = 0; i < BLOCCO_ACCOUNT.massimo; i++) await login(inesistente, 'x', '10.1.3.1');
+    expect(codiceErrore(await login(inesistente, 'x', '10.1.3.2'))).toBe('ACCOUNT_BLOCCATO');
+    expect((await login(`libera-${randomUUID()}@esempio.test`, 'x', '10.1.4.1')).statusCode).toBe(
+      401,
+    );
+  });
+
+  it('recupero password: limite per email', async () => {
+    const email = `recupero-${randomUUID()}@esempio.test`;
+    const chiedi = (ip: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/auth/password/recupero',
+        headers: CSRF,
+        payload: { email },
+        remoteAddress: ip,
+      });
+    for (let i = 0; i < RECUPERO_PER_EMAIL.massimo; i++) {
+      expect((await chiedi(`10.2.0.${String(i)}`)).statusCode).toBe(204);
+    }
+    expect((await chiedi('10.2.1.1')).statusCode).toBe(429);
+  });
+
+  it('limitatore: finestra fissa che si riapre allo scadere', () => {
+    let ora = 0;
+    const l = new Limitatore(() => ora);
+    const limite = { massimo: 2, finestraSecondi: 60 };
+    expect(l.consuma('k', limite)).toBeNull();
+    expect(l.consuma('k', limite)).toBeNull();
+    expect(l.consuma('k', limite)).toBe(60);
+    ora = 30_000;
+    expect(l.bloccato('k', limite)).toBe(30);
+    ora = 60_000;
+    expect(l.consuma('k', limite)).toBeNull();
+  });
+});
