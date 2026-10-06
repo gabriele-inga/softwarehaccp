@@ -827,3 +827,9 @@
 - Decisioni: si usa l'ipotesi di default di Q-007 (ancora aperta): niente blocchi oltre a quelli già dell'api; il form si apre in modalità tardiva solo dal controllo mancato (la compilazione normale resta "adesso").
 - Problemi / debito tecnico: Q-007 va confermata dal consulente (marcature ed eventuali limiti all'indietro).
 - Prossima feature suggerita: F-087
+
+## 2026-10-06 — F-087 Test E2E dei flussi principali
+- Fatto: nuovo `flussi.spec.ts` da capo a fondo: il Dipendente apre il QR del frigo senza sessione, accede e torna al form, registra un valore fuori limite con l'azione correttiva, la NC si apre da sola; la Responsabile la prende in carico, indica causa e azione, registra la verifica efficace e la chiude con la firma elettronica; controllo nel database (NC chiusa e firmata, collegata alla registrazione non conforme dell'autore giusto). UF-05 è coperto da `tardivo.spec.ts` (con F-169, aggiunta perché l'interfaccia mancava), UF-06 da `documenti.spec.ts`, UF-09 da `clienti.spec.ts`; tutti su desktop e mobile 360×740, verdi in locale e nella CI di GitHub.
+- Decisioni: un flusso unico per UF-03 e UF-04 invece di ripetere i passi già provati nei singoli spec; i dati del controllo mancato si inseriscono dal fixture (negli E2E il worker non gira).
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-088

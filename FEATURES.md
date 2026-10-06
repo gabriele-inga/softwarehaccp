@@ -1134,13 +1134,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Idempotente e mai eseguibile in produzione (guardia su `NODE_ENV`)
 - Completata il: 2026-10-06 · File: `demo/{dati,seed-dev}.ts`, `demo/package.json`, `package.json`, `e2e/test/{demo,nc-automatica}.spec.ts`, `CLAUDE.md`, `README.md`, `.gitignore`
 
-### [ ] F-087 Test E2E dei flussi principali · M
+### [x] F-087 Test E2E dei flussi principali · M
 - Dipende da: F-086, F-037, F-169
 - Criteri di accettazione:
   - UF-03 compilazione da QR su mobile; UF-03 fuori limite → NC → UF-04 chiusura con firma
   - UF-05 controllo mancato + inserimento tardivo; UF-06 documento con scadenza; UF-09 consulente che cambia cliente
   - Tutti verdi in CI su desktop e mobile
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `e2e/test/flussi.spec.ts` (UF-03 → UF-04), `e2e/test/tardivo.spec.ts` (UF-05, con F-169), `e2e/test/documenti.spec.ts` (UF-06), `e2e/test/clienti.spec.ts` (UF-09), `e2e/test/fixture.ts`
 
 ### [ ] F-088 Audit accessibilità e usabilità mobile · S
 - Dipende da: F-087
