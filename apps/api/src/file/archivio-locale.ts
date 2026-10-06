@@ -1,5 +1,5 @@
 /**
- * F-134: storage su disco per sviluppo e demo, senza S3/MinIO. Stesso contratto di
+ * F-134: storage su disco per sviluppo e demo, senza S3. Stesso contratto di
  * `archivioS3`: il browser carica e scarica con URL firmati (HMAC, scadenza) che però puntano
  * all'api stessa (`/api/v1/file-locali/…`). Mai attivo in produzione (lo impedisce la config).
  */

@@ -13,7 +13,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
                                                         │
                         ┌───────────────────────────────┼─────────────────────┐
                         ▼                               ▼                     ▼
-                 PostgreSQL 16 (RLS)          MinIO (S3, file)     SMTP (email)
+                 PostgreSQL 16 (RLS)       SeaweedFS (S3, file)    SMTP (email)
                         ▲
                         │ pg-boss (code su Postgres)
                   worker (Node 22): scheduler controlli attesi, notifiche, email, PDF (Chromium)
@@ -35,7 +35,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Auth | Better Auth (self-hosted, cookie httpOnly `SameSite=Lax`, sessioni in DB), plugin 2FA TOTP; PIN operatore via plugin custom | Dati nel nostro DB, nessun costo per utente (Q-103) |
 | Password/PIN | argon2id | Standard attuale |
 | Autorizzazione | RBAC + override per sede in `packages/shared/src/permessi.ts`, verificato nel service | Una sola fonte di verità, testabile |
-| Storage | MinIO (S3 compatibile) in self-hosting; qualsiasi S3 UE su VPS. URL firmati a scadenza breve; SHA-256 salvato | Portabile. Implementazione (F-012): AWS SDK v3 path-style dietro l'interfaccia `ArchivioFile` (`apps/api/src/file/archivio.ts`); il browser carica e scarica direttamente con URL firmati di 5 minuti (endpoint pubblico `S3_ENDPOINT_PUBBLICO` se diverso da quello interno); chiavi `t/<tenant>/<file>`; l'api rilegge l'oggetto solo alla conferma. Tipi ammessi: PDF, JPEG, PNG, WebP, riconosciuti dai primi byte; dimensione massima `FILE_DIMENSIONE_MAX_MB`. In sviluppo/demo senza S3 (F-134): `archivioLocale` su disco (`FILE_CARTELLA`) con URL firmati HMAC serviti dall'api su `/api/v1/file-locali/…` (esclusi dal controllo anti-CSRF: li protegge la firma); mai in produzione |
+| Storage | S3 compatibile: SeaweedFS in self-hosting (F-090: al posto di MinIO, le cui immagini community non sono più distribuite); qualsiasi S3 UE su VPS. URL firmati a scadenza breve; SHA-256 salvato | Portabile. Implementazione (F-012): AWS SDK v3 path-style dietro l'interfaccia `ArchivioFile` (`apps/api/src/file/archivio.ts`); il browser carica e scarica direttamente con URL firmati di 5 minuti (endpoint pubblico `S3_ENDPOINT_PUBBLICO` se diverso da quello interno); chiavi `t/<tenant>/<file>`; l'api rilegge l'oggetto solo alla conferma. Tipi ammessi: PDF, JPEG, PNG, WebP, riconosciuti dai primi byte; dimensione massima `FILE_DIMENSIONE_MAX_MB`. In sviluppo/demo senza S3 (F-134): `archivioLocale` su disco (`FILE_CARTELLA`) con URL firmati HMAC serviti dall'api su `/api/v1/file-locali/…` (esclusi dal controllo anti-CSRF: li protegge la firma); mai in produzione |
 | Code/job | pg-boss | Nessun Redis (Q-111) |
 | Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano. Invio **solo dal worker** con il job `email` (F-009): i dati in coda sono `{ modello, destinatario: { utenteId }, parametri }`, l'indirizzo si legge dal DB all'invio (utente attivo) | Semplice |
 | PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
@@ -87,7 +87,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 
 ## Deploy self-hosted (Q-104)
 - **Ambiente consigliato:** macchina sempre accesa con **Linux** (Ubuntu Server LTS / Debian) oppure una VM Linux. Su Windows è possibile Docker Desktop + WSL2, ma è meno affidabile come server 24/7.
-- `infra/docker-compose.prod.yml`: `caddy` (serve anche gli statici del web), `api`, `worker`, `postgres`, `minio`, `uptime-kuma`, `backup` (restic + cron), job `migrate`.
+- `infra/docker-compose.prod.yml` (F-090, guida in `infra/README.md`, immagini da `infra/docker/Dockerfile` con `pnpm deploy --prod`; il worker parte dall'immagine ufficiale di Playwright): `caddy` (`web`: serve anche gli statici del web con gli header di sicurezza e inoltra `/api`, `/health`, `/ready` e `/haccp/*` dello storage; rete `dati` interna per DB e storage), `api`, `worker`, `postgres`, `storage` (SeaweedFS, S3) con `storage-init` (bucket e versioning), `uptime-kuma`, `backup` (restic + cron), job `migrate`.
 - Esposizione (Q-113, default): **Cloudflare Tunnel** (`cloudflared`), nessuna porta aperta sul router. Alternativa: port forwarding 443 + DNS dinamico + Caddy con Let's Encrypt.
 - Disco cifrato (LUKS / BitLocker) e UPS consigliati.
 - **Piano B:** la stessa compose gira su una VPS UE (Hetzner/Scaleway/OVH) senza modifiche; migrazione = restore del backup + cambio DNS.
@@ -95,14 +95,14 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 
 ## Backup e restore
 - Postgres: `pg_dump` giornaliero cifrato + WAL archiving (PITR) se possibile. Retention ESEMPIO: 7 giornalieri, 4 settimanali, 12 mensili (Q-206).
-- MinIO: versioning attivo sui bucket, copia restic.
+- Storage S3 (SeaweedFS): versioning attivo sul bucket dove supportato, copia restic.
 - Ancore della catena di audit (F-123): la cartella `ANCORAGGIO_AUDIT_DIR` del worker va inclusa nel backup off-site e **non** deve stare sullo stesso volume del DB.
 - **Off-site obbligatorio:** restic verso uno storage esterno (S3 UE o disco in un'altra sede, Q-113), cifrato con una chiave tenuta separata.
 - **Test di restore automatico** mensile su un DB temporaneo, con esito loggato e alert se fallisce.
 
 ## Ambiente di sviluppo
 - Node 22 LTS, pnpm via `corepack enable`.
-- `infra/docker-compose.dev.yml`: Postgres 16, MinIO, Mailpit. **Docker è necessario** per i test di integrazione (Q-112; oggi non installato sulla macchina di sviluppo).
+- `infra/docker-compose.dev.yml`: Postgres 16, SeaweedFS (S3), Mailpit, ClamAV. **Docker è necessario** per i test di integrazione (Q-112; oggi non installato sulla macchina di sviluppo).
 
 ## Sicurezza (sintesi — dettagli in `10-gdpr-sicurezza.md`)
 TLS ovunque, header di sicurezza (CSP stretta, HSTS, frame-ancestors none), rate limiting e blocco temporaneo dopo N tentativi (limitatore in memoria, F-082), protezione CSRF (cookie SameSite + header custom obbligatorio sulle mutazioni), validazione Zod su ogni input, upload con controllo di tipo/dimensione (antivirus nel Pro), segreti in `.env` non versionato, dipendenze controllate (`pnpm audit`, Renovate).

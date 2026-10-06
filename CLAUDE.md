@@ -51,7 +51,7 @@ Un'iterazione completa **fino a 5 feature**, in sequenza: ogni feature segue per
 
 ## Comandi del progetto
 Stack: TypeScript, monorepo pnpm, React + Vite PWA, Fastify, PostgreSQL 16 + Drizzle (vedi `docs/04-architettura.md`).
-Prerequisiti: Node 22 LTS, pnpm 9 (`corepack enable`, oppure `npm i -g pnpm@9` se corepack non è utilizzabile), Docker (Postgres/MinIO/Mailpit di sviluppo e test).
+Prerequisiti: Node 22 LTS, pnpm 9 (`corepack enable`, oppure `npm i -g pnpm@9` se corepack non è utilizzabile), Docker (Postgres/SeaweedFS/Mailpit/ClamAV di sviluppo e test).
 Struttura: `apps/{web,api,worker}`, `packages/{shared,db,ui}`; i pacchetti interni esportano direttamente i sorgenti `.ts`. Configurazione: copia `.env.example` in `.env`.
 Nota versioni: TypeScript resta su `~6.0` finché typescript-eslint non supporta TS 7.
 - Install: `corepack enable && pnpm install` — verificato (F-001)
@@ -65,5 +65,6 @@ Nota versioni: TypeScript resta su `~6.0` finché typescript-eslint non supporta
 - Auth (F-003): l'api richiede `AUTH_SECRET` (≥ 32 caratteri) e `AUTH_BASE_URL` nel `.env`; le mutazioni vogliono l'header `X-Requested-With: haccp`. Better Auth si usa solo via `auth.api.*` dentro le rotte di `apps/api/src/auth/rotte.ts`; le query drizzle stanno in `packages/db` (l'api non dipende da `drizzle-orm`: due copie con peer diversi rompono i tipi).
 - PDF (F-076): modelli HTML in `packages/pdf-templates` (avvertenza Q-022 solo in `src/disclaimer.ts`), stampati dal worker con Chromium via `playwright-core` 1.56.1 (stessa versione di `@playwright/test` in e2e, `CHROMIUM_PATH` opzionale); richieste in `export_job`, job `export-pdf` — verificato
 - CI (F-016): `.github/workflows/ci.yml` (lint+typecheck+test con Postgres di servizio, build PWA, E2E, `pnpm audit --audit-level high`); vulnerabilità indirette alte ⇒ `pnpm.overrides` nel `package.json` radice
+- Produzione self-hosted (F-090): `infra/docker-compose.prod.yml` + `infra/.env` (da `infra/.env.prod.example`), guida in `infra/README.md`; prova completa da zero `infra/smoke-test.sh` (Docker; qui il demone si avvia con `dockerd &` e serve `CA_AGGIUNTIVA=/root/.ccr/ca-bundle.crt`) — verificato
 - Operatore piattaforma (fuori dalle rotte delle aziende): `pnpm --filter @haccp/api ops:reset-2fa -- --email … --operatore …` (F-130), `pnpm --filter @haccp/api ops:accessi -- --email … [--limite 100]` (F-124, eventi di accesso compresi i falliti)
 - DB nel codice: solo tramite `withTenant(db, ctx, fn)` / `withUtente(db, userId, fn)` di `@haccp/db` con il ruolo `app_user`; ogni nuova tabella con `tenant_id` segue la checklist di `docs/05` (il test in `packages/db/src/rls.test.ts` verifica RLS+FORCE+policy su tutte; `packages/db/src/isolamento.test.ts` vuole la tabella nuova e i suoi GRANT in `GRANT_ATTESI` e, se ha `sede_id`, la policy `sede_scope` o un'eccezione motivata; `apps/api/src/tenant/isolamento.test.ts` prova da solo ogni nuova rotta `/t/:tenantId/...`).

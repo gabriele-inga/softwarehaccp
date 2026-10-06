@@ -1,0 +1,185 @@
+# F-090: produzione self-hosted. Avvio: `cd infra && cp .env.prod.example .env` (e compila i
+# segreti), poi `docker compose -f docker-compose.prod.yml up -d --build`. Guida: infra/README.md.
+# Solo Caddy (`web`) espone porte; PostgreSQL e lo storage stanno su una rete interna senza
+# uscita verso Internet.
+name: haccp
+
+x-ambiente-app: &ambiente-app
+  NODE_ENV: production
+  DATABASE_URL: postgres://app_user:${APP_DB_PASSWORD:?manca APP_DB_PASSWORD}@postgres:5432/haccp
+  DATABASE_ADMIN_URL: postgres://haccp:${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD}@postgres:5432/postgres
+  AUTH_SECRET: ${AUTH_SECRET:?manca AUTH_SECRET}
+  AUTH_BASE_URL: ${URL_PUBBLICO:?manca URL_PUBBLICO}
+  DUE_FATTORI_CHIAVE: ${DUE_FATTORI_CHIAVE:?manca DUE_FATTORI_CHIAVE}
+  S3_ENDPOINT: http://storage:8333
+  # Il browser carica e scarica dallo stesso indirizzo dell'app (Caddy inoltra /haccp/* allo
+  # storage).
+  S3_ENDPOINT_PUBBLICO: ${URL_PUBBLICO}
+  S3_BUCKET: haccp
+  S3_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?manca STORAGE_ACCESS_KEY}
+  S3_SECRET_KEY: ${STORAGE_SECRET_KEY:?manca STORAGE_SECRET_KEY}
+  SMTP_URL: ${SMTP_URL:?manca SMTP_URL}
+  EMAIL_MITTENTE: ${EMAIL_MITTENTE:?manca EMAIL_MITTENTE}
+  OPERATORE_EMAIL: ${OPERATORE_EMAIL:?manca OPERATORE_EMAIL}
+  SUB_RESPONSABILI: ${SUB_RESPONSABILI:-[]}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  ERROR_TRACKING_DSN: ${ERROR_TRACKING_DSN:-}
+  CLAMAV_URL: ${CLAMAV_URL:-}
+  TRUST_PROXY: 'true'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: haccp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD}
+      # Il database `haccp` lo crea il job `migrate` (proprietario app_owner, docs/05).
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [dati]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U haccp -d postgres']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Storage S3 compatibile (SeaweedFS: le immagini community di MinIO non sono più distribuite).
+  # Le credenziali S3 si scrivono all'avvio nel file di identità; nessuna porta pubblicata.
+  storage:
+    image: chrislusf/seaweedfs:4.01
+    restart: unless-stopped
+    environment:
+      S3_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?manca STORAGE_ACCESS_KEY}
+      S3_SECRET_KEY: ${STORAGE_SECRET_KEY:?manca STORAGE_SECRET_KEY}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        printf '{"identities":[{"name":"haccp","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json
+        exec weed server -dir=/data -ip=storage -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/tmp/s3.json -master.volumeSizeLimitMB=1024
+    volumes:
+      - storagedata:/data
+    networks: [dati]
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:9333/cluster/status']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Bucket `haccp` (con versioning dove supportato) a ogni avvio; poi termina.
+  storage-init:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile
+      target: api
+      secrets: [ca_aggiuntiva]
+    image: haccp/api:${VERSIONE:-locale}
+    environment: *ambiente-app
+    command: ['node', '--import', 'tsx', 'src/ops/prepara-storage.ts']
+    healthcheck:
+      disable: true
+    depends_on:
+      storage:
+        condition: service_healthy
+    networks: [dati]
+
+  # Migrazioni a ogni avvio (idempotenti): api e worker partono solo se riescono.
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile
+      target: migrate
+      secrets: [ca_aggiuntiva]
+    image: haccp/migrate:${VERSIONE:-locale}
+    environment: *ambiente-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [dati]
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile
+      target: api
+      secrets: [ca_aggiuntiva]
+    image: haccp/api:${VERSIONE:-locale}
+    restart: unless-stopped
+    environment: *ambiente-app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+    networks: [dati, app]
+
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile
+      target: worker
+      secrets: [ca_aggiuntiva]
+    image: haccp/worker:${VERSIONE:-locale}
+    restart: unless-stopped
+    environment: *ambiente-app
+    volumes:
+      # Ancore della catena di audit (F-123): da includere nel backup off-site (F-091).
+      - ancore:/var/lib/haccp/ancore-audit
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage-init:
+        condition: service_completed_successfully
+    networks: [dati, app]
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/docker/Dockerfile
+      target: web
+      secrets: [ca_aggiuntiva]
+    image: haccp/web:${VERSIONE:-locale}
+    restart: unless-stopped
+    environment:
+      # Vuoto = `:80` (solo HTTP); con un dominio Caddy ottiene il certificato TLS.
+      DOMINIO: ${DOMINIO:-:80}
+    ports:
+      - '${PORTA_HTTP:-80}:80'
+      - '${PORTA_HTTPS:-443}:443'
+    volumes:
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [app, dati]
+
+  # F-100 (facoltativo, piano Pro): `--profile antivirus` e CLAMAV_URL=tcp://clamav:3310.
+  clamav:
+    image: clamav/clamav:1.4
+    profiles: [antivirus]
+    restart: unless-stopped
+    volumes:
+      - clamavdb:/var/lib/clamav
+    networks: [dati, app]
+
+networks:
+  # Interna: nessuna porta pubblicata e nessuna uscita verso Internet (DB e storage).
+  dati:
+    internal: true
+  app: {}
+
+secrets:
+  # CA aggiuntiva per costruire le immagini dietro un proxy con ispezione TLS (facoltativa).
+  ca_aggiuntiva:
+    file: ${CA_AGGIUNTIVA:-/dev/null}
+
+volumes:
+  pgdata:
+  storagedata:
+  ancore:
+  caddydata:
+  caddyconfig:
+  clamavdb:

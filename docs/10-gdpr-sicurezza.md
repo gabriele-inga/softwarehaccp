@@ -59,7 +59,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 
 **Infrastruttura (self-hosted)**
 - Disco cifrato (LUKS/BitLocker), aggiornamenti automatici di sicurezza del sistema operativo, firewall (solo tunnel in uscita o 443), SSH solo a chiave.
-- Postgres e MinIO **non esposti** su Internet (solo rete Docker interna).
+- Postgres e lo storage S3 (SeaweedFS) **non esposti** su Internet (solo rete Docker interna senza uscita; i file passano da Caddy con URL firmati).
 - Backup cifrati (restic), copia off-site, test di restore mensile.
 - UPS consigliato; monitoraggio di uptime ed errori.
 

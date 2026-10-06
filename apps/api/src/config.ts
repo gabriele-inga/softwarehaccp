@@ -18,7 +18,7 @@ const schemaEnv = z.object({
   AUTH_BASE_URL: z.url(),
   NODE_ENV: z.string().optional(),
   /**
-   * F-012: storage S3 compatibile (MinIO in self-hosting). Obbligatorio in produzione; fuori
+   * F-012: storage S3 compatibile (SeaweedFS in self-hosting). Obbligatorio in produzione; fuori
    * produzione, se S3_ENDPOINT manca, i file vanno su disco in FILE_CARTELLA (F-134).
    */
   S3_ENDPOINT: z.url().optional(),
@@ -53,7 +53,8 @@ const schemaEnv = z.object({
   CLAMAV_URL: z
     .string()
     .trim()
-    .regex(/^tcp:\/\/[^\s:/]+:\d+$/, { error: 'formato atteso tcp://host:porta' })
+    // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+    .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
     .optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
   SUB_RESPONSABILI: z.string().trim().optional(),
@@ -146,7 +147,7 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
     subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
-    antivirus: e.CLAMAV_URL !== undefined,
+    antivirus: Boolean(e.CLAMAV_URL),
     sicurezza: {
       limitiAccesso: e.LIMITI_ACCESSO === 'attivi',
       hsts: produzione,

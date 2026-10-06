@@ -52,7 +52,8 @@ const schemaEnv = z
     CLAMAV_URL: z
       .string()
       .trim()
-      .regex(/^tcp:\/\/[^\s:/]+:\d+$/, { error: 'formato atteso tcp://host:porta' })
+      // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+      .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
       .optional(),
   })
   .superRefine((env, c) => {
@@ -123,7 +124,7 @@ export function leggiConfigWorker(
     caricamentiInAttesaOre: e.CARICAMENTI_IN_ATTESA_ORE,
     ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
     ...(e.WORKER_BATTITO_FILE === undefined ? {} : { battitoFile: e.WORKER_BATTITO_FILE }),
-    ...(e.CLAMAV_URL === undefined ? {} : { clamavUrl: e.CLAMAV_URL }),
+    ...(e.CLAMAV_URL ? { clamavUrl: e.CLAMAV_URL } : {}),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
       ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,

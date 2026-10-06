@@ -32,4 +32,15 @@ describe('header di sicurezza della PWA', () => {
     const html = readFileSync(join(import.meta.dirname, '../index.html'), 'utf8');
     for (const tag of html.match(/<script[^>]*>/g) ?? []) expect(tag).toMatch(/\bsrc=/);
   });
+
+  it('il Caddyfile di produzione (F-090) applica gli stessi header della PWA', () => {
+    const caddy = readFileSync(
+      join(import.meta.dirname, '../../../infra/caddy/Caddyfile'),
+      'utf8',
+    ).toLowerCase();
+    for (const [nome, valore] of Object.entries(intestazioniSicurezzaWeb({}))) {
+      expect(caddy, nome).toContain(`${nome} "${valore.toLowerCase()}"`);
+    }
+    expect(caddy).toContain('strict-transport-security "max-age=31536000; includesubdomains"');
+  });
 });

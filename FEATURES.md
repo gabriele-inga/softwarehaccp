@@ -1158,13 +1158,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Mostrato in onboarding, footer degli export e termini
 - Completata il: — · File: —
 
-### [ ] F-090 Docker Compose di produzione self-hosted · M
+### [x] F-090 Docker Compose di produzione self-hosted · M
 - Dipende da: F-015, F-076
 - Criteri di accettazione:
   - Immagini Docker di api/worker/web, `infra/docker-compose.prod.yml` con Caddy, Postgres, MinIO, job `migrate`, rete interna (DB e MinIO non esposti)
   - Guida `infra/README.md` per Linux (e note per Windows + WSL2)
   - Avvio da zero su una macchina pulita con `docker compose up -d` e smoke test `/ready` verde
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `infra/docker/Dockerfile`, `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile`, `infra/.env.prod.example`, `infra/smoke-test.sh`, `infra/README.md`, `infra/docker-compose.dev.yml`, `.dockerignore`, `.github/workflows/ci.yml`, `apps/api/src/ops/prepara-storage.ts`, `packages/db/scripts/migra.ts`, `apps/{api,worker}/src/config.ts` (+ test), `apps/worker/src/immagine-docker.test.ts`, `apps/web/src/sicurezza-web.test.ts`, `apps/{api,worker}/package.json`, `packages/db/package.json`, `pnpm-lock.yaml`, `.env.example`, `README.md`, `CLAUDE.md`, `docs/04`, `docs/10`
 
 ### [ ] F-091 Backup e restore testati · M
 - Dipende da: F-090

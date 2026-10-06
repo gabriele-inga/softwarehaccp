@@ -12,8 +12,7 @@
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2",
-    "postgres": "^3.4.9",
-    "tsx": "^4.23.15"
+    "postgres": "^3.4.9"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1143",
@@ -24,6 +23,7 @@
     "nodemailer": "^10.0.12",
     "pg-boss": "^12.35.0",
     "playwright-core": "1.56.1",
+    "tsx": "^4.23.15",
     "zod": "^4.6.5"
   }
 }

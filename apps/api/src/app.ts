@@ -66,7 +66,7 @@ export { HEADER_ANTI_CSRF };
 export const DIMENSIONE_MAX_FILE_DEFAULT = 20 * 1024 * 1024;
 
 export interface OpzioniApp extends DipendenzeAuth {
-  /** F-012: storage dei file (S3/MinIO; in memoria nei test). */
+  /** F-012: storage dei file (S3; in memoria nei test). */
   archivio: ArchivioFile | ArchivioLocale;
   dimensioneMaxFile?: number;
   fastify?: FastifyServerOptions;

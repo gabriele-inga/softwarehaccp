@@ -83,6 +83,9 @@ importers:
       qrcode:
         specifier: ^1.5
         version: 1.5.4
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -93,9 +96,6 @@ importers:
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
 
   apps/web:
     dependencies:
@@ -202,6 +202,9 @@ importers:
       playwright-core:
         specifier: 1.56.1
         version: 1.56.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -212,9 +215,6 @@ importers:
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
 
   demo:
     dependencies:
@@ -260,6 +260,9 @@ importers:
       postgres:
         specifier: ^3.4.9
         version: 3.4.9
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       zod:
         specifier: ^4.6.5
         version: 4.6.5
@@ -270,9 +273,6 @@ importers:
       embedded-postgres:
         specifier: 16.14.0-beta.17
         version: 16.14.0-beta.17
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
 
   packages/pdf-templates: {}
 

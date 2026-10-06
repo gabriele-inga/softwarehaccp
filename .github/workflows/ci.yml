@@ -94,6 +94,19 @@ jobs:
             e2e/test-results/
           retention-days: 7
 
+  docker:
+    name: Stack di produzione (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      # Node serve allo smoke test (lettura del JSON e codice TOTP).
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # Costruzione delle immagini e avvio da zero con segreti casuali (F-090).
+      - run: infra/smoke-test.sh
+
   audit:
     name: Audit delle dipendenze
     runs-on: ubuntu-latest

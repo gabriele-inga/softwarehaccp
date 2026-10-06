@@ -1,5 +1,5 @@
 /**
- * Storage dei file (F-012): S3 compatibile (MinIO in self-hosting, qualsiasi S3 UE su VPS,
+ * Storage dei file (F-012): S3 compatibile (SeaweedFS in self-hosting, qualsiasi S3 UE su VPS,
  * docs/04). Il browser carica e scarica direttamente con URL firmati a scadenza breve; l'api
  * legge l'oggetto solo per verificarlo alla conferma.
  */
@@ -35,7 +35,7 @@ export interface ArchivioFile {
 }
 
 export interface ConfigS3 {
-  /** Endpoint raggiunto dall'api (es. `http://minio:9000`). */
+  /** Endpoint raggiunto dall'api (es. `http://storage:8333`). */
   endpoint: string;
   /** Endpoint raggiunto dal browser, usato negli URL firmati (default: `endpoint`). */
   endpointPubblico?: string | undefined;

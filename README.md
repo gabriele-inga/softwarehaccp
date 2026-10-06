@@ -112,10 +112,17 @@ request e a mano ("Run workflow"). Lo stato è nel badge in cima a questo file e
 - **Build della PWA**: `pnpm --filter @haccp/web build`;
 - **E2E**: `pnpm e2e` (desktop e mobile 360×740, PostgreSQL embedded); se fallisce, il report di
   Playwright resta scaricabile per 7 giorni tra gli artefatti del run;
+- **Stack di produzione (Docker)**: `infra/smoke-test.sh` costruisce le immagini e avvia
+  `infra/docker-compose.prod.yml` da zero (`/ready`, PWA, rete interna, file, PDF; F-090);
 - **Audit delle dipendenze**: `pnpm audit --audit-level high` (fallisce con vulnerabilità alte o
   critiche; una dipendenza indiretta vulnerabile si corregge con `pnpm.overrides` in
   `package.json`).
 
 Node arriva da `.nvmrc`, pnpm da `packageManager`; la cache dello store pnpm è attiva in tutti i
 job.
+
+## Produzione self-hosted
+
+Immagini Docker e `infra/docker-compose.prod.yml` (Caddy, api, worker, PostgreSQL, storage S3,
+job di migrazione): guida in [`infra/README.md`](infra/README.md).
 
