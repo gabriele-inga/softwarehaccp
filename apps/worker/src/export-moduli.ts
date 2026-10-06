@@ -1,10 +1,12 @@
 /** F-165: dati dei moduli vuoti (modelli di documento) e dei fogli vuoti dei registri. */
 import {
+  leggiCompilazione,
   leggiLocale,
   leggiModello,
   leggiModelloDocumento,
   leggiPunto,
   leggiSede,
+  nomiUtenti,
   type Tx,
 } from '@haccp/db';
 import type { DatiModuloPdf, DatiRegistroVuotoPdf } from '@haccp/pdf-templates';
@@ -12,6 +14,7 @@ import {
   MODELLI_DOCUMENTO_PIATTAFORMA,
   schemaCampi,
   schemaSezioneDocumento,
+  schemaValoriDocumento,
   type SezioneDocumento,
 } from '@haccp/shared';
 import { z } from 'zod';
@@ -60,5 +63,20 @@ export async function datiRegistroVuoto(
       opzioni: c.tipo === 'scelta_singola' || c.tipo === 'scelta_multipla' ? c.opzioni : undefined,
     })),
     righe: p.righe,
+  };
+}
+
+/** F-166: modello compilato con i valori, chi l'ha compilato e quando. */
+export async function datiCompilazione(tx: Tx, compilazioneId: string): Promise<DatiModuloPdf> {
+  const c = await leggiCompilazione(tx, compilazioneId);
+  if (!c) throw new Error('compilazione non trovata');
+  const nomi = await nomiUtenti(tx, [c.compilatoDa]);
+  return {
+    titolo: c.titolo,
+    descrizione: null,
+    sezioni: z.array(schemaSezioneDocumento).parse(c.sezioni),
+    valori: schemaValoriDocumento.parse(c.valori),
+    compilatoDa: nomi.get(c.compilatoDa) ?? null,
+    compilatoIl: c.compilatoIl.toISOString(),
   };
 }

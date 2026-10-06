@@ -1,9 +1,11 @@
 /** F-164: modelli di documento (piattaforma ed azienda). */
 import {
+  schemaCompilazioneDocumento,
   schemaElencoModelliDocumento,
   schemaModelloDocumento,
   type DatiModelloDocumento,
   type ModificaModelloDocumento,
+  type NuovaCompilazione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
@@ -54,4 +56,14 @@ export function useModelliDocumento(tenantId: string) {
       onSuccess: aggiorna,
     }),
   };
+}
+
+/** F-166: compila un modello; il PDF si prepara come esportazione. */
+export function useCompila(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: NuovaCompilazione) =>
+      api.post(`/t/${encodeURIComponent(tenantId)}/compilazioni`, d, schemaCompilazioneDocumento),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'export'] }),
+  });
 }

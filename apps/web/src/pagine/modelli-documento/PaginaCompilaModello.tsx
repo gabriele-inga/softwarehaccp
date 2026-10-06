@@ -1,0 +1,328 @@
+import { validaValoriDocumento, type CampoDocumento, type ModelloDocumento } from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
+import { useQuery } from '@tanstack/react-query';
+import { getRouteApi, Link } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryEsportazione } from '../../api/export.js';
+import { queryModelloDocumento, useCompila } from '../../api/modelli-documento.js';
+import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
+
+const rotta = getRouteApi('/t/$tenantId/documenti/modelli/$modelloId/compila');
+const classeInput = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+
+type Valore = string | boolean | string[][];
+type Valori = Record<string, Valore>;
+
+/** Valori del modulo nella forma dell'api (numeri convertiti, vuoti tolti). */
+function perApi(
+  m: ModelloDocumento,
+  v: Valori,
+): Record<string, string | number | boolean | string[][]> {
+  const r: Record<string, string | number | boolean | string[][]> = {};
+  for (const c of m.sezioni.flatMap((s) => s.campi)) {
+    const x = v[c.id];
+    if (x === undefined || x === '') continue;
+    if (c.tipo === 'numero' && typeof x === 'string') {
+      const n = Number(x.replace(',', '.'));
+      r[c.id] = Number.isFinite(n) ? n : x;
+    } else r[c.id] = x;
+  }
+  return r;
+}
+
+function Errore({ id, messaggio }: { id: string; messaggio: string | undefined }) {
+  return messaggio ? (
+    <p id={id} className="text-sm text-stato-critico">
+      {messaggio}
+    </p>
+  ) : null;
+}
+
+function CampoModulo({
+  c,
+  valore,
+  errore,
+  onValore,
+}: {
+  c: CampoDocumento;
+  valore: Valore | undefined;
+  errore: string | undefined;
+  onValore: (v: Valore) => void;
+}) {
+  const { t } = useTranslation('modelliDocumento');
+  const id = useId();
+  const etichetta = `${c.etichetta}${c.obbligatorio ? ' *' : ''}`;
+  const descritto = errore ? `${id}-errore` : undefined;
+  switch (c.tipo) {
+    case 'testo_lungo':
+      return (
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">{etichetta}</span>
+          <textarea
+            rows={4}
+            className="rounded-md border border-neutro-300 bg-white px-3 py-2"
+            value={typeof valore === 'string' ? valore : ''}
+            aria-invalid={errore ? true : undefined}
+            aria-describedby={descritto}
+            onChange={(e) => {
+              onValore(e.target.value);
+            }}
+          />
+          <Errore id={`${id}-errore`} messaggio={errore} />
+        </label>
+      );
+    case 'si_no':
+      return (
+        <fieldset className="flex flex-col gap-1" aria-describedby={descritto}>
+          <legend className="font-medium">{etichetta}</legend>
+          <span className="flex gap-6">
+            {([true, false] as const).map((x) => (
+              <label key={String(x)} className="flex min-h-tocco items-center gap-2">
+                <input
+                  type="radio"
+                  name={`${id}-sino`}
+                  className="size-5"
+                  checked={valore === x}
+                  onChange={() => {
+                    onValore(x);
+                  }}
+                />
+                <span>{x ? t('si') : t('no')}</span>
+              </label>
+            ))}
+          </span>
+          <Errore id={`${id}-errore`} messaggio={errore} />
+        </fieldset>
+      );
+    case 'scelta':
+      return (
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">{etichetta}</span>
+          <select
+            className={classeInput}
+            value={typeof valore === 'string' ? valore : ''}
+            aria-invalid={errore ? true : undefined}
+            aria-describedby={descritto}
+            onChange={(e) => {
+              onValore(e.target.value);
+            }}
+          >
+            <option value="">{t('scegli')}</option>
+            {(c.opzioni ?? []).map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+          <Errore id={`${id}-errore`} messaggio={errore} />
+        </label>
+      );
+    case 'tabella': {
+      const colonne = c.colonne ?? [];
+      const righe = Array.isArray(valore) ? valore : [colonne.map(() => '')];
+      return (
+        <fieldset className="flex flex-col gap-2" aria-describedby={descritto}>
+          <legend className="font-medium">{etichetta}</legend>
+          {righe.map((r, i) => (
+            <div key={i} className="flex flex-col gap-2 rounded-md border border-neutro-200 p-2">
+              {colonne.map((col, k) => (
+                <label key={k} className="flex flex-col gap-1">
+                  <span className="text-sm">{t('cella', { colonna: col, n: i + 1 })}</span>
+                  <input
+                    className={classeInput}
+                    value={r[k] ?? ''}
+                    maxLength={500}
+                    onChange={(e) => {
+                      const nuove = righe.map((x) => [...x]);
+                      const riga = nuove[i] ?? [];
+                      riga[k] = e.target.value;
+                      nuove[i] = riga;
+                      onValore(nuove);
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          ))}
+          <button
+            type="button"
+            className="min-h-tocco self-start underline"
+            onClick={() => {
+              onValore([...righe, colonne.map(() => '')]);
+            }}
+          >
+            {t('aggiungiRiga')}
+          </button>
+          <Errore id={`${id}-errore`} messaggio={errore} />
+        </fieldset>
+      );
+    }
+    default:
+      return (
+        <Campo
+          etichetta={etichetta}
+          type={c.tipo === 'data' ? 'date' : 'text'}
+          inputMode={c.tipo === 'numero' ? 'decimal' : undefined}
+          maxLength={c.tipo === 'testo' ? 500 : undefined}
+          value={typeof valore === 'string' ? valore : ''}
+          errori={errore ? [errore] : undefined}
+          onChange={(e) => {
+            onValore(e.target.value);
+          }}
+        />
+      );
+  }
+}
+
+function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
+  const { t } = useTranslation('modelliDocumento');
+  const { sede } = useSedeCorrente(tenantId);
+  const compila = useCompila(tenantId);
+  const [titolo, setTitolo] = useState(m.titolo);
+  const [ambito, setAmbito] = useState<'sede' | 'azienda'>('sede');
+  const [valori, setValori] = useState<Valori>({});
+  const [errori, setErrori] = useState<Record<string, string>>({});
+  const exportId = compila.data?.exportId;
+  const pdf = useQuery({
+    ...queryEsportazione(tenantId, exportId ?? ''),
+    enabled: exportId !== undefined && exportId !== null,
+  });
+  const server = erroriServer(compila.error);
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    const dati = perApi(m, valori);
+    const locali = validaValoriDocumento(m.sezioni, dati).errori;
+    setErrori(locali);
+    if (Object.keys(locali).length > 0) return;
+    compila.mutate({
+      modelloId: m.id,
+      sedeId: ambito === 'sede' ? (sede?.id ?? null) : null,
+      titolo: titolo.trim() || m.titolo,
+      valori: dati,
+    });
+  }
+  const e = pdf.data;
+  return (
+    <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+        <Campo
+          etichetta={t('titoloDocumento')}
+          value={titolo}
+          maxLength={200}
+          onChange={(ev) => {
+            setTitolo(ev.target.value);
+          }}
+        />
+        <fieldset className="flex flex-wrap gap-x-6">
+          <legend className="font-medium">{t('riferito')}</legend>
+          {(['sede', 'azienda'] as const).map((a) => (
+            <label key={a} className="flex min-h-tocco items-center gap-2">
+              <input
+                type="radio"
+                name="ambito"
+                className="size-5"
+                checked={ambito === a}
+                disabled={a === 'sede' && !sede}
+                onChange={() => {
+                  setAmbito(a);
+                }}
+              />
+              <span>
+                {a === 'sede' ? t('allaSede', { nome: sede?.nome ?? '' }) : t('allAzienda')}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      {m.sezioni.map((s, i) => (
+        <section
+          key={i}
+          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          aria-labelledby={`sezione-${String(i)}`}
+        >
+          <h2 id={`sezione-${String(i)}`} className="text-lg font-semibold">
+            {s.titolo}
+          </h2>
+          {s.testo ? (
+            <p className="whitespace-pre-line text-sm text-neutro-700">{s.testo}</p>
+          ) : null}
+          {s.campi.map((c) => (
+            <CampoModulo
+              key={c.id}
+              c={c}
+              valore={valori[c.id]}
+              errore={errori[c.id] ?? server[c.id]?.[0]}
+              onValore={(v) => {
+                setValori((x) => ({ ...x, [c.id]: v }));
+              }}
+            />
+          ))}
+        </section>
+      ))}
+      {Object.keys(errori).length > 0 ? (
+        <p className="text-stato-critico">{t('controllaCampi')}</p>
+      ) : null}
+      {compila.error ? <AvvisoErrore errore={compila.error} /> : null}
+      {compila.isSuccess ? (
+        <AvvisoOk>
+          {e?.stato === 'completato' && e.url ? (
+            <a href={e.url} target="_blank" rel="noopener" className="font-medium underline">
+              {t('apriPdf')}
+            </a>
+          ) : e?.stato === 'errore' ? (
+            t('errorepdf')
+          ) : (
+            t('pdfInPreparazione')
+          )}
+        </AvvisoOk>
+      ) : null}
+      <InviaModulo
+        inCorso={compila.isPending}
+        testo={t('generaPdf')}
+        testoInCorso={t('salvataggio')}
+      />
+      {compila.isSuccess ? (
+        <Pulsante
+          type="button"
+          variante="secondario"
+          className="self-start"
+          onClick={() => {
+            compila.reset();
+          }}
+        >
+          {t('nuovaCompilazione')}
+        </Pulsante>
+      ) : null}
+    </form>
+  );
+}
+
+/** F-166: compilazione di un modello di documento da smartphone e generazione del PDF. */
+export function PaginaCompilaModello() {
+  const { t } = useTranslation('modelliDocumento');
+  const { tenantId, modelloId } = rotta.useParams();
+  const modello = useQuery(queryModelloDocumento(tenantId, modelloId));
+  const m = modello.data;
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4">
+      <header className="flex items-start gap-2">
+        <Link
+          to="/t/$tenantId/documenti/modelli/$modelloId"
+          params={{ tenantId, modelloId }}
+          aria-label={t('tornaModello')}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+        >
+          <ArrowLeft aria-hidden="true" className="size-6" />
+        </Link>
+        <h1 className="text-2xl font-bold">{t('compilaTitolo', { titolo: m?.titolo ?? '' })}</h1>
+      </header>
+      {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
+      {m ? <Modulo key={m.id} tenantId={tenantId} m={m} /> : null}
+    </div>
+  );
+}

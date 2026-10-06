@@ -269,3 +269,107 @@ export function modelloPiattaforma(m: ModelloPiattaforma): ModelloDocumento {
     attivo: true,
   };
 }
+
+/** F-166: valori di un modello compilato, per id del campo. */
+export type ValoriDocumento = Record<string, string | number | boolean | string[][] | null>;
+export const schemaValoriDocumento = z.record(
+  z.string().max(40),
+  z.union([
+    z.string().max(10_000),
+    z.number(),
+    z.boolean(),
+    z.array(z.array(z.string().max(500)).max(12)).max(100),
+    z.null(),
+  ]),
+);
+
+/** Righe di una tabella con almeno una cella compilata. */
+const righePiene = (v: unknown) =>
+  Array.isArray(v) ? (v as string[][]).filter((r) => r.some((c) => c.trim() !== '')) : [];
+
+/**
+ * Controlla i valori rispetto ai campi del modello: tipo, opzioni, colonne e obbligatori.
+ * Restituisce gli errori per id del campo (vuoto se tutto è valido) e i valori normalizzati.
+ */
+export function validaValoriDocumento(
+  sezioni: readonly SezioneDocumento[],
+  valori: Record<string, unknown>,
+): { errori: Record<string, string>; valori: ValoriDocumento } {
+  const errori: Record<string, string> = {};
+  const puliti: ValoriDocumento = {};
+  const campi = sezioni.flatMap((s) => s.campi);
+  for (const c of campi) {
+    const v = valori[c.id];
+    const vuoto =
+      v === undefined ||
+      v === null ||
+      (typeof v === 'string' && v.trim() === '') ||
+      (c.tipo === 'tabella' && righePiene(v).length === 0);
+    if (vuoto) {
+      if (c.obbligatorio) errori[c.id] = 'Campo obbligatorio';
+      puliti[c.id] = null;
+      continue;
+    }
+    switch (c.tipo) {
+      case 'testo':
+      case 'testo_lungo':
+        if (typeof v !== 'string' || v.length > (c.tipo === 'testo' ? 500 : 10_000))
+          errori[c.id] = 'Testo non valido';
+        else puliti[c.id] = v.trim();
+        break;
+      case 'data':
+        if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v))
+          errori[c.id] = 'Data non valida';
+        else puliti[c.id] = v;
+        break;
+      case 'numero':
+        if (typeof v !== 'number' || !Number.isFinite(v)) errori[c.id] = 'Numero non valido';
+        else puliti[c.id] = v;
+        break;
+      case 'si_no':
+        if (typeof v !== 'boolean') errori[c.id] = 'Indica sì o no';
+        else puliti[c.id] = v;
+        break;
+      case 'scelta':
+        if (typeof v !== 'string' || !(c.opzioni ?? []).includes(v))
+          errori[c.id] = 'Scelta non valida';
+        else puliti[c.id] = v;
+        break;
+      case 'tabella': {
+        const colonne = c.colonne?.length ?? 0;
+        const righe = righePiene(v);
+        if (righe.some((r) => !Array.isArray(r) || r.length > colonne))
+          errori[c.id] = 'Tabella non valida';
+        else puliti[c.id] = righe.map((r) => Array.from({ length: colonne }, (_, i) => r[i] ?? ''));
+        break;
+      }
+    }
+  }
+  return { errori, valori: puliti };
+}
+
+export const schemaNuovaCompilazione = z.object({
+  /** Modello dell'azienda (uuid) o della piattaforma (codice). */
+  modelloId: z.string().max(80),
+  /** Sede a cui si riferisce (vuoto: aziendale). */
+  sedeId: z.uuid().nullable().optional(),
+  titolo: testo(200).min(1).optional(),
+  valori: schemaValoriDocumento,
+});
+export type NuovaCompilazione = z.input<typeof schemaNuovaCompilazione>;
+
+export const schemaCompilazioneDocumento = z
+  .object({
+    id: z.uuid(),
+    modelloId: z.string(),
+    sedeId: z.uuid().nullable(),
+    titolo: z.string(),
+    sezioni: z.array(schemaSezioneDocumento),
+    valori: schemaValoriDocumento,
+    compilatoDa: z.string(),
+    compilatoIl: z.iso.datetime({ offset: true }),
+    /** Esportazione del PDF (stato e collegamento con `GET /export/:id`). */
+    exportId: z.uuid().nullable(),
+  })
+  .meta({ id: 'CompilazioneDocumento' });
+export type CompilazioneDocumento = z.infer<typeof schemaCompilazioneDocumento>;

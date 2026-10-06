@@ -17,6 +17,8 @@ export const TIPI_EXPORT = [
   /** F-165: moduli vuoti da compilare a mano. */
   'modulo_vuoto',
   'registro_vuoto',
+  /** F-166: modello compilato (si richiede con `POST /compilazioni`). */
+  'documento_compilato',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -92,6 +94,8 @@ export const schemaParametriRegistroVuoto = z.object({
   puntoId: z.uuid().nullable(),
   righe: z.number().int(),
 });
+
+export const schemaParametriCompilazione = z.object({ compilazioneId: z.uuid() });
 
 /** F-098: parametri del report di un audit interno. */
 export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });

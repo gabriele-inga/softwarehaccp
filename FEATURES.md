@@ -1400,13 +1400,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Nessun valore precompilato non configurato; test del PDF generato (campi e righe presenti)
 - Completata il: 2026-10-06 · File: `packages/pdf-templates/src/{moduli,documento,index}.ts` (+ test), `packages/shared/src/export.ts`, `apps/worker/src/{export,export-moduli}.ts` (+ test), `apps/api/src/export/rotte.ts`, `apps/api/src/documenti/modelli.test.ts`, `apps/web/src/pagine/moduli/PaginaModuli.tsx` (+ test), `apps/web/src/componenti/ScaricaPdf.tsx`, `apps/web/src/pagine/{modelli-documento/PaginaModelloDocumento,documenti/PaginaDocumenti,PaginaAltro}.tsx`, `apps/web/src/api/export.ts`, `apps/web/src/{router,i18n/it}.ts*`, `docs/06`
 
-### [ ] F-166 Compila il modello e genera il PDF · M
+### [x] F-166 Compila il modello e genera il PDF · M
 - Dipende da: F-164, F-076
 - Criteri di accettazione:
   - Da un modello si apre un modulo da smartphone con i suoi campi; alla conferma si genera il PDF con i valori (dati validati, campi obbligatori segnalati)
   - Il PDF riporta intestazione dell'azienda e sede, data di compilazione, chi l'ha compilato e l'avvertenza standard; nessuna dicitura di conformità
   - Test della validazione e del PDF generato
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{modelli-documento,export}.ts` (+ test), `packages/db/migrations/{0106_compilazioni_documento,0107_compilazioni_documento_rls}.sql`, `packages/db/src/{compilazioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `apps/api/src/documenti/compilazioni.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/worker/src/{export,export-moduli}.ts` (+ test), `apps/web/src/pagine/modelli-documento/{PaginaCompilaModello,PaginaModelloDocumento}.tsx` (+ test), `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-167 Documenti compilati nell'archivio per categoria · S
 - Dipende da: F-166, F-055

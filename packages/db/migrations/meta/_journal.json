@@ -743,6 +743,20 @@
       "when": 1791297498658,
       "tag": "0105_modelli_documento_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1791298863185,
+      "tag": "0106_compilazioni_documento",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1791298864783,
+      "tag": "0107_compilazioni_documento_rls",
+      "breakpoints": true
     }
   ]
 }

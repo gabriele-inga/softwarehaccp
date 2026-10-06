@@ -2422,3 +2422,37 @@ export const modelloDocumento = pgTable(
     }),
   ],
 );
+
+/**
+ * F-166: modello di documento compilato (copia delle sezioni al momento della compilazione e
+ * valori per id del campo); il PDF si genera con l'esportazione `documento_compilato`.
+ */
+export const compilazioneDocumento = pgTable(
+  'compilazione_documento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    /** Uuid del modello dell'azienda o codice del modello della piattaforma. */
+    modelloId: text('modello_id').notNull(),
+    titolo: text('titolo').notNull(),
+    sezioni: jsonb('sezioni').notNull(),
+    valori: jsonb('valori').notNull(),
+    compilatoDa: uuid('compilato_da')
+      .notNull()
+      .references(() => utente.id),
+    compilatoIl: timestamp('compilato_il', { withTimezone: true }).notNull().defaultNow(),
+    exportId: uuid('export_id'),
+  },
+  (t) => [
+    unique('compilazione_documento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'compilazione_documento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    index('compilazione_documento_modello_idx').on(t.tenantId, t.modelloId, t.compilatoIl),
+  ],
+);

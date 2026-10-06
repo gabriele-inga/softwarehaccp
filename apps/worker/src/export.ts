@@ -35,12 +35,13 @@ import {
   schemaJobExport,
   schemaParametriPiano,
   schemaParametriRegistri,
+  schemaParametriCompilazione,
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
-import { datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
+import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -135,6 +136,11 @@ const MODELLI: Record<string, Componi> = {
         adesso,
       ),
     );
+  },
+  // F-166: modello compilato (valori controllati alla compilazione).
+  documento_compilato: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriCompilazione.parse(e.parametri);
+    return comePdf(pdfModulo(intestazione, await datiCompilazione(tx, p.compilazioneId), adesso));
   },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {

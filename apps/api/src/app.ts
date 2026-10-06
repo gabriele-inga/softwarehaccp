@@ -15,6 +15,7 @@ import { PERCORSO_FILE_LOCALI, type ArchivioLocale } from './file/archivio-local
 import { rotteFile } from './file/rotte.js';
 import type { AccodaEmail } from './auth/auth.js';
 import { rotteDashboard } from './dashboard/rotte.js';
+import { rotteCompilazioni } from './documenti/compilazioni.js';
 import { rotteModelliDocumento } from './documenti/modelli.js';
 import { rotteDocumenti } from './documenti/rotte.js';
 import { rotteAddetti } from './addetti/rotte.js';
@@ -155,6 +156,7 @@ export function buildApp({
         rotteCalendario(t, dipendenze);
         rotteVerifiche(t, dipendenze);
         rotteModelliDocumento(t, dipendenze);
+        rotteCompilazioni(t, { db: dipendenze.db, accodaExport });
       });
       fatto();
     },

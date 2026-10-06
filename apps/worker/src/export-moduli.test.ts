@@ -4,7 +4,7 @@ import { creaDb, withTenant, type ConnessioneDb } from '@haccp/db';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { contestoSistema } from './coda.js';
-import { datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
+import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 
 const { url, urlAdmin } = inject('dbTest');
 let conn: ConnessioneDb;
@@ -88,5 +88,24 @@ describe('moduli vuoti', () => {
       }),
     );
     expect(perSede.destinazione).toBe('Via Roma 1');
+
+    // F-166: compilazione con i valori e chi l'ha compilata.
+    const compilazione = randomUUID();
+    await admin`insert into compilazione_documento (id, tenant_id, sede_id, modello_id, titolo, sezioni, valori, compilato_da, compilato_il)
+      values (${compilazione}, ${tenantId}, ${sede}, ${modelloDoc}, 'Verbale del 6 ottobre', ${admin.json(
+        [
+          {
+            titolo: 'Dati',
+            testo: null,
+            campi: [{ id: 'data', etichetta: 'Data', tipo: 'data', obbligatorio: true }],
+          },
+        ],
+      )}, ${admin.json({ data: '2026-10-06' })}, ${utente}, '2026-10-06T10:00:00Z')`;
+    expect(await conTx((tx) => datiCompilazione(tx, compilazione))).toMatchObject({
+      titolo: 'Verbale del 6 ottobre',
+      valori: { data: '2026-10-06' },
+      compilatoDa: 'Anna',
+      compilatoIl: '2026-10-06T10:00:00.000Z',
+    });
   });
 });

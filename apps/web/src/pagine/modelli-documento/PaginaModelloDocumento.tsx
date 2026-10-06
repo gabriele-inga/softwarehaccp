@@ -353,6 +353,16 @@ export function PaginaModelloDocumento() {
         </div>
       </header>
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
+      {m?.attivo && esporta && scrive ? (
+        <Pulsante asChild className="self-start">
+          <Link
+            to="/t/$tenantId/documenti/modelli/$modelloId/compila"
+            params={{ tenantId, modelloId: m.id }}
+          >
+            {t('compila')}
+          </Link>
+        </Pulsante>
+      ) : null}
       {m && esporta ? (
         <ScaricaPdf
           tenantId={tenantId}

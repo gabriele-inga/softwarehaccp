@@ -69,6 +69,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   // F-165: moduli vuoti (modelli di documento e fogli dei registri).
   modulo_vuoto: ['documenti'],
   registro_vuoto: ['registri'],
+  // F-166: si richiede solo da `POST /compilazioni`.
+  documento_compilato: ['documenti'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -140,6 +142,8 @@ export function rotteExport(
       const ctx = contesto(req);
       const sedeId = req.body.sedeId ?? null;
       const b = req.body;
+      if (b.tipo === 'documento_compilato')
+        throw new ErroreApi(400, 'TIPO_NON_RICHIEDIBILE', 'Si genera compilando il modello');
       if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
       if (b.tipo === 'completo' && (sedeId || !haCapacita(ctx, 'export_completo'))) {
         throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');

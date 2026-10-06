@@ -665,13 +665,31 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
         undefined,
         rossi,
       );
-      if (codice === 'scheda-tecnica-prodotto')
+      if (codice === 'scheda-tecnica-prodotto') {
         await api.chiama(
           'PATCH',
           `${t}/modelli-documento/${copia.corpo.id}`,
           { titolo: 'Scheda tecnica dei prodotti della casa (demo)' },
           rossi,
         );
+        // F-166: compilata una volta (il worker della demo genera il PDF). Dati di fantasia.
+        await api.chiama(
+          'POST',
+          `${t}/compilazioni`,
+          {
+            modelloId: copia.corpo.id,
+            sedeId,
+            titolo: 'Scheda tecnica — Ragù della casa (demo)',
+            valori: {
+              denominazione: 'Ragù della casa (demo)',
+              ingredienti: 'Ingredienti di esempio da completare',
+              redatta_da: 'Anna Rossi',
+              data: new Date().toISOString().slice(0, 10),
+            },
+          },
+          rossi,
+        );
+      }
     }
     const dataTra = (giorni: number) =>
       new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);

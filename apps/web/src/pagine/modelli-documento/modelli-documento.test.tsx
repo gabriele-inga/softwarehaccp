@@ -98,6 +98,29 @@ const copia = {
   categoriaId: CAT,
   categoriaSuggerita: null,
 };
+const EXP = 'e4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let compilaModello = false;
+const copiaCompleta = {
+  ...copia,
+  sezioni: [
+    {
+      titolo: 'Prodotto',
+      testo: null,
+      campi: [
+        { id: 'nome', etichetta: 'Denominazione', tipo: 'testo', obbligatorio: true },
+        { id: 'qta', etichetta: 'Quantità', tipo: 'numero', obbligatorio: false },
+        { id: 'sds', etichetta: 'Scheda di sicurezza', tipo: 'si_no', obbligatorio: false },
+        {
+          id: 'righe',
+          etichetta: 'Fornitori',
+          tipo: 'tabella',
+          obbligatorio: false,
+          colonne: ['Nome', 'Contatti'],
+        },
+      ],
+    },
+  ],
+};
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'scrittura') {
   fetchFinto.mockImplementation((url, init) => {
@@ -116,9 +139,39 @@ function rispondi(livello = 'scrittura') {
       'GET /modelli-documento': () => json({ modelli: [esempio] }),
       'GET /modelli-documento/scheda-tecnica-prodotto': () => json(esempio),
       'POST /modelli-documento/scheda-tecnica-prodotto/copia': () => json(copia, 201),
-      [`GET /modelli-documento/${MOD}`]: () => json(copia),
+      [`GET /modelli-documento/${MOD}`]: () => json(compilaModello ? copiaCompleta : copia),
       [`PATCH /modelli-documento/${MOD}`]: () =>
         json({ ...copia, ...(corpi.at(-1)?.corpo as object) }),
+      'POST /compilazioni': () =>
+        json(
+          {
+            id: 'e3000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+            modelloId: MOD,
+            sedeId: S,
+            titolo: 'Ragù',
+            sezioni: copiaCompleta.sezioni,
+            valori: {},
+            compilatoDa: 'Ahmed',
+            compilatoIl: new Date().toISOString(),
+            exportId: EXP,
+          },
+          201,
+        ),
+      [`GET /export/${EXP}`]: () =>
+        json({
+          id: EXP,
+          tipo: 'documento_compilato',
+          sedeId: S,
+          dal: null,
+          al: null,
+          versione: null,
+          stato: 'completato',
+          creatoIl: new Date().toISOString(),
+          completatoIl: new Date().toISOString(),
+          scadeIl: null,
+          impronta: 'a'.repeat(64),
+          url: 'http://storage.test/ragu.pdf',
+        }),
       'GET /categorie-documento': () =>
         json({
           categorie: [
@@ -139,6 +192,7 @@ function rispondi(livello = 'scrittura') {
 }
 beforeEach(() => {
   corpi = [];
+  compilaModello = false;
 });
 
 describe('modelli di documento', () => {
@@ -191,5 +245,43 @@ describe('modelli di documento', () => {
     await apriPagina(`/t/${T}/documenti/modelli/scheda-tecnica-prodotto`);
     expect(await screen.findByText('Denominazione · Testo breve · obbligatorio')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Usa come base' })).toBeNull();
+  });
+
+  it('F-166: compila il modello, segnala gli obbligatori e apre il PDF generato', async () => {
+    rispondi();
+    compilaModello = true;
+    await apriPagina(`/t/${T}/documenti/modelli/${MOD}/compila`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Genera il PDF' }));
+    expect(await screen.findByText('Campo obbligatorio')).toBeDefined();
+    expect(corpi.some((c) => c.k === 'POST /compilazioni')).toBe(false);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Denominazione *'), { target: { value: 'Ragù' } });
+    fireEvent.change(screen.getByLabelText('Quantità'), { target: { value: '2,5' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Sì' }));
+    fireEvent.change(screen.getByLabelText('Nome (riga 1)'), { target: { value: 'Latteria' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi una riga' }));
+    fireEvent.change(screen.getByLabelText('Contatti (riga 2)'), { target: { value: '0123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Genera il PDF' }));
+    const link = await screen.findByRole('link', { name: 'Apri il PDF' });
+    expect(link.getAttribute('href')).toBe('http://storage.test/ragu.pdf');
+    expect(corpi.find((c) => c.k === 'POST /compilazioni')?.corpo).toEqual({
+      modelloId: MOD,
+      sedeId: S,
+      titolo: 'Scheda tecnica di prodotto (esempio)',
+      valori: {
+        nome: 'Ragù',
+        qta: 2.5,
+        sds: true,
+        righe: [
+          ['Latteria', ''],
+          ['', '0123'],
+        ],
+      },
+    });
   });
 });

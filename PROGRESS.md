@@ -743,3 +743,9 @@
 - Decisioni: i moduli passano dall'infrastruttura di export (worker con Chromium, file con scadenza, audit, permesso `export`); su carta si escludono foto e allegati; nessun valore precompilato. I dati demo esistenti (modelli copiati, punti di controllo) bastano per provarlo.
 - Problemi / debito tecnico: il nome del file scaricato è generico (`modulo-vuoto-AAAA-MM-GG.pdf`); in e2e non c'è il worker, quindi la generazione è verificata dai test del worker e dei modelli PDF.
 - Prossima feature suggerita: F-166
+
+## 2026-10-06 — F-166 Compila il modello e genera il PDF
+- Fatto: `validaValoriDocumento` in `@haccp/shared` (obbligatori, tipo, opzioni, colonne; normalizza testi e tabelle), usata sia dal modulo web sia dall'api; tabella `compilazione_documento` (copia delle sezioni e valori); `POST /compilazioni` controlla i valori, salva e mette in coda l'esportazione `documento_compilato` che il worker stampa con `pdfModulo` (valori, compilato da e data); pagina web "Compila e genera il PDF" da smartphone con un controllo per tipo di campo (testo, area, data, numero, sì/no, elenco, tabella con righe aggiungibili), errori accanto ai campi e collegamento al PDF appena pronto; demo: la consulente compila la scheda tecnica.
+- Decisioni: gli errori per campo seguono la forma generale dell'api (`{campo: [messaggi]}`) per essere mostrati con `erroriServer`; servono `documenti` ed `export` in scrittura; il PDF compilato non riporta diciture di conformità (piè di pagina standard con l'avvertenza Q-022).
+- Problemi / debito tecnico: il salvataggio nell'archivio documenti e la ricompilazione come nuova versione arrivano con F-167.
+- Prossima feature suggerita: F-167

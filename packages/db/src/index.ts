@@ -461,3 +461,10 @@ export {
   modificaModelloDocumento,
   type RigaModelloDocumento,
 } from './modelli-documento.js';
+export {
+  collegaExportCompilazione,
+  compilazioniDelModello,
+  creaCompilazione,
+  leggiCompilazione,
+  type RigaCompilazione,
+} from './compilazioni.js';

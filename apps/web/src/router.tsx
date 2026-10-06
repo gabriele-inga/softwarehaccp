@@ -44,6 +44,7 @@ import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
 import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
+import { PaginaCompilaModello } from './pagine/modelli-documento/PaginaCompilaModello.js';
 import { PaginaModuli } from './pagine/moduli/PaginaModuli.js';
 import { PaginaModelloDocumento } from './pagine/modelli-documento/PaginaModelloDocumento.js';
 import { PaginaModelliDocumento } from './pagine/modelli-documento/PaginaModelliDocumento.js';
@@ -373,6 +374,12 @@ const modelloDocumento = createRoute({
   path: '/documenti/modelli/$modelloId',
   component: PaginaModelloDocumento,
 });
+// F-166: compilazione di un modello con generazione del PDF.
+const compilaModello = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/modelli/$modelloId/compila',
+  component: PaginaCompilaModello,
+});
 // F-165: moduli vuoti da stampare.
 const moduli = createRoute({
   getParentRoute: () => tenant,
@@ -555,6 +562,7 @@ const alberoRotte = radice.addChildren([
     verifica,
     modelliDocumento,
     modelloDocumento,
+    compilaModello,
     moduli,
     checklistVerifica,
     ricette,
