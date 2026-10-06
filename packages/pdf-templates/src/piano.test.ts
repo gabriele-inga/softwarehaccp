@@ -110,4 +110,29 @@ describe('pdf del piano', () => {
     expect(h).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(h).toContain('<ol><li>a</li><li>b</li></ol>');
   });
+
+  it('F-096: diagramma delle fasi in SVG con CCP evidenziato, anche accanto all’immagine caricata', () => {
+    const diagrammaFasi = {
+      larghezza: 300,
+      altezza: 300,
+      nodo: { larghezza: 200, altezza: 64 },
+      nodi: [
+        { x: 24, y: 24, etichetta: 'Ricevimento <merci>', tipo: 'CCP' },
+        { x: 24, y: 144, etichetta: 'Stoccaggio', tipo: null },
+      ],
+      archi: [{ x1: 124, y1: 88, x2: 124, y2: 144 }],
+    };
+    const html = pdfPiano({ azienda: 'T' }, dati({ diagrammaFasi }), new Date()).html;
+    expect(html).toContain('<svg');
+    expect(html).toContain('Ricevimento &lt;merci&gt;');
+    expect(html).toContain('stroke="#991b1b" stroke-width="3"');
+    expect(html).toContain('marker-end="url(#punta)"');
+    const conImmagine = pdfPiano(
+      { azienda: 'T' },
+      dati({ diagrammaFasi, diagramma: 'data:image/png;base64,AAAA' }),
+      new Date(),
+    ).html;
+    expect(conImmagine).toContain('<svg');
+    expect(conImmagine).toContain('<img src="data:image/png;base64,AAAA"');
+  });
 });

@@ -94,6 +94,12 @@ export function useFasi(tenantId: string, versioneId: string) {
           : api.post(`${base}/fasi`, dati, schemaFase),
       onSuccess: aggiorna,
     }),
+    /** F-096: modifica parziale (posizione o predecessori) dal diagramma. */
+    modifica: useMutation({
+      mutationFn: ({ id, ...dati }: Partial<DatiFase> & { id: string }) =>
+        api.patch(`${base}/fasi/${encodeURIComponent(id)}`, dati, schemaFase),
+      onSuccess: aggiorna,
+    }),
     elimina: useMutation({
       mutationFn: (id: string) => api.delete(`${base}/fasi/${encodeURIComponent(id)}`),
       onSuccess: aggiorna,

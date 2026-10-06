@@ -533,6 +533,24 @@ export const it = {
     archiviaDi: 'Archivia {{tipo}} di {{addetto}}',
   },
   piano: {
+    diagrammaFasi: {
+      titolo: 'Diagramma delle fasi',
+      istruzioni:
+        'Trascina le fasi (anche col dito) o spostale con le frecce della tastiera. Per collegare due fasi premi “Collega due fasi”, poi tocca la fase precedente e quella successiva. Le fasi con CCP e CP sono evidenziate.',
+      legenda: 'Le fasi con CCP (bordo rosso) e CP (bordo ambra) sono evidenziate.',
+      collega: 'Collega due fasi',
+      fineCollega: 'Fine collegamenti',
+      automatica: 'Disposizione automatica',
+      scegliOrigine: 'Tocca la fase da cui parte la freccia.',
+      sceltaOrigine: 'Da «{{nome}}»: tocca la fase successiva.',
+      nodo: 'Fase {{nome}}{{tipo}}: trascina o usa le frecce per spostarla',
+      nodoLettura: 'Fase {{nome}}{{tipo}}',
+      collegamenti_one: '{{count}} collegamento',
+      collegamenti_other: '{{count}} collegamenti',
+      freccia: '{{da}} → {{a}}',
+      rimuovi: 'Rimuovi',
+      rimuoviDi: 'Rimuovi il collegamento da {{da}} a {{a}}',
+    },
     esporta: {
       prepara: 'Esporta in PDF la versione {{n}}',
       richiesta: 'Richiesta in corso…',

@@ -4,6 +4,8 @@ export { pdfRegistri, type DatiRegistri, type VersioneRegistro } from './registr
 export {
   markdownHtml,
   pdfPiano,
+  svgDiagrammaFasi,
+  type DiagrammaFasiPdf,
   type DatiPiano,
   type SnapshotPianoPdf,
   type StatoVersionePiano,

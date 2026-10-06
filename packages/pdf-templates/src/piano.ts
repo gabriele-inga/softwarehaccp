@@ -41,6 +41,8 @@ export interface DatiPiano {
   approvazione: { da: string; il: string; hashSnapshot: string } | null;
   /** Diagramma di flusso come data URL di immagine. */
   diagramma: string | null;
+  /** F-096: diagramma delle fasi già disposto (frecce dai predecessori, CCP/CP evidenziati). */
+  diagrammaFasi?: DiagrammaFasiPdf | null;
   storico: {
     numero: number;
     stato: StatoVersionePiano;
@@ -48,6 +50,39 @@ export interface DatiPiano {
     approvataDa: string | null;
     note: string | null;
   }[];
+}
+
+export interface DiagrammaFasiPdf {
+  larghezza: number;
+  altezza: number;
+  nodo: { larghezza: number; altezza: number };
+  nodi: { x: number; y: number; etichetta: string; tipo: string | null }[];
+  archi: { x1: number; y1: number; x2: number; y2: number }[];
+}
+
+/** F-096: diagramma delle fasi in SVG (vettoriale, scalato alla larghezza della pagina). */
+export function svgDiagrammaFasi(d: DiagrammaFasiPdf): string {
+  const colore = (tipo: string | null) =>
+    tipo === 'CCP' ? '#991b1b' : tipo === 'CP' ? '#854d0e' : '#5c574f';
+  const corto = (t: string) => (t.length > 28 ? `${t.slice(0, 27)}…` : t);
+  const nodi = d.nodi
+    .map(
+      (n) =>
+        `<g><rect x="${String(n.x)}" y="${String(n.y)}" width="${String(d.nodo.larghezza)}" height="${String(d.nodo.altezza)}" rx="8" fill="#ffffff" stroke="${colore(n.tipo)}" stroke-width="${n.tipo ? '3' : '1.5'}"/>` +
+        `<text x="${String(n.x + d.nodo.larghezza / 2)}" y="${String(n.y + (n.tipo ? 26 : 37))}" text-anchor="middle" font-size="14">${escapa(corto(n.etichetta))}</text>` +
+        (n.tipo
+          ? `<text x="${String(n.x + d.nodo.larghezza / 2)}" y="${String(n.y + 48)}" text-anchor="middle" font-size="12" font-weight="bold" fill="${colore(n.tipo)}">${escapa(n.tipo)}</text>`
+          : '') +
+        '</g>',
+    )
+    .join('');
+  const archi = d.archi
+    .map(
+      (a) =>
+        `<line x1="${String(a.x1)}" y1="${String(a.y1)}" x2="${String(a.x2)}" y2="${String(a.y2)}" stroke="#5c574f" stroke-width="1.5" marker-end="url(#punta)"/>`,
+    )
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${String(d.larghezza)} ${String(d.altezza)}" style="width:100%;max-height:220mm" role="img" aria-label="Diagramma di flusso delle fasi"><defs><marker id="punta" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c574f"/></marker></defs>${archi}${nodi}</svg>`;
 }
 
 const STATI: Record<StatoVersionePiano, string> = {
@@ -132,10 +167,14 @@ ${x.contenuto.trim() ? markdownHtml(x.contenuto) : '<p class="nota">Sezione da c
 ${x.riferimenti.length ? `<p class="nota">Riferimenti: ${x.riferimenti.map(escapa).join('; ')}</p>` : ''}`,
     )
     .join('\n');
-  const diagramma =
+  const diagramma = [
     d.diagramma && IMMAGINE.test(d.diagramma)
       ? `<h2>Diagramma di flusso</h2><img src="${d.diagramma}" alt="" style="max-width:100%;max-height:200mm">`
-      : '';
+      : '',
+    d.diagrammaFasi && d.diagrammaFasi.nodi.length > 0
+      ? `<h2>Diagramma delle fasi</h2>${svgDiagrammaFasi(d.diagrammaFasi)}<p class="nota">In evidenza le fasi con CCP e CP.</p>`
+      : '',
+  ].join('\n');
   const fasi = s.fasi.length
     ? `<h2>Fasi del processo</h2><table><thead><tr><th style="width:10%">Codice</th><th style="width:22%">Fase</th><th>Descrizione</th><th style="width:22%">Dopo</th></tr></thead><tbody>
 ${s.fasi.map((f) => `<tr><td>${testo(f.codice)}</td><td>${escapa(f.nome)}</td><td>${testo(f.descrizione)}</td><td>${f.precedenti.length ? f.precedenti.map(escapa).join(', ') : '—'}</td></tr>`).join('\n')}

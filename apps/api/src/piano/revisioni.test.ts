@@ -11,7 +11,7 @@ const { admin } = appTest;
 interface Dettaglio {
   piano: { versione: { id: string; numero: number; stato: string } };
   sezioni: { id: string; titolo: string; contenuto: string }[];
-  fasi: { id: string; nome: string; precedenti: string[] }[];
+  fasi: { id: string; nome: string; precedenti: string[]; posizione?: unknown }[];
   puntiCritici: { codice: string; faseId: string }[];
   versioni: { id: string; numero: number; stato: string; hashSnapshot: string | null }[];
   versioneInVigoreId: string | null;
@@ -46,6 +46,13 @@ describe('revisioni del piano', () => {
       faseId: f1,
       tipo: 'CP',
       codice: 'CP1',
+    });
+    // F-096: posizione nel diagramma (validata) che passa allo snapshot e alla nuova versione.
+    const sposta = (versione: string, fase: string, posizione: unknown) =>
+      chiama('PATCH', `${t}/versioni/${versione}/fasi/${fase}`, amministratore, { posizione });
+    expect((await sposta(v1, f1, { x: 10, y: 99999 })).statusCode).toBe(400);
+    expect((await sposta(v1, f1, { x: 300, y: 40 })).json()).toMatchObject({
+      posizione: { x: 300, y: 40 },
     });
 
     const firma = async (u: Utente, versioneId: string, azione: string) =>
@@ -122,11 +129,17 @@ describe('revisioni del piano', () => {
     expect(d.versioneInVigoreId).toBe(v1);
     const [ric, cot] = d.fasi;
     expect(cot?.precedenti).toEqual([ric?.id]);
+    expect(ric?.posizione).toEqual({ x: 300, y: 40 });
+    const [snap] = await admin<{ snapshot: { fasi: { posizione: unknown }[] } }[]>`
+      select snapshot from piano_versione where id = ${v1}`;
+    expect(snap?.snapshot.fasi[0]?.posizione).toEqual({ x: 300, y: 40 });
     expect(ric?.id).not.toBe(f1);
     expect(d.puntiCritici).toMatchObject([{ codice: 'CP1', faseId: ric?.id }]);
 
     // Modifiche nella bozza e confronto con la versione approvata.
     await chiama('POST', `${t}/versioni/${v2}/fasi`, amministratore, { nome: 'Servizio' });
+    // Spostare una fase non è una modifica nel confronto.
+    await sposta(v2, ric?.id ?? '', { x: 500, y: 40 });
     const sezione = d.sezioni[0];
     await chiama('PATCH', `${t}/versioni/${v2}/sezioni/${sezione?.id ?? ''}`, amministratore, {
       contenuto: 'Testo nuovo',

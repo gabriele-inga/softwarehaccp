@@ -22,6 +22,7 @@ import {
   schemaErrore,
   schemaFase,
   schemaOrdineSezioni,
+  schemaPosizione,
   type Fase,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -50,6 +51,10 @@ export const fasePubblica = (f: RigaFase): Fase => ({
   descrizione: f.descrizione,
   ordine: f.ordine,
   precedenti: f.fasiPrecedenti,
+  posizione: schemaPosizione
+    .nullable()
+    .catch(null)
+    .parse(f.posizione ?? null),
 });
 
 /** Predecessori validi nel grafo della versione con la fase aggiornata (422 altrimenti). */
@@ -138,12 +143,13 @@ export function rotteFasi(istanza: FastifyInstance, { db }: { db: Db }): void {
           ...(b.nome === undefined ? {} : { nome: b.nome }),
           ...(b.descrizione === undefined ? {} : { descrizione: b.descrizione }),
           ...(b.precedenti === undefined ? {} : { fasiPrecedenti: b.precedenti }),
+          ...(b.posizione === undefined ? {} : { posizione: b.posizione }),
         });
         if (!dopo) throw nonTrovato();
         const [x, y] = [fasePubblica(prima), fasePubblica(dopo)];
-        const cambiati = (['codice', 'nome', 'descrizione', 'precedenti'] as const).filter(
-          (k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
-        );
+        const cambiati = (
+          ['codice', 'nome', 'descrizione', 'precedenti', 'posizione'] as const
+        ).filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k]));
         if (cambiati.length > 0) {
           await audit(tx, contestoAudit(ctx), {
             azione: 'modifica',

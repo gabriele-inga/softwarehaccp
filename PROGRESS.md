@@ -767,3 +767,9 @@
 - Decisioni: il confronto senza date esplicite è il periodo precedente di uguale durata; i periodi futuri si contano fino ad adesso; solo conteggi, nessun giudizio di conformità. La demo ha una sola sede: il confronto tra periodi è comunque dimostrabile.
 - Problemi / debito tecnico: nessun grafico nel report (la tabella basta per ora; i grafici sono nell'andamento del cruscotto).
 - Prossima feature suggerita: F-096
+
+## 2026-10-06 — F-096 Editor grafico dei diagrammi di flusso
+- Fatto: disposizione condivisa (`disponiDiagramma`: posizione salvata oppure livelli dal percorso più lungo tra i predecessori; `puntiFreccia` dal bordo al bordo dei nodi); colonna `posizione` sulle fasi (0110), copiata nelle nuove revisioni e salvata nello snapshot approvato ma esclusa dal confronto tra versioni; editor web sotto le fasi: nodi trascinabili con dito, mouse o frecce della tastiera, "Collega due fasi" (tocco sulla fase precedente e sulla successiva, cicli rifiutati dall'api), elenco dei collegamenti con rimozione, "Disposizione automatica", CCP (bordo rosso) e CP (bordo ambra) evidenziati; nel PDF del piano il diagramma delle fasi in SVG vettoriale accanto all'eventuale immagine caricata.
+- Decisioni: i collegamenti del diagramma sono i predecessori delle fasi (un solo dato, sincronizzato con l'elenco); disegno dall'alto in basso per stare in uno schermo stretto; gli spostamenti sono nell'audit come modifica della fase. La demo usa la disposizione automatica delle fasi già presenti.
+- Problemi / debito tecnico: le frecce sono rette (senza instradamento intorno ai nodi); nessuna esportazione del diagramma come file immagine separato (è nel PDF del piano).
+- Prossima feature suggerita: F-037

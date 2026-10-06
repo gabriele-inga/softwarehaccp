@@ -108,8 +108,24 @@ const MATRICE = {
   ],
 };
 const fasi = [
-  { id: F1, codice: 'F1', nome: 'Ricevimento', descrizione: null, ordine: 0, precedenti: [] },
-  { id: F2, codice: null, nome: 'Cottura', descrizione: 'In forno', ordine: 1, precedenti: [F1] },
+  {
+    id: F1,
+    codice: 'F1',
+    nome: 'Ricevimento',
+    descrizione: null,
+    ordine: 0,
+    precedenti: [],
+    posizione: null,
+  },
+  {
+    id: F2,
+    codice: null,
+    nome: 'Cottura',
+    descrizione: 'In forno',
+    ordine: 1,
+    precedenti: [F1],
+    posizione: null,
+  },
 ];
 const riferimento = {
   id: R1,
@@ -255,6 +271,10 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       'PUT /matrice-rischio': () => json({ matrice: MATRICE }),
       [`POST /versioni/${V1}/pericoli`]: () => json({ ...pericoli[0], id: PE2 }, 201),
       [`PATCH /versioni/${V1}/pericoli/${PE1}`]: () => json(pericoli[0]),
+      [`PATCH /versioni/${V1}/fasi/${F1}`]: () =>
+        json({ ...fasi[0], ...(corpi.at(-1)?.corpo as object) }),
+      [`PATCH /versioni/${V1}/fasi/${F2}`]: () =>
+        json({ ...fasi[1], ...(corpi.at(-1)?.corpo as object) }),
       [`POST /versioni/${V1}/fasi`]: () =>
         json(
           {
@@ -264,6 +284,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
             descrizione: null,
             ordine: 2,
             precedenti: [F2],
+            posizione: null,
           },
           201,
         ),
@@ -384,7 +405,8 @@ describe('piano HACCP', () => {
   it('fasi di processo (F-061): diagramma testuale e nuova fase con predecessore', async () => {
     rispondi();
     await apriPagina(`/t/${T}/piano/${P1}`);
-    expect(await screen.findByText('F1 · Ricevimento')).toBeDefined();
+    // Il nome compare nell'elenco e nel diagramma (F-096).
+    expect((await screen.findAllByText('F1 · Ricevimento')).length).toBe(2);
     expect(screen.getByText('Dopo: Ricevimento')).toBeDefined();
     const modulo = screen.getByRole('form', { name: 'Nuova fase' });
     fireEvent.change(within(modulo).getByLabelText('Nome della fase'), {
@@ -403,7 +425,7 @@ describe('piano HACCP', () => {
     cleanup();
     rispondi('lettura', false);
     await apriPagina(`/t/${T}/piano/${P1}`);
-    await screen.findByText('F1 · Ricevimento');
+    await screen.findAllByText('F1 · Ricevimento');
     expect(screen.queryByRole('form', { name: 'Nuova fase' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Modifica la fase/ })).toBeNull();
   });
@@ -593,5 +615,49 @@ describe('piano HACCP', () => {
     expect(
       await screen.findByRole('link', { name: 'Lo trovi in Le mie esportazioni' }),
     ).toBeDefined();
+  });
+
+  it('diagramma delle fasi (F-096): CCP evidenziato, spostamento da tastiera, collegamento e rimozione', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const cottura = await screen.findByRole('button', {
+      name: 'Fase Cottura (CCP): trascina o usa le frecce per spostarla',
+    });
+    const ricevimento = screen.getByRole('button', {
+      name: 'Fase Ricevimento: trascina o usa le frecce per spostarla',
+    });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.keyDown(ricevimento, { key: 'ArrowRight' });
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PATCH /versioni/${V1}/fasi/${F1}`)?.corpo).toEqual({
+        posizione: { x: 44, y: 24 },
+      });
+    });
+    // Collegamento: tocco sulla fase di origine e poi su quella successiva.
+    fireEvent.click(screen.getByRole('button', { name: 'Collega due fasi' }));
+    fireEvent.pointerDown(cottura);
+    fireEvent.pointerUp(cottura);
+    expect(screen.getByText('Da «Cottura»: tocca la fase successiva.')).toBeDefined();
+    fireEvent.pointerDown(ricevimento);
+    fireEvent.pointerUp(ricevimento);
+    await waitFor(() => {
+      expect(corpi.filter((c) => c.k === `PATCH /versioni/${V1}/fasi/${F1}`).at(-1)?.corpo).toEqual(
+        { precedenti: [F2] },
+      );
+    });
+    fireEvent.click(screen.getByText('1 collegamento'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Rimuovi il collegamento da Ricevimento a Cottura' }),
+    );
+    await waitFor(() => {
+      expect(corpi.filter((c) => c.k === `PATCH /versioni/${V1}/fasi/${F2}`).at(-1)?.corpo).toEqual(
+        { precedenti: [] },
+      );
+    });
   });
 });

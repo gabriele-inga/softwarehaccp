@@ -2,6 +2,7 @@
  * Piano HACCP (F-060): piano aziendale o di sede, versioni e sezioni in markdown. Le sezioni di
  * partenza sono solo **titoli** da completare con il consulente: nessun contenuto normativo.
  */
+import { schemaPosizione } from './diagramma.js';
 import { z } from 'zod';
 import { schemaPericolo, schemaPuntoCritico } from './pericoli.js';
 import { schemaVoceVersionePiano } from './revisioni-piano.js';
@@ -135,6 +136,8 @@ export const schemaDatiFase = z.object({
     .max(50)
     .refine((v) => new Set(v).size === v.length, { error: 'Predecessori ripetuti' })
     .optional(),
+  /** F-096: posizione nel diagramma (vuota: disposizione automatica). */
+  posizione: schemaPosizione.nullable().optional(),
 });
 export type DatiFase = z.input<typeof schemaDatiFase>;
 
@@ -146,6 +149,7 @@ export const schemaFase = z
     descrizione: z.string().nullable(),
     ordine: z.number().int(),
     precedenti: z.array(z.uuid()),
+    posizione: schemaPosizione.nullable(),
   })
   .meta({ id: 'FaseProcesso' });
 export type Fase = z.infer<typeof schemaFase>;

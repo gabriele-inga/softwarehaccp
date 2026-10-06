@@ -1,0 +1,1 @@
+ALTER TABLE "fase_processo" ADD COLUMN "posizione" jsonb;

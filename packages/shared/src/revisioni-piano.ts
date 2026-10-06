@@ -4,6 +4,7 @@
  * codici, non id, così due versioni copiate l'una dall'altra si confrontano voce per voce.
  */
 import { z } from 'zod';
+import { schemaPosizione } from './diagramma.js';
 import { jsonCanonico } from './firme.js';
 
 export const schemaSnapshotPiano = z.object({
@@ -25,6 +26,8 @@ export const schemaSnapshotPiano = z.object({
       nome: z.string(),
       descrizione: z.string().nullable(),
       precedenti: z.array(z.string()),
+      /** F-096: posizione nel diagramma (assente negli snapshot precedenti). */
+      posizione: schemaPosizione.nullable().optional(),
     }),
   ),
   pericoli: z.array(
@@ -90,6 +93,13 @@ function differenze<T>(
   };
 }
 
+const senzaPosizione = (f: SnapshotPiano['fasi'][number]) => ({
+  codice: f.codice,
+  nome: f.nome,
+  descrizione: f.descrizione,
+  precedenti: f.precedenti,
+});
+
 export function confrontaSnapshot(
   a: SnapshotPiano,
   b: SnapshotPiano,
@@ -101,9 +111,10 @@ export function confrontaSnapshot(
       (s) => s.chiave,
       (s) => s.titolo,
     ),
+    // F-096: spostare una fase nel diagramma non è una modifica del contenuto.
     fasi: differenze(
-      a.fasi,
-      b.fasi,
+      a.fasi.map(senzaPosizione),
+      b.fasi.map(senzaPosizione),
       (f) => f.nome,
       (f) => f.nome,
     ),

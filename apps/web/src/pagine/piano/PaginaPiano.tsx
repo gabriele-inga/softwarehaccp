@@ -10,6 +10,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Markdown } from '../../componenti/Markdown.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { EditorDiagramma } from './EditorDiagramma.js';
 import { Fasi } from './Fasi.js';
 import { Pericoli } from './Pericoli.js';
 import { PuntiCritici } from './PuntiCritici.js';
@@ -379,6 +380,15 @@ export function PaginaPiano() {
           sedeId={d.piano.sedeId}
           fasi={d.fasi ?? []}
           diagrammaFileId={d.diagrammaFileId ?? null}
+          modificabile={d.modificabile}
+        />
+      ) : null}
+      {d?.piano.versione ? (
+        <EditorDiagramma
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          fasi={d.fasi ?? []}
+          punti={d.puntiCritici ?? []}
           modificabile={d.modificabile}
         />
       ) : null}

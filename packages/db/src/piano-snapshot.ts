@@ -22,7 +22,13 @@ export interface SnapshotPiano {
   sedeId: string | null;
   numero: number;
   sezioni: { chiave: string; titolo: string; contenuto: string; riferimenti: string[] }[];
-  fasi: { codice: string | null; nome: string; descrizione: string | null; precedenti: string[] }[];
+  fasi: {
+    codice: string | null;
+    nome: string;
+    descrizione: string | null;
+    precedenti: string[];
+    posizione?: { x: number; y: number } | null;
+  }[];
   pericoli: {
     fase: string;
     categoria: string;
@@ -81,6 +87,7 @@ export async function snapshotVersione(tx: Tx, versioneId: string): Promise<Snap
       nome: f.nome,
       descrizione: f.descrizione,
       precedenti: f.fasiPrecedenti.map(nomeFase),
+      posizione: (f.posizione as { x: number; y: number } | null) ?? null,
     })),
     pericoli: pericoli.map((x) => ({
       fase: nomeFase(x.faseId),

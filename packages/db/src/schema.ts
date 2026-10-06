@@ -1709,6 +1709,8 @@ export const faseProcesso = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::uuid[]`),
+    /** F-096: posizione `{x, y}` nel diagramma (vuota: disposizione automatica). */
+    posizione: jsonb('posizione'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },

@@ -1352,13 +1352,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Gestione del cambio utente con coda non vuota (la coda resta attribuita all'autore); test E2E
 - Completata il: — · File: —
 
-### [ ] F-096 Editor grafico dei diagrammi di flusso · L
+### [x] F-096 Editor grafico dei diagrammi di flusso · L
 - Dipende da: F-061
 - Criteri di accettazione:
   - Editor a nodi e frecce (drag & drop) sincronizzato con le fasi di processo
   - Evidenziazione delle fasi con CCP/CP; export come immagine nel PDF del piano
   - Usabile da tablet
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{diagramma,piano-haccp,revisioni-piano,index}.ts` (+ test), `packages/db/migrations/0110_fasi_posizione.sql`, `packages/db/src/{schema,piano-haccp,piano-snapshot}.ts`, `apps/api/src/piano/fasi.ts`, `apps/api/src/piano/revisioni.test.ts`, `packages/pdf-templates/src/{piano,index}.ts` (+ test), `apps/worker/src/export-piano.ts` (+ test `diagramma-piano.test.ts`), `apps/web/src/pagine/piano/{EditorDiagramma,PaginaPiano}.tsx` (+ test), `apps/web/src/api/piano.ts`, `apps/web/src/i18n/it.ts`, `docs/05`, `docs/06`
 
 ### [x] F-097 Calendario attività · M
 - Dipende da: F-029

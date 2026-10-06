@@ -168,7 +168,9 @@ export async function creaFase(
 export async function modificaFase(
   tx: Tx,
   id: string,
-  campi: Partial<Pick<RigaFase, 'codice' | 'nome' | 'descrizione' | 'ordine' | 'fasiPrecedenti'>>,
+  campi: Partial<
+    Pick<RigaFase, 'codice' | 'nome' | 'descrizione' | 'ordine' | 'fasiPrecedenti' | 'posizione'>
+  >,
 ): Promise<RigaFase | null> {
   const [r] = await tx
     .update(faseProcesso)
@@ -438,6 +440,7 @@ export async function copiaContenutoVersione(
       descrizione: f.descrizione,
       ordine: f.ordine,
       fasiPrecedenti: [],
+      posizione: f.posizione,
     });
     nuovoId.set(f.id, n.id);
     await collega('fase_processo', f.id, n.id);

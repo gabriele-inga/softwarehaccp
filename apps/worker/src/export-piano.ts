@@ -12,11 +12,58 @@ import {
   versioniPiano,
   type Tx,
 } from '@haccp/db';
-import type { DatiPiano, StatoVersionePiano } from '@haccp/pdf-templates';
-import { schemaSnapshotPiano } from '@haccp/shared';
+import type { DatiPiano, DiagrammaFasiPdf, StatoVersionePiano } from '@haccp/pdf-templates';
+import {
+  disponiDiagramma,
+  NODO,
+  puntiFreccia,
+  schemaSnapshotPiano,
+  type SnapshotPiano,
+} from '@haccp/shared';
 import type { ArchivioWorker } from './storage.js';
 
 const DIAGRAMMA_MAX_BYTE = 5 * 1024 * 1024;
+
+/**
+ * F-096: diagramma delle fasi dello snapshot (le relazioni sono per nome della fase); CCP e CP
+ * evidenziati.
+ */
+export function diagrammaDaSnapshot(s: SnapshotPiano): DiagrammaFasiPdf | null {
+  if (s.fasi.length === 0) return null;
+  const id = (nome: string) => String(s.fasi.findIndex((f) => f.nome === nome));
+  const d = disponiDiagramma(
+    s.fasi.map((f, i) => ({
+      id: String(i),
+      precedenti: f.precedenti.map(id).filter((x) => x !== '-1'),
+      posizione: f.posizione ?? null,
+    })),
+  );
+  const posizione = new Map(d.nodi.map((n) => [n.id, n]));
+  const tipo = (nome: string) => {
+    const tipi = s.puntiCritici.filter((c) => c.fase === nome).map((c) => c.tipo.toUpperCase());
+    return tipi.includes('CCP') ? 'CCP' : tipi.includes('CP') ? 'CP' : null;
+  };
+  return {
+    larghezza: d.larghezza,
+    altezza: d.altezza,
+    nodo: NODO,
+    nodi: d.nodi.map((n) => {
+      const f = s.fasi[Number(n.id)];
+      const nome = f?.nome ?? '';
+      return {
+        x: n.x,
+        y: n.y,
+        etichetta: f?.codice ? `${f.codice} · ${nome}` : nome,
+        tipo: tipo(nome),
+      };
+    }),
+    archi: d.archi.flatMap((a) => {
+      const da = posizione.get(a.da);
+      const verso = posizione.get(a.a);
+      return da && verso ? [puntiFreccia(da, verso)] : [];
+    }),
+  };
+}
 
 export async function datiPiano(
   tx: Tx,
@@ -58,6 +105,7 @@ export async function datiPiano(
           }
         : null,
     diagramma,
+    diagrammaFasi: diagrammaDaSnapshot(snapshot),
     storico: [...versioni]
       .sort((a, b) => a.numero - b.numero)
       .map((x) => ({

@@ -50,3 +50,4 @@ export * from './calendario.js';
 export * from './verifiche.js';
 export * from './modelli-documento.js';
 export * from './report.js';
+export * from './diagramma.js';
