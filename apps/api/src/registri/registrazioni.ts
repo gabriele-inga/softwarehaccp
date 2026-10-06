@@ -46,7 +46,11 @@ import {
   schemaEsitoRegistrazione,
   schemaFiltriStorico,
   schemaLimiti,
+  schemaEsitoSync,
   schemaNuovaRegistrazione,
+  schemaSyncRegistrazioni,
+  type EsitoSync,
+  type NuovaRegistrazione,
   schemaOggi,
   schemaParametriPunto,
   schemaParametriSede,
@@ -305,6 +309,188 @@ export function rotteRegistrazioni(
     },
   );
 
+  /**
+   * Salva una registrazione (stessa logica per l'invio diretto e per la sincronizzazione della
+   * coda offline, F-037): idempotente sull'id del client.
+   */
+  async function registra(ctx: ContestoRichiesta, sedeId: string, b: NuovaRegistrazione) {
+    const adesso = new Date();
+    const eseguitaIl = new Date(b.eseguitaIl);
+
+    const esito = await withTenant(db, contestoDb(ctx), async (tx) => {
+      // Invio ripetuto (rete instabile, coda offline): si restituisce quanto già salvato.
+      const esistente = await leggiRegistrazione(tx, b.id);
+      if (esistente) {
+        if (esistente.puntoControlloId !== b.puntoId || esistente.sedeId !== sedeId) {
+          throw new ErroreApi(
+            409,
+            'ID_GIA_USATO',
+            'Identificativo già usato per un’altra registrazione',
+          );
+        }
+        return {
+          nuova: false,
+          riga: esistente,
+          ncId: (await ncDiRegistrazione(tx, esistente.id))?.id ?? null,
+        };
+      }
+
+      const punto = await leggiPunto(tx, b.puntoId);
+      if (punto?.sedeId !== sedeId) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+      if (!punto.attivo || !punto.configurato) {
+        throw regola(
+          'PUNTO_NON_CONFIGURATO',
+          'Il punto di controllo non è attivo o non è ancora configurato',
+        );
+      }
+      const modello = await leggiModello(tx, punto.modelloId);
+      if (!modello)
+        throw regola('PUNTO_NON_CONFIGURATO', 'Modello del punto di controllo mancante');
+      const campi = z.array(schemaCampo).parse(modello.campi);
+
+      const letti = schemaValori(campi).safeParse(b.valori);
+      if (!letti.success) {
+        throw new ErroreApi(
+          400,
+          'VALIDAZIONE',
+          'Valori non validi',
+          z.flattenError(letti.error).fieldErrors,
+        );
+      }
+      // F-045: le durate le calcola il server dagli orari.
+      const valori = conDurate(campi, letti.data as Record<string, unknown>);
+      for (const c of campi.filter((x) => x.tipo === 'foto' || x.tipo === 'allegato')) {
+        for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
+          const f = await leggiFile(tx, fileId);
+          if (f?.stato !== 'caricato' || f.funzionalita !== 'registri' || f.sedeId !== sedeId) {
+            throw regola('FOTO_NON_VALIDA', 'Foto o allegato non caricato, o di un’altra sede');
+          }
+        }
+      }
+      await fornitoriDaAnagrafica(tx, campi, valori, {});
+      if (eseguitaIl.getTime() > adesso.getTime() + TOLLERANZA_FUTURO_MINUTI * 60_000) {
+        throw regola(
+          'ORARIO_NEL_FUTURO',
+          'L’orario del controllo è nel futuro: controlla l’ora del dispositivo',
+        );
+      }
+
+      const { esito: risultato, fuoriLimite } = valutaLimiti(
+        campi,
+        valori,
+        schemaLimiti.parse(punto.limiti),
+      );
+      const azioneCorrettiva = b.azioneCorrettiva ?? null;
+      if (risultato === 'non_conforme' && !azioneCorrettiva) {
+        throw regola(
+          'AZIONE_CORRETTIVA_OBBLIGATORIA',
+          'Valore fuori limite: indica l’azione correttiva',
+          {
+            fuoriLimite,
+          },
+        );
+      }
+      const soglia = await sogliaTardiva(tx, sedeId);
+      // F-037: per le registrazioni della coda offline conta quando sono state salvate sul
+      // dispositivo (l'attesa della rete non è un inserimento tardivo).
+      const salvataIl = b.offline && b.salvataIl ? new Date(b.salvataIl) : null;
+      const riferimento =
+        salvataIl && salvataIl >= eseguitaIl && salvataIl <= adesso ? salvataIl : adesso;
+      const tardiva =
+        soglia !== null && riferimento.getTime() - eseguitaIl.getTime() > soglia * 60_000;
+      const motivoRitardo = b.motivoRitardo ?? null;
+      if (tardiva && !motivoRitardo) {
+        throw regola('MOTIVO_RITARDO_OBBLIGATORIO', 'Inserimento tardivo: indica il motivo');
+      }
+
+      const controlloId = await controlloDaCollegare(tx, punto.id, eseguitaIl);
+      const salvata = await inserisciRegistrazione(tx, {
+        id: b.id,
+        tenantId: ctx.tenantId,
+        sedeId,
+        puntoControlloId: punto.id,
+        modelloId: modello.id,
+        modelloVersione: modello.versione,
+        controlloAttesoId: controlloId,
+        eseguitaIl,
+        eseguitaDa: ctx.userId,
+        valori,
+        esito: risultato,
+        campiFuoriLimite: fuoriLimite,
+        azioneCorrettiva,
+        note: b.note ?? null,
+        tardiva,
+        motivoRitardo,
+        offline: b.offline ?? false,
+      });
+      if (!salvata.nuova) {
+        // Invio ripetuto: nessuna nuova NC, si restituisce quella già aperta.
+        return { ...salvata, ncId: (await ncDiRegistrazione(tx, b.id))?.id ?? null };
+      }
+      {
+        if (controlloId) await segnaEseguito(tx, controlloId, b.id);
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'crea',
+          entitaTipo: 'registrazione',
+          entitaId: b.id,
+          sedeId,
+          dopo: {
+            puntoControlloId: punto.id,
+            eseguitaIl: eseguitaIl.toISOString(),
+            valori,
+            esito: risultato,
+            fuoriLimite,
+            azioneCorrettiva,
+            tardiva,
+            hash: salvata.riga.hash,
+          },
+        });
+      }
+      // F-052 (Q-019): fuori limite su un punto che lo prevede ⇒ NC automatica nella stessa
+      // transazione, collegata alla registrazione, con l'azione correttiva come azione immediata.
+      let ncId: string | null = null;
+      if (risultato === 'non_conforme' && punto.apreNcAuto) {
+        const gravita = punto.gravitaNcId ? await leggiGravita(tx, punto.gravitaNcId) : null;
+        const nc = await apriNc(tx, ctx, {
+          sedeId,
+          origine: 'automatica',
+          titolo: `${punto.nome}: valore fuori limite`,
+          descrizione: descriviFuoriLimite(
+            campi,
+            valori,
+            schemaLimiti.parse(punto.limiti),
+            fuoriLimite,
+          ),
+          gravitaId: gravita?.attiva ? gravita.id : null,
+          azioneImmediata: azioneCorrettiva,
+          puntoId: punto.id,
+          registrazioneId: b.id,
+          rilevataIl: eseguitaIl,
+        });
+        ncId = nc?.id ?? null;
+      }
+      // F-066 (docs/09): valore fuori limite ⇒ notifica a responsabili HACCP e amministratori
+      // della sede (solo per punti configurati).
+      if (risultato === 'non_conforme' && punto.configurato) {
+        await accodaNotifica(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          evento: 'valore.fuori_limite',
+          chiave: `reg:${b.id}`,
+          titolo: `Fuori limite: ${punto.nome}`,
+          corpo: descriviFuoriLimite(campi, valori, schemaLimiti.parse(punto.limiti), fuoriLimite),
+          link: `/t/${ctx.tenantId}/registri/${b.id}`,
+          ruoli: ['responsabile_haccp', 'admin'],
+          escludi: [ctx.userId],
+        });
+      }
+      return { ...salvata, ncId };
+    });
+    // F-069: l'avviso fuori limite parte subito dopo il commit (anche dalla sync offline).
+    if (esito.nuova && esito.riga.esito === 'non_conforme') await smistaNotifiche(ctx.tenantId);
+    return esito;
+  }
+
   app.post(
     '/sedi/:sedeId/registrazioni',
     {
@@ -328,184 +514,51 @@ export function rotteRegistrazioni(
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      const b = req.body;
       richiedi(ctx, 'registri', 'scrittura', sedeId);
-      const adesso = new Date();
-      const eseguitaIl = new Date(b.eseguitaIl);
-
-      const esito = await withTenant(db, contestoDb(ctx), async (tx) => {
-        // Invio ripetuto (rete instabile, coda offline): si restituisce quanto già salvato.
-        const esistente = await leggiRegistrazione(tx, b.id);
-        if (esistente) {
-          if (esistente.puntoControlloId !== b.puntoId || esistente.sedeId !== sedeId) {
-            throw new ErroreApi(
-              409,
-              'ID_GIA_USATO',
-              'Identificativo già usato per un’altra registrazione',
-            );
-          }
-          return {
-            nuova: false,
-            riga: esistente,
-            ncId: (await ncDiRegistrazione(tx, esistente.id))?.id ?? null,
-          };
-        }
-
-        const punto = await leggiPunto(tx, b.puntoId);
-        if (punto?.sedeId !== sedeId)
-          throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-        if (!punto.attivo || !punto.configurato) {
-          throw regola(
-            'PUNTO_NON_CONFIGURATO',
-            'Il punto di controllo non è attivo o non è ancora configurato',
-          );
-        }
-        const modello = await leggiModello(tx, punto.modelloId);
-        if (!modello)
-          throw regola('PUNTO_NON_CONFIGURATO', 'Modello del punto di controllo mancante');
-        const campi = z.array(schemaCampo).parse(modello.campi);
-
-        const letti = schemaValori(campi).safeParse(b.valori);
-        if (!letti.success) {
-          throw new ErroreApi(
-            400,
-            'VALIDAZIONE',
-            'Valori non validi',
-            z.flattenError(letti.error).fieldErrors,
-          );
-        }
-        // F-045: le durate le calcola il server dagli orari.
-        const valori = conDurate(campi, letti.data as Record<string, unknown>);
-        for (const c of campi.filter((x) => x.tipo === 'foto' || x.tipo === 'allegato')) {
-          for (const fileId of (valori[c.chiave] as string[] | null | undefined) ?? []) {
-            const f = await leggiFile(tx, fileId);
-            if (f?.stato !== 'caricato' || f.funzionalita !== 'registri' || f.sedeId !== sedeId) {
-              throw regola('FOTO_NON_VALIDA', 'Foto o allegato non caricato, o di un’altra sede');
-            }
-          }
-        }
-        await fornitoriDaAnagrafica(tx, campi, valori, {});
-        if (eseguitaIl.getTime() > adesso.getTime() + TOLLERANZA_FUTURO_MINUTI * 60_000) {
-          throw regola(
-            'ORARIO_NEL_FUTURO',
-            'L’orario del controllo è nel futuro: controlla l’ora del dispositivo',
-          );
-        }
-
-        const { esito: risultato, fuoriLimite } = valutaLimiti(
-          campi,
-          valori,
-          schemaLimiti.parse(punto.limiti),
-        );
-        const azioneCorrettiva = b.azioneCorrettiva ?? null;
-        if (risultato === 'non_conforme' && !azioneCorrettiva) {
-          throw regola(
-            'AZIONE_CORRETTIVA_OBBLIGATORIA',
-            'Valore fuori limite: indica l’azione correttiva',
-            {
-              fuoriLimite,
-            },
-          );
-        }
-        const soglia = await sogliaTardiva(tx, sedeId);
-        const tardiva =
-          soglia !== null && adesso.getTime() - eseguitaIl.getTime() > soglia * 60_000;
-        const motivoRitardo = b.motivoRitardo ?? null;
-        if (tardiva && !motivoRitardo) {
-          throw regola('MOTIVO_RITARDO_OBBLIGATORIO', 'Inserimento tardivo: indica il motivo');
-        }
-
-        const controlloId = await controlloDaCollegare(tx, punto.id, eseguitaIl);
-        const salvata = await inserisciRegistrazione(tx, {
-          id: b.id,
-          tenantId: ctx.tenantId,
-          sedeId,
-          puntoControlloId: punto.id,
-          modelloId: modello.id,
-          modelloVersione: modello.versione,
-          controlloAttesoId: controlloId,
-          eseguitaIl,
-          eseguitaDa: ctx.userId,
-          valori,
-          esito: risultato,
-          campiFuoriLimite: fuoriLimite,
-          azioneCorrettiva,
-          note: b.note ?? null,
-          tardiva,
-          motivoRitardo,
-          offline: b.offline ?? false,
-        });
-        if (!salvata.nuova) {
-          // Invio ripetuto: nessuna nuova NC, si restituisce quella già aperta.
-          return { ...salvata, ncId: (await ncDiRegistrazione(tx, b.id))?.id ?? null };
-        }
-        {
-          if (controlloId) await segnaEseguito(tx, controlloId, b.id);
-          await audit(tx, contestoAudit(ctx), {
-            azione: 'crea',
-            entitaTipo: 'registrazione',
-            entitaId: b.id,
-            sedeId,
-            dopo: {
-              puntoControlloId: punto.id,
-              eseguitaIl: eseguitaIl.toISOString(),
-              valori,
-              esito: risultato,
-              fuoriLimite,
-              azioneCorrettiva,
-              tardiva,
-              hash: salvata.riga.hash,
-            },
-          });
-        }
-        // F-052 (Q-019): fuori limite su un punto che lo prevede ⇒ NC automatica nella stessa
-        // transazione, collegata alla registrazione, con l'azione correttiva come azione immediata.
-        let ncId: string | null = null;
-        if (risultato === 'non_conforme' && punto.apreNcAuto) {
-          const gravita = punto.gravitaNcId ? await leggiGravita(tx, punto.gravitaNcId) : null;
-          const nc = await apriNc(tx, ctx, {
-            sedeId,
-            origine: 'automatica',
-            titolo: `${punto.nome}: valore fuori limite`,
-            descrizione: descriviFuoriLimite(
-              campi,
-              valori,
-              schemaLimiti.parse(punto.limiti),
-              fuoriLimite,
-            ),
-            gravitaId: gravita?.attiva ? gravita.id : null,
-            azioneImmediata: azioneCorrettiva,
-            puntoId: punto.id,
-            registrazioneId: b.id,
-            rilevataIl: eseguitaIl,
-          });
-          ncId = nc?.id ?? null;
-        }
-        // F-066 (docs/09): valore fuori limite ⇒ notifica a responsabili HACCP e amministratori
-        // della sede (solo per punti configurati).
-        if (risultato === 'non_conforme' && punto.configurato) {
-          await accodaNotifica(tx, {
-            tenantId: ctx.tenantId,
-            sedeId,
-            evento: 'valore.fuori_limite',
-            chiave: `reg:${b.id}`,
-            titolo: `Fuori limite: ${punto.nome}`,
-            corpo: descriviFuoriLimite(
-              campi,
-              valori,
-              schemaLimiti.parse(punto.limiti),
-              fuoriLimite,
-            ),
-            link: `/t/${ctx.tenantId}/registri/${b.id}`,
-            ruoli: ['responsabile_haccp', 'admin'],
-            escludi: [ctx.userId],
-          });
-        }
-        return { ...salvata, ncId };
-      });
-      // F-069: l'avviso fuori limite parte subito dopo il commit (anche dalla sync offline).
-      if (esito.nuova && esito.riga.esito === 'non_conforme') await smistaNotifiche(ctx.tenantId);
+      const esito = await registra(ctx, sedeId, req.body);
       return reply.code(esito.nuova ? 201 : 200).send(esitoPubblico(esito.riga, esito.ncId));
+    },
+  );
+
+  // F-037: sincronizzazione della coda offline: ogni registrazione nella sua transazione, gli
+  // errori restano per elemento (la coda li conserva), i doppioni non si ripetono.
+  app.post(
+    '/sedi/:sedeId/registrazioni/sync',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Invio in blocco della coda offline (idempotente, esito per elemento)',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        body: schemaSyncRegistrazioni,
+        response: { 200: schemaEsitoSync, 400: schemaErrore, 403: schemaErrore, 404: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const risultati: EsitoSync['risultati'] = [];
+      for (const b of req.body.registrazioni) {
+        try {
+          const e = await registra(ctx, sedeId, { ...b, offline: true });
+          risultati.push({
+            id: b.id,
+            stato: e.nuova ? 'salvata' : 'gia_presente',
+            esito: esitoPubblico(e.riga, e.ncId),
+            errore: null,
+          });
+        } catch (errore) {
+          if (!(errore instanceof ErroreApi)) throw errore;
+          risultati.push({
+            id: b.id,
+            stato: 'errore',
+            esito: null,
+            errore: { codice: errore.codice, messaggio: errore.message },
+          });
+        }
+      }
+      return { risultati };
     },
   );
 

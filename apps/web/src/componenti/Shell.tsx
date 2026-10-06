@@ -6,6 +6,7 @@ import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA, PERCORSO_DUE_FATTORI } from '.
 import { queryContesto } from '../api/query.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
+import { BannerCoda } from './BannerCoda.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { ObbligoDueFattori } from './ObbligoDueFattori.js';
@@ -131,6 +132,7 @@ export function Shell() {
               <ObbligoAzienda />
               <ObbligoDueFattori />
               <AvvisoEmailNonConfermata />
+              {tenantId ? <BannerCoda /> : null}
             </>
           )}
           <Outlet />

@@ -623,13 +623,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test: un token di un altro tenant non apre nulla
 - Completata il: 2026-09-30 · File: `apps/api/src/registri/qr.ts` (+ test), `apps/api/src/{app,main}.ts`, `packages/db/src/punti.ts`, `apps/web/src/pagine/qr/*` (+ test), `apps/web/src/pagine/{PaginaOggi,punti/PaginaPunti}.tsx`, `apps/web/src/router.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/{qr.spec,fixture}.ts`, `docs/06`; dipendenze `pdf-lib` (api), `@zxing/browser` (web)
 
-### [ ] F-037 Offline base: coda e sincronizzazione · L
+### [x] F-037 Offline base: coda e sincronizzazione · L
 - Dipende da: F-033
 - Criteri di accettazione:
   - Registrazioni salvate in IndexedDB quando offline, banner con il contatore; sync automatica alla riconnessione tramite `POST /registrazioni/sync`
   - Idempotenza: un doppio invio non crea duplicati (test); `offline=true` e timestamp del dispositivo conservati
   - Test E2E con rete disattivata → riattivata: la registrazione compare nello storico
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test `sync.test.ts`), `apps/web/src/offline/coda.ts` (+ test), `apps/web/src/componenti/{BannerCoda,Shell}.tsx`, `apps/web/src/api/registrazioni.ts`, `apps/web/src/pagine/compila/PaginaCompila.tsx`, `apps/web/src/i18n/it.ts`, `e2e/test/offline.spec.ts`, `docs/06`
 
 ### [x] F-038 Fornitori (anagrafica semplice) · S
 - Dipende da: F-018

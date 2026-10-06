@@ -97,6 +97,8 @@ export const it = {
     ncAperta: 'È stata aperta una non conformità.',
     vediNc: 'Vedi la non conformità',
     nuova: 'Nuova registrazione',
+    salvataSulDispositivo:
+      'Senza connessione: la registrazione è salvata su questo dispositivo e sarà inviata appena torna la rete.',
     motivoCorrezione: 'Motivo della correzione (obbligatorio)',
     vediRegistrazione: 'Vedi la registrazione',
     fotoPersone: 'Fotografa solo prodotti, attrezzature e documenti: non fotografare persone.',
@@ -2086,5 +2088,14 @@ export const it = {
     totale: 'Totale',
     scaricaCsv: 'Scarica CSV',
     scaricaPdf: 'Prepara il PDF',
+  },
+  coda: {
+    inAttesa_one: '{{count}} registrazione in attesa di invio',
+    inAttesa_other: '{{count}} registrazioni in attesa di invio',
+    conErrore_one: '{{count}} non inviata: da controllare',
+    conErrore_other: '{{count}} non inviate: da controllare',
+    inviaOra: 'Invia ora',
+    invio: 'Invio in corso…',
+    senzaRete: 'Senza connessione: si invieranno appena torna la rete.',
   },
 } as const;

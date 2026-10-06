@@ -6,7 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPlanimetria } from '../../api/infestanti.js';
-import { queryCompilazione, useRegistra } from '../../api/registrazioni.js';
+import { queryCompilazione, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { DdtRicevimento } from '../lotti/DdtRicevimento.js';
@@ -111,7 +111,7 @@ function Modulo({
 }: {
   tenantId: string;
   dati: Compilazione;
-  onSalvata: (e: EsitoRegistrazione) => void;
+  onSalvata: (e: EsitoRegistrazione | InCoda) => void;
 }) {
   const registra = useRegistra(tenantId, dati.sedeId);
   // Stesso id per i nuovi tentativi dopo un errore di rete: l'api non crea doppioni.
@@ -151,7 +151,7 @@ export function PaginaCompila() {
     ...queryCompilazione(tenantId, sede?.id ?? '', puntoId),
     enabled: sede !== undefined,
   });
-  const [salvata, setSalvata] = useState<EsitoRegistrazione | null>(null);
+  const [salvata, setSalvata] = useState<EsitoRegistrazione | InCoda | null>(null);
   const [giro, setGiro] = useState(0);
   const d = dati.data;
 
@@ -173,7 +173,26 @@ export function PaginaCompila() {
       </header>
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {d ? (
-        salvata ? (
+        salvata && 'inCoda' in salvata ? (
+          <div className="flex flex-col gap-3">
+            <p
+              role="status"
+              className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione"
+            >
+              {t('salvataSulDispositivo')}
+            </p>
+            <Pulsante
+              type="button"
+              variante="secondario"
+              onClick={() => {
+                setSalvata(null);
+                setGiro((g) => g + 1);
+              }}
+            >
+              {t('nuova')}
+            </Pulsante>
+          </div>
+        ) : salvata ? (
           <Esito
             tenantId={tenantId}
             esito={salvata}

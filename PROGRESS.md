@@ -773,3 +773,9 @@
 - Decisioni: i collegamenti del diagramma sono i predecessori delle fasi (un solo dato, sincronizzato con l'elenco); disegno dall'alto in basso per stare in uno schermo stretto; gli spostamenti sono nell'audit come modifica della fase. La demo usa la disposizione automatica delle fasi già presenti.
 - Problemi / debito tecnico: le frecce sono rette (senza instradamento intorno ai nodi); nessuna esportazione del diagramma come file immagine separato (è nel PDF del piano).
 - Prossima feature suggerita: F-037
+
+## 2026-10-06 — F-037 Offline base: coda e sincronizzazione
+- Fatto: la logica della registrazione è una funzione unica usata dall'invio singolo e dal nuovo `POST …/registrazioni/sync` (fino a 50 elementi, ognuno nella sua transazione, esito per elemento: salvata, già presente, errore); `salvataIl` (ora del salvataggio sul dispositivo) evita che l'attesa della rete diventi un inserimento tardivo; nel web la coda in IndexedDB (in memoria se assente) riceve la registrazione quando l'invio fallisce per mancanza di rete, la pagina di compilazione lo dice chiaramente, un banner nell'intestazione mostra quante sono in attesa e quante con errore e le invia al ritorno della rete, all'apertura, ogni 30 secondi o con "Invia ora"; test e2e con la rete spenta e riaccesa.
+- Decisioni: le registrazioni rifiutate dall'api restano in coda con l'errore senza nuovi tentativi automatici (la pagina di stato con il nuovo tentativo è F-095); la mutazione della registrazione gira anche offline (`networkMode: 'always'`) per poter finire in coda; le foto restano da caricare con la rete.
+- Problemi / debito tecnico: i dati per compilare (punti, modelli) servono già caricati: la cache offline dei dati di riferimento è F-095; la coda non è separata per utente (anche questo in F-095).
+- Prossima feature suggerita: F-095

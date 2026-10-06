@@ -6,6 +6,7 @@ import {
   schemaStorico,
   schemaVersioni,
   type DatiCorrezione,
+  type EsitoRegistrazione,
   type FiltriStorico,
   type NuovaRegistrazione,
 } from '@haccp/shared';
@@ -15,6 +16,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
+import { coda, senzaRete } from '../offline/coda.js';
 import { api } from './client.js';
 
 const base = (tenantId: string, sedeId: string) =>
@@ -32,11 +34,31 @@ export function queryOggi(tenantId: string, sedeId: string) {
   });
 }
 
+/** F-037: registrazione salvata sul dispositivo, da inviare alla riconnessione. */
+export interface InCoda {
+  inCoda: true;
+  id: string;
+}
+
 export function useRegistra(tenantId: string, sedeId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dati: NuovaRegistrazione) =>
-      api.post(`${base(tenantId, sedeId)}/registrazioni`, dati, schemaEsitoRegistrazione),
+    // Anche senza rete si esegue: l'errore di rete manda la registrazione nella coda.
+    networkMode: 'always',
+    retry: false,
+    mutationFn: async (dati: NuovaRegistrazione): Promise<EsitoRegistrazione | InCoda> => {
+      try {
+        return await api.post(
+          `${base(tenantId, sedeId)}/registrazioni`,
+          dati,
+          schemaEsitoRegistrazione,
+        );
+      } catch (e) {
+        if (!senzaRete(e)) throw e;
+        await coda.aggiungi(tenantId, sedeId, dati);
+        return { inCoda: true, id: dati.id };
+      }
+    },
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: chiaveOggi(tenantId, sedeId) }),

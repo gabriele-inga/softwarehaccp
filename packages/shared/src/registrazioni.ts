@@ -22,6 +22,8 @@ export const schemaNuovaRegistrazione = z.object({
   note: z.string().trim().max(1000).nullable().optional(),
   motivoRitardo: z.string().trim().min(1).max(500).nullable().optional(),
   offline: z.boolean().optional(),
+  /** F-037: quando è stata salvata sul dispositivo (coda offline), per l'inserimento tardivo. */
+  salvataIl: z.iso.datetime({ offset: true }).optional(),
 });
 export type NuovaRegistrazione = z.input<typeof schemaNuovaRegistrazione>;
 
@@ -37,6 +39,26 @@ export const schemaEsitoRegistrazione = z
   })
   .meta({ id: 'EsitoRegistrazione' });
 export type EsitoRegistrazione = z.infer<typeof schemaEsitoRegistrazione>;
+
+/** F-037: invio in blocco della coda offline (stesse regole dell'invio singolo). */
+export const MASSIMO_SYNC = 50;
+export const schemaSyncRegistrazioni = z.object({
+  registrazioni: z.array(schemaNuovaRegistrazione).min(1).max(MASSIMO_SYNC),
+});
+export const schemaEsitoSync = z
+  .object({
+    risultati: z.array(
+      z.object({
+        id: z.string(),
+        /** `salvata` (nuova), `gia_presente` (invio ripetuto) o `errore` (resta in coda). */
+        stato: z.enum(['salvata', 'gia_presente', 'errore']),
+        esito: schemaEsitoRegistrazione.nullable(),
+        errore: z.object({ codice: z.string(), messaggio: z.string() }).nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'EsitoSync' });
+export type EsitoSync = z.infer<typeof schemaEsitoSync>;
 
 /** F-032: schermata "Oggi" di una sede (docs/07 W-01). */
 const schemaControlloOggi = z.object({
