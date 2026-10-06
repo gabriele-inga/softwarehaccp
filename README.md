@@ -1,5 +1,7 @@
 # Registri HACCP
 
+[![CI](https://github.com/gabriele-inga/softwarehaccp/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/gabriele-inga/softwarehaccp/actions/workflows/ci.yml)
+
 Software per la gestione dei registri di autocontrollo HACCP (multi-azienda, multi-sede),
 pensato per l'uso da smartphone e tablet. Il software supporta il lavoro del consulente e
 dell'azienda: non è "certificato HACCP" e non garantisce la conformità normativa.
@@ -97,3 +99,23 @@ Le porte 3000 e 5173 devono essere libere (chiudi un eventuale `pnpm dev`).
 ## Sviluppo
 
 Comandi completi (test, lint, migrazioni, E2E) in `CLAUDE.md`, sezione "Comandi del progetto".
+
+## Integrazione continua
+
+La CI (`.github/workflows/ci.yml`, GitHub Actions) gira a ogni push su `master`, su ogni pull
+request e a mano ("Run workflow"). Lo stato è nel badge in cima a questo file e nella scheda
+**Actions** del repository. Job, in parallelo:
+
+- **Lint, typecheck e test**: `pnpm lint`, `pnpm typecheck`, `pnpm test` con PostgreSQL 16 come
+  servizio (`DATABASE_URL_TEST` + `DATABASE_ADMIN_URL`: ogni pacchetto ricrea e migra il proprio
+  DB di test) e Chromium per i test dei PDF;
+- **Build della PWA**: `pnpm --filter @haccp/web build`;
+- **E2E**: `pnpm e2e` (desktop e mobile 360×740, PostgreSQL embedded); se fallisce, il report di
+  Playwright resta scaricabile per 7 giorni tra gli artefatti del run;
+- **Audit delle dipendenze**: `pnpm audit --audit-level high` (fallisce con vulnerabilità alte o
+  critiche; una dipendenza indiretta vulnerabile si corregge con `pnpm.overrides` in
+  `package.json`).
+
+Node arriva da `.nvmrc`, pnpm da `packageManager`; la cache dello store pnpm è attiva in tutti i
+job.
+

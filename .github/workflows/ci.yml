@@ -1,0 +1,109 @@
+# CI (F-016): lint, typecheck, test (PostgreSQL 16 come servizio), build della PWA, E2E e audit
+# delle dipendenze. Tutti i job usano Node da `.nvmrc`, pnpm da `packageManager` e la cache pnpm.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Niente `.env` nella CI: i test leggono solo queste variabili.
+  HACCP_ENV_FILE: '0'
+
+jobs:
+  verifica:
+    name: Lint, typecheck e test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: haccp
+          POSTGRES_PASSWORD: haccp
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U haccp"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # Ogni pacchetto ricrea e migra da zero il proprio DB di test (nome con "test").
+      DATABASE_ADMIN_URL: postgres://haccp:haccp@localhost:5432/postgres
+      DATABASE_URL_TEST: postgres://app_user:app_user_ci@localhost:5432/haccp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # Chromium per i test del worker che stampano i PDF (altrimenti saltati).
+      - run: pnpm --filter @haccp/e2e exec playwright install --with-deps chromium
+      - run: pnpm test
+
+  build:
+    name: Build della PWA
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @haccp/web build
+
+  e2e:
+    name: E2E (desktop e mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @haccp/e2e exec playwright install --with-deps chromium
+      # PostgreSQL embedded e api/worker/web avviati da e2e/server.ts (come `pnpm demo`).
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
+  audit:
+    name: Audit delle dipendenze
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Fallisce con vulnerabilità di gravità alta o critica.
+      - run: pnpm audit --audit-level high

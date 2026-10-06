@@ -429,13 +429,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Integrazione Sentry/GlitchTip attivabile da env (disattivata di default)
 - Completata il: 2026-10-06 · File: `packages/shared/src/{errori-remoti,index}.ts` (+ test), `packages/db/src/{client,index}.ts`, `apps/api/src/{osservabilita,errori,app,config,main}.ts` (+ test `osservabilita.test.ts`, `config.test.ts`), `apps/api/src/tenant/ambito.ts`, `apps/api/src/file/{archivio,archivio-locale}.ts`, `apps/api/test/{app-test,archivio-memoria}.ts`, `apps/worker/src/{battito,verifica-battito,worker,config,main}.ts` (+ test `battito.test.ts`, `worker.test.ts`, `config.test.ts`), `apps/worker/package.json`, `.env.example`, `docs/06`
 
-### [ ] F-016 CI GitHub Actions · S
+### [x] F-016 CI GitHub Actions · S
 - Dipende da: F-014
 - Criteri di accettazione:
   - Workflow: install, lint, typecheck, test (con Postgres service), E2E, build
   - `pnpm audit` con soglia high; cache pnpm
   - Stato della CI documentato in README
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `.github/workflows/ci.yml`, `package.json` (`pnpm.overrides`), `pnpm-lock.yaml`, `README.md`, `CLAUDE.md`
 
 ---
 

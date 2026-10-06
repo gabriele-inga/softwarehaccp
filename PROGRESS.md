@@ -803,3 +803,9 @@
 - Decisioni: `/health` e `/ready` fuori da `/api/v1` (per i controlli del proxy e di Uptime Kuma, docs/04); il tracciamento non blocca e non fallisce mai; gli errori previsti (4xx) non si segnalano; nel worker si segnala solo il fallimento definitivo per non moltiplicare gli eventi.
 - Problemi / debito tecnico: il log del worker resta il suo JSON essenziale (non pino) e non ha request-id (i job hanno l'id del job); l'uso di Sentry va aggiunto ai sub-responsabili quando attivato; Uptime Kuma e gli allarmi sono di F-092.
 - Prossima feature suggerita: F-016
+
+## 2026-10-06 — F-016 CI GitHub Actions
+- Fatto: workflow `.github/workflows/ci.yml` (push su `master`, pull request, avvio manuale; un run per ramo alla volta) con quattro job paralleli, tutti con Node da `.nvmrc`, pnpm da `packageManager`, cache pnpm e `pnpm install --frozen-lockfile`: lint + typecheck + test con PostgreSQL 16 come servizio (`DATABASE_URL_TEST`/`DATABASE_ADMIN_URL`, Chromium installato per i test dei PDF), build della PWA, E2E (report di Playwright tra gli artefatti se fallisce), `pnpm audit --audit-level high`; badge e sezione "Integrazione continua" nel README; l'audit segnalava una vulnerabilità alta in `source-map-js` (indiretta, da vite/vitest): risolta con `pnpm.overrides` (`^1.2.2`).
+- Decisioni: E2E senza servizi (PostgreSQL embedded come `pnpm demo`); la soglia dell'audit lascia passare le moderate (oggi una in esbuild, solo del server di sviluppo).
+- Problemi / debito tecnico: il workflow non è eseguibile da qui: verificati in locale YAML, install con lockfile bloccato, build della PWA, `pnpm test` contro un PostgreSQL esterno con le stesse variabili della CI (embedded con `pnpm db:locale`) e audit; il primo run su GitHub va controllato.
+- Prossima feature suggerita: F-082
