@@ -317,6 +317,7 @@ export const it = {
   documenti: {
     titolo: 'Documenti',
     nuovo: 'Nuovo documento',
+    ricompila: 'Ricompila dal modello',
     modelli: 'Modelli di documento',
     moduli: 'Moduli da stampare',
     cerca: 'Cerca per titolo',
@@ -2008,6 +2009,10 @@ export const it = {
     apriPdf: 'Apri il PDF',
     errorepdf: 'Non è stato possibile preparare il PDF: riprova dalle esportazioni.',
     nuovaCompilazione: 'Compila di nuovo',
+    salvaArchivio: 'Salva il PDF nell’archivio documenti',
+    scegliCategoria: 'Scegli la categoria dell’archivio',
+    nuovaVersioneDi: 'Il PDF diventerà una nuova versione del documento «{{titolo}}».',
+    vaiArchivio: 'Vai all’archivio documenti',
   },
   moduli: {
     titolo: 'Moduli da stampare',

@@ -9,9 +9,13 @@ import {
   compilazioniDelModello,
   creaCompilazione,
   creaExport,
+  leggiCategoria,
   leggiCompilazione,
+  leggiDocumento,
   leggiSede,
   nomiUtenti,
+  ultimaCompilazioneDelDocumento,
+  versioniDocumento,
   withTenant,
   type Db,
   type RigaCompilazione,
@@ -50,6 +54,9 @@ async function pubblica(tx: Tx, c: RigaCompilazione): Promise<CompilazioneDocume
     compilatoDa: nomi.get(c.compilatoDa) ?? '',
     compilatoIl: c.compilatoIl.toISOString(),
     exportId: c.exportId,
+    archivia: c.archivia,
+    categoriaId: c.categoriaId,
+    documentoId: c.documentoId,
   };
 }
 
@@ -89,6 +96,35 @@ export function rotteCompilazioni(
             'Controlla i campi indicati',
             Object.fromEntries(Object.entries(v.errori).map(([k, m]) => [k, [m]])),
           );
+        // F-167: destinazione nell'archivio, controllata subito (il PDF arriva dopo).
+        let archivio: {
+          archivia: boolean;
+          categoriaId: string | null;
+          documentoId: string | null;
+        } = { archivia: false, categoriaId: null, documentoId: null };
+        if (b.archivio?.documentoId) {
+          const d = await leggiDocumento(tx, b.archivio.documentoId);
+          if (!d || d.sedeId !== sedeId) throw nonTrovato();
+          if (d.stato !== 'attivo')
+            throw new ErroreApi(422, 'DOCUMENTO_ARCHIVIATO', 'Il documento è archiviato');
+          const categoria = await leggiCategoria(tx, d.categoriaId);
+          if (
+            categoria?.richiedeApprovazione &&
+            (await versioniDocumento(tx, d.id)).some((v) => v.stato === 'bozza')
+          )
+            throw new ErroreApi(
+              409,
+              'VERSIONE_IN_APPROVAZIONE',
+              'C’è già una versione in attesa di approvazione',
+            );
+          archivio = { archivia: true, categoriaId: d.categoriaId, documentoId: d.id };
+        } else if (b.archivio) {
+          const id = b.archivio.categoriaId ?? m.categoriaId;
+          const categoria = id ? await leggiCategoria(tx, id) : null;
+          if (!categoria?.attiva)
+            throw new ErroreApi(422, 'CATEGORIA_NON_VALIDA', 'Scegli una categoria dell’archivio');
+          archivio = { archivia: true, categoriaId: categoria.id, documentoId: null };
+        }
         const riga = await creaCompilazione(tx, {
           tenantId: ctx.tenantId,
           sedeId,
@@ -97,6 +133,7 @@ export function rotteCompilazioni(
           sezioni: m.sezioni,
           valori: v.valori,
           compilatoDa: ctx.userId,
+          ...archivio,
         });
         const e = await creaExport(tx, {
           tenantId: ctx.tenantId,
@@ -111,7 +148,7 @@ export function rotteCompilazioni(
           entitaTipo: 'compilazione_documento',
           entitaId: riga.id,
           sedeId,
-          dopo: { modelloId: m.id, titolo: riga.titolo, exportId: e.id },
+          dopo: { modelloId: m.id, titolo: riga.titolo, exportId: e.id, ...archivio },
         });
         return pubblica(tx, { ...riga, exportId: e.id });
       });
@@ -125,10 +162,15 @@ export function rotteCompilazioni(
     {
       schema: {
         tags: ['documenti'],
-        summary: 'Compilazioni di un modello, dalla più recente',
+        summary:
+          'Compilazioni di un modello, dalla più recente, oppure l’ultima archiviata in un documento',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
-        querystring: z.object({ modelloId: z.string().max(80) }),
+        querystring: z
+          .object({ modelloId: z.string().max(80).optional(), documentoId: z.uuid().optional() })
+          .refine((q) => q.modelloId ?? q.documentoId, {
+            error: 'Indica il modello o il documento',
+          }),
         response: {
           200: z.object({ compilazioni: z.array(schemaCompilazioneDocumento) }),
           ...errori,
@@ -139,7 +181,16 @@ export function rotteCompilazioni(
       const ctx = contesto(req);
       richiedi(ctx, 'documenti', 'lettura');
       return withTenant(db, contestoDb(ctx), async (tx) => {
-        const righe = await compilazioniDelModello(tx, req.query.modelloId);
+        const { modelloId, documentoId } = req.query;
+        // Il Dipendente vede solo i documenti delle categorie visibili ai dipendenti.
+        if (documentoId && ctx.ruolo === 'dipendente') {
+          const d = await leggiDocumento(tx, documentoId);
+          const categoria = d ? await leggiCategoria(tx, d.categoriaId) : null;
+          if (!categoria?.visibileDipendenti) return { compilazioni: [] };
+        }
+        const righe = documentoId
+          ? [await ultimaCompilazioneDelDocumento(tx, documentoId)].filter((x) => x !== null)
+          : await compilazioniDelModello(tx, modelloId ?? '');
         const compilazioni = [];
         for (const r of righe) compilazioni.push(await pubblica(tx, r));
         return { compilazioni };

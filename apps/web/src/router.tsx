@@ -379,6 +379,11 @@ const compilaModello = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti/modelli/$modelloId/compila',
   component: PaginaCompilaModello,
+  // F-167: da un documento dell'archivio si ricompila partendo dagli ultimi valori.
+  validateSearch: (search: Record<string, unknown>): { documento?: string } => {
+    const documento = idOpzionale(search['documento']);
+    return documento ? { documento } : {};
+  },
 });
 // F-165: moduli vuoti da stampare.
 const moduli = createRoute({

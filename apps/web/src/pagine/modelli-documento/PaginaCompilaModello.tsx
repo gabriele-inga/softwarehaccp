@@ -1,4 +1,9 @@
-import { validaValoriDocumento, type CampoDocumento, type ModelloDocumento } from '@haccp/shared';
+import {
+  validaValoriDocumento,
+  type CampoDocumento,
+  type ModelloDocumento,
+  type ValoriDocumento,
+} from '@haccp/shared';
 import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -6,7 +11,12 @@ import { ArrowLeft } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryEsportazione } from '../../api/export.js';
-import { queryModelloDocumento, useCompila } from '../../api/modelli-documento.js';
+import { queryCategorie, queryDocumento } from '../../api/documenti.js';
+import {
+  queryModelloDocumento,
+  queryUltimaCompilazione,
+  useCompila,
+} from '../../api/modelli-documento.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -179,13 +189,41 @@ function CampoModulo({
   }
 }
 
-function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
+/** Valori salvati nella forma del modulo (numeri come testo). */
+function perModulo(v: ValoriDocumento): Valori {
+  return Object.fromEntries(
+    Object.entries(v).flatMap(([k, x]) =>
+      x === null ? [] : [[k, typeof x === 'number' ? String(x).replace('.', ',') : x]],
+    ),
+  );
+}
+
+interface Ricompila {
+  documentoId: string;
+  titoloDocumento: string;
+  sedeId: string | null;
+  titolo: string;
+  valori: ValoriDocumento;
+}
+
+function Modulo({
+  tenantId,
+  m,
+  ricompila,
+}: {
+  tenantId: string;
+  m: ModelloDocumento;
+  ricompila: Ricompila | null;
+}) {
   const { t } = useTranslation('modelliDocumento');
   const { sede } = useSedeCorrente(tenantId);
   const compila = useCompila(tenantId);
-  const [titolo, setTitolo] = useState(m.titolo);
+  const categorie = useQuery(queryCategorie(tenantId));
+  const [titolo, setTitolo] = useState(ricompila?.titolo ?? m.titolo);
   const [ambito, setAmbito] = useState<'sede' | 'azienda'>('sede');
-  const [valori, setValori] = useState<Valori>({});
+  const [valori, setValori] = useState<Valori>(ricompila ? perModulo(ricompila.valori) : {});
+  const [archivia, setArchivia] = useState(true);
+  const [categoriaId, setCategoriaId] = useState(m.categoriaId ?? '');
   const [errori, setErrori] = useState<Record<string, string>>({});
   const exportId = compila.data?.exportId;
   const pdf = useQuery({
@@ -197,13 +235,19 @@ function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
     e.preventDefault();
     const dati = perApi(m, valori);
     const locali = validaValoriDocumento(m.sezioni, dati).errori;
+    if (!ricompila && archivia && !categoriaId) locali['categoria'] = t('scegliCategoria');
     setErrori(locali);
     if (Object.keys(locali).length > 0) return;
     compila.mutate({
       modelloId: m.id,
-      sedeId: ambito === 'sede' ? (sede?.id ?? null) : null,
+      sedeId: ricompila ? ricompila.sedeId : ambito === 'sede' ? (sede?.id ?? null) : null,
       titolo: titolo.trim() || m.titolo,
       valori: dati,
+      ...(ricompila
+        ? { archivio: { documentoId: ricompila.documentoId } }
+        : archivia
+          ? { archivio: { categoriaId } }
+          : {}),
     });
   }
   const e = pdf.data;
@@ -218,7 +262,12 @@ function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
             setTitolo(ev.target.value);
           }}
         />
-        <fieldset className="flex flex-wrap gap-x-6">
+        {ricompila ? (
+          <p className="text-sm text-neutro-700">
+            {t('nuovaVersioneDi', { titolo: ricompila.titoloDocumento })}
+          </p>
+        ) : null}
+        <fieldset className={ricompila ? 'hidden' : 'flex flex-wrap gap-x-6'}>
           <legend className="font-medium">{t('riferito')}</legend>
           {(['sede', 'azienda'] as const).map((a) => (
             <label key={a} className="flex min-h-tocco items-center gap-2">
@@ -264,6 +313,46 @@ function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
           ))}
         </section>
       ))}
+      {ricompila ? null : (
+        <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+          <label className="flex min-h-tocco items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={archivia}
+              onChange={(ev) => {
+                setArchivia(ev.target.checked);
+              }}
+            />
+            <span>{t('salvaArchivio')}</span>
+          </label>
+          {archivia ? (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">{t('categoria')}</span>
+              <select
+                className={classeInput}
+                value={categoriaId}
+                aria-invalid={errori['categoria'] ? true : undefined}
+                onChange={(ev) => {
+                  setCategoriaId(ev.target.value);
+                }}
+              >
+                <option value="">{t('scegli')}</option>
+                {categorie.data?.categorie
+                  .filter((c) => c.attiva)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+              </select>
+              {errori['categoria'] ? (
+                <span className="text-sm text-stato-critico">{errori['categoria']}</span>
+              ) : null}
+            </label>
+          ) : null}
+        </div>
+      )}
       {Object.keys(errori).length > 0 ? (
         <p className="text-stato-critico">{t('controllaCampi')}</p>
       ) : null}
@@ -271,9 +360,16 @@ function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
       {compila.isSuccess ? (
         <AvvisoOk>
           {e?.stato === 'completato' && e.url ? (
-            <a href={e.url} target="_blank" rel="noopener" className="font-medium underline">
-              {t('apriPdf')}
-            </a>
+            <span className="flex flex-wrap gap-4">
+              <a href={e.url} target="_blank" rel="noopener" className="font-medium underline">
+                {t('apriPdf')}
+              </a>
+              {compila.data?.archivia ? (
+                <Link to="/t/$tenantId/documenti" params={{ tenantId }} className="underline">
+                  {t('vaiArchivio')}
+                </Link>
+              ) : null}
+            </span>
           ) : e?.stato === 'errore' ? (
             t('errorepdf')
           ) : (
@@ -306,8 +402,28 @@ function Modulo({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
 export function PaginaCompilaModello() {
   const { t } = useTranslation('modelliDocumento');
   const { tenantId, modelloId } = rotta.useParams();
+  const { documento } = rotta.useSearch();
   const modello = useQuery(queryModelloDocumento(tenantId, modelloId));
+  const ultima = useQuery({
+    ...queryUltimaCompilazione(tenantId, documento ?? ''),
+    enabled: documento !== undefined,
+  });
+  const doc = useQuery({
+    ...queryDocumento(tenantId, documento ?? ''),
+    enabled: documento !== undefined,
+  });
   const m = modello.data;
+  const pronta = documento === undefined || (ultima.isSuccess && doc.isSuccess);
+  const ricompila: Ricompila | null =
+    documento && doc.data
+      ? {
+          documentoId: documento,
+          titoloDocumento: doc.data.documento.titolo,
+          sedeId: doc.data.documento.sedeId,
+          titolo: ultima.data?.titolo ?? doc.data.documento.titolo,
+          valori: ultima.data?.valori ?? {},
+        }
+      : null;
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <header className="flex items-start gap-2">
@@ -322,7 +438,9 @@ export function PaginaCompilaModello() {
         <h1 className="text-2xl font-bold">{t('compilaTitolo', { titolo: m?.titolo ?? '' })}</h1>
       </header>
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
-      {m ? <Modulo key={m.id} tenantId={tenantId} m={m} /> : null}
+      {ultima.error ? <AvvisoErrore errore={ultima.error} /> : null}
+      {doc.error ? <AvvisoErrore errore={doc.error} /> : null}
+      {m && pronta ? <Modulo key={m.id} tenantId={tenantId} m={m} ricompila={ricompila} /> : null}
     </div>
   );
 }

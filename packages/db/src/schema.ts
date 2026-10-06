@@ -2445,6 +2445,10 @@ export const compilazioneDocumento = pgTable(
       .references(() => utente.id),
     compilatoIl: timestamp('compilato_il', { withTimezone: true }).notNull().defaultNow(),
     exportId: uuid('export_id'),
+    /** F-167: salvataggio del PDF nell'archivio documenti (nuovo documento o nuova versione). */
+    archivia: boolean('archivia').notNull().default(false),
+    categoriaId: uuid('categoria_id'),
+    documentoId: uuid('documento_id'),
   },
   (t) => [
     unique('compilazione_documento_tenant_id_id_key').on(t.tenantId, t.id),
@@ -2454,5 +2458,6 @@ export const compilazioneDocumento = pgTable(
       foreignColumns: [sede.tenantId, sede.id],
     }),
     index('compilazione_documento_modello_idx').on(t.tenantId, t.modelloId, t.compilatoIl),
+    index('compilazione_documento_documento_idx').on(t.tenantId, t.documentoId),
   ],
 );

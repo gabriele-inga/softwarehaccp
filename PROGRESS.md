@@ -749,3 +749,9 @@
 - Decisioni: gli errori per campo seguono la forma generale dell'api (`{campo: [messaggi]}`) per essere mostrati con `erroriServer`; servono `documenti` ed `export` in scrittura; il PDF compilato non riporta diciture di conformità (piè di pagina standard con l'avvertenza Q-022).
 - Problemi / debito tecnico: il salvataggio nell'archivio documenti e la ricompilazione come nuova versione arrivano con F-167.
 - Prossima feature suggerita: F-167
+
+## 2026-10-06 — F-167 Documenti compilati nell'archivio per categoria
+- Fatto: la compilazione accetta la destinazione nell'archivio (categoria, predefinita quella del modello, oppure documento esistente) controllata subito dall'api; il worker, dopo la stampa e nella stessa transazione che chiude l'esportazione, salva il PDF come file dell'archivio (distinto da quello dell'export, che scade) e crea il documento o la nuova versione, in bozza se la categoria richiede l'approvazione (F-058), con audit; nel modulo web "Salva il PDF nell'archivio documenti" con la categoria; dal documento "Ricompila dal modello" riapre il modulo con gli ultimi valori e il nuovo PDF diventa una nuova versione; demo: la scheda tecnica compilata finisce in "Schede tecniche".
+- Decisioni: passo finale generico `dopo` nel prodotto dell'esportazione; se nel frattempo il documento è stato archiviato o ha già una bozza in approvazione il PDF resta solo tra le esportazioni (nessun errore del job); l'archivio si consulta per categoria con i filtri già presenti.
+- Problemi / debito tecnico: il modello di origine si vede solo dal tasto "Ricompila" (non nell'elenco dei documenti); la ricompilazione usa il modello attuale (se nel frattempo è cambiato, i valori dei campi tolti non compaiono).
+- Prossima feature suggerita: F-168

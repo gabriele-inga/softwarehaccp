@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCategorie, queryDocumento, useModificaDocumento } from '../../api/documenti.js';
+import { queryUltimaCompilazione } from '../../api/modelli-documento.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData, Scarica, StatoScadenzaDoc } from './comune.js';
@@ -20,6 +21,11 @@ export function PaginaDocumento() {
   const dettaglio = useQuery(queryDocumento(tenantId, documentoId));
   const modifica = useModificaDocumento(tenantId, documentoId);
   const categorie = useQuery(queryCategorie(tenantId));
+  // F-167: documento nato da un modello compilato: si può ricompilare dagli ultimi valori.
+  const compilazione = useQuery({
+    ...queryUltimaCompilazione(tenantId, documentoId),
+    retry: false,
+  });
   const [caricando, setCaricando] = useState(false);
   const [salvata, setSalvata] = useState<'bozza' | 'approvata' | 'rifiutata' | null>(null);
   const d = dettaglio.data?.documento;
@@ -83,6 +89,17 @@ export function PaginaDocumento() {
                 {t('nuovaVersione')}
               </Pulsante>
             )
+          ) : null}
+          {compilazione.data && d.modificabile && d.stato === 'attivo' ? (
+            <Pulsante asChild variante="secondario" className="self-start">
+              <Link
+                to="/t/$tenantId/documenti/modelli/$modelloId/compila"
+                params={{ tenantId, modelloId: compilazione.data.modelloId }}
+                search={{ documento: documentoId }}
+              >
+                {t('ricompila')}
+              </Link>
+            </Pulsante>
           ) : null}
           <section className="flex flex-col gap-2" aria-label={t('versioni')}>
             <h2 className="text-lg font-semibold">{t('versioni')}</h2>

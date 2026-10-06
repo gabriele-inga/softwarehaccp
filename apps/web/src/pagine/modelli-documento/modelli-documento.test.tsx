@@ -99,6 +99,7 @@ const copia = {
   categoriaSuggerita: null,
 };
 const EXP = 'e4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const DOC = 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let compilaModello = false;
 const copiaCompleta = {
   ...copia,
@@ -120,6 +121,22 @@ const copiaCompleta = {
       ],
     },
   ],
+};
+const dettaglioDocumento = {
+  documento: {
+    id: DOC,
+    sedeId: S,
+    categoria: { id: CAT, nome: 'Schede tecniche' },
+    titolo: 'Scheda Ragù',
+    descrizione: null,
+    scadenza: null,
+    statoScadenza: 'nessuna',
+    stato: 'attivo',
+    versioneCorrente: null,
+    modificabile: true,
+  },
+  versioni: [],
+  approvabile: false,
 };
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'scrittura') {
@@ -154,6 +171,9 @@ function rispondi(livello = 'scrittura') {
             compilatoDa: 'Ahmed',
             compilatoIl: new Date().toISOString(),
             exportId: EXP,
+            archivia: true,
+            categoriaId: CAT,
+            documentoId: null,
           },
           201,
         ),
@@ -172,6 +192,26 @@ function rispondi(livello = 'scrittura') {
           impronta: 'a'.repeat(64),
           url: 'http://storage.test/ragu.pdf',
         }),
+      [`GET /compilazioni?documentoId=${DOC}`]: () =>
+        json({
+          compilazioni: [
+            {
+              id: 'e6000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              modelloId: MOD,
+              sedeId: S,
+              titolo: 'Scheda Ragù',
+              sezioni: copiaCompleta.sezioni,
+              valori: { nome: 'Ragù', qta: 2.5 },
+              compilatoDa: 'Ahmed',
+              compilatoIl: new Date().toISOString(),
+              exportId: null,
+              archivia: true,
+              categoriaId: CAT,
+              documentoId: DOC,
+            },
+          ],
+        }),
+      [`GET /documenti/${DOC}`]: () => json(dettaglioDocumento),
       'GET /categorie-documento': () =>
         json({
           categorie: [
@@ -282,6 +322,38 @@ describe('modelli di documento', () => {
           ['', '0123'],
         ],
       },
+      archivio: { categoriaId: CAT },
     });
+    expect(screen.getByRole('link', { name: 'Vai all’archivio documenti' })).toBeDefined();
+  });
+
+  it('F-167: ricompila un documento dell’archivio partendo dagli ultimi valori', async () => {
+    rispondi();
+    compilaModello = true;
+    await apriPagina(`/t/${T}/documenti/modelli/${MOD}/compila?documento=${DOC}`);
+    expect(
+      await screen.findByText('Il PDF diventerà una nuova versione del documento «Scheda Ragù».'),
+    ).toBeDefined();
+    expect((screen.getByLabelText('Denominazione *') as HTMLInputElement).value).toBe('Ragù');
+    expect((screen.getByLabelText('Quantità') as HTMLInputElement).value).toBe('2,5');
+    expect(screen.queryByText('Salva il PDF nell’archivio documenti')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Quantità'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Genera il PDF' }));
+    await screen.findByRole('link', { name: 'Apri il PDF' });
+    expect(corpi.find((c) => c.k === 'POST /compilazioni')?.corpo).toMatchObject({
+      sedeId: S,
+      titolo: 'Scheda Ragù',
+      valori: { nome: 'Ragù', qta: 3 },
+      archivio: { documentoId: DOC },
+    });
+  });
+
+  it('F-167: dal documento compilato si apre la ricompilazione', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/${DOC}`);
+    const link = await screen.findByRole('link', { name: 'Ricompila dal modello' });
+    expect(link.getAttribute('href')).toBe(
+      `/t/${T}/documenti/modelli/${MOD}/compila?documento=${DOC}`,
+    );
   });
 });

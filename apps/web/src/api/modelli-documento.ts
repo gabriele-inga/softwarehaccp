@@ -8,6 +8,7 @@ import {
   type NuovaCompilazione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 import { api } from './client.js';
 
 const base = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}/modelli-documento`;
@@ -65,5 +66,20 @@ export function useCompila(tenantId: string) {
     mutationFn: (d: NuovaCompilazione) =>
       api.post(`/t/${encodeURIComponent(tenantId)}/compilazioni`, d, schemaCompilazioneDocumento),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'export'] }),
+  });
+}
+
+/** F-167: ultima compilazione archiviata in un documento (per ricompilarlo). */
+export function queryUltimaCompilazione(tenantId: string, documentoId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'compilazioni', 'documento', documentoId] as const,
+    queryFn: async ({ signal }) =>
+      (
+        await api.get(
+          `/t/${encodeURIComponent(tenantId)}/compilazioni?documentoId=${encodeURIComponent(documentoId)}`,
+          z.object({ compilazioni: z.array(schemaCompilazioneDocumento) }),
+          signal,
+        )
+      ).compilazioni[0] ?? null,
   });
 }

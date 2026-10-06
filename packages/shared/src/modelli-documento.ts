@@ -355,6 +355,13 @@ export const schemaNuovaCompilazione = z.object({
   sedeId: z.uuid().nullable().optional(),
   titolo: testo(200).min(1).optional(),
   valori: schemaValoriDocumento,
+  /**
+   * F-167: salva il PDF nell'archivio documenti: come nuova versione di `documentoId` oppure
+   * come nuovo documento nella categoria indicata (vuota: quella del modello).
+   */
+  archivio: z
+    .object({ categoriaId: z.uuid().optional(), documentoId: z.uuid().optional() })
+    .optional(),
 });
 export type NuovaCompilazione = z.input<typeof schemaNuovaCompilazione>;
 
@@ -370,6 +377,10 @@ export const schemaCompilazioneDocumento = z
     compilatoIl: z.iso.datetime({ offset: true }),
     /** Esportazione del PDF (stato e collegamento con `GET /export/:id`). */
     exportId: z.uuid().nullable(),
+    /** F-167: archiviazione richiesta, categoria e documento dell'archivio (dopo il PDF). */
+    archivia: z.boolean(),
+    categoriaId: z.uuid().nullable(),
+    documentoId: z.uuid().nullable(),
   })
   .meta({ id: 'CompilazioneDocumento' });
 export type CompilazioneDocumento = z.infer<typeof schemaCompilazioneDocumento>;

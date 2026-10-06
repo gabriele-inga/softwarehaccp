@@ -462,9 +462,11 @@ export {
   type RigaModelloDocumento,
 } from './modelli-documento.js';
 export {
+  collegaDocumentoCompilazione,
   collegaExportCompilazione,
   compilazioniDelModello,
   creaCompilazione,
   leggiCompilazione,
+  ultimaCompilazioneDelDocumento,
   type RigaCompilazione,
 } from './compilazioni.js';

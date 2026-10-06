@@ -1408,13 +1408,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test della validazione e del PDF generato
 - Completata il: 2026-10-06 · File: `packages/shared/src/{modelli-documento,export}.ts` (+ test), `packages/db/migrations/{0106_compilazioni_documento,0107_compilazioni_documento_rls}.sql`, `packages/db/src/{compilazioni,schema,index}.ts`, `packages/db/src/rls.test.ts`, `apps/api/src/documenti/compilazioni.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/worker/src/{export,export-moduli}.ts` (+ test), `apps/web/src/pagine/modelli-documento/{PaginaCompilaModello,PaginaModelloDocumento}.tsx` (+ test), `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-167 Documenti compilati nell'archivio per categoria · S
+### [x] F-167 Documenti compilati nell'archivio per categoria · S
 - Dipende da: F-166, F-055
 - Criteri di accettazione:
   - Il PDF compilato si salva nell'archivio documenti nella categoria del modello (scelta modificabile), per la sede o per l'azienda
   - Dal documento si riapre la compilazione con i valori precedenti: il nuovo PDF diventa una nuova versione (storico conservato)
   - Archivio consultabile per categoria con il modello di origine; test di permessi e ambito di sede
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/db/migrations/0108_compilazioni_archivio.sql`, `packages/db/src/{compilazioni,schema,index}.ts`, `packages/shared/src/modelli-documento.ts`, `apps/api/src/documenti/compilazioni.ts` (+ test), `apps/worker/src/{export,export-archivio}.ts` (+ test), `apps/web/src/pagine/modelli-documento/PaginaCompilaModello.tsx` (+ test), `apps/web/src/pagine/documenti/PaginaDocumento.tsx`, `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-168 Pulizia e sanificazione distinte · S
 - Dipende da: F-041, F-155

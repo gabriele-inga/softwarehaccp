@@ -680,6 +680,8 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
             modelloId: copia.corpo.id,
             sedeId,
             titolo: 'Scheda tecnica — Ragù della casa (demo)',
+            // F-167: il PDF finisce nell'archivio, nella categoria del modello.
+            archivio: {},
             valori: {
               denominazione: 'Ragù della casa (demo)',
               ingredienti: 'Ingredienti di esempio da completare',

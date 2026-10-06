@@ -90,4 +90,87 @@ describe('compilazioni', () => {
        where tenant_id = ${tenantId} and entita_tipo = 'compilazione_documento'`;
     expect(voce?.n).toBe(1);
   });
+
+  it('F-167: destinazione nell’archivio controllata subito; ultima compilazione di un documento', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const categoria = async (nome: string, richiedeApprovazione = false) =>
+      (
+        await chiama('POST', `${t}/categorie-documento`, amministratore, {
+          nome,
+          richiedeApprovazione,
+          visibileDipendenti: nome === 'Schede tecniche',
+        })
+      ).json<{ id: string }>().id;
+    const schede = await categoria('Schede tecniche');
+    const procedure = await categoria('Procedure', true);
+    const modello = (
+      await chiama('POST', `${t}/modelli-documento/scheda-tecnica-prodotto/copia`, amministratore)
+    ).json<{ id: string; categoriaId: string }>();
+    expect(modello.categoriaId).toBe(schede);
+    const compila = (corpo: object) =>
+      chiama('POST', `${t}/compilazioni`, amministratore, {
+        modelloId: modello.id,
+        sedeId: s1,
+        valori: { denominazione: 'Ragù' },
+        ...corpo,
+      });
+
+    const nuova = await compila({ archivio: {} });
+    expect(nuova.statusCode).toBe(201);
+    const c = nuova.json<{
+      id: string;
+      archivia: boolean;
+      categoriaId: string;
+      documentoId: null;
+    }>();
+    expect(c).toMatchObject({ archivia: true, categoriaId: schede, documentoId: null });
+    expect(
+      codiceErrore(
+        await compila({ archivio: { categoriaId: '00000000-0000-4000-8000-000000000000' } }),
+      ),
+    ).toBe('CATEGORIA_NON_VALIDA');
+
+    // Il worker collega il documento creato: lo si simula con un documento della sede.
+    const documento = async (sedeId: string, categoriaId: string, statoVersione = 'approvata') => {
+      const [d] = await admin<{ id: string }[]>`
+        insert into documento (tenant_id, sede_id, categoria_id, titolo, creato_da)
+        values ((select tenant_id from sede where id = ${sedeId}), ${sedeId}, ${categoriaId}, 'Scheda', ${amministratore.id})
+        returning id`;
+      const fileId = crypto.randomUUID();
+      await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da, caricato_il)
+        values (${fileId}, (select tenant_id from sede where id = ${sedeId}), ${sedeId}, 'documenti', ${`x/${fileId}`}, 'a.pdf', 'application/pdf', 1, ${'a'.repeat(64)}, 'caricato', ${amministratore.id}, now())`;
+      await admin`insert into documento_versione (tenant_id, sede_id, documento_id, numero, file_id, caricata_da, stato)
+        values ((select tenant_id from sede where id = ${sedeId}), ${sedeId}, ${d?.id ?? ''}, 1, ${fileId}, ${amministratore.id}, ${statoVersione})`;
+      return d?.id ?? '';
+    };
+    const d1 = await documento(s1, schede);
+    await admin`update compilazione_documento set documento_id = ${d1} where id = ${c.id}`;
+    const nuovaVersione = await compila({ archivio: { documentoId: d1 } });
+    const versione = nuovaVersione.json<{ id: string; documentoId: string; categoriaId: string }>();
+    expect(versione).toMatchObject({
+      documentoId: d1,
+      categoriaId: schede,
+    });
+    expect(
+      (await compila({ archivio: { documentoId: await documento(s2, schede) } })).statusCode,
+    ).toBe(404);
+    expect(
+      codiceErrore(
+        await compila({ archivio: { documentoId: await documento(s1, procedure, 'bozza') } }),
+      ),
+    ).toBe('VERSIONE_IN_APPROVAZIONE');
+
+    const ultima = (
+      await chiama('GET', `${t}/compilazioni?documentoId=${d1}`, amministratore)
+    ).json<{ compilazioni: { id: string; valori: Record<string, unknown> }[] }>().compilazioni;
+    expect(ultima.map((x) => x.id)).toEqual([versione.id]);
+    expect(ultima[0]?.valori['denominazione']).toBe('Ragù');
+    const dipendente = await membro('dipendente', [s1]);
+    expect(
+      (await chiama('GET', `${t}/compilazioni?documentoId=${d1}`, dipendente)).json<{
+        compilazioni: unknown[];
+      }>().compilazioni,
+    ).toHaveLength(1);
+    expect((await chiama('GET', `${t}/compilazioni`, amministratore)).statusCode).toBe(400);
+  });
 });

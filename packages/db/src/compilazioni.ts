@@ -32,3 +32,25 @@ export function compilazioniDelModello(tx: Tx, modelloId: string): Promise<RigaC
     .orderBy(desc(compilazioneDocumento.compilatoIl))
     .limit(100);
 }
+
+/** F-167: documento dell'archivio in cui è finito il PDF. */
+export async function collegaDocumentoCompilazione(tx: Tx, id: string, documentoId: string) {
+  await tx
+    .update(compilazioneDocumento)
+    .set({ documentoId })
+    .where(eq(compilazioneDocumento.id, id));
+}
+
+/** F-167: ultima compilazione archiviata in un documento (per ricompilarlo). */
+export async function ultimaCompilazioneDelDocumento(
+  tx: Tx,
+  documentoId: string,
+): Promise<RigaCompilazione | null> {
+  const [r] = await tx
+    .select()
+    .from(compilazioneDocumento)
+    .where(eq(compilazioneDocumento.documentoId, documentoId))
+    .orderBy(desc(compilazioneDocumento.compilatoIl))
+    .limit(1);
+  return r ?? null;
+}

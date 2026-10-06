@@ -41,6 +41,7 @@ import {
   schemaParametriVerifica,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
+import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
@@ -61,6 +62,8 @@ export interface Prodotto {
   mime: string;
   estensione: string;
   impronta: string;
+  /** F-167: passo finale nella stessa transazione che completa l'esportazione. */
+  dopo?: (tx: Tx, contenuto: Buffer) => Promise<void>;
 }
 /** Seconda fase, fuori dalla transazione: stampa dei PDF ed eventuale archivio ZIP. */
 export type Genera = (stampa: StampaPdf) => Promise<Prodotto>;
@@ -138,9 +141,22 @@ const MODELLI: Record<string, Componi> = {
     );
   },
   // F-166: modello compilato (valori controllati alla compilazione).
-  documento_compilato: async (tx, e, intestazione, adesso) => {
+  documento_compilato: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriCompilazione.parse(e.parametri);
-    return comePdf(pdfModulo(intestazione, await datiCompilazione(tx, p.compilazioneId), adesso));
+    const genera = comePdf(
+      pdfModulo(intestazione, await datiCompilazione(tx, p.compilazioneId), adesso),
+    );
+    // F-167: il PDF va anche nell'archivio documenti, se richiesto alla compilazione.
+    return async (stampa) => ({
+      ...(await genera(stampa)),
+      dopo: async (txFinale, contenuto) => {
+        await archiviaCompilazione(txFinale, {
+          compilazioneId: p.compilazioneId,
+          pdf: contenuto,
+          archivio,
+        });
+      },
+    });
   },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
@@ -237,6 +253,7 @@ export function jobExport(o: {
             sedeId: e.sedeId,
             dopo: { tipo: e.tipo, stato: 'completato', fileId, impronta: prodotto.impronta },
           });
+          if (prodotto.dopo) await prodotto.dopo(tx, pdf);
         });
         log('info', 'esportazione completata', { tenantId, exportId, byte: pdf.length });
       } catch (errore) {
