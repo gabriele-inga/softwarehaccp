@@ -1,0 +1,49 @@
+/**
+ * E2E (F-169, UF-05): un controllo mancato si registra in ritardo da "Oggi", con l'ora in cui è
+ * stato fatto e (oltre la soglia della sede) il motivo; resta marcato come inserimento tardivo.
+ */
+import { datiDemo, expect, test } from './fixture.js';
+
+test('Controllo mancato: inserimento tardivo con motivo', async ({ page, dati }, info) => {
+  const demo = datiDemo();
+  // Un punto per progetto: i due progetti girano sugli stessi dati demo.
+  const punto = info.project.name === 'mobile' ? 'Cella verdure' : 'Frigo latticini';
+  const inizio = new Date(Math.floor((Date.now() - 26 * 3_600_000) / 60_000) * 60_000);
+  const fine = new Date(inizio.getTime() + 2 * 3_600_000);
+  const controlloId = await dati.controlloMancato(punto, demo.tenantId, inizio, fine);
+
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('ahmed@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  const mancati = page.getByRole('region', { name: 'Mancati' });
+  await mancati.getByRole('link', { name: `Registra in ritardo ${punto}` }).click();
+
+  await expect(page.getByRole('heading', { level: 1, name: punto })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Controllo mancato: inserimento tardivo' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: '3', exact: true }).click();
+  await page
+    .getByLabel('Motivo del ritardo (obbligatorio)')
+    .fill('Registro dimenticato a fine turno');
+  await page.getByRole('button', { name: 'Conferma' }).click();
+  await expect(page.getByText('Registrazione salvata: nei limiti.')).toBeVisible();
+
+  const r = await dati.riga<{ tardiva: boolean; motivo: string; eseguita: string; stato: string }>(
+    `select r.tardiva, r.motivo_ritardo as motivo, r.eseguita_il::text as eseguita, c.stato
+     from controllo_atteso c join registrazione r on r.id = c.registrazione_id
+     where c.id = '${controlloId}'`,
+  );
+  expect(r).toMatchObject({
+    tardiva: true,
+    motivo: 'Registro dimenticato a fine turno',
+    stato: 'eseguito',
+  });
+  expect(new Date(r?.eseguita ?? '').getTime()).toBe(inizio.getTime());
+
+  // Nello storico la registrazione risulta come inserimento tardivo.
+  await page.getByRole('link', { name: 'Vedi la registrazione' }).click();
+  await expect(page.getByText('Inserimento tardivo').first()).toBeVisible();
+  await expect(page.getByText('Registro dimenticato a fine turno')).toBeVisible();
+});

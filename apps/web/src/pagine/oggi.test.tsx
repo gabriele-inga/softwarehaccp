@@ -190,6 +190,9 @@ describe('controlli di oggi', () => {
     expect(within(daFare).getAllByText('da fare ora')).toHaveLength(2);
     const mancati = screen.getByRole('region', { name: 'Mancati' });
     expect(within(mancati).getByText(/mancato 14\/01\/2026 16:00/)).toBeDefined();
+    // F-169: dal mancato si registra in ritardo, con la finestra del controllo.
+    const inRitardo = within(mancati).getByRole('link', { name: /^Registra in ritardo / });
+    expect(inRitardo.getAttribute('href')).toMatch(/\?inizio=.+&fine=.+/);
     expect(
       within(screen.getByRole('region', { name: 'A evento' })).getByText('Ricevimento merci'),
     ).toBeDefined();

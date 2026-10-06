@@ -116,6 +116,11 @@ export const schemaCompilazione = z
     fornitori: z.array(z.object({ id: z.uuid(), nome: z.string() })),
     /** F-156: template di sistema da cui viene il modello (es. `infestanti`), se c'è. */
     template: z.string().nullable().optional(),
+    /**
+     * F-169 (Q-007): minuti dopo i quali una registrazione è un inserimento tardivo con motivo
+     * obbligatorio (soglia della sede; `null` = nessuna soglia).
+     */
+    sogliaTardivaMinuti: z.number().int().nullable().optional(),
   })
   .meta({ id: 'Compilazione' });
 export type Compilazione = z.infer<typeof schemaCompilazione>;

@@ -235,6 +235,7 @@ async function compilazioneDi(
     azioniCorrettive: punto.azioniCorrettive,
     fornitori,
     template: modello?.template ?? null,
+    sogliaTardivaMinuti: await una(`s:${punto.sedeId}`, () => sogliaTardiva(tx, punto.sedeId)),
   };
 }
 

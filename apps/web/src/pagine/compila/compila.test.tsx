@@ -256,6 +256,54 @@ describe('compilazione rapida', () => {
     expect(screen.getAllByRole('link', { name: 'Torna ai controlli di oggi' })).toHaveLength(2);
   });
 
+  it('controllo mancato (F-169): ora nella finestra e motivo oltre la soglia della sede', async () => {
+    // Finestra di tre ore fa, soglia di 60 minuti: serve il motivo.
+    const inizio = new Date(Math.floor((Date.now() - 3 * 3_600_000) / 60_000) * 60_000);
+    const fine = new Date(inizio.getTime() + 3_600_000);
+    rispondi({ ...compilazione, sogliaTardivaMinuti: 60 });
+    await apriPagina(
+      `/t/${T}/compila/${P1}?inizio=${encodeURIComponent(inizio.toISOString())}&fine=${encodeURIComponent(fine.toISOString())}`,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Controllo mancato: inserimento tardivo' }),
+    ).toBeDefined();
+    const ora = screen.getByLabelText('Ora in cui è stato fatto il controllo') as HTMLInputElement;
+    expect(new Date(ora.value).getTime()).toBe(inizio.getTime());
+    tasto('3');
+    tasto('Conferma');
+    expect(await screen.findByText('Indica il motivo del ritardo.')).toBeDefined();
+    expect(inviate).toEqual([]);
+    // Fuori dalla finestra: errore anche sull'ora.
+    fireEvent.change(ora, { target: { value: '2020-01-01T08:00' } });
+    fireEvent.change(screen.getByLabelText('Motivo del ritardo (obbligatorio)'), {
+      target: { value: 'Dimenticato a fine turno' },
+    });
+    tasto('Conferma');
+    expect(await screen.findByText(/L’ora deve essere tra/)).toBeDefined();
+    expect(inviate).toEqual([]);
+    const dieciMinutiDopo = new Date(inizio.getTime() + 10 * 60_000);
+    const due = (n: number) => String(n).padStart(2, '0');
+    fireEvent.change(ora, {
+      target: {
+        value: `${String(dieciMinutiDopo.getFullYear())}-${due(dieciMinutiDopo.getMonth() + 1)}-${due(dieciMinutiDopo.getDate())}T${due(dieciMinutiDopo.getHours())}:${due(dieciMinutiDopo.getMinutes())}`,
+      },
+    });
+    tasto('Conferma');
+    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(inviate).toEqual([
+      expect.objectContaining({
+        eseguitaIl: dieciMinutiDopo.toISOString(),
+        motivoRitardo: 'Dimenticato a fine turno',
+      }),
+    ]);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+  });
+
   it('fuori limite: azione correttiva obbligatoria (predefinita o "Altro") e avviso di NC', async () => {
     rispondi();
     await apriPagina(`/t/${T}/compila/${P1}`);

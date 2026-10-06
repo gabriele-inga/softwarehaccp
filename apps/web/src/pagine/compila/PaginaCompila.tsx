@@ -3,7 +3,7 @@ import { classi, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPlanimetria } from '../../api/infestanti.js';
 import { queryCompilazione, useRegistra, type InCoda } from '../../api/registrazioni.js';
@@ -104,37 +104,179 @@ function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId:
   );
 }
 
+/** Valore di `<input type="datetime-local">` (ora del dispositivo) da un istante ISO. */
+function perInputLocale(iso: string): string {
+  const d = new Date(iso);
+  const due = (n: number) => String(n).padStart(2, '0');
+  return `${String(d.getFullYear())}-${due(d.getMonth() + 1)}-${due(d.getDate())}T${due(d.getHours())}:${due(d.getMinutes())}`;
+}
+
+const oraBreve = (d: Date) => d.toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+
+/**
+ * F-169 (Q-007, ipotesi di default): controllo mancato registrato in ritardo. L'ora del controllo
+ * sta nella sua finestra e non nel futuro; oltre la soglia della sede serve il motivo.
+ */
+function DatiTardivi({
+  finestra,
+  soglia,
+  ora,
+  onOra,
+  motivo,
+  onMotivo,
+  tentato,
+}: {
+  finestra: { inizio: string; fine: string };
+  soglia: number | null;
+  ora: string;
+  onOra: (v: string) => void;
+  motivo: string;
+  onMotivo: (v: string) => void;
+  tentato: boolean;
+}) {
+  const { t } = useTranslation('compila');
+  const idOra = useId();
+  const idMotivo = useId();
+  // Ora di apertura del form: basta per i limiti del campo (il controllo vero è all'invio).
+  const [adesso] = useState(() => Date.now());
+  const v = validaTardivo(finestra, soglia, ora, motivo, adesso);
+  return (
+    <section
+      aria-labelledby={`${idOra}-titolo`}
+      className="flex flex-col gap-3 rounded-lg bg-stato-attenzione-sfondo p-3"
+    >
+      <h2 id={`${idOra}-titolo`} className="font-semibold text-stato-attenzione">
+        {t('tardivoTitolo')}
+      </h2>
+      <p className="text-sm">{t('tardivoSpiegazione')}</p>
+      <label htmlFor={idOra} className="font-medium">
+        {t('oraControllo')}
+      </label>
+      <input
+        id={idOra}
+        type="datetime-local"
+        className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+        value={ora}
+        min={perInputLocale(finestra.inizio)}
+        max={perInputLocale(new Date(Math.min(Date.parse(finestra.fine), adesso)).toISOString())}
+        onChange={(e) => {
+          onOra(e.target.value);
+        }}
+        aria-invalid={tentato && !v.oraValida}
+      />
+      {tentato && !v.oraValida ? (
+        <p role="alert" className="text-sm text-stato-critico">
+          {t('oraFuoriFinestra', {
+            inizio: oraBreve(new Date(finestra.inizio)),
+            fine: oraBreve(new Date(finestra.fine)),
+          })}
+        </p>
+      ) : null}
+      {v.serveMotivo ? (
+        <>
+          <label htmlFor={idMotivo} className="font-medium">
+            {t('motivoRitardo')}
+          </label>
+          <textarea
+            id={idMotivo}
+            rows={2}
+            maxLength={500}
+            className="rounded-md border border-neutro-300 bg-white p-2"
+            value={motivo}
+            onChange={(e) => {
+              onMotivo(e.target.value);
+            }}
+            aria-invalid={tentato && !v.motivoValido}
+          />
+          {tentato && !v.motivoValido ? (
+            <p role="alert" className="text-sm text-stato-critico">
+              {t('motivoRitardoMancante')}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function validaTardivo(
+  finestra: { inizio: string; fine: string },
+  soglia: number | null,
+  ora: string,
+  motivo: string,
+  adesso: number,
+) {
+  const istante = new Date(ora).getTime();
+  const oraValida =
+    !Number.isNaN(istante) &&
+    istante >= Math.floor(Date.parse(finestra.inizio) / 60_000) * 60_000 &&
+    istante < Date.parse(finestra.fine) &&
+    istante <= adesso;
+  const serveMotivo = soglia !== null && adesso - istante > soglia * 60_000;
+  const motivoValido = !serveMotivo || motivo.trim() !== '';
+  return { istante, oraValida, serveMotivo, motivoValido, valido: oraValida && motivoValido };
+}
+
 function Modulo({
   tenantId,
   dati,
+  finestra,
   onSalvata,
 }: {
   tenantId: string;
   dati: Compilazione;
+  finestra: { inizio: string; fine: string } | null;
   onSalvata: (e: EsitoRegistrazione | InCoda) => void;
 }) {
   const registra = useRegistra(tenantId, dati.sedeId, dati.nome);
   // Stesso id per i nuovi tentativi dopo un errore di rete: l'api non crea doppioni.
   const [id] = useState(() => crypto.randomUUID());
+  const [ora, setOra] = useState(() => (finestra ? perInputLocale(finestra.inizio) : ''));
+  const [motivo, setMotivo] = useState('');
+  const [tentato, setTentato] = useState(false);
+  const soglia = dati.sogliaTardivaMinuti ?? null;
   return (
-    <ModuloCompilazione
-      tenantId={tenantId}
-      dati={dati}
-      inCorso={registra.isPending}
-      errore={registra.error}
-      onConferma={({ valori, azioneCorrettiva }) => {
-        registra.mutate(
-          {
-            id,
-            puntoId: dati.puntoId,
-            eseguitaIl: new Date().toISOString(),
-            valori,
-            azioneCorrettiva,
-          },
-          { onSuccess: onSalvata },
-        );
-      }}
-    />
+    <>
+      {finestra ? (
+        <DatiTardivi
+          finestra={finestra}
+          soglia={soglia}
+          ora={ora}
+          onOra={setOra}
+          motivo={motivo}
+          onMotivo={setMotivo}
+          tentato={tentato}
+        />
+      ) : null}
+      <ModuloCompilazione
+        tenantId={tenantId}
+        dati={dati}
+        inCorso={registra.isPending}
+        errore={registra.error}
+        onConferma={({ valori, azioneCorrettiva }) => {
+          let eseguitaIl = new Date().toISOString();
+          let motivoRitardo: string | undefined;
+          if (finestra) {
+            setTentato(true);
+            const v = validaTardivo(finestra, soglia, ora, motivo, Date.now());
+            if (!v.valido) return;
+            eseguitaIl = new Date(v.istante).toISOString();
+            if (v.serveMotivo) motivoRitardo = motivo.trim();
+          }
+          registra.mutate(
+            {
+              id,
+              puntoId: dati.puntoId,
+              eseguitaIl,
+              valori,
+              azioneCorrettiva,
+              ...(motivoRitardo ? { motivoRitardo } : {}),
+            },
+            { onSuccess: onSalvata },
+          );
+        }}
+      />
+    </>
   );
 }
 
@@ -146,6 +288,8 @@ function Modulo({
 export function PaginaCompila() {
   const { t } = useTranslation('compila');
   const { tenantId, puntoId } = rotta.useParams();
+  const { inizio, fine } = rotta.useSearch();
+  const finestra = inizio && fine ? { inizio, fine } : null;
   const { sede } = useSedeCorrente(tenantId);
   const dati = useQuery({
     ...queryCompilazione(tenantId, sede?.id ?? '', puntoId),
@@ -212,7 +356,13 @@ export function PaginaCompila() {
             {d.template === 'infestanti' ? (
               <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
             ) : null}
-            <Modulo key={giro} tenantId={tenantId} dati={d} onSalvata={setSalvata} />
+            <Modulo
+              key={giro}
+              tenantId={tenantId}
+              dati={d}
+              finestra={giro === 0 ? finestra : null}
+              onSalvata={setSalvata}
+            />
           </>
         )
       ) : null}

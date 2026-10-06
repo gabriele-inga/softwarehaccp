@@ -118,6 +118,30 @@ class Dati {
       from sede s where s.tenant_id = ${tenantId} and s.nome = 'Via Roma 1'`;
   }
 
+  /**
+   * F-169: controllo mancato di un punto demo (quello che il worker segna a finestra chiusa;
+   * negli E2E il worker non gira). Restituisce l'id del controllo.
+   */
+  async controlloMancato(
+    puntoNome: string,
+    tenantId: string,
+    inizio: Date,
+    fine: Date,
+  ): Promise<string> {
+    const [r] = await this.sql<{ id: string }[]>`
+      insert into controllo_atteso (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+      select p.tenant_id, p.sede_id, p.id, ${inizio}, ${fine}, 'mancato'
+      from punto_controllo p where p.tenant_id = ${tenantId} and p.nome = ${puntoNome}
+      returning id`;
+    return r?.id ?? '';
+  }
+
+  /** Una riga di una query di verifica. */
+  async riga<T extends object>(sql: string): Promise<T | undefined> {
+    const [r] = await this.sql.unsafe<T[]>(sql);
+    return r;
+  }
+
   /** F-036: token del QR di un punto demo. */
   async qrToken(puntoNome: string, tenantId: string): Promise<string> {
     const [r] = await this.sql<{ qr_token: string }[]>`

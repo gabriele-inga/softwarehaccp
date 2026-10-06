@@ -492,11 +492,23 @@ const pulizie = createRoute({
   component: PaginaPulizie,
 });
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
-// F-033: compilazione rapida di un punto di controllo (docs/07 W-02).
+// F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
+// mancato arrivano inizio e fine della sua finestra (inserimento tardivo).
+const istanteOpzionale = (v: unknown) =>
+  typeof v === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/.test(v) &&
+  !Number.isNaN(Date.parse(v))
+    ? v
+    : undefined;
 const compila = createRoute({
   getParentRoute: () => tenant,
   path: '/compila/$puntoId',
   component: PaginaCompila,
+  validateSearch: (search: Record<string, unknown>): { inizio?: string; fine?: string } => {
+    const inizio = istanteOpzionale(search['inizio']);
+    const fine = istanteOpzionale(search['fine']);
+    return inizio && fine ? { inizio, fine } : {};
+  },
 });
 const impostazioniAzienda = createRoute({
   getParentRoute: () => tenant,

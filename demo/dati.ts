@@ -1410,6 +1410,11 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       rossi,
     );
 
+    // F-169 (Q-007): soglia di inserimento tardivo della sede, impostata alla fine perché lo
+    // storico di esempio qui sopra è caricato "a posteriori".
+    // ESEMPIO – da definire dal consulente HACCP
+    await api.chiama('PATCH', `${t}/sedi/${sedeId}`, { sogliaTardivaMinuti: 120 }, marco);
+
     const dati: DatiDemo = {
       tenantId,
       sedeId,

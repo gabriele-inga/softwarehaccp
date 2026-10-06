@@ -52,11 +52,20 @@ export const it = {
     senzaLimiti: 'registrato',
     tardivo: 'inserimento tardivo',
     registra: 'Registra {{nome}}',
+    registraMancato: 'Registra in ritardo {{nome}}',
     vedi: 'Vedi la registrazione di {{nome}}',
     nessunaConfigurazione:
       'Nessun controllo pianificato: il consulente HACCP deve configurare i punti di controllo della sede.',
   },
   compila: {
+    tardivoTitolo: 'Controllo mancato: inserimento tardivo',
+    tardivoSpiegazione:
+      'Indica quando è stato fatto il controllo. La registrazione resta segnata come inserimento tardivo.',
+    oraControllo: 'Ora in cui è stato fatto il controllo',
+    oraFuoriFinestra:
+      'L’ora deve essere tra {{inizio}} e {{fine}} (la finestra del controllo) e non nel futuro.',
+    motivoRitardo: 'Motivo del ritardo (obbligatorio)',
+    motivoRitardoMancante: 'Indica il motivo del ritardo.',
     durataDaOrari: 'Calcolata dagli orari di inizio e fine',
     planimetria: 'Planimetria delle postazioni',
     planimetriaAlt: 'Planimetria con le postazioni di monitoraggio',

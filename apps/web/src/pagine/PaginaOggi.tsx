@@ -44,10 +44,13 @@ function Riga({
   puntoId,
   registrazioneId,
   nome,
+  finestra,
   children,
 }: {
   tenantId: string;
   puntoId: string;
+  /** F-169: controllo mancato, la compilazione è un inserimento tardivo nella sua finestra. */
+  finestra?: { inizio: string; fine: string };
   /** Riga di un controllo fatto: porta al dettaglio della registrazione (F-049). */
   registrazioneId?: string;
   nome: string;
@@ -80,7 +83,8 @@ function Riga({
         <Link
           to="/t/$tenantId/compila/$puntoId"
           params={{ tenantId, puntoId }}
-          aria-label={t('registra', { nome })}
+          search={finestra ?? {}}
+          aria-label={finestra ? t('registraMancato', { nome }) : t('registra', { nome })}
           className={classe}
         >
           {contenuto}
@@ -156,7 +160,13 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
           {d.mancati.length > 0 ? (
             <Sezione titolo={t('mancati')} quanti={d.mancati.length}>
               {d.mancati.map((c) => (
-                <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
+                <Riga
+                  key={c.controlloId}
+                  tenantId={tenantId}
+                  puntoId={c.puntoId}
+                  nome={c.nome}
+                  finestra={{ inizio: c.finestraInizio, fine: c.finestraFine }}
+                >
                   <IndicatoreStato stato="critico">
                     {t('mancatoIl', {
                       quando: `${formattaData(new Date(c.finestraInizio))} ${ora(c.finestraInizio)}`,

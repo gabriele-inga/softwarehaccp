@@ -166,6 +166,16 @@ describe('registrazioni', () => {
       (await registra(amministratore, url, puntoId, { eseguitaIl: ieri })).json(),
     ).toMatchObject({ tardiva: false });
     await chiama('PATCH', `${t}/sedi/${s1}`, amministratore, { sogliaTardivaMinuti: 60 });
+    // F-169: la soglia arriva al form di compilazione (motivo da chiedere prima dell'invio).
+    expect(
+      (
+        await chiama(
+          'GET',
+          `${t}/sedi/${s1}/punti-controllo/${puntoId}/compilazione`,
+          amministratore,
+        )
+      ).json(),
+    ).toMatchObject({ sogliaTardivaMinuti: 60 });
     const tardiva = await registra(amministratore, url, puntoId, { eseguitaIl: ieri });
     expect(codice(tardiva)).toBe('MOTIVO_RITARDO_OBBLIGATORIO');
     const conMotivo = await registra(amministratore, url, puntoId, {

@@ -133,6 +133,7 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 63. F-095 Offline completo
 64. F-083 Pagine informative e privacy (segnaposto)
 65. F-086 Seed demo "Trattoria da Esempio"
+66. F-169 Inserimento tardivo di un controllo mancato (scoperta in F-087)
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -1134,7 +1135,7 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-10-06 · File: `demo/{dati,seed-dev}.ts`, `demo/package.json`, `package.json`, `e2e/test/{demo,nc-automatica}.spec.ts`, `CLAUDE.md`, `README.md`, `.gitignore`
 
 ### [ ] F-087 Test E2E dei flussi principali · M
-- Dipende da: F-086, F-037
+- Dipende da: F-086, F-037, F-169
 - Criteri di accettazione:
   - UF-03 compilazione da QR su mobile; UF-03 fuori limite → NC → UF-04 chiusura con firma
   - UF-05 controllo mancato + inserimento tardivo; UF-06 documento con scadenza; UF-09 consulente che cambia cliente
@@ -1583,3 +1584,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Replica del DB, failover documentato, RPO/RTO misurati secondo lo SLA definito
   - Test di failover documentato
 - Completata il: — · File: —
+
+### [x] F-169 Inserimento tardivo di un controllo mancato · S
+- Dipende da: F-029, F-032, F-033
+- Riferimento: Q-007 (APERTA, si usa l'ipotesi di default: doppio orario, etichetta "inserimento tardivo", motivo obbligatorio oltre la soglia configurabile della sede). Scoperta preparando gli E2E di UF-05 (F-087): l'api accetta già l'inserimento tardivo, l'interfaccia no.
+- Criteri di accettazione:
+  - Da "Mancati" di Oggi si apre la compilazione del controllo con l'ora in cui è stato fatto (dentro la finestra del controllo, non nel futuro)
+  - Oltre la soglia di inserimento tardivo della sede il motivo è obbligatorio (anche lato api); la registrazione si collega al controllo mancato e resta marcata "inserimento tardivo"
+  - Test web ed E2E (UF-05)
+- Completata il: 2026-10-06 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test `compila.test.tsx`), `apps/web/src/pagine/PaginaOggi.tsx` (+ test `oggi.test.tsx`), `apps/web/src/{router.tsx,i18n/it.ts}`, `demo/dati.ts`, `e2e/test/{tardivo.spec,fixture}.ts`, `docs/06`
+
