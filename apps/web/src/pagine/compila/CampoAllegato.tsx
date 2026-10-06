@@ -91,7 +91,7 @@ export function CampoAllegato({
                   onClick={() => {
                     onValore(valore.filter((x) => x !== fileId));
                   }}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
                 >
                   <X aria-hidden="true" className="size-5" />
                 </button>

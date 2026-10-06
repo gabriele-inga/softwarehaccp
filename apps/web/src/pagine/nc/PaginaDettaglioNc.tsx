@@ -490,7 +490,7 @@ export function PaginaDettaglioNc() {
           to="/t/$tenantId/nc"
           params={{ tenantId }}
           aria-label={t('tornaElenco')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
         >
           <ArrowLeft aria-hidden="true" className="size-6" />
         </Link>

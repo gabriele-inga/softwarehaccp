@@ -62,7 +62,7 @@ function EditorCampo({
             type="button"
             aria-label={t('su', { n })}
             disabled={indice === 0}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
             onClick={() => {
               onSposta(-1);
             }}
@@ -73,7 +73,7 @@ function EditorCampo({
             type="button"
             aria-label={t('giu', { n })}
             disabled={indice === totale - 1}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
             onClick={() => {
               onSposta(1);
             }}
@@ -83,7 +83,7 @@ function EditorCampo({
           <button
             type="button"
             aria-label={t('togli', { n })}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
             onClick={onTogli}
           >
             <Trash2 aria-hidden="true" className="size-5" />

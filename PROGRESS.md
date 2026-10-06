@@ -833,3 +833,9 @@
 - Decisioni: un flusso unico per UF-03 e UF-04 invece di ripetere i passi già provati nei singoli spec; i dati del controllo mancato si inseriscono dal fixture (negli E2E il worker non gira).
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-088
+
+## 2026-10-06 — F-088 Audit accessibilità e usabilità mobile
+- Fatto: nuovo E2E `accessibilita.spec.ts` nel browser vero (stili e contrasto reali, a differenza di jsdom): axe-core WCAG 2.1 A/AA su 19 pagine (accesso, registrazione, privacy, Oggi, registri, NC e dettaglio, documenti, pulizie, altro, calendario, report, lotti, tracciabilità, sincronizzazione, punti di controllo, compilazione) su desktop e mobile senza violazioni serious/critical; su mobile misura di tutti i controlli toccabili (≥ 48 px, esclusi i link nel testo, caselle e radio misurate con l'etichetta); da tastiera: "Vai al contenuto" come primo Tab e visibile, focus visibile sui pulsanti, compilazione completa di un ricevimento senza mouse, ogni indicatore di stato con simbolo e testo. Correzioni: pulsanti e link a icona da 44 a 48 px (intestazione, "indietro", calendario, piano, modelli…), campo numerico grande della compilazione alto 48 px, tabelle scorrevoli (report, andamento, tutte le sedi, dettagli dell'audit) raggiungibili e scorribili da tastiera, focus spostato sul contenuto a ogni cambio di pagina nell'app (prima restava sul punto della pagina precedente, es. dopo l'accesso).
+- Decisioni: il controllo del contrasto si fa nell'E2E (jsdom non calcola gli stili); se una pagina mette già il focus su un suo campo, la shell non lo sposta.
+- Problemi / debito tecnico: nessuna correzione rimandata; le pagine meno usate (impostazioni avanzate, piano HACCP, export) sono coperte dai test axe in jsdom ma non dalla misura dei bersagli: da aggiungere all'elenco dell'E2E quando si toccano.
+- Prossima feature suggerita: F-100

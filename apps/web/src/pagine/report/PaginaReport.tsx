@@ -131,7 +131,13 @@ export function PaginaReport() {
                   confrontoAl: data(r.confrontoAl),
                 })}
               </p>
-              <div className="overflow-x-auto rounded-lg bg-white">
+              {/* F-088: la tabella scorre in orizzontale anche da tastiera (focus sul contenitore). */}
+              <div
+                className="overflow-x-auto rounded-lg bg-white focus-visible:outline-2 focus-visible:outline-primario"
+                role="region"
+                aria-label={t('didascalia')}
+                tabIndex={0}
+              >
                 <table className="w-full min-w-[44rem] text-left text-sm">
                   <caption className="sr-only">{t('didascalia')}</caption>
                   <thead className="bg-neutro-100">

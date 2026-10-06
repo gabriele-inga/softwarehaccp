@@ -164,7 +164,7 @@ function CampoNumero({
             const n = normalizzaTesto(e.target.value, campo.decimali ?? 3);
             if (n !== null) onTesto(n);
           }}
-          className="w-32 bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
+          className="min-h-tocco w-32 bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
         />
         {campo.unita ? <span className="text-2xl text-neutro-700">{campo.unita}</span> : null}
       </div>

@@ -28,7 +28,12 @@ export function TutteLeSedi({
       </h2>
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
       {q.data ? (
-        <div className="overflow-x-auto rounded-lg bg-white">
+        <div
+          className="overflow-x-auto rounded-lg bg-white focus-visible:outline-2 focus-visible:outline-primario"
+          role="region"
+          aria-label={t('tutteLeSedi.titolo')}
+          tabIndex={0}
+        >
           <table className="w-full text-left text-sm">
             <caption className="sr-only">{t('tutteLeSedi.titolo')}</caption>
             <thead>

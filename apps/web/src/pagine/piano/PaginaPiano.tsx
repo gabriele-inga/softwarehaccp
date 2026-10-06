@@ -21,7 +21,7 @@ import { queryContesto } from '../../api/query.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
-  'flex size-11 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
+  'flex size-12 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
 
 /** F-065: riferimenti normativi collegati alla sezione. */
 function RiferimentiSezione({ sezione }: { sezione: SezionePiano }) {
@@ -309,7 +309,7 @@ export function PaginaPiano() {
           to="/t/$tenantId/piano"
           params={{ tenantId }}
           aria-label={t('indietro')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
         >
           <ArrowLeft aria-hidden="true" className="size-6" />
         </Link>

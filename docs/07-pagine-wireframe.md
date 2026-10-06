@@ -4,6 +4,7 @@
 - **Mobile-first** (360 px), tablet in cucina (768–1024 px, anche in orizzontale), desktop per consulente e admin.
 - Colori neutri (grigi caldi, bianco); stati: **verde** = ok/eseguito, **giallo** = in scadenza/da fare a breve/attenzione, **rosso** = fuori limite/mancato/NC aperta. Ogni stato ha anche **icona e testo** (✓, !, ✕) per daltonici e contrasto AA.
 - Target touch ≥ 48 px, testo base 16 px (18 px sul tablet cucina), tastierino numerico nativo (`inputmode="decimal"`, virgola italiana).
+- Verifica automatica (F-088, `e2e/test/accessibilita.spec.ts`): axe-core WCAG 2.1 A/AA nel browser vero (contrasto compreso) sulle pagine principali, bersagli toccabili ≥ 48 px su mobile (esclusi i link dentro il testo), tabelle scorrevoli raggiungibili da tastiera, "Vai al contenuto" come primo Tab, focus visibile, compilazione possibile senza mouse; a ogni cambio di pagina nell'app il focus va al contenuto (`<main>`).
 - Barra inferiore su mobile (max 5 voci), sidebar su desktop. Il selettore **azienda/sede** è sempre visibile in alto.
 - Stato offline: banner "Sei offline – N registrazioni da sincronizzare".
 - Nessuna dicitura "certificato HACCP" / "conforme garantito".

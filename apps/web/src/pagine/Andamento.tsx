@@ -158,7 +158,12 @@ export function SezioneAndamento({ tenantId, sedeId }: { tenantId: string; sedeI
             <summary className="min-h-tocco cursor-pointer content-center font-medium">
               {t('andamento.tabella')}
             </summary>
-            <div className="overflow-x-auto">
+            <div
+              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primario"
+              role="region"
+              aria-label={t('andamento.titolo')}
+              tabIndex={0}
+            >
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">{t('andamento.titolo')}</caption>
                 <thead>

@@ -200,7 +200,7 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           <button
             type="button"
             aria-label={t('precedente')}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
             onClick={() => {
               sposta(-1);
             }}
@@ -220,7 +220,7 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           <button
             type="button"
             aria-label={t('successivo')}
-            className="flex size-11 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
             onClick={() => {
               sposta(1);
             }}

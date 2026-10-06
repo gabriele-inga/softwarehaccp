@@ -1142,13 +1142,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Tutti verdi in CI su desktop e mobile
 - Completata il: 2026-10-06 · File: `e2e/test/flussi.spec.ts` (UF-03 → UF-04), `e2e/test/tardivo.spec.ts` (UF-05, con F-169), `e2e/test/documenti.spec.ts` (UF-06), `e2e/test/clienti.spec.ts` (UF-09), `e2e/test/fixture.ts`
 
-### [ ] F-088 Audit accessibilità e usabilità mobile · S
+### [x] F-088 Audit accessibilità e usabilità mobile · S
 - Dipende da: F-087
 - Criteri di accettazione:
   - axe-core sulle pagine principali senza violazioni serious/critical
   - Contrasto AA, target ≥ 48 px, navigazione da tastiera; stati mai comunicati solo dal colore
   - Correzioni applicate o registrate come nuove feature
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `e2e/test/accessibilita.spec.ts`, `e2e/package.json`, `apps/web/src/componenti/{Shell,PulsanteIspezione,Campanella}.tsx`, `apps/web/src/pagine/{Andamento,TutteLeSedi}.tsx`, `apps/web/src/pagine/{report/PaginaReport,audit/PaginaAudit,compila/ModuloCompilazione}.tsx` e i pulsanti a icona (`size-12`) delle pagine, `apps/web/src/accessibilita.test.tsx`, `docs/07`
 
 ### [!] F-089 Disclaimer definitivo in onboarding ed export · S
 - Dipende da: F-076, F-083

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams, useRouterState } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA, PERCORSO_DUE_FATTORI } from '../accesso.js';
 import { queryContesto } from '../api/query.js';
@@ -92,6 +92,20 @@ export function Shell() {
   useEffect(() => {
     if (tenantId) ricordaAzienda(tenantId);
   }, [tenantId]);
+
+  // F-088: a ogni cambio di pagina (non al primo caricamento) il focus va al contenuto, così
+  // tastiera e lettori di schermo ripartono dall'inizio della nuova pagina e non da un punto
+  // della precedente. Se la pagina ha già messo il focus su un suo campo, si lascia lì.
+  const primoPercorso = useRef(percorso);
+  useEffect(() => {
+    if (percorso === primoPercorso.current) return;
+    primoPercorso.current = '';
+    const main = document.getElementById(ID_CONTENUTO);
+    const attivo = document.activeElement;
+    if (main && (attivo === null || attivo === document.body || !document.contains(attivo))) {
+      main.focus({ preventScroll: true });
+    }
+  }, [percorso]);
 
   const paginaLibera =
     PERCORSI_ACCESSO.includes(percorso) ||

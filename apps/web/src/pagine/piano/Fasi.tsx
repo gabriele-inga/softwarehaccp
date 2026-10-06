@@ -9,7 +9,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 
 const bottoneIcona =
-  'flex size-11 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
+  'flex size-12 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
 
 function ModuloFase({
   fase,

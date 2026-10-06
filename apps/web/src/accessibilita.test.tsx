@@ -1,4 +1,4 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { apriPagina } from './test/apri.js';
@@ -34,5 +34,17 @@ describe('accessibilità (axe)', () => {
     '/inesistente',
   ])('nessuna violazione grave in %s', async (percorso) => {
     expect(await violazioniGravi(percorso)).toEqual([]);
+  });
+});
+
+describe('focus al cambio di pagina (F-088)', () => {
+  it('dopo una navigazione nell’app il focus va al contenuto; al primo caricamento no', async () => {
+    const { router } = await apriPagina('/privacy');
+    expect(document.activeElement).not.toBe(document.querySelector('main'));
+    await router.navigate({ to: '/termini' });
+    await screen.findByRole('heading', { level: 1, name: 'Termini di servizio' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.querySelector('main'));
+    });
   });
 });

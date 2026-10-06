@@ -125,7 +125,10 @@ export function PaginaAudit() {
                 <div>
                   <dt className="text-neutro-700">{t('prima')}</dt>
                   <dd>
-                    <pre className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs">
+                    <pre
+                      className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs focus-visible:outline-2 focus-visible:outline-primario"
+                      tabIndex={0}
+                    >
                       {v.prima === null ? '—' : json(v.prima)}
                     </pre>
                   </dd>
@@ -133,7 +136,10 @@ export function PaginaAudit() {
                 <div>
                   <dt className="text-neutro-700">{t('dopo')}</dt>
                   <dd>
-                    <pre className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs">
+                    <pre
+                      className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs focus-visible:outline-2 focus-visible:outline-primario"
+                      tabIndex={0}
+                    >
                       {v.dopo === null ? '—' : json(v.dopo)}
                     </pre>
                   </dd>

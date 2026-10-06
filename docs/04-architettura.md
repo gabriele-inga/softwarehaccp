@@ -105,4 +105,4 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 - `infra/docker-compose.dev.yml`: Postgres 16, MinIO, Mailpit. **Docker è necessario** per i test di integrazione (Q-112; oggi non installato sulla macchina di sviluppo).
 
 ## Sicurezza (sintesi — dettagli in `10-gdpr-sicurezza.md`)
-TLS ovunque, header di sicurezza (CSP stretta, HSTS, frame-ancestors none), rate limiting (`@fastify/rate-limit`), lockout dopo N tentativi, protezione CSRF (cookie SameSite + header custom obbligatorio sulle mutazioni), validazione Zod su ogni input, upload con controllo di tipo/dimensione (antivirus nel Pro), segreti in `.env` non versionato, dipendenze controllate (`pnpm audit`, Renovate).
+TLS ovunque, header di sicurezza (CSP stretta, HSTS, frame-ancestors none), rate limiting e blocco temporaneo dopo N tentativi (limitatore in memoria, F-082), protezione CSRF (cookie SameSite + header custom obbligatorio sulle mutazioni), validazione Zod su ogni input, upload con controllo di tipo/dimensione (antivirus nel Pro), segreti in `.env` non versionato, dipendenze controllate (`pnpm audit`, Renovate).

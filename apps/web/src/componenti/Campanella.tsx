@@ -14,7 +14,7 @@ export function Campanella({ tenantId }: { tenantId: string }) {
       to="/t/$tenantId/notifiche"
       params={{ tenantId }}
       aria-label={n > 0 ? t('campanellaNonLette', { count: n }) : t('campanella')}
-      className="relative flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+      className="relative flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
     >
       <Bell aria-hidden="true" className="size-6" />
       {n > 0 ? (
