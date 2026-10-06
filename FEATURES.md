@@ -66,7 +66,7 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 
 ### ★ Percorso prioritario 4 — Programma completo in locale (dal 2026-10-01)
 
-Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`), poi la pubblicazione. Contiene tutte le funzioni dell'applicazione (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi, export, tracciabilità, funzioni Pro mostrabili). Ogni feature estende anche `demo/dati.ts` con dati di esempio, così ciò che si fa è visibile nella demo. Niente lavoro di messa in produzione finché questo percorso ha feature disponibili. Le feature `[!]` restano bloccate dalle domande al consulente e si saltano.
+Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`), poi la pubblicazione. Contiene tutte le funzioni dell'applicazione (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi, export, tracciabilità, funzioni Pro mostrabili). Ogni feature estende anche `demo/dati.ts` con dati di esempio, così ciò che si fa è visibile nella demo. Niente lavoro di messa in produzione finché questo percorso ha feature disponibili. **Priorità del cliente (2026-10-06):** F-164 → F-168 (moduli vuoti, PDF compilato, archivio per categoria, pulizia e sanificazione distinte) vengono prima delle feature successive dell'elenco. Le feature `[!]` restano bloccate dalle domande al consulente e si saltano.
 
 1. F-019 Addetti
 2. F-021 Permessi configurabili per sede e funzionalità
@@ -122,12 +122,17 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 52. F-097 Calendario attività
 53. F-098 Audit interni con checklist (verifiche)
 54. F-163 Audit interni nel calendario e nella modalità ispezione
-55. F-099 Report avanzati e confronto tra sedi
-56. F-096 Editor grafico dei diagrammi di flusso
-57. F-037 Offline base: coda e sincronizzazione
-58. F-095 Offline completo
-59. F-083 Pagine informative e privacy (segnaposto)
-60. F-086 Seed demo "Trattoria da Esempio"
+55. F-164 Libreria dei modelli di documento (priorità 2026-10-06)
+56. F-165 Moduli vuoti da scaricare in PDF (priorità 1)
+57. F-166 Compila il modello e genera il PDF (priorità 2)
+58. F-167 Documenti compilati nell'archivio per categoria (priorità 3)
+59. F-168 Pulizia e sanificazione distinte (priorità 4)
+60. F-099 Report avanzati e confronto tra sedi
+61. F-096 Editor grafico dei diagrammi di flusso
+62. F-037 Offline base: coda e sincronizzazione
+63. F-095 Offline completo
+64. F-083 Pagine informative e privacy (segnaposto)
+65. F-086 Seed demo "Trattoria da Esempio"
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -1378,6 +1383,46 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - La modalità ispezione elenca gli audit interni del periodo con l'esito e le NC aperte
   - Test degli endpoint del calendario e dell'ispezione con gli audit
 - Completata il: 2026-10-02 · File: `packages/shared/src/{calendario,ispezione}.ts`, `packages/db/src/{verifiche,index}.ts`, `apps/api/src/{calendario,ispezione}/rotte.ts`, `apps/api/src/verifiche/verifiche.test.ts`, `apps/web/src/pagine/{calendario/PaginaCalendario,ispezione/PaginaIspezione}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
+
+### [ ] F-164 Libreria dei modelli di documento · M
+- Dipende da: F-055
+- Criteri di accettazione:
+  - Modelli di documento (schede tecniche, procedure e moduli HACCP…) con titolo, categoria dell'archivio, testo a sezioni e campi da compilare (testo, testo lungo, data, numero, sì/no, elenco a scelta, tabella a righe)
+  - Due origini: modelli della piattaforma in sola lettura (oggi solo strutturali e marcati "esempio", Q-115) e modelli dell'azienda; "Usa come base" copia un modello nell'azienda dove si modifica liberamente
+  - Modifica riservata a chi ha `documenti` in scrittura; audit di creazione e modifica; test di isolamento tra aziende
+- Completata il: — · File: —
+
+### [ ] F-165 Moduli vuoti da scaricare in PDF · S
+- Dipende da: F-164, F-076, F-027
+- Criteri di accettazione:
+  - "Scarica vuoto" di un modello di documento: PDF con i campi come spazi da compilare a mano
+  - "Scarica vuoto" di un modello di registro della sede: PDF in tabella con una colonna per campo più data, ora e firma, con un numero di righe scelto
+  - Nessun valore precompilato non configurato; test del PDF generato (campi e righe presenti)
+- Completata il: — · File: —
+
+### [ ] F-166 Compila il modello e genera il PDF · M
+- Dipende da: F-164, F-076
+- Criteri di accettazione:
+  - Da un modello si apre un modulo da smartphone con i suoi campi; alla conferma si genera il PDF con i valori (dati validati, campi obbligatori segnalati)
+  - Il PDF riporta intestazione dell'azienda e sede, data di compilazione, chi l'ha compilato e l'avvertenza standard; nessuna dicitura di conformità
+  - Test della validazione e del PDF generato
+- Completata il: — · File: —
+
+### [ ] F-167 Documenti compilati nell'archivio per categoria · S
+- Dipende da: F-166, F-055
+- Criteri di accettazione:
+  - Il PDF compilato si salva nell'archivio documenti nella categoria del modello (scelta modificabile), per la sede o per l'azienda
+  - Dal documento si riapre la compilazione con i valori precedenti: il nuovo PDF diventa una nuova versione (storico conservato)
+  - Archivio consultabile per categoria con il modello di origine; test di permessi e ambito di sede
+- Completata il: — · File: —
+
+### [ ] F-168 Pulizia e sanificazione distinte · S
+- Dipende da: F-041, F-155
+- Criteri di accettazione:
+  - Ogni voce del piano indica se è pulizia o sanificazione; le due attività si pianificano, si registrano e si consultano separatamente (filtro e sezioni distinte in "Oggi", nel piano e nello storico)
+  - Il modello di registro distingue "pulizia eseguita" e "sanificazione eseguita"; voci esistenti trattate come pulizia senza perdere dati
+  - Frequenze e prodotti restano configurati dal consulente; test della separazione e della migrazione
+- Completata il: — · File: —
 
 ### [ ] F-099 Report avanzati e confronto tra sedi · M
 - Dipende da: F-074, F-075

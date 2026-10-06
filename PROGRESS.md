@@ -725,3 +725,9 @@
 - Decisioni: le due viste mostrano gli audit solo con la lettura del piano e la funzione `audit_interni` inclusa; i dati demo di F-098 (audit completato e pianificato) bastano a mostrarli, nessun dato nuovo.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-099
+
+## 2026-10-06 — Piano: priorità del cliente
+- Fatto: aggiunte al percorso 4, prima di F-099, le priorità richieste: F-164 libreria dei modelli di documento (base comune), F-165 moduli vuoti da scaricare in PDF (anche dai modelli di registro), F-166 compilazione a modulo con generazione del PDF, F-167 salvataggio dei compilati nell'archivio documenti per categoria con versioni, F-168 pulizia e sanificazione distinte nel piano, nella registrazione e nella consultazione.
+- Decisioni: nuova domanda Q-115 (quali modelli "ufficiali" fornire e chi li valida) con default in uso: la piattaforma fornisce solo modelli strutturali marcati "(esempio)", nessuno presentato come "a norma"; il consulente li copia nell'azienda e li completa.
+- Problemi / debito tecnico: nessuno.
+- Prossima feature suggerita: F-164

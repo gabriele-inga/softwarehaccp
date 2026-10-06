@@ -9,7 +9,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 
 ## Riepilogo stato (aggiornato 2026-09-29)
 - **Risposte:** Q-101, Q-103, Q-104, Q-105, Q-201.
-- **Default in uso (tecniche/business, si procede con la proposta finché non indicato diversamente):** Q-102, Q-106 … Q-112, Q-202 … Q-207.
+- **Default in uso (tecniche/business, si procede con la proposta finché non indicato diversamente):** Q-102, Q-106 … Q-112, Q-115, Q-202 … Q-207.
 - **Default in uso (normative):** Q-025.
 - **Aperte:** le normative Q-001 … Q-024 e Q-026, la tecnica Q-114 (vedi le ipotesi di default: le feature che le toccano sono progettate "configurabili" oppure segnate `[!]`), Q-112 (Docker), Q-113.
 - **Feature bloccate `[!]`:** F-084 (Q-024), F-089 (Q-022), F-093 (Q-113), F-101 (Q-012), F-102/F-103 (Q-014), F-104 (Q-205), F-105 (Q-001), F-106 (Q-005), F-107 (Q-023), F-108 (Q-202/203), F-109 (Q-109), F-113 (Q-107), F-114 (Q-016), F-115 (Q-108), F-118 (Q-206), F-141 (Q-114), F-144 (Q-014, Q-026), F-151 (Q-114, Q-022), F-153 (Q-205), F-154 (Q-202/203).
@@ -330,6 +330,12 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** I template accelerano l'onboarding, ma i loro contenuti sono scelte professionali.
 - **Blocca:** onboarding guidato, seed dei dati demo.
 - **Proposta:** template **strutturali** (quali registri e punti di controllo creare) **senza valori** di limiti e frequenze. Chi li valida è il consulente partner. Il seed demo del ristorante usa valori marcati `ESEMPIO`.
+
+### Q-115 — Modelli di documento "ufficiali" da fornire (schede tecniche, moduli HACCP) · DEFAULT IN USO
+- **Domanda:** Quali modelli di documento vanno forniti già pronti (scheda tecnica di prodotto, procedure, moduli di registrazione…)? Esistono modelli ufficiali (linee guida, manuali di corretta prassi, modulistica regionale/ASL) da riprodurre, e chi li redige e li valida?
+- **Perché conta:** Il cliente chiede di scaricare documenti "a norma" vuoti e di compilarli (F-164…F-167). Il contenuto di un modello è una scelta professionale: un modello sbagliato o incompleto darebbe un'indicazione normativa errata.
+- **Blocca:** il contenuto dei modelli della piattaforma (non la funzione: libreria, PDF vuoto, compilazione e archivio funzionano con qualsiasi modello).
+- **Ipotesi di default provvisoria:** la piattaforma fornisce solo modelli **strutturali** marcati "(esempio)" (campi vuoti, nessun valore, limite o tempo di conservazione); il consulente li sostituisce o li copia nell'azienda e li completa. Nessun modello viene presentato come "ufficiale" o "a norma" finché non è validato.
 
 ### Q-206 — Supporto, SLA e backup promessi · DEFAULT IN USO
 - **Domanda:** Quali livelli di servizio vuoi garantire (uptime, RPO/RTO, orari di supporto)?
