@@ -23,6 +23,7 @@ import {
   valoriModulo,
   type ErroriCampi,
 } from './comune.js';
+import { riferimenti } from '../../offline/riferimenti.js';
 
 const rotta = getRouteApi(PERCORSO_ACCESSO);
 
@@ -41,6 +42,8 @@ export function PaginaAccedi() {
       setServeCodice(true);
       return;
     }
+    // F-095: i dati di riferimento salvati sul dispositivo erano della sessione precedente.
+    await riferimenti.svuota();
     await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
     // Attivazione forzata della 2FA per Amministratore e Consulente.
     router.history.push(esito.attivaDueFattori ? PERCORSO_DUE_FATTORI : (ritorno ?? '/'));

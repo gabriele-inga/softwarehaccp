@@ -132,7 +132,7 @@ export function Shell() {
               <ObbligoAzienda />
               <ObbligoDueFattori />
               <AvvisoEmailNonConfermata />
-              {tenantId ? <BannerCoda /> : null}
+              {tenantId ? <BannerCoda tenantId={tenantId} /> : null}
             </>
           )}
           <Outlet />

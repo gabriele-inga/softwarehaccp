@@ -12,6 +12,7 @@ const corpo = (n: number) => ({
   eseguitaIl: '2026-10-06T08:00:00.000Z',
   valori: { eseguita: true },
 });
+const U = 'utente-a';
 const fetchFinto = vi.fn<typeof fetch>();
 beforeEach(async () => {
   vi.stubGlobal('fetch', fetchFinto);
@@ -48,7 +49,7 @@ describe('coda offline', () => {
         ),
       );
     });
-    expect(await sincronizza()).toEqual({ inviate: 1, errori: 1 });
+    expect(await sincronizza(U)).toEqual({ inviate: 1, errori: 1 });
     expect(inviati[0]?.registrazioni[0]?.offline).toBe(true);
     expect(inviati[0]?.registrazioni[0]?.salvataIl).toMatch(/^\d{4}-/);
     expect(coda.voci().map((v) => [v.id, v.errore?.codice])).toEqual([
@@ -56,14 +57,42 @@ describe('coda offline', () => {
     ]);
     // Le voci con errore non si rimandano da sole.
     fetchFinto.mockClear();
-    await sincronizza();
+    await sincronizza(U);
     expect(fetchFinto).not.toHaveBeenCalled();
   });
 
   it('senza rete le voci restano in coda', async () => {
     await coda.aggiungi(T, S, corpo(3));
     fetchFinto.mockRejectedValue(new TypeError('Failed to fetch'));
-    expect(await sincronizza()).toEqual({ inviate: 0, errori: 0 });
+    expect(await sincronizza(U)).toEqual({ inviate: 0, errori: 0 });
     expect(coda.voci().map((v) => v.id)).toEqual([id(3)]);
+  });
+
+  it('F-095: si inviano solo le voci dell’autore; riprova ed elimina', async () => {
+    await coda.aggiungi(T, S, corpo(4), { utenteId: 'utente-b', nome: 'Frigo' });
+    expect(coda.voci()[0]?.nome).toBe('Frigo');
+    expect(await sincronizza(U)).toEqual({ inviate: 0, errori: 0 });
+    expect(fetchFinto).not.toHaveBeenCalled();
+
+    fetchFinto.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          risultati: [
+            {
+              id: id(4),
+              stato: 'errore',
+              esito: null,
+              errore: { codice: 'PUNTO_NON_CONFIGURATO', messaggio: 'x' },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    expect(await sincronizza('utente-b')).toEqual({ inviate: 0, errori: 1 });
+    await coda.riprova(id(4));
+    expect(coda.voci()[0]?.errore).toBeNull();
+    await coda.elimina(id(4));
+    expect(coda.voci()).toEqual([]);
   });
 });

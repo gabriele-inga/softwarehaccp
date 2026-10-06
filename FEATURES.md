@@ -1344,13 +1344,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test di invio con un endpoint mock
 - Completata il: — · File: —
 
-### [ ] F-095 Offline completo · L
+### [x] F-095 Offline completo · L
 - Dipende da: F-037
 - Criteri di accettazione:
   - Cache dei dati di riferimento (punti di controllo, modelli, limiti) con versione; compilazione offline anche di registri a evento
   - Pagina di stato della sincronizzazione con errori per elemento e nuovo tentativo
   - Gestione del cambio utente con coda non vuota (la coda resta attribuita all'autore); test E2E
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test `sync.test.ts`), `apps/web/src/offline/{coda,riferimenti}.ts` (+ test), `apps/web/src/api/{query,registrazioni}.ts`, `apps/web/src/componenti/{BannerCoda,Shell}.tsx`, `apps/web/src/pagine/PaginaSincronizzazione.tsx` (+ test `sincronizzazione.test.tsx`), `apps/web/src/pagine/{PaginaAltro,accesso/PaginaAccedi,compila/PaginaCompila,pulizie/PaginaPulizie}.tsx`, `apps/web/src/{router.tsx,i18n/it.ts}`, `e2e/test/offline.spec.ts`, `docs/06`
 
 ### [x] F-096 Editor grafico dei diagrammi di flusso · L
 - Dipende da: F-061

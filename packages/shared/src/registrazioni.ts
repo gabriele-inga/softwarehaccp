@@ -121,6 +121,15 @@ export const schemaCompilazione = z
 export type Compilazione = z.infer<typeof schemaCompilazione>;
 
 /**
+ * F-095: dati di compilazione di tutti i punti attivi di una sede, tenuti sul dispositivo per
+ * compilare senza rete; `versione` (impronta del contenuto) cambia quando cambia qualcosa.
+ */
+export const schemaPacchettoCompilazioni = z
+  .object({ versione: z.string(), compilazioni: z.array(schemaCompilazione) })
+  .meta({ id: 'PacchettoCompilazioni' });
+export type PacchettoCompilazioni = z.infer<typeof schemaPacchettoCompilazioni>;
+
+/**
  * F-031 (Q-006): correzione = nuova versione con motivo obbligatorio; l'originale resta. Si
  * reinviano tutti i valori (stessa versione del modello compilata dall'originale).
  */

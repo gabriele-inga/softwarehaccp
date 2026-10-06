@@ -54,6 +54,7 @@ import { PaginaVerifica } from './pagine/verifiche/PaginaVerifica.js';
 import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
 import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
+import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
 import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
 import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
@@ -433,6 +434,12 @@ const tracciabilita = createRoute({
     return { ...(lotto ? { lotto } : {}), ...(preparazione ? { preparazione } : {}) };
   },
 });
+// F-095: stato della sincronizzazione della coda offline.
+const sincronizzazione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/sincronizzazione',
+  component: PaginaSincronizzazione,
+});
 const ricette = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/ricette',
@@ -568,6 +575,7 @@ const alberoRotte = radice.addChildren([
     archivioDdt,
     preparazioni,
     tracciabilita,
+    sincronizzazione,
     ispezione,
     calendario,
     verifiche,

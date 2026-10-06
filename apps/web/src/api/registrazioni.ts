@@ -3,21 +3,26 @@ import {
   schemaCompilazione,
   schemaEsitoRegistrazione,
   schemaOggi,
+  schemaPacchettoCompilazioni,
   schemaStorico,
   schemaVersioni,
   type DatiCorrezione,
   type EsitoRegistrazione,
   type FiltriStorico,
   type NuovaRegistrazione,
+  type RispostaMe,
 } from '@haccp/shared';
 import {
   infiniteQueryOptions,
   queryOptions,
+  type QueryClient,
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
 import { coda, senzaRete } from '../offline/coda.js';
+import { conCopia, riferimenti } from '../offline/riferimenti.js';
 import { api } from './client.js';
+import { chiaviQuery } from './query.js';
 
 const base = (tenantId: string, sedeId: string) =>
   `/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sedeId)}`;
@@ -28,7 +33,12 @@ export const chiaveOggi = (tenantId: string, sedeId: string) =>
 export function queryOggi(tenantId: string, sedeId: string) {
   return queryOptions({
     queryKey: chiaveOggi(tenantId, sedeId),
-    queryFn: ({ signal }) => api.get(`${base(tenantId, sedeId)}/oggi`, schemaOggi, signal),
+    queryFn: ({ signal }) => {
+      const percorso = `${base(tenantId, sedeId)}/oggi`;
+      return conCopia(percorso, schemaOggi, () => api.get(percorso, schemaOggi, signal));
+    },
+    // F-095: senza rete si mostra l'ultima copia sul dispositivo.
+    networkMode: 'always',
     // Le finestre si aprono e si chiudono con il passare del tempo.
     refetchInterval: 60_000,
   });
@@ -40,7 +50,23 @@ export interface InCoda {
   id: string;
 }
 
-export function useRegistra(tenantId: string, sedeId: string) {
+/** Autore della sessione corrente, se già letto (la coda resta attribuita a chi registra). */
+export function utenteCorrente(queryClient: QueryClient): string | null {
+  const me =
+    queryClient.getQueryData<RispostaMe | null>(chiaviQuery.sessione) ??
+    queryClient.getQueryData<RispostaMe>(chiaviQuery.me);
+  return me?.utente.id ?? null;
+}
+
+/**
+ * `nome`: nome del punto (o funzione dal puntoId), mostrato nella pagina della
+ * sincronizzazione se la registrazione va in coda.
+ */
+export function useRegistra(
+  tenantId: string,
+  sedeId: string,
+  nome: string | ((puntoId: string) => string) = '',
+) {
   const queryClient = useQueryClient();
   return useMutation({
     // Anche senza rete si esegue: l'errore di rete manda la registrazione nella coda.
@@ -55,7 +81,10 @@ export function useRegistra(tenantId: string, sedeId: string) {
         );
       } catch (e) {
         if (!senzaRete(e)) throw e;
-        await coda.aggiungi(tenantId, sedeId, dati);
+        await coda.aggiungi(tenantId, sedeId, dati, {
+          utenteId: utenteCorrente(queryClient),
+          nome: typeof nome === 'string' ? nome : nome(dati.puntoId),
+        });
         return { inCoda: true, id: dati.id };
       }
     },
@@ -71,12 +100,59 @@ export function useRegistra(tenantId: string, sedeId: string) {
 export function queryCompilazione(tenantId: string, sedeId: string, puntoId: string) {
   return queryOptions({
     queryKey: ['t', tenantId, 'sedi', sedeId, 'compilazione', puntoId] as const,
-    queryFn: ({ signal }) =>
-      api.get(
-        `${base(tenantId, sedeId)}/punti-controllo/${encodeURIComponent(puntoId)}/compilazione`,
-        schemaCompilazione,
-        signal,
-      ),
+    queryFn: async ({ signal }) => {
+      try {
+        return await api.get(
+          `${base(tenantId, sedeId)}/punti-controllo/${encodeURIComponent(puntoId)}/compilazione`,
+          schemaCompilazione,
+          signal,
+        );
+      } catch (e) {
+        // F-095: senza rete si compila con i dati del pacchetto salvato sul dispositivo.
+        if (!senzaRete(e)) throw e;
+        const copia = await riferimenti.leggi(
+          percorsoPacchetto(tenantId, sedeId),
+          schemaPacchettoCompilazioni,
+        );
+        const c = copia?.dati.compilazioni.find((x) => x.puntoId === puntoId);
+        if (!c) throw e;
+        return c;
+      }
+    },
+    networkMode: 'always',
+  });
+}
+
+const percorsoPacchetto = (tenantId: string, sedeId: string) =>
+  `${base(tenantId, sedeId)}/compilazioni`;
+
+/** Intervallo di aggiornamento del pacchetto offline (parametro tecnico). */
+const AGGIORNA_PACCHETTO_MS = 5 * 60_000;
+
+/**
+ * F-095: dati di compilazione di tutti i punti attivi della sede, salvati sul dispositivo a ogni
+ * lettura riuscita (con la versione e l'ora), per compilare anche senza rete.
+ */
+export function queryPacchettoOffline(tenantId: string, sedeId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'sedi', sedeId, 'compilazioni'] as const,
+    queryFn: async ({ signal }) => {
+      const percorso = percorsoPacchetto(tenantId, sedeId);
+      try {
+        const dati = await api.get(percorso, schemaPacchettoCompilazioni, signal);
+        await riferimenti.scrivi(percorso, dati);
+        return { ...dati, salvatoIl: new Date().toISOString(), daCopia: false };
+      } catch (e) {
+        if (!senzaRete(e)) throw e;
+        const copia = await riferimenti.leggi(percorso, schemaPacchettoCompilazioni);
+        if (!copia) throw e;
+        return { ...copia.dati, salvatoIl: copia.salvataIl, daCopia: true };
+      }
+    },
+    networkMode: 'always',
+    refetchInterval: AGGIORNA_PACCHETTO_MS,
+    staleTime: AGGIORNA_PACCHETTO_MS,
+    retry: false,
   });
 }
 

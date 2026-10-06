@@ -113,7 +113,7 @@ function Modulo({
   dati: Compilazione;
   onSalvata: (e: EsitoRegistrazione | InCoda) => void;
 }) {
-  const registra = useRegistra(tenantId, dati.sedeId);
+  const registra = useRegistra(tenantId, dati.sedeId, dati.nome);
   // Stesso id per i nuovi tentativi dopo un errore di rete: l'api non crea doppioni.
   const [id] = useState(() => crypto.randomUUID());
   return (

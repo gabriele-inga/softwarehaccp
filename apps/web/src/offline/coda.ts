@@ -2,7 +2,9 @@
  * Coda offline delle registrazioni (F-037): quando l'invio fallisce per mancanza di rete la
  * registrazione si salva sul dispositivo (IndexedDB) con l'ora del salvataggio e si invia in
  * blocco alla riconnessione (`POST …/registrazioni/sync`, idempotente sull'id). Gli elementi
- * rifiutati dall'api restano in coda con l'errore (da rivedere, F-095).
+ * rifiutati dall'api restano in coda con l'errore, da rivedere nella pagina della
+ * sincronizzazione (F-095). Ogni voce resta attribuita a chi l'ha registrata: si invia solo con
+ * la sessione del suo autore, anche se nel frattempo sul dispositivo ha lavorato un altro utente.
  */
 import { schemaEsitoSync, type NuovaRegistrazione } from '@haccp/shared';
 import { api } from '../api/client.js';
@@ -15,6 +17,10 @@ export interface VoceCoda {
   corpo: NuovaRegistrazione;
   salvataIl: string;
   errore: { codice: string; messaggio: string } | null;
+  /** F-095: autore (id utente); `null` per le voci salvate prima di F-095. */
+  utenteId?: string | null;
+  /** F-095: nome del punto, per riconoscere la voce. */
+  nome?: string;
 }
 
 interface Archivio {
@@ -108,7 +114,12 @@ export const coda = {
   },
   voci: () => istantanea,
   carica: aggiorna,
-  async aggiungi(tenantId: string, sedeId: string, corpo: NuovaRegistrazione) {
+  async aggiungi(
+    tenantId: string,
+    sedeId: string,
+    corpo: NuovaRegistrazione,
+    { utenteId = null, nome = '' }: { utenteId?: string | null; nome?: string } = {},
+  ) {
     const salvataIl = new Date().toISOString();
     await archivio.metti({
       id: corpo.id,
@@ -117,23 +128,42 @@ export const coda = {
       corpo: { ...corpo, offline: true, salvataIl },
       salvataIl,
       errore: null,
+      utenteId,
+      nome,
     });
+    await aggiorna();
+  },
+  /** F-095: nuovo tentativo per una voce rifiutata (es. dopo che il consulente ha corretto il punto). */
+  async riprova(id: string) {
+    const v = (await archivio.tutte()).find((x) => x.id === id);
+    if (v) await archivio.metti({ ...v, errore: null });
+    await aggiorna();
+  },
+  /** F-095: scarta una voce (non sarà mai inviata). */
+  async elimina(id: string) {
+    await archivio.togli(id);
     await aggiorna();
   },
 };
 
+/** La voce si invia con la sessione di `utenteId` (le voci senza autore con qualsiasi sessione). */
+export const diUtente = (v: VoceCoda, utenteId: string) => !v.utenteId || v.utenteId === utenteId;
+
 let inCorso: Promise<{ inviate: number; errori: number }> | null = null;
 
 /**
- * Invia la coda per azienda e sede, a blocchi. Le salvate e le già presenti escono dalla coda,
- * quelle rifiutate restano con l'errore; senza rete ci si ferma e si riprova più tardi.
+ * Invia le voci dell'utente `utenteId` per azienda e sede, a blocchi. Le salvate e le già
+ * presenti escono dalla coda, quelle rifiutate restano con l'errore; senza rete ci si ferma e si
+ * riprova più tardi.
  */
-export function sincronizza(): Promise<{ inviate: number; errori: number }> {
+export function sincronizza(utenteId: string): Promise<{ inviate: number; errori: number }> {
   inCorso ??= (async () => {
     let inviate = 0;
     let errori = 0;
     try {
-      const voci = (await archivio.tutte()).filter((v) => v.errore === null);
+      const voci = (await archivio.tutte()).filter(
+        (v) => v.errore === null && diUtente(v, utenteId),
+      );
       const gruppi = new Map<string, VoceCoda[]>();
       for (const v of voci) {
         const k = `${v.tenantId}/${v.sedeId}`;

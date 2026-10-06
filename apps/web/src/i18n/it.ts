@@ -1271,6 +1271,10 @@ export const it = {
     account: 'Il tuo account',
     dueFattori: 'Profilo e sicurezza',
     nuovaAzienda: 'Crea un’altra azienda',
+    codaUscita_one:
+      'Hai {{count}} registrazione non ancora inviata: resta su questo dispositivo e si invierà al tuo prossimo accesso.',
+    codaUscita_other:
+      'Hai {{count}} registrazioni non ancora inviate: restano su questo dispositivo e si invieranno al tuo prossimo accesso.',
     esci: 'Esci',
   },
   inPreparazione: {
@@ -2097,5 +2101,35 @@ export const it = {
     inviaOra: 'Invia ora',
     invio: 'Invio in corso…',
     senzaRete: 'Senza connessione: si invieranno appena torna la rete.',
+    altrui_one: '{{count}} di un altro utente: si invierà al suo prossimo accesso',
+    altrui_other: '{{count}} di altri utenti: si invieranno al loro prossimo accesso',
+    dettagli: 'Dettagli',
+    titolo: 'Sincronizzazione',
+    spiegazione:
+      'Senza connessione le registrazioni si salvano su questo dispositivo e si inviano appena torna la rete.',
+    datiDispositivo: 'Dati per compilare senza rete',
+    pacchetto_one:
+      '{{count}} punto di controllo di {{sede}} salvato sul dispositivo il {{quando}} (versione {{versione}}).',
+    pacchetto_other:
+      '{{count}} punti di controllo di {{sede}} salvati sul dispositivo il {{quando}} (versione {{versione}}).',
+    pacchettoAssente:
+      'Dati non ancora salvati: apri l’app con la connessione per poter compilare senza rete.',
+    pacchettoCopia: 'Ora senza connessione: si usa la copia salvata sul dispositivo.',
+    caricamento: 'Caricamento…',
+    aggiornaDati: 'Aggiorna i dati',
+    registrazioni: 'Registrazioni sul dispositivo',
+    nessuna: 'Nessuna registrazione da inviare.',
+    senzaNome: 'Registrazione',
+    registrataIl: 'Registrata il {{quando}}',
+    inAttesaVoce: 'In attesa di invio',
+    rifiutata: 'Non accettata: {{messaggio}}',
+    riprova: 'Riprova',
+    elimina: 'Elimina',
+    confermaElimina:
+      'Eliminare questa registrazione dal dispositivo? Non sarà più inviata e non si potrà recuperare.',
+    altruiSpiegazione_one:
+      'Su questo dispositivo c’è {{count}} registrazione di un altro utente: resta attribuita a chi l’ha fatta e si invierà quando accede di nuovo.',
+    altruiSpiegazione_other:
+      'Su questo dispositivo ci sono {{count}} registrazioni di altri utenti: restano attribuite a chi le ha fatte e si invieranno quando accedono di nuovo.',
   },
 } as const;

@@ -14,6 +14,7 @@ import {
   inserisciCorrezione,
   inserisciRegistrazione,
   elencoFornitori,
+  elencoPunti,
   leggiFile,
   leggiFornitore,
   leggiGravita,
@@ -41,6 +42,8 @@ import {
   giornoLocale,
   schemaCampo,
   schemaCompilazione,
+  schemaPacchettoCompilazioni,
+  type Compilazione,
   schemaCorrezione,
   schemaErrore,
   schemaEsitoRegistrazione,
@@ -63,6 +66,7 @@ import {
   type EsitoRegistrazione,
   type VersioneRegistrazione,
 } from '@haccp/shared';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -189,6 +193,51 @@ async function fornitoriDaAnagrafica(
   }
 }
 
+type CacheCompilazione = Map<string, Promise<unknown>>;
+
+/** Dati del form di compilazione di un punto (W-02); `cache` evita letture ripetute. */
+async function compilazioneDi(
+  tx: Tx,
+  punto: NonNullable<Awaited<ReturnType<typeof leggiPunto>>>,
+  cache: CacheCompilazione,
+): Promise<Compilazione> {
+  const una = <T>(k: string, f: () => Promise<T>): Promise<T> => {
+    let v = cache.get(k) as Promise<T> | undefined;
+    if (!v) {
+      v = f();
+      cache.set(k, v);
+    }
+    return v;
+  };
+  const modello = await una(`m:${punto.modelloId}`, () => leggiModello(tx, punto.modelloId));
+  const localeId = punto.localeId;
+  const loc = localeId ? await una(`l:${localeId}`, () => leggiLocale(tx, localeId)) : null;
+  const campi = z.array(schemaCampo).parse(modello?.campi ?? []);
+  const fornitori = campi.some((c) => c.tipo === 'fornitore')
+    ? await una('fornitori', async () =>
+        (await elencoFornitori(tx, { soloAttivi: true })).map((f) => ({
+          id: f.id,
+          nome: f.ragioneSociale,
+        })),
+      )
+    : [];
+  return {
+    puntoId: punto.id,
+    sedeId: punto.sedeId,
+    nome: punto.nome,
+    locale: loc?.nome ?? null,
+    attivo: punto.attivo,
+    configurato: punto.configurato,
+    valoriEsempio: punto.valoriEsempio,
+    apreNcAuto: punto.apreNcAuto,
+    campi,
+    limiti: schemaLimiti.parse(punto.limiti),
+    azioniCorrettive: punto.azioniCorrettive,
+    fornitori,
+    template: modello?.template ?? null,
+  };
+}
+
 export function rotteRegistrazioni(
   istanza: FastifyInstance,
   {
@@ -281,31 +330,40 @@ export function rotteRegistrazioni(
         const punto = await leggiPunto(tx, puntoId);
         if (punto?.sedeId !== sedeId)
           throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-        const modello = await leggiModello(tx, punto.modelloId);
-        const loc = punto.localeId ? await leggiLocale(tx, punto.localeId) : null;
-        const campi = z.array(schemaCampo).parse(modello?.campi ?? []);
-        const fornitori = campi.some((c) => c.tipo === 'fornitore')
-          ? (await elencoFornitori(tx, { soloAttivi: true })).map((f) => ({
-              id: f.id,
-              nome: f.ragioneSociale,
-            }))
-          : [];
-        return {
-          puntoId: punto.id,
-          sedeId,
-          nome: punto.nome,
-          locale: loc?.nome ?? null,
-          attivo: punto.attivo,
-          configurato: punto.configurato,
-          valoriEsempio: punto.valoriEsempio,
-          apreNcAuto: punto.apreNcAuto,
-          campi,
-          limiti: schemaLimiti.parse(punto.limiti),
-          azioniCorrettive: punto.azioniCorrettive,
-          fornitori,
-          template: modello?.template ?? null,
-        };
+        return compilazioneDi(tx, punto, new Map());
       });
+    },
+  );
+
+  // F-095: dati di compilazione di tutti i punti attivi della sede, da tenere sul dispositivo
+  // per compilare senza rete (anche i registri a evento); `versione` cambia con il contenuto.
+  app.get(
+    '/sedi/:sedeId/compilazioni',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Dati di compilazione di tutti i punti attivi della sede (uso offline)',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        response: { 200: schemaPacchettoCompilazioni, 403: schemaErrore },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const compilazioni = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const cache: CacheCompilazione = new Map();
+        const punti = (await elencoPunti(tx, sedeId)).filter((p) => p.attivo);
+        const elenco: Compilazione[] = [];
+        for (const p of punti) elenco.push(await compilazioneDi(tx, p, cache));
+        return elenco;
+      });
+      const versione = createHash('sha256')
+        .update(JSON.stringify(compilazioni))
+        .digest('hex')
+        .slice(0, 16);
+      return { versione, compilazioni };
     },
   );
 

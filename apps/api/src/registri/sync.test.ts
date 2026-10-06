@@ -81,5 +81,23 @@ describe('sync della coda offline', () => {
         })
       ).statusCode,
     ).toBe(404);
+
+    // F-095: pacchetto per la compilazione offline, solo punti attivi e sedi nell'ambito.
+    const pacchetto = await chiama('GET', `${t}/sedi/${s1}/compilazioni`, dipendente);
+    expect(pacchetto.statusCode).toBe(200);
+    const corpo = pacchetto.json<{ versione: string; compilazioni: { puntoId: string }[] }>();
+    expect(corpo.compilazioni.map((x) => x.puntoId)).toEqual([p1]);
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/compilazioni`, dipendente)).json<{ versione: string }>()
+        .versione,
+    ).toBe(corpo.versione);
+    await chiama('PATCH', `${t}/sedi/${s1}/punti-controllo/${p1}`, amministratore, {
+      azioniCorrettive: ['Respingere la merce'],
+    });
+    expect(
+      (await chiama('GET', `${t}/sedi/${s1}/compilazioni`, dipendente)).json<{ versione: string }>()
+        .versione,
+    ).not.toBe(corpo.versione);
+    expect((await chiama('GET', `${t}/sedi/${s2}/compilazioni`, dipendente)).statusCode).toBe(404);
   });
 });

@@ -31,7 +31,11 @@ function Gruppo({
   titolo: string | null;
 }) {
   const { t } = useTranslation('pulizie');
-  const registra = useRegistra(tenantId, sedeId);
+  const registra = useRegistra(
+    tenantId,
+    sedeId,
+    (puntoId) => voci.find((v) => v.puntoId === puntoId)?.superficie ?? '',
+  );
   const [scelte, setScelte] = useState<string[]>([]);
   const [inCorso, setInCorso] = useState(false);
   const [fatte, setFatte] = useState<number | null>(null);

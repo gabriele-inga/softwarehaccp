@@ -14,6 +14,7 @@ import {
 } from '@haccp/shared';
 import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
+import { conCopia } from '../offline/riferimenti.js';
 import { ErroreApi, mappaErrore, ritentabile } from './errori.js';
 
 const TENTATIVI_MASSIMI = 2;
@@ -58,7 +59,10 @@ export const chiaviQuery = {
 /** Utente della sessione e membership attive. */
 export const queryMe = queryOptions({
   queryKey: chiaviQuery.me,
-  queryFn: ({ signal }) => api.get('/me', schemaRispostaMe, signal),
+  queryFn: ({ signal }) =>
+    conCopia('/me', schemaRispostaMe, () => api.get('/me', schemaRispostaMe, signal)),
+  // F-095: senza rete si usa la copia sul dispositivo invece di restare in attesa.
+  networkMode: 'always',
 });
 
 /**
@@ -69,21 +73,27 @@ export const querySessione = queryOptions({
   queryKey: chiaviQuery.sessione,
   queryFn: async ({ signal }) => {
     try {
-      return await api.get('/me', schemaRispostaMe, signal);
+      return await conCopia('/me', schemaRispostaMe, () =>
+        api.get('/me', schemaRispostaMe, signal),
+      );
     } catch (e) {
       if (e instanceof ErroreApi && e.stato === 401) return null;
       throw e;
     }
   },
   retry: false,
+  networkMode: 'always',
 });
 
 /** Ruolo, sedi e permessi effettivi nell'azienda `tenantId`. */
 export function queryContesto(tenantId: string) {
   return queryOptions({
     queryKey: chiaviQuery.contesto(tenantId),
-    queryFn: ({ signal }) =>
-      api.get(`/t/${encodeURIComponent(tenantId)}/contesto`, schemaContesto, signal),
+    queryFn: ({ signal }) => {
+      const percorso = `/t/${encodeURIComponent(tenantId)}/contesto`;
+      return conCopia(percorso, schemaContesto, () => api.get(percorso, schemaContesto, signal));
+    },
+    networkMode: 'always',
   });
 }
 
@@ -102,12 +112,13 @@ const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 export function querySedi(tenantId: string, archiviate = false) {
   return queryOptions({
     queryKey: [...chiaviQuery.sedi(tenantId), { archiviate }] as const,
-    queryFn: ({ signal }) =>
-      api.get(
-        `${t(tenantId)}/sedi${archiviate ? '?archiviate=true' : ''}`,
-        schemaElencoSedi,
-        signal,
-      ),
+    queryFn: ({ signal }) => {
+      const percorso = `${t(tenantId)}/sedi${archiviate ? '?archiviate=true' : ''}`;
+      return conCopia(percorso, schemaElencoSedi, () =>
+        api.get(percorso, schemaElencoSedi, signal),
+      );
+    },
+    networkMode: 'always',
   });
 }
 

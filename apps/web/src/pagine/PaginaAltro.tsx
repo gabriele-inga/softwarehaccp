@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { eDispositivoCondiviso, PERCORSO_ACCESSO, PERCORSO_DISPOSITIVO } from '../accesso.js';
 import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
 import { queryContesto, querySessione } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { coda, diUtente } from '../offline/coda.js';
+import { riferimenti } from '../offline/riferimenti.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
 
@@ -55,9 +57,14 @@ export function PaginaAltro() {
       api.get(`/t/${encodeURIComponent(tenantId)}/file/spazio`, schemaSpazioFile, signal),
   });
   const permessi = contesto.data?.permessi;
+  const voci = useSyncExternalStore(coda.iscrivi, coda.voci);
+  const utenteId = sessione.data?.utente.id;
+  const daInviare = utenteId ? voci.filter((v) => diUtente(v, utenteId)).length : 0;
   const esci = useMutation({
     mutationFn: () => api.post('/auth/logout'),
-    onSuccess: () => {
+    onSuccess: async () => {
+      // F-095: la coda resta (attribuita all'autore), i dati di riferimento no.
+      await riferimenti.svuota();
       queryClient.clear();
       // F-022: sul tablet condiviso si torna a "Chi sei?".
       router.history.push(eDispositivoCondiviso() ? PERCORSO_DISPOSITIVO : PERCORSO_ACCESSO);
@@ -327,6 +334,11 @@ export function PaginaAltro() {
           <Voce>{t('nuovaAzienda')}</Voce>
         </Link>
         {esci.error ? <AvvisoErrore errore={esci.error} /> : null}
+        {daInviare > 0 ? (
+          <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
+            {t('codaUscita', { count: daInviare })}
+          </p>
+        ) : null}
         <button
           type="button"
           className={classeVoce}
