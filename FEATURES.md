@@ -1384,13 +1384,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test degli endpoint del calendario e dell'ispezione con gli audit
 - Completata il: 2026-10-02 · File: `packages/shared/src/{calendario,ispezione}.ts`, `packages/db/src/{verifiche,index}.ts`, `apps/api/src/{calendario,ispezione}/rotte.ts`, `apps/api/src/verifiche/verifiche.test.ts`, `apps/web/src/pagine/{calendario/PaginaCalendario,ispezione/PaginaIspezione}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `docs/06`
 
-### [ ] F-164 Libreria dei modelli di documento · M
+### [x] F-164 Libreria dei modelli di documento · M
 - Dipende da: F-055
 - Criteri di accettazione:
   - Modelli di documento (schede tecniche, procedure e moduli HACCP…) con titolo, categoria dell'archivio, testo a sezioni e campi da compilare (testo, testo lungo, data, numero, sì/no, elenco a scelta, tabella a righe)
   - Due origini: modelli della piattaforma in sola lettura (oggi solo strutturali e marcati "esempio", Q-115) e modelli dell'azienda; "Usa come base" copia un modello nell'azienda dove si modifica liberamente
   - Modifica riservata a chi ha `documenti` in scrittura; audit di creazione e modifica; test di isolamento tra aziende
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{modelli-documento,index}.ts` (+ test), `packages/db/migrations/{0104_modelli_documento,0105_modelli_documento_rls}.sql`, `packages/db/src/{modelli-documento,schema,index}.ts`, `packages/db/src/rls.test.ts`, `apps/api/src/documenti/modelli.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/modelli-documento/*` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx`, `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-165 Moduli vuoti da scaricare in PDF · S
 - Dipende da: F-164, F-076, F-027

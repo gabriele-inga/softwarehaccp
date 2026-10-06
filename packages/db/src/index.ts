@@ -454,3 +454,10 @@ export {
   type RigaChecklistVerifica,
   type RigaVerificaInterna,
 } from './verifiche.js';
+export {
+  creaModelloDocumento,
+  elencoModelliDocumento,
+  leggiModelloDocumento,
+  modificaModelloDocumento,
+  type RigaModelloDocumento,
+} from './modelli-documento.js';

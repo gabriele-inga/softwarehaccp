@@ -1,0 +1,195 @@
+/** Modelli di documento (F-164). */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Trattoria',
+      statoTenant: 'attivo',
+      ruolo: 'dipendente',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'dipendente',
+  sedi: [S],
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+
+const MOD = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const CAT = 'e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const sezioni = [
+  {
+    titolo: 'Identificazione del prodotto',
+    testo: null,
+    campi: [{ id: 'denominazione', etichetta: 'Denominazione', tipo: 'testo', obbligatorio: true }],
+  },
+];
+const esempio = {
+  id: 'scheda-tecnica-prodotto',
+  origine: 'piattaforma',
+  daModello: null,
+  titolo: 'Scheda tecnica di prodotto (esempio)',
+  descrizione: 'Struttura di esempio.',
+  categoriaId: null,
+  categoriaSuggerita: 'Schede tecniche',
+  sezioni,
+  attivo: true,
+};
+const copia = {
+  ...esempio,
+  id: MOD,
+  origine: 'azienda',
+  daModello: 'scheda-tecnica-prodotto',
+  categoriaId: CAT,
+  categoriaSuggerita: null,
+};
+let corpi: { k: string; corpo: unknown }[] = [];
+function rispondi(livello = 'scrittura') {
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    const ctx = {
+      ...contesto,
+      permessi: { ...contesto.permessi, documenti: { livello, approvazione: false } },
+    };
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(ctx),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      'GET /modelli-documento': () => json({ modelli: [esempio] }),
+      'GET /modelli-documento/scheda-tecnica-prodotto': () => json(esempio),
+      'POST /modelli-documento/scheda-tecnica-prodotto/copia': () => json(copia, 201),
+      [`GET /modelli-documento/${MOD}`]: () => json(copia),
+      [`PATCH /modelli-documento/${MOD}`]: () =>
+        json({ ...copia, ...(corpi.at(-1)?.corpo as object) }),
+      'GET /categorie-documento': () =>
+        json({
+          categorie: [
+            {
+              id: CAT,
+              nome: 'Schede tecniche',
+              richiedeApprovazione: false,
+              preavvisoScadenzaGiorni: null,
+              visibileDipendenti: true,
+              attiva: true,
+            },
+          ],
+        }),
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+});
+
+describe('modelli di documento', () => {
+  it('usa come base un esempio, poi aggiunge un campo e salva', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/modelli`);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Usa come base Scheda tecnica di prodotto (esempio)',
+      }),
+    );
+    const titolo = (await screen.findByLabelText('Titolo')) as HTMLInputElement;
+    expect(titolo.value).toBe('Scheda tecnica di prodotto (esempio)');
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.change(titolo, { target: { value: 'Scheda tecnica — Ragù' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi un campo' }));
+    fireEvent.change(screen.getByLabelText('Etichetta del campo 1.2'), {
+      target: { value: 'Lotto' },
+    });
+    fireEvent.change(screen.getByLabelText('Tipo del campo 1.2'), {
+      target: { value: 'scelta' },
+    });
+    const opzioni = screen.getByLabelText('Opzioni separate da virgola (campo 1.2)');
+    fireEvent.change(opzioni, { target: { value: 'A, B ,' } });
+    fireEvent.blur(opzioni);
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il modello' }));
+    expect(await screen.findByText('Modello salvato.')).toBeDefined();
+    const corpo = corpi.find((c) => c.k === `PATCH /modelli-documento/${MOD}`)?.corpo as {
+      titolo: string;
+      categoriaId: string;
+      sezioni: { campi: { etichetta: string; tipo: string; opzioni?: string[]; id: string }[] }[];
+    };
+    expect(corpo.titolo).toBe('Scheda tecnica — Ragù');
+    expect(corpo.categoriaId).toBe(CAT);
+    expect(corpo.sezioni[0]?.campi[1]).toMatchObject({
+      etichetta: 'Lotto',
+      tipo: 'scelta',
+      opzioni: ['A', 'B'],
+    });
+    expect(corpo.sezioni[0]?.campi[1]?.id).toMatch(/^c-[0-9a-f]{8}$/);
+  });
+
+  it('sola lettura: anteprima senza comandi', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/documenti/modelli/scheda-tecnica-prodotto`);
+    expect(await screen.findByText('Denominazione · Testo breve · obbligatorio')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Usa come base' })).toBeNull();
+  });
+});

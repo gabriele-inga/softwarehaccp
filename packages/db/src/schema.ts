@@ -2388,3 +2388,37 @@ export const verificaInterna = pgTable(
     check('verifica_interna_stato', sql`${t.stato} IN ('pianificata', 'completata', 'annullata')`),
   ],
 );
+
+/**
+ * F-164: modelli di documento dell'azienda (copiati da quelli della piattaforma o nuovi): testo
+ * a sezioni e campi da compilare `[{titolo, testo, campi[]}]`, categoria proposta dell'archivio.
+ */
+export const modelloDocumento = pgTable(
+  'modello_documento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    titolo: text('titolo').notNull(),
+    descrizione: text('descrizione'),
+    categoriaId: uuid('categoria_id'),
+    sezioni: jsonb('sezioni').notNull(),
+    /** Codice del modello della piattaforma da cui è stato copiato. */
+    daModello: text('da_modello'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('modello_documento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'modello_documento_categoria_fk',
+      columns: [t.tenantId, t.categoriaId],
+      foreignColumns: [categoriaDocumento.tenantId, categoriaDocumento.id],
+    }),
+  ],
+);

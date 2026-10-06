@@ -121,6 +121,7 @@ describe('ruoli e configurazione RLS', () => {
       'matrice_rischio',
       'membership',
       'membership_sede',
+      'modello_documento',
       'modello_registro',
       'modello_registro_versione',
       'nc_contatore',

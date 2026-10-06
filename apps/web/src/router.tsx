@@ -44,6 +44,8 @@ import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
 import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
 import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
+import { PaginaModelloDocumento } from './pagine/modelli-documento/PaginaModelloDocumento.js';
+import { PaginaModelliDocumento } from './pagine/modelli-documento/PaginaModelliDocumento.js';
 import { PaginaChecklistVerifica } from './pagine/verifiche/PaginaChecklistVerifica.js';
 import { PaginaVerifica } from './pagine/verifiche/PaginaVerifica.js';
 import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
@@ -359,6 +361,17 @@ const calendario = createRoute({
   path: '/calendario',
   component: PaginaCalendario,
 });
+// F-164: modelli di documento (esempi della piattaforma e modelli dell'azienda).
+const modelliDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/modelli',
+  component: PaginaModelliDocumento,
+});
+const modelloDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/modelli/$modelloId',
+  component: PaginaModelloDocumento,
+});
 // F-098: audit interni con checklist (funzione Pro).
 const verifiche = createRoute({
   getParentRoute: () => tenant,
@@ -533,6 +546,8 @@ const alberoRotte = radice.addChildren([
     calendario,
     verifiche,
     verifica,
+    modelliDocumento,
+    modelloDocumento,
     checklistVerifica,
     ricette,
     materiePrime,

@@ -655,6 +655,24 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       (await api.chiama<{ id: string }>('POST', `${t}/categorie-documento`, corpo, marco)).corpo.id;
     const contratti = await categoria({ nome: 'Contratti e servizi', preavvisoScadenzaGiorni: 30 });
     const procedure = await categoria({ nome: 'Procedure', visibileDipendenti: true });
+    await categoria({ nome: 'Schede tecniche', visibileDipendenti: true });
+    // F-164: la consulente usa come base due modelli di esempio (finiscono nelle categorie con lo
+    // stesso nome) e personalizza la scheda tecnica.
+    for (const codice of ['scheda-tecnica-prodotto', 'procedura-operativa']) {
+      const copia = await api.chiama<{ id: string; sezioni: unknown[] }>(
+        'POST',
+        `${t}/modelli-documento/${codice}/copia`,
+        undefined,
+        rossi,
+      );
+      if (codice === 'scheda-tecnica-prodotto')
+        await api.chiama(
+          'PATCH',
+          `${t}/modelli-documento/${copia.corpo.id}`,
+          { titolo: 'Scheda tecnica dei prodotti della casa (demo)' },
+          rossi,
+        );
+    }
     const dataTra = (giorni: number) =>
       new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
     for (const d of [

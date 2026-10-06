@@ -1,0 +1,57 @@
+/** F-164: modelli di documento (piattaforma ed azienda). */
+import {
+  schemaElencoModelliDocumento,
+  schemaModelloDocumento,
+  type DatiModelloDocumento,
+  type ModificaModelloDocumento,
+} from '@haccp/shared';
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from './client.js';
+
+const base = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}/modelli-documento`;
+const chiave = (tenantId: string) => ['t', tenantId, 'modelli-documento'] as const;
+
+export function queryModelliDocumento(tenantId: string, tutti = false) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), 'elenco', tutti] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${base(tenantId)}${tutti ? '?tutti=true' : ''}`,
+        schemaElencoModelliDocumento,
+        signal,
+      ),
+  });
+}
+
+export function queryModelloDocumento(tenantId: string, id: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), id] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${base(tenantId)}/${encodeURIComponent(id)}`, schemaModelloDocumento, signal),
+  });
+}
+
+export function useModelliDocumento(tenantId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) });
+  return {
+    crea: useMutation({
+      mutationFn: (d: DatiModelloDocumento) => api.post(base(tenantId), d, schemaModelloDocumento),
+      onSuccess: aggiorna,
+    }),
+    copia: useMutation({
+      mutationFn: (id: string) =>
+        api.post(
+          `${base(tenantId)}/${encodeURIComponent(id)}/copia`,
+          undefined,
+          schemaModelloDocumento,
+        ),
+      onSuccess: aggiorna,
+    }),
+    modifica: useMutation({
+      mutationFn: ({ id, ...d }: ModificaModelloDocumento & { id: string }) =>
+        api.patch(`${base(tenantId)}/${encodeURIComponent(id)}`, d, schemaModelloDocumento),
+      onSuccess: aggiorna,
+    }),
+  };
+}

@@ -42,13 +42,20 @@ export function PaginaDocumenti() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {scrive ? (
-          <Pulsante asChild>
-            <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
-              {t('nuovo')}
+        <span className="flex flex-wrap gap-2">
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/documenti/modelli" params={{ tenantId }}>
+              {t('modelli')}
             </Link>
           </Pulsante>
-        ) : null}
+          {scrive ? (
+            <Pulsante asChild>
+              <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
+                {t('nuovo')}
+              </Link>
+            </Pulsante>
+          ) : null}
+        </span>
       </header>
       <div className="grid grid-cols-1 gap-3 rounded-lg bg-white p-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 sm:col-span-2">

@@ -731,3 +731,9 @@
 - Decisioni: nuova domanda Q-115 (quali modelli "ufficiali" fornire e chi li valida) con default in uso: la piattaforma fornisce solo modelli strutturali marcati "(esempio)", nessuno presentato come "a norma"; il consulente li copia nell'azienda e li completa.
 - Problemi / debito tecnico: nessuno.
 - Prossima feature suggerita: F-164
+
+## 2026-10-06 — F-164 Libreria dei modelli di documento
+- Fatto: modelli di documento con sezioni (titolo, testo) e campi da compilare (testo, testo lungo, data, numero, sì/no, scelta, tabella); quattro modelli della piattaforma solo strutturali e marcati "(esempio)" (scheda tecnica di prodotto, procedura operativa, scheda prodotto per pulizia e sanificazione, elenco fornitori); tabella `modello_documento` per i modelli dell'azienda con "usa come base" (copia con la categoria proposta cercata per nome), modifica e disattivazione; pagine web "Modelli di documento" (dall'archivio Documenti) con editor da smartphone di sezioni e campi; demo: la consulente copia scheda tecnica e procedura.
+- Decisioni: i modelli della piattaforma stanno nel codice (come i template dei registri) e non contengono valori (Q-115, default in uso); i campi hanno un id stabile che farà da chiave dei valori compilati (F-166); lettura con `documenti` in lettura, modifica con `documenti` in scrittura a livello di azienda.
+- Problemi / debito tecnico: nessun riordino dei campi dentro una sezione (si riordinano le sezioni); l'eliminazione definitiva non c'è (solo disattivazione).
+- Prossima feature suggerita: F-165
