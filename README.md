@@ -32,6 +32,13 @@ usando una copia vecchia: fai `git pull` e riavvia `pnpm demo` (non `pnpm dev`).
     passaggi; il terminale stampa la chiave da aggiungere a un'app di autenticazione e alcuni
     codici di backup (ognuno vale una volta). Le credenziali restano in `.demo/credenziali.json`;
     `pnpm demo:dati` (a demo avviata) le ristampa.
+- I dati demo comprendono un mese di registrazioni delle temperature (con due fuori limite che
+  hanno aperto una non conformità, una già chiusa), il piano HACCP con la prima versione approvata
+  e una revisione in bozza, documenti e attestati in scadenza. Tutti i limiti e i valori sono
+  **di esempio** (segnati "ESEMPIO" nell'app) e vanno definiti dal consulente HACCP.
+- Con l'ambiente di sviluppo (`.env`, `pnpm dev`) gli stessi dati si caricano con
+  `pnpm db:seed:demo` (api avviata; credenziali in `.seed-demo/credenziali.json`; rilanciarlo non
+  duplica nulla; rifiutato con `NODE_ENV=production`).
 - Puoi anche creare un account nuovo da **Registrati**. Le email (conferma dell'indirizzo, recupero
   password) **non vengono inviate**: il terminale di `pnpm demo` le stampa con il collegamento da
   aprire nel browser.

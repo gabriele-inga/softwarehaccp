@@ -35,7 +35,9 @@ test('Fuori limite ⇒ non conformità automatica', async ({ page, dati }) => {
   await page.getByRole('link', { name: 'Vedi la registrazione collegata' }).click();
   await expect(page.getByRole('link', { name: /^Non conformità NC-/ })).toBeVisible();
 
-  // Nei dati demo c'è già la NC automatica del fuori limite di Frigo carni.
+  // Nei dati demo ci sono già NC automatiche dei fuori limite di Frigo carni (F-086: più d'una).
   await page.getByRole('link', { name: 'Non conformità', exact: true }).first().click();
-  await expect(page.getByRole('link', { name: /Frigo carni: valore fuori limite/ })).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: /Frigo carni: valore fuori limite/ }).first(),
+  ).toBeVisible();
 });

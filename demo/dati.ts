@@ -797,6 +797,8 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       },
       { nome: 'Ahmed', cognome: 'Karim', mansione: 'Cuoco', email: 'ahmed@esempio.it' },
       { nome: 'Sara', cognome: 'Neri', mansione: 'Cameriera', email: null },
+      // F-086: quinto addetto di docs/03 (nome di fantasia, senza account).
+      { nome: 'Luca', cognome: 'Gallo', mansione: 'Aiuto cuoco', email: null },
     ]) {
       const r = await api.chiama<{ id: string }>(
         'POST',
@@ -1087,6 +1089,36 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       }
     }
 
+    // F-086: un mese di storico (dal 4° al 30° giorno fa, un controllo al giorno per punto, alle
+    // 8 circa) con due fuori limite sul frigo carni che aprono la NC in automatico. Valori di
+    // fantasia nei limiti di esempio, non indicazioni.
+    const ncStorico: string[] = [];
+    for (let giorno = 30; giorno >= 4; giorno--) {
+      for (const [k, p] of guidata.corpo.punti.entries()) {
+        const limiti = limitiEsempio[p.nome] ?? {};
+        const serie = (valoriStorico[p.nome] ?? [0]).filter(
+          (v) => v <= (limiti.max ?? Infinity) && v >= (limiti.min ?? -Infinity),
+        );
+        const fuori = p.nome === 'Frigo carni' && (giorno === 23 || giorno === 12);
+        const temperatura = fuori
+          ? (limiti.max ?? 0) + 2.5
+          : (serie[(giorno + k) % serie.length] ?? 0);
+        const esito = await api.chiama<{ ncId: string | null }>(
+          'POST',
+          `${t}/sedi/${sedeId}/registrazioni`,
+          {
+            id: randomUUID(),
+            puntoId: p.id,
+            eseguitaIl: new Date(Date.now() - (giorno * 24 + 2) * 3_600_000).toISOString(),
+            valori: { temperatura },
+            ...(fuori ? { azioneCorrettiva: 'Prodotto spostato in altro frigorifero' } : {}),
+          },
+          ahmed,
+        );
+        if (esito.corpo.ncId) ncStorico.push(esito.corpo.ncId);
+      }
+    }
+
     // F-139: materie prime di fantasia e un ricevimento di Ahmed con i lotti della consegna.
     const materie = new Map<string, string>();
     for (const m of [
@@ -1312,6 +1344,70 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       `${t}/nc/${nc.corpo.id}/commenti`,
       { testo: 'Chiesto l’intervento del tecnico del frigorifero.' },
       giulia,
+    );
+
+    // F-086: la NC più vecchia dello storico chiusa da Giulia (causa, azione, verifica efficace e
+    // firma); l'altra resta aperta. Testi di esempio.
+    const [ncDaChiudere] = ncStorico;
+    if (ncDaChiudere) {
+      const percorsoNc = `${t}/nc/${ncDaChiudere}`;
+      await api.chiama(
+        'PATCH',
+        percorsoNc,
+        {
+          responsabileId: id.get('giulia@esempio.it'),
+          causa: 'Porta del frigo lasciata socchiusa durante il servizio (esempio).',
+          azioneCorrettiva: 'Richiamo al personale e controllo della chiusura a fine turno.',
+        },
+        giulia,
+      );
+      for (const a of ['in_trattamento', 'in_verifica'])
+        await api.chiama('POST', `${percorsoNc}/transizioni`, { a }, giulia);
+      await api.chiama('POST', `${percorsoNc}/verifica`, { esito: 'efficace' }, giulia);
+      const firma = await api.chiama<{ id: string }>(
+        'POST',
+        `${t}/firme`,
+        {
+          entitaTipo: 'non_conformita',
+          entitaId: ncDaChiudere,
+          azione: 'chiude',
+          password: PASSWORD_DEMO,
+        },
+        giulia,
+      );
+      await api.chiama(
+        'POST',
+        `${percorsoNc}/transizioni`,
+        { a: 'chiusa', firmaId: firma.corpo.id },
+        giulia,
+      );
+    }
+
+    // F-086: la prima versione del piano HACCP approvata da Giulia con la firma, e una nuova
+    // revisione in bozza su cui continuare a lavorare con il consulente.
+    await api.chiama('POST', `${t}/versioni/${pianoDemo.corpo.versione.id}/invia`, {}, rossi);
+    const firmaPiano = await api.chiama<{ id: string }>(
+      'POST',
+      `${t}/firme`,
+      {
+        entitaTipo: 'piano_versione',
+        entitaId: pianoDemo.corpo.versione.id,
+        azione: 'approva',
+        password: PASSWORD_DEMO,
+      },
+      giulia,
+    );
+    await api.chiama(
+      'POST',
+      `${t}/versioni/${pianoDemo.corpo.versione.id}/esito`,
+      { esito: 'approvata', firmaId: firmaPiano.corpo.id },
+      giulia,
+    );
+    await api.chiama(
+      'POST',
+      `${t}/piani/${pianoDemo.corpo.id}/versioni`,
+      { note: 'Revisione annuale (esempio)' },
+      rossi,
     );
 
     const dati: DatiDemo = {

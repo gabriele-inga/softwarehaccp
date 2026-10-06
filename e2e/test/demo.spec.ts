@@ -22,6 +22,31 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
       'select count(*)::int as n from punto_controllo where configurato and valori_esempio',
     ),
   ).toBe(20); // temperature 4, ricevimento, pulizie 4, sanificazioni 2, infestanti 3, scadenze 2, olio, cottura, acqua, bonifica
+  expect(
+    await dati.conta(
+      "select count(*)::int as n from addetto where (nome, cognome) in (('Marco','Bianchi'),('Giulia','Verdi'),('Ahmed','Karim'),('Sara','Neri'),('Luca','Gallo'))",
+    ),
+  ).toBe(5);
+  // F-086: un mese di registrazioni con dei fuori limite, NC aperte e chiuse, piano approvato.
+  expect(
+    await dati.conta(
+      "select count(distinct (eseguita_il at time zone 'Europe/Rome')::date)::int as n from registrazione where eseguita_il < now() - interval '25 days'",
+    ),
+  ).toBeGreaterThanOrEqual(5);
+  expect(
+    await dati.conta(
+      "select count(*)::int as n from registrazione where esito = 'non_conforme' and eseguita_il < now() - interval '10 days'",
+    ),
+  ).toBe(2);
+  expect(
+    await dati.conta("select count(*)::int as n from non_conformita where stato = 'chiusa'"),
+  ).toBeGreaterThanOrEqual(1);
+  expect(
+    await dati.conta("select count(*)::int as n from non_conformita where stato <> 'chiusa'"),
+  ).toBeGreaterThanOrEqual(1);
+  expect(
+    await dati.conta("select count(*)::int as n from piano_versione where stato = 'approvata'"),
+  ).toBeGreaterThanOrEqual(1);
 });
 
 for (const email of [

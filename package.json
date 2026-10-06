@@ -21,7 +21,8 @@
     "db:migrate": "pnpm --filter @haccp/db migrate",
     "db:reset": "pnpm --filter @haccp/db reset",
     "db:locale": "pnpm --filter @haccp/db locale",
-    "db:locale:ferma": "pnpm --filter @haccp/db locale:ferma"
+    "db:locale:ferma": "pnpm --filter @haccp/db locale:ferma",
+    "db:seed:demo": "pnpm --filter @haccp/demo seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

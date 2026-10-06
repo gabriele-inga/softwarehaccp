@@ -1125,13 +1125,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test del worker: i job di un tenant non leggono dati di altri
 - Completata il: — · File: —
 
-### [ ] F-086 Seed demo "Trattoria da Esempio" · M
+### [x] F-086 Seed demo "Trattoria da Esempio" · M
 - Dipende da: F-064, F-048, F-053, F-059
 - Criteri di accettazione:
   - Comando `pnpm db:seed:demo` che crea l'azienda di `docs/03` (1 sede, 4 locali, 5 addetti, consulente, punti di controllo, piano approvato, 30 giorni di registrazioni con qualche fuori limite, NC aperte/chiuse, documenti in scadenza)
   - Tutti i valori HACCP marcati `// ESEMPIO – da definire dal consulente HACCP` e visibili come "ESEMPIO" in UI
   - Idempotente e mai eseguibile in produzione (guardia su `NODE_ENV`)
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `demo/{dati,seed-dev}.ts`, `demo/package.json`, `package.json`, `e2e/test/{demo,nc-automatica}.spec.ts`, `CLAUDE.md`, `README.md`, `.gitignore`
 
 ### [ ] F-087 Test E2E dei flussi principali · M
 - Dipende da: F-086, F-037

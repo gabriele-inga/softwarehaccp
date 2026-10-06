@@ -12,7 +12,8 @@
     "demo": "tsx avvia.ts",
     "reset": "tsx reset.ts",
     "typecheck": "tsc --noEmit -p .",
-    "dati": "tsx dati-cli.ts"
+    "dati": "tsx dati-cli.ts",
+    "seed": "tsx seed-dev.ts"
   },
   "dependencies": {
     "@haccp/db": "workspace:^",
