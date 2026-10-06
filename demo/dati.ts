@@ -368,21 +368,38 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       rossi,
     );
     // F-041: piano pulizie. ESEMPIO – da definire dal consulente HACCP: voci, prodotti e
-    // frequenze servono solo alla demo (segnalati come valori di esempio).
+    // frequenze servono solo alla demo (segnalati come valori di esempio). F-168: le
+    // sanificazioni sono voci a parte, con il loro registro.
     for (const v of [
       { superficie: 'Piani di lavoro', locale: 'Cucina', prodotto: 'Sgrassatore (demo)' },
-      { superficie: 'Affettatrice', locale: 'Cucina', prodotto: 'Sanificante (demo)' },
+      { superficie: 'Affettatrice', locale: 'Cucina', prodotto: 'Detergente (demo)' },
       { superficie: 'Pavimento cucina', locale: 'Cucina', prodotto: null },
       { superficie: 'Tavoli sala', locale: 'Sala', prodotto: null },
+      {
+        superficie: 'Taglieri',
+        locale: 'Cucina',
+        prodotto: 'Sanificante (demo)',
+        attivita: 'sanificazione',
+      },
+      {
+        superficie: 'Affettatrice (sanificazione)',
+        locale: 'Cucina',
+        prodotto: 'Sanificante (demo)',
+        attivita: 'sanificazione',
+      },
     ]) {
       await api.chiama(
         'POST',
         `${t}/sedi/${sedeId}/piano-pulizie`,
         {
+          attivita: v.attivita ?? 'pulizia',
           superficie: v.superficie,
           localeId: locali.get(v.locale),
           prodotto: v.prodotto,
-          metodo: 'Detergere, risciacquare, sanificare (esempio)',
+          metodo:
+            v.attivita === 'sanificazione'
+              ? 'Applicare il sanificante come da scheda del produttore (esempio)'
+              : 'Detergere e risciacquare (esempio)',
           frequenza: {
             tipo: 'ricorrente',
             periodo: 'giornaliera',

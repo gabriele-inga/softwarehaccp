@@ -15,7 +15,13 @@ const facoltativo = (max: number) =>
     .nullable()
     .optional();
 
+/** F-168: pulizia e sanificazione sono attività distinte, con registri distinti. */
+export const ATTIVITA_PULIZIE = ['pulizia', 'sanificazione'] as const;
+export type AttivitaPulizie = (typeof ATTIVITA_PULIZIE)[number];
+
 export const schemaNuovaVocePulizie = z.object({
+  /** Template del punto collegato: "pulizia" oppure "sanificazione". */
+  attivita: z.enum(ATTIVITA_PULIZIE).default('pulizia'),
   superficie: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120),
   localeId: z.uuid().nullable().optional(),
   prodotto: facoltativo(200),
@@ -45,6 +51,7 @@ export const schemaParametriVocePulizie = z.object({
 export const schemaVocePulizie = z
   .object({
     id: z.uuid(),
+    attivita: z.enum(ATTIVITA_PULIZIE),
     superficie: z.string(),
     localeId: z.uuid().nullable(),
     locale: z.string().nullable(),

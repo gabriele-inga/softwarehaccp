@@ -1,4 +1,4 @@
-import type { VocePulizie } from '@haccp/shared';
+import { ATTIVITA_PULIZIE, type AttivitaPulizie, type VocePulizie } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -40,6 +40,7 @@ function ModuloVoce({
   const [localeId, setLocaleId] = useState(voce?.localeId ?? '');
   const [prodotto, setProdotto] = useState(voce?.prodotto ?? '');
   const [metodo, setMetodo] = useState(voce?.metodo ?? '');
+  const [attivita, setAttivita] = useState<AttivitaPulizie>(voce?.attivita ?? 'pulizia');
   const [tentato, setTentato] = useState(false);
 
   function invia(e: FormEvent) {
@@ -51,14 +52,17 @@ function ModuloVoce({
       modifica.mutate({ id: voce.id, ...dati }, { onSuccess: () => onFine?.(true) });
       return;
     }
-    nuova.mutate(dati, {
-      onSuccess: () => {
-        setSuperficie('');
-        setProdotto('');
-        setMetodo('');
-        setTentato(false);
+    nuova.mutate(
+      { ...dati, attivita },
+      {
+        onSuccess: () => {
+          setSuperficie('');
+          setProdotto('');
+          setMetodo('');
+          setTentato(false);
+        },
       },
-    });
+    );
   }
   return (
     <form
@@ -67,6 +71,25 @@ function ModuloVoce({
       aria-label={voce ? t('modificaVoce', { nome: voce.superficie }) : undefined}
       className="flex flex-col gap-3 rounded-lg bg-white p-4"
     >
+      {voce ? null : (
+        <fieldset className="flex flex-wrap gap-x-6">
+          <legend className="font-medium">{t('attivita')}</legend>
+          {ATTIVITA_PULIZIE.map((a) => (
+            <label key={a} className="flex min-h-tocco items-center gap-2">
+              <input
+                type="radio"
+                name="attivita"
+                className="size-5"
+                checked={attivita === a}
+                onChange={() => {
+                  setAttivita(a);
+                }}
+              />
+              <span>{t(`attivitaNomi.${a}`)}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <Campo
         etichetta={t('superficie')}
         value={superficie}
@@ -150,63 +173,88 @@ export function PaginaPianoPulizie() {
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
       {piano.isSuccess && piano.data.voci.length === 0 ? <p>{t('nessunaVoce')}</p> : null}
       {salvata ? <p role="status">{t('salvata')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {piano.data?.voci.map((v) =>
-          inModifica === v.id && sede ? (
-            <li key={v.id}>
-              <ModuloVoce
-                tenantId={tenantId}
-                sedeId={sede.id}
-                voce={v}
-                onFine={(ok) => {
-                  setInModifica(null);
-                  setSalvata(ok);
-                }}
-              />
-            </li>
-          ) : (
-            <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-              <span className="font-medium">
-                {v.superficie}
-                {v.locale ? ` · ${v.locale}` : ''}
-              </span>
-              {v.prodotto ? (
-                <span className="text-sm">{t('conProdotto', { prodotto: v.prodotto })}</span>
-              ) : null}
-              {v.metodo ? <span className="text-sm text-neutro-700">{v.metodo}</span> : null}
-              <span className="flex flex-wrap items-center gap-2">
-                {v.configurato ? (
-                  <IndicatoreStato stato="ok">{t('configurata')}</IndicatoreStato>
-                ) : (
-                  <IndicatoreStato stato="attenzione">{t('daConfigurare')}</IndicatoreStato>
-                )}
-                {sede ? (
-                  <Link
-                    to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
-                    params={{ tenantId, sedeId: sede.id, puntoId: v.puntoId }}
-                    className="min-h-tocco content-center underline"
-                  >
-                    {t('frequenza', { nome: v.superficie })}
-                  </Link>
+      {piano.isSuccess && piano.data.voci.length > 0
+        ? ATTIVITA_PULIZIE.map((attivita) => {
+            const voci = piano.data.voci.filter((v) => v.attivita === attivita);
+            return (
+              <section
+                key={attivita}
+                className="flex flex-col gap-2"
+                aria-labelledby={`sezione-${attivita}`}
+              >
+                <h2 id={`sezione-${attivita}`} className="text-lg font-semibold">
+                  {attivita === 'pulizia' ? t('sezionePulizie') : t('sezioneSanificazioni')}
+                </h2>
+                {voci.length === 0 ? (
+                  <p className="text-neutro-700">{t('nessunaVoceSezione')}</p>
                 ) : null}
-                {gestione ? (
-                  <button
-                    type="button"
-                    className="min-h-tocco underline"
-                    aria-label={t('modifica', { nome: v.superficie })}
-                    onClick={() => {
-                      setSalvata(false);
-                      setInModifica(v.id);
-                    }}
-                  >
-                    {t('modificaBreve')}
-                  </button>
-                ) : null}
-              </span>
-            </li>
-          ),
-        )}
-      </ul>
+                <ul className="flex flex-col gap-2">
+                  {voci.map((v) =>
+                    inModifica === v.id && sede ? (
+                      <li key={v.id}>
+                        <ModuloVoce
+                          tenantId={tenantId}
+                          sedeId={sede.id}
+                          voce={v}
+                          onFine={(ok) => {
+                            setInModifica(null);
+                            setSalvata(ok);
+                          }}
+                        />
+                      </li>
+                    ) : (
+                      <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                        <span className="font-medium">
+                          {v.superficie}
+                          {v.locale ? ` · ${v.locale}` : ''}
+                        </span>
+                        {v.prodotto ? (
+                          <span className="text-sm">
+                            {t('conProdotto', { prodotto: v.prodotto })}
+                          </span>
+                        ) : null}
+                        {v.metodo ? (
+                          <span className="text-sm text-neutro-700">{v.metodo}</span>
+                        ) : null}
+                        <span className="flex flex-wrap items-center gap-2">
+                          {v.configurato ? (
+                            <IndicatoreStato stato="ok">{t('configurata')}</IndicatoreStato>
+                          ) : (
+                            <IndicatoreStato stato="attenzione">
+                              {t('daConfigurare')}
+                            </IndicatoreStato>
+                          )}
+                          {sede ? (
+                            <Link
+                              to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
+                              params={{ tenantId, sedeId: sede.id, puntoId: v.puntoId }}
+                              className="min-h-tocco content-center underline"
+                            >
+                              {t('frequenza', { nome: v.superficie })}
+                            </Link>
+                          ) : null}
+                          {gestione ? (
+                            <button
+                              type="button"
+                              className="min-h-tocco underline"
+                              aria-label={t('modifica', { nome: v.superficie })}
+                              onClick={() => {
+                                setSalvata(false);
+                                setInModifica(v.id);
+                              }}
+                            >
+                              {t('modificaBreve')}
+                            </button>
+                          ) : null}
+                        </span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </section>
+            );
+          })
+        : null}
       {gestione && sede ? (
         <section className="flex flex-col gap-2" aria-label={t('nuovaVoce')}>
           <h2 className="text-lg font-semibold">{t('nuovaVoce')}</h2>

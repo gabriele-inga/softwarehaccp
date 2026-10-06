@@ -315,10 +315,32 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
   {
     codice: 'pulizia',
     tipo: 'pulizia',
-    nome: 'Pulizia e sanificazione',
+    nome: 'Pulizia',
     campi: [
       { chiave: 'eseguita', etichetta: 'Pulizia eseguita', tipo: 'si_no', obbligatorio: true },
       { chiave: 'prodotto', etichetta: 'Prodotto usato', tipo: 'testo', obbligatorio: false },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-168: la sanificazione è un registro distinto dalla pulizia (stesse chiavi dei campi,
+    // per la compilazione rapida); prodotti, dosi e frequenze li indica il consulente.
+    codice: 'sanificazione',
+    tipo: 'pulizia',
+    nome: 'Sanificazione',
+    campi: [
+      {
+        chiave: 'eseguita',
+        etichetta: 'Sanificazione eseguita',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'prodotto',
+        etichetta: 'Prodotto sanificante usato',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
     ],
   },

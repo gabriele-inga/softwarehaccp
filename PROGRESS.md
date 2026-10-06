@@ -755,3 +755,9 @@
 - Decisioni: passo finale generico `dopo` nel prodotto dell'esportazione; se nel frattempo il documento è stato archiviato o ha già una bozza in approvazione il PDF resta solo tra le esportazioni (nessun errore del job); l'archivio si consulta per categoria con i filtri già presenti.
 - Problemi / debito tecnico: il modello di origine si vede solo dal tasto "Ricompila" (non nell'elenco dei documenti); la ricompilazione usa il modello attuale (se nel frattempo è cambiato, i valori dei campi tolti non compaiono).
 - Prossima feature suggerita: F-168
+
+## 2026-10-06 — F-168 Pulizia e sanificazione distinte
+- Fatto: colonna `attivita` sulle voci del piano (migrazione 0109: le voci esistenti restano "pulizia" senza perdere dati); nuovo template di registro "Sanificazione" (campi "Sanificazione eseguita", "Prodotto sanificante usato", note) e template "Pulizia" rinominato da "Pulizia e sanificazione"; ogni voce crea il punto dal template della propria attività, quindi registri, storico e controlli attesi separati; nel piano due sezioni (Pulizie, Sanificazioni) e scelta dell'attività sulla nuova voce; nella compilazione rapida due gruppi con selezione e tasto propri; demo con due voci di sanificazione.
+- Decisioni: stesse chiavi dei campi nei due template per riusare la compilazione rapida; l'attività di una voce non si cambia dopo la creazione (il punto è legato al suo registro); prodotti, dosi e frequenze restano del consulente (nessun valore predefinito).
+- Problemi / debito tecnico: le aziende che usavano un unico registro "Pulizia e sanificazione" per entrambe le attività continuano a vederlo con quel nome (il modello già creato non si rinomina); il collegamento "Segna insieme le N pulizie da fare" in "Oggi" conta anche le sanificazioni.
+- Prossima feature suggerita: F-099

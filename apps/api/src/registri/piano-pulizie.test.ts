@@ -187,4 +187,46 @@ describe('piano pulizie', () => {
       ).statusCode,
     ).toBe(404);
   });
+
+  it('F-168: pulizia e sanificazione hanno registri distinti; senza indicazione è pulizia', async () => {
+    const { t, s1, amministratore } = await azienda();
+    const nuova = (corpo: object) =>
+      chiama('POST', `${t}/sedi/${s1}/piano-pulizie`, amministratore, {
+        frequenza: FREQUENZA,
+        ...corpo,
+      });
+    const pulizia = (await nuova({ superficie: 'Pavimento' })).json<Voce & { attivita: string }>();
+    const sanificazione = (
+      await nuova({ superficie: 'Taglieri', attivita: 'sanificazione', prodotto: 'Sanificante' })
+    ).json<Voce & { attivita: string }>();
+    expect(pulizia.attivita).toBe('pulizia');
+    expect(sanificazione.attivita).toBe('sanificazione');
+    expect((await nuova({ superficie: 'X', attivita: 'disinfestazione' })).statusCode).toBe(400);
+
+    const modelli = await admin<{ punto: string; modello: string; campo: string }[]>`
+      select p.id as punto, m.nome as modello, v.campi->0->>'etichetta' as campo
+        from punto_controllo p
+        join modello_registro m on m.id = p.modello_id
+        join modello_registro_versione v on v.modello_id = m.id and v.versione = m.versione_corrente
+       where p.id in (${pulizia.puntoId}, ${sanificazione.puntoId})`;
+    const perPunto = Object.fromEntries(modelli.map((m) => [m.punto, [m.modello, m.campo]]));
+    expect(perPunto[pulizia.puntoId]).toEqual(['Pulizia', 'Pulizia eseguita']);
+    expect(perPunto[sanificazione.puntoId]).toEqual(['Sanificazione', 'Sanificazione eseguita']);
+
+    const voci = (await chiama('GET', `${t}/sedi/${s1}/piano-pulizie`, amministratore)).json<{
+      voci: { superficie: string; attivita: string }[];
+    }>().voci;
+    expect(voci.map((v) => `${v.superficie}:${v.attivita}`).sort()).toEqual([
+      'Pavimento:pulizia',
+      'Taglieri:sanificazione',
+    ]);
+    // La registrazione rapida usa le stesse chiavi su entrambi i registri.
+    const registra = await chiama('POST', `${t}/sedi/${s1}/registrazioni`, amministratore, {
+      id: randomUUID(),
+      puntoId: sanificazione.puntoId,
+      eseguitaIl: new Date().toISOString(),
+      valori: { eseguita: true, prodotto: 'Sanificante' },
+    });
+    expect(registra.statusCode).toBe(201);
+  });
 });

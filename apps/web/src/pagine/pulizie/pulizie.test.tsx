@@ -73,9 +73,17 @@ const sede = {
 const P1 = 'a1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P2 = 'a2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const P3 = 'a3000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const P4 = 'a4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const L1 = 'b1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
-const voce = (n: number, puntoId: string, superficie: string, prodotto: string | null) => ({
+const voce = (
+  n: number,
+  puntoId: string,
+  superficie: string,
+  prodotto: string | null,
+  attivita = 'pulizia',
+) => ({
   id: `c${String(n)}000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+  attivita,
   superficie,
   localeId: L1,
   locale: 'Cucina',
@@ -89,6 +97,7 @@ const voci = [
   voce(1, P1, 'Piano di lavoro', 'Sgrassatore'),
   voce(2, P2, 'Affettatrice', null),
   voce(3, P3, 'Cappa', null),
+  voce(4, P4, 'Taglieri', 'Sanificante', 'sanificazione'),
 ];
 const controllo = (n: number, puntoId: string, nome: string, inCorso: boolean) => ({
   controlloId: `d${String(n)}000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
@@ -106,6 +115,7 @@ const oggi = {
     controllo(1, P1, 'Piano di lavoro', true),
     controllo(2, P2, 'Affettatrice', true),
     controllo(3, P3, 'Cappa', false),
+    controllo(4, P4, 'Taglieri', true),
   ],
   mancati: [],
   fatti: [],
@@ -159,7 +169,7 @@ describe('pulizie', () => {
     rispondi();
     await apriPagina(`/t/${T}/oggi`);
     fireEvent.click(
-      await screen.findByRole('link', { name: 'Segna insieme le 2 pulizie da fare' }),
+      await screen.findByRole('link', { name: 'Segna insieme le 3 pulizie da fare' }),
     );
     const gruppo = await screen.findByRole('group', { name: 'Scegli le pulizie eseguite' });
     expect(within(gruppo).queryByText('Cappa')).toBeNull();
@@ -173,6 +183,15 @@ describe('pulizie', () => {
       expect.objectContaining({ puntoId: P1, valori: { eseguita: true, prodotto: 'Sgrassatore' } }),
       expect.objectContaining({ puntoId: P2, valori: { eseguita: true } }),
     ]);
+    // F-168: le sanificazioni sono un gruppo a parte, con il proprio tasto.
+    expect(screen.getByRole('heading', { name: 'Sanificazioni' })).toBeDefined();
+    const san = screen.getByRole('group', { name: 'Scegli le sanificazioni eseguite' });
+    fireEvent.click(within(san).getByLabelText(/Taglieri/));
+    fireEvent.click(screen.getByRole('button', { name: 'Segna 1 sanificazione come eseguita' }));
+    expect(await screen.findByText('1 sanificazione registrata.')).toBeDefined();
+    expect(corpi.filter((c) => c.k === `POST /sedi/${S}/registrazioni`).at(-1)?.corpo).toEqual(
+      expect.objectContaining({ puntoId: P4, valori: { eseguita: true, prodotto: 'Sanificante' } }),
+    );
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -185,7 +204,12 @@ describe('pulizie', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
     expect(await screen.findByText('Piano di lavoro · Cucina')).toBeDefined();
+    // F-168: voci divise tra pulizie e sanificazioni.
+    expect(
+      within(screen.getByRole('region', { name: 'Sanificazioni' })).getByText('Taglieri · Cucina'),
+    ).toBeDefined();
     const nuova = screen.getByRole('region', { name: 'Nuova voce del piano' });
+    fireEvent.click(within(nuova).getByRole('radio', { name: 'Sanificazione' }));
     fireEvent.change(within(nuova).getByLabelText('Superficie o attrezzatura'), {
       target: { value: 'Forno' },
     });
@@ -197,6 +221,7 @@ describe('pulizie', () => {
     fireEvent.click(within(nuova).getByRole('button', { name: 'Aggiungi la voce' }));
     await waitFor(() => {
       expect(corpi.find((c) => c.k === `POST /sedi/${S}/piano-pulizie`)?.corpo).toEqual({
+        attivita: 'sanificazione',
         superficie: 'Forno',
         localeId: L1,
         prodotto: 'Sgrassatore',

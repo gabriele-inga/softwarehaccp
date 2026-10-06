@@ -1,0 +1,2 @@
+ALTER TABLE "voce_piano_pulizie" ADD COLUMN "attivita" text DEFAULT 'pulizia' NOT NULL;--> statement-breakpoint
+ALTER TABLE "voce_piano_pulizie" ADD CONSTRAINT "voce_piano_pulizie_attivita" CHECK ("voce_piano_pulizie"."attivita" IN ('pulizia', 'sanificazione'));

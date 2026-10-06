@@ -1151,6 +1151,8 @@ export const vocePianoPulizie = pgTable(
       .references(() => tenant.id),
     sedeId: uuid('sede_id').notNull(),
     localeId: uuid('locale_id'),
+    /** F-168: `pulizia` o `sanificazione` (registri distinti). */
+    attivita: text('attivita').notNull().default('pulizia'),
     superficie: text('superficie').notNull(),
     prodotto: text('prodotto'),
     metodo: text('metodo'),
@@ -1175,6 +1177,7 @@ export const vocePianoPulizie = pgTable(
       columns: [t.tenantId, t.puntoControlloId],
       foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
     }),
+    check('voce_piano_pulizie_attivita', sql`${t.attivita} IN ('pulizia', 'sanificazione')`),
   ],
 );
 

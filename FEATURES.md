@@ -1416,13 +1416,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Archivio consultabile per categoria con il modello di origine; test di permessi e ambito di sede
 - Completata il: 2026-10-06 · File: `packages/db/migrations/0108_compilazioni_archivio.sql`, `packages/db/src/{compilazioni,schema,index}.ts`, `packages/shared/src/modelli-documento.ts`, `apps/api/src/documenti/compilazioni.ts` (+ test), `apps/worker/src/{export,export-archivio}.ts` (+ test), `apps/web/src/pagine/modelli-documento/PaginaCompilaModello.tsx` (+ test), `apps/web/src/pagine/documenti/PaginaDocumento.tsx`, `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-168 Pulizia e sanificazione distinte · S
+### [x] F-168 Pulizia e sanificazione distinte · S
 - Dipende da: F-041, F-155
 - Criteri di accettazione:
   - Ogni voce del piano indica se è pulizia o sanificazione; le due attività si pianificano, si registrano e si consultano separatamente (filtro e sezioni distinte in "Oggi", nel piano e nello storico)
   - Il modello di registro distingue "pulizia eseguita" e "sanificazione eseguita"; voci esistenti trattate come pulizia senza perdere dati
   - Frequenze e prodotti restano configurati dal consulente; test della separazione e della migrazione
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{piano-pulizie,registri}.ts`, `packages/db/migrations/0109_pulizia_sanificazione.sql`, `packages/db/src/schema.ts`, `apps/api/src/registri/piano-pulizie.ts` (+ test), `apps/web/src/pagine/pulizie/{PaginaPulizie,PaginaPianoPulizie}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `docs/05`, `docs/06`
 
 ### [ ] F-099 Report avanzati e confronto tra sedi · M
 - Dipende da: F-074, F-075

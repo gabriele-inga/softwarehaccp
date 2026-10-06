@@ -70,6 +70,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
       return {
         voci: righe.map((r): VocePulizie => ({
           id: r.voce.id,
+          attivita: r.voce.attivita as VocePulizie['attivita'],
           superficie: r.voce.superficie,
           localeId: r.voce.localeId,
           locale: r.locale,
@@ -100,8 +101,9 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
       const { sedeId } = req.params;
       richiedi(ctx, 'config_registri', 'gestione', sedeId);
       const b = req.body;
-      const template = TEMPLATE_REGISTRO.find((t) => t.codice === 'pulizia');
-      if (!template) throw new ErroreApi(500, 'TEMPLATE_MANCANTE', 'Template pulizia mancante');
+      // F-168: pulizia e sanificazione hanno ciascuna il proprio registro.
+      const template = TEMPLATE_REGISTRO.find((t) => t.codice === b.attivita);
+      if (!template) throw new ErroreApi(500, 'TEMPLATE_MANCANTE', 'Template mancante');
       const voce = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         await controllaLocale(tx, b.localeId, sedeId);
@@ -136,6 +138,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
           tenantId: ctx.tenantId,
           sedeId,
           localeId: b.localeId ?? null,
+          attivita: b.attivita,
           superficie: b.superficie,
           prodotto: b.prodotto ?? null,
           metodo: b.metodo ?? null,
@@ -147,6 +150,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
           entitaId: nuova.id,
           sedeId,
           dopo: {
+            attivita: nuova.attivita,
             superficie: nuova.superficie,
             localeId: nuova.localeId,
             prodotto: nuova.prodotto,
@@ -157,6 +161,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
         const [riga] = (await vociPianoPulizie(tx, sedeId)).filter((r) => r.voce.id === nuova.id);
         return {
           id: nuova.id,
+          attivita: nuova.attivita as VocePulizie['attivita'],
           superficie: nuova.superficie,
           localeId: nuova.localeId,
           locale: riga?.locale ?? null,
@@ -231,6 +236,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
         if (!riga) throw nonTrovato();
         return {
           id: voce.id,
+          attivita: voce.attivita as VocePulizie['attivita'],
           superficie: voce.superficie,
           localeId: voce.localeId,
           locale: riga.locale,
