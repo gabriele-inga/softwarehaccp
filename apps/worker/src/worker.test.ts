@@ -212,17 +212,27 @@ describe('coda dei job', () => {
       dati: z.object({ motivo: z.string() }),
       esegui: async (tx, dati) => {
         const righeTenant = await tx.query.tenant.findMany({ columns: { id: true } });
-        visti.push([dati.tenantId, dati.motivo, ...righeTenant.map((t) => t.id)]);
+        // F-085: anche i dati delle sedi (con le loro policy) restano quelli del tenant del job.
+        const righeSede = await tx.query.sede.findMany({ columns: { id: true } });
+        visti.push([
+          dati.tenantId,
+          dati.motivo,
+          ...righeTenant.map((t) => t.id),
+          ...righeSede.map((s) => s.id),
+        ]);
       },
     });
+    const sedeA = randomUUID();
+    const sedeB = randomUUID();
+    await admin`insert into sede (id, tenant_id, nome) values (${sedeA}, ${A}, 'Sede A'), (${sedeB}, ${B}, 'Sede B')`;
     const w = await avvia({ jobs: [job] });
     await w.accoda(job, { tenantId: A, motivo: 'prova' });
     await w.accoda(job, { tenantId: B, motivo: 'prova' });
     await attendi(() => visti.length === 2);
     expect(visti).toEqual(
       expect.arrayContaining([
-        [A, 'prova', A],
-        [B, 'prova', B],
+        [A, 'prova', A, sedeA],
+        [B, 'prova', B, sedeB],
       ]),
     );
 

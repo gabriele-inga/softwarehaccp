@@ -1117,13 +1117,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 
 ## MVP-7 — Qualità trasversale e rilascio
 
-### [ ] F-085 Suite di isolamento tenant e sede · M
+### [x] F-085 Suite di isolamento tenant e sede · M
 - Dipende da: F-079, F-081
 - Criteri di accettazione:
   - Test che enumera dallo schema **tutte** le tabelle con `tenant_id` e fallisce se mancano RLS/FORCE/policy o i GRANT sono troppo ampi
   - Test parametrico su tutti gli endpoint `/t/:t/...`: con due tenant e due sedi, nessuna risposta contiene dati fuori ambito (404 atteso)
   - Test del worker: i job di un tenant non leggono dati di altri
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/db/src/isolamento.test.ts`, `apps/api/src/tenant/isolamento.test.ts`, `apps/worker/src/worker.test.ts`, `docs/05`, `CLAUDE.md`
 
 ### [x] F-086 Seed demo "Trattoria da Esempio" · M
 - Dipende da: F-064, F-048, F-053, F-059
