@@ -265,6 +265,11 @@ export function PaginaAltro() {
             <Voce>{t('preparazioni')}</Voce>
           </Link>
         ) : null}
+        {permessi && ['scrittura', 'gestione'].includes(permessi.export.livello) ? (
+          <Link to="/t/$tenantId/moduli" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('moduli')}</Voce>
+          </Link>
+        ) : null}
         {contesto.data?.funzioni.includes('audit_interni') &&
         permessi &&
         permessi.piano.livello !== 'nessuno' ? (

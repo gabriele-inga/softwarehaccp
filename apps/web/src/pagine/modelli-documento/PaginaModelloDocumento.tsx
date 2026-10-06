@@ -15,6 +15,7 @@ import { queryCategorie } from '../../api/documenti.js';
 import { queryModelloDocumento, useModelliDocumento } from '../../api/modelli-documento.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
@@ -324,6 +325,9 @@ export function PaginaModelloDocumento() {
   const modello = useQuery(queryModelloDocumento(tenantId, modelloId));
   const op = useModelliDocumento(tenantId);
   const m = modello.data;
+  const esporta = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.export.livello ?? 'nessuno',
+  );
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.documenti.livello ?? 'nessuno',
   );
@@ -349,6 +353,13 @@ export function PaginaModelloDocumento() {
         </div>
       </header>
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
+      {m && esporta ? (
+        <ScaricaPdf
+          tenantId={tenantId}
+          richiesta={{ tipo: 'modulo_vuoto', modelloId: m.id }}
+          etichetta={t('scaricaVuoto')}
+        />
+      ) : null}
       {m && (m.origine === 'piattaforma' || !scrive) ? (
         <>
           {m.origine === 'piattaforma' ? <p>{t('soloLettura')}</p> : null}

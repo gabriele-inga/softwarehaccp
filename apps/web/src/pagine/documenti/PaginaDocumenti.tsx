@@ -48,6 +48,11 @@ export function PaginaDocumenti() {
               {t('modelli')}
             </Link>
           </Pulsante>
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/moduli" params={{ tenantId }}>
+              {t('moduli')}
+            </Link>
+          </Pulsante>
           {scrive ? (
             <Pulsante asChild>
               <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>

@@ -11,6 +11,8 @@ import {
   leggiFile,
   leggiPiano,
   leggiSede,
+  leggiModello,
+  leggiPunto,
   leggiVersionePiano,
   leggiVerificaInterna,
   withTenant,
@@ -32,10 +34,12 @@ import {
   type Export,
   type Funzionalita,
   type TipoExport,
+  RIGHE_REGISTRO_VUOTO,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
@@ -62,6 +66,9 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   completo: [],
   // F-098: report di un audit interno della sede.
   verifica_interna: ['piano'],
+  // F-165: moduli vuoti (modelli di documento e fogli dei registri).
+  modulo_vuoto: ['documenti'],
+  registro_vuoto: ['registri'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -157,6 +164,22 @@ export function rotteExport(
           richiedi(ctx, 'export', 'scrittura', p.sedeId ?? undefined);
           parametri = { versioneId: v.id, numero: v.numero };
           sedeExport = p.sedeId;
+        }
+        if (b.tipo === 'modulo_vuoto') {
+          const m = await trovaModelloDocumento(tx, b.modelloId ?? '');
+          if (!m) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+          parametri = { modelloId: m.id };
+        }
+        if (b.tipo === 'registro_vuoto') {
+          const m = await leggiModello(tx, b.modelloRegistroId ?? '');
+          const p = b.puntoId ? await leggiPunto(tx, b.puntoId) : null;
+          if (!m || (b.puntoId && (p?.sedeId !== sedeId || p.modelloId !== m.id)))
+            throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+          parametri = {
+            modelloRegistroId: m.id,
+            puntoId: p?.id ?? null,
+            righe: b.righe ?? RIGHE_REGISTRO_VUOTO.predefinite,
+          };
         }
         if (b.tipo === 'verifica_interna') {
           richiediFunzione(ctx, 'audit_interni');

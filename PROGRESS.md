@@ -737,3 +737,9 @@
 - Decisioni: i modelli della piattaforma stanno nel codice (come i template dei registri) e non contengono valori (Q-115, default in uso); i campi hanno un id stabile che farà da chiave dei valori compilati (F-166); lettura con `documenti` in lettura, modifica con `documenti` in scrittura a livello di azienda.
 - Problemi / debito tecnico: nessun riordino dei campi dentro una sezione (si riordinano le sezioni); l'eliminazione definitiva non c'è (solo disattivazione).
 - Prossima feature suggerita: F-165
+
+## 2026-10-06 — F-165 Moduli vuoti da scaricare in PDF
+- Fatto: nuovi tipi di esportazione `modulo_vuoto` (modello di documento della piattaforma o dell'azienda: spazi da compilare, caselle per sì/no e scelte, tabelle con righe vuote, riquadro compilato da/data/firma) e `registro_vuoto` (foglio orizzontale di un modello di registro per un punto di controllo o per la sede: Data, Ora, una colonna per campo con unità o opzioni, Firma, righe scelte 5–60); modello `pdfModulo` già pronto anche per i valori compilati (F-166); pagina web "Moduli da stampare" (da Documenti e Altro) con un tasto per ogni modello e per ogni punto attivo della sede, e componente `ScaricaPdf` che chiede il PDF, mostra "in preparazione" e appena pronto il collegamento per aprirlo; tasto anche nella pagina del modello.
+- Decisioni: i moduli passano dall'infrastruttura di export (worker con Chromium, file con scadenza, audit, permesso `export`); su carta si escludono foto e allegati; nessun valore precompilato. I dati demo esistenti (modelli copiati, punti di controllo) bastano per provarlo.
+- Problemi / debito tecnico: il nome del file scaricato è generico (`modulo-vuoto-AAAA-MM-GG.pdf`); in e2e non c'è il worker, quindi la generazione è verificata dai test del worker e dei modelli PDF.
+- Prossima feature suggerita: F-166

@@ -117,4 +117,74 @@ describe('modelli di documento', () => {
        order by progressivo`;
     expect(voci.map((v) => v.azione)).toEqual(['crea', 'modifica', 'modifica', 'crea']);
   });
+
+  it('F-165: richiesta dei moduli vuoti (documento e foglio di registro) con ambito e permessi', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const esporta = (u: Parameters<typeof chiama>[2], corpo: object) =>
+      chiama('POST', `${t}/export`, u, corpo);
+    expect(
+      (
+        await esporta(amministratore, {
+          tipo: 'modulo_vuoto',
+          modelloId: 'scheda-tecnica-prodotto',
+        })
+      ).statusCode,
+    ).toBe(202);
+    expect(
+      (await esporta(amministratore, { tipo: 'modulo_vuoto', modelloId: 'inesistente' }))
+        .statusCode,
+    ).toBe(404);
+    expect((await esporta(amministratore, { tipo: 'modulo_vuoto' })).statusCode).toBe(400);
+    const dipendente = await membro('dipendente', [s1]);
+    expect(
+      (await esporta(dipendente, { tipo: 'modulo_vuoto', modelloId: 'scheda-tecnica-prodotto' }))
+        .statusCode,
+    ).toBe(403);
+
+    const modelloId = (
+      await chiama('POST', `${t}/modelli-registro/da-template`, amministratore, {
+        codice: 'temperatura',
+      })
+    ).json<{ id: string }>().id;
+    const punto = async (sede: string) =>
+      (
+        await chiama('POST', `${t}/sedi/${sede}/punti-controllo`, amministratore, {
+          nome: 'Frigo 1',
+          modelloId,
+          frequenza: { tipo: 'a_evento' },
+        })
+      ).json<{ id: string }>().id;
+    const p1 = await punto(s1);
+    const p2 = await punto(s2);
+    const ok = await esporta(amministratore, {
+      tipo: 'registro_vuoto',
+      modelloRegistroId: modelloId,
+      sedeId: s1,
+      puntoId: p1,
+      righe: 30,
+    });
+    expect(ok.statusCode).toBe(202);
+    const [job] = await admin<{ parametri: unknown }[]>`
+      select parametri from export_job where id = ${ok.json<{ id: string }>().id}`;
+    expect(job?.parametri).toEqual({ modelloRegistroId: modelloId, puntoId: p1, righe: 30 });
+    expect(
+      (
+        await esporta(amministratore, {
+          tipo: 'registro_vuoto',
+          modelloRegistroId: modelloId,
+          sedeId: s1,
+          puntoId: p2,
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      (
+        await esporta(amministratore, {
+          tipo: 'registro_vuoto',
+          modelloRegistroId: modelloId,
+          righe: 2,
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
 });

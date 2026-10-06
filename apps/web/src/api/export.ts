@@ -25,3 +25,14 @@ export function useRichiediExport(tenantId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) }),
   });
 }
+
+/** F-165: una esportazione, aggiornata finché il PDF è in preparazione. */
+export function queryEsportazione(tenantId: string, id: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), id] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${base(tenantId)}/${encodeURIComponent(id)}`, schemaExport, signal),
+    refetchInterval: (q) =>
+      q.state.data?.stato === 'in_coda' || q.state.data?.stato === 'in_corso' ? 1500 : false,
+  });
+}

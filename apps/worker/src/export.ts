@@ -23,6 +23,8 @@ import {
   pdfNc,
   pdfPiano,
   pdfRegistri,
+  pdfModulo,
+  pdfRegistroVuoto,
   pdfVerificaInterna,
   type DocumentoPdf,
   type Intestazione,
@@ -33,9 +35,12 @@ import {
   schemaJobExport,
   schemaParametriPiano,
   schemaParametriRegistri,
+  schemaParametriModuloVuoto,
+  schemaParametriRegistroVuoto,
   schemaParametriVerifica,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
+import { datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -114,6 +119,21 @@ const MODELLI: Record<string, Componi> = {
     if (!e.sedeId) throw new Error('sede mancante');
     return comePdf(
       pdfVerificaInterna(intestazione, await datiVerifica(tx, e.sedeId, p.verificaId), adesso),
+    );
+  },
+  // F-165: moduli vuoti da compilare a mano (modello verificato alla richiesta).
+  modulo_vuoto: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriModuloVuoto.parse(e.parametri);
+    return comePdf(pdfModulo(intestazione, await datiModuloVuoto(tx, p.modelloId), adesso));
+  },
+  registro_vuoto: async (tx, e, intestazione, adesso) => {
+    const p = schemaParametriRegistroVuoto.parse(e.parametri);
+    return comePdf(
+      pdfRegistroVuoto(
+        intestazione,
+        await datiRegistroVuoto(tx, { ...p, sedeId: e.sedeId }),
+        adesso,
+      ),
     );
   },
   // F-078: versione e permessi verificati alla richiesta.

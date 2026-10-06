@@ -11,3 +11,11 @@ export {
 export { pdfNc, type DatiNc, type NcPdf } from './nc.js';
 export { pdfVerificaInterna, type DatiVerificaPdf, type VocePdfVerifica } from './verifiche.js';
 export { pdfElencoDocumenti, type DatiElencoDocumenti } from './documenti.js';
+export {
+  pdfModulo,
+  pdfRegistroVuoto,
+  type CampoModuloPdf,
+  type CampoRegistroPdf,
+  type DatiModuloPdf,
+  type DatiRegistroVuotoPdf,
+} from './moduli.js';

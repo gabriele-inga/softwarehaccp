@@ -1392,13 +1392,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Modifica riservata a chi ha `documenti` in scrittura; audit di creazione e modifica; test di isolamento tra aziende
 - Completata il: 2026-10-06 · File: `packages/shared/src/{modelli-documento,index}.ts` (+ test), `packages/db/migrations/{0104_modelli_documento,0105_modelli_documento_rls}.sql`, `packages/db/src/{modelli-documento,schema,index}.ts`, `packages/db/src/rls.test.ts`, `apps/api/src/documenti/modelli.ts` (+ test), `apps/api/src/app.ts`, `apps/web/src/pagine/modelli-documento/*` (+ test), `apps/web/src/pagine/documenti/PaginaDocumenti.tsx`, `apps/web/src/api/modelli-documento.ts`, `apps/web/src/{router,i18n/it}.ts*`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [ ] F-165 Moduli vuoti da scaricare in PDF · S
+### [x] F-165 Moduli vuoti da scaricare in PDF · S
 - Dipende da: F-164, F-076, F-027
 - Criteri di accettazione:
   - "Scarica vuoto" di un modello di documento: PDF con i campi come spazi da compilare a mano
   - "Scarica vuoto" di un modello di registro della sede: PDF in tabella con una colonna per campo più data, ora e firma, con un numero di righe scelto
   - Nessun valore precompilato non configurato; test del PDF generato (campi e righe presenti)
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/pdf-templates/src/{moduli,documento,index}.ts` (+ test), `packages/shared/src/export.ts`, `apps/worker/src/{export,export-moduli}.ts` (+ test), `apps/api/src/export/rotte.ts`, `apps/api/src/documenti/modelli.test.ts`, `apps/web/src/pagine/moduli/PaginaModuli.tsx` (+ test), `apps/web/src/componenti/ScaricaPdf.tsx`, `apps/web/src/pagine/{modelli-documento/PaginaModelloDocumento,documenti/PaginaDocumenti,PaginaAltro}.tsx`, `apps/web/src/api/export.ts`, `apps/web/src/{router,i18n/it}.ts*`, `docs/06`
 
 ### [ ] F-166 Compila il modello e genera il PDF · M
 - Dipende da: F-164, F-076

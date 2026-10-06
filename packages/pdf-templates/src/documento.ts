@@ -76,6 +76,8 @@ export function documentoPdf(o: {
   corpo: string;
   dati: unknown;
   generatoIl: Date;
+  /** Pagina orizzontale (tabelle con molte colonne). */
+  orizzontale?: boolean;
 }): DocumentoPdf {
   const impronta = improntaDati(o.dati);
   const i = o.intestazione;
@@ -91,7 +93,7 @@ export function documentoPdf(o: {
   // I modelli di Chromium non ereditano gli stili della pagina: tutto in linea, font piccolo.
   const intestazione = `<div style="width:100%;margin:0 14mm;font-size:8pt;font-family:Arial,sans-serif;color:#1f1d1a;display:flex;align-items:center;gap:4mm;border-bottom:0.3mm solid #c9c3b8;padding-bottom:2mm">${logo}<div style="flex:1"><div style="font-weight:bold">${escapa(i.azienda)}${i.sede ? ` · ${escapa(i.sede)}` : ''}</div><div>${escapa(i.titolo)}</div></div></div>`;
   const piede = `<div style="width:100%;margin:0 14mm;font-size:6.5pt;font-family:Arial,sans-serif;color:#5c574f;border-top:0.3mm solid #c9c3b8;padding-top:1.5mm"><div style="display:flex;justify-content:space-between;gap:4mm"><span>Generato il ${escapa(quando)} · Impronta SHA-256 dei dati: ${impronta}</span><span style="white-space:nowrap">Pagina <span class="pageNumber"></span> di <span class="totalPages"></span></span></div><div style="margin-top:1mm">${escapa(DISCLAIMER_EXPORT)}</div></div>`;
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${escapa(i.titolo)}</title><style>${STILE}</style></head><body>${o.corpo}</body></html>`;
+  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${escapa(i.titolo)}</title><style>${STILE}${o.orizzontale ? '@page { size: A4 landscape; }' : ''}</style></head><body>${o.corpo}</body></html>`;
   return { html, intestazione, piede, impronta };
 }
 

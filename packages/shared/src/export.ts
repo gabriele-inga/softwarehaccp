@@ -14,6 +14,9 @@ export const TIPI_EXPORT = [
   'pacchetto_ispezione',
   'completo',
   'verifica_interna',
+  /** F-165: moduli vuoti da compilare a mano. */
+  'modulo_vuoto',
+  'registro_vuoto',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -28,6 +31,9 @@ export const GIORNI_MAX_EXPORT_REGISTRI = 366;
 const giorniTra = (dal: string, al: string) =>
   (Date.parse(`${al}T00:00:00Z`) - Date.parse(`${dal}T00:00:00Z`)) / 86_400_000;
 
+/** F-165: righe di un foglio vuoto di registro (parametro di impaginazione). */
+export const RIGHE_REGISTRO_VUOTO = { min: 5, max: 60, predefinite: 25 } as const;
+
 export const schemaRichiestaExport = z
   .object({
     tipo: z.enum(TIPI_EXPORT),
@@ -39,10 +45,22 @@ export const schemaRichiestaExport = z
     versioneId: z.uuid().optional(),
     /** F-098: audit interno (report). */
     verificaId: z.uuid().optional(),
+    /** F-165: modello di documento (uuid dell'azienda o codice della piattaforma). */
+    modelloId: z.string().max(80).optional(),
+    /** F-165: modello di registro, punto di controllo facoltativo e righe del foglio. */
+    modelloRegistroId: z.uuid().optional(),
+    puntoId: z.uuid().optional(),
+    righe: z.number().int().min(RIGHE_REGISTRO_VUOTO.min).max(RIGHE_REGISTRO_VUOTO.max).optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
       c.addIssue({ code: 'custom', path: ['versioneId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'modulo_vuoto' && !r.modelloId)
+      c.addIssue({ code: 'custom', path: ['modelloId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'registro_vuoto' && !r.modelloRegistroId)
+      c.addIssue({ code: 'custom', path: ['modelloRegistroId'], message: 'Campo obbligatorio' });
+    if (r.puntoId && !r.sedeId)
+      c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'verifica_interna') {
       if (!r.verificaId)
         c.addIssue({ code: 'custom', path: ['verificaId'], message: 'Campo obbligatorio' });
@@ -67,6 +85,13 @@ export const schemaRichiestaExport = z
 
 /** F-078: parametri salvati nella richiesta del piano. */
 export const schemaParametriPiano = z.object({ versioneId: z.uuid(), numero: z.number().int() });
+
+export const schemaParametriModuloVuoto = z.object({ modelloId: z.string().max(80) });
+export const schemaParametriRegistroVuoto = z.object({
+  modelloRegistroId: z.uuid(),
+  puntoId: z.uuid().nullable(),
+  righe: z.number().int(),
+});
 
 /** F-098: parametri del report di un audit interno. */
 export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });
