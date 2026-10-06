@@ -1,3 +1,4 @@
+import { leggiDsn } from '@haccp/shared';
 import { z } from 'zod';
 import type { ConfigStorage } from './storage.js';
 
@@ -36,6 +37,17 @@ const schemaEnv = z
     CARICAMENTI_IN_ATTESA_ORE: z.coerce.number().int().min(1).default(24),
     // F-076: eseguibile di Chromium per i PDF (vuoto: quello installato da Playwright).
     CHROMIUM_PATH: z.string().trim().min(1).optional(),
+    // F-015: file del battito per il controllo di salute del container; errori a Sentry/GlitchTip.
+    WORKER_BATTITO_FILE: z.string().trim().min(1).optional(),
+    ERROR_TRACKING_DSN: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === '' || leggiDsn(v) !== null,
+        'DSN non valido (https://chiave@host/progetto)',
+      )
+      .optional(),
+    ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
   })
   .superRefine((env, c) => {
     if (env.NODE_ENV !== 'production') return;
@@ -63,6 +75,9 @@ export interface ConfigWorker {
   caricamentiInAttesaOre: number;
   /** F-076: eseguibile di Chromium per i PDF (assente: quello di Playwright). */
   chromium?: string;
+  /** F-015: file del battito (assente: solo il controllo del DB) ed errori remoti. */
+  battitoFile?: string;
+  errori: { dsn?: string; ambiente: string };
 }
 
 /** Legge e valida la configurazione del worker dalle variabili d'ambiente. */
@@ -99,5 +114,10 @@ export function leggiConfigWorker(
         : { tipo: 'locale', cartella: e.FILE_CARTELLA },
     caricamentiInAttesaOre: e.CARICAMENTI_IN_ATTESA_ORE,
     ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
+    ...(e.WORKER_BATTITO_FILE === undefined ? {} : { battitoFile: e.WORKER_BATTITO_FILE }),
+    errori: {
+      ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
+      ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,
+    },
   };
 }

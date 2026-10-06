@@ -1,4 +1,5 @@
 import { mascheraSegreti, SCHEMA_CODA, type Db } from '@haccp/db';
+import type { TracciatoErrori } from '@haccp/shared';
 import { PgBoss } from 'pg-boss';
 import {
   nomeDeadLetter,
@@ -20,6 +21,8 @@ export interface OpzioniWorker {
   log?: Log;
   /** Intervallo di polling delle code, in secondi (default pg-boss: 2). */
   pollingSecondi?: number;
+  /** F-015: un job fallito all'ultima ripetizione si segnala a Sentry/GlitchTip. */
+  tracciatoErrori?: TracciatoErrori;
 }
 
 export type { OpzioniAccodamento };
@@ -105,6 +108,12 @@ export async function avviaWorker(opzioni: OpzioniWorker): Promise<Worker> {
               ripetizione: job.retryCount,
               ...descriviErrore(e),
             });
+            if (job.retryCount >= r.volte) {
+              await opzioni.tracciatoErrori?.cattura(e, {
+                componente: 'worker',
+                extra: { coda: def.nome, job: job.id, ripetizione: job.retryCount },
+              });
+            }
             throw e;
           }
         }

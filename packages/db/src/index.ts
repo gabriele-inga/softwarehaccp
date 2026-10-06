@@ -1,5 +1,5 @@
 export { leggiConfigDb, type ConfigDb } from './config.js';
-export { creaDb, type ConnessioneDb, type Db, type Tx } from './client.js';
+export { creaDb, dbRaggiungibile, type ConnessioneDb, type Db, type Tx } from './client.js';
 export { creaProduttoreCoda, SCHEMA_CODA, type ProduttoreCoda } from './coda.js';
 export { UTENTE_SISTEMA, withTenant, withUtente, type ContestoTenant } from './contesto.js';
 export {

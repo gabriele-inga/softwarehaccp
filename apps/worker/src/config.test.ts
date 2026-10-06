@@ -12,7 +12,18 @@ describe('leggiConfigWorker', () => {
       },
       storage: { tipo: 'locale', cartella: undefined },
       caricamentiInAttesaOre: 24,
+      errori: { ambiente: 'development' },
     });
+  });
+
+  it('F-015: file del battito e DSN degli errori (validato)', () => {
+    const c = leggiConfigWorker({
+      WORKER_BATTITO_FILE: '/tmp/battito',
+      ERROR_TRACKING_DSN: 'https://k@glitchtip.esempio.it/3',
+    });
+    expect(c.battitoFile).toBe('/tmp/battito');
+    expect(c.errori).toEqual({ dsn: 'https://k@glitchtip.esempio.it/3', ambiente: 'development' });
+    expect(() => leggiConfigWorker({ ERROR_TRACKING_DSN: 'no' })).toThrow(/ERROR_TRACKING_DSN/);
   });
 
   it('F-131: storage S3 se configurato, ore dei caricamenti in attesa', () => {

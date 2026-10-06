@@ -6,6 +6,7 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -29,6 +30,8 @@ export interface ArchivioFile {
    */
   leggi(chiave: string, massimoByte: number): Promise<Buffer | null>;
   elimina(chiave: string): Promise<void>;
+  /** F-015: lo storage risponde? (controllo di prontezza `/ready`; rifiuta se non raggiungibile). */
+  verifica(): Promise<void>;
 }
 
 export interface ConfigS3 {
@@ -99,6 +102,11 @@ export function archivioS3(config: ConfigS3): ArchivioFile {
     },
     async elimina(chiave) {
       await interno.send(new DeleteObjectCommand({ Bucket, Key: chiave }));
+    },
+    async verifica() {
+      await interno.send(new HeadBucketCommand({ Bucket }), {
+        abortSignal: AbortSignal.timeout(2000),
+      });
     },
   };
 }

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { contestoSistema, definisciJob, jobPerTenant, nomeDeadLetter } from './coda.js';
 import type { Livello } from './log.js';
 import { avviaWorker, type OpzioniWorker, type Worker } from './worker.js';
+import type { ContestoErrore } from '@haccp/shared';
 
 const { url, urlAdmin } = inject('dbTest');
 
@@ -175,7 +176,17 @@ describe('coda dei job', () => {
         return Promise.reject(new Error('sempre guasto'));
       },
     });
-    const w = await avvia({ jobs: [job] });
+    // F-015: all'ultima ripetizione fallita l'errore va al tracciamento (solo identificativi).
+    const segnalati: { errore: unknown; contesto: ContestoErrore }[] = [];
+    const w = await avvia({
+      jobs: [job],
+      tracciatoErrori: {
+        cattura: (errore, contesto) => {
+          segnalati.push({ errore, contesto });
+          return Promise.resolve();
+        },
+      },
+    });
     const registroId = randomUUID();
     const id = await w.accoda(job, { registroId, token: 'segreto-del-link-123' });
 
@@ -189,6 +200,9 @@ describe('coda dei job', () => {
     expect(JSON.stringify(righe)).not.toContain('segreto-del-link-123');
     expect(tentativi).toBe(2);
     expect(await statoJob(job.nome, id)).toBe('failed');
+    expect(segnalati.map((x) => x.contesto)).toEqual([
+      { componente: 'worker', extra: { coda: job.nome, job: id, ripetizione: 1 } },
+    ]);
   });
 
   it('i job per tenant girano dentro withTenant e vedono solo il proprio tenant', async () => {

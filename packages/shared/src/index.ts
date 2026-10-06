@@ -28,6 +28,7 @@ export * from './piani.js';
 export * from './punti.js';
 export * from './registrazioni.js';
 export * from './legale.js';
+export * from './errori-remoti.js';
 export * from './registri.js';
 export * from './sedi.js';
 

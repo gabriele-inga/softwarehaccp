@@ -33,7 +33,27 @@ describe('leggiConfigApi', () => {
       dimensioneMaxFile: 20 * 1024 * 1024,
       documentazione: true,
       subResponsabili: [],
+      log: { livello: 'info', ambiente: 'development' },
     });
+  });
+
+  it('F-015: livello del log e DSN degli errori (validato)', () => {
+    expect(
+      leggiConfigApi({
+        ...base,
+        LOG_LEVEL: 'warn',
+        ERROR_TRACKING_DSN: 'https://k@glitchtip.esempio.it/3',
+        ERROR_TRACKING_AMBIENTE: 'staging',
+      }).log,
+    ).toEqual({
+      livello: 'warn',
+      dsnErrori: 'https://k@glitchtip.esempio.it/3',
+      ambiente: 'staging',
+    });
+    expect(() => leggiConfigApi({ ...base, ERROR_TRACKING_DSN: 'sbagliato' })).toThrow(
+      /ERROR_TRACKING_DSN/,
+    );
+    expect(() => leggiConfigApi({ ...base, LOG_LEVEL: 'tanto' })).toThrow(/LOG_LEVEL/);
   });
 
   it('F-083: legge e valida i sub-responsabili', () => {

@@ -19,6 +19,8 @@ export interface ArchivioMemoria extends ArchivioFile {
   carica(url: string, headers: Record<string, string>, dati: Buffer): void;
   /** Simula il GET del browser. */
   scarica(url: string): { dati: Buffer; disposizione: string; mime: string };
+  /** F-015: `true` simula lo storage non raggiungibile per `/ready`. */
+  guasto: boolean;
 }
 
 export function archivioMemoria(): ArchivioMemoria {
@@ -80,6 +82,12 @@ export function archivioMemoria(): ArchivioMemoria {
     elimina(chiave) {
       oggetti.delete(chiave);
       return Promise.resolve();
+    },
+    guasto: false,
+    verifica() {
+      return this.guasto
+        ? Promise.reject(new Error('storage non raggiungibile'))
+        : Promise.resolve();
     },
     carica(url, headers, dati) {
       const f = verifica(url, 'put');

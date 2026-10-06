@@ -235,6 +235,10 @@ export function ambitoTenant(
           }),
           ...metadatiRichiesta(req),
         };
+        // F-015: nel log di questa richiesta (compresa la riga finale) azienda e utente, solo id.
+        const log = req.log.child({ tenantId, userId: response.user.id });
+        req.log = log;
+        reply.log = log;
       });
 
       // Ruolo, ambito e permessi effettivi: la UI li usa solo per nascondere ciò che non serve.

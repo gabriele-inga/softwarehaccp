@@ -421,13 +421,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Script `pnpm e2e` documentato in CLAUDE.md
 - Completata il: 2026-09-30 · File: `e2e/{package.json,tsconfig.json,playwright.config.ts,ambiente.ts,server.ts}`, `e2e/test/{fixture,accesso.spec}.ts`, `apps/web/vite.config.ts` (`API_PROXY_TARGET`), `package.json` (`pnpm e2e`), `pnpm-workspace.yaml`, `.gitignore`, `.prettierignore`, `CLAUDE.md`, `docs/04`
 
-### [ ] F-015 Logging strutturato, health check, error tracking · S
+### [x] F-015 Logging strutturato, health check, error tracking · S
 - Dipende da: F-001
 - Criteri di accettazione:
   - pino con request-id, tenant_id e user_id; nessun dato personale oltre agli id; redazione di cookie/authorization
   - `/health` (processo) e `/ready` (DB + storage) per api; heartbeat del worker
   - Integrazione Sentry/GlitchTip attivabile da env (disattivata di default)
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{errori-remoti,index}.ts` (+ test), `packages/db/src/{client,index}.ts`, `apps/api/src/{osservabilita,errori,app,config,main}.ts` (+ test `osservabilita.test.ts`, `config.test.ts`), `apps/api/src/tenant/ambito.ts`, `apps/api/src/file/{archivio,archivio-locale}.ts`, `apps/api/test/{app-test,archivio-memoria}.ts`, `apps/worker/src/{battito,verifica-battito,worker,config,main}.ts` (+ test `battito.test.ts`, `worker.test.ts`, `config.test.ts`), `apps/worker/package.json`, `.env.example`, `docs/06`
 
 ### [ ] F-016 CI GitHub Actions · S
 - Dipende da: F-014

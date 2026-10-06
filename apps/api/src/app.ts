@@ -1,9 +1,15 @@
-import { HEADER_ANTI_CSRF, schemaInfoLegali, type SubResponsabile } from '@haccp/shared';
+import {
+  HEADER_ANTI_CSRF,
+  schemaInfoLegali,
+  type SubResponsabile,
+  type TracciatoErrori,
+} from '@haccp/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
-import { gestoreErrori, inviaErrore } from './errori.js';
+import { creaGestoreErrori, inviaErrore } from './errori.js';
+import { registraRequestId, rotteSalute } from './osservabilita.js';
 import { rotteAudit } from './audit/rotte.js';
 import { rotteCalendario } from './calendario/rotte.js';
 import { rotteIspezione } from './ispezione/rotte.js';
@@ -70,6 +76,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   urlApp?: string;
   /** F-076: accodamento della generazione di un PDF (senza: la richiesta resta in coda). */
   accodaExport?: AccodaExport;
+  /** F-015: errori imprevisti (500) inviati a Sentry/GlitchTip; senza, solo nel log. */
+  tracciatoErrori?: TracciatoErrori;
   /** F-083: sub-responsabili mostrati nell'informativa privacy (pubblici). */
   subResponsabili?: SubResponsabile[];
   /** F-069: smistamento immediato delle notifiche di un tenant (dopo il commit). */
@@ -91,10 +99,25 @@ export function buildApp({
   smistaNotifiche = () => Promise.resolve(),
   accodaExport = () => Promise.resolve(),
   subResponsabili = [],
+  tracciatoErrori,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
-  app.setErrorHandler(gestoreErrori);
+  app.setErrorHandler(
+    creaGestoreErrori(
+      tracciatoErrori &&
+        ((e, req) => {
+          const ctx = req.ctx ?? null;
+          void tracciatoErrori.cattura(e, {
+            componente: 'api',
+            requestId: req.id,
+            ...(ctx ? { tenantId: ctx.tenantId, userId: ctx.userId } : {}),
+          });
+        }),
+    ),
+  );
+  registraRequestId(app);
+  rotteSalute(app, { db: dipendenze.db, archivio });
   usaSchemiZod(app);
   if (documentazione) registraDocumentazione(app);
 

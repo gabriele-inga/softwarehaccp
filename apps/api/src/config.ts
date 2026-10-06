@@ -1,5 +1,5 @@
 import { leggiConfigDb } from '@haccp/db';
-import { schemaSubResponsabile, type SubResponsabile } from '@haccp/shared';
+import { leggiDsn, schemaSubResponsabile, type SubResponsabile } from '@haccp/shared';
 import { z } from 'zod';
 import type { ConfigS3 } from './file/archivio.js';
 
@@ -33,6 +33,17 @@ const schemaEnv = z.object({
   FILE_DIMENSIONE_MAX_MB: z.coerce.number().int().min(1).max(1024).default(20),
   /** OpenAPI su `/api/docs`; se assente è attiva ovunque tranne con `NODE_ENV=production`. */
   API_DOCS: z.enum(['true', 'false']).optional(),
+  // F-015: livello del log e invio degli errori a Sentry (UE) o GlitchTip (disattivato di default).
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  ERROR_TRACKING_DSN: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === '' || leggiDsn(v) !== null,
+      'DSN non valido (https://chiave@host/progetto)',
+    )
+    .optional(),
+  ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
   SUB_RESPONSABILI: z.string().trim().optional(),
 });
@@ -50,6 +61,8 @@ export interface ConfigApi {
   storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
   documentazione: boolean;
+  /** F-015: livello del log; DSN degli errori remoti (assente = disattivato) e ambiente. */
+  log: { livello: string; dsnErrori?: string; ambiente: string };
   /** F-083: sub-responsabili del trattamento (vuoto se non configurato). */
   subResponsabili: SubResponsabile[];
 }
@@ -115,5 +128,10 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
     subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
+    log: {
+      livello: e.LOG_LEVEL,
+      ...(e.ERROR_TRACKING_DSN ? { dsnErrori: e.ERROR_TRACKING_DSN } : {}),
+      ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV ?? 'development',
+    },
   };
 }

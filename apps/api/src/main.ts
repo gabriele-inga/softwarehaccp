@@ -5,12 +5,14 @@ import {
   CODA_EXPORT,
   CODA_SMISTA_NOTIFICHE,
   schemaJobEmail,
+  creaTracciatoErrori,
   schemaJobExport,
   type JobEmail,
 } from '@haccp/shared';
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
+import { opzioniLog } from './osservabilita.js';
 import { archivioS3 } from './file/archivio.js';
 import { archivioLocale, CARTELLA_FILE_LOCALI_DEFAULT } from './file/archivio-locale.js';
 import { createHmac } from 'node:crypto';
@@ -73,7 +75,12 @@ const app = buildApp({
         }),
   dimensioneMaxFile: config.dimensioneMaxFile,
   documentazione: config.documentazione,
-  fastify: { logger: { level: process.env.LOG_LEVEL ?? 'info' } },
+  fastify: opzioniLog(config.log.livello),
+  tracciatoErrori: creaTracciatoErrori({
+    dsn: config.log.dsnErrori,
+    ambiente: config.log.ambiente,
+    rilascio: process.env.npm_package_version,
+  }),
 });
 registraErrore = (e) => {
   app.log.error(e, 'email non accodata');

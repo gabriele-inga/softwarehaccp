@@ -4,7 +4,8 @@
  * all'api stessa (`/api/v1/file-locali/…`). Mai attivo in produzione (lo impedisce la config).
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -106,6 +107,10 @@ export function archivioLocale(o: OpzioniArchivioLocale): ArchivioLocale {
     },
     async elimina(chiave) {
       await rm(percorso(chiave), { force: true });
+    },
+    async verifica() {
+      await mkdir(radice, { recursive: true });
+      await access(radice, constants.W_OK);
     },
     rotte(app) {
       app.register(

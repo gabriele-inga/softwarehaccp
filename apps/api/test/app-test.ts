@@ -26,7 +26,9 @@ export interface AppTest {
   chiudi: () => Promise<void>;
 }
 
-export function creaAppTest(): AppTest {
+export function creaAppTest(
+  opzioni: Pick<Parameters<typeof buildApp>[0], 'fastify' | 'tracciatoErrori'> = {},
+): AppTest {
   const { url, urlAdmin } = inject('dbTest');
   const conn = creaDb(url, { max: 5 });
   const email: JobEmail[] = [];
@@ -45,6 +47,7 @@ export function creaAppTest(): AppTest {
   const chiaveDueFattori = Buffer.alloc(32, 42);
   const archivio = archivioMemoria();
   const app = buildApp({
+    ...opzioni,
     db: conn.db,
     auth,
     accodaEmail,

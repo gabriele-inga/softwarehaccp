@@ -41,11 +41,25 @@ export function inviaErrore(
   return reply.code(stato).send(corpo);
 }
 
+/** Segnalazione di un errore imprevisto (F-015: Sentry/GlitchTip, se configurato). */
+export type SegnalaErrore = (errore: unknown, req: FastifyRequest) => void;
+
 /**
  * Error handler dell'app: `ErroreApi` → suo stato e codice; errori client di Fastify (es. JSON
- * malformato, corpo troppo grande) → loro stato 4xx; il resto → 500 generico, senza dettagli.
+ * malformato, corpo troppo grande) → loro stato 4xx; il resto → 500 generico, senza dettagli,
+ * nel log e (F-015) segnalato con `segnala`.
  */
-export function gestoreErrori(
+export function creaGestoreErrori(segnala?: SegnalaErrore) {
+  return (errore: FastifyError, req: FastifyRequest, reply: FastifyReply): FastifyReply => {
+    const r = rispondiErrore(errore, req, reply);
+    if (r.statusCode >= 500) segnala?.(errore, req);
+    return r;
+  };
+}
+
+export const gestoreErrori = creaGestoreErrori();
+
+function rispondiErrore(
   errore: FastifyError,
   req: FastifyRequest,
   reply: FastifyReply,
@@ -59,6 +73,6 @@ export function gestoreErrori(
   if (errore.statusCode !== undefined && errore.statusCode >= 400 && errore.statusCode < 500) {
     return inviaErrore(reply, errore.statusCode, 'RICHIESTA_NON_VALIDA', 'Richiesta non valida');
   }
-  req.log.error(errore);
+  req.log.error({ err: errore }, 'errore imprevisto');
   return inviaErrore(reply, 500, 'ERRORE_INTERNO', 'Si è verificato un errore imprevisto');
 }

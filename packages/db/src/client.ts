@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema.js';
@@ -18,4 +19,27 @@ export function creaDb(url: string, opzioni: { max?: number } = {}): Connessione
     db: drizzle(client, { schema }),
     chiudi: () => client.end({ timeout: 5 }),
   };
+}
+
+/**
+ * F-015: il DB risponde? Nessuna tabella letta (niente dati di tenant): solo `select 1`, con un
+ * tempo massimo per non bloccare i controlli di prontezza.
+ */
+export async function dbRaggiungibile(db: Db, timeoutMs = 2000): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      db.execute(sql`select 1`),
+      new Promise((_, ko) => {
+        timer = setTimeout(() => {
+          ko(new Error('timeout'));
+        }, timeoutMs);
+      }),
+    ]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
