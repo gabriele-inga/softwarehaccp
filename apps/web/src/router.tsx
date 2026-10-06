@@ -45,6 +45,7 @@ import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
 import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
 import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
 import { PaginaCompilaModello } from './pagine/modelli-documento/PaginaCompilaModello.js';
+import { PaginaReport } from './pagine/report/PaginaReport.js';
 import { PaginaModuli } from './pagine/moduli/PaginaModuli.js';
 import { PaginaModelloDocumento } from './pagine/modelli-documento/PaginaModelloDocumento.js';
 import { PaginaModelliDocumento } from './pagine/modelli-documento/PaginaModelliDocumento.js';
@@ -391,6 +392,12 @@ const moduli = createRoute({
   path: '/moduli',
   component: PaginaModuli,
 });
+// F-099: report di confronto tra sedi (funzione Pro).
+const report = createRoute({
+  getParentRoute: () => tenant,
+  path: '/report',
+  component: PaginaReport,
+});
 // F-098: audit interni con checklist (funzione Pro).
 const verifiche = createRoute({
   getParentRoute: () => tenant,
@@ -569,6 +576,7 @@ const alberoRotte = radice.addChildren([
     modelloDocumento,
     compilaModello,
     moduli,
+    report,
     checklistVerifica,
     ricette,
     materiePrime,

@@ -207,3 +207,30 @@ export async function andamentoSede(
   for (const r of chiuse) voce(r.k).ncChiuse = r.n;
   return [...mappa.values()].sort((a, b) => a.inizio.localeCompare(b.inizio));
 }
+
+export type TotaliPeriodo = Omit<VoceAndamento, 'inizio'>;
+
+/** F-099: totali della sede tra `da` e `a` (stesse definizioni dell'andamento, F-074). */
+export async function totaliPeriodoSede(
+  tx: Tx,
+  sedeId: string,
+  da: Date,
+  a: Date,
+): Promise<TotaliPeriodo> {
+  const voci = await andamentoSede(tx, sedeId, da, a, 'mese');
+  const totale: TotaliPeriodo = {
+    attesi: 0,
+    inFinestra: 0,
+    ncAperte: 0,
+    ncChiuse: 0,
+    fuoriLimite: 0,
+  };
+  for (const v of voci) {
+    totale.attesi += v.attesi;
+    totale.inFinestra += v.inFinestra;
+    totale.ncAperte += v.ncAperte;
+    totale.ncChiuse += v.ncChiuse;
+    totale.fuoriLimite += v.fuoriLimite;
+  }
+  return totale;
+}

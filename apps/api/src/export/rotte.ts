@@ -35,12 +35,14 @@ import {
   type Funzionalita,
   type TipoExport,
   RIGHE_REGISTRO_VUOTO,
+  schemaFiltriConfronto,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
+import { periodiConfronto, sediDelReport } from '../report/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
   contesto,
@@ -71,6 +73,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   registro_vuoto: ['registri'],
   // F-166: si richiede solo da `POST /compilazioni`.
   documento_compilato: ['documenti'],
+  // F-099: le sedi del report sono quelle con `dashboard` in lettura.
+  report_confronto: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -168,6 +172,22 @@ export function rotteExport(
           richiedi(ctx, 'export', 'scrittura', p.sedeId ?? undefined);
           parametri = { versioneId: v.id, numero: v.numero };
           sedeExport = p.sedeId;
+        }
+        if (b.tipo === 'report_confronto') {
+          richiediFunzione(ctx, 'report_avanzati');
+          const f = schemaFiltriConfronto.safeParse({
+            dal: b.dal,
+            al: b.al,
+            confrontoDal: b.confrontoDal,
+            confrontoAl: b.confrontoAl,
+          });
+          if (!f.success)
+            throw new ErroreApi(400, 'VALIDAZIONE', 'Periodi non validi', {
+              al: ['Periodo non valido'],
+            });
+          const sedi = await sediDelReport(tx, ctx);
+          if (sedi.length === 0) richiedi(ctx, 'dashboard', 'lettura');
+          parametri = { ...periodiConfronto(f.data), sedi: sedi.map((s) => s.id) };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

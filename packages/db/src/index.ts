@@ -193,6 +193,8 @@ export {
 } from './documenti.js';
 export {
   andamentoSede,
+  totaliPeriodoSede,
+  type TotaliPeriodo,
   type VoceAndamento,
   datiDashboard,
   type DatiDashboard,

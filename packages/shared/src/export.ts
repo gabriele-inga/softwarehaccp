@@ -19,6 +19,8 @@ export const TIPI_EXPORT = [
   'registro_vuoto',
   /** F-166: modello compilato (si richiede con `POST /compilazioni`). */
   'documento_compilato',
+  /** F-099: confronto tra sedi e periodi (funzione Pro `report_avanzati`). */
+  'report_confronto',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -45,6 +47,9 @@ export const schemaRichiestaExport = z
     al: z.iso.date().optional(),
     /** F-078: versione del piano da esportare. */
     versioneId: z.uuid().optional(),
+    /** F-099: periodo di confronto del report (vuoto: periodo precedente). */
+    confrontoDal: z.iso.date().optional(),
+    confrontoAl: z.iso.date().optional(),
     /** F-098: audit interno (report). */
     verificaId: z.uuid().optional(),
     /** F-165: modello di documento (uuid dell'azienda o codice della piattaforma). */

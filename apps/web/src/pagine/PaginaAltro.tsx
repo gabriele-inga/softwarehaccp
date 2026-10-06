@@ -270,6 +270,13 @@ export function PaginaAltro() {
             <Voce>{t('moduli')}</Voce>
           </Link>
         ) : null}
+        {contesto.data?.funzioni.includes('report_avanzati') &&
+        permessi &&
+        permessi.dashboard.livello !== 'nessuno' ? (
+          <Link to="/t/$tenantId/report" params={{ tenantId }} className={classeVoce}>
+            <Voce>{t('report')}</Voce>
+          </Link>
+        ) : null}
         {contesto.data?.funzioni.includes('audit_interni') &&
         permessi &&
         permessi.piano.livello !== 'nessuno' ? (

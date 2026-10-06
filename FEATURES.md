@@ -1424,13 +1424,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Frequenze e prodotti restano configurati dal consulente; test della separazione e della migrazione
 - Completata il: 2026-10-06 · File: `packages/shared/src/{piano-pulizie,registri}.ts`, `packages/db/migrations/0109_pulizia_sanificazione.sql`, `packages/db/src/schema.ts`, `apps/api/src/registri/piano-pulizie.ts` (+ test), `apps/web/src/pagine/pulizie/{PaginaPulizie,PaginaPianoPulizie}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `e2e/test/demo.spec.ts`, `docs/05`, `docs/06`
 
-### [ ] F-099 Report avanzati e confronto tra sedi · M
+### [x] F-099 Report avanzati e confronto tra sedi · M
 - Dipende da: F-074, F-075
 - Criteri di accettazione:
   - Confronto dell'indice di completamento, delle NC e dei fuori limite tra sedi e periodi
   - Export CSV/PDF del report
   - Test di isolamento sui dati aggregati
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{report,export,index}.ts` (+ test), `packages/db/src/{dashboard,index}.ts`, `packages/pdf-templates/src/{report,index}.ts` (+ test), `apps/api/src/report/rotte.ts` (+ test), `apps/api/src/{app,export/rotte}.ts`, `apps/worker/src/{export,export-report}.ts` (+ test), `apps/web/src/pagine/report/PaginaReport.tsx` (+ test), `apps/web/src/api/report.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `docs/06`
 
 ### [ ] F-100 Antivirus sugli upload · S
 - Dipende da: F-012

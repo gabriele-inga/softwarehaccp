@@ -19,3 +19,4 @@ export {
   type DatiModuloPdf,
   type DatiRegistroVuotoPdf,
 } from './moduli.js';
+export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';

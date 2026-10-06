@@ -761,3 +761,9 @@
 - Decisioni: stesse chiavi dei campi nei due template per riusare la compilazione rapida; l'attività di una voce non si cambia dopo la creazione (il punto è legato al suo registro); prodotti, dosi e frequenze restano del consulente (nessun valore predefinito).
 - Problemi / debito tecnico: le aziende che usavano un unico registro "Pulizia e sanificazione" per entrambe le attività continuano a vederlo con quel nome (il modello già creato non si rinomina); il collegamento "Segna insieme le N pulizie da fare" in "Oggi" conta anche le sanificazioni.
 - Prossima feature suggerita: F-099
+
+## 2026-10-06 — F-099 Report avanzati e confronto tra sedi
+- Fatto: totali per sede e periodo (`totaliPeriodoSede`, stesse definizioni dell'andamento F-074) e composizione condivisa (`componiConfronto`) tra api e worker; rotte `/report/confronto` (JSON) e `.csv` con audit, funzione Pro `report_avanzati`, solo le sedi con il cruscotto in lettura; esportazione PDF `report_confronto` (orizzontale) con le sedi fissate alla richiesta; pagina web "Confronto tra sedi" con periodo, confronto predefinito sul periodo precedente o scelto, tabella accessibile per sede con differenza dell'indice in punti percentuali, CSV e PDF.
+- Decisioni: il confronto senza date esplicite è il periodo precedente di uguale durata; i periodi futuri si contano fino ad adesso; solo conteggi, nessun giudizio di conformità. La demo ha una sola sede: il confronto tra periodi è comunque dimostrabile.
+- Problemi / debito tecnico: nessun grafico nel report (la tabella basta per ora; i grafici sono nell'andamento del cruscotto).
+- Prossima feature suggerita: F-096

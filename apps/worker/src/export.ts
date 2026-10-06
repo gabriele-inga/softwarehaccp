@@ -23,6 +23,7 @@ import {
   pdfNc,
   pdfPiano,
   pdfRegistri,
+  pdfConfrontoSedi,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
@@ -44,6 +45,7 @@ import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
+import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
@@ -158,6 +160,9 @@ const MODELLI: Record<string, Componi> = {
       },
     });
   },
+  // F-099: confronto tra le sedi decise alla richiesta.
+  report_confronto: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriPiano.parse(e.parametri);
