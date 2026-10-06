@@ -26,4 +26,16 @@ describe('testi italiani', () => {
       expect(valore, chiave).not.toMatch(/certificat|garantit|garantisc/i);
     }
   });
+
+  caso('F-083: niente "a norma", "conforme alla legge" né firma digitale o qualificata', () => {
+    for (const [chiave, valore] of testi(it)) {
+      expect(valore, chiave).not.toMatch(
+        /\ba norma\b|conformità garantita|conforme alla (legge|normativa)|firma (digitale|qualificata)/i,
+      );
+    }
+  });
+
+  caso('F-083: le pagine legali dichiarano di essere segnaposto da validare con un legale', () => {
+    expect(it.legale.segnaposto).toContain('DA VALIDARE CON UN LEGALE');
+  });
 });

@@ -15,6 +15,7 @@ import {
   type ErroriCampi,
 } from '../accesso/comune.js';
 import { CampiAzienda } from './campi.js';
+import { LinkLegali } from '../legale/comune.js';
 
 /** F-017: "Crea la tua azienda" (chi la crea ne diventa Amministratore). */
 export function PaginaCreaAzienda() {
@@ -50,6 +51,7 @@ export function PaginaCreaAzienda() {
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
         <CampiAzienda errori={errori} />
+        <LinkLegali introduzione />
         <InviaModulo
           inCorso={crea.isPending}
           testo={t('crea')}

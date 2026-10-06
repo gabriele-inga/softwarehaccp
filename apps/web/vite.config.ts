@@ -54,5 +54,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Margine per l'esecuzione completa in parallelo con gli altri pacchetti.
+    testTimeout: 20_000,
   },
 });

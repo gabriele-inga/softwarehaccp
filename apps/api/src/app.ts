@@ -1,5 +1,6 @@
-import { HEADER_ANTI_CSRF } from '@haccp/shared';
+import { HEADER_ANTI_CSRF, schemaInfoLegali, type SubResponsabile } from '@haccp/shared';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
 import { gestoreErrori, inviaErrore } from './errori.js';
@@ -69,6 +70,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   urlApp?: string;
   /** F-076: accodamento della generazione di un PDF (senza: la richiesta resta in coda). */
   accodaExport?: AccodaExport;
+  /** F-083: sub-responsabili mostrati nell'informativa privacy (pubblici). */
+  subResponsabili?: SubResponsabile[];
   /** F-069: smistamento immediato delle notifiche di un tenant (dopo il commit). */
   smistaNotifiche?: (tenantId: string) => Promise<void>;
 }
@@ -87,6 +90,7 @@ export function buildApp({
   urlApp = 'http://localhost:5173',
   smistaNotifiche = () => Promise.resolve(),
   accodaExport = () => Promise.resolve(),
+  subResponsabili = [],
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -109,6 +113,18 @@ export function buildApp({
   app.register(
     (api, _opts, fatto) => {
       api.get('/ping', { schema: { hide: true } }, () => ({ ok: true }));
+      // F-083: informazioni legali pubbliche (senza sessione), per le pagine privacy e termini.
+      api.withTypeProvider<ZodTypeProvider>().get(
+        '/info/legali',
+        {
+          schema: {
+            tags: ['info'],
+            summary: 'Sub-responsabili del trattamento configurati per l’installazione',
+            response: { 200: schemaInfoLegali },
+          },
+        },
+        () => ({ subResponsabili }),
+      );
       rotteAuth(api, dipendenze);
       rotteConsulente(api, dipendenze);
       rottePreferenzeNotifiche(api, dipendenze);

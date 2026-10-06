@@ -13,6 +13,7 @@
 | Metodo | Path | Descrizione | Perm. |
 |---|---|---|---|
 | POST | `/auth/registrazione` | Nuovo utente (email, password, nome) | pubblico, rate limit |
+| GET | `/info/legali` | F-083: `{subResponsabili[{nome, servizio, paese}]}` dalla variabile `SUB_RESPONSABILI` dell'api (JSON; vuoto se assente), mostrato nell'informativa privacy segnaposto | pubblico |
 | POST | `/auth/login` · `/auth/logout` | Login/logout email+password | pubblico |
 | POST | `/auth/magic-link` · GET `/auth/magic-link/verifica` | Link di accesso via email | pubblico |
 | POST | `/auth/password/recupero` · `/auth/password/reimposta` | Reset password (F-010): `{email}` → sempre 204 (nessun indizio sull'esistenza dell'account), link monouso via email valido 1 h; `{token, password}` → 204, chiude tutte le sessioni, evento `reset_password` in `audit_accessi`; token scaduto/usato/manomesso → 400 `COLLEGAMENTO_NON_VALIDO` | pubblico |

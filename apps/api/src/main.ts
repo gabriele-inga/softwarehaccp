@@ -48,6 +48,7 @@ const app = buildApp({
   auth,
   accodaEmail,
   urlApp: config.auth.baseUrl,
+  subResponsabili: config.subResponsabili,
   // F-076: la richiesta è già salvata; se l'accodamento fallisce l'errore torna all'utente.
   accodaExport: async (job) => {
     await coda.accoda(CODA_EXPORT, schemaJobExport.parse(job));

@@ -19,6 +19,8 @@ import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
 import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
+import { PaginaPrivacy } from './pagine/legale/PaginaPrivacy.js';
+import { PaginaTermini } from './pagine/legale/PaginaTermini.js';
 import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
 import { PaginaDettaglioNc } from './pagine/nc/PaginaDettaglioNc.js';
 import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
@@ -116,6 +118,17 @@ const conToken = (search: Record<string, unknown>): { token: string | undefined 
       : undefined,
 });
 
+// F-083: pagine informative pubbliche (testi segnaposto da validare con un legale).
+const privacy = createRoute({
+  getParentRoute: () => radice,
+  path: '/privacy',
+  component: PaginaPrivacy,
+});
+const termini = createRoute({
+  getParentRoute: () => radice,
+  path: '/termini',
+  component: PaginaTermini,
+});
 const registrati = createRoute({
   getParentRoute: () => radice,
   path: '/registrati',
@@ -531,6 +544,8 @@ const alberoRotte = radice.addChildren([
   ingresso,
   accesso,
   registrati,
+  privacy,
+  termini,
   invito,
   recuperoPassword,
   nuovaPassword,

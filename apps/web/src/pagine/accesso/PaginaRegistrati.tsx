@@ -20,6 +20,7 @@ import {
   valoriModulo,
   type ErroriCampi,
 } from './comune.js';
+import { LinkLegali } from '../legale/comune.js';
 
 const rotta = getRouteApi('/registrati');
 
@@ -89,6 +90,7 @@ export function PaginaRegistrati() {
           required
           errori={errori['password']}
         />
+        <LinkLegali introduzione />
         <InviaModulo inCorso={registra.isPending} testo={t('crea')} testoInCorso={t('inCorso')} />
       </form>
       <p>

@@ -60,4 +60,7 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   '/invito',
   '/disiscrizione-digest',
   PERCORSO_DISPOSITIVO,
+  // F-083: pagine informative pubbliche.
+  '/privacy',
+  '/termini',
 ];

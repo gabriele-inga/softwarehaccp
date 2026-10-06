@@ -160,6 +160,14 @@ class Dati {
 }
 
 export const test = base.extend<{ dati: Dati }>({
+  // F-083: l'avviso dei cookie tecnici è già stato chiuso (ha il suo test in legale.spec.ts).
+  page: async ({ page }, usa) => {
+    await page.addInitScript(() => {
+      if (!location.pathname.startsWith('/privacy'))
+        localStorage.setItem('haccp.cookie.visto', '1');
+    });
+    await usa(page);
+  },
   dati: async ({ request }, usa) => {
     const dati = new Dati(request);
     await usa(dati);

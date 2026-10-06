@@ -6,7 +6,9 @@ import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA, PERCORSO_DUE_FATTORI } from '.
 import { queryContesto } from '../api/query.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
+import { LinkLegali } from '../pagine/legale/comune.js';
 import { BannerCoda } from './BannerCoda.js';
+import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { ObbligoDueFattori } from './ObbligoDueFattori.js';
@@ -136,7 +138,12 @@ export function Shell() {
             </>
           )}
           <Outlet />
+          {/* F-083: nelle pagine di registrazione i link sono già sopra il tasto di invio. */}
+          {percorso === '/registrati' || percorso === PERCORSO_CREA_AZIENDA ? null : (
+            <LinkLegali className="mt-8 justify-center border-t border-neutro-200 pt-2" />
+          )}
         </main>
+        <BannerCookie />
       </div>
 
       {tenantId ? <Navigazione tenantId={tenantId} variante="inferiore" /> : null}

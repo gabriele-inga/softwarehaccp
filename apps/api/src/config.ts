@@ -1,4 +1,5 @@
 import { leggiConfigDb } from '@haccp/db';
+import { schemaSubResponsabile, type SubResponsabile } from '@haccp/shared';
 import { z } from 'zod';
 import type { ConfigS3 } from './file/archivio.js';
 
@@ -32,6 +33,8 @@ const schemaEnv = z.object({
   FILE_DIMENSIONE_MAX_MB: z.coerce.number().int().min(1).max(1024).default(20),
   /** OpenAPI su `/api/docs`; se assente è attiva ovunque tranne con `NODE_ENV=production`. */
   API_DOCS: z.enum(['true', 'false']).optional(),
+  /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
+  SUB_RESPONSABILI: z.string().trim().optional(),
 });
 
 /** Chiave di esempio di `.env.example`: accettata solo fuori produzione. */
@@ -47,6 +50,24 @@ export interface ConfigApi {
   storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
   documentazione: boolean;
+  /** F-083: sub-responsabili del trattamento (vuoto se non configurato). */
+  subResponsabili: SubResponsabile[];
+}
+
+function leggiSubResponsabili(valore: string | undefined): SubResponsabile[] {
+  if (!valore) return [];
+  let dati: unknown;
+  try {
+    dati = JSON.parse(valore);
+  } catch {
+    throw new Error('Configurazione api non valida — SUB_RESPONSABILI: JSON non valido');
+  }
+  const letto = z.array(schemaSubResponsabile).max(100).safeParse(dati);
+  if (!letto.success)
+    throw new Error(
+      'Configurazione api non valida — SUB_RESPONSABILI: serve un elenco di {nome, servizio, paese}',
+    );
+  return letto.data;
 }
 
 /** Legge e valida la configurazione dell'api dalle variabili d'ambiente. */
@@ -93,5 +114,6 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
         : { tipo: 'locale', ...(e.FILE_CARTELLA ? { cartella: e.FILE_CARTELLA } : {}) },
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
+    subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
   };
 }

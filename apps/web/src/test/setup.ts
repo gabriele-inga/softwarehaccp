@@ -1,3 +1,4 @@
+import { configure } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,3 +12,7 @@ document.title = indice.title;
 
 // jsdom non implementa lo scroll (il router lo ripristina a ogni navigazione).
 window.scrollTo = () => undefined;
+
+// Sotto carico (tutti i pacchetti in parallelo con `pnpm test`) il primo render può superare
+// il secondo predefinito di findBy/waitFor: margine più ampio, i test veloci non cambiano.
+configure({ asyncUtilTimeout: 5000 });

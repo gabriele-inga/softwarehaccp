@@ -1096,13 +1096,13 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Test automatici su header, CSRF e rate limit
 - Completata il: — · File: —
 
-### [ ] F-083 Pagine informative e privacy (segnaposto) · S
+### [x] F-083 Pagine informative e privacy (segnaposto) · S
 - Dipende da: F-006
 - Criteri di accettazione:
   - Pagine `/privacy` e `/termini` con testi segnaposto chiaramente marcati "DA VALIDARE CON UN LEGALE"; banner solo per i cookie tecnici
   - Link dal footer e dall'onboarding; elenco dei sub-responsabili configurabile
   - Test: nessun testo contiene "certificato HACCP" o "conformità garantita" (controllo automatico sulle stringhe i18n)
-- Completata il: — · File: —
+- Completata il: 2026-10-06 · File: `packages/shared/src/{legale,index}.ts`, `apps/api/src/{app,config,main}.ts` (+ test `app.test.ts`, `config.test.ts`), `apps/web/src/pagine/legale/{comune,PaginaPrivacy,PaginaTermini}.tsx` (+ test), `apps/web/src/componenti/{BannerCookie,Shell}.tsx`, `apps/web/src/pagine/{accesso/PaginaRegistrati,azienda/PaginaCreaAzienda}.tsx`, `apps/web/src/{accesso,router}.ts*`, `apps/web/src/i18n/{it,it.test}.ts`, `e2e/test/{legale.spec,fixture}.ts`, `.env.example`, `docs/06`
 
 ### [!] F-084 Gestione utente cessato e pseudonimizzazione · M
 - Dipende da: F-020, F-019

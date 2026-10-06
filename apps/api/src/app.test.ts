@@ -11,6 +11,12 @@ describe('api', () => {
     expect(res.json()).toEqual({ ok: true });
   });
 
+  it('F-083: GET /api/v1/info/legali è pubblica (elenco vuoto se non configurato)', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/info/legali' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ subResponsabili: [] });
+  });
+
   it('rotta inesistente → 404', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/non-esiste' });
     expect(res.statusCode).toBe(404);

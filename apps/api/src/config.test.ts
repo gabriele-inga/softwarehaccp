@@ -32,7 +32,19 @@ describe('leggiConfigApi', () => {
       },
       dimensioneMaxFile: 20 * 1024 * 1024,
       documentazione: true,
+      subResponsabili: [],
     });
+  });
+
+  it('F-083: legge e valida i sub-responsabili', () => {
+    const voce = { nome: 'Fornitore', servizio: 'Hosting', paese: 'Italia' };
+    expect(
+      leggiConfigApi({ ...base, SUB_RESPONSABILI: JSON.stringify([voce]) }).subResponsabili,
+    ).toEqual([voce]);
+    expect(() => leggiConfigApi({ ...base, SUB_RESPONSABILI: '[' })).toThrow(/SUB_RESPONSABILI/);
+    expect(() => leggiConfigApi({ ...base, SUB_RESPONSABILI: '[{"nome":""}]' })).toThrow(
+      /SUB_RESPONSABILI/,
+    );
   });
 
   it("espone l'OpenAPI solo fuori produzione, salvo API_DOCS esplicito", () => {
