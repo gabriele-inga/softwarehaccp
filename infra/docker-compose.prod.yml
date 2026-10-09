@@ -123,10 +123,13 @@ services:
       secrets: [ca_aggiuntiva]
     image: haccp/worker:${VERSIONE:-locale}
     restart: unless-stopped
-    environment: *ambiente-app
+    environment:
+      <<: *ambiente-app
+      BACKUP_STATO_DIR: /stato-backup
     volumes:
-      # Ancore della catena di audit (F-123): da includere nel backup off-site (F-091).
+      # Ancore della catena di audit (F-123): incluse nel backup off-site (F-091).
       - ancore:/var/lib/haccp/ancore-audit
+      - statobackup:/stato-backup:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -156,6 +159,38 @@ services:
         condition: service_healthy
     networks: [app, dati]
 
+  # F-091: backup notturno (dump del DB, file dello storage, ancore dell'audit) in un repository
+  # restic cifrato off-site, retention e prova di ripristino mensile; esiti in `statobackup`,
+  # letti dal worker per l'allarme `backup.fallito`. Ripristino: infra/README.md.
+  backup:
+    build:
+      context: ..
+      dockerfile: infra/backup/Dockerfile
+    image: haccp/backup:${VERSIONE:-locale}
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?manca RESTIC_REPOSITORY}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?manca RESTIC_PASSWORD}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_ORARIO: ${BACKUP_ORARIO:-15 2 * * *}
+      PROVA_RIPRISTINO_ORARIO: ${PROVA_RIPRISTINO_ORARIO:-45 3 1 * *}
+      BACKUP_GIORNALIERI: ${BACKUP_GIORNALIERI:-7}
+      BACKUP_SETTIMANALI: ${BACKUP_SETTIMANALI:-4}
+      BACKUP_MENSILI: ${BACKUP_MENSILI:-12}
+      TZ: Europe/Rome
+    volumes:
+      - storagedata:/sorgenti/storage:ro
+      - ancore:/sorgenti/ancore:ro
+      - statobackup:/stato
+      # Solo se RESTIC_REPOSITORY=/repository (prove, o un secondo disco montato qui).
+      - repositorylocale:/repository
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [dati, app]
+
   # F-100 (facoltativo, piano Pro): `--profile antivirus` e CLAMAV_URL=tcp://clamav:3310.
   clamav:
     image: clamav/clamav:1.4
@@ -183,3 +218,5 @@ volumes:
   caddydata:
   caddyconfig:
   clamavdb:
+  statobackup:
+  repositorylocale:

@@ -21,6 +21,8 @@ SMTP_URL=smtp://localhost:25
 EMAIL_MITTENTE=Registri HACCP <noreply@localhost>
 OPERATORE_EMAIL=operatore@esempio.it
 CA_AGGIUNTIVA=${CA_AGGIUNTIVA:-/dev/null}
+RESTIC_REPOSITORY=/repository
+RESTIC_PASSWORD=$(casuale)
 FINE
 dc() { docker compose -p "$PROGETTO" -f docker-compose.prod.yml --env-file "$ENV_FILE" "$@"; }
 pulisci() {
@@ -83,6 +85,24 @@ for _ in $(seq 1 60); do
 done
 test "$STATO" = completato || { echo "export in stato: $STATO"; dc logs worker | tail -30; exit 1; }
 PDF=$(chiama GET "/t/$T/export/$EXP" | json .url)
-test "$(curl -fsS "$PDF" | head -c 5)" = '%PDF-'
+FILE_PDF=$(mktemp)
+curl -fsS -o "$FILE_PDF" "$PDF"
+test "$(head -c 5 "$FILE_PDF")" = '%PDF-'
+rm -f "$FILE_PDF"
+echo "--- backup, prova di ripristino e ripristino reale (F-091)"
+dc exec -T backup /opt/backup/backup.sh >/dev/null
+dc exec -T backup cat /stato/backup.json | grep -q '"esito":"ok"'
+dc exec -T backup /opt/backup/prova-ripristino.sh
+dc exec -T backup cat /stato/prova-ripristino.json | grep -q '"esito":"ok"'
+# Un'azienda creata dopo il backup sparisce col ripristino; il file caricato prima resta.
+chiama POST /tenant '{"ragioneSociale":"Dopo il backup"}' >/dev/null
+test "$(chiama GET /me | json .membership.length)" = 2
+dc stop api worker >/dev/null
+dc exec -T -e CONFERMA=si backup /opt/backup/ripristina.sh >/dev/null
+dc start api worker >/dev/null
+for _ in $(seq 1 60); do curl -fsS "$BASE/ready" >/dev/null 2>&1 && break; sleep 2; done
+curl -fsS "$BASE/ready" >/dev/null
+test "$(chiama GET /me | json .membership.length)" = 1
+test "$(chiama GET "/t/$T/file/$ID" | json .nome)" = prova.pdf
 rm -f "$COOKIE"
 echo "Smoke test superato."

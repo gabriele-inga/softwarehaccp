@@ -135,6 +135,29 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       ],
     }),
   },
+  // F-091: all'operatore piattaforma. Solo il motivo e l'ora dell'ultimo esito.
+  allarme_backup: {
+    parametri: z
+      .object({
+        motivo: z.enum(['fallito', 'assente', 'ripristino_fallito']),
+        il: z.string().regex(/^(mai|\d{4}-\d{2}-\d{2}T[\d:.]+Z)$/),
+      })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `[${NOME_PRODOTTO}] Allarme backup: ${MOTIVI_BACKUP[p.motivo ?? ''] ?? ''}`,
+      titolo: 'Allarme backup',
+      paragrafi: [
+        `${MOTIVI_BACKUP[p.motivo ?? ''] ?? ''} (ultimo esito: ${p.il ?? ''}).`,
+        'Controlla i log del servizio "backup" e la destinazione off-site; la procedura di ripristino è in infra/README.md. L\'avviso si ripete ogni giorno finché il problema resta.',
+      ],
+    }),
+  },
+};
+
+const MOTIVI_BACKUP: Record<string, string> = {
+  fallito: 'L’ultimo backup è fallito',
+  assente: 'Nessun backup riuscito nelle ultime ore previste',
+  ripristino_fallito: 'La prova di ripristino è fallita',
 };
 
 export const PIE_DI_PAGINA = `Email automatica di ${NOME_PRODOTTO}: non rispondere a questo messaggio.`;

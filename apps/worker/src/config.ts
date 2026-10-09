@@ -48,6 +48,8 @@ const schemaEnv = z
       )
       .optional(),
     ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
+    // F-091: cartella con gli esiti del servizio di backup (volume condiviso in sola lettura).
+    BACKUP_STATO_DIR: z.string().trim().min(1).optional(),
     // F-100: ClamAV (clamd) per la scansione dei file caricati, come nell'api.
     CLAMAV_URL: z
       .string()
@@ -85,6 +87,8 @@ export interface ConfigWorker {
   /** F-015: file del battito (assente: solo il controllo del DB) ed errori remoti. */
   battitoFile?: string;
   errori: { dsn?: string; ambiente: string };
+  /** F-091: esiti del servizio di backup (assente: nessun controllo dei backup). */
+  backupStatoDir?: string;
   /** F-100: indirizzo di clamd (assente: antivirus non configurato). */
   clamavUrl?: string;
 }
@@ -125,6 +129,7 @@ export function leggiConfigWorker(
     ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
     ...(e.WORKER_BATTITO_FILE === undefined ? {} : { battitoFile: e.WORKER_BATTITO_FILE }),
     ...(e.CLAMAV_URL ? { clamavUrl: e.CLAMAV_URL } : {}),
+    ...(e.BACKUP_STATO_DIR ? { backupStatoDir: e.BACKUP_STATO_DIR } : {}),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
       ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,

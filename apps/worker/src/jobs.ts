@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createTransport } from 'nodemailer';
 import { jobScansioneFile, scansioneClamd } from './antivirus.js';
 import { archivioSuFile } from './archivio-ancore.js';
+import { jobControlloBackup } from './controllo-backup.js';
 import type { DefinizioneJob } from './coda.js';
 import { SMTP_CONSOLE, type ConfigWorker } from './config.js';
 import { trasportoConsole } from './email/console.js';
@@ -55,6 +56,10 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
       scansiona: config.clamavUrl ? scansioneClamd(config.clamavUrl) : null,
       archivio: archivioWorker(config.storage),
     }),
+    // F-091: allarme se i backup falliscono o mancano.
+    ...(config.backupStatoDir
+      ? [jobControlloBackup({ cartellaStato: config.backupStatoDir, email })]
+      : []),
     email as DefinizioneJob,
   ];
 }

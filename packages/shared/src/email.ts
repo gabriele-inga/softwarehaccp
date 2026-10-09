@@ -7,6 +7,8 @@ export const CODA_EMAIL = 'email';
 export const MODELLI_EMAIL = [
   'prova',
   'allarme_audit',
+  // F-091: backup fallito, assente da troppo o prova di ripristino fallita.
+  'allarme_backup',
   'verifica_email',
   'reset_password',
   'invito',
