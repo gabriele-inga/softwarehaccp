@@ -348,3 +348,10 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Serve per UI, email ed export PDF, ma non blocca lo sviluppo.
 - **Blocca:** nessuna feature (solo branding).
 - **Proposta:** nome di lavoro provvisorio "HACCP Suite", palette neutra con verde/giallo/rosso come richiesto.
+
+### Q-208 — Cosa può vedere l'organo di controllo dal QR senza credenziali · DEFAULT IN USO
+- **Domanda:** Con il link/QR di sola lettura per l'ispezione (F-172), quali sezioni e quali dati personali (nomi degli addetti, dati del titolare) è lecito e opportuno mostrare senza autenticazione, e per quanto tempo deve restare valido il link?
+- **Perché conta:** Privacy (dati personali di titolare e dipendenti) e sicurezza di un accesso senza account.
+- **Blocca:** nulla (F-172 procede con il default).
+- **Ipotesi di default provvisoria:** l'azienda sceglie le sezioni a ogni generazione; link revocabile con durata scelta alla generazione; ogni accesso registrato. Da validare con un legale/DPO.
+

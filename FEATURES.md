@@ -134,6 +134,11 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 64. F-083 Pagine informative e privacy (segnaposto)
 65. F-086 Seed demo "Trattoria da Esempio"
 66. F-169 Inserimento tardivo di un controllo mancato (scoperta in F-087)
+67. F-170 QR sul frigorifero leggibile con la fotocamera del telefono (richiesta 2026-10-09)
+68. F-171 Dati del titolare, SCIA e visura camerale (richiesta 2026-10-09)
+69. F-172 Accesso dell'organo di controllo con QR in sola lettura (richiesta 2026-10-09)
+70. F-173 Storico di pulizie e sanificazioni per addetto (richiesta 2026-10-09)
+71. F-174 Manuale HACCP dell'azienda (richiesta 2026-10-09)
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
@@ -1166,7 +1171,7 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Avvio da zero su una macchina pulita con `docker compose up -d` e smoke test `/ready` verde
 - Completata il: 2026-10-06 · File: `infra/docker/Dockerfile`, `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile`, `infra/.env.prod.example`, `infra/smoke-test.sh`, `infra/README.md`, `infra/docker-compose.dev.yml`, `.dockerignore`, `.github/workflows/ci.yml`, `apps/api/src/ops/prepara-storage.ts`, `packages/db/scripts/migra.ts`, `apps/{api,worker}/src/config.ts` (+ test), `apps/worker/src/immagine-docker.test.ts`, `apps/web/src/sicurezza-web.test.ts`, `apps/{api,worker}/package.json`, `packages/db/package.json`, `pnpm-lock.yaml`, `.env.example`, `README.md`, `CLAUDE.md`, `docs/04`, `docs/10`
 
-### [ ] F-091 Backup e restore testati · M
+### [~] F-091 Backup e restore testati · M
 - Dipende da: F-090
 - Criteri di accettazione:
   - Servizio `backup` (pg_dump cifrato + restic di DB e MinIO) con retention ESEMPIO configurabile e destinazione off-site da env
@@ -1593,4 +1598,51 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Oltre la soglia di inserimento tardivo della sede il motivo è obbligatorio (anche lato api); la registrazione si collega al controllo mancato e resta marcata "inserimento tardivo"
   - Test web ed E2E (UF-05)
 - Completata il: 2026-10-06 · File: `packages/shared/src/registrazioni.ts`, `apps/api/src/registri/registrazioni.ts` (+ test), `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test `compila.test.tsx`), `apps/web/src/pagine/PaginaOggi.tsx` (+ test `oggi.test.tsx`), `apps/web/src/{router.tsx,i18n/it.ts}`, `demo/dati.ts`, `e2e/test/{tardivo.spec,fixture}.ts`, `docs/06`
+
+### [ ] F-170 QR sul frigorifero leggibile con la fotocamera del telefono · S
+- Dipende da: F-036, F-169
+- Richiesta del 2026-10-09. Oggi (F-036) il QR contiene un token letto solo dallo scanner dentro l'app.
+- Criteri di accettazione:
+  - Il QR delle etichette contiene l'indirizzo `URL_PUBBLICO/qr/<token>`: inquadrato con la fotocamera del telefono apre la web app (accesso se serve, poi ritorno) direttamente sulla compilazione di quel punto (es. temperatura del frigorifero); lo scanner in-app continua a funzionare con le etichette già stampate
+  - Se c'è un controllo mancato di quel punto, la pagina propone anche l'inserimento tardivo (F-169) con l'ora in cui doveva essere fatto
+  - Permessi invariati (404 se il punto non è accessibile); test web ed E2E da smartphone
+- Completata il: — · File: —
+
+### [ ] F-171 Dati del titolare, SCIA e visura camerale · M
+- Dipende da: F-017, F-018, F-055
+- Richiesta del 2026-10-09.
+- Criteri di accettazione:
+  - Azienda: titolare o legale rappresentante (nome, cognome, codice fiscale, qualifica, recapiti), sede legale, numero REA e Camera di commercio, PEC; tutti facoltativi, nessun obbligo inventato
+  - Sede: dati della SCIA/notifica sanitaria (numero o protocollo, data, Comune/SUAP, attività dichiarate) ed eventuale riconoscimento; allegati nell'archivio documenti (ricevuta SCIA, visura camerale) con data del documento
+  - Modifica solo Admin/Consulente, letture secondo i permessi, audit di ogni modifica; dati personali del titolare trattati come da `docs/10` (export e cancellazione)
+  - I dati compaiono nella modalità ispezione (F-148) e nell'intestazione dei PDF dove utile; dati demo in `demo/dati.ts`; test di permessi e isolamento
+- Completata il: — · File: —
+
+### [ ] F-172 Accesso dell'organo di controllo con QR in sola lettura · M
+- Dipende da: F-148, F-079, F-171
+- Richiesta del 2026-10-09 (es. NAS, ASL in ispezione). Cosa mostrare senza credenziali: Q-208 (default in uso: decide l'azienda, minimo indispensabile).
+- Criteri di accettazione:
+  - Admin/Resp. HACCP genera per una sede un link con QR da mostrare all'ispettore: apre senza account la modalità ispezione in sola lettura (piano, registri del periodo, pulizie con chi e quando, NC, documenti, dati del titolare e SCIA) e permette di scaricare il pacchetto PDF
+  - Token opaco casuale, durata scelta alla generazione (parametro tecnico configurabile), revocabile in ogni momento; un link per volta per sede; nessuna modifica possibile
+  - L'azienda sceglie quali sezioni includere; ogni generazione, apertura e revoca nell'audit log; limiti di frequenza sulle richieste
+  - Test: token scaduto, revocato o di un'altra azienda ⇒ 404; nessuna rotta di scrittura raggiungibile; nessuna dicitura di "conformità garantita"
+- Completata il: — · File: —
+
+### [ ] F-173 Storico di pulizie e sanificazioni per addetto · S
+- Dipende da: F-168
+- Richiesta del 2026-10-09: vedere quando sono state fatte le pulizie e da chi.
+- Criteri di accettazione:
+  - Vista storico del piano pulizie: per ogni voce data e ora di esecuzione, addetto che l'ha registrata, pulizia o sanificazione, eventuale inserimento tardivo; filtri per periodo, locale e addetto
+  - Stessi dati nell'export PDF dei registri e nella modalità ispezione
+  - Rispetta l'ambito di sede; test web e api
+- Completata il: — · File: —
+
+### [ ] F-174 Manuale HACCP dell'azienda · M
+- Dipende da: F-055, F-056, F-058, F-164, F-166
+- Richiesta del 2026-10-09 (ripresa delle richieste su caricamento documenti e modelli). Contenuti dei modelli della piattaforma: Q-115.
+- Criteri di accettazione:
+  - Sezione "Manuale HACCP" per sede: si carica il proprio manuale (PDF o Word) oppure lo si compila da un modello (della piattaforma, marcato "esempio", o dell'azienda) e se ne genera il PDF
+  - Una sola versione in vigore, versioni precedenti consultabili (F-056), approvazione con firma (F-058); in evidenza nella modalità ispezione e nel pacchetto per l'organo di controllo
+  - Permessi `documenti`, audit, test di isolamento; nessuna dicitura di conformità
+- Completata il: — · File: —
 
