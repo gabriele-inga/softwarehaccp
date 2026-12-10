@@ -13,8 +13,13 @@ dev-dist/
 .pgdata/
 .ancore-audit/
 e2e/.stato/
+e2e/.stato-*/
 e2e/test-results/
 e2e/playwright-report/
 .file-locali/
 .demo/
+.demo-*/
 .seed-demo/
+
+# Corsia personale (CLAUDE.md, "Lavoro in parallelo")
+CLAUDE.local.md

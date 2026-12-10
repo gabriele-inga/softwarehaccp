@@ -6,14 +6,16 @@
   "exports": {
     "./ambiente": "./ambiente.ts",
     "./dati": "./dati.ts",
-    "./totp": "./totp.ts"
+    "./totp": "./totp.ts",
+    "./porte": "./porte.ts"
   },
   "scripts": {
     "demo": "tsx avvia.ts",
     "reset": "tsx reset.ts",
     "typecheck": "tsc --noEmit -p .",
     "dati": "tsx dati-cli.ts",
-    "seed": "tsx seed-dev.ts"
+    "seed": "tsx seed-dev.ts",
+    "test": "tsx --test porte.test.ts"
   },
   "dependencies": {
     "@haccp/db": "workspace:^",
