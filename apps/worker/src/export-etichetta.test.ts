@@ -55,5 +55,23 @@ describe('etichetta di prodotto', () => {
     expect(d.lotto).toBe('L B1');
     expect(d.nutrizione).toBeNull();
     expect(d.mancanze).toEqual(['quantità netta']);
+
+    // F-305: peso variabile con peso e prezzo alla stampa.
+    const pv = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, {
+        ricettaId: biscotti,
+        lotto: 'B1',
+        dataProduzione: '2026-12-10',
+        formato: 'peso_variabile',
+        pesoNettoG: 250,
+        prezzoKg: 20,
+      }),
+    );
+    expect(pv).toMatchObject({
+      formato: 'peso_variabile',
+      quantitaNetta: '250 g',
+      prezzo: { perKg: '€ 20,00/kg', totale: '€ 5,00' },
+      mancanze: [],
+    });
   });
 });

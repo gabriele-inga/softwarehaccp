@@ -1,15 +1,46 @@
 /**
- * PDF dell'etichetta UE di prodotto (F-304, corsia B), formato completo: etichetta A6
- * (105 × 148 mm, bordo tratteggiato da ritagliare) su foglio A4, con le note di controllo fuori
- * dall'area dell'etichetta. Caratteri a 8 pt: altezza della x sopra 1,2 mm (art. 13 par. 2
- * Reg. UE 1169/2011). Calcolo automatico da verificare: mai «conforme».
- * Fonte: docs/ricerche/F-304-etichetta-ue.md
+ * PDF dell'etichetta UE di prodotto (F-304, formati di F-305, corsia B): etichetta con bordo
+ * tratteggiato da ritagliare su foglio A4, con le note di controllo fuori dall'area
+ * dell'etichetta. Misure e caratteri per formato in `FORMATI` (scelte di impaginazione;
+ * altezza della x sopra 1,2 mm, o 0,9 mm sotto 80 cm²: art. 13 par. 2–3 Reg. UE 1169/2011).
+ * Calcolo automatico da verificare: mai «conforme».
+ * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-305-formati-etichetta.md
  */
 import { documentoPdf, escapa, type Intestazione } from './documento.js';
 
+export type FormatoEtichettaPdf =
+  'completo' | 'retro' | 'piccola' | 'minima' | 'sfuso' | 'peso_variabile';
+
+/** Larghezza e altezza minima in mm, corpo del carattere in pt, nome del formato. */
+export const FORMATI: Readonly<
+  Record<FormatoEtichettaPdf, { larghezza: number; altezza: number; pt: number; nome: string }>
+> = {
+  completo: { larghezza: 105, altezza: 148, pt: 8, nome: 'formato completo, 105 × 148 mm' },
+  retro: { larghezza: 100, altezza: 70, pt: 7.5, nome: 'retro, 100 × 70 mm' },
+  piccola: { larghezza: 70, altezza: 40, pt: 6.5, nome: 'confezione sotto 80 cm², 70 × 40 mm' },
+  minima: { larghezza: 30, altezza: 30, pt: 6.5, nome: 'confezione sotto 10 cm², 30 × 30 mm' },
+  sfuso: { larghezza: 148, altezza: 210, pt: 14, nome: 'cartello per prodotto sfuso, A5' },
+  peso_variabile: { larghezza: 100, altezza: 100, pt: 8, nome: 'peso variabile, 100 × 100 mm' },
+};
+
+/** Avvertenze di controllo specifiche del formato (fuori dall'etichetta). */
+const NOTE_FORMATO: Partial<Record<FormatoEtichettaPdf, string>> = {
+  retro:
+    'Denominazione e quantità netta vanno sul fronte, nello stesso campo visivo (Reg. UE 1169/2011, art. 13 par. 5).',
+  minima:
+    'Solo per confezioni con superficie maggiore sotto 10 cm²: l’elenco degli ingredienti va reso disponibile con altri mezzi o su richiesta (Reg. UE 1169/2011, art. 16 par. 2).',
+  piccola: 'Solo per confezioni con superficie maggiore sotto 80 cm² (art. 13 par. 3).',
+  sfuso:
+    'Cartello per prodotti non preimballati (D.Lgs. 231/2017, art. 19): da tenere in vista vicino al prodotto.',
+};
+
 export interface DatiEtichettaPdf {
-  denominazione: string;
+  formato?: FormatoEtichettaPdf;
+  /** `null` sul retro. */
+  denominazione: string | null;
   ingredienti: { testo: string; evidenza: boolean }[];
+  contiene?: string | null;
+  prezzo?: { perKg: string; totale: string | null } | null;
   tracce: string | null;
   quantitaNetta: string | null;
   data: { dicitura: string; valore: string } | null;
@@ -26,7 +57,7 @@ export interface DatiEtichettaPdf {
   mancanze: string[];
 }
 
-const riga = (etichetta: string | null, valore: string | null) =>
+const riga = (etichetta: string | null, valore: string | null | undefined) =>
   valore
     ? `<p>${etichetta ? `<span class="voce">${escapa(etichetta)}</span> ` : ''}${escapa(valore)}</p>`
     : '';
@@ -36,10 +67,15 @@ export function pdfEtichetta(
   d: DatiEtichettaPdf,
   generatoIl: Date,
 ) {
-  const titolo = `Etichetta – ${d.denominazione}`;
-  const ingredienti = d.ingredienti
-    .map((s) => (s.evidenza ? `<strong>${escapa(s.testo)}</strong>` : escapa(s.testo)))
-    .join('');
+  const formato = d.formato ?? 'completo';
+  const f = FORMATI[formato];
+  const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
+  const ingredienti =
+    d.ingredienti.length > 0
+      ? `<p><span class="voce">Ingredienti:</span> ${d.ingredienti
+          .map((s) => (s.evidenza ? `<strong>${escapa(s.testo)}</strong>` : escapa(s.testo)))
+          .join('')}.</p>`
+      : '';
   const nutrizione = d.nutrizione
     ? `<table class="nutr"><thead><tr><th>Dichiarazione nutrizionale</th><th>per ${escapa(d.nutrizione.riferimento)}</th></tr></thead><tbody>${d.nutrizione.righe
         .map(
@@ -51,26 +87,36 @@ export function pdfEtichetta(
   const data = d.data
     ? `<p><span class="voce">${escapa(d.data.dicitura)}</span> ${escapa(d.data.valore)}</p>`
     : '';
+  const prezzo = d.prezzo
+    ? `<p class="prezzo"><span class="voce">Prezzo al kg:</span> ${escapa(d.prezzo.perKg)}${
+        d.prezzo.totale ? ` · <span class="voce">Prezzo:</span> ${escapa(d.prezzo.totale)}` : ''
+      }</p>`
+    : '';
+  // «Contiene» in grassetto: è l'unica indicazione degli allergeni senza elenco (art. 21).
+  const contiene = d.contiene ? `<p><strong>${escapa(d.contiene)}</strong></p>` : '';
   const mancanze =
     d.mancanze.length > 0
       ? `<p><strong>Da completare prima dell’uso:</strong> ${d.mancanze.map(escapa).join('; ')}.</p>`
       : '';
+  const nota = NOTE_FORMATO[formato];
   const corpo = `<style>
-  .etichetta { width: 105mm; min-height: 148mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: 4mm; font-family: Arial, sans-serif; font-size: 8pt; line-height: 1.25; color: #000; }
-  .etichetta h1 { font-size: 13pt; margin: 0 0 2mm; }
-  .etichetta p { margin: 0 0 1.5mm; }
+  .etichetta { width: ${String(f.larghezza)}mm; min-height: ${String(f.altezza)}mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: ${formato === 'minima' ? '1.5' : '3'}mm; font-family: Arial, sans-serif; font-size: ${String(f.pt)}pt; line-height: 1.25; color: #000; overflow-wrap: anywhere; }
+  .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; }
+  .etichetta p { margin: 0 0 1mm; }
   .etichetta .voce { font-weight: bold; }
-  .etichetta table.nutr { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
-  .etichetta table.nutr th, .etichetta table.nutr td { border: 0.2mm solid #000; padding: 0.6mm 1mm; text-align: left; }
-  .etichetta table.nutr td.dicui { padding-left: 4mm; }
+  .etichetta table.nutr { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: ${String(f.pt)}pt; }
+  .etichetta table.nutr th, .etichetta table.nutr td { border: 0.2mm solid #000; padding: 0.4mm 0.8mm; text-align: left; }
+  .etichetta table.nutr td.dicui { padding-left: 3mm; }
   .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }
 </style>
-<div class="etichetta">
-<h1>${escapa(d.denominazione)}</h1>
-<p><span class="voce">Ingredienti:</span> ${ingredienti}.</p>
+<div class="etichetta formato-${formato}">
+${d.denominazione ? `<h1>${escapa(d.denominazione)}</h1>` : ''}
+${ingredienti}
+${contiene}
 ${riga(null, d.tracce)}
 ${nutrizione}
 ${riga(null, d.quantitaNetta)}
+${prezzo}
 ${data}
 ${riga(null, d.conservazione)}
 ${riga(null, d.istruzioniUso)}
@@ -79,6 +125,7 @@ ${riga('Origine:', d.origine)}
 ${riga(null, d.operatore)}
 </div>
 <div class="controllo">
+<p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
 <p>Calcolo automatico, da verificare: elenco degli ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati e arrotondati. La responsabilità delle informazioni resta dell’operatore del settore alimentare.</p>
 ${mancanze}
 </div>`;
