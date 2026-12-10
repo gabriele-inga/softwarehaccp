@@ -8,12 +8,12 @@ import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { AvvisoOk, RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
-import { ModuloCodice } from './PaginaDueFattori.js';
+import { ModuloCodice } from './ModuloCodice.js';
 
 /**
- * F-130 (docs/07 `/profilo`): dati dell'account e gestione della verifica in due passaggi:
- * nuovi codici di backup (i precedenti smettono di valere) e, per chi non è obbligato,
- * disattivazione. Chi ha perso telefono e codici chiede il reset al supporto.
+ * F-130 (docs/07 `/profilo`): dati dell'account e, solo per chi l'aveva già attiva (F-235),
+ * gestione della verifica in due passaggi: nuovi codici di backup e disattivazione.
+ * Chi ha perso telefono e codici chiede il reset al supporto.
  */
 export function PaginaProfilo() {
   const { t } = useTranslation('profilo');
@@ -54,17 +54,12 @@ export function PaginaProfilo() {
         <dt className="text-neutro-700">{t('email')}</dt>
         <dd className="break-all">{utente.email}</dd>
       </dl>
-      <section className="flex flex-col gap-3" aria-label={tDf('titolo')}>
-        <h2 className="text-lg font-semibold">{tDf('titolo')}</h2>
-        {disattiva.isSuccess ? <AvvisoOk>{tDf('disattivata')}</AvvisoOk> : null}
-        {!dueFattori.attiva ? (
-          <>
-            <p>{dueFattori.richiesta ? tDf('obbligatoria') : t('nonAttiva')}</p>
-            <Link to="/due-fattori" className="min-h-tocco content-center underline">
-              {t('attiva')}
-            </Link>
-          </>
-        ) : (
+      {/* F-235: la 2FA con l'app di autenticazione non si attiva più; chi l'aveva già attiva
+          continua a gestirla (nuovi codici, disattivazione) finché non arriva quella via email. */}
+      {disattiva.isSuccess ? <AvvisoOk>{tDf('disattivata')}</AvvisoOk> : null}
+      {dueFattori.attiva ? (
+        <section className="flex flex-col gap-3" aria-label={tDf('titolo')}>
+          <h2 className="text-lg font-semibold">{tDf('titolo')}</h2>
           <>
             <AvvisoOk>{tDf('attiva')}</AvvisoOk>
             <h3 className="font-semibold">{t('nuoviCodiciTitolo')}</h3>
@@ -117,8 +112,8 @@ export function PaginaProfilo() {
             )}
             <p className="text-sm text-neutro-700">{t('persoTutto')}</p>
           </>
-        )}
-      </section>
+        </section>
+      ) : null}
       <PreferenzeNotifiche />
       <MieiAccessi />
       <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">

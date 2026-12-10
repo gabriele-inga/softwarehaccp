@@ -1,4 +1,4 @@
-/** Verifica in due passaggi nella web app (F-011): seconda fase del login e attivazione. */
+/** Verifica in due passaggi nella web app (F-011, F-235): seconda fase del login e gestione. */
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -110,53 +110,29 @@ describe('login in due fasi', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/accedi di nuovo/);
   });
 
-  it('Admin senza 2FA ⇒ portato all’attivazione', async () => {
+  it('F-235: Amministratore senza 2FA ⇒ entra con la sola password', async () => {
     rispondi({
-      '/auth/login': () => json({ esito: 'accesso', utente: UTENTE, attivaDueFattori: true }),
-      '/me': () => json(me(true, false)),
+      '/auth/login': () => json({ esito: 'accesso', utente: UTENTE, attivaDueFattori: false }),
+      '/me': () => json(me(false, false)),
     });
     const { router } = await apriPagina('/accedi?ritorno=%2Fregistri');
     await accedi();
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/due-fattori');
+      expect(router.state.location.pathname).toBe('/registri');
     });
   });
 });
 
-describe('attivazione', () => {
-  it('QR, primo codice, codici di backup mostrati una volta', async () => {
-    rispondi({
-      '/me': () => json(me(true, false)),
-      '/auth/2fa/attiva': () =>
-        json({ segreto: 'ABCD EFGH', uri: 'otpauth://totp/x', qrSvg: '<svg></svg>' }),
-      '/auth/2fa/conferma': () => json({ codiciBackup: ['abcde-fghjk', 'mnpqr-stuvw'] }),
-    });
+describe('gestione (solo per chi l’aveva già attiva)', () => {
+  it('F-235: la pagina di attivazione non esiste più; nel profilo nessun invito ad attivarla', async () => {
+    rispondi({ '/me': () => json(me(false, false)) });
     await apriPagina('/due-fattori');
-    expect(await screen.findByText(/è obbligatoria/)).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Attiva' }));
-
-    const qr = await screen.findByRole('img', { name: /Codice QR/ });
-    expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
-    expect(screen.getByText('ABCD EFGH')).toBeDefined();
-    const esito = await axe.run(document.documentElement, {
-      rules: { 'color-contrast': { enabled: false } },
-    });
-    expect(
-      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
-    ).toEqual([]);
-
-    compila('Codice dell’app', '654321');
-    fireEvent.click(screen.getByRole('button', { name: 'Conferma' }));
-    expect(await screen.findByText('abcde-fghjk')).toBeDefined();
-    expect(corpi('/auth/2fa/conferma')).toEqual([{ codice: '654321' }]);
-  });
-
-  it('chi deve attivarla viene portato alla pagina da qualsiasi sezione', async () => {
-    rispondi({ '/me': () => json(me(true, false)) });
-    const { router } = await apriPagina('/registri');
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/due-fattori');
-    });
+    expect(screen.queryByRole('button', { name: 'Attiva' })).toBeNull();
+    cleanup();
+    await apriPagina('/profilo');
+    expect(await screen.findByText('anna@esempio.it')).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Verifica in due passaggi' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Attiva/ })).toBeNull();
   });
 
   it('attiva e non obbligatoria ⇒ dal profilo si può disattivare con un codice', async () => {
@@ -164,8 +140,7 @@ describe('attivazione', () => {
       '/me': () => json(me(false, true)),
       '/auth/2fa/disattiva': () => new Response(null, { status: 204 }),
     });
-    await apriPagina('/due-fattori');
-    fireEvent.click(await screen.findByRole('link', { name: 'Gestiscila dal tuo profilo' }));
+    await apriPagina('/profilo');
     compila(await screen.findByLabelText('Codice'), '111111');
     fireEvent.click(screen.getByRole('button', { name: /Disattiva la verifica/ }));
     await waitFor(() => {

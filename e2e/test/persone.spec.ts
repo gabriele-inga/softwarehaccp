@@ -7,15 +7,10 @@ import { datiDemo, expect, test } from './fixture.js';
 
 test('Persone: invito dall’Amministratore', async ({ page }, info) => {
   const demo = datiDemo();
-  const marco = demo.utenti.find((u) => u.email === 'marco@esempio.it');
-  // Codici di backup 4 e 5 (0–3 li usano gli altri test).
-  const codice = marco?.dueFattori?.codiciBackup[info.project.name === 'mobile' ? 5 : 4] ?? '';
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
   await page.getByLabel('Password').fill(demo.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
-  await page.getByLabel('Codice').fill(codice);
-  await page.getByRole('button', { name: 'Verifica' }).click();
   await expect(page).toHaveURL(`/t/${demo.tenantId}`);
 
   await page.goto(`/t/${demo.tenantId}/altro`);

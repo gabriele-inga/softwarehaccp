@@ -65,8 +65,18 @@ export const VALIDITA_LINK_ORE = { resetPassword: 1, verificaEmail: 24, invito: 
 /** F-129: attesa minima tra due reinvii del link di verifica allo stesso utente (secondi). */
 export const ATTESA_REINVIO_VERIFICA_SECONDI = 60;
 
-/** F-011: ruoli per cui la 2FA è obbligatoria (docs/08, docs/10). */
+/**
+ * F-011: ruoli "sensibili" (Amministratore e Consulente). Non entrano dai dispositivi condivisi
+ * con il solo PIN (F-022).
+ */
 export const RUOLI_DUE_FATTORI: readonly Ruolo[] = ['admin', 'consulente'];
+
+/**
+ * F-235: ruoli per cui la verifica in due passaggi è obbligatoria. Vuoto: la 2FA con l'app di
+ * autenticazione (TOTP) non si attiva più dall'interfaccia; tornerà obbligatoria con il codice
+ * via email (F-236).
+ */
+export const RUOLI_DUE_FATTORI_OBBLIGATORIA: readonly Ruolo[] = [];
 
 /**
  * F-011: codice dell'app di autenticazione (6 cifre) o codice di backup (lettere e cifre, il

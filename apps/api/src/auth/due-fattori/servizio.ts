@@ -7,7 +7,7 @@ import {
   usaCodiceBackup,
   type Db,
 } from '@haccp/db';
-import { RUOLI_DUE_FATTORI } from '@haccp/shared';
+import { RUOLI_DUE_FATTORI_OBBLIGATORIA } from '@haccp/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { decifra } from './cifratura.js';
 import { hashCodiceBackup, verificaTotp } from './totp.js';
@@ -25,7 +25,9 @@ export const EMITTENTE_TOTP = 'Registri HACCP';
 const COOKIE_SFIDA = '__Secure-haccp.due_fattori';
 const PERCORSO_COOKIE = '/api/v1/auth/2fa';
 
-export const stato = (db: Db, utenteId: string) => statoDueFattori(db, utenteId, RUOLI_DUE_FATTORI);
+/** F-235: `richiesta` è sempre falsa finché non arriva la 2FA via email (F-236). */
+export const stato = (db: Db, utenteId: string) =>
+  statoDueFattori(db, utenteId, RUOLI_DUE_FATTORI_OBBLIGATORIA);
 
 export function nuovoTokenSfida(): { token: string; hash: string } {
   const token = randomBytes(32).toString('base64url');

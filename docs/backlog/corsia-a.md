@@ -24,6 +24,8 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 | [ ] | F-209 | **Pulsante di emergenza** (specifica §9.1) | L | M | F-148, F-206 (F-094 opzionale) | Vedi §9.1 |
 | [ ] | F-210 | **Manuale di autocontrollo** per tipologia di attività (specifica §9.2) | L | M | F-174, F-060…F-064 | Vedi §9.2 |
 | [ ] | F-234 | Test web degli upload di nuovo verdi (7 test rossi già su master: logo, foto/allegati in compilazione, documenti, planimetria) | S | M | — | Causa individuata (probabile stato di scansione di F-100) e corretta nel codice o nei test; `pnpm test` verde |
+| [x] | F-235 | Verifica in due passaggi con app di autenticazione (TOTP) tolta dall'interfaccia e non più obbligatoria (2026-12-10, branch `feat/F-235-senza-totp`) | S | M | — | Admin e Consulente entrano con email e password; nessuna pagina di attivazione; demo senza codici; seconda fase del login e gestione dal profilo solo per chi l'aveva già attiva |
+| [ ] | F-236 | Verifica in due passaggi con **codice via email** (sostituisce la TOTP) e rimozione del codice TOTP (rotte `/auth/2fa/*`, tabella `due_fattori`, chiave `DUE_FATTORI_CHIAVE`) | M | M | F-235 | Codice monouso a scadenza inviato per email al login; obbligatorietà per ruolo configurabile; limiti di tentativi; audit; migrazione che toglie la tabella TOTP in una PR solo-migrazione |
 | [ ] | F-211 | **Hardening di sicurezza dei moduli di A** con agente dedicato (§12 bis) | M | M | F-206, F-209, F-210 | Modello delle minacce; suite avversariale su permessi/IDOR/tenant; scansioni senza finding alti aperti; un test di regressione per ogni finding corretto |
 
 ## 2. Moduli HACCP dalle Linee guida (§8 bis.3)

@@ -51,11 +51,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       tenantId,
       sedeId,
       password: PASSWORD_DEMO,
-      utenti: UTENTI.map((u) => ({
-        ...u,
-        ...(u.ruolo === 'admin' ? { dueFattori: ctx.dueFattoriMarco } : {}),
-        ...(u.ruolo === 'consulente' ? { dueFattori: ctx.dueFattoriRossi } : {}),
-      })),
+      utenti: UTENTI,
     };
     mkdirSync(dirname(o.file), { recursive: true });
     writeFileSync(o.file, JSON.stringify(dati, null, 2));
@@ -77,12 +73,6 @@ export function descriviDatiDemo(d: DatiDemo): string {
   const righe = [`  Utenti demo (password per tutti: ${d.password})`];
   for (const u of d.utenti) {
     righe.push(`   • ${RUOLI[u.ruolo].padEnd(19)} ${u.email}`);
-    if (u.dueFattori) {
-      righe.push(
-        `       2FA: aggiungi nell'app di autenticazione la chiave ${u.dueFattori.segreto}`,
-        `       oppure usa un codice di backup (uno per accesso): ${u.dueFattori.codiciBackup.slice(0, 3).join(', ')}…`,
-      );
-    }
   }
   return righe.join('\n');
 }
