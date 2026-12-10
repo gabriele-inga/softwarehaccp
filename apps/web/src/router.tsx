@@ -89,6 +89,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
+import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 // ── fine corsia B ──
 
@@ -500,6 +501,12 @@ const pulizie = createRoute({
 
 // ── fine corsia A ──
 // ── corsia B ──
+// F-301: allergeni, nutrienti e costi delle materie prime.
+const schedeMaterie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/schede-materie',
+  component: PaginaSchedeMaterie,
+});
 
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -642,7 +649,7 @@ const alberoRotte = radice.addChildren([
 
     // ── fine corsia A ──
     // ── corsia B ──
-
+    schedeMaterie,
     // ── fine corsia B ──
   ]),
 ]);

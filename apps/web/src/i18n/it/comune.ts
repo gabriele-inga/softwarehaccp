@@ -56,6 +56,7 @@ export const testiComune = {
     calendario: 'Calendario attività',
     tracciabilita: 'Tracciabilità e richiamo',
     materiePrime: 'Materie prime',
+    schedeMaterie: 'Allergeni, nutrienti e costi',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',
