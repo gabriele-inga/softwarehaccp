@@ -1,3 +1,4 @@
+import { classi } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
@@ -18,7 +19,10 @@ import { SelettoreSede } from './SelettoreSede.js';
 
 const ID_CONTENUTO = 'contenuto';
 
-/** Navigazione dell'azienda: sidebar su desktop (≥ md), barra inferiore su mobile. */
+/**
+ * Navigazione dell'azienda (F-200): su desktop (≥ md) sidebar grigia sotto la barra scura, con
+ * la voce attiva su superficie bianca; su mobile barra inferiore con l'icona attiva evidenziata.
+ */
 function Navigazione({
   tenantId,
   variante,
@@ -35,19 +39,26 @@ function Navigazione({
       <nav
         aria-label={t('comune:navigazionePrincipale')}
         data-testid="sidebar"
-        className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-neutro-200 md:bg-white md:p-3"
+        className="hidden md:sticky md:top-barra md:flex md:h-[calc(100dvh-var(--spacing-barra))] md:flex-col md:gap-0.5 md:overflow-y-auto md:p-3"
       >
-        <p className="px-3 py-4 text-lg font-bold text-primario">{t('comune:nomeApp')}</p>
-        {voci.map(({ to, etichetta, Icona }) => (
+        {voci.map(({ to, etichetta, Icona, inFondo }) => (
           <Link
             key={to}
             to={to}
             params={{ tenantId }}
             activeOptions={{ exact: to === '/t/$tenantId' }}
-            className="flex min-h-tocco items-center gap-3 rounded-lg px-3 text-neutro-700 hover:bg-neutro-100"
-            activeProps={{ className: 'bg-primario-tenue font-semibold text-primario-scuro' }}
+            className={classi(
+              'group flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-neutro-700 hover:bg-neutro-200 hover:text-neutro-900',
+              inFondo && 'mt-auto',
+            )}
+            activeProps={{
+              className: 'bg-superficie font-semibold text-neutro-900 shadow-voce-attiva',
+            }}
           >
-            <Icona aria-hidden="true" className="size-5" />
+            <Icona
+              aria-hidden="true"
+              className="size-5 text-neutro-600 group-aria-[current=page]:text-accento"
+            />
             {t(`nav:${etichetta}`)}
           </Link>
         ))}
@@ -58,7 +69,7 @@ function Navigazione({
     <nav
       aria-label={t('comune:navigazioneRapida')}
       data-testid="barra-inferiore"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-neutro-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-bordo bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="flex">
         {voci.map(({ to, etichetta, Icona }) => (
@@ -67,10 +78,12 @@ function Navigazione({
               to={to}
               params={{ tenantId }}
               activeOptions={{ exact: to === '/t/$tenantId' }}
-              className="flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-xs text-neutro-600"
-              activeProps={{ className: 'font-semibold text-primario-scuro' }}
+              className="group flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium text-neutro-600"
+              activeProps={{ className: 'font-semibold text-neutro-900' }}
             >
-              <Icona aria-hidden="true" className="size-6" />
+              <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-accento-tenue group-aria-[current=page]:text-accento-scuro">
+                <Icona aria-hidden="true" className="size-5" />
+              </span>
               <span className="max-w-full truncate">{t(`nav:${etichetta}`)}</span>
             </Link>
           </li>
@@ -81,7 +94,8 @@ function Navigazione({
 }
 
 /**
- * Layout dell'app. Dentro un'azienda (`/t/$tenantId/…`): selettore dell'azienda in alto e
+ * Layout dell'app (F-200). Barra superiore scura a tutta larghezza; dentro un'azienda
+ * (`/t/$tenantId/…`) contiene selettori di azienda e sede, ispezione e notifiche, con la
  * navigazione filtrata dai permessi (F-125). Fuori (accesso, creazione azienda, 2FA): solo il nome.
  */
 export function Shell() {
@@ -113,51 +127,68 @@ export function Shell() {
     percorso === PERCORSO_CREA_AZIENDA;
 
   return (
-    <div className="min-h-dvh bg-neutro-50 font-sans text-base text-neutro-900 md:flex">
+    <div className="flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
       <a
         href={`#${ID_CONTENUTO}`}
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-white focus:p-3"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-superficie focus:p-3"
       >
         {t('vaiAlContenuto')}
       </a>
 
-      {tenantId ? <Navigazione tenantId={tenantId} variante="laterale" /> : null}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex min-h-tocco items-center gap-3 border-b border-neutro-200 bg-white px-4">
-          {tenantId ? (
-            <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 py-1">
+      <header className="sticky top-0 z-20 flex min-h-barra items-center gap-2 bg-barra px-3 text-barra-testo md:gap-4 md:px-4">
+        <p
+          className={classi(
+            'shrink-0 text-base font-bold tracking-tight md:w-52',
+            tenantId && 'hidden md:block',
+          )}
+        >
+          {t('nomeApp')}
+        </p>
+        {tenantId ? (
+          <>
+            <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 py-1.5 md:max-w-xl">
               <SelettoreAzienda tenantId={tenantId} />
               <SelettoreSede tenantId={tenantId} />
             </div>
-          ) : (
-            <p className="text-lg font-bold text-primario">{t('nomeApp')}</p>
-          )}
-          {tenantId ? <PulsanteIspezione tenantId={tenantId} /> : null}
-          {tenantId ? <Campanella tenantId={tenantId} /> : null}
-        </header>
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <PulsanteIspezione tenantId={tenantId} />
+              <Campanella tenantId={tenantId} />
+            </div>
+          </>
+        ) : null}
+      </header>
 
-        {/* pb: spazio per la barra inferiore fissa su mobile */}
-        <main
-          id={ID_CONTENUTO}
-          tabIndex={-1}
-          className={`flex-1 p-4 md:p-8 md:pb-8 ${tenantId ? 'pb-24' : ''}`}
-        >
-          {paginaLibera ? null : (
-            <>
-              <ObbligoAzienda />
-              <ObbligoDueFattori />
-              <AvvisoEmailNonConfermata />
-              {tenantId ? <BannerCoda tenantId={tenantId} /> : null}
-            </>
-          )}
-          <Outlet />
-          {/* F-083: nelle pagine di registrazione i link sono già sopra il tasto di invio. */}
-          {percorso === '/registrati' || percorso === PERCORSO_CREA_AZIENDA ? null : (
-            <LinkLegali className="mt-8 justify-center border-t border-neutro-200 pt-2" />
-          )}
-        </main>
-        <BannerCookie />
+      <div className="flex min-w-0 flex-1">
+        {/* La colonna grigia occupa tutta l'altezza; la navigazione dentro resta ferma. */}
+        {tenantId ? (
+          <div className="hidden md:block md:w-60 md:shrink-0 md:bg-laterale">
+            <Navigazione tenantId={tenantId} variante="laterale" />
+          </div>
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* pb: spazio per la barra inferiore fissa su mobile */}
+          <main
+            id={ID_CONTENUTO}
+            tabIndex={-1}
+            className={classi('flex-1 p-4 md:p-8 md:pb-8', tenantId && 'pb-24')}
+          >
+            {paginaLibera ? null : (
+              <>
+                <ObbligoAzienda />
+                <ObbligoDueFattori />
+                <AvvisoEmailNonConfermata />
+                {tenantId ? <BannerCoda tenantId={tenantId} /> : null}
+              </>
+            )}
+            <Outlet />
+            {/* F-083: nelle pagine di registrazione i link sono già sopra il tasto di invio. */}
+            {percorso === '/registrati' || percorso === PERCORSO_CREA_AZIENDA ? null : (
+              <LinkLegali className="mt-8 justify-center border-t border-bordo pt-2" />
+            )}
+          </main>
+          <BannerCookie />
+        </div>
       </div>
 
       {tenantId ? <Navigazione tenantId={tenantId} variante="inferiore" /> : null}

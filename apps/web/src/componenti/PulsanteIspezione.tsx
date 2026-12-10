@@ -15,9 +15,9 @@ export function PulsanteIspezione({ tenantId }: { tenantId: string }) {
       params={{ tenantId }}
       aria-label={t('pulsante')}
       title={t('pulsante')}
-      className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
+      className="flex size-12 shrink-0 items-center justify-center rounded-lg text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo md:size-10"
     >
-      <ClipboardCheck aria-hidden="true" className="size-6" />
+      <ClipboardCheck aria-hidden="true" className="size-6 md:size-5" />
     </Link>
   );
 }
