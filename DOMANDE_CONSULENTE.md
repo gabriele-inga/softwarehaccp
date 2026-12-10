@@ -1,5 +1,7 @@
 # DOMANDE_CONSULENTE.md — Ambiguità e decisioni aperte
 
+> **ARCHIVIO dal 2026-12-10.** Non si aggiungono più domande al consulente. Le scelte normative si risolvono con **ricerche online documentate** in `docs/ricerche/` quando la feature interessata arriva al suo turno (regole in `CLAUDE.md`, piano in `docs/PIANO-2-SETTIMANE.md` §8 ter). Le risposte e i default qui sotto restano come storico e come punto di partenza per le ricerche.
+
 Legenda stato: `APERTA` · `RISPOSTA` (scrivere la risposta sotto la domanda) · `DEFAULT IN USO` (si procede con l'ipotesi provvisoria finché non arriva la risposta).
 
 > **Avvertenza.** Le ipotesi di default qui sotto sono **provvisorie**. Servono solo a non bloccare lo sviluppo e non sono indicazioni normative. I riferimenti normativi citati vanno **verificati da un professionista competente** (consulente HACCP, tecnologo alimentare, legale, DPO): sono punti di partenza per la verifica, non conclusioni.

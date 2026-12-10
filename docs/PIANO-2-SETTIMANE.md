@@ -8,7 +8,7 @@
 ## 0. Sintesi e due scoperte che cambiano il piano
 
 1. **Il SaaS da replicare è TraceLab** (`consulenzaetichettealimentari.it`): etichettatura alimentare, calcolo nutrizionale e allergeni, tracciabilità lotti, richiami, food cost. **Non è un software di registri HACCP.** Il vostro repo invece è un SaaS HACCP già molto avanzato.
-2. **Il repo non è una "base": è un prodotto quasi completo.** Da `FEATURES.md`: 136 feature `[x]`, 16 `[ ]`, 21 `[!]` (bloccate da domande al consulente), 1 `[~]`. Stack già scelto, multi-tenant con RLS, audit log, CI, E2E, PDF dal worker, PWA, già presenti tabella fornitori, materie prime/lotti, preparazioni, ricerca lotto e richiamo, modalità ispezione.
+2. **Il repo non è una "base": è un prodotto quasi completo.** Da `FEATURES.md`: 136 feature `[x]`, 16 `[ ]`, 21 `[!]` (bloccate da domande al consulente; dal 2026-12-10 quelle normative si sbloccano con ricerche documentate, §8 ter), 1 `[~]`. Stack già scelto, multi-tenant con RLS, audit log, CI, E2E, PDF dal worker, PWA, già presenti tabella fornitori, materie prime/lotti, preparazioni, ricerca lotto e richiamo, modalità ispezione.
 
 **Conseguenza:** non si parte da zero e non si cambia stack. Il lavoro è:
 - (a) **restyling** del front-end passando dal design system (`packages/ui`), non pagina per pagina;
@@ -28,7 +28,7 @@ Il file è un **piano per voi due**, non un prompt unico. Incollarlo intero in u
 
 | Lo fa Claude (con il vostro controllo) | Lo fate voi |
 |---|---|
-| Discovery del portale con Claude in Chrome, audit del repo, PR iniziale, `CODEOWNERS`, template, backlog, issue con `gh`, implementazione feature, test, review, scansioni di sicurezza | Conferma delle assunzioni §1, login al portale e Termini di servizio, impostazioni GitHub (branch protection), domande al consulente, scelta grafica, approvazione dei piani, merge delle PR, verifica a mano dei flussi |
+| Discovery del portale con Claude in Chrome, audit del repo, PR iniziale, `CODEOWNERS`, template, backlog, issue con `gh`, implementazione feature, test, review, scansioni di sicurezza | Conferma delle assunzioni §1, login al portale e Termini di servizio, impostazioni GitHub (branch protection), revisione delle ricerche normative di Claude, scelta grafica, approvazione dei piani, merge delle PR, verifica a mano dei flussi |
 
 **Prompt di avvio (sessione 1, plan mode):**
 ```
@@ -42,7 +42,7 @@ addendum CLAUDE.md del §7.4. Non scrivere codice finché non approvo il piano.
 **Prompt per ogni feature (sessioni successive):**
 ```
 Corsia <A|B>. Segui l'addendum "Lavoro in parallelo" di CLAUDE.md.
-Prendi la prima feature [ ] della mia corsia e proponi il piano (plan mode): file toccati, migrazioni, test, rischi di conflitto, domande al consulente. Aspetta il mio ok.
+Prendi la prima feature [ ] della mia corsia e proponi il piano (plan mode): file toccati, migrazioni, test, rischi di conflitto, ricerche normative necessarie (docs/ricerche/). Aspetta il mio ok.
 ```
 
 ## 1. Assunzioni da confermare oggi
@@ -51,7 +51,7 @@ Prendi la prima feature [ ] della mia corsia e proponi il piano (plan mode): fil
 |---|---|---|
 | A1 | "Scadenza 2 settimane" = **versione dimostrabile** (locale/staging) con i moduli sotto in MUST e SHOULD. Il Percorso 5 (pubblicazione, Q-113, TLS, SLA) **resta sospeso**. | Il repo ha 21 feature bloccate; non si sbloccano in 2 settimane |
 | A2 | Il repo GitHub è **privato**. | Contiene riferimenti a un prodotto terzo |
-| A3 | Avete un **consulente HACCP/etichettatura** raggiungibile in settimana per le domande normative. | `CLAUDE.md` vieta di inventare limiti, durate, arrotondamenti |
+| A3 | ~~Consulente HACCP/etichettatura raggiungibile per le domande normative.~~ **Superata (2026-12-10):** niente domande al consulente; le scelte normative si risolvono con ricerche online documentate (§8 ter). | `CLAUDE.md` vieta di inventare limiti, durate, arrotondamenti: servono fonti |
 | A4 | Avete un account (trial) sul portale TraceLab e potete usarlo per studiare le funzioni. | Vedi §4 e §5 |
 | A5 | Persona A e Persona B hanno ciascuna il proprio Claude Max. | Limiti d'uso separati |
 | A6 | L'etichettatura **UE** è la priorità; USA/Canada/Australia sono "COULD". | Sono lavoro regolatorio pesante e da validare |
@@ -123,8 +123,8 @@ Lo stack attuale è già quello giusto per un SaaS multi-tenant di questo tipo. 
 
 **Regole sui dati normativi** (arrotondamenti nutrizionali, valori di riferimento, elenco allergeni):
 - stanno in **file di dati versionati**, con citazione della fonte (articolo/allegato del regolamento), non sparsi nel codice;
-- ogni file è marcato `// ESEMPIO – da validare dal consulente` finché il consulente non conferma (regola di `CLAUDE.md`);
-- si scrivono le domande in `DOMANDE_CONSULENTE.md` (nuovi Q-2xx) e nessuna schermata dice "conforme" o "a norma".
+- ogni valore è marcato `// ESEMPIO – fonte: docs/ricerche/F-XXX-<tema>.md` e resta configurabile (regola di `CLAUDE.md`);
+- la fonte viene da una ricerca online documentata (§8 ter), non da domande al consulente; nessuna schermata dice "conforme" o "a norma".
 
 ---
 
@@ -170,7 +170,7 @@ Alla fine aggiorna docs/reference/tracelab/INDEX.md con pagine esplorate e pagin
 
 - **Replicate le funzionalità, non gli asset:** niente testi, loghi, nome "TraceLab", grafica, modelli di etichetta identici, schemi o database di ingredienti del servizio. Controllate i **Termini di servizio** del portale: spesso vietano reverse engineering e scraping. Studiare le funzioni con il vostro account è diverso dal copiare contenuti.
 - Le **etichette alimentari hanno conseguenze legali**. Il software calcola e impagina; **la responsabilità resta dell'operatore**. In interfaccia ed export usate formule come "calcolo automatico, da verificare" (coerente con Q-022 di `CLAUDE.md`).
-- **Nessun valore normativo inventato** (regola già in `CLAUDE.md`): arrotondamenti, tolleranze, valori di riferimento, durate, soglie → dati con fonte, validati dal consulente.
+- **Nessun valore normativo inventato** (regola già in `CLAUDE.md`): arrotondamenti, tolleranze, valori di riferimento, durate, soglie → dati con fonte, da ricerca documentata (§8 ter), configurabili.
 - Il **pulsante di emergenza** non sostituisce le procedure legali dell'azienda né contatta autorità per conto suo (§9).
 
 ---
@@ -329,7 +329,7 @@ F-XXX — nome (corsia A/B)
 - [ ] isolamento tenant/sede e permessi lato backend verificati, con test
 - [ ] audit log scritto per le operazioni sui registri
 - [ ] testi in italiano (file i18n del modulo), usabile da smartphone
-- [ ] nessun valore normativo inventato; nessuna dicitura "conforme/certificato"
+- [ ] valori normativi solo con fonte (`docs/ricerche/`) e configurabili; nessuna dicitura "conforme/certificato"
 - [ ] file caldi toccati solo nel blocco della mia corsia
 - [ ] voce in docs/progress/ e stato aggiornato nel backlog della corsia
 ```
@@ -349,7 +349,8 @@ Questo repo è sviluppato da due persone contemporaneamente. Queste regole **pre
 6. **Migrazioni.** Le modifiche di schema vanno in una **PR a parte**, piccola. Se dopo il rebase la tua migrazione collide, scartala e rigenerala con `pnpm db:generate`; non fondere il journal a mano.
 7. **Cartelle altrui.** Non modificare file di proprietà dell'altra corsia (vedi `.github/CODEOWNERS`): apri una issue o chiedi a voce.
 8. **Dipendenze npm.** Una nuova dipendenza = PR dedicata subito, poi avvisa nella chat del team.
-9. **Dati normativi.** Arrotondamenti, valori di riferimento, elenchi legali e contenuti dei manuali/procedure vanno in file di dati con fonte e marcati `// ESEMPIO – da validare dal consulente`; le domande aperte in `DOMANDE_CONSULENTE.md` (numerazione Q-2xx per corsia A, Q-3xx per corsia B).
+9. **Dati normativi.** Arrotondamenti, valori di riferimento, elenchi legali e contenuti dei manuali/procedure vanno in file di dati con fonte (vedi "Regole normative" e `docs/ricerche/README.md`). Niente domande al consulente: ricerca documentata quando la feature arriva al suo turno.
+10. **Più worktree sullo stesso PC.** Ogni worktree usa un `HACCP_OFFSET_PORTE` diverso (multiplo di 10) per `pnpm demo` e `pnpm e2e`.
 ```
 
 ### 7.5 `CLAUDE.local.md` (ognuno sul proprio PC; aggiungere a `.gitignore`)
@@ -390,7 +391,7 @@ Taglie: S ≤ 2 h · M ≈ mezza giornata · L ≈ una giornata. **Priorità:** 
 | F-300 | Ricette/prodotti: ingredienti, quantità, resa dopo cottura, porzione, semilavorati annidati | L | M | F-139, F-142 | **Contratto pubblicato entro il giorno 2**; ciclo di annidamento vietato (test); tenant/sede, audit |
 | F-301 | Materie prime estese: nutrienti per 100 g, allergeni, tracce, costo d'acquisto | M | M | F-139 | Campi con unità e fonte; allergeni da elenco di dati; dati mancanti segnalati |
 | F-302 | Motore di calcolo nutrizionale (100 g, porzione, resa) | L | M | F-300, F-301 | Funzione pura in `packages/shared`; `decimal.js`; test a esempi + `fast-check`; **regole di arrotondamento in file di dati con fonte**, marcate "da validare" |
-| F-303 | Allergeni: elenco, evidenza nell'elenco ingredienti, tracce, matrice banco/ristorazione | M | M | F-300, F-301 | Elenco dei 14 come dato con fonte; semilavorati propagano gli allergeni; export PDF matrice. Verificare Q-014: se riguarda solo l'elenco, F-102 si sblocca |
+| F-303 | Allergeni: elenco, evidenza nell'elenco ingredienti, tracce, matrice banco/ristorazione | M | M | F-300, F-301 | Elenco dei 14 come dato con fonte; semilavorati propagano gli allergeni; export PDF matrice. Sblocca F-102 (§8 ter) |
 | F-304 | Etichetta UE di prodotto: modello dati e PDF (formato completo) | L | M | F-302, F-303 | Ingredienti in ordine ponderale (con le regole come dato); lotto, scadenza, peso; PDF dal worker; "calcolo automatico, da verificare" |
 | F-305 | Formati aggiuntivi: retro, sfuso, confezioni piccole, peso variabile | M | S | F-304 | Almeno 3 formati; ogni formato = modello HTML in `pdf-templates` |
 | F-306 | Barcode EAN-13 / GS1-128 e GS1 Digital Link | M | S | F-304 | `bwip-js`; validazione cifra di controllo; test sui codici |
@@ -399,7 +400,7 @@ Taglie: S ≤ 2 h · M ≈ mezza giornata · L ≈ una giornata. **Priorità:** 
 | F-312 | Import/export CSV di materie prime e ricette | S | S | F-300, F-301 | Anteprima e errori per riga; mai sovrascrive senza conferma |
 | F-314 | **Hardening di sicurezza dei moduli di B** (etichette, PDF, import, e-label pubblica) (§12 bis) | M | M | F-304, F-309, F-312 | Nessuna iniezione nei modelli HTML→PDF; CSV con protezione da formula injection; e-label senza dati interni; test di regressione per ogni finding |
 | F-308 | Editor visuale delle etichette | L | C | F-304 | Solo se avanzano giorni |
-| F-310 | Etichette USA / Canada / Australia-NZ | L | C | F-304, F-302 | Richiede nuove domande al consulente |
+| F-310 | Etichette USA / Canada / Australia-NZ | L | C | F-304, F-302 | Ricerca documentata sulle norme di ciascun paese prima di implementare |
 | F-311 | Etichette multilingua | M | C | F-304 | Traduzioni dei testi di etichetta come dati |
 | F-313 | Banca dati ingredienti importabile | M | C | F-301 | Solo fonti con licenza verificata; attribuzione |
 
@@ -411,7 +412,7 @@ Taglie: S ≤ 2 h · M ≈ mezza giornata · L ≈ una giornata. **Priorità:** 
 
 Fonte: `Linee_guida_complete_HACCP_in_Italia.docx` (26 sezioni + riferimenti), confrontato punto per punto con i titoli e i criteri di accettazione di `FEATURES.md`.
 
-> **Attenzione alla fonte.** Il Word ha parti ripetute o rimaste a metà (la sezione 11 sugli allergeni riprende il testo della rintracciabilità; la sezione 23 contiene la tabella della 21 G; la sezione 22 compare due volte; nella sezione 1 c'è una frase troncata sul Reg. 853/2004) e cita date e riferimenti "al 2026". Va bene come **elenco di requisiti da coprire**, ma ogni contenuto normativo lo **valida il consulente** prima di diventare un testo del software (regola di `CLAUDE.md`).
+> **Attenzione alla fonte.** Il Word ha parti ripetute o rimaste a metà (la sezione 11 sugli allergeni riprende il testo della rintracciabilità; la sezione 23 contiene la tabella della 21 G; la sezione 22 compare due volte; nella sezione 1 c'è una frase troncata sul Reg. 853/2004) e cita date e riferimenti "al 2026". Va bene come **elenco di requisiti da coprire**, ma ogni contenuto normativo va **verificato con una ricerca documentata** sulle fonti primarie prima di diventare un testo del software (§8 ter, regola di `CLAUDE.md`).
 
 ### 8 bis.1 Cosa è già coperto
 
@@ -461,13 +462,13 @@ Fonte: `Linee_guida_complete_HACCP_in_Italia.docx` (26 sezioni + riferimenti), c
 
 ### 8 bis.3 Nuove feature (da copiare nei backlog di corsia)
 
-Stesso formato di §8; Claude espande i criteri in plan mode. **Vincolo comune:** nessun limite, frequenza, dosaggio, criterio microbiologico o procedura precaricati come "normativi": solo struttura e valori d'esempio marcati `// ESEMPIO – da definire dal consulente HACCP`; tutti configurabili per azienda/sede; nessuna dicitura "a norma".
+Stesso formato di §8; Claude espande i criteri in plan mode. **Vincolo comune:** nessun limite, frequenza, dosaggio, criterio microbiologico o procedura precaricati come "normativi": solo struttura e valori d'esempio con fonte (`// ESEMPIO – fonte: docs/ricerche/…`, §8 ter); tutti configurabili per azienda/sede; nessuna dicitura "a norma".
 
 **Corsia A (`docs/backlog/corsia-a.md`)**
 
 | ID | Feature | Taglia | Criteri essenziali |
 |---|---|---|---|
-| F-220 | Igiene del personale: procedura e registro | M | Template di registro (igiene, abbigliamento, ferite) e stato "idoneo/non idoneo alla manipolazione" con data; **dati di salute ridotti al minimo** (niente diagnosi), visibili solo a chi ha il permesso; avviso al responsabile; NC facoltativa. Domanda Q-2xx su cosa conservare (privacy, art. 9 GDPR) |
+| F-220 | Igiene del personale: procedura e registro | M | Template di registro (igiene, abbigliamento, ferite) e stato "idoneo/non idoneo alla manipolazione" con data; **dati di salute ridotti al minimo** (niente diagnosi), visibili solo a chi ha il permesso; avviso al responsabile; NC facoltativa. Ricerca su cosa si può conservare (art. 9 GDPR, Garante) |
 | F-221 | Taratura e verifica degli strumenti di misura | M | Anagrafica strumenti (termometri, sonde, bilance) collegata alle attrezzature (F-047); verifica con data, esito, tolleranza **configurabile**, certificato allegato; scadenza nel cruscotto e notifiche (F-070); strumento scaduto o fuori tolleranza ⇒ avviso e NC; i registri di temperatura mostrano lo strumento usato |
 | F-222 | Analisi microbiologiche e di laboratorio | L | Piano di campionamento (tipo: alimento, tampone, acqua, ambiente; punto o prodotto; frequenza configurabile; **motivazione collegata a un pericolo** di F-062); registro degli esiti con referto allegato; valutazione **solo sui criteri inseriti dal consulente** (nessun criterio precaricato: il Reg. 2073/2005 compare solo come riferimento); esito non soddisfacente ⇒ NC; scadenze del piano; test di isolamento |
 | F-223 | Template a evento: scongelamento, mantenimento caldo/esposizione, trasporto | M | Tre template strutturali sul motore di F-026, senza limiti precaricati; durata calcolata dove serve; temperatura facoltativa; collegabili a lotti (F-142) |
@@ -486,20 +487,13 @@ Stesso formato di §8; Claude espande i criteri in plan mode. **Vincolo comune:*
 
 | ID | Feature | Taglia | Criteri essenziali |
 |---|---|---|---|
-| F-320 | Allergeni nel quotidiano e comunicazione al consumatore | M | Estende F-303: per piatto/preparazione/menu, ingredienti, allergeni, sostituzioni, tracce; **scheda e cartello allergeni** stampabili (PDF) con data e versione; cambio di ricetta ⇒ revisione segnalata. Sblocca F-102 se Q-014 riguarda solo l'elenco (fissato dal Reg. 1169/2011) |
+| F-320 | Allergeni nel quotidiano e comunicazione al consumatore | M | Estende F-303: per piatto/preparazione/menu, ingredienti, allergeni, sostituzioni, tracce; **scheda e cartello allergeni** stampabili (PDF) con data e versione; cambio di ricetta ⇒ revisione segnalata. Con F-303 porta allo sblocco di F-102 (§8 ter) |
 | F-321 | Matrice della contaminazione crociata | M | Coppie sorgente→destinazione (crudo→cotto, allergene→altro, utensile→pronto), misura (separazione spaziale/temporale, utensili o contenitori dedicati, pulizia) e responsabile; collegata ai pericoli di F-062 e alle pulizie di F-225 |
 | F-322 | Scheda prodotto per il manuale | M | Dalle ricette di F-300 e dagli allergeni di F-303: ingredienti, processo, confezionamento, conservazione, destinazione d'uso, allergeni, durata (**valore inserito dal consulente**); confluisce nel manuale (F-210) e nel piano |
 
-### 8 bis.4 Sblocchi da chiedere al consulente
+### 8 bis.4 ~~Sblocchi da chiedere al consulente~~ (superato)
 
-| Blocco | Domanda | Cosa si fa nel frattempo |
-|---|---|---|
-| F-101 (Q-012) | Criteri minimi di qualifica dei fornitori per tipologia di attività | F-232 con criteri vuoti e configurabili |
-| F-102/F-103 (Q-014) | Il blocco riguarda solo l'elenco dei 14 allergeni o anche testi e scadenze interne? | F-303 e F-320 con l'elenco come dato con fonte |
-| F-107 (Q-023) | Evidenze e verifiche della cultura della sicurezza | F-233 solo struttura |
-| F-105 (Q-001) | Elenco dei riferimenti da precaricare | Catalogo "esempio" dalle sezioni 1 e Riferimenti del Word |
-| F-104 (Q-205) | Pacchetti di template per tipologia di attività | F-231 con modelli strutturali |
-| Nuove (Q-2xx) | Quali dati di salute si possono conservare (F-220); tolleranze degli strumenti (F-221); piano di campionamento e criteri per tipologia (F-222); requisiti regionali (F-230) | Campi configurabili, nessun valore precaricato |
+Dal 2026-12-10 **non si fanno domande al consulente**. Gli sblocchi previsti qui (F-101, F-102/F-103, F-104, F-105, F-107 e i dubbi di F-220, F-221, F-222, F-230) passano alle **ricerche documentate** del §8 ter, fatte quando la feature arriva al suo turno. Nel frattempo vale quanto già scritto: campi configurabili, nessun valore precaricato senza fonte.
 
 ### 8 bis.5 Impatto sul calendario: onestà sulla capacità
 
@@ -515,9 +509,44 @@ Per far posto ai MUST, **ordine dei tagli** se a G5 siete indietro: prima i COUL
 
 ---
 
+### 8 ter. Feature bloccate dalle domande al consulente: sblocco con ricerche online (dal 2026-12-10)
+
+**Decisione (2026-12-10):** le domande al consulente non si fanno. Le feature `[!]` di `FEATURES.md` bloccate da una scelta **normativa** entrano nel Percorso 6, assegnate a una corsia, e si implementano **dopo una ricerca online approfondita** al posto della risposta del consulente. La ricerca si fa **quando arriva il turno della feature** nel backlog di corsia, non prima e non tutta insieme: così è fresca e mirata.
+
+**Procedura per ogni feature (in plan mode, una sessione):**
+1. **Ricerca** (WebSearch in modalità estesa, più giri se servono): fonti primarie prima di tutto (EUR-Lex con i testi consolidati, Gazzetta Ufficiale, Ministero della Salute, EFSA, Garante privacy, siti regionali, linee guida di settore validate dal Ministero); fonti secondarie solo a supporto.
+2. **Documento** `docs/ricerche/F-XXX-<tema>.md` nel formato di `docs/ricerche/README.md`: domanda, fonti con URL e data, citazioni, cosa le norme **non** fissano, scelte per il software, limiti.
+3. **Piano** della feature con i criteri di `FEATURES.md` riletti così: "definito/validato dal consulente" ⇒ "ricavato dalla ricerca, con fonte, configurabile per azienda/sede".
+4. **Implementazione**: valori in file di dati con `// ESEMPIO – fonte: docs/ricerche/…`; dove la norma non fissa nulla il campo resta vuoto e configurabile; nessuna dicitura "a norma", "conforme" o "certificato".
+5. **PR unica** (ricerca + codice); l'altra persona rivede prima di tutto la ricerca.
+
+**Assegnazione** (lo stato si segue in `docs/backlog/corsia-*.md`, sezione 3):
+
+| Feature | Era bloccata da | Corsia | Dopo | Oggetto della ricerca |
+|---|---|---|---|---|
+| F-101 Qualifica fornitori | Q-012 | A | F-232 | Criteri di qualifica dei fornitori (Reg. 852/2004, Reg. 178/2002 art. 18, linee guida di settore) |
+| F-107 Cultura della sicurezza alimentare | Q-023 | A | F-233 | Evidenze e verifiche (Reg. (UE) 2021/382) |
+| F-105 Catalogo riferimenti normativi | Q-001 | A | F-065 | Elenco dei riferimenti con link ufficiali e data di verifica |
+| F-104 Template per tipologia di attività | Q-205 | A | F-231 | Prerequisiti e registri tipici per tipologia (linee guida di settore) |
+| F-153 Piano HACCP guidato | Q-205 | A | F-104 | Struttura del piano per tipologia; testi solo bozze da approvare |
+| F-106 Retention e archiviazione | Q-005 | A | F-080 | Tempi di conservazione (norme HACCP, civilistiche, GDPR) |
+| F-084 Utente cessato e pseudonimizzazione | Q-024, Q-005 | A | F-106 | Conservazione vs. minimizzazione (GDPR, Garante) |
+| F-089 Disclaimer definitivo | Q-022 | A | — | Formulazioni di limitazione di responsabilità; da far rileggere a un legale prima della pubblicazione |
+| F-102 Matrice allergeni | Q-014 | B | F-303, F-320 | Reg. 1169/2011 (art. 9, 21, 44, All. II) e norme nazionali sui non preimballati |
+| F-103 Etichette interne delle preparazioni | Q-014 | B | F-102 | Contenuti tipici delle etichette interne nella ristorazione |
+| F-144 Etichette di produzione e abbattimento | Q-014, Q-026 | B | F-103, F-304 | Dati per abbattimento e bonifica (Reg. 853/2004 All. III sez. VIII) |
+
+**Restano fuori** (bloccate da scelte di prodotto, business o infrastruttura, non normative; già WON'T al §8): F-093 (TLS/pubblicazione), F-108 e F-154 (piani a pagamento), F-109 (lingue), F-113 (sensori), F-114 (provider di firma FEA/FEQ), F-115 (SMS/WhatsApp), F-118 (SLA), F-141 e F-151 (fornitore AI).
+
+**Capacità:** queste 11 feature si aggiungono in coda ai backlog di corsia, dopo MUST e SHOULD (§8 bis.5). Realisticamente entrano nella **release 2 di gennaio**, salvo F-101, F-102 e F-107 che arrivano subito dopo F-232, F-320 e F-233 e costano poco in più.
+
+**Limite da dire chiaro:** una ricerca fatta da Claude non è un parere professionale. Prima della **pubblicazione** (Percorso 5) i documenti di `docs/ricerche/` vanno fatti rileggere a un professionista; fino ad allora i valori restano esempi con fonte, configurabili, e l'interfaccia dice "da verificare".
+
+---
+
 ## 9. Specifiche delle funzioni HACCP richieste
 
-> I contenuti normativi e le procedure **non li decide Claude**: sono configurabili dal consulente (regola di `CLAUDE.md`). Il software fornisce la **struttura** e un **esempio marcato**.
+> I contenuti normativi e le procedure **non li inventa Claude**: vengono da ricerche documentate (§8 ter) e sono configurabili in azienda (regola di `CLAUDE.md`). Il software fornisce la **struttura** e un **esempio marcato**.
 
 ### 9.1 F-209 Pulsante di emergenza
 
@@ -531,14 +560,14 @@ Per far posto ai MUST, **ordine dei tagli** se a G5 siete indietro: prima i COUL
 - **Collegamento alla tracciabilità:** dal tipo "richiamo/sospetta contaminazione" si apre la **ricerca lotto** (F-143/F-206) con blocco dei lotti coinvolti e simulazione/elenco clienti.
 - **Chiusura** con verifica e firma (riusa F-053/F-035) e **report PDF** dell'evento (riusa F-076).
 - **Test:** isolamento tenant/sede, permessi lato backend, audit, doppia conferma, nessuna dicitura di conformità, E2E mobile.
-- **Domande al consulente (nuove Q-2xx):** tipi di emergenza e procedure per tipologia di attività; chi va avvisato e in che ordine; testi e tempi che il cliente deve poter configurare.
+- **Ricerca documentata (§8 ter), all'avvio di F-209:** tipi di emergenza e procedure per tipologia di attività; chi va avvisato e in che ordine; testi e tempi che il cliente deve poter configurare.
 
 ### 9.2 F-210 Manuale di autocontrollo
 
 **Idea:** generare e mantenere il **manuale di autocontrollo** dell'azienda a partire da modelli strutturali, con versioni e approvazione, in continuità con F-174 e il piano HACCP (F-060…F-064).
 
 - **Struttura ricavata dalle Linee guida (Word, §21):** dati dell'impresa, descrizione attività, planimetria (F-226), organigramma (F-227), descrizione prodotti (F-322), diagramma di flusso, analisi dei pericoli, procedure (catalogo F-231), registri, verifica periodica (F-228).
-- **Modelli per tipologia di attività** (ristorazione, bar, gastronomia, laboratorio, negozio…): scheletro di sezioni (descrizione attività, planimetria, prerequisiti come pulizia, infestanti, acqua, formazione, manutenzione, rintracciabilità, allergeni, rifiuti; piano HACCP; procedure; moduli collegati). I **contenuti** sono di esempio, marcati, e li valida il consulente (Q-115, F-104).
+- **Modelli per tipologia di attività** (ristorazione, bar, gastronomia, laboratorio, negozio…): scheletro di sezioni (descrizione attività, planimetria, prerequisiti come pulizia, infestanti, acqua, formazione, manutenzione, rintracciabilità, allergeni, rifiuti; piano HACCP; procedure; moduli collegati). I **contenuti** sono di esempio, marcati, con fonte dalla ricerca documentata (§8 ter, F-104).
 - **Compilazione guidata** dai dati già presenti nel sistema (anagrafica, sedi, attrezzature, fornitori, piano HACCP, registri, formazione): campi precompilati, modificabili.
 - **Una sola versione in vigore**, storico versioni (F-056), **approvazione con firma** (F-058), generazione **PDF** (F-076) con intestazione dell'azienda.
 - **Collegamenti:** moduli e registri richiamati dal manuale si aprono dal manuale; il manuale compare nella modalità ispezione e nel pacchetto per l'organo di controllo (F-148, F-172).
@@ -561,7 +590,7 @@ Matrice allergeni stampabile per il banco (parte di F-303), avvisi di richiamo/a
 | 1:20–2:20 | Direzione visiva (riferimenti, palette, tipografia) | L'altra persona |
 | 2:20–2:50 | Impostazioni GitHub: branch protection, review da Code Owners; `CLAUDE.local.md` su entrambi i PC; creazione issue/Project dal backlog (con `gh`) | Insieme |
 | 2:50–3:40 | Primi contratti: B apre la PR di schema `ricetta`/`materia_prima`/`cliente`/`spedizione`; A inizia i token del design system | A e B |
-| 3:40–4:00 | Review incrociata, merge, `git pull` su entrambi, primo task assegnato a ciascuno, giro di domande al consulente (Q-2xx) | Insieme |
+| 3:40–4:00 | Review incrociata, merge, `git pull` su entrambi, primo task assegnato a ciascuno | Insieme |
 
 ### Prompt di audit del repo (plan mode, sessione dedicata)
 
@@ -695,10 +724,10 @@ Modulo da attaccare: <modulo>. Leggi docs/security/threat-<modulo>.md.
 | Rischio | Probabilità | Mitigazione |
 |---|---|---|
 | Scope troppo grande per 11 giorni | Alta | MoSCoW §8; tagli decisi a G5 |
-| Il consulente non risponde in tempo e il lavoro normativo si blocca | Media | Valori in file di dati marcati "esempio", configurabili; avanzare su tutto ciò che non dipende dalla risposta |
+| Una ricerca online porta a un valore sbagliato o superato | Media | Solo fonti primarie con data; valori marcati "esempio" e configurabili; rilettura di un professionista prima della pubblicazione (§8 ter) |
 | Conflitti su schema/migrazioni | Media | PR solo-migrazione entro 24 ore; contratti per primi (§6.5) |
 | Restyling che rompe E2E | Media | Primitive centrali, E2E nella CI, screenshot di confronto |
-| Errori di calcolo nutrizionale | Media | `decimal.js`, test a esempi + property-based, revisione del consulente; avvertenza "da verificare" |
+| Errori di calcolo nutrizionale | Media | `decimal.js`, test a esempi + property-based, regole di arrotondamento da ricerca documentata; avvertenza "da verificare" |
 | Etichette percepite come "conformi per garanzia" | Media | Nessuna dicitura di garanzia (regola Q-022) |
 | ToS del portale studiato | Bassa | Controllo preventivo (§5); niente copia di contenuti |
 | Scope HACCP aggiuntivo (§8 bis) oltre la capacità | Alta | MUST/SHOULD/COULD in §8 bis.5; release 1 il 23/12, release 2 a gennaio |
