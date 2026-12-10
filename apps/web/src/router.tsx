@@ -86,6 +86,12 @@ import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──
 
 const radice = createRootRoute({
   component: Shell,
@@ -491,6 +497,12 @@ const pulizie = createRoute({
   path: '/pulizie',
   component: PaginaPulizie,
 });
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
 // mancato arrivano inizio e fine della sua finestra (inserimento tardivo).
@@ -627,6 +639,12 @@ const alberoRotte = radice.addChildren([
     impostazioniPunto,
     impostazioniGravita,
     impostazioniPersone,
+    // ── corsia A ──
+
+    // ── fine corsia A ──
+    // ── corsia B ──
+
+    // ── fine corsia B ──
   ]),
 ]);
 

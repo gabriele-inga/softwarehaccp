@@ -59,6 +59,12 @@ import { rotteRegistrazioni } from './registri/registrazioni.js';
 import { rotteSedi } from './sedi/rotte.js';
 import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
 
@@ -211,6 +217,12 @@ export function buildApp({
         rotteReport(t, dipendenze);
         rotteModelliDocumento(t, dipendenze);
         rotteCompilazioni(t, { db: dipendenze.db, accodaExport });
+        // ── corsia A ──
+
+        // ── fine corsia A ──
+        // ── corsia B ──
+
+        // ── fine corsia B ──
       });
       fatto();
     },

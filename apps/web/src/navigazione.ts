@@ -30,6 +30,12 @@ export const VOCI_NAVIGAZIONE: readonly VoceNavigazione[] = [
     Icona: FileText,
     funzionalita: 'documenti',
   },
+  // ── corsia A ──
+
+  // ── fine corsia A ──
+  // ── corsia B ──
+
+  // ── fine corsia B ──
   { to: '/t/$tenantId/altro', etichetta: 'altro', Icona: Menu },
 ];
 

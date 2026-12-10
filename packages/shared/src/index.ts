@@ -55,3 +55,9 @@ export * from './verifiche.js';
 export * from './modelli-documento.js';
 export * from './report.js';
 export * from './diagramma.js';
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──
