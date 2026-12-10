@@ -827,6 +827,13 @@
       "when": 1796944935871,
       "tag": "0117_etichetta_prodotto_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796946574330,
+      "tag": "0118_etichetta_gtin",
+      "breakpoints": true
     }
   ]
 }
