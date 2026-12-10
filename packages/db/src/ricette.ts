@@ -6,7 +6,7 @@
 import { alias } from 'drizzle-orm/pg-core';
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { materiaPrima, ricetta, ricettaIngrediente } from './schema.js';
+import { materiaPrima, materiaPrimaScheda, ricetta, ricettaIngrediente } from './schema.js';
 
 export type RigaRicetta = typeof ricetta.$inferSelect;
 export type RigaRicettaIngrediente = typeof ricettaIngrediente.$inferSelect;
@@ -163,4 +163,21 @@ export async function ricetteDellAlbero(
     )
     select distinct id from albero`);
   return [...righe].map((r) => r.id);
+}
+
+/**
+ * F-302/F-303: tutto il grafo delle ricette dell'azienda (ricette, composizioni, materie prime
+ * con la scheda di F-301) per i calcoli di nutrizione e allergeni.
+ */
+export async function datiGrafoRicette(tx: Tx) {
+  const ricette = await tx.select().from(ricetta).orderBy(asc(ricetta.nome));
+  const righe = await tx
+    .select()
+    .from(ricettaIngrediente)
+    .orderBy(asc(ricettaIngrediente.ricettaId), asc(ricettaIngrediente.posizione));
+  const materie = await tx
+    .select({ id: materiaPrima.id, nome: materiaPrima.nome, scheda: materiaPrimaScheda })
+    .from(materiaPrima)
+    .leftJoin(materiaPrimaScheda, eq(materiaPrimaScheda.materiaPrimaId, materiaPrima.id));
+  return { ricette, righe, materie };
 }

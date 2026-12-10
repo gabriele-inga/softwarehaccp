@@ -43,6 +43,7 @@ import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
+import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
   contesto,
@@ -75,6 +76,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   documento_compilato: ['documenti'],
   // F-099: le sedi del report sono quelle con `dashboard` in lettura.
   report_confronto: [],
+  // F-303: dato aziendale, come la lettura delle ricette (verificata a parte).
+  matrice_allergeni: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -188,6 +191,10 @@ export function rotteExport(
           const sedi = await sediDelReport(tx, ctx);
           if (sedi.length === 0) richiedi(ctx, 'dashboard', 'lettura');
           parametri = { ...periodiConfronto(f.data), sedi: sedi.map((s) => s.id) };
+        }
+        if (b.tipo === 'matrice_allergeni') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'La matrice è dell’azienda');
+          richiediLetturaRicette(ctx);
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');
