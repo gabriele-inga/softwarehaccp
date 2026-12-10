@@ -106,6 +106,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Senza install lo store pnpm non esiste: la cache automatica di setup-node v5 fallirebbe.
+          package-manager-cache: false
       # Costruzione delle immagini e avvio da zero con segreti casuali (F-090).
       - run: infra/smoke-test.sh
 
@@ -120,5 +122,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Senza install lo store pnpm non esiste: la cache automatica di setup-node v5 fallirebbe.
+          package-manager-cache: false
       # Fallisce con vulnerabilità di gravità alta o critica.
       - run: pnpm audit --audit-level high
