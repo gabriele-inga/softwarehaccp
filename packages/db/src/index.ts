@@ -473,6 +473,12 @@ export {
 // ── fine corsia A ──
 // ── corsia B ──
 export {
+  leggiEtichettaProdotto,
+  salvaEtichettaProdotto,
+  type CampiEtichettaProdotto,
+  type RigaEtichettaProdotto,
+} from './etichette.js';
+export {
   elencoSchedeMaterie,
   leggiSchedaMateria,
   salvaSchedaMateria,

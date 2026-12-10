@@ -23,6 +23,8 @@ export const TIPI_EXPORT = [
   'report_confronto',
   /** F-303 (corsia B): matrice degli allergeni delle ricette attive (tutta l'azienda). */
   'matrice_allergeni',
+  /** F-304 (corsia B): etichetta UE di un prodotto (ricetta, lotto e data di produzione). */
+  'etichetta_prodotto',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -60,6 +62,10 @@ export const schemaRichiestaExport = z
     modelloRegistroId: z.uuid().optional(),
     puntoId: z.uuid().optional(),
     righe: z.number().int().min(RIGHE_REGISTRO_VUOTO.min).max(RIGHE_REGISTRO_VUOTO.max).optional(),
+    /** F-304: prodotto, lotto e data di produzione dell'etichetta. */
+    ricettaId: z.uuid().optional(),
+    lotto: z.string().trim().min(1).max(40).optional(),
+    dataProduzione: z.iso.date().optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
@@ -68,6 +74,8 @@ export const schemaRichiestaExport = z
       c.addIssue({ code: 'custom', path: ['modelloId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'registro_vuoto' && !r.modelloRegistroId)
       c.addIssue({ code: 'custom', path: ['modelloRegistroId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'etichetta_prodotto' && !r.ricettaId)
+      c.addIssue({ code: 'custom', path: ['ricettaId'], message: 'Campo obbligatorio' });
     if (r.puntoId && !r.sedeId)
       c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'verifica_interna') {
@@ -103,6 +111,13 @@ export const schemaParametriRegistroVuoto = z.object({
 });
 
 export const schemaParametriCompilazione = z.object({ compilazioneId: z.uuid() });
+
+/** F-304: parametri dell'etichetta di prodotto. */
+export const schemaParametriEtichetta = z.object({
+  ricettaId: z.uuid(),
+  lotto: z.string().nullable(),
+  dataProduzione: z.iso.date().nullable(),
+});
 
 /** F-098: parametri del report di un audit interno. */
 export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });

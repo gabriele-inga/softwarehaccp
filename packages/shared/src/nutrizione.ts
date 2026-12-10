@@ -126,6 +126,12 @@ function quantitaMateria(
   return { g, ml };
 }
 
+/** Grammi di una riga di materia prima (F-304: ordine ponderale), `null` se non ricavabili. */
+export function grammiMateria(r: RigaPerCalcolo, m: MateriaPerCalcolo): number | null {
+  const g = quantitaMateria(r, m).g;
+  return g ? numero(g) : null;
+}
+
 function vuoto(): Parziale['totali'] {
   return new Map(CODICI_NUTRIENTI.map((c) => [c, { v: new D(0), completo: true }]));
 }
