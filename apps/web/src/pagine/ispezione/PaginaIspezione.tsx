@@ -10,6 +10,7 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { Scarica } from '../documenti/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/ispezione');
 const data = (giorno: string) => giorno.split('-').reverse().join('/');
@@ -133,6 +134,40 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
       {vista.error ? <AvvisoErrore errore={vista.error} /> : null}
       {v ? (
         <>
+          {v.manuale !== undefined && v.documenti !== null ? (
+            // F-174: il manuale HACCP della sede in evidenza, prima di tutto il resto.
+            <Sezione
+              id="ispezione-manuale"
+              titolo={t('manuale')}
+              vuoto={t('nessunManuale')}
+              voci={
+                v.manuale
+                  ? [
+                      {
+                        chiave: v.manuale.documentoId,
+                        testo: v.manuale.versione ? (
+                          <Scarica
+                            tenantId={tenantId}
+                            fileId={v.manuale.versione.fileId}
+                            nome={v.manuale.titolo}
+                          />
+                        ) : (
+                          v.manuale.titolo
+                        ),
+                        dettaglio: v.manuale.versione
+                          ? v.manuale.versione.approvataIl
+                            ? t('manualeApprovato', {
+                                numero: v.manuale.versione.numero,
+                                data: giornoDi(v.manuale.versione.approvataIl),
+                              })
+                            : t('manualeVersione', { numero: v.manuale.versione.numero })
+                          : t('manualeNonApprovato'),
+                      },
+                    ]
+                  : []
+              }
+            />
+          ) : null}
           {v.piani ? (
             <Sezione
               id="ispezione-piani"

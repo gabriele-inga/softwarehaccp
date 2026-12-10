@@ -5,6 +5,7 @@ export const testiDocumenti = {
     nuovo: 'Nuovo documento',
     ricompila: 'Ricompila dal modello',
     modelli: 'Modelli di documento',
+    manualeHaccp: 'Manuale HACCP',
     moduli: 'Moduli da stampare',
     cerca: 'Cerca per titolo',
     categoria: 'Categoria',

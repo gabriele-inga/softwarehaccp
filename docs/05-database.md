@@ -142,3 +142,19 @@ qualsiasi entità 1─N allegato N─1 file ; 1─N firma ; 1─N audit_log
 3. Le FK verso altre tabelle tenant-scoped sono **composte** `(tenant_id, x_id)` → non si può collegare una riga di un altro tenant.
 4. `GRANT` minimi ad `app_user` (niente UPDATE/DELETE sulle 🔒).
 5. Test: il test generico F-085 la rileva in automatico, più un test specifico cross-tenant nel modulo. `packages/db/src/isolamento.test.ts` enumera le tabelle con `tenant_id` dallo schema Drizzle e le confronta con il catalogo (RLS + FORCE + `tenant_isolation`; `sede_scope` restrittiva dove c'è `sede_id`, salvo le eccezioni motivate in `SENZA_SEDE_SCOPE`) e confronta i GRANT di `app_user` con la mappa `GRANT_ATTESI` (niente PUBLIC, niente TRUNCATE/REFERENCES/TRIGGER, tabelle in sola aggiunta senza UPDATE/DELETE): una nuova tabella o un GRANT nuovo si aggiunge lì, con il motivo nella migrazione. `apps/api/src/tenant/isolamento.test.ts` prova ogni rotta `/t/:tenantId/...` registrata (altra azienda ⇒ 404, sede fuori ambito ⇒ mai 2xx, nessun dato marcato di altre sedi o aziende nelle letture).
+
+## Corsia A (Percorso 6)
+
+### `manuale_haccp` (F-174)
+Manuale HACCP della sede: collega la sede al `documento` dell'archivio che fa da manuale, **uno solo per sede** (unique `(tenant_id, sede_id)`). Versioni, approvazione con firma e storico restano quelli del documento (F-056/F-058); la categoria "Manuale HACCP" (con approvazione) si crea alla prima necessità. Se il documento collegato viene archiviato, la sede ne crea uno nuovo e il collegamento si aggiorna (il precedente resta nell'archivio).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `documento_id` | uuid not null | FK composta `(tenant_id, documento_id)` → `documento` |
+| `creato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0112_manuale_haccp.sql`, `0113_manuale_haccp_rls.sql`.

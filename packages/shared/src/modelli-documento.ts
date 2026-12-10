@@ -252,6 +252,84 @@ export const MODELLI_DOCUMENTO_PIATTAFORMA: readonly ModelloPiattaforma[] = [
         ],
       },
     ],
+  }, // F-174: manuale HACCP della sede, solo struttura (titoli delle sezioni e campi vuoti).
+  {
+    codice: 'manuale-haccp',
+    titolo: 'Manuale HACCP (esempio)',
+    descrizione:
+      'Struttura di esempio – da completare a cura dell’azienda: contenuti, limiti, frequenze e procedure li definisce l’azienda con il proprio consulente.',
+    categoriaSuggerita: 'Manuale HACCP',
+    sezioni: [
+      {
+        titolo: 'Azienda e sede',
+        testo:
+          'Esempio – da completare a cura dell’azienda. Il software non propone contenuti, limiti né frequenze.',
+        campi: [
+          campo('ragione_sociale', 'Ragione sociale', 'testo', { obbligatorio: true }),
+          campo('sede', 'Sede e indirizzo', 'testo'),
+          campo('responsabile', 'Responsabile del piano di autocontrollo', 'testo'),
+          campo('revisione', 'Revisione', 'testo'),
+          campo('data_emissione', 'Data di emissione', 'data'),
+        ],
+      },
+      {
+        titolo: 'Descrizione dell’attività',
+        testo: null,
+        campi: [
+          campo('attivita', 'Tipologia di attività', 'testo_lungo'),
+          campo('prodotti', 'Prodotti e preparazioni', 'testo_lungo'),
+          campo('locali', 'Locali e attrezzature', 'testo_lungo'),
+        ],
+      },
+      {
+        titolo: 'Prerequisiti e corrette prassi igieniche',
+        testo: null,
+        campi: [
+          campo('pulizia', 'Pulizia e sanificazione', 'testo_lungo'),
+          campo('infestanti', 'Controllo degli infestanti', 'testo_lungo'),
+          campo('acqua', 'Approvvigionamento idrico', 'testo_lungo'),
+          campo('personale', 'Igiene e formazione del personale', 'testo_lungo'),
+          campo('fornitori', 'Fornitori e ricevimento delle merci', 'testo_lungo'),
+          campo('manutenzione', 'Manutenzione di locali e attrezzature', 'testo_lungo'),
+          campo('rifiuti', 'Gestione dei rifiuti', 'testo_lungo'),
+        ],
+      },
+      {
+        titolo: 'Fasi del processo e analisi dei pericoli',
+        testo: null,
+        campi: [
+          campo('fasi', 'Descrizione delle fasi (diagramma di flusso)', 'testo_lungo'),
+          campo('pericoli', 'Analisi dei pericoli', 'testo_lungo'),
+        ],
+      },
+      {
+        titolo: 'Punti di controllo',
+        testo: null,
+        campi: [
+          campo('punti', 'Punti di controllo', 'tabella', {
+            colonne: ['Fase', 'Pericolo', 'Limite', 'Monitoraggio', 'Azione correttiva'],
+          }),
+        ],
+      },
+      {
+        titolo: 'Verifica, registrazioni e revisione',
+        testo: null,
+        campi: [
+          campo('verifica', 'Attività di verifica', 'testo_lungo'),
+          campo('registrazioni', 'Registrazioni tenute', 'testo_lungo'),
+          campo('revisione_manuale', 'Revisione del manuale', 'testo_lungo'),
+        ],
+      },
+      {
+        titolo: 'Redazione',
+        testo: null,
+        campi: [
+          campo('redatto_da', 'Redatto da', 'testo'),
+          campo('data', 'Data', 'data'),
+          campo('note', 'Note', 'testo_lungo'),
+        ],
+      },
+    ],
   },
 ];
 

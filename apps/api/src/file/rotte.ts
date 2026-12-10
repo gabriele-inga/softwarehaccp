@@ -27,6 +27,7 @@ import {
   schemaScaricamento,
   schemaSpazioFile,
   TIPI_FILE_AMMESSI,
+  TIPI_FILE_SOLO_DOCUMENTI,
   type Funzionalita,
   type JobScansione,
   type StatoScansione,
@@ -130,7 +131,10 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
       const ctx = contesto(req);
       const { nome, mime, dimensione, sha256, funzionalita, sedeId } = req.body;
       richiedi(ctx, funzionalita, 'scrittura', sedeId ?? undefined);
-      if (!eTipoAmmesso(mime)) {
+      if (
+        !eTipoAmmesso(mime) ||
+        (TIPI_FILE_SOLO_DOCUMENTI.includes(mime) && funzionalita !== 'documenti')
+      ) {
         throw new ErroreApi(400, 'TIPO_NON_AMMESSO', 'Tipo di file non ammesso', {
           ammessi: TIPI_FILE_AMMESSI,
         });

@@ -53,6 +53,11 @@ export function PaginaDocumenti() {
         azioni={
           <>
             <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/documenti/manuale" params={{ tenantId }}>
+                {t('manualeHaccp')}
+              </Link>
+            </Pulsante>
+            <Pulsante asChild variante="secondario">
               <Link to="/t/$tenantId/documenti/modelli" params={{ tenantId }}>
                 {t('modelli')}
               </Link>
