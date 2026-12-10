@@ -813,6 +813,20 @@
       "when": 1796942589891,
       "tag": "0115_materie_prime_scheda_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796944934472,
+      "tag": "0116_etichetta_prodotto",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796944935871,
+      "tag": "0117_etichetta_prodotto_rls",
+      "breakpoints": true
     }
   ]
 }
