@@ -785,6 +785,20 @@
       "when": 1791324590584,
       "tag": "0111_file_stato_scansione",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796944415896,
+      "tag": "0112_manuale_haccp",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796944419978,
+      "tag": "0113_manuale_haccp_rls",
+      "breakpoints": true
     }
   ]
 }

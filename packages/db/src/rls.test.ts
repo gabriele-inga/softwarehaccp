@@ -116,6 +116,7 @@ describe('ruoli e configurazione RLS', () => {
       'invito',
       'locale',
       'lotto',
+      'manuale_haccp',
       'manutenzione_intervento',
       'manutenzione_piano',
       'materia_prima',
