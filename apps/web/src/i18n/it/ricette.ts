@@ -42,6 +42,29 @@ export const testiRicette = {
     salvataggio: 'Salvataggio…',
     salvata: 'Ricetta salvata.',
     rigaIncompleta: 'Completa ogni ingrediente: cosa, quantità maggiore di zero e unità.',
+    nutrizione: {
+      titolo: 'Valori nutrizionali (calcolati)',
+      nota: 'Calcolo automatico dai dati degli ingredienti (Reg. UE 1169/2011, art. 31 par. 4 lett. b): da verificare prima di usarlo in etichetta. Si assume che il calo di peso in cottura sia acqua.',
+      arrotondamenti:
+        'Arrotondamenti secondo le linee guida del Ministero della Salute (2016), da validare.',
+      nutriente: 'Nutriente',
+      per100g: 'Per 100 g',
+      perPorzione: 'Per porzione ({{peso}} g)',
+      incompleto: '* valore minimo: mancano dati di alcuni ingredienti',
+      pesoFinale: 'Peso finale: {{peso}} g',
+      nonCalcolabile:
+        'Non si può calcolare per 100 g: alcune quantità non sono convertibili in grammi.',
+      energiaIngredienti:
+        'Energia dichiarata dagli ingredienti: {{kj}} kJ / {{kcal}} kcal per 100 g (per confronto).',
+      avvisi: {
+        conversione:
+          '{{nome}}: quantità in {{unita}} non convertibile in grammi (indica peso di un pezzo o densità nella scheda).',
+        nutrienti_mancanti: '{{nome}}: mancano {{elenco}}.',
+        ingrediente_assente: '{{nome}}: un ingrediente non è disponibile.',
+        annidamento: '{{nome}}: semilavorati annidati non calcolabili.',
+        vuota: '{{nome}}: nessun ingrediente.',
+      },
+    },
     errori: {
       ciclo: 'Non si può: la ricetta finirebbe dentro sé stessa ({{percorso}}).',
       troppoAnnidata: 'Troppi semilavorati uno dentro l’altro: al massimo {{n}} livelli.',
