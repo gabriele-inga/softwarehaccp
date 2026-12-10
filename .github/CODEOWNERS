@@ -1,24 +1,24 @@
 # Proprietari del codice (docs/PIANO-2-SETTIMANE.md §6–§7.1).
 # Vale l'ULTIMA regola che corrisponde: le regole generali stanno in alto.
 # Con più proprietari su una riga basta l'approvazione di uno (mai l'autore della PR).
-# Corsia A = Gabriele (@gabriele-inga) · Corsia B = Robert (@ROBERT-GITHUB-DA-INSERIRE)
+# Corsia A = Gabriele (@gabriele-inga) · Corsia B = Robert (@Roby2708)
 # Niente graffe {a,b}: CODEOWNERS non le supporta, una riga per percorso.
 # Le righe segnate "(futura)" puntano a cartelle o file non ancora creati (verificato con ls
 # il 2026-12-10): la regola scatta appena nascono.
 
 # ── Default: qualunque dei due ───────────────────────────────
-*                                              @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
+*                                              @gabriele-inga @Roby2708
 
 # ── Infrastruttura e regole: entrambi ────────────────────────
-/.github/                                      @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/infra/                                        @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/CLAUDE.md                                     @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/docs/                                         @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/packages/db/migrations/                       @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/e2e/                                          @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/.claude/                                      @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/sicurezza.ts                     @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
-/apps/api/src/sicurezza.test.ts                @gabriele-inga @ROBERT-GITHUB-DA-INSERIRE
+/.github/                                      @gabriele-inga @Roby2708
+/infra/                                        @gabriele-inga @Roby2708
+/CLAUDE.md                                     @gabriele-inga @Roby2708
+/docs/                                         @gabriele-inga @Roby2708
+/packages/db/migrations/                       @gabriele-inga @Roby2708
+/e2e/                                          @gabriele-inga @Roby2708
+/.claude/                                      @gabriele-inga @Roby2708  # (futura)
+/apps/api/src/sicurezza.ts                     @gabriele-inga @Roby2708
+/apps/api/src/sicurezza.test.ts                @gabriele-inga @Roby2708
 
 # ── Corsia A: design system, tracciabilità, emergenza, manuali, moduli HACCP ──
 /packages/ui/                                  @gabriele-inga
@@ -68,33 +68,33 @@
 /docs/backlog/corsia-a.md                      @gabriele-inga
 
 # ── Corsia B: ricette, nutrizione, allergeni, etichette (tutte future) ─────
-/apps/web/src/pagine/ricette/                  @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/pagine/materie-prime/            @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/pagine/nutrizione/               @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/pagine/allergeni/                @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/pagine/etichette/                @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/ricette/                         @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/materie-prime/                   @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/nutrizione/                      @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/allergeni/                       @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/api/src/etichette/                       @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/worker/src/etichette*                    @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/pdf-templates/                       @ROBERT-GITHUB-DA-INSERIRE
-/packages/db/src/ricette.ts                    @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/db/src/nutrizione.ts                 @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/db/src/allergeni.ts                  @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/db/src/etichette.ts                  @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/shared/src/ricette.ts                @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/shared/src/nutrizione.ts             @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/shared/src/allergeni.ts              @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/shared/src/etichette.ts              @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/packages/shared/src/dati-normativi/           @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/i18n/it/ricette.ts               @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/i18n/it/nutrizione.ts            @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/i18n/it/allergeni.ts             @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/apps/web/src/i18n/it/etichette.ts             @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/demo/dati/corsia-b.ts                         @ROBERT-GITHUB-DA-INSERIRE
-/demo/dati/ricette.ts                          @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/demo/dati/nutrizione.ts                       @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/demo/dati/etichette.ts                        @ROBERT-GITHUB-DA-INSERIRE  # (futura)
-/docs/backlog/corsia-b.md                      @ROBERT-GITHUB-DA-INSERIRE
+/apps/web/src/pagine/ricette/                  @Roby2708  # (futura)
+/apps/web/src/pagine/materie-prime/            @Roby2708  # (futura)
+/apps/web/src/pagine/nutrizione/               @Roby2708  # (futura)
+/apps/web/src/pagine/allergeni/                @Roby2708  # (futura)
+/apps/web/src/pagine/etichette/                @Roby2708  # (futura)
+/apps/api/src/ricette/                         @Roby2708  # (futura)
+/apps/api/src/materie-prime/                   @Roby2708  # (futura)
+/apps/api/src/nutrizione/                      @Roby2708  # (futura)
+/apps/api/src/allergeni/                       @Roby2708  # (futura)
+/apps/api/src/etichette/                       @Roby2708  # (futura)
+/apps/worker/src/etichette*                    @Roby2708  # (futura)
+/packages/pdf-templates/                       @Roby2708
+/packages/db/src/ricette.ts                    @Roby2708  # (futura)
+/packages/db/src/nutrizione.ts                 @Roby2708  # (futura)
+/packages/db/src/allergeni.ts                  @Roby2708  # (futura)
+/packages/db/src/etichette.ts                  @Roby2708  # (futura)
+/packages/shared/src/ricette.ts                @Roby2708  # (futura)
+/packages/shared/src/nutrizione.ts             @Roby2708  # (futura)
+/packages/shared/src/allergeni.ts              @Roby2708  # (futura)
+/packages/shared/src/etichette.ts              @Roby2708  # (futura)
+/packages/shared/src/dati-normativi/           @Roby2708  # (futura)
+/apps/web/src/i18n/it/ricette.ts               @Roby2708  # (futura)
+/apps/web/src/i18n/it/nutrizione.ts            @Roby2708  # (futura)
+/apps/web/src/i18n/it/allergeni.ts             @Roby2708  # (futura)
+/apps/web/src/i18n/it/etichette.ts             @Roby2708  # (futura)
+/demo/dati/corsia-b.ts                         @Roby2708
+/demo/dati/ricette.ts                          @Roby2708  # (futura)
+/demo/dati/nutrizione.ts                       @Roby2708  # (futura)
+/demo/dati/etichette.ts                        @Roby2708  # (futura)
+/docs/backlog/corsia-b.md                      @Roby2708
