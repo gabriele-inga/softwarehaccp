@@ -1,4 +1,5 @@
 import { schemaElencoFornitori } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -52,17 +53,16 @@ export function PaginaMateriePrime() {
     );
   }
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('materie.titolo')}</h1>
-      <p className="text-neutro-700">{t('materie.spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('materie.titolo')} sottotitolo={t('materie.spiegazione')} />
       {scrive ? (
         <form
           noValidate
           onSubmit={invia}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
           aria-labelledby="titolo-nuova-materia"
         >
-          <h2 id="titolo-nuova-materia" className="text-lg font-semibold">
+          <h2 id="titolo-nuova-materia" className="text-titolo-sezione">
             {t('materie.nuova')}
           </h2>
           <Campo
@@ -132,16 +132,15 @@ export function PaginaMateriePrime() {
       </label>
       {materie.error ? <AvvisoErrore errore={materie.error} /> : null}
       {op.modifica.error ? <AvvisoErrore errore={op.modifica.error} /> : null}
-      {materie.data?.materie.length === 0 ? <p>{t('materie.nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {materie.data?.materie.length === 0 ? (
+        <p className="text-neutro-600">{t('materie.nessuna')}</p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {materie.data?.materie.map((m) => (
-          <li
-            key={m.id}
-            className="flex items-center justify-between gap-3 rounded-lg bg-white p-4"
-          >
+          <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="flex flex-col">
               <span className="font-medium">{m.nome}</span>
-              <span className="text-sm text-neutro-700">
+              <span className="text-sm text-neutro-600">
                 {[m.categoria, m.unita, m.attiva ? null : t('materie.disattivata')]
                   .filter(Boolean)
                   .join(' · ')}
@@ -150,7 +149,7 @@ export function PaginaMateriePrime() {
             {scrive ? (
               <button
                 type="button"
-                className="min-h-tocco underline"
+                className="min-h-tocco shrink-0 font-medium text-accento underline"
                 aria-label={t(m.attiva ? 'materie.disattivaDi' : 'materie.riattivaDi', {
                   nome: m.nome,
                 })}
@@ -164,6 +163,6 @@ export function PaginaMateriePrime() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

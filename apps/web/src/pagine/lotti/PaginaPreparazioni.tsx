@@ -1,4 +1,5 @@
 import type { DatiPreparazione, Lotto } from '@haccp/shared';
+import { classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -16,7 +17,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/preparazioni');
-const classeSelect = 'min-h-tocco rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect = classiControllo();
 const dataOra = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', {
     timeZone: 'Europe/Rome',
@@ -86,10 +87,10 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-labelledby="titolo-nuova-preparazione"
     >
-      <h2 id="titolo-nuova-preparazione" className="text-lg font-semibold">
+      <h2 id="titolo-nuova-preparazione" className="text-titolo-sezione">
         {t('preparazioni.nuova')}
       </h2>
       {salva.data && salva.isSuccess ? (
@@ -155,7 +156,7 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
         })}
         <button
           type="button"
-          className="min-h-tocco self-start underline"
+          className="min-h-tocco self-start font-medium text-accento underline"
           onClick={() => {
             setScelte((l) => [...l, '']);
           }}
@@ -195,21 +196,20 @@ export function PaginaPreparazioni() {
     contesto.data?.permessi.registri.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('preparazioni.titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('preparazioni.titolo')} sottotitolo={sede?.nome} />
       {scrive && sede ? <NuovaPreparazione tenantId={tenantId} sedeId={sede.id} /> : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.preparazioni.length === 0 ? <p>{t('preparazioni.nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {elenco.data?.preparazioni.length === 0 ? (
+        <p className="text-neutro-600">{t('preparazioni.nessuna')}</p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {elenco.data?.preparazioni.map((p) => (
-          <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={p.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno })}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {[
                 dataOra(p.preparataIl),
                 p.operatore,
@@ -220,7 +220,7 @@ export function PaginaPreparazioni() {
               to="/t/$tenantId/tracciabilita"
               params={{ tenantId }}
               search={{ preparazione: p.id }}
-              className="flex min-h-tocco items-center self-start underline"
+              className="flex min-h-tocco items-center self-start font-medium text-accento underline"
               aria-label={t('tracciabilita.apriDi', {
                 nome: t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno }),
               })}
@@ -230,6 +230,6 @@ export function PaginaPreparazioni() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

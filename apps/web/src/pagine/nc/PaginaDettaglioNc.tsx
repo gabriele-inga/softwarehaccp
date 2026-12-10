@@ -6,7 +6,13 @@ import {
   type NonConformita,
   type StatoNc,
 } from '@haccp/shared';
-import { IndicatoreStato, Pulsante } from '@haccp/ui';
+import {
+  ContenitorePagina,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft, Paperclip } from 'lucide-react';
@@ -78,8 +84,11 @@ function Transizioni({ tenantId, nc }: { tenantId: string; nc: NonConformita }) 
     (a) => a !== 'chiusa' || nc.esitoVerifica === 'efficace',
   );
   return (
-    <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-label={t('cambiaStato')}>
-      <h2 className="text-lg font-semibold">{t('cambiaStato')}</h2>
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+      aria-label={t('cambiaStato')}
+    >
+      <h2 className="text-titolo-sezione">{t('cambiaStato')}</h2>
       <AreaTesto etichetta={t('nota')} valore={nota} onValore={setNota} />
       <div className="flex flex-wrap gap-2">
         {transizioni.map((a) => (
@@ -142,8 +151,11 @@ function Verifica({ tenantId, nc }: { tenantId: string; nc: NonConformita }) {
   const [esito, setEsito] = useState<'efficace' | 'non_efficace' | ''>('');
   const [nota, setNota] = useState('');
   return (
-    <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-label={t('verifica')}>
-      <h2 className="text-lg font-semibold">{t('verifica')}</h2>
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+      aria-label={t('verifica')}
+    >
+      <h2 className="text-titolo-sezione">{t('verifica')}</h2>
       <fieldset className="flex flex-col gap-1">
         <legend className="sr-only">{t('verifica')}</legend>
         {(['efficace', 'non_efficace'] as const).map((e) => (
@@ -184,7 +196,7 @@ function EsitoVerifica({ tenantId, nc }: { tenantId: string; nc: NonConformita }
   });
   if (!nc.esitoVerifica && !nc.firmaChiusuraId) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <div className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
       {nc.esitoVerifica ? (
         <p>
           {t('esitoVerifica', {
@@ -260,8 +272,12 @@ function Modulo({
   }
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-4 rounded-lg bg-white p-4">
-      <h2 className="text-lg font-semibold">{t('dettagli')}</h2>
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-4 rounded-lg bg-superficie shadow-scheda p-4"
+    >
+      <h2 className="text-titolo-sezione">{t('dettagli')}</h2>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{t('campi.responsabile')}:</span>
         <span>{nc.responsabile?.nome ?? t('nessunResponsabile')}</span>
@@ -344,12 +360,12 @@ function SolaLettura({ nc }: { nc: NonConformita }) {
     [t('campi.scadenzaAzione'), nc.scadenzaAzione],
   ];
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-lg bg-white p-4">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-lg bg-superficie shadow-scheda p-4">
       {righe
         .filter(([, v]) => v)
         .map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-neutro-700">{k}:</dt>
+            <dt className="text-neutro-600">{k}:</dt>
             <dd className="whitespace-pre-line">{v}</dd>
           </div>
         ))}
@@ -364,7 +380,7 @@ function LinkFile({ tenantId, fileId, nome }: { tenantId: string; fileId: string
       href={url.data?.url}
       target="_blank"
       rel="noreferrer"
-      className="min-h-tocco content-center self-start underline"
+      className="min-h-tocco content-center self-start font-medium text-accento underline"
     >
       {nome}
     </a>
@@ -402,8 +418,8 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoNc }) {
       testo = t(`eventi.${e.tipo}`);
   }
   return (
-    <li className="flex flex-col gap-0.5 border-l-2 border-neutro-300 pl-3">
-      <span className="text-sm text-neutro-700">
+    <li className="flex flex-col gap-0.5 border-l-2 border-bordo pl-3">
+      <span className="text-sm text-neutro-600">
         {dataOraNc(e.il)} · {e.utente?.nome ?? t('sistema')}
       </span>
       <span>{testo}</span>
@@ -430,10 +446,10 @@ function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonConformit
   const [testo, setTesto] = useState('');
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-label={t('commentiAllegati')}
     >
-      <h2 className="text-lg font-semibold">{t('commentiAllegati')}</h2>
+      <h2 className="text-titolo-sezione">{t('commentiAllegati')}</h2>
       <AreaTesto etichetta={t('commento')} valore={testo} onValore={setTesto} />
       <div className="flex flex-wrap gap-2">
         <Pulsante
@@ -449,7 +465,7 @@ function CommentiAllegati({ tenantId, nc }: { tenantId: string; nc: NonConformit
         >
           {t('aggiungiCommento')}
         </Pulsante>
-        <label className="flex min-h-tocco cursor-pointer items-center gap-2 rounded-lg border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100">
+        <label className="flex min-h-tocco cursor-pointer items-center gap-2 rounded-lg border border-bordo-controllo bg-superficie px-4 font-medium shadow-pulsante hover:bg-superficie-tenue md:min-h-controllo">
           <Paperclip aria-hidden="true" className="size-5" />
           {allega.isPending ? t('caricamento') : t('allegaFile')}
           <input
@@ -484,45 +500,49 @@ export function PaginaDettaglioNc() {
   const scrive = ['scrittura', 'gestione'].includes(contesto.data?.permessi.nc.livello ?? '');
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/nc"
-          params={{ tenantId }}
-          aria-label={t('tornaElenco')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-bold">{nc?.codice ?? t('titoloDettaglio')}</h1>
-          {nc ? <p className="font-medium">{nc.titolo}</p> : null}
-        </div>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={nc?.codice ?? t('titoloDettaglio')}
+        sottotitolo={
+          nc ? <span className="font-medium text-neutro-900">{nc.titolo}</span> : undefined
+        }
+        indietro={
+          <Link
+            to="/t/$tenantId/nc"
+            params={{ tenantId }}
+            aria-label={t('tornaElenco')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
       {nc && dettaglio.data ? (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <StatoNcIndicatore stato={nc.stato} />
-            {nc.gravita ? <IndicatoreGravita gravita={nc.gravita} /> : null}
-          </div>
-          <p className="text-sm text-neutro-700">
-            {t('rilevata', {
-              quando: dataOraNc(nc.rilevataIl),
-              nome: nc.rilevataDa.nome,
-              origine: t(`origini.${nc.origine}`),
-            })}
-            {nc.punto ? ` · ${nc.punto.nome}` : ''}
-          </p>
-          {nc.registrazioneId ? (
-            <Link
-              to="/t/$tenantId/registri/$registrazioneId"
-              params={{ tenantId, registrazioneId: nc.registrazioneId }}
-              className="min-h-tocco content-center self-start underline"
-            >
-              {t('vediRegistrazione')}
-            </Link>
-          ) : null}
+          <Scheda>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatoNcIndicatore stato={nc.stato} />
+              {nc.gravita ? <IndicatoreGravita gravita={nc.gravita} /> : null}
+            </div>
+            <p className="text-sm text-neutro-600">
+              {t('rilevata', {
+                quando: dataOraNc(nc.rilevataIl),
+                nome: nc.rilevataDa.nome,
+                origine: t(`origini.${nc.origine}`),
+              })}
+              {nc.punto ? ` · ${nc.punto.nome}` : ''}
+            </p>
+            {nc.registrazioneId ? (
+              <Link
+                to="/t/$tenantId/registri/$registrazioneId"
+                params={{ tenantId, registrazioneId: nc.registrazioneId }}
+                className="min-h-tocco content-center self-start font-medium text-accento underline md:min-h-0"
+              >
+                {t('vediRegistrazione')}
+              </Link>
+            ) : null}
+          </Scheda>
           <EsitoVerifica tenantId={tenantId} nc={nc} />
           {nc.permessi.verifica ? <Verifica tenantId={tenantId} nc={nc} /> : null}
           <Transizioni tenantId={tenantId} nc={nc} />
@@ -541,8 +561,11 @@ export function PaginaDettaglioNc() {
           ) : (
             <SolaLettura nc={nc} />
           )}
-          <section className="flex flex-col gap-2" aria-label={t('storico')}>
-            <h2 className="text-lg font-semibold">{t('storico')}</h2>
+          <section
+            className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+            aria-label={t('storico')}
+          >
+            <h2 className="text-titolo-sezione">{t('storico')}</h2>
             <ol className="flex flex-col gap-3">
               {dettaglio.data.eventi.map((e) => (
                 <Evento key={e.id} tenantId={tenantId} e={e} />
@@ -551,6 +574,6 @@ export function PaginaDettaglioNc() {
           </section>
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

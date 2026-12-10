@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -25,12 +26,9 @@ export function PaginaDdt() {
     setFiltri((f) => ({ ...f, [k]: v.trim() || undefined }));
   };
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('ddt.titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      <fieldset className="grid gap-3 rounded-lg bg-white p-4 sm:grid-cols-3">
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('ddt.titolo')} sottotitolo={sede?.nome} />
+      <fieldset className="grid gap-3 rounded-lg bg-superficie shadow-scheda p-4 sm:grid-cols-3">
         <legend className="sr-only">{t('ddt.filtri')}</legend>
         <Campo
           etichetta={t('ddt.cercaNumero')}
@@ -55,14 +53,14 @@ export function PaginaDdt() {
         />
       </fieldset>
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.ddt.length === 0 ? <p>{t('ddt.nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {elenco.data?.ddt.length === 0 ? <p className="text-neutro-600">{t('ddt.nessuno')}</p> : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {elenco.data?.ddt.map((d) => (
-          <li key={d.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+          <li key={d.id} className="flex flex-col gap-2 px-4 py-3">
             <span className="font-medium">
               {t('ddt.voce', { numero: d.numero, data: data(d.data) })}
             </span>
-            {d.fornitore ? <span className="text-sm text-neutro-700">{d.fornitore}</span> : null}
+            {d.fornitore ? <span className="text-sm text-neutro-600">{d.fornitore}</span> : null}
             <ul className="flex flex-wrap gap-2">
               {d.pagine.map((p, i) => (
                 <li key={p}>
@@ -77,6 +75,6 @@ export function PaginaDdt() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

@@ -20,7 +20,7 @@ export function StatoNcIndicatore({ stato }: { stato: StatoNc }) {
   if (stato === 'chiusa') return <IndicatoreStato stato="ok">{testo}</IndicatoreStato>;
   if (stato === 'annullata')
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-neutro-100 px-2 py-1 text-sm font-semibold text-neutro-700">
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-tono-neutro-sfondo px-2 py-1 text-sm font-semibold text-tono-neutro">
         <span aria-hidden="true">–</span>
         <span>{testo}</span>
       </span>

@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -26,12 +27,9 @@ export function PaginaLotti() {
     contesto.data?.permessi.registri.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('giacenza.titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      <p className="text-neutro-700">{t('giacenza.spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('giacenza.titolo')} sottotitolo={sede?.nome} />
+      <p className="text-neutro-600">{t('giacenza.spiegazione')}</p>
       <label className="flex min-h-tocco items-center gap-3">
         <input
           type="checkbox"
@@ -45,14 +43,16 @@ export function PaginaLotti() {
       </label>
       {lotti.error ? <AvvisoErrore errore={lotti.error} /> : null}
       {op.esaurito.error ? <AvvisoErrore errore={op.esaurito.error} /> : null}
-      {lotti.data?.lotti.length === 0 ? <p>{t('giacenza.nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {lotti.data?.lotti.length === 0 ? (
+        <p className="text-neutro-600">{t('giacenza.nessuno')}</p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {lotti.data?.lotti.map((l) => (
-          <li key={l.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={l.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {t('voce', { materia: l.materia, codice: l.codice })}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {[
                 l.scadenza
                   ? t(l.tipoScadenza === 'tmc' ? 'giacenza.tmcIl' : 'giacenza.scade', {
@@ -74,7 +74,7 @@ export function PaginaLotti() {
                 to="/t/$tenantId/tracciabilita"
                 params={{ tenantId }}
                 search={{ lotto: l.id }}
-                className="flex min-h-tocco items-center underline"
+                className="flex min-h-tocco items-center font-medium text-accento underline"
                 aria-label={t('tracciabilita.apriDi', {
                   nome: t('voce', { materia: l.materia, codice: l.codice }),
                 })}
@@ -84,7 +84,7 @@ export function PaginaLotti() {
               {scrive ? (
                 <button
                   type="button"
-                  className="min-h-tocco self-start underline"
+                  className="min-h-tocco self-start font-medium text-accento underline"
                   aria-label={t(l.esaurito ? 'giacenza.rimettiDi' : 'giacenza.segnaEsauritoDi', {
                     codice: l.codice,
                     materia: l.materia,
@@ -100,6 +100,6 @@ export function PaginaLotti() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

@@ -1,9 +1,9 @@
 import type { Gravita } from '@haccp/shared';
+import { classiControllo } from '@haccp/ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const classeCampo =
-  'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3 disabled:bg-neutro-100';
+const classeCampo = classiControllo();
 
 export function AreaTesto({
   etichetta,
