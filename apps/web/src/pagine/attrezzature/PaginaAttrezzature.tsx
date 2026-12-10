@@ -1,3 +1,11 @@
+import {
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -11,7 +19,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/attrezzature');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('attrezzature');
@@ -39,7 +47,7 @@ function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: str
     );
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -95,39 +103,45 @@ export function PaginaAttrezzature() {
   });
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      {caricate && !sede ? <p>{t('nessunaSede')}</p> : null}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.isSuccess && elenco.data.attrezzature.length === 0 ? <p>{t('nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.data?.attrezzature.map((a) => (
-          <li key={a.id}>
-            <Link
-              to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
-              params={{ tenantId, sedeId: a.sedeId, attrezzaturaId: a.id }}
-              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
-            >
-              <span className="flex flex-col">
-                <span className="font-medium">{a.nome}</span>
-                <span className="text-sm text-neutro-700">
-                  {[a.tipo, a.attiva ? null : t('disattivata')].filter(Boolean).join(' · ')}
-                </span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {elenco.isSuccess && elenco.data.attrezzature.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuna')}</p>
+      ) : null}
+      {elenco.data && elenco.data.attrezzature.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.data?.attrezzature.map((a) => (
+              <li key={a.id}>
+                <Link
+                  to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
+                  params={{ tenantId, sedeId: a.sedeId, attrezzaturaId: a.id }}
+                  className={classiRigaElenco}
+                >
+                  <span className="flex flex-col">
+                    <span className="font-medium">{a.nome}</span>
+                    <span className="text-sm text-neutro-600">
+                      {[a.tipo, a.attiva ? null : t('disattivata')].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {gestione && sede ? (
-        <section className="flex flex-col gap-2" aria-label={t('nuova')}>
-          <h2 className="text-lg font-semibold">{t('nuova')}</h2>
+        <section
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+          aria-label={t('nuova')}
+        >
+          <h2 className="text-titolo-sezione">{t('nuova')}</h2>
           <NuovaAttrezzatura tenantId={tenantId} sedeId={sede.id} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

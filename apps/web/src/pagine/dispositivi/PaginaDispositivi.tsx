@@ -1,5 +1,5 @@
 import { schemaDispositivo, schemaDispositivoCreato, schemaElencoDispositivi } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -54,20 +54,19 @@ export function PaginaDispositivi() {
   const nomeSede = (id: string) => sedi.data?.sedi.find((s) => s.id === id)?.nome ?? '';
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titoloGestione')}</h1>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titoloGestione')} sottotitolo={t('spiegazione')} />
       {gestione && sede ? (
         <form
           noValidate
           aria-label={t('nuovo')}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
           onSubmit={(e) => {
             e.preventDefault();
             if (nome.trim()) crea.mutate();
           }}
         >
-          <h2 className="text-lg font-semibold">{t('nuovoPer', { sede: sede.nome })}</h2>
+          <h2 className="text-titolo-sezione">{t('nuovoPer', { sede: sede.nome })}</h2>
           <Campo
             etichetta={t('nome')}
             value={nome}
@@ -78,20 +77,22 @@ export function PaginaDispositivi() {
           />
           {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
           {crea.data ? (
-            <div role="status" className="flex flex-col gap-1 rounded-md bg-stato-ok-sfondo p-3">
-              <span>{t('codiceDaDigitare')}</span>
-              <span className="font-mono text-3xl font-bold tracking-widest">
-                {crea.data.codice}
-              </span>
-              <span className="text-sm">
-                {t('scade', {
-                  ora: new Date(crea.data.codiceScadeIl).toLocaleTimeString('it-IT', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  }),
-                })}
-              </span>
-            </div>
+            <Avviso tono="successo" role="status">
+              <div className="flex flex-col gap-1">
+                <span>{t('codiceDaDigitare')}</span>
+                <span className="font-mono text-3xl font-bold tracking-widest">
+                  {crea.data.codice}
+                </span>
+                <span className="text-sm">
+                  {t('scade', {
+                    ora: new Date(crea.data.codiceScadeIl).toLocaleTimeString('it-IT', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    }),
+                  })}
+                </span>
+              </div>
+            </Avviso>
           ) : null}
           <InviaModulo inCorso={crea.isPending} testo={t('crea')} testoInCorso={t('attendere')} />
         </form>
@@ -100,11 +101,11 @@ export function PaginaDispositivi() {
       {revoca.error ? <AvvisoErrore errore={revoca.error} /> : null}
       <ul className="flex flex-col gap-2">
         {elenco.data?.dispositivi.map((d) => (
-          <li key={d.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={d.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
             <span className="font-medium">
               {d.nome} · {nomeSede(d.sedeId)}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {t(`stati.${d.stato}`)}
               {d.ultimoAccessoIl
                 ? ` · ${t('ultimoAccesso', { data: formattaData(new Date(d.ultimoAccessoIl)) })}`
@@ -125,6 +126,6 @@ export function PaginaDispositivi() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

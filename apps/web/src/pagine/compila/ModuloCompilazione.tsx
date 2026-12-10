@@ -365,7 +365,7 @@ function CampoGenerico({
             ))}
           </select>
           {fornitori.length === 0 ? (
-            <p className="text-sm text-neutro-700">{t('nessunFornitore')}</p>
+            <p className="text-sm text-neutro-600">{t('nessunFornitore')}</p>
           ) : null}
         </div>
       );

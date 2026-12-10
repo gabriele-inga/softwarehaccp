@@ -1,3 +1,4 @@
+import { classi, variantiPulsante } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,17 +25,17 @@ export function BannerCookie() {
     <div
       role="region"
       aria-label={t('privacySezioni.cookie')}
-      className="fixed inset-x-0 bottom-16 z-20 mx-2 flex flex-col gap-2 rounded-lg border border-neutro-300 bg-white p-3 shadow-lg sm:flex-row sm:items-center md:bottom-4 md:left-auto md:right-4 md:max-w-md"
+      className="fixed inset-x-0 bottom-16 z-20 mx-2 flex flex-col gap-2 rounded-lg border border-bordo bg-superficie p-3 shadow-lg sm:flex-row sm:items-center md:bottom-4 md:left-auto md:right-4 md:max-w-md"
     >
       <p className="text-sm">
         {t('cookieBanner')}{' '}
-        <Link to="/privacy" className="underline">
+        <Link to="/privacy" className="font-medium text-accento underline">
           {t('privacy')}
         </Link>
       </p>
       <button
         type="button"
-        className="min-h-tocco shrink-0 rounded-md bg-primario px-4 font-medium text-white"
+        className={classi(variantiPulsante(), 'shrink-0')}
         onClick={() => {
           try {
             localStorage.setItem(CHIAVE, '1');

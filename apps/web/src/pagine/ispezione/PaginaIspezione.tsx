@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -28,17 +28,20 @@ function Sezione({
   voci: readonly { chiave: string; testo: ReactNode; dettaglio?: ReactNode }[];
 }) {
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={id}>
-      <h2 id={id} className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      aria-labelledby={id}
+    >
+      <h2 id={id} className="text-titolo-sezione">
         {titolo}
       </h2>
-      {voci.length === 0 ? <p className="text-neutro-700">{vuoto}</p> : null}
+      {voci.length === 0 ? <p className="text-neutro-600">{vuoto}</p> : null}
       {voci.length > 0 ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="-mx-4 -mb-4 flex flex-col divide-y divide-bordo border-t border-bordo">
           {voci.map((v) => (
-            <li key={v.chiave} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <li key={v.chiave} className="flex flex-col gap-1 px-4 py-3">
               <span className="font-medium">{v.testo}</span>
-              {v.dettaglio ? <span className="text-sm text-neutro-700">{v.dettaglio}</span> : null}
+              {v.dettaglio ? <span className="text-sm text-neutro-600">{v.dettaglio}</span> : null}
             </li>
           ))}
         </ul>
@@ -72,7 +75,7 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
       : null;
   return (
     <>
-      <fieldset className="grid gap-3 rounded-lg bg-white p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
         <legend className="sr-only">{t('periodo')}</legend>
         <Campo
           etichetta={t('dal')}
@@ -116,7 +119,11 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
       {pacchetto.isSuccess ? (
         <AvvisoOk>
           {t('pacchettoRichiesto')}{' '}
-          <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className="underline">
+          <Link
+            to="/t/$tenantId/esportazioni"
+            params={{ tenantId }}
+            className="font-medium underline"
+          >
             {t('vaiEsportazioni')}
           </Link>
         </AvvisoOk>
@@ -227,7 +234,7 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
                   <Link
                     to="/t/$tenantId/verifiche/$verificaId"
                     params={{ tenantId, verificaId: x.id }}
-                    className="underline"
+                    className="text-accento underline"
                   >
                     {t('voceVerifica', { titolo: x.titolo, data: data(x.pianificataIl) })}
                   </Link>
@@ -248,7 +255,7 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
               <Link
                 to="/t/$tenantId/lotti"
                 params={{ tenantId }}
-                className="flex min-h-tocco items-center underline"
+                className="flex min-h-tocco items-center font-medium text-accento underline"
               >
                 {t('vediLotti')}
               </Link>
@@ -266,13 +273,10 @@ export function PaginaIspezione() {
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina>
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      <p className="text-neutro-600">{t('spiegazione')}</p>
       {sede ? <VistaIspezione key={sede.id} tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

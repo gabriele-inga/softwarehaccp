@@ -1,4 +1,12 @@
-import { classi, Pulsante } from '@haccp/ui';
+import {
+  classi,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -25,8 +33,8 @@ export function PaginaNotifiche() {
   const d = notifiche.data;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('filtro')}>
         {([true, false] as const).map((v) => (
           <button
@@ -37,10 +45,10 @@ export function PaginaNotifiche() {
               setSoloNonLette(v);
             }}
             className={classi(
-              'min-h-tocco rounded-lg border px-4 font-medium',
+              'min-h-tocco rounded-lg px-4 font-medium md:min-h-controllo md:text-sm',
               soloNonLette === v
-                ? 'border-primario bg-primario text-primario-testo'
-                : 'border-neutro-300 bg-white',
+                ? 'bg-primario text-primario-testo shadow-pulsante-scuro'
+                : 'bg-superficie shadow-pulsante hover:bg-superficie-tenue',
             )}
           >
             {v ? t('nonLette', { count: d?.nonLette ?? 0 }) : t('tutte')}
@@ -61,36 +69,41 @@ export function PaginaNotifiche() {
       {notifiche.error ? <AvvisoErrore errore={notifiche.error} /> : null}
       {segna.error ? <AvvisoErrore errore={segna.error} /> : null}
       {d && d.notifiche.length === 0 ? (
-        <p>{soloNonLette ? t('nessunaNonLetta') : t('nessuna')}</p>
+        <p className="text-neutro-600">{soloNonLette ? t('nessunaNonLetta') : t('nessuna')}</p>
       ) : null}
-      <ul className="flex flex-col gap-2">
-        {d?.notifiche.map((n) => (
-          <li key={n.id}>
-            <button
-              type="button"
-              onClick={() => {
-                const vai = () => {
-                  const link = percorsoSicuro(n.link);
-                  if (link) router.history.push(link);
-                };
-                if (n.letta) vai();
-                else segna.mutate(n.id, { onSettled: vai });
-              }}
-              className={classi(
-                'flex w-full flex-col gap-1 rounded-lg px-4 py-3 text-left hover:bg-neutro-100',
-                n.letta ? 'bg-white' : 'border-l-4 border-primario bg-white',
-              )}
-            >
-              <span className={classi(n.letta ? 'font-normal' : 'font-semibold')}>
-                {n.letta ? '' : <span className="sr-only">{t('nuova')} </span>}
-                {n.titolo}
-              </span>
-              {n.corpo ? <span className="text-sm text-neutro-700">{n.corpo}</span> : null}
-              <span className="text-xs text-neutro-700">{dataOra(n.creataIl)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {d && d.notifiche.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {d.notifiche.map((n) => (
+              <li key={n.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const vai = () => {
+                      const link = percorsoSicuro(n.link);
+                      if (link) router.history.push(link);
+                    };
+                    if (n.letta) vai();
+                    else segna.mutate(n.id, { onSettled: vai });
+                  }}
+                  className={classi(
+                    classiRigaElenco,
+                    'flex-col items-start justify-start gap-1 py-3',
+                    n.letta ? '' : 'border-l-4 border-accento pl-3',
+                  )}
+                >
+                  <span className={classi(n.letta ? 'font-normal' : 'font-semibold')}>
+                    {n.letta ? '' : <span className="sr-only">{t('nuova')} </span>}
+                    {n.titolo}
+                  </span>
+                  {n.corpo ? <span className="text-sm text-neutro-600">{n.corpo}</span> : null}
+                  <span className="text-xs text-neutro-600">{dataOra(n.creataIl)}</span>
+                </button>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
+    </ContenitorePagina>
   );
 }

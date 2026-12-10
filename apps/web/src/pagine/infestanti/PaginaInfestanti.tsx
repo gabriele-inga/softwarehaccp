@@ -1,4 +1,13 @@
 import { schemaElencoPunti } from '@haccp/shared';
+import {
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+  variantiPulsante,
+} from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -20,9 +29,11 @@ import { InviaModulo } from '../accesso/comune.js';
 import { StatoPunto } from '../punti/StatoPunto.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/infestanti');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
-const bottone =
-  'flex min-h-tocco cursor-pointer items-center gap-2 self-start rounded-lg border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100';
+const classeCampo = classiControllo();
+const bottone = variantiPulsante({
+  variante: 'secondario',
+  className: 'cursor-pointer self-start',
+});
 
 function Planimetria({
   tenantId,
@@ -57,8 +68,11 @@ function Planimetria({
 
   const fileId = planimetria.data?.fileId ?? null;
   return (
-    <section className="flex flex-col gap-3 rounded-lg bg-white p-4" aria-labelledby={id}>
-      <h2 id={id} className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      aria-labelledby={id}
+    >
+      <h2 id={id} className="text-titolo-sezione">
         {t('planimetria')}
       </h2>
       {planimetria.error ? <AvvisoErrore errore={planimetria.error} /> : null}
@@ -67,11 +81,13 @@ function Planimetria({
           <img
             src={planimetria.data.url}
             alt={t('planimetriaAlt')}
-            className="max-h-96 w-full rounded-md border border-neutro-300 object-contain"
+            className="max-h-96 w-full rounded-md border border-bordo object-contain"
           />
         </a>
       ) : null}
-      {planimetria.isSuccess && !fileId ? <p>{t('nessunaPlanimetria')}</p> : null}
+      {planimetria.isSuccess && !fileId ? (
+        <p className="text-neutro-600">{t('nessunaPlanimetria')}</p>
+      ) : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
       {caricamento ? <p role="status">{t('caricamento')}</p> : null}
       {gestione ? (
@@ -93,7 +109,7 @@ function Planimetria({
           {fileId ? (
             <button
               type="button"
-              className="min-h-tocco px-2 underline"
+              className="min-h-tocco px-2 font-medium text-accento underline"
               onClick={() => {
                 imposta.mutate(null);
               }}
@@ -141,12 +157,15 @@ function NuovePostazioni({ tenantId, sedeId }: { tenantId: string; sedeId: strin
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby={`${id}-titolo`}>
-      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      aria-labelledby={`${id}-titolo`}
+    >
+      <h2 id={`${id}-titolo`} className="text-titolo-sezione">
         {t('aggiungi')}
       </h2>
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-4 rounded-lg bg-white p-4">
+      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-nomi`} className="font-medium">
             {t('nomi')}
@@ -159,9 +178,9 @@ function NuovePostazioni({ tenantId, sedeId }: { tenantId: string; sedeId: strin
               setRighe(e.currentTarget.value);
             }}
             aria-describedby={`${id}-aiuto`}
-            className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2"
+            className={classiControllo()}
           />
-          <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+          <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
             {t('aiutoNomi')}
           </p>
         </div>
@@ -206,37 +225,38 @@ export function PaginaInfestanti() {
   const postazioni = (punti.data?.punti ?? []).filter((p) => modelliInfestanti.has(p.modelloId));
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      {caricate && !sede ? <p>{t('nessunaSede')}</p> : null}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      <p className="text-neutro-600">{t('spiegazione')}</p>
+      {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {sede ? <Planimetria tenantId={tenantId} sedeId={sede.id} gestione={gestione} /> : null}
-      <h2 className="text-lg font-semibold">{t('postazioni')}</h2>
+      <h2 className="px-1 text-titolo-sezione">{t('postazioni')}</h2>
       {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
       {punti.isSuccess && modelli.isSuccess && postazioni.length === 0 ? (
-        <p>{t('nessunaPostazione')}</p>
+        <p className="text-neutro-600">{t('nessunaPostazione')}</p>
       ) : null}
-      <ul className="flex flex-col gap-2">
-        {postazioni.map((p) => (
-          <li key={p.id}>
-            <Link
-              to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
-              params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
-              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
-            >
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">{p.nome}</span>
-                <StatoPunto punto={p} />
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {postazioni.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {postazioni.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
+                  params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
+                  className={classiRigaElenco}
+                >
+                  <span className="flex flex-col gap-1">
+                    <span className="font-medium">{p.nome}</span>
+                    <StatoPunto punto={p} />
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {gestione && sede ? <NuovePostazioni tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

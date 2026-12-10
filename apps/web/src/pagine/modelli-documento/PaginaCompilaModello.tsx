@@ -4,7 +4,7 @@ import {
   type ModelloDocumento,
   type ValoriDocumento,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -23,7 +23,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/modelli/$modelloId/compila');
-const classeInput = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeInput = classiControllo();
 
 type Valore = string | boolean | string[][];
 type Valori = Record<string, Valore>;
@@ -47,7 +47,7 @@ function perApi(
 
 function Errore({ id, messaggio }: { id: string; messaggio: string | undefined }) {
   return messaggio ? (
-    <p id={id} className="text-sm text-stato-critico">
+    <p id={id} className="text-sm text-tono-critico">
       {messaggio}
     </p>
   ) : null;
@@ -75,7 +75,7 @@ function CampoModulo({
           <span className="font-medium">{etichetta}</span>
           <textarea
             rows={4}
-            className="rounded-md border border-neutro-300 bg-white px-3 py-2"
+            className={`${classiControllo()} py-2`}
             value={typeof valore === 'string' ? valore : ''}
             aria-invalid={errore ? true : undefined}
             aria-describedby={descritto}
@@ -139,7 +139,7 @@ function CampoModulo({
         <fieldset className="flex flex-col gap-2" aria-describedby={descritto}>
           <legend className="font-medium">{etichetta}</legend>
           {righe.map((r, i) => (
-            <div key={i} className="flex flex-col gap-2 rounded-md border border-neutro-200 p-2">
+            <div key={i} className="flex flex-col gap-2 rounded-md border border-bordo p-2">
               {colonne.map((col, k) => (
                 <label key={k} className="flex flex-col gap-1">
                   <span className="text-sm">{t('cella', { colonna: col, n: i + 1 })}</span>
@@ -161,7 +161,7 @@ function CampoModulo({
           ))}
           <button
             type="button"
-            className="min-h-tocco self-start underline"
+            className="min-h-tocco self-start font-medium text-accento underline"
             onClick={() => {
               onValore([...righe, colonne.map(() => '')]);
             }}
@@ -253,7 +253,7 @@ function Modulo({
   const e = pdf.data;
   return (
     <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+      <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
         <Campo
           etichetta={t('titoloDocumento')}
           value={titolo}
@@ -263,7 +263,7 @@ function Modulo({
           }}
         />
         {ricompila ? (
-          <p className="text-sm text-neutro-700">
+          <p className="text-sm text-neutro-600">
             {t('nuovaVersioneDi', { titolo: ricompila.titoloDocumento })}
           </p>
         ) : null}
@@ -291,14 +291,14 @@ function Modulo({
       {m.sezioni.map((s, i) => (
         <section
           key={i}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
           aria-labelledby={`sezione-${String(i)}`}
         >
-          <h2 id={`sezione-${String(i)}`} className="text-lg font-semibold">
+          <h2 id={`sezione-${String(i)}`} className="text-titolo-sezione">
             {s.titolo}
           </h2>
           {s.testo ? (
-            <p className="whitespace-pre-line text-sm text-neutro-700">{s.testo}</p>
+            <p className="whitespace-pre-line text-sm text-neutro-600">{s.testo}</p>
           ) : null}
           {s.campi.map((c) => (
             <CampoModulo
@@ -314,7 +314,7 @@ function Modulo({
         </section>
       ))}
       {ricompila ? null : (
-        <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+        <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
           <label className="flex min-h-tocco items-center gap-3">
             <input
               type="checkbox"
@@ -347,14 +347,14 @@ function Modulo({
                   ))}
               </select>
               {errori['categoria'] ? (
-                <span className="text-sm text-stato-critico">{errori['categoria']}</span>
+                <span className="text-sm text-tono-critico">{errori['categoria']}</span>
               ) : null}
             </label>
           ) : null}
         </div>
       )}
       {Object.keys(errori).length > 0 ? (
-        <p className="text-stato-critico">{t('controllaCampi')}</p>
+        <p className="text-tono-critico">{t('controllaCampi')}</p>
       ) : null}
       {compila.error ? <AvvisoErrore errore={compila.error} /> : null}
       {compila.isSuccess ? (
@@ -425,22 +425,24 @@ export function PaginaCompilaModello() {
         }
       : null;
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/documenti/modelli/$modelloId"
-          params={{ tenantId, modelloId }}
-          aria-label={t('tornaModello')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <h1 className="text-2xl font-bold">{t('compilaTitolo', { titolo: m?.titolo ?? '' })}</h1>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('compilaTitolo', { titolo: m?.titolo ?? '' })}
+        indietro={
+          <Link
+            to="/t/$tenantId/documenti/modelli/$modelloId"
+            params={{ tenantId, modelloId }}
+            aria-label={t('tornaModello')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
       {ultima.error ? <AvvisoErrore errore={ultima.error} /> : null}
       {doc.error ? <AvvisoErrore errore={doc.error} /> : null}
       {m && pronta ? <Modulo key={m.id} tenantId={tenantId} m={m} ricompila={ricompila} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

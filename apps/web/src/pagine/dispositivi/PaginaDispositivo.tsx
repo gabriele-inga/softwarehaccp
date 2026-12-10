@@ -1,5 +1,5 @@
 import { schemaDispositivoAbbinato, schemaEsitoLoginPin, schemaOperatori } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -28,7 +28,7 @@ function Abbina() {
   return (
     <form
       noValidate
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         if (codice.trim()) abbina.mutate();
@@ -87,14 +87,18 @@ export function PaginaDispositivo() {
   if (nonAbbinato) ricordaDispositivo(false);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
-      <h1 className="text-2xl font-bold">{nonAbbinato ? t('titoloAbbina') : t('titolo')}</h1>
-      {operatori.data ? (
-        <p className="text-neutro-700">
-          {operatori.data.dispositivo.azienda} · {operatori.data.dispositivo.sede} ·{' '}
-          {operatori.data.dispositivo.nome}
-        </p>
-      ) : null}
+    <ContenitorePagina larghezza="stretta" className="p-4">
+      <IntestazionePagina
+        titolo={nonAbbinato ? t('titoloAbbina') : t('titolo')}
+        sottotitolo={
+          operatori.data ? (
+            <>
+              {operatori.data.dispositivo.azienda} · {operatori.data.dispositivo.sede} ·{' '}
+              {operatori.data.dispositivo.nome}
+            </>
+          ) : undefined
+        }
+      />
       {nonAbbinato ? <Abbina /> : null}
       {operatori.error && !nonAbbinato ? <AvvisoErrore errore={operatori.error} /> : null}
       {operatori.data && !scelto ? (
@@ -106,7 +110,7 @@ export function PaginaDispositivo() {
               <li key={o.utenteId}>
                 <button
                   type="button"
-                  className="min-h-16 w-full rounded-lg border border-neutro-300 bg-white px-3 text-lg font-semibold hover:bg-neutro-100"
+                  className="min-h-16 w-full rounded-lg bg-superficie px-3 text-lg font-semibold shadow-pulsante hover:bg-superficie-tenue"
                   onClick={() => {
                     setScelto(o);
                     setPin('');
@@ -122,7 +126,7 @@ export function PaginaDispositivo() {
       {scelto ? (
         <form
           noValidate
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             if (/^\d{4,6}$/.test(pin)) accedi.mutate();
@@ -157,6 +161,6 @@ export function PaginaDispositivo() {
           </Pulsante>
         </form>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

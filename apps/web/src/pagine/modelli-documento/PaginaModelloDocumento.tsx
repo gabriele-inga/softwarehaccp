@@ -5,7 +5,7 @@ import {
   type SezioneDocumento,
   type TipoCampoDocumento,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -20,8 +20,8 @@ import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/modelli/$modelloId');
-const classeSelect = 'min-h-tocco rounded-md border border-neutro-300 bg-white px-3';
-const classeArea = 'rounded-md border border-neutro-300 bg-white px-3 py-2';
+const classeSelect = classiControllo();
+const classeArea = `${classiControllo()} py-2`;
 
 /** Identificativo nuovo per un campo (stabile, chiave dei valori compilati). */
 const nuovoId = () => `c-${crypto.randomUUID().slice(0, 8)}`;
@@ -36,10 +36,10 @@ function Anteprima({ m }: { m: ModelloDocumento }) {
   return (
     <ol className="flex flex-col gap-3">
       {m.sezioni.map((s, i) => (
-        <li key={i} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-          <h2 className="font-semibold">{s.titolo}</h2>
+        <li key={i} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
+          <h2 className="text-titolo-sezione">{s.titolo}</h2>
           {s.testo ? <p className="whitespace-pre-line text-sm">{s.testo}</p> : null}
-          <ul className="list-disc pl-5 text-sm text-neutro-700">
+          <ul className="list-disc pl-5 text-sm text-neutro-600">
             {s.campi.map((c) => (
               <li key={c.id}>
                 {t('anteprimaCampo', { etichetta: c.etichetta, tipo: t(`tipi.${c.tipo}`) })}
@@ -91,7 +91,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
   }
   return (
     <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+      <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
         <Campo
           etichetta={t('campoTitolo')}
           value={titolo}
@@ -132,11 +132,11 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
           </select>
         </label>
       </div>
-      <h2 className="text-lg font-semibold">{t('sezioni')}</h2>
+      <h2 className="px-1 text-titolo-sezione">{t('sezioni')}</h2>
       <ol className="flex flex-col gap-4">
         {sezioni.map((s, i) => (
           <li key={i}>
-            <fieldset className="flex flex-col gap-3 rounded-lg bg-white p-4">
+            <fieldset className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
               <legend className="sr-only">{t('sezione', { n: i + 1 })}</legend>
               <Campo
                 etichetta={t('titoloSezione', { n: i + 1 })}
@@ -161,7 +161,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
               {s.campi.map((c, k) => {
                 const n = `${String(i + 1)}.${String(k + 1)}`;
                 return (
-                  <div key={c.id} className="flex flex-col gap-2 border-l-4 border-neutro-200 pl-3">
+                  <div key={c.id} className="flex flex-col gap-2 border-l-4 border-bordo pl-3">
                     <Campo
                       etichetta={t('etichetta', { n })}
                       value={c.etichetta}
@@ -218,7 +218,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
                       </label>
                       <button
                         type="button"
-                        className="min-h-tocco underline"
+                        className="min-h-tocco font-medium text-accento underline"
                         onClick={() => {
                           cambiaSezione(i, { campi: s.campi.filter((_, h) => h !== k) });
                         }}
@@ -232,7 +232,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
               <span className="flex flex-wrap gap-4">
                 <button
                   type="button"
-                  className="min-h-tocco underline"
+                  className="min-h-tocco font-medium text-accento underline"
                   onClick={() => {
                     cambiaSezione(i, {
                       campi: [
@@ -247,7 +247,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
                 {i > 0 ? (
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     onClick={() => {
                       sposta(i, -1);
                     }}
@@ -258,7 +258,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
                 {i < sezioni.length - 1 ? (
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     onClick={() => {
                       sposta(i, 1);
                     }}
@@ -269,7 +269,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
                 {sezioni.length > 1 ? (
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     onClick={() => {
                       setSezioni((l) => l.filter((_, j) => j !== i));
                     }}
@@ -332,26 +332,32 @@ export function PaginaModelloDocumento() {
     contesto.data?.permessi.documenti.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/documenti/modelli"
-          params={{ tenantId }}
-          aria-label={t('torna')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">{m?.titolo ?? t('titolo')}</h1>
-          {m?.descrizione ? <p className="text-neutro-700">{m.descrizione}</p> : null}
-          {m?.categoriaSuggerita ? (
-            <p className="text-sm text-neutro-700">
-              {t('categoriaSuggerita', { nome: m.categoriaSuggerita })}
-            </p>
-          ) : null}
-        </div>
-      </header>
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={m?.titolo ?? t('titolo')}
+        sottotitolo={
+          m?.descrizione || m?.categoriaSuggerita ? (
+            <>
+              {m.descrizione ? <span className="block">{m.descrizione}</span> : null}
+              {m.categoriaSuggerita ? (
+                <span className="block">
+                  {t('categoriaSuggerita', { nome: m.categoriaSuggerita })}
+                </span>
+              ) : null}
+            </>
+          ) : undefined
+        }
+        indietro={
+          <Link
+            to="/t/$tenantId/documenti/modelli"
+            params={{ tenantId }}
+            aria-label={t('torna')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
       {m?.attivo && esporta && scrive ? (
         <Pulsante asChild className="self-start">
@@ -398,6 +404,6 @@ export function PaginaModelloDocumento() {
       {m && m.origine === 'azienda' && scrive ? (
         <Editor key={`${m.id}-${String(m.attivo)}`} tenantId={tenantId} m={m} />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

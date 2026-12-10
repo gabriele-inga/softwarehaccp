@@ -1,4 +1,5 @@
 import { schemaPunto, type CampoModello, type PuntoControllo } from '@haccp/shared';
+import { Avviso, classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
@@ -26,8 +27,6 @@ import {
 import { StatoPunto } from './StatoPunto.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId');
-const classeCampo =
-  'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3 disabled:bg-neutro-100';
 
 function Selezione({
   etichetta,
@@ -40,7 +39,7 @@ function Selezione({
       <label htmlFor={id} className="font-medium">
         {etichetta}
       </label>
-      <select id={id} className={classeCampo} {...resto}>
+      <select id={id} className={classiControllo()} {...resto}>
         {children}
       </select>
     </div>
@@ -141,7 +140,11 @@ function Modulo({
   const off = !modificabile;
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-5">
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-5 rounded-lg bg-superficie p-4 shadow-scheda"
+    >
       {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <Campo
@@ -170,8 +173,8 @@ function Modulo({
       </Selezione>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-lg font-semibold">{t('limiti')}</legend>
-        <p className="text-sm text-neutro-700">{t('aiutoLimiti')}</p>
+        <legend className="mb-1 text-titolo-sezione">{t('limiti')}</legend>
+        <p className="text-sm text-neutro-600">{t('aiutoLimiti')}</p>
         {campiConLimite.map((c) => {
           const s = limiti[c.chiave] as StatoLimite;
           if (c.tipo === 'numero') {
@@ -240,7 +243,7 @@ function Modulo({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-lg font-semibold">{t('frequenza')}</legend>
+        <legend className="mb-1 text-titolo-sezione">{t('frequenza')}</legend>
         <Selezione
           etichetta={t('tipoFrequenza')}
           value={frequenza.tipo}
@@ -323,7 +326,7 @@ function Modulo({
           </>
         ) : null}
         {errori['frequenza'] ? (
-          <p role="alert" className="text-sm text-stato-critico">
+          <p role="alert" className="text-sm text-tono-critico">
             {t(errori['frequenza'] as 'orariNonValidi')}
           </p>
         ) : null}
@@ -341,7 +344,7 @@ function Modulo({
           onChange={(e) => {
             setAzioni(e.currentTarget.value);
           }}
-          className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2 disabled:bg-neutro-100"
+          className={`${classiControllo()} py-2`}
         />
       </div>
       <Spunta
@@ -397,13 +400,13 @@ export function PaginaPunto() {
   const errore = punto.error ?? modello.error;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{punto.data?.nome ?? t('titolo')}</h1>
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={punto.data?.nome ?? t('titolo')}
+        accessori={punto.data ? <StatoPunto punto={punto.data} /> : null}
+      />
       {errore ? <AvvisoErrore errore={errore} /> : null}
-      {punto.data ? <StatoPunto punto={punto.data} /> : null}
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avviso')}
-      </p>
+      <Avviso tono="attenzione">{t('avviso')}</Avviso>
       {punto.data && modello.data && contesto.data ? (
         <Modulo
           key={punto.data.id}
@@ -413,6 +416,6 @@ export function PaginaPunto() {
           modificabile={contesto.data.permessi.config_registri.livello === 'gestione'}
         />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

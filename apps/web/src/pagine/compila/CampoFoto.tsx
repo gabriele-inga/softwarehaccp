@@ -102,7 +102,7 @@ export function CampoFoto({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-medium">{etichetta}</legend>
-      <p className="text-sm text-neutro-700">{t('fotoPersone')}</p>
+      <p className="text-sm text-neutro-600">{t('fotoPersone')}</p>
       {valore.length > 0 ? (
         <ul className="flex flex-wrap gap-2">
           {valore.map((id, i) => (
