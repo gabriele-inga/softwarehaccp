@@ -5,7 +5,18 @@ import {
   type FiltriStorico,
   type VoceStorico,
 } from '@haccp/shared';
-import { IndicatoreStato, Pulsante } from '@haccp/ui';
+import {
+  Badge,
+  classiControllo,
+  classiRigaElenco,
+  classiTabella,
+  ContenitorePagina,
+  ElencoRighe,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -19,7 +30,7 @@ import { EsportaRegistri } from './EsportaRegistri.js';
 import { Valori } from './Valori.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 export const dataOra = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', {
@@ -46,9 +57,15 @@ function Segni({ v }: { v: VoceStorico }) {
     v.versione > 1 ? t('corretta') : null,
     v.tardiva ? t('tardiva') : null,
     v.offline ? t('offline') : null,
-  ].filter(Boolean);
+  ].filter((s) => s !== null);
   return segni.length > 0 ? (
-    <span className="text-sm text-neutro-700">{segni.join(' · ')}</span>
+    <span className="flex flex-wrap gap-1">
+      {segni.map((s) => (
+        <Badge key={s} tono="info">
+          {s}
+        </Badge>
+      ))}
+    </span>
   ) : null;
 }
 
@@ -92,7 +109,7 @@ function Filtri({
     onFiltri({ ...filtri, [k]: v === '' || v === false ? undefined : v });
   };
   return (
-    <fieldset className="grid grid-cols-2 gap-3 rounded-lg bg-white p-3 md:grid-cols-4">
+    <fieldset className="grid grid-cols-2 gap-3 rounded-lg bg-superficie p-4 shadow-scheda md:grid-cols-4">
       <legend className="sr-only">{t('filtri')}</legend>
       {vedePunti ? (
         <Filtro etichetta={t('punto')}>
@@ -207,11 +224,8 @@ export function PaginaRegistri() {
   );
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
+    <ContenitorePagina larghezza="larga">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
       {sede ? (
         <Filtri tenantId={tenantId} sedeId={sede.id} filtri={filtri} onFiltri={setFiltri} />
       ) : null}
@@ -225,82 +239,91 @@ export function PaginaRegistri() {
         />
       ) : null}
       {storico.error ? <AvvisoErrore errore={storico.error} /> : null}
-      {storico.isSuccess && voci.length === 0 ? <p>{t('nessuna')}</p> : null}
+      {storico.isSuccess && voci.length === 0 ? (
+        <Scheda>
+          <p className="text-neutro-600">{t('nessuna')}</p>
+        </Scheda>
+      ) : null}
 
       {voci.length > 0 ? (
         <>
           {/* Mobile: schede */}
-          <ul className="flex flex-col gap-2 md:hidden">
-            {voci.map((v) => (
-              <li key={v.id}>
-                {dettaglio(
-                  v,
-                  <>
-                    <span className="flex min-w-0 flex-col gap-1">
-                      <span className="font-medium">{v.puntoNome}</span>
-                      <span className="text-sm text-neutro-700">
-                        {dataOra(v.eseguitaIl)} · {v.eseguitaDa}
+          <Scheda spaziatura="nessuno" className="overflow-hidden md:hidden">
+            <ElencoRighe>
+              {voci.map((v) => (
+                <li key={v.id}>
+                  {dettaglio(
+                    v,
+                    <>
+                      <span className="flex min-w-0 flex-col gap-1">
+                        <span className="font-medium">{v.puntoNome}</span>
+                        <span className="text-sm text-neutro-600">
+                          {dataOra(v.eseguitaIl)} · {v.eseguitaDa}
+                        </span>
+                        <Valori
+                          compatti
+                          campi={campi[v.modello] ?? []}
+                          valori={v.valori}
+                          fuoriLimite={v.fuoriLimite}
+                        />
+                        <span className="flex flex-wrap items-center gap-2">
+                          <StatoEsito esito={v.esito} />
+                          <Segni v={v} />
+                        </span>
                       </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-neutro-600"
+                      />
+                    </>,
+                    classiRigaElenco,
+                  )}
+                </li>
+              ))}
+            </ElencoRighe>
+          </Scheda>
+          {/* Desktop: tabella */}
+          <Scheda spaziatura="nessuno" className="hidden overflow-hidden md:flex">
+            <table className={classiTabella.tabella}>
+              <thead className={classiTabella.intestazione}>
+                <tr>
+                  <th className={classiTabella.cellaIntestazione}>{t('quando')}</th>
+                  <th className={classiTabella.cellaIntestazione}>{t('punto')}</th>
+                  <th className={classiTabella.cellaIntestazione}>{t('valori')}</th>
+                  <th className={classiTabella.cellaIntestazione}>{t('esito')}</th>
+                  <th className={classiTabella.cellaIntestazione}>{t('autore')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {voci.map((v) => (
+                  <tr key={v.id} className={classiTabella.riga}>
+                    <td className={`${classiTabella.cella} whitespace-nowrap`}>
+                      {dettaglio(v, dataOra(v.eseguitaIl), 'font-medium text-accento underline')}
+                    </td>
+                    <td className={classiTabella.cella}>
+                      <span className="font-medium">{v.puntoNome}</span>
+                      {v.locale ? <span className="block text-neutro-600">{v.locale}</span> : null}
+                    </td>
+                    <td className={classiTabella.cella}>
                       <Valori
                         compatti
                         campi={campi[v.modello] ?? []}
                         valori={v.valori}
                         fuoriLimite={v.fuoriLimite}
                       />
-                      <span className="flex flex-wrap items-center gap-2">
+                    </td>
+                    <td className={classiTabella.cella}>
+                      <span className="flex flex-col items-start gap-1">
                         <StatoEsito esito={v.esito} />
                         <Segni v={v} />
                       </span>
-                    </span>
-                    <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-                  </>,
-                  'flex items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 hover:bg-neutro-100',
-                )}
-              </li>
-            ))}
-          </ul>
-          {/* Desktop: tabella */}
-          <table className="hidden w-full border-collapse rounded-lg bg-white text-left md:table">
-            <thead>
-              <tr className="border-b border-neutro-300 text-sm text-neutro-700">
-                <th className="p-3 font-semibold">{t('quando')}</th>
-                <th className="p-3 font-semibold">{t('punto')}</th>
-                <th className="p-3 font-semibold">{t('valori')}</th>
-                <th className="p-3 font-semibold">{t('esito')}</th>
-                <th className="p-3 font-semibold">{t('autore')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {voci.map((v) => (
-                <tr key={v.id} className="border-b border-neutro-100 align-top">
-                  <td className="p-3 whitespace-nowrap">
-                    {dettaglio(v, dataOra(v.eseguitaIl), 'underline')}
-                  </td>
-                  <td className="p-3">
-                    {v.puntoNome}
-                    {v.locale ? (
-                      <span className="block text-sm text-neutro-700">{v.locale}</span>
-                    ) : null}
-                  </td>
-                  <td className="p-3">
-                    <Valori
-                      compatti
-                      campi={campi[v.modello] ?? []}
-                      valori={v.valori}
-                      fuoriLimite={v.fuoriLimite}
-                    />
-                  </td>
-                  <td className="p-3">
-                    <span className="flex flex-col items-start gap-1">
-                      <StatoEsito esito={v.esito} />
-                      <Segni v={v} />
-                    </span>
-                  </td>
-                  <td className="p-3">{v.eseguitaDa}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </td>
+                    <td className={classiTabella.cella}>{v.eseguitaDa}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Scheda>
         </>
       ) : null}
       {storico.hasNextPage ? (
@@ -314,6 +337,6 @@ export function PaginaRegistri() {
           {t('caricaAltre')}
         </Pulsante>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

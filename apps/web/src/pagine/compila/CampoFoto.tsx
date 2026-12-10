@@ -46,7 +46,7 @@ export function Miniatura({
       <img
         src={url.data.url}
         alt={etichetta}
-        className="size-20 rounded-md border border-neutro-300 object-cover"
+        className="size-20 rounded-md border border-bordo object-cover"
       />
     </a>
   ) : (
@@ -98,7 +98,7 @@ export function CampoFoto({
   }
 
   const bottone =
-    'flex min-h-tocco cursor-pointer items-center gap-2 rounded-lg border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100';
+    'flex min-h-tocco cursor-pointer items-center gap-2 rounded-lg bg-superficie px-4 font-semibold shadow-pulsante hover:bg-superficie-tenue md:min-h-controllo md:text-sm';
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 font-medium">{etichetta}</legend>

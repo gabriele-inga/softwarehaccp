@@ -1,5 +1,14 @@
 import { formattaData, type Oggi } from '@haccp/shared';
-import { IndicatoreStato } from '@haccp/ui';
+import {
+  Badge,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight, QrCode } from 'lucide-react';
@@ -20,22 +29,28 @@ const ora = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso));
 
+/** F-201: sezione come scheda con titolo, conteggio colorato e righe separate da divisori. */
 function Sezione({
   titolo,
   quanti,
+  tono,
   children,
 }: {
   titolo: string;
   quanti: number;
+  tono: 'attenzione' | 'critico' | 'successo' | 'neutro';
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2" aria-label={titolo}>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">
-        {titolo} ({quanti})
-      </h2>
-      <ul className="flex flex-col gap-2">{children}</ul>
-    </section>
+    <Scheda spaziatura="nessuno" className="gap-0 overflow-hidden">
+      <section aria-label={titolo}>
+        <h2 className="flex items-center justify-between gap-2 border-b border-bordo px-4 py-3 text-titolo-sezione">
+          {titolo}
+          <Badge tono={quanti === 0 ? 'neutro' : tono}>{quanti}</Badge>
+        </h2>
+        <ElencoRighe>{children}</ElencoRighe>
+      </section>
+    </Scheda>
   );
 }
 
@@ -57,15 +72,14 @@ function Riga({
   children: ReactNode;
 }) {
   const { t } = useTranslation('oggi');
-  const classe =
-    'flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100';
+  const classe = classiRigaElenco;
   const contenuto = (
     <>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="truncate font-medium">{nome}</span>
         <span className="flex flex-wrap items-center gap-2 text-sm">{children}</span>
       </span>
-      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
     </>
   );
   return (
@@ -111,54 +125,57 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
   const vuoto = d && d.daFare.length + d.mancati.length + d.fatti.length + d.aEvento.length === 0;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-          <Link
-            to="/t/$tenantId/scansiona"
-            params={{ tenantId }}
-            className="flex min-h-tocco items-center gap-2 rounded-lg border border-neutro-300 bg-white px-3 font-medium"
-          >
-            <QrCode aria-hidden="true" className="size-5" />
-            {t('scansiona')}
-          </Link>
-        </div>
-        <p className="text-neutro-700">
-          {t('saluto', { nome: sessione.data?.utente.nome ?? '', data: formattaData(new Date()) })}
-        </p>
-      </header>
+    <ContenitorePagina larghezza="stretta" className="gap-5">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={t('saluto', {
+          nome: sessione.data?.utente.nome ?? '',
+          data: formattaData(new Date()),
+        })}
+        azioni={
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/scansiona" params={{ tenantId }}>
+              <QrCode aria-hidden="true" className="size-5" />
+              {t('scansiona')}
+            </Link>
+          </Pulsante>
+        }
+      />
       {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
-      {vuoto ? <p>{t('nessunaConfigurazione')}</p> : null}
+      {vuoto ? (
+        <Scheda>
+          <p className="text-neutro-700">{t('nessunaConfigurazione')}</p>
+        </Scheda>
+      ) : null}
       {pulizieOra > 0 ? (
         <Link
           to="/t/$tenantId/pulizie"
           params={{ tenantId }}
-          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border-2 border-primario bg-white px-4 font-semibold"
+          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border-l-4 border-accento bg-superficie px-4 font-semibold shadow-scheda hover:bg-superficie-tenue"
         >
           <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
-          <ChevronRight aria-hidden="true" className="size-5" />
+          <ChevronRight aria-hidden="true" className="size-5 text-accento" />
         </Link>
       ) : null}
       {d ? (
         <>
-          <Sezione titolo={t('daFare')} quanti={d.daFare.length}>
+          <Sezione titolo={t('daFare')} quanti={d.daFare.length} tono="attenzione">
             {d.daFare.length === 0 ? (
-              <li className="text-neutro-700">{t('nessunoDaFare')}</li>
+              <li className="px-4 py-3 text-sm text-neutro-600">{t('nessunoDaFare')}</li>
             ) : null}
             {d.daFare.map((c) => (
               <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
                 <IndicatoreStato stato="attenzione">
                   {c.inCorso ? t('oraDaFare') : t('piuTardi')}
                 </IndicatoreStato>
-                <span>
+                <span className="text-neutro-600">
                   {t('finestra', { inizio: ora(c.finestraInizio), fine: ora(c.finestraFine) })}
                 </span>
               </Riga>
             ))}
           </Sezione>
           {d.mancati.length > 0 ? (
-            <Sezione titolo={t('mancati')} quanti={d.mancati.length}>
+            <Sezione titolo={t('mancati')} quanti={d.mancati.length} tono="critico">
               {d.mancati.map((c) => (
                 <Riga
                   key={c.controlloId}
@@ -176,7 +193,7 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
               ))}
             </Sezione>
           ) : null}
-          <Sezione titolo={t('fatti')} quanti={d.fatti.length}>
+          <Sezione titolo={t('fatti')} quanti={d.fatti.length} tono="successo">
             {d.fatti.map((f) => (
               <Riga
                 key={f.registrazioneId}
@@ -190,23 +207,23 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
                 ) : (
                   <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
                 )}
-                <span>{t('eseguito', { ora: ora(f.eseguitaIl) })}</span>
-                {f.tardiva ? <span className="text-neutro-700">· {t('tardivo')}</span> : null}
+                <span className="text-neutro-600">{t('eseguito', { ora: ora(f.eseguitaIl) })}</span>
+                {f.tardiva ? <Badge tono="info">{t('tardivo')}</Badge> : null}
               </Riga>
             ))}
           </Sezione>
           {d.aEvento.length > 0 ? (
-            <Sezione titolo={t('aEvento')} quanti={d.aEvento.length}>
+            <Sezione titolo={t('aEvento')} quanti={d.aEvento.length} tono="neutro">
               {d.aEvento.map((p) => (
                 <Riga key={p.puntoId} tenantId={tenantId} puntoId={p.puntoId} nome={p.nome}>
-                  {p.locale ? <span className="text-neutro-700">{p.locale}</span> : null}
+                  {p.locale ? <span className="text-neutro-600">{p.locale}</span> : null}
                 </Riga>
               ))}
             </Sezione>
           ) : null}
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
 
