@@ -17,6 +17,15 @@ describe('testi italiani', () => {
     expect(i18next.t('nav:registri')).toBe('Registri');
   });
 
+  caso('ogni sezione di primo livello sta in un solo file di it/ e finisce in it', () => {
+    const moduli = import.meta.glob<Record<string, object>>('./it/*.ts', { eager: true });
+    const sezioni = Object.values(moduli).flatMap((m) =>
+      Object.values(m).flatMap((testi) => Object.keys(testi)),
+    );
+    expect(new Set(sezioni).size, 'sezione ripetuta in due file').toBe(sezioni.length);
+    expect([...sezioni].sort()).toEqual(Object.keys(it).sort());
+  });
+
   caso('nessun testo vuoto', () => {
     for (const [chiave, valore] of testi(it)) expect(valore.trim(), chiave).not.toBe('');
   });
