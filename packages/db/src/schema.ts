@@ -2543,4 +2543,66 @@ export const ricettaIngrediente = pgTable(
   ],
 );
 
+/** F-301: codici dell'All. II Reg. 1169/2011 (stessi di `CODICI_ALLERGENI` in @haccp/shared). */
+const CODICI_ALLERGENI_SQL = sql.raw(
+  `ARRAY['glutine','crostacei','uova','pesce','arachidi','soia','latte','frutta_guscio','sedano','senape','sesamo','solfiti','lupini','molluschi']::text[]`,
+);
+
+/**
+ * F-301: scheda della materia prima (una per materia prima di F-139): nutrienti per 100 g/ml,
+ * allergeni e tracce (codici dell'All. II Reg. 1169/2011; `null` = non indicato), costo
+ * d'acquisto, peso unitario e densità. Nessun valore precaricato.
+ */
+export const materiaPrimaScheda = pgTable(
+  'materia_prima_scheda',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    /** Codice del nutriente → valore (per 100 g o 100 ml secondo `riferimento_nutrienti`). */
+    nutrienti: jsonb('nutrienti').notNull().default({}),
+    riferimentoNutrienti: text('riferimento_nutrienti').notNull().default('100g'),
+    baseNutrienti: text('base_nutrienti'),
+    fonteNutrienti: text('fonte_nutrienti'),
+    allergeni: text('allergeni').array(),
+    tracce: text('tracce').array(),
+    fonteAllergeni: text('fonte_allergeni'),
+    costoAcquisto: numeric('costo_acquisto', { precision: 12, scale: 4, mode: 'number' }),
+    costoUnita: text('costo_unita'),
+    costoAggiornatoIl: date('costo_aggiornato_il', { mode: 'string' }),
+    pesoUnitarioG: numeric('peso_unitario_g', { precision: 12, scale: 3, mode: 'number' }),
+    densitaGMl: numeric('densita_g_ml', { precision: 8, scale: 4, mode: 'number' }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('materia_prima_scheda_materia_key').on(t.tenantId, t.materiaPrimaId),
+    foreignKey({
+      name: 'materia_prima_scheda_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check('materia_prima_scheda_riferimento', sql`${t.riferimentoNutrienti} IN ('100g', '100ml')`),
+    check(
+      'materia_prima_scheda_base',
+      sql`${t.baseNutrienti} IS NULL OR ${t.baseNutrienti} IN ('analisi', 'calcolo_ingredienti', 'dati_generali')`,
+    ),
+    check(
+      'materia_prima_scheda_costo_unita',
+      sql`${t.costoUnita} IS NULL OR ${t.costoUnita} IN ('kg', 'l', 'pz')`,
+    ),
+    check(
+      'materia_prima_scheda_allergeni',
+      sql`(${t.allergeni} IS NULL OR ${t.allergeni} <@ ${CODICI_ALLERGENI_SQL}) AND (${t.tracce} IS NULL OR ${t.tracce} <@ ${CODICI_ALLERGENI_SQL})`,
+    ),
+    check(
+      'materia_prima_scheda_valori',
+      sql`(${t.costoAcquisto} IS NULL OR ${t.costoAcquisto} >= 0) AND (${t.pesoUnitarioG} IS NULL OR ${t.pesoUnitarioG} > 0) AND (${t.densitaGMl} IS NULL OR ${t.densitaGMl} > 0)`,
+    ),
+  ],
+);
+
 // ── fine corsia B ──
