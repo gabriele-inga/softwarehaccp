@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -6,12 +6,14 @@ export function PaginaNonTrovata() {
   const { t } = useTranslation(['nonTrovata', 'inPreparazione']);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col items-start gap-4">
-      <h1 className="text-2xl font-bold">{t('nonTrovata:titolo')}</h1>
-      <p className="text-neutro-700">{t('nonTrovata:testo')}</p>
-      <Pulsante asChild variante="secondario">
-        <Link to="/">{t('inPreparazione:tornaInizio')}</Link>
-      </Pulsante>
-    </div>
+    <ContenitorePagina larghezza="stretta">
+      <Scheda className="items-start gap-4 md:p-6">
+        <IntestazionePagina titolo={t('nonTrovata:titolo')} />
+        <p className="text-neutro-600">{t('nonTrovata:testo')}</p>
+        <Pulsante asChild variante="secondario">
+          <Link to="/">{t('inPreparazione:tornaInizio')}</Link>
+        </Pulsante>
+      </Scheda>
+    </ContenitorePagina>
   );
 }

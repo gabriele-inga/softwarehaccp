@@ -6,7 +6,7 @@ import {
   type DatiSede,
   type Locale,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Archive } from 'lucide-react';
@@ -29,7 +29,7 @@ import { CampiSede } from './CampiSede.js';
 const rotta = getRouteApi('/t/$tenantId/impostazioni/sedi/$sedeId');
 
 const pulsanteIcona =
-  'flex size-12 items-center justify-center rounded-md border border-neutro-300 bg-white hover:bg-neutro-100 disabled:opacity-40';
+  'flex size-12 items-center justify-center rounded-lg bg-superficie shadow-pulsante hover:bg-superficie-tenue disabled:opacity-40';
 
 /** F-018: dati della sede, archiviazione e locali (aggiunta, ordine, archiviazione). */
 export function PaginaSede() {
@@ -104,17 +104,25 @@ export function PaginaSede() {
     salva.error ?? archivio.error ?? aggiungi.error ?? ordina.error ?? archiviaLocale.error;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">
-        {s.nome}
-        {s.archiviata ? (
-          <span className="text-base font-normal text-neutro-600"> · {t('archiviata')}</span>
-        ) : null}
-      </h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={
+          <>
+            {s.nome}
+            {s.archiviata ? (
+              <span className="text-base font-normal text-neutro-600"> · {t('archiviata')}</span>
+            ) : null}
+          </>
+        }
+      />
       {modificabile ? null : <p>{t('soloLettura')}</p>}
       {salva.isSuccess ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={invia}
+        className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
+      >
         <CampiSede
           errori={{ ...erroriServer(salva.error), ...campi }}
           valori={s}
@@ -125,14 +133,19 @@ export function PaginaSede() {
         ) : null}
       </form>
 
-      <section className="flex flex-col gap-3" aria-labelledby="titolo-locali">
-        <h2 id="titolo-locali" className="text-lg font-semibold">
+      <section
+        className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+        aria-labelledby="titolo-locali"
+      >
+        <h2 id="titolo-locali" className="text-titolo-sezione">
           {t('locali')}
         </h2>
-        {locali.data && elenco.length === 0 ? <p>{t('nessunLocale')}</p> : null}
-        <ol className="flex flex-col gap-2">
+        {locali.data && elenco.length === 0 ? (
+          <p className="text-neutro-600">{t('nessunLocale')}</p>
+        ) : null}
+        <ol className="-mx-4 flex flex-col divide-y divide-bordo border-y border-bordo empty:hidden">
           {elenco.map((l, i) => (
-            <li key={l.id} className="flex items-center gap-2 rounded-lg bg-white py-1 pl-4 pr-1">
+            <li key={l.id} className="flex min-h-tocco items-center gap-2 py-1 pr-2 pl-4">
               <span className="min-w-0 flex-1 truncate">{l.nome}</span>
               {modificabile ? (
                 <>
@@ -200,8 +213,8 @@ export function PaginaSede() {
       </section>
 
       {modificabile ? (
-        <section className="flex flex-col gap-2">
-          <p className="text-sm text-neutro-700">{t('notaArchivio')}</p>
+        <section className="flex flex-col items-start gap-2">
+          <p className="text-sm text-neutro-600">{t('notaArchivio')}</p>
           <Pulsante
             variante="secondario"
             disabled={archivio.isPending}
@@ -213,6 +226,6 @@ export function PaginaSede() {
           </Pulsante>
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

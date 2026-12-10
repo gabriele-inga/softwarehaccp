@@ -133,10 +133,10 @@ export function EditorDiagramma({
   if (fasi.length === 0) return null;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-diagramma-fasi">
-      <h2 id="titolo-diagramma-fasi" className="text-xl font-bold">
+      <h2 id="titolo-diagramma-fasi" className="text-titolo-sezione">
         {t('diagrammaFasi.titolo')}
       </h2>
-      <p className="text-sm text-neutro-700">
+      <p className="text-sm text-neutro-600">
         {modificabile ? t('diagrammaFasi.istruzioni') : t('diagrammaFasi.legenda')}
       </p>
       {modificabile ? (
@@ -173,7 +173,7 @@ export function EditorDiagramma({
         </p>
       ) : null}
       {operazioni.modifica.error ? <AvvisoErrore errore={operazioni.modifica.error} /> : null}
-      <div className="overflow-auto rounded-lg border border-neutro-200 bg-white">
+      <div className="overflow-auto rounded-lg border border-bordo bg-superficie">
         <svg
           width={disposizione.larghezza}
           height={disposizione.altezza}
@@ -275,7 +275,7 @@ export function EditorDiagramma({
         </svg>
       </div>
       {modificabile && collegamenti.length > 0 ? (
-        <details className="rounded-lg bg-white p-3">
+        <details className="rounded-lg bg-superficie shadow-scheda p-3">
           <summary className="min-h-tocco cursor-pointer content-center font-medium">
             {t('diagrammaFasi.collegamenti', { count: collegamenti.length })}
           </summary>
@@ -285,7 +285,7 @@ export function EditorDiagramma({
                 <span>{t('diagrammaFasi.freccia', { da: nome(a.da), a: nome(a.a) })}</span>
                 <button
                   type="button"
-                  className="min-h-tocco underline"
+                  className="min-h-tocco font-medium text-accento underline"
                   aria-label={t('diagrammaFasi.rimuoviDi', { da: nome(a.da), a: nome(a.a) })}
                   onClick={() => {
                     const verso = fasi.find((f) => f.id === a.a);

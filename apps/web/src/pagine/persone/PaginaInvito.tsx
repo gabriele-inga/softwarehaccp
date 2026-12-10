@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +36,9 @@ function Accetta({ token, email }: { token: string; email: string }) {
   }
   if (utente.email.toLowerCase() !== email.toLowerCase()) {
     return (
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('altraEmail', { email })}</p>
+      <Avviso tono="attenzione">
+        <p>{t('altraEmail', { email })}</p>
+      </Avviso>
     );
   }
   return (

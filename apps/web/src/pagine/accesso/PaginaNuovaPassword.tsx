@@ -46,7 +46,10 @@ export function PaginaNuovaPassword() {
     return (
       <RiquadroAccesso titolo={t('titolo')}>
         <p>{t('mancaCollegamento')}</p>
-        <Link to="/recupero-password" className="min-h-tocco content-center underline">
+        <Link
+          to="/recupero-password"
+          className="min-h-tocco content-center font-medium text-accento underline"
+        >
           {t('nuovaRichiesta')}
         </Link>
       </RiquadroAccesso>
@@ -62,7 +65,7 @@ export function PaginaNuovaPassword() {
           <Link
             to="/accedi"
             search={{ ritorno: undefined }}
-            className="min-h-tocco content-center underline"
+            className="min-h-tocco content-center font-medium text-accento underline"
           >
             {t('vaiAccesso')}
           </Link>
@@ -91,7 +94,10 @@ export function PaginaNuovaPassword() {
             <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('inCorso')} />
           </form>
           {salva.error ? (
-            <Link to="/recupero-password" className="min-h-tocco content-center underline">
+            <Link
+              to="/recupero-password"
+              className="min-h-tocco content-center font-medium text-accento underline"
+            >
               {t('nuovaRichiesta')}
             </Link>
           ) : null}

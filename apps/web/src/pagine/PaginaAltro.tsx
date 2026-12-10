@@ -1,3 +1,11 @@
+import {
+  Avviso,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -13,8 +21,7 @@ import { riferimenti } from '../offline/riferimenti.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
 
-const classeVoce =
-  'flex min-h-tocco w-full items-center justify-between gap-3 rounded-lg bg-white px-4 text-left hover:bg-neutro-100';
+const classeVoce = classiRigaElenco;
 
 /** Dimensione leggibile in italiano (KB, MB, GB). */
 export function dimensione(byte: number): string {
@@ -72,8 +79,8 @@ export function PaginaAltro() {
   });
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
       {permessi &&
       (permessi.anagrafica.livello !== 'nessuno' ||
         permessi.config_registri.livello !== 'nessuno' ||
@@ -81,174 +88,222 @@ export function PaginaAltro() {
         permessi.utenti.livello !== 'nessuno' ||
         permessi.documenti.livello === 'gestione') ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('impostazioni')}</h2>
-          {permessi.anagrafica.livello === 'nessuno' ? null : (
-            <>
-              <Link
-                to="/t/$tenantId/impostazioni/azienda"
-                params={{ tenantId }}
-                className={classeVoce}
-              >
-                <Voce>{t('datiAzienda')}</Voce>
-              </Link>
-              <Link
-                to="/t/$tenantId/impostazioni/sedi"
-                params={{ tenantId }}
-                className={classeVoce}
-              >
-                <Voce>{t('sedi')}</Voce>
-              </Link>
-              <Link
-                to="/t/$tenantId/impostazioni/addetti"
-                params={{ tenantId }}
-                className={classeVoce}
-              >
-                <Voce>{t('addetti')}</Voce>
-              </Link>
-              <Link
-                to="/t/$tenantId/impostazioni/fornitori"
-                params={{ tenantId }}
-                className={classeVoce}
-              >
-                <Voce>{t('fornitori')}</Voce>
-              </Link>
-            </>
-          )}
-          {permessi.config_registri.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/punti-controllo"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('punti')}</Voce>
-            </Link>
-          )}
-          {permessi.config_registri.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/modelli"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('modelli')}</Voce>
-            </Link>
-          )}
-          {permessi.config_registri.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/piano-pulizie"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('pianoPulizie')}</Voce>
-            </Link>
-          )}
-          {permessi.config_registri.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/infestanti"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('infestanti')}</Voce>
-            </Link>
-          )}
-          {permessi.config_registri.livello === 'nessuno' &&
-          permessi.manutenzioni.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/attrezzature"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('attrezzature')}</Voce>
-            </Link>
-          )}
-          {permessi.formazione.livello === 'nessuno' ? null : (
-            <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
-              <Voce>{t('formazione')}</Voce>
-            </Link>
-          )}
-          {permessi.piano.livello === 'nessuno' ? null : (
-            <Link to="/t/$tenantId/piano" params={{ tenantId }} className={classeVoce}>
-              <Voce>{t('pianoHaccp')}</Voce>
-            </Link>
-          )}
-          {permessi.piano.livello === 'nessuno' ? null : (
-            <Link to="/t/$tenantId/riferimenti" params={{ tenantId }} className={classeVoce}>
-              <Voce>{t('riferimenti')}</Voce>
-            </Link>
-          )}
-          {permessi.piano.livello === 'nessuno' ? null : (
-            <Link to="/t/$tenantId/matrice-rischio" params={{ tenantId }} className={classeVoce}>
-              <Voce>{t('matrice')}</Voce>
-            </Link>
-          )}
-          {permessi.notifiche.livello === 'gestione' ? (
-            <Link
-              to="/t/$tenantId/impostazioni/notifiche"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('regoleNotifica')}</Voce>
-            </Link>
-          ) : null}
-          {permessi.config_registri.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/ricette"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('ricette')}</Voce>
-            </Link>
-          )}
-          {permessi.anagrafica.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/materie-prime"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('materiePrime')}</Voce>
-            </Link>
-          )}
-          {permessi.utenti.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/persone"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('persone')}</Voce>
-            </Link>
-          )}
-          {permessi.utenti.livello === 'nessuno' ? null : (
-            <Link
-              to="/t/$tenantId/impostazioni/dispositivi"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('dispositivi')}</Voce>
-            </Link>
-          )}
-          {permessi.documenti.livello === 'gestione' ? (
-            <Link
-              to="/t/$tenantId/impostazioni/categorie-documento"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('categorieDocumento')}</Voce>
-            </Link>
-          ) : null}
-          {permessi.nc.livello === 'gestione' ? (
-            <Link
-              to="/t/$tenantId/impostazioni/gravita"
-              params={{ tenantId }}
-              className={classeVoce}
-            >
-              <Voce>{t('gravita')}</Voce>
-            </Link>
-          ) : null}
+          <h2 className="px-1 text-titolo-sezione">{t('impostazioni')}</h2>
+          <Scheda spaziatura="nessuno" className="overflow-hidden">
+            <ElencoRighe>
+              {permessi.anagrafica.livello === 'nessuno' ? null : (
+                <>
+                  <li>
+                    <Link
+                      to="/t/$tenantId/impostazioni/azienda"
+                      params={{ tenantId }}
+                      className={classeVoce}
+                    >
+                      <Voce>{t('datiAzienda')}</Voce>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/t/$tenantId/impostazioni/sedi"
+                      params={{ tenantId }}
+                      className={classeVoce}
+                    >
+                      <Voce>{t('sedi')}</Voce>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/t/$tenantId/impostazioni/addetti"
+                      params={{ tenantId }}
+                      className={classeVoce}
+                    >
+                      <Voce>{t('addetti')}</Voce>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      to="/t/$tenantId/impostazioni/fornitori"
+                      params={{ tenantId }}
+                      className={classeVoce}
+                    >
+                      <Voce>{t('fornitori')}</Voce>
+                    </Link>
+                  </li>
+                </>
+              )}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/punti-controllo"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('punti')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/modelli"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('modelli')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/piano-pulizie"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('pianoPulizie')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/infestanti"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('infestanti')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.config_registri.livello === 'nessuno' &&
+              permessi.manutenzioni.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/attrezzature"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('attrezzature')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.formazione.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('formazione')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/piano" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('pianoHaccp')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/riferimenti" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('riferimenti')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/matrice-rischio"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('matrice')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.notifiche.livello === 'gestione' ? (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/notifiche"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('regoleNotifica')}</Voce>
+                  </Link>
+                </li>
+              ) : null}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/ricette"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('ricette')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.anagrafica.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/materie-prime"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('materiePrime')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.utenti.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/persone"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('persone')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.utenti.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/dispositivi"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('dispositivi')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.documenti.livello === 'gestione' ? (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/categorie-documento"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('categorieDocumento')}</Voce>
+                  </Link>
+                </li>
+              ) : null}
+              {permessi.nc.livello === 'gestione' ? (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/gravita"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('gravita')}</Voce>
+                  </Link>
+                </li>
+              ) : null}
+            </ElencoRighe>
+          </Scheda>
         </section>
       ) : null}
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t('account')}</h2>
+        <h2 className="px-1 text-titolo-sezione">{t('account')}</h2>
         {spazio.data ? (
-          <p className="text-sm text-neutro-700">
+          <p className="px-1 text-sm text-neutro-600">
             {spazio.data.limiteByte === null
               ? t('spazioSenzaLimite', { usato: dimensione(spazio.data.usatoByte) })
               : t('spazio', {
@@ -257,99 +312,137 @@ export function PaginaAltro() {
                 })}
           </p>
         ) : null}
-        {permessi && permessi.registri.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/lotti" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('lotti')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && permessi.registri.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/ddt" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('ddt')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && permessi.registri.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/preparazioni" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('preparazioni')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && ['scrittura', 'gestione'].includes(permessi.export.livello) ? (
-          <Link to="/t/$tenantId/moduli" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('moduli')}</Voce>
-          </Link>
-        ) : null}
-        {contesto.data?.funzioni.includes('report_avanzati') &&
-        permessi &&
-        permessi.dashboard.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/report" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('report')}</Voce>
-          </Link>
-        ) : null}
-        {contesto.data?.funzioni.includes('audit_interni') &&
-        permessi &&
-        permessi.piano.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/verifiche" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('verifiche')}</Voce>
-          </Link>
-        ) : null}
-        {contesto.data?.funzioni.includes('audit_interni') &&
-        permessi &&
-        ['scrittura', 'gestione'].includes(permessi.piano.livello) ? (
-          <Link
-            to="/t/$tenantId/impostazioni/checklist-verifica"
-            params={{ tenantId }}
-            className={classeVoce}
-          >
-            <Voce>{t('checklistVerifica')}</Voce>
-          </Link>
-        ) : null}
-        {contesto.data?.funzioni.includes('calendario_attivita') ? (
-          <Link to="/t/$tenantId/calendario" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('calendario')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && permessi.registri.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('tracciabilita')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && permessi.audit.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/audit" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('audit')}</Voce>
-          </Link>
-        ) : null}
-        {permessi && permessi.export.livello !== 'nessuno' ? (
-          <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className={classeVoce}>
-            <Voce>{t('esportazioni')}</Voce>
-          </Link>
-        ) : null}
-        {consulente ? (
-          <Link to="/clienti" className={classeVoce}>
-            <Voce>{t('clienti')}</Voce>
-          </Link>
-        ) : null}
-        <Link to="/profilo" className={classeVoce}>
-          <Voce>{t('dueFattori')}</Voce>
-        </Link>
-        <Link to="/crea-azienda" className={classeVoce}>
-          <Voce>{t('nuovaAzienda')}</Voce>
-        </Link>
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/lotti" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('lotti')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/ddt" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('ddt')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/preparazioni" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('preparazioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && ['scrittura', 'gestione'].includes(permessi.export.livello) ? (
+              <li>
+                <Link to="/t/$tenantId/moduli" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('moduli')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {contesto.data?.funzioni.includes('report_avanzati') &&
+            permessi &&
+            permessi.dashboard.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/report" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('report')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {contesto.data?.funzioni.includes('audit_interni') &&
+            permessi &&
+            permessi.piano.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/verifiche" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('verifiche')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {contesto.data?.funzioni.includes('audit_interni') &&
+            permessi &&
+            ['scrittura', 'gestione'].includes(permessi.piano.livello) ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/impostazioni/checklist-verifica"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('checklistVerifica')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {contesto.data?.funzioni.includes('calendario_attivita') ? (
+              <li>
+                <Link to="/t/$tenantId/calendario" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('calendario')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('tracciabilita')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.audit.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/audit" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('audit')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.export.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('esportazioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {consulente ? (
+              <li>
+                <Link to="/clienti" className={classeVoce}>
+                  <Voce>{t('clienti')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            <li>
+              <Link to="/profilo" className={classeVoce}>
+                <Voce>{t('dueFattori')}</Voce>
+              </Link>
+            </li>
+            <li>
+              <Link to="/crea-azienda" className={classeVoce}>
+                <Voce>{t('nuovaAzienda')}</Voce>
+              </Link>
+            </li>
+          </ElencoRighe>
+        </Scheda>
         {esci.error ? <AvvisoErrore errore={esci.error} /> : null}
         {daInviare > 0 ? (
-          <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-            {t('codaUscita', { count: daInviare })}
-          </p>
+          <Avviso tono="attenzione">
+            <p>{t('codaUscita', { count: daInviare })}</p>
+          </Avviso>
         ) : null}
-        <button
-          type="button"
-          className={classeVoce}
-          disabled={esci.isPending}
-          onClick={() => {
-            esci.mutate();
-          }}
-        >
-          <Voce>{t('esci')}</Voce>
-        </button>
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            <li>
+              <button
+                type="button"
+                className={classeVoce}
+                disabled={esci.isPending}
+                onClick={() => {
+                  esci.mutate();
+                }}
+              >
+                <Voce>{t('esci')}</Voce>
+              </button>
+            </li>
+          </ElencoRighe>
+        </Scheda>
       </section>
-    </div>
+    </ContenitorePagina>
   );
 }

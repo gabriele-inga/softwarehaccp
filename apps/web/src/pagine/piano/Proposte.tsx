@@ -30,24 +30,24 @@ export function Proposte({
   const titolo = (chiave: string) => sezioni.find((s) => s.chiave === chiave)?.titolo ?? chiave;
   return (
     <section
-      className="flex flex-col gap-2 rounded-lg border-2 border-stato-attenzione bg-white p-4"
+      className="flex flex-col gap-2 rounded-lg border-2 border-tono-attenzione bg-superficie shadow-scheda p-4"
       aria-labelledby="titolo-proposte"
     >
-      <h2 id="titolo-proposte" className="text-lg font-semibold">
+      <h2 id="titolo-proposte" className="text-titolo-sezione">
         {t('titolo', { count: elenco.length })}
       </h2>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+      <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
       <ul className="flex flex-col gap-2">
         {elenco.map((p) => (
           <li key={p.id} className="flex flex-col gap-1">
             <span className="font-medium">{p.descrizione}</span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {t('daRivedere', { sezioni: p.sezioni.map(titolo).join(', ') })}
             </span>
             {scrittura ? (
               <button
                 type="button"
-                className="min-h-tocco self-start underline"
+                className="min-h-tocco self-start font-medium text-accento underline"
                 aria-label={t('ignoraDi', { descrizione: p.descrizione })}
                 onClick={() => {
                   op.ignora.mutate(p.id);

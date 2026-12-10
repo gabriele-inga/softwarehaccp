@@ -1,3 +1,4 @@
+import { classi, classiControllo } from '@haccp/ui';
 import { TIPI_PUNTO_CRITICO, type Fase, type Pericolo, type PuntoCritico } from '@haccp/shared';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -7,7 +8,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const TESTI = ['limitiCritici', 'monitoraggio', 'azioniCorrettive', 'verifiche'] as const;
 
 function ModuloPuntoCritico({
@@ -70,7 +71,7 @@ function ModuloPuntoCritico({
       noValidate
       onSubmit={invia}
       aria-label={punto ? t('modificaDi', { codice: punto.codice }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-fase`} className="font-medium">
@@ -152,7 +153,7 @@ function ModuloPuntoCritico({
             id={`${id}-${k}`}
             rows={2}
             maxLength={2000}
-            className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2"
+            className={classi(classiControllo(), 'py-2')}
             value={testi[k]}
             onChange={(e) => {
               setTesti((x) => ({ ...x, [k]: e.target.value }));
@@ -168,7 +169,7 @@ function ModuloPuntoCritico({
           setResponsabile(e.target.value);
         }}
       />
-      {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
+      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
       {operazioni.salva.error ? <AvvisoErrore errore={operazioni.salva.error} /> : null}
       <InviaModulo
         inCorso={operazioni.salva.isPending}
@@ -176,7 +177,11 @@ function ModuloPuntoCritico({
         testoInCorso={t('salvataggio')}
       />
       {punto ? (
-        <button type="button" className="min-h-tocco underline" onClick={onFine}>
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={onFine}
+        >
           {t('annulla')}
         </button>
       ) : null}
@@ -210,10 +215,10 @@ export function PuntiCritici({
   const nomeFase = (id: string) => fasi.find((f) => f.id === id)?.nome ?? '';
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-punti-critici">
-      <h2 id="titolo-punti-critici" className="text-xl font-bold">
+      <h2 id="titolo-punti-critici" className="text-titolo-sezione">
         {t('titolo')}
       </h2>
-      {punti.length === 0 ? <p className="text-neutro-700">{t('nessuno')}</p> : null}
+      {punti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
       <ul className="flex flex-col gap-2">
         {punti.map((p) =>
           inModifica === p.id ? (
@@ -229,7 +234,10 @@ export function PuntiCritici({
               />
             </li>
           ) : (
-            <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <li
+              key={p.id}
+              className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4"
+            >
               <span className="font-semibold">
                 {t('intestazione', {
                   tipo: t(`tipi.${p.tipo}`),
@@ -248,7 +256,7 @@ export function PuntiCritici({
                 {[...TESTI, 'responsabile' as const].map((k) =>
                   p[k] ? (
                     <div key={k} className="contents">
-                      <dt className="text-neutro-700">{t(k)}:</dt>
+                      <dt className="text-neutro-600">{t(k)}:</dt>
                       <dd>{p[k]}</dd>
                     </div>
                   ) : null,
@@ -257,7 +265,7 @@ export function PuntiCritici({
               <Link
                 to="/t/$tenantId/impostazioni/punti-controllo"
                 params={{ tenantId }}
-                className="min-h-tocco content-center text-sm underline"
+                className="min-h-tocco content-center text-sm font-medium text-accento underline"
               >
                 {t('collegati', { count: p.puntiCollegati })}
               </Link>
@@ -265,7 +273,7 @@ export function PuntiCritici({
                 <span className="flex flex-wrap gap-3">
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     aria-label={t('modificaDi', { codice: p.codice })}
                     onClick={() => {
                       setInModifica(p.id);
@@ -276,7 +284,7 @@ export function PuntiCritici({
                   {daEliminare === p.id ? (
                     <button
                       type="button"
-                      className="min-h-tocco font-semibold text-stato-critico underline"
+                      className="min-h-tocco font-semibold text-tono-critico underline"
                       onClick={() => {
                         operazioni.elimina.mutate(p.id);
                         setDaEliminare(null);
@@ -287,7 +295,7 @@ export function PuntiCritici({
                   ) : (
                     <button
                       type="button"
-                      className="min-h-tocco underline"
+                      className="min-h-tocco font-medium text-accento underline"
                       aria-label={t('eliminaDi', { codice: p.codice })}
                       onClick={() => {
                         setDaEliminare(p.id);

@@ -14,7 +14,7 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 | [x] | F-200 | Design system: token, tipografia, primitive `packages/ui`, nuova shell (2026-12-10, branch `feat/F-200-design-system`; `packages/ui/src/*`, `componenti/Shell.tsx`, `stili.css`, `docs/design/`) | L | M | — | Token documentati; shell nuova mobile + desktop; E2E esistenti verdi; screenshot confrontati |
 | [x] | F-201 | Restyling: Oggi, compilazione, registri (2026-12-10, branch `feat/F-201-restyling-operativo`; `PaginaOggi`, `compila/*`, `registri/*`, primitive `Avviso`, `ElencoRighe`, `classiTabella`) | M | M | F-200 | Nessuna regressione E2E; contrasto e accessibilità verificati |
 | [x] | F-202 | Restyling: NC, documenti, cruscotto, lotti (2026-12-10, branch `feat/F-202-restyling-gestione`; `nc/*`, `documenti/*`, `PaginaDashboard`, `Andamento`, `TutteLeSedi`, `PaginaInizioAzienda`, `lotti/*`) | M | M | F-200 | Idem |
-| [ ] | F-203 | Restyling: piano HACCP, formazione, impostazioni, onboarding | M | S | F-200 | Idem |
+| [~] | F-203 | Restyling: piano HACCP, formazione, impostazioni, onboarding | M | S | F-200 | Idem |
 | [ ] | F-174 | Manuale HACCP dell'azienda (dettaglio in `FEATURES.md`) | M | M | F-055, F-056, F-058, F-164, F-166 | Come da `FEATURES.md`; base di F-210 |
 | [ ] | F-204 | Lotti di produzione con codice lotto da schema configurabile | M | M | F-142, F-300 (B) | Schema codice per azienda (data, progressivo, prodotto); unicità per tenant; test concorrenza sul progressivo |
 | [ ] | F-205 | Clienti e spedizioni con lotti | M | M | F-204, F-300 (B) | Anagrafica clienti; spedizione con righe prodotto/lotto/quantità; isolamento tenant/sede; audit |

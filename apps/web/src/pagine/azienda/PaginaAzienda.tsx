@@ -4,7 +4,7 @@ import {
   type Azienda,
   type DatiModificaAzienda,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante, variantiPulsante } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
@@ -18,7 +18,6 @@ import {
   erroriLocali,
   erroriServer,
   InviaModulo,
-  RiquadroAccesso,
   valoriModulo,
   type ErroriCampi,
 } from '../accesso/comune.js';
@@ -65,16 +64,18 @@ export function PaginaAzienda() {
 
   if (azienda.error) {
     return (
-      <RiquadroAccesso titolo={t('titolo')}>
+      <ContenitorePagina larghezza="stretta">
+        <IntestazionePagina titolo={t('titolo')} />
         <AvvisoErrore errore={azienda.error} />
-      </RiquadroAccesso>
+      </ContenitorePagina>
     );
   }
   if (!azienda.data || !contesto.data) {
     return (
-      <RiquadroAccesso titolo={t('titolo')}>
+      <ContenitorePagina larghezza="stretta">
+        <IntestazionePagina titolo={t('titolo')} />
         <p role="status">{t('caricamento')}</p>
-      </RiquadroAccesso>
+      </ContenitorePagina>
     );
   }
   const modificabile = contesto.data.permessi.anagrafica.livello === 'gestione';
@@ -99,12 +100,19 @@ export function PaginaAzienda() {
 
   const errori = { ...erroriServer(salva.error), ...campi };
   return (
-    <RiquadroAccesso titolo={t('titolo')}>
-      <p className="text-neutro-700">{t('stato', { stato: t(`stati.${dati.stato}`) })}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={t('stato', { stato: t(`stati.${dati.stato}`) })}
+      />
       {modificabile ? null : <p>{t('soloLettura')}</p>}
       {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={invia}
+        className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
+      >
         <CampiAzienda errori={errori} valori={dati} disabilitati={!modificabile} />
         {modificabile ? (
           <InviaModulo
@@ -115,14 +123,17 @@ export function PaginaAzienda() {
         ) : null}
       </form>
 
-      <section className="flex flex-col gap-3" aria-labelledby={`${idLogo}-titolo`}>
-        <h2 id={`${idLogo}-titolo`} className="text-lg font-semibold">
+      <section
+        className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+        aria-labelledby={`${idLogo}-titolo`}
+      >
+        <h2 id={`${idLogo}-titolo`} className="text-titolo-sezione">
           {t('logo')}
         </h2>
         {dati.logoFileId ? (
           <Logo tenantId={tenantId} fileId={dati.logoFileId} />
         ) : (
-          <p className="text-neutro-700">{t('nessunLogo')}</p>
+          <p className="text-neutro-600">{t('nessunLogo')}</p>
         )}
         {logo.error ? <AvvisoErrore errore={logo.error} /> : null}
         {logo.isPending ? <p role="status">{t('caricamentoLogo')}</p> : null}
@@ -130,7 +141,7 @@ export function PaginaAzienda() {
           <div className="flex flex-col gap-2 sm:flex-row">
             <label
               htmlFor={idLogo}
-              className="flex min-h-tocco cursor-pointer items-center justify-center rounded-md border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100"
+              className={variantiPulsante({ variante: 'secondario', className: 'cursor-pointer' })}
             >
               {t('caricaLogo')}
             </label>
@@ -156,10 +167,10 @@ export function PaginaAzienda() {
             ) : null}
           </div>
         ) : null}
-        <p id={`${idLogo}-aiuto`} className="text-sm text-neutro-700">
+        <p id={`${idLogo}-aiuto`} className="text-sm text-neutro-600">
           {t('aiutoLogo')}
         </p>
       </section>
-    </RiquadroAccesso>
+    </ContenitorePagina>
   );
 }

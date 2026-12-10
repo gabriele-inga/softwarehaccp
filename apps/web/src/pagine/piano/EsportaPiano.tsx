@@ -29,7 +29,11 @@ export function EsportaPiano({
       {richiedi.isSuccess ? (
         <AvvisoOk>
           {t('esporta.richiesto')}{' '}
-          <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className="underline">
+          <Link
+            to="/t/$tenantId/esportazioni"
+            params={{ tenantId }}
+            className="font-medium text-accento underline"
+          >
             {t('esporta.vai')}
           </Link>
         </AvvisoOk>
