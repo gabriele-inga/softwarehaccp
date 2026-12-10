@@ -1,12 +1,9 @@
 /** F-139: materie prime e lotti. */
 import {
   schemaElencoPreparazioni,
-  schemaElencoRicette,
   schemaPreparazione,
-  schemaRicetta,
   schemaTracciabilita,
   type DatiPreparazione,
-  type DatiRicetta,
   schemaDdt,
   schemaElencoDdt,
   schemaElencoLotti,
@@ -117,30 +114,8 @@ export function useSalvaDdt(tenantId: string, sedeId: string) {
   });
 }
 
-/** F-142: ricette e preparazioni. */
-export function queryRicette(tenantId: string, tutte = false) {
-  return queryOptions({
-    queryKey: ['t', tenantId, 'ricette', tutte] as const,
-    queryFn: ({ signal }) =>
-      api.get(`${t(tenantId)}/ricette${tutte ? '?tutte=true' : ''}`, schemaElencoRicette, signal),
-  });
-}
-
-export function useRicette(tenantId: string) {
-  const queryClient = useQueryClient();
-  const aggiorna = () => queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'ricette'] });
-  return {
-    crea: useMutation({
-      mutationFn: (d: DatiRicetta) => api.post(`${t(tenantId)}/ricette`, d, schemaRicetta),
-      onSuccess: aggiorna,
-    }),
-    modifica: useMutation({
-      mutationFn: ({ id, ...d }: Partial<DatiRicetta> & { id: string; attiva?: boolean }) =>
-        api.patch(`${t(tenantId)}/ricette/${encodeURIComponent(id)}`, d, schemaRicetta),
-      onSuccess: aggiorna,
-    }),
-  };
-}
+/** F-142: le ricette sono in `ricette.ts` (corsia B, F-300); qui per le preparazioni. */
+export { queryRicette } from './ricette.js';
 
 export function queryPreparazioni(tenantId: string, sedeId: string) {
   return queryOptions({

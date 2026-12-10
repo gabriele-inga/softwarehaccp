@@ -26,7 +26,7 @@ import { testiRegistri } from './it/registri.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { testiRicette } from './it/ricette.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -52,6 +52,6 @@ export const it = {
 
   // ── fine corsia A ──
   // ── corsia B ──
-
+  ...testiRicette,
   // ── fine corsia B ──
 } as const;

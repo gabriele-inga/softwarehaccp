@@ -13,7 +13,7 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 
 | Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
 |---|---|---|---|---|---|---|
-| [ ] | F-300 | Ricette/prodotti: ingredienti, quantità, resa dopo cottura, porzione, semilavorati annidati | L | M | F-139, F-142 | **Contratto pubblicato entro il giorno 2**; ciclo di annidamento vietato (test); tenant/sede, audit |
+| [x] | F-300 | Ricette/prodotti: ingredienti, quantità, resa dopo cottura, porzione, semilavorati annidati | L | M | F-139, F-142 | **Contratto pubblicato entro il giorno 2**; ciclo di annidamento vietato (test); tenant/sede, audit — **2026-12-10**, branch `feat/F-300-ricette` (PR da aprire). File: `packages/db/src/ricette.ts`, `packages/shared/src/ricette.ts`, `apps/api/src/ricette/`, `apps/web/src/pagine/ricette/`, migrazioni 0112–0113, `demo/dati/ricette.ts` |
 | [ ] | F-301 | Materie prime estese: nutrienti per 100 g, allergeni, tracce, costo d'acquisto | M | M | F-139 | Campi con unità e fonte; allergeni da elenco di dati; dati mancanti segnalati |
 | [ ] | F-302 | Motore di calcolo nutrizionale (100 g, porzione, resa) | L | M | F-300, F-301 | Funzione pura in `packages/shared`; `decimal.js`; test a esempi + `fast-check`; **regole di arrotondamento in file di dati con fonte** (ricerca documentata, §8 ter) |
 | [ ] | F-303 | Allergeni: elenco, evidenza nell'elenco ingredienti, tracce, matrice banco/ristorazione | M | M | F-300, F-301 | Elenco dei 14 (All. II Reg. 1169/2011) come dato con fonte; semilavorati propagano gli allergeni; export PDF matrice. Sblocca F-102 (§3) |
@@ -28,6 +28,7 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 | [ ] | F-310 | Etichette USA / Canada / Australia-NZ | L | C | F-304, F-302 | Ricerca documentata sulle norme di ciascun paese (FDA, CFIA, FSANZ) prima di implementare |
 | [ ] | F-311 | Etichette multilingua | M | C | F-304 | Traduzioni dei testi di etichetta come dati |
 | [ ] | F-313 | Banca dati ingredienti importabile | M | C | F-301 | Solo fonti con licenza verificata; attribuzione |
+| [ ] | F-315 | Togliere `ricetta.ingredienti` (uuid[]): le preparazioni (A) propongono le materie prime dalla composizione di F-300 | S | S | F-300 | `PaginaPreparazioni` legge `GET /ricette/:id`; colonna rimossa con migrazione; contratto di `GET /ricette` aggiornato insieme ad A. Da concordare con la corsia A (file suoi) |
 
 ## 2. Moduli HACCP dalle Linee guida (§8 bis.3)
 

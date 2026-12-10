@@ -57,7 +57,6 @@ import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
 import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
-import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
 import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
 import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
@@ -90,7 +89,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({

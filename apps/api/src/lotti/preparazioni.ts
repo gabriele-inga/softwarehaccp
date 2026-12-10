@@ -1,63 +1,45 @@
 /**
- * Ricette e preparazioni (F-142, docs/06). Ricette con `config_registri` (lettura anche per chi
- * registra); preparazioni con `registri` sulla sede: gli ingredienti sono lotti ricevuti non
- * esauriti o altre preparazioni della stessa sede; ogni preparazione ha un lotto interno.
+ * Preparazioni (F-142, docs/06) con `registri` sulla sede: gli ingredienti sono lotti ricevuti
+ * non esauriti o altre preparazioni della stessa sede; ogni preparazione ha un lotto interno.
+ * Le ricette sono in `../ricette/rotte.ts` (corsia B, F-300).
  */
 import {
   aMonteDi,
   aValleDi,
   audit,
   creaPreparazione,
-  creaRicetta,
   elencoLotti,
   elencoPreparazioni,
-  elencoRicette,
   ingredientiDi,
   leggiLotto,
-  leggiMateriaPrima,
   leggiPreparazione,
   leggiRicetta,
-  modificaRicetta,
   nomiUtenti,
   prossimoLottoInterno,
   withTenant,
   type Db,
   type PreparazioneCollegata,
   type RigaPreparazione,
-  type RigaRicetta,
   type Tx,
 } from '@haccp/db';
 import {
-  can,
   dataLocale,
   giornoLocale,
   schemaDatiPreparazione,
-  schemaDatiRicetta,
   schemaElencoPreparazioni,
-  schemaElencoRicette,
   schemaErrore,
-  schemaModificaRicetta,
   schemaParametriSede,
-  schemaParametriTenant,
   schemaPreparazione,
-  schemaRicetta,
   schemaTracciabilita,
   type Preparazione,
   type Tracciabilita,
-  type Ricetta,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { csv } from '../csv.js';
 import { ErroreApi } from '../errori.js';
-import {
-  contesto,
-  contestoAudit,
-  contestoDb,
-  richiedi,
-  type ContestoRichiesta,
-} from '../tenant/ambito.js';
+import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 import { lottoPubblico } from './rotte.js';
 
 const errori = {
@@ -68,22 +50,6 @@ const errori = {
   422: schemaErrore,
 };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-
-const ricettaPubblica = (r: RigaRicetta): Ricetta => ({
-  id: r.id,
-  nome: r.nome,
-  ingredienti: r.ingredienti,
-  note: r.note,
-  attiva: r.attiva,
-});
-
-function richiediLetturaRicette(ctx: ContestoRichiesta) {
-  const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
-  const puo = sedi.some(
-    (s) => can(ctx, 'config_registri', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
-  );
-  if (!puo) richiedi(ctx, 'config_registri', 'lettura');
-}
 
 async function preparazionePubblica(
   tx: Tx,
@@ -210,119 +176,7 @@ export function csvTracciabilita(c: Tracciabilita): string {
 
 export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
-  const parametriRicetta = z.object({ tenantId: z.uuid(), ricettaId: z.uuid() });
   const parametriPreparazione = schemaParametriSede.extend({ preparazioneId: z.uuid() });
-
-  async function controllaIngredienti(tx: Tx, ingredienti: readonly string[]) {
-    for (const id of ingredienti) {
-      const m = await leggiMateriaPrima(tx, id);
-      if (!m) throw new ErroreApi(422, 'MATERIA_NON_VALIDA', 'Materia prima inesistente');
-    }
-  }
-
-  app.get(
-    '/ricette',
-    {
-      schema: {
-        tags: ['lotti'],
-        summary: 'Ricette dell’azienda (solo attive, salvo `tutte`)',
-        security: [{ sessione: [] }],
-        params: schemaParametriTenant,
-        querystring: z.object({ tutte: z.stringbool().optional() }),
-        response: { 200: schemaElencoRicette, ...errori },
-      },
-    },
-    async (req) => {
-      const ctx = contesto(req);
-      richiediLetturaRicette(ctx);
-      const righe = await withTenant(db, contestoDb(ctx), (tx) =>
-        elencoRicette(tx, req.query.tutte === true),
-      );
-      return { ricette: righe.map(ricettaPubblica) };
-    },
-  );
-
-  app.post(
-    '/ricette',
-    {
-      schema: {
-        tags: ['lotti'],
-        summary: 'Nuova ricetta con gli ingredienti predefiniti',
-        security: [{ sessione: [] }],
-        params: schemaParametriTenant,
-        body: schemaDatiRicetta,
-        response: { 201: schemaRicetta, ...errori },
-      },
-    },
-    async (req, reply) => {
-      const ctx = contesto(req);
-      richiedi(ctx, 'config_registri', 'scrittura');
-      const b = req.body;
-      const r = await withTenant(db, contestoDb(ctx), async (tx) => {
-        await controllaIngredienti(tx, b.ingredienti ?? []);
-        const riga = await creaRicetta(tx, {
-          tenantId: ctx.tenantId,
-          nome: b.nome,
-          ingredienti: b.ingredienti ?? [],
-          note: b.note ?? null,
-        });
-        if (!riga)
-          throw new ErroreApi(409, 'NOME_DUPLICATO', 'Esiste già una ricetta con questo nome');
-        await audit(tx, contestoAudit(ctx), {
-          azione: 'crea',
-          entitaTipo: 'ricetta',
-          entitaId: riga.id,
-          dopo: ricettaPubblica(riga),
-        });
-        return ricettaPubblica(riga);
-      });
-      return reply.code(201).send(r);
-    },
-  );
-
-  app.patch(
-    '/ricette/:ricettaId',
-    {
-      schema: {
-        tags: ['lotti'],
-        summary: 'Modifica o disattiva una ricetta',
-        security: [{ sessione: [] }],
-        params: parametriRicetta,
-        body: schemaModificaRicetta,
-        response: { 200: schemaRicetta, ...errori },
-      },
-    },
-    async (req) => {
-      const ctx = contesto(req);
-      richiedi(ctx, 'config_registri', 'scrittura');
-      const b = req.body;
-      return withTenant(db, contestoDb(ctx), async (tx) => {
-        const prima = await leggiRicetta(tx, req.params.ricettaId);
-        if (!prima) throw nonTrovato();
-        await controllaIngredienti(tx, b.ingredienti ?? []);
-        const campi = Object.fromEntries(
-          (['nome', 'ingredienti', 'note', 'attiva'] as const).flatMap((k) =>
-            b[k] === undefined ? [] : [[k, b[k]]],
-          ),
-        );
-        let dopo;
-        try {
-          dopo = await modificaRicetta(tx, prima.id, campi);
-        } catch {
-          throw new ErroreApi(409, 'NOME_DUPLICATO', 'Esiste già una ricetta con questo nome');
-        }
-        if (!dopo) throw nonTrovato();
-        await audit(tx, contestoAudit(ctx), {
-          azione: 'modifica',
-          entitaTipo: 'ricetta',
-          entitaId: prima.id,
-          prima: ricettaPubblica(prima),
-          dopo: ricettaPubblica(dopo),
-        });
-        return ricettaPubblica(dopo);
-      });
-    },
-  );
 
   app.get(
     '/sedi/:sedeId/preparazioni',
