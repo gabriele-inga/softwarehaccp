@@ -869,6 +869,20 @@
       "when": 1797016094022,
       "tag": "0123_procedure_operative_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1797024160083,
+      "tag": "0124_analisi_laboratorio",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1797024198164,
+      "tag": "0125_analisi_laboratorio_rls",
+      "breakpoints": true
     }
   ]
 }
