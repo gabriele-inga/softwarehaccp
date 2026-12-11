@@ -834,6 +834,20 @@
       "when": 1796946574330,
       "tag": "0118_etichetta_gtin",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796947453159,
+      "tag": "0119_etichetta_pubblica",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796947454493,
+      "tag": "0120_etichetta_per_token",
+      "breakpoints": true
     }
   ]
 }
