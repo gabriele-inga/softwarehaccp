@@ -5,6 +5,7 @@
  */
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
+import { seminaEventi } from './eventi.js';
 import { seminaManuali } from './manuali.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiesame } from './riesame.js';
@@ -22,4 +23,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaStrumenti(ctx);
   // F-228: riesame periodico del piano firmato, con il prossimo in scadenza.
   await seminaRiesame(ctx);
+  // F-223: scongelamento, mantenimento a caldo ed esposizione, trasporto (a evento, senza limiti).
+  await seminaEventi(ctx);
 }

@@ -563,6 +563,59 @@ describe('compilazione rapida', () => {
     });
   });
 
+  it('scongelamento (F-223): lotto o preparazione della sede, durata calcolata', async () => {
+    const LOTTO = 'c10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    const PREP = 'c20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    rispondi({
+      ...compilazione,
+      nome: 'Scongelamento',
+      template: 'scongelamento',
+      campi: [
+        {
+          chiave: 'lotto_origine',
+          etichetta: 'Lotto o preparazione',
+          tipo: 'lotto',
+          obbligatorio: false,
+        },
+        { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+        { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+        {
+          chiave: 'durata',
+          etichetta: 'Durata',
+          tipo: 'durata',
+          da: 'inizio',
+          a: 'fine',
+          obbligatorio: false,
+        },
+      ],
+      limiti: {},
+      lotti: [
+        { id: LOTTO, origine: 'lotto', codice: 'S-1', nome: 'Salmone' },
+        { id: PREP, origine: 'preparazione', codice: '20261210-1', nome: 'Lasagne' },
+      ],
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const scelta = await screen.findByLabelText('Lotto o preparazione (facoltativo)');
+    expect(within(scelta).getByRole('group', { name: 'Lotti in giacenza' })).toBeTruthy();
+    expect(within(scelta).getByRole('option', { name: '20261210-1 – Lasagne' })).toBeTruthy();
+    fireEvent.change(scelta, { target: { value: `preparazione:${PREP}` } });
+    fireEvent.change(screen.getByLabelText('Inizio'), { target: { value: '2026-12-09T18:00' } });
+    fireEvent.change(screen.getByLabelText('Fine'), { target: { value: '2026-12-10T08:30' } });
+    expect(screen.getByRole('status', { name: 'Durata' }).textContent).toBe('14 h 30 min');
+    tasto('Conferma');
+    await waitFor(() => {
+      expect(inviate).toEqual([
+        expect.objectContaining({
+          valori: {
+            lotto_origine: { id: PREP, origine: 'preparazione', codice: '', nome: '' },
+            inizio: '2026-12-09T18:00',
+            fine: '2026-12-10T08:30',
+          },
+        }),
+      ]);
+    });
+  });
+
   it('ricevimento (F-139): dopo il salvataggio, righe dei lotti ricevuti', async () => {
     const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
     rispondi({

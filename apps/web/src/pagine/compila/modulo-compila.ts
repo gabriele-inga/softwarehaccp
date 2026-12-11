@@ -2,7 +2,7 @@
  * F-033: logica pura del form di compilazione (docs/07 W-02): tastierino numerico con la virgola
  * italiana, valori da inviare generati dai campi del modello, campi obbligatori mancanti.
  */
-import type { CampoModello, Limite } from '@haccp/shared';
+import { ORIGINI_LOTTO, type CampoModello, type Limite, type OrigineLotto } from '@haccp/shared';
 
 export type Tasto = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | '±' | '⌫';
 export const TASTI_CIFRE: readonly Tasto[] = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0'];
@@ -66,6 +66,18 @@ export function dimensioniRidotte(larghezza: number, altezza: number, lato = LAT
   return { larghezza: Math.round(larghezza * fattore), altezza: Math.round(altezza * fattore) };
 }
 
+/** F-223: nello stato del form un campo `lotto` è "origine:id" (es. "lotto:…uuid"). */
+export const statoLotto = (origine: OrigineLotto, id: string) => `${origine}:${id}`;
+export function lottoDaStato(v: unknown): { origine: OrigineLotto; id: string } | null {
+  if (typeof v !== 'string') return null;
+  const i = v.indexOf(':');
+  const origine = v.slice(0, i);
+  const id = v.slice(i + 1);
+  return i > 0 && id !== '' && (ORIGINI_LOTTO as readonly string[]).includes(origine)
+    ? { origine: origine as OrigineLotto, id }
+    : null;
+}
+
 /** Valori da inviare all'api: si omettono i campi vuoti o non supportati. */
 export function valoriDaStato(
   campi: readonly CampoModello[],
@@ -86,6 +98,10 @@ export function valoriDaStato(
     } else if (c.tipo === 'fornitore') {
       // Il nome lo prende il server dall'anagrafica.
       if (typeof v === 'string' && v !== '') valori[c.chiave] = { id: v, nome: '' };
+    } else if (c.tipo === 'lotto') {
+      // F-223: codice e nome li prende il server dall'anagrafica della sede.
+      const l = lottoDaStato(v);
+      if (l) valori[c.chiave] = { ...l, codice: '', nome: '' };
     } else if (typeof v === 'string' && v.trim() !== '') {
       valori[c.chiave] = c.tipo === 'testo' ? v.trim() : v;
     }
@@ -130,6 +146,21 @@ function idFornitore(v: unknown): string | undefined {
     : undefined;
 }
 
+/** F-223: valore `lotto` salvato (`{id, origine, codice, nome}`), se lo è. */
+export function valoreLotto(
+  v: unknown,
+): { id: string; origine: OrigineLotto; codice: string; nome: string } | null {
+  if (typeof v !== 'object' || v === null) return null;
+  const r = v as Record<string, unknown>;
+  const origine = r['origine'];
+  return typeof r['id'] === 'string' &&
+    (origine === 'lotto' || origine === 'preparazione') &&
+    typeof r['codice'] === 'string' &&
+    typeof r['nome'] === 'string'
+    ? { id: r['id'], origine, codice: r['codice'], nome: r['nome'] }
+    : null;
+}
+
 /** F-049: stato del form a partire dai valori di una registrazione (per correggerla). */
 export function statoDaValori(
   campi: readonly CampoModello[],
@@ -146,7 +177,10 @@ export function statoDaValori(
     )
       stato[c.chiave] = v.filter((x): x is string => typeof x === 'string');
     else if (c.tipo === 'fornitore' && idFornitore(v)) stato[c.chiave] = idFornitore(v);
-    else if (typeof v === 'string') stato[c.chiave] = v;
+    else if (c.tipo === 'lotto') {
+      const l = valoreLotto(v);
+      if (l) stato[c.chiave] = statoLotto(l.origine, l.id);
+    } else if (typeof v === 'string') stato[c.chiave] = v;
   }
   return stato;
 }
@@ -158,7 +192,13 @@ export function statoDaValori(
 export function valoreLeggibile(
   campo: CampoModello,
   v: unknown,
-): { testo: string } | { chiave: 'si' | 'no' } | { foto: number } | { allegati: number } | null {
+):
+  | { testo: string }
+  | { chiave: 'si' | 'no' }
+  | { foto: number }
+  | { allegati: number }
+  | { lotto: { origine: OrigineLotto; codice: string; nome: string } }
+  | null {
   if (v === undefined || v === null || v === '') return null;
   if (campo.tipo === 'numero' && typeof v === 'number')
     return { testo: formattaNumero(v) + (campo.unita ? ` ${campo.unita}` : '') };
@@ -169,6 +209,10 @@ export function valoreLeggibile(
     return v.length > 0 ? { allegati: v.length } : null;
   if (campo.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v)
     return { testo: String(v.nome) };
+  if (campo.tipo === 'lotto') {
+    const l = valoreLotto(v);
+    return l ? { lotto: { origine: l.origine, codice: l.codice, nome: l.nome } } : null;
+  }
   if (Array.isArray(v)) return v.length > 0 ? { testo: v.map(String).join(', ') } : null;
   if (campo.tipo === 'data_ora' && typeof v === 'string') {
     const [data = '', ora = ''] = v.split('T');

@@ -244,6 +244,7 @@ function Editor({
         limiti: {},
         azioniCorrettive: [],
         fornitori: [{ id: ID_ANTEPRIMA, nome: t('fornitoreEsempio') }],
+        lotti: [{ id: ID_ANTEPRIMA, origine: 'lotto', codice: 'L1', nome: t('lottoEsempio') }],
       }
     : null;
 
