@@ -65,11 +65,25 @@ export const tenant = pgTable(
     featureFlags: jsonb('feature_flags').notNull().default({}),
     stato: statoTenant('stato').notNull().default('prova'),
     logoFileId: uuid('logo_file_id'),
+    /**
+     * F-236: ruoli per cui l'accesso con email e password richiede anche il codice inviato via
+     * email. Vuoto = nessuno (scelta dell'Amministratore, nessun obbligo di default).
+     */
+    ruoliVerificaEmail: text('ruoli_verifica_email')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
-  // Stessi valori di `PIANI` in `@haccp/shared`.
-  (t) => [check('tenant_piano', sql`${t.piano} IN ('base', 'pro', 'enterprise')`)],
+  // Stessi valori di `PIANI` e `RUOLI` in `@haccp/shared`.
+  (t) => [
+    check('tenant_piano', sql`${t.piano} IN ('base', 'pro', 'enterprise')`),
+    check(
+      'tenant_ruoli_verifica_email',
+      sql`${t.ruoliVerificaEmail} <@ ARRAY['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor']::text[]`,
+    ),
+  ],
 );
 
 export const sede = pgTable(
@@ -796,7 +810,10 @@ export const auditAccessi = pgTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
     requestId: text('request_id'),
-    /** F-130: operatore della piattaforma che ha eseguito un reset assistito della 2FA. */
+    /**
+     * Operatore della piattaforma che ha eseguito un intervento assistito: reset della 2FA TOTP
+     * (F-130, storico) o sblocco del codice via email (F-236).
+     */
     operatore: text('operatore'),
     hashPrec: text('hash_prec'),
     hash: text('hash').notNull(),
@@ -804,11 +821,11 @@ export const auditAccessi = pgTable(
   (t) => [
     check(
       'audit_accessi_azione',
-      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito')`,
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito', 'codice_email_inviato', 'codice_email_verificato', 'codice_email_fallito', 'codice_email_bloccato', 'codice_email_sbloccato')`,
     ),
     check(
       'audit_accessi_operatore',
-      sql`${t.operatore} IS NULL OR ${t.azione} = 'due_fattori_reset'`,
+      sql`${t.operatore} IS NULL OR ${t.azione} IN ('due_fattori_reset', 'codice_email_sbloccato')`,
     ),
     check('audit_accessi_email', sql`${t.email} IS NULL OR ${t.azione} = 'login_fallito'`),
     index('audit_accessi_il_idx').on(t.il.desc()),
