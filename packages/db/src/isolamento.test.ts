@@ -158,6 +158,7 @@ const MAI_CANCELLATI = [
   'accesso_ispettore',
   'strumento_misura',
   'riesame_piano',
+  'planimetria_locale',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -240,6 +241,7 @@ const GRANT_ATTESI: Record<string, string> = {
   strumento_misura: 'SIU',
   verifica_strumento: 'SI',
   riesame_piano: 'SIU',
+  planimetria_locale: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 

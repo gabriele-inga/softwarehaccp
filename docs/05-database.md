@@ -277,3 +277,22 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0120_riesame_piano.sql`, `0121_riesame_piano_rls.sql`. `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+
+### `planimetria_locale` (F-226)
+Planimetria di un **locale** (F-018) con attrezzature (F-047), punti di controllo (F-028), note e frecce di flusso (materie prime, prodotti, rifiuti, sporco/pulito, personale, altro). Una per locale (unique `(tenant_id, locale_id)`). L'immagine è facoltativa (senza: foglio bianco) e può essere la stessa planimetria della sede usata per gli infestanti (F-042/F-156). Il disegno è un documento JSON validato dall'api con `schemaDisegnoPlanimetria` di `@haccp/shared`: coordinate normalizzate 0–1, riferimenti ad attrezzature e punti **della stessa sede** controllati a ogni salvataggio (i nomi si leggono dalle anagrafiche, non si copiano). Nessun valore HACCP.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` (la sede del locale, verificata dall'api) |
+| `locale_id` | uuid not null | FK composta → `locale` |
+| `file_id` | uuid | FK composta → `file` (PNG/JPEG/WebP caricato per la sede) |
+| `proporzione` | numeric(6,4) not null | altezza/larghezza dell'immagine (check 0,1–10): il disegno resta allineato su schermo e nel PDF |
+| `marcatori` | jsonb not null | `[{id, tipo: attrezzatura/punto/nota, riferimentoId, etichetta, x, y}]` |
+| `flussi` | jsonb not null | `[{id, tipo, etichetta, punti: [{x, y}] (2–20)}]`, disegnati come frecce |
+| `note` | text | |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0132_planimetria_locale.sql`, `0133_planimetria_locale_rls.sql`.
