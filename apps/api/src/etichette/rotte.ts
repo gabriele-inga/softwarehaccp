@@ -12,6 +12,9 @@
  */
 import {
   audit,
+  salvaTraduzioneMateria,
+  salvaTraduzioneRicetta,
+  traduzioniInLingua,
   datiGrafoRicette,
   etichettaPerToken,
   impostaEtichettaPubblica,
@@ -26,6 +29,14 @@ import {
 import {
   componiEtichetta,
   componiEtichettaExport,
+  LINGUE_TRADUZIONE,
+  pieno,
+  schemaSalvaTraduzioni,
+  schemaTraduzioniProdotto,
+  traduzioniDaRighe,
+  type LinguaEtichetta,
+  type LinguaTraduzione,
+  type TraduzioniProdotto,
   costruisciGrafo,
   MERCATI_EXPORT,
   datiEtichettaDaRiga,
@@ -61,6 +72,68 @@ export async function prodottoDaEtichettare(tx: Tx, ricettaId: string) {
   return r;
 }
 
+/** F-311: traduzioni dell'azienda nella lingua chiesta (nessuna per l'italiano). */
+async function traduzioniPer(tx: Tx, lingua: LinguaEtichetta | undefined) {
+  if (!lingua || lingua === 'it') return undefined;
+  return traduzioniDaRighe(lingua, await traduzioniInLingua(tx, lingua));
+}
+
+/** F-311: materie prime e semilavorati dell'albero della ricetta, in ordine di visita. */
+function vociAlbero(
+  id: string,
+  ricette: ReadonlyMap<
+    string,
+    { righe: readonly { materiaPrimaId: string | null; sottoRicettaId: string | null }[] }
+  >,
+): { id: string; tipo: 'materia' | 'semilavorato' }[] {
+  const out: { id: string; tipo: 'materia' | 'semilavorato' }[] = [];
+  const viste = new Set<string>([id]);
+  const visita = (rid: string) => {
+    for (const x of ricette.get(rid)?.righe ?? []) {
+      const v = x.materiaPrimaId ?? x.sottoRicettaId;
+      if (!v || viste.has(v)) continue;
+      viste.add(v);
+      out.push({ id: v, tipo: x.materiaPrimaId ? 'materia' : 'semilavorato' });
+      if (x.sottoRicettaId) visita(x.sottoRicettaId);
+    }
+  };
+  visita(id);
+  return out;
+}
+
+/** F-311: traduzioni salvate per il prodotto e per le voci del suo albero. */
+async function traduzioniProdotto(
+  tx: Tx,
+  ricettaId: string,
+  lingua: LinguaTraduzione,
+): Promise<TraduzioniProdotto> {
+  const grafo = await datiGrafoRicette(tx);
+  const g = costruisciGrafo(grafo);
+  const t = traduzioniDaRighe(lingua, await traduzioniInLingua(tx, lingua));
+  const it = datiEtichettaDaRiga(await leggiEtichettaProdotto(tx, ricettaId));
+  const nomeIt = (v: { id: string; tipo: string }) =>
+    (v.tipo === 'materia' ? g.materie.get(v.id)?.nome : g.ricette.get(v.id)?.nome) ?? '';
+  const tr = t.ricette.get(ricettaId);
+  return {
+    lingua,
+    testiIt: {
+      nome: it.denominazione ?? g.ricette.get(ricettaId)?.nome ?? null,
+      conservazione: it.conservazione,
+      istruzioniUso: it.istruzioniUso,
+    },
+    ricetta: {
+      nome: tr?.nome ?? null,
+      conservazione: tr?.conservazione ?? null,
+      istruzioniUso: tr?.istruzioniUso ?? null,
+    },
+    voci: vociAlbero(ricettaId, g.ricette).map((v) => ({
+      ...v,
+      nomeIt: nomeIt(v),
+      nome: (v.tipo === 'materia' ? t.materie.get(v.id) : t.ricette.get(v.id)?.nome) ?? null,
+    })),
+  };
+}
+
 /** Dati salvati, righe selezionabili per il QUID e anteprima composta. */
 export async function etichettaDi(
   tx: Tx,
@@ -91,7 +164,14 @@ export async function etichettaDi(
     dati: d,
     salvata: riga !== null,
     righe,
-    anteprima: componiEtichetta(ricettaId, g.ricette, g.materie, d, stampa),
+    anteprima: componiEtichetta(
+      ricettaId,
+      g.ricette,
+      g.materie,
+      d,
+      stampa,
+      await traduzioniPer(tx, stampa.lingua),
+    ),
     pubblica:
       riga?.tokenPubblico && riga.pubblicataIl
         ? { token: riga.tokenPubblico, dal: riga.pubblicataIl.toISOString() }
@@ -257,6 +337,96 @@ export function rotteEtichette(
         margin: 4,
       });
       return reply.type('image/svg+xml').header('cache-control', 'no-store').send(svg);
+    },
+  );
+
+  // F-311: traduzioni dei testi di etichetta del prodotto e delle sue voci.
+  const queryLingua = z.object({ lingua: z.enum(LINGUE_TRADUZIONE) });
+  app.get(
+    '/ricette/:ricettaId/traduzioni',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'Traduzioni dei testi di etichetta del prodotto in una lingua',
+        security: [{ sessione: [] }],
+        params: parametri,
+        querystring: queryLingua,
+        response: { 200: schemaTraduzioniProdotto, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaRicette(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
+        return traduzioniProdotto(tx, r.id, req.query.lingua);
+      });
+    },
+  );
+
+  app.put(
+    '/ricette/:ricettaId/traduzioni',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'Salva le traduzioni dei testi di etichetta del prodotto in una lingua',
+        security: [{ sessione: [] }],
+        params: parametri,
+        querystring: queryLingua,
+        body: schemaSalvaTraduzioni,
+        response: { 200: schemaTraduzioniProdotto, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      const { lingua } = req.query;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
+        const prima = await traduzioniProdotto(tx, r.id, lingua);
+        const ammesse = new Map(prima.voci.map((v) => [v.id, v.tipo]));
+        if (req.body.voci.some((v) => ammesse.get(v.id) !== v.tipo))
+          throw new ErroreApi(
+            422,
+            'VOCE_NON_VALIDA',
+            'Si traducono solo le materie prime e i semilavorati della ricetta',
+          );
+        const b = req.body.ricetta;
+        await salvaTraduzioneRicetta(tx, ctx.tenantId, {
+          lingua,
+          ricettaId: r.id,
+          nome: pieno(b.nome),
+          conservazione: pieno(b.conservazione),
+          istruzioniUso: pieno(b.istruzioniUso),
+          aggiornatoDa: ctx.userId,
+        });
+        for (const v of req.body.voci) {
+          const nome = pieno(v.nome);
+          if (v.tipo === 'materia')
+            await salvaTraduzioneMateria(tx, ctx.tenantId, {
+              lingua,
+              materiaPrimaId: v.id,
+              nome,
+              aggiornatoDa: ctx.userId,
+            });
+          else
+            await salvaTraduzioneRicetta(tx, ctx.tenantId, {
+              lingua,
+              ricettaId: v.id,
+              nome,
+              aggiornatoDa: ctx.userId,
+            });
+        }
+        const dopo = await traduzioniProdotto(tx, r.id, lingua);
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'modifica',
+          entitaTipo: 'traduzione_etichetta',
+          entitaId: r.id,
+          prima: { lingua, ricetta: prima.ricetta, voci: prima.voci },
+          dopo: { lingua, ricetta: dopo.ricetta, voci: dopo.voci },
+        });
+        return dopo;
+      });
     },
   );
 

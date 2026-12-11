@@ -57,7 +57,7 @@ export function PaginaEtichettaPubblica() {
             {e.nutrizione.righe.map((r) => (
               <tr key={r.nome}>
                 <th scope="row" className={`border px-2 py-1 font-normal ${r.diCui ? 'pl-6' : ''}`}>
-                  {r.diCui ? t('diCui', { nome: r.nome }) : r.nome}
+                  {r.nome}
                 </th>
                 <td className="border px-2 py-1">{r.valore}</td>
               </tr>

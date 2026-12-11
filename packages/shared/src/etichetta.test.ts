@@ -14,6 +14,7 @@ import {
   type Segmento,
 } from './etichetta.js';
 import type { Nutrienti } from './materie-prime.js';
+import type { TraduzioniEtichetta } from './traduzioni-etichetta.js';
 import type { UnitaIngrediente } from './ricette.js';
 
 const materia = (
@@ -229,9 +230,9 @@ describe('componiEtichetta', () => {
     expect(e.nutrizione?.righe.map((r) => r.nome)).toEqual([
       'Energia',
       'Grassi',
-      'acidi grassi saturi',
+      'di cui acidi grassi saturi',
       'Carboidrati',
-      'zuccheri',
+      'di cui zuccheri',
       'Proteine',
       'Sale',
     ]);
@@ -383,5 +384,109 @@ describe('codici GS1 in etichetta (F-306)', () => {
     const spazio = comp({ codice: 'gs1_128', lotto: 'A 1' });
     expect(spazio.codice?.valore).toBe('(01)09520123456788(15)270131');
     expect(spazio.mancanze).toEqual(['lotto_codice']);
+  });
+});
+
+describe('etichetta multilingua (F-311)', () => {
+  const ricette = new Map([
+    ['impasto', ricetta('Impasto', [riga(600, 'g', 'acqua'), riga(1000, 'g', 'farina')])],
+    ['pane', ricetta('Pane', [riga(1600, 'g', null, 'impasto'), riga(20, 'g', 'sale')], 80)],
+  ]);
+  const dati = {
+    ...ETICHETTA_VUOTA,
+    denominazione: 'Pane comune',
+    quantitaNetta: 0.5,
+    unitaQuantita: 'g' as const,
+    tipoData: 'scadenza' as const,
+    giorniDurata: 3,
+    conservazione: 'Conservare in luogo fresco e asciutto.',
+    operatore: 'Forno Esempio, via Roma 1, Verona',
+    quid: ['impasto'],
+    mostraNutrizione: true,
+  };
+  const inglese = (materieEn: [string, string][]): TraduzioniEtichetta => ({
+    lingua: 'en',
+    ricette: new Map([
+      ['impasto', { nome: 'Dough', conservazione: null, istruzioniUso: null }],
+      [
+        'pane',
+        { nome: 'Common bread', conservazione: 'Store in a cool dry place.', istruzioniUso: null },
+      ],
+    ]),
+    materie: new Map(materieEn),
+  });
+  const stampa = { lotto: 'X1', dataProduzione: '2026-12-10' };
+
+  it('inglese: diciture ufficiali, testi tradotti, allergeni con le parole inglesi', () => {
+    const e = componiEtichetta(
+      'pane',
+      ricette,
+      materie,
+      dati,
+      stampa,
+      inglese([
+        ['farina', 'Soft wheat flour type 00'],
+        ['acqua', 'Water'],
+        ['sale', 'Salt'],
+      ]),
+    );
+    expect(e.mancanze).toEqual([]);
+    expect(e.lingua).toBe('en');
+    expect(e.intestazioni).toEqual({
+      ingredienti: 'Ingredients:',
+      nutrizione: 'Nutrition declaration per 100 g',
+    });
+    expect(comeTesto(e.ingredienti)).toBe(
+      'Dough 123 g / 100 g (Soft *wheat* flour type 00, Water), Salt',
+    );
+    expect(e).toMatchObject({
+      denominazione: 'Common bread',
+      conservazione: 'Store in a cool dry place.',
+      quantitaNetta: '0.5 g',
+      data: { dicitura: 'Use by', valore: '13/12/2026' },
+    });
+    expect(e.nutrizione?.righe.map((r) => r.nome)).toEqual([
+      'Energy',
+      'Fat',
+      'of which saturates',
+      'Carbohydrate',
+      'of which sugars',
+      'Protein',
+      'Salt',
+    ]);
+  });
+
+  it('traduzione mancante: resta l’italiano e si segnala', () => {
+    const e = componiEtichetta(
+      'pane',
+      ricette,
+      materie,
+      dati,
+      stampa,
+      inglese([
+        ['farina', 'Soft wheat flour type 00'],
+        ['acqua', 'Water'],
+      ]),
+    );
+    expect(e.mancanze).toEqual(['traduzione']);
+    expect(comeTesto(e.ingredienti)).toMatch(/, Sale$/);
+  });
+
+  it('tedesco: allergene non riconosciuto nel nome ⇒ denominazione aggiunta in grassetto', () => {
+    const e = componiEtichetta('pane', ricette, materie, dati, stampa, {
+      lingua: 'de',
+      ricette: new Map([
+        ['impasto', { nome: 'Teig', conservazione: null, istruzioniUso: null }],
+        ['pane', { nome: 'Brot', conservazione: 'Kühl lagern.', istruzioniUso: null }],
+      ]),
+      materie: new Map([
+        ['farina', 'Weichweizenmehl Type 00'],
+        ['acqua', 'Wasser'],
+        ['sale', 'Salz'],
+      ]),
+    });
+    expect(comeTesto(e.ingredienti)).toContain('Weichweizenmehl Type 00 (*Gluten*)');
+    expect(e.data?.dicitura).toBe('Zu verbrauchen bis');
+    expect(e.intestazioni.ingredienti).toBe('Zutaten:');
   });
 });

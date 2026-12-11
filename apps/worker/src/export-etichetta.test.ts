@@ -99,5 +99,27 @@ describe('etichetta di prodotto', () => {
       }),
     );
     expect(gs1.codice?.valore).toBe('(01)09520123456788(15)270109(3103)000250(10)B1');
+
+    // F-311: in francese con le traduzioni dell'azienda; il burro senza traduzione si segnala.
+    await admin`insert into traduzione_etichetta (tenant_id, lingua, ricetta_id, nome)
+      values (${tenantId}, 'fr', ${biscotti}, 'Biscuits au beurre')`;
+    await admin`insert into traduzione_etichetta (tenant_id, lingua, materia_prima_id, nome)
+      values (${tenantId}, 'fr', ${farina}, 'Farine de blé')`;
+    const fr = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, {
+        ricettaId: biscotti,
+        lotto: 'B1',
+        dataProduzione: '2026-12-10',
+        lingua: 'fr',
+      }),
+    );
+    expect(fr.lingua).toBe('fr');
+    expect(fr.denominazione).toBe('Biscuits au beurre');
+    expect(fr.intestazioni?.ingredienti).toBe('Ingrédients :');
+    expect(fr.data?.dicitura).toBe('À consommer de préférence avant le');
+    expect(fr.ingredienti[0]).toEqual({ testo: 'Farine de ', evidenza: false });
+    expect(fr.mancanze).toContain(
+      'traduzioni mancanti (denominazione, ingredienti, conservazione, istruzioni o origine): resta il testo italiano',
+    );
   });
 });

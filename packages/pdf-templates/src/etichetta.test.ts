@@ -22,7 +22,7 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
       riferimento: '100 g',
       righe: [
         { nome: 'Energia', valore: '1000 kJ / 239 kcal', diCui: false },
-        { nome: 'Acidi grassi saturi', valore: '0,2 g', diCui: true },
+        { nome: 'di cui acidi grassi saturi', valore: '0,2 g', diCui: true },
       ],
     },
     mancanze: [],
@@ -34,7 +34,7 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
     expect(d.html).toContain(
       '<span class="voce">Ingredienti:</span> Farina di <strong>grano</strong>, acqua.',
     );
-    expect(d.html).toContain('<td class="dicui">di cui Acidi grassi saturi</td>');
+    expect(d.html).toContain('<td class="dicui">di cui acidi grassi saturi</td>');
     expect(d.html).toContain('Da consumare entro il</span> 13/12/2026');
     expect(d.html).toContain('L 20261210-1');
     expect(d.html).toContain('Calcolo automatico, da verificare');
@@ -60,6 +60,27 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
       new Date(),
     );
     expect(piccolo.html).toContain('font-size: 8pt');
+  });
+
+  it('F-311: intestazioni della lingua, attributo lang, origine senza prefisso italiano', () => {
+    const d = pdfEtichetta(
+      { azienda: 'Forno' },
+      {
+        ...base,
+        lingua: 'en',
+        intestazioni: {
+          ingredienti: 'Ingredients:',
+          nutrizione: 'Nutrition declaration per 100 g',
+        },
+        origine: 'Made in Italy',
+      },
+      new Date(),
+    );
+    expect(d.html).toContain('lang="en"');
+    expect(d.html).toContain('Ingredients:</span>');
+    expect(d.html).toContain('Nutrition declaration per 100 g');
+    expect(d.html).not.toContain('Origine:');
+    expect(d.html).not.toContain('Ingredienti:');
   });
 
   it('senza tabella nutrizionale ed elenca le mancanze fuori dall’etichetta', () => {
