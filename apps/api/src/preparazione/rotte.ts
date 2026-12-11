@@ -10,6 +10,7 @@ import {
   elencoLotti,
   elencoNc,
   elencoPiani,
+  elencoStrumenti,
   elencoVerificheInterne,
   fasiVersione,
   leggiSciaSede,
@@ -36,6 +37,7 @@ import {
   schemaParametriSede,
   schemaPeriodoIspezione,
   schemaPreparazioneControllo,
+  statoStrumento,
   valutaAutovalutazione,
   type DatiAutovalutazione,
   type PreparazioneControllo,
@@ -48,6 +50,7 @@ import { scadenzeVisibili } from '../documenti/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { riepilogoFormazione } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
+import { riepilogoRiesame } from '../riesame/rotte.js';
 import { contesto, contestoDb, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
@@ -103,6 +106,55 @@ async function datiPiano(
     d.puntiCriticiIncompleti += ccp.filter(
       (x) => !pieno(x.limitiCritici) || !pieno(x.monitoraggio),
     ).length;
+  }
+  return d;
+}
+
+/** Strumenti di misura attivi della sede per stato (F-221). */
+async function datiStrumenti(
+  tx: Tx,
+  sedeId: string,
+): Promise<NonNullable<DatiAutovalutazione['strumenti']>> {
+  const oggi = dataLocale(new Date());
+  const stati = (await elencoStrumenti(tx, { sedeId, soloAttivi: true })).map((s) =>
+    statoStrumento(s, oggi),
+  );
+  const conta = (x: string) => stati.filter((s) => s === x).length;
+  return {
+    attivi: stati.length,
+    fuoriTolleranza: conta('fuori_tolleranza'),
+    scaduti: conta('scaduto'),
+    inScadenza: conta('in_scadenza'),
+    nonProgrammati: conta('non_programmato'),
+  };
+}
+
+/** Riesame periodico dei piani della sede e aziendali (F-228). */
+async function datiRiesame(
+  tx: Tx,
+  sedeId: string,
+): Promise<NonNullable<DatiAutovalutazione['riesame']>> {
+  const piani = (await elencoPiani(tx)).filter((p) => p.sedeId === null || p.sedeId === sedeId);
+  const d: NonNullable<DatiAutovalutazione['riesame']> = {
+    piani: piani.length,
+    pianoId: piani.length === 1 ? (piani[0]?.id ?? null) : null,
+    scaduti: 0,
+    inScadenza: 0,
+    nonProgrammati: 0,
+    conRiesame: 0,
+    ultimoIl: null,
+    prossimoIl: null,
+  };
+  for (const p of piani) {
+    const r = await riepilogoRiesame(tx, p);
+    if (r.stato === 'scaduto') d.scaduti += 1;
+    else if (r.stato === 'in_scadenza') d.inScadenza += 1;
+    else if (r.stato === 'non_programmato') d.nonProgrammati += 1;
+    if (r.ultimoIl) {
+      d.conRiesame += 1;
+      if (!d.ultimoIl || r.ultimoIl > d.ultimoIl) d.ultimoIl = r.ultimoIl;
+    }
+    if (r.prossimoIl && (!d.prossimoIl || r.prossimoIl < d.prossimoIl)) d.prossimoIl = r.prossimoIl;
   }
   return d;
 }
@@ -171,6 +223,9 @@ async function raccogli(
     };
   }
 
+  // Strumenti di misura: lettura come le attrezzature (manutenzioni o configurazione registri).
+  const strumenti = puoLeggereAttrezzature(ctx, sedeId) ? await datiStrumenti(tx, sedeId) : null;
+
   let nc: DatiAutovalutazione['nc'] = null;
   if (vede('nc')) {
     const aperte = await elencoNc(tx, sedeId, { stato: 'attive', limite: 10_000 });
@@ -212,6 +267,7 @@ async function raccogli(
     anagrafica,
     registri,
     manutenzioni,
+    strumenti,
     // Senza l'anagrafica si vedrebbero solo i propri attestati: la voce non sarebbe completa.
     formazione:
       vede('formazione') && can(ctx, 'anagrafica', 'lettura')
@@ -220,6 +276,7 @@ async function raccogli(
     nc,
     manuale,
     verifiche,
+    riesame: vede('piano') ? await datiRiesame(tx, sedeId) : null,
     documenti,
   };
 }

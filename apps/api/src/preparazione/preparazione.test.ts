@@ -69,9 +69,12 @@ describe('preparazione al controllo', () => {
     });
     // Il punto di temperatura appena creato ha limiti: nessun punto incompleto, ma il piano manca.
     expect(v['limiti_monitoraggi']?.stato).toBe('da_guardare');
-    // Ciò che non si calcola resta da verificare a mano (strumenti: estensione F-221).
+    // Ciò che non si calcola resta da verificare a mano; nessuno strumento di misura ("se previsti").
     for (const id of ['strumenti_misura', 'allergeni', 'procedure_conosciute', 'planimetria'])
       expect(v[id]?.stato, id).toBe('a_mano');
+    expect(v['strumenti_misura']?.motivo).toBe('strumenti_assenti');
+    // Nessun piano: anche il riesame va guardato.
+    expect(v['riesame_piano']).toMatchObject({ stato: 'da_guardare', motivo: 'piano_assente' });
     // Stati neutri: nessuna dicitura di conformità nella risposta.
     expect(res.body.toLowerCase()).not.toMatch(/conform|a_norma|a norma|superat|certificat/);
 
@@ -116,6 +119,99 @@ describe('preparazione al controllo', () => {
     ])
       expect(ridotta[id], id).toMatchObject({ stato: 'non_visibile', motivo: 'non_visibile' });
     expect(ridotta['detergenti']?.stato).toBe('da_guardare');
+  });
+
+  it('strumenti di misura (F-221) e riesame del piano (F-228) della sede', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const auditor = await membro('auditor', [s1]);
+    const leggi = async () =>
+      voci(await chiama('GET', `${t}/sedi/${s1}/preparazione-controllo`, auditor));
+
+    // ESEMPIO – valori dimostrativi: date, preavviso e tolleranza solo per la prova.
+    const strumento = (sedeId: string, nome: string, extra: Record<string, unknown>) =>
+      chiama('POST', `${t}/sedi/${sedeId}/strumenti`, amministratore, {
+        nome,
+        tipo: 'termometro',
+        ...extra,
+      });
+    expect(
+      (await strumento(s1, 'Termometro', { prossimaVerificaIl: giorno(200) })).statusCode,
+    ).toBe(201);
+    // La sede 2 ha uno strumento scaduto: non conta nella sede 1.
+    await strumento(s2, 'Scaduto altrove', { prossimaVerificaIl: giorno(-5) });
+    expect((await leggi())['strumenti_misura']).toMatchObject({
+      stato: 'dati_presenti',
+      motivo: 'strumenti_presenti',
+      valori: { count: 1 },
+    });
+    await strumento(s1, 'Sonda', { prossimaVerificaIl: giorno(10), preavvisoGiorni: 30 });
+    expect((await leggi())['strumenti_misura']).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'strumenti_in_scadenza',
+      valori: { count: 1 },
+    });
+    await strumento(s1, 'Vecchio', { prossimaVerificaIl: giorno(-1) });
+    expect((await leggi())['strumenti_misura']).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'strumenti_da_guardare',
+      valori: { fuori: 0, scaduti: 1, inScadenza: 1 },
+    });
+
+    // Riesame: piano senza data programmata ⇒ a mano (nessun intervallo predefinito).
+    const piano = (
+      await chiama('POST', `${t}/piani`, amministratore, { titolo: 'Piano S1', sedeId: s1 })
+    ).json<{ id: string }>();
+    expect((await leggi())['riesame_piano']).toMatchObject({
+      stato: 'a_mano',
+      motivo: 'riesame_non_programmato',
+      valori: { count: 1, pianoId: piano.id },
+    });
+    const consulente = await membro('consulente', '*');
+    const conf = await chiama(
+      'PATCH',
+      `${t}/piani/${piano.id}/riesame/configurazione`,
+      consulente,
+      {
+        prossimoIl: giorno(-2),
+      },
+    );
+    expect(conf.statusCode).toBe(200);
+    expect((await leggi())['riesame_piano']).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'riesame_scaduto',
+      valori: { count: 1, pianoId: piano.id },
+    });
+    await chiama('PATCH', `${t}/piani/${piano.id}/riesame/configurazione`, consulente, {
+      prossimoIl: giorno(10),
+      preavvisoGiorni: 30,
+    });
+    expect((await leggi())['riesame_piano']).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'riesame_in_scadenza',
+      valori: { data: giorno(10) },
+    });
+    // Un piano aziendale in più: niente `pianoId` (il collegamento va all'elenco dei piani).
+    await chiama('POST', `${t}/piani`, amministratore, { titolo: 'Aziendale', sedeId: null });
+    expect((await leggi())['riesame_piano']?.valori).not.toHaveProperty('pianoId');
+
+    // Senza lettura di manutenzioni e configurazione registri gli strumenti non sono visibili;
+    // senza il piano il riesame non è visibile.
+    const ridotto = await membro('responsabile_haccp', [s1]);
+    const [m] = await admin<{ id: string }[]>`
+      select id from membership where utente_id = ${ridotto.id}`;
+    const override = await chiama('PUT', `${t}/membri/${m?.id ?? ''}/permessi`, amministratore, {
+      override: ['manutenzioni', 'config_registri', 'piano'].map((funzionalita) => ({
+        sedeId: null,
+        funzionalita,
+        livello: 'nessuno',
+        approvazione: false,
+      })),
+    });
+    expect(override.statusCode).toBeLessThan(300);
+    const r = voci(await chiama('GET', `${t}/sedi/${s1}/preparazione-controllo`, ridotto));
+    expect(r['strumenti_misura']?.stato).toBe('non_visibile');
+    expect(r['riesame_piano']?.stato).toBe('non_visibile');
   });
 
   it('sede di un’altra azienda: non trovata', async () => {

@@ -1,8 +1,8 @@
 /**
  * F-229: preparazione al controllo (autovalutazione). Le voci seguono la "Checklist pratica
  * prima di un controllo" (§26 delle Linee guida HACCP in Word, docs/PIANO-2-SETTIMANE.md §8 bis)
- * più due voci ricavate dalle stesse linee guida (§18/§24 controlli registrati, §21 A dati
- * dell'impresa). Ogni voce è calcolata dai dati dove possibile, altrimenti resta "da verificare a
+ * più tre voci aggiunte (§18/§24 controlli registrati, §21 A dati dell'impresa, riesame del
+ * piano F-228). Ogni voce è calcolata dai dati dove possibile, altrimenti resta "da verificare a
  * mano". Gli stati sono **neutri**: dicono se nel software ci sono i dati e cosa guardare, mai
  * se l'azienda è "conforme" o "a norma" (stessa regola dell'indice di completamento, F-073).
  *
@@ -45,12 +45,7 @@ export const VOCI_AUTOVALUTAZIONE = [
   'detergenti',
   'piano_infestanti',
   'manutenzioni',
-  /**
-   * Estensione F-221 (taratura e verifica degli strumenti, in sviluppo su un altro branch):
-   * oggi è sempre `a_mano`. Quando F-221 sarà su `main`, aggiungere `strumenti` a
-   * `DatiAutovalutazione` e calcolarla in `valutaAutovalutazione` (strumenti scaduti o fuori tolleranza ⇒
-   * `da_guardare`), con il link alla pagina degli strumenti nel web.
-   */
+  /** Dagli strumenti di misura della sede (F-221): "se previsti", senza strumenti è a mano. */
   'strumenti_misura',
   'fornitori',
   'rintracciabilita',
@@ -62,6 +57,8 @@ export const VOCI_AUTOVALUTAZIONE = [
   'analisi_microbiologiche',
   'manuale_coerente',
   'verifica_periodica',
+  /** Aggiunta (F-228): riesame periodico del piano HACCP (registro dei riesami firmati). */
+  'riesame_piano',
   'documentazione_aggiornata',
 ] as const;
 export type VoceAutovalutazioneId = (typeof VOCI_AUTOVALUTAZIONE)[number];
@@ -113,6 +110,12 @@ export const MOTIVI_AUTOVALUTAZIONE = [
   'manutenzioni_scadute',
   'manutenzioni_in_scadenza',
   'manutenzioni_presenti',
+  // strumenti di misura (F-221)
+  'strumenti_assenti',
+  'strumenti_da_guardare',
+  'strumenti_in_scadenza',
+  'strumenti_presenti',
+  'strumenti_presenti_non_programmati',
   // formazione
   'addetti_assenti',
   'formazione_da_guardare',
@@ -129,6 +132,12 @@ export const MOTIVI_AUTOVALUTAZIONE = [
   'verifiche_non_attive',
   'verifiche_assenti',
   'verifiche_presenti',
+  // riesame del piano (F-228)
+  'riesame_scaduto',
+  'riesame_in_scadenza',
+  'riesame_non_programmato',
+  'riesame_assente',
+  'riesame_presente',
   'documenti_da_guardare',
   'documenti_presenti',
 ] as const;
@@ -198,6 +207,18 @@ export interface DatiAutovalutazione {
   } | null;
   /** Piani di manutenzione delle attrezzature della sede. */
   manutenzioni: { piani: number; scaduti: number; inScadenza: number } | null;
+  /**
+   * Strumenti di misura attivi della sede (F-221; lettura come le attrezzature), per stato:
+   * `fuoriTolleranza` (ultimo esito), `scaduti` e `inScadenza` (preavviso dello strumento),
+   * `nonProgrammati` (nessuna prossima verifica).
+   */
+  strumenti: {
+    attivi: number;
+    fuoriTolleranza: number;
+    scaduti: number;
+    inScadenza: number;
+    nonProgrammati: number;
+  } | null;
   /** Addetti della sede e loro attestati (`formazione` e `anagrafica` in lettura). */
   formazione: {
     addetti: number;
@@ -211,6 +232,23 @@ export interface DatiAutovalutazione {
   manuale: { presente: boolean; approvato: boolean } | null;
   /** Audit interni (`piano` in lettura): `non_attive` se la funzione non è nel piano. */
   verifiche: 'non_attive' | { completate: number; ultima: string | null } | null;
+  /**
+   * Riesame periodico dei piani della sede e aziendali (F-228, `piano` in lettura). `pianoId` solo
+   * se il piano è uno (per il collegamento alla sua pagina del riesame).
+   */
+  riesame: {
+    piani: number;
+    pianoId: string | null;
+    scaduti: number;
+    inScadenza: number;
+    nonProgrammati: number;
+    /** Piani con almeno un riesame firmato. */
+    conRiesame: number;
+    /** Data (`YYYY-MM-DD`) dell'ultimo riesame firmato, se c'è. */
+    ultimoIl: string | null;
+    /** Prima data (`YYYY-MM-DD`) del prossimo riesame programmato, se c'è. */
+    prossimoIl: string | null;
+  } | null;
   /** Documenti dell'archivio visibili (`documenti` in lettura). */
   documenti: { scaduti: number; inScadenza: number } | null;
 }
@@ -223,6 +261,12 @@ const voce = (
 ): Esito => ({ stato, motivo, valori });
 const nonVisibile = voce('non_visibile', 'non_visibile');
 const aMano = voce('a_mano', 'a_mano');
+
+/** Aggiunge `pianoId` ai valori quando il piano è uno solo (collegamento alla pagina del riesame). */
+const conPianoId = (
+  r: NonNullable<DatiAutovalutazione['riesame']>,
+  valori: Record<string, number | string>,
+): Record<string, number | string> => (r.pianoId ? { ...valori, pianoId: r.pianoId } : valori);
 
 /** Stato del tipo di registro: nessun punto ⇒ a mano, mancati ⇒ da guardare. */
 function registroPerTipo(
@@ -347,8 +391,24 @@ export function valutaAutovalutazione(d: DatiAutovalutazione): VoceAutovalutazio
           : d.manutenzioni.inScadenza > 0
             ? voce('da_guardare', 'manutenzioni_in_scadenza', { count: d.manutenzioni.inScadenza })
             : voce('dati_presenti', 'manutenzioni_presenti', { count: d.manutenzioni.piani }),
-    // TODO(F-221): calcolare dagli strumenti di misura (vedi `VOCI_AUTOVALUTAZIONE`).
-    strumenti_misura: aMano,
+    strumenti_misura: !d.strumenti
+      ? nonVisibile
+      : d.strumenti.attivi === 0
+        ? voce('a_mano', 'strumenti_assenti')
+        : d.strumenti.fuoriTolleranza + d.strumenti.scaduti > 0
+          ? voce('da_guardare', 'strumenti_da_guardare', {
+              fuori: d.strumenti.fuoriTolleranza,
+              scaduti: d.strumenti.scaduti,
+              inScadenza: d.strumenti.inScadenza,
+            })
+          : d.strumenti.inScadenza > 0
+            ? voce('da_guardare', 'strumenti_in_scadenza', { count: d.strumenti.inScadenza })
+            : d.strumenti.nonProgrammati > 0
+              ? voce('dati_presenti', 'strumenti_presenti_non_programmati', {
+                  count: d.strumenti.attivi,
+                  nonProgrammati: d.strumenti.nonProgrammati,
+                })
+              : voce('dati_presenti', 'strumenti_presenti', { count: d.strumenti.attivi }),
     fornitori: !d.anagrafica
       ? nonVisibile
       : d.anagrafica.fornitoriAttivi > 0
@@ -407,6 +467,49 @@ export function valutaAutovalutazione(d: DatiAutovalutazione): VoceAutovalutazio
                 count: d.verifiche.completate,
                 data: d.verifiche.ultima ?? '',
               }),
+    // Nessun intervallo predefinito: senza data programmata il riesame resta da verificare a mano.
+    riesame_piano: !d.riesame
+      ? nonVisibile
+      : d.riesame.piani === 0
+        ? senzaPiano
+        : d.riesame.scaduti > 0
+          ? voce(
+              'da_guardare',
+              'riesame_scaduto',
+              conPianoId(d.riesame, { count: d.riesame.scaduti }),
+            )
+          : d.riesame.inScadenza > 0
+            ? voce(
+                'da_guardare',
+                'riesame_in_scadenza',
+                conPianoId(d.riesame, {
+                  count: d.riesame.inScadenza,
+                  data: d.riesame.prossimoIl ?? '',
+                }),
+              )
+            : d.riesame.nonProgrammati > 0
+              ? voce(
+                  'a_mano',
+                  'riesame_non_programmato',
+                  conPianoId(d.riesame, { count: d.riesame.nonProgrammati }),
+                )
+              : d.riesame.conRiesame < d.riesame.piani || !d.riesame.ultimoIl
+                ? voce(
+                    'a_mano',
+                    'riesame_assente',
+                    conPianoId(d.riesame, {
+                      count: d.riesame.piani - d.riesame.conRiesame,
+                      data: d.riesame.prossimoIl ?? '',
+                    }),
+                  )
+                : voce(
+                    'dati_presenti',
+                    'riesame_presente',
+                    conPianoId(d.riesame, {
+                      data: d.riesame.ultimoIl,
+                      prossimo: d.riesame.prossimoIl ?? '',
+                    }),
+                  ),
     documentazione_aggiornata: !d.documenti
       ? nonVisibile
       : d.documenti.scaduti + d.documenti.inScadenza > 0

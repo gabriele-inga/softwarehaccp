@@ -57,6 +57,7 @@ export const testiAutovalutazione = {
       analisi_microbiologiche: 'Eventuali analisi microbiologiche disponibili',
       manuale_coerente: 'Manuale coerente con quello che avviene davvero',
       verifica_periodica: 'Verifica periodica effettuata',
+      riesame_piano: 'Riesame periodico del piano HACCP',
       documentazione_aggiornata: 'Documentazione aggiornata',
     },
     motivi: {
@@ -135,6 +136,22 @@ export const testiAutovalutazione = {
       manutenzioni_in_scadenza_other: '{{count}} manutenzioni in scadenza (secondo il preavviso).',
       manutenzioni_presenti_one: '{{count}} piano di manutenzione, nessuno scaduto.',
       manutenzioni_presenti_other: '{{count}} piani di manutenzione, nessuno scaduto.',
+      strumenti_assenti:
+        'Nessuno strumento di misura attivo per questa sede: verifica se ne sono previsti.',
+      strumenti_da_guardare:
+        'Strumenti fuori tolleranza all’ultima verifica: {{fuori}} · con la verifica scaduta: {{scaduti}} · in scadenza: {{inScadenza}}.',
+      strumenti_in_scadenza_one:
+        '{{count}} strumento con la verifica in scadenza (secondo il preavviso dello strumento).',
+      strumenti_in_scadenza_other:
+        '{{count}} strumenti con la verifica in scadenza (secondo il preavviso dello strumento).',
+      strumenti_presenti_one:
+        '{{count}} strumento attivo, con la verifica non scaduta e l’ultimo esito entro tolleranza.',
+      strumenti_presenti_other:
+        '{{count}} strumenti attivi, nessuno con la verifica scaduta o fuori tolleranza.',
+      strumenti_presenti_non_programmati_one:
+        '{{count}} strumento attivo; {{nonProgrammati}} senza una prossima verifica programmata.',
+      strumenti_presenti_non_programmati_other:
+        '{{count}} strumenti attivi, nessuno scaduto o fuori tolleranza; {{nonProgrammati}} senza una prossima verifica programmata.',
       addetti_assenti: 'Nessun addetto attivo registrato per questa sede.',
       formazione_da_guardare:
         'Addetti senza attestato valido: {{senza}} · attestati scaduti: {{scaduti}} · in scadenza: {{inScadenza}}.',
@@ -157,6 +174,21 @@ export const testiAutovalutazione = {
       verifiche_assenti: 'Nessun audit interno completato per questa sede.',
       verifiche_presenti_one: '{{count}} audit interno completato, l’ultimo il {{data}}.',
       verifiche_presenti_other: '{{count}} audit interni completati, l’ultimo il {{data}}.',
+      riesame_scaduto_one: 'Il riesame periodico di {{count}} piano è scaduto.',
+      riesame_scaduto_other: 'Il riesame periodico di {{count}} piani è scaduto.',
+      riesame_in_scadenza_one:
+        'Il riesame periodico di {{count}} piano è in scadenza (il prossimo il {{data}}).',
+      riesame_in_scadenza_other:
+        'Il riesame periodico di {{count}} piani è in scadenza (il primo il {{data}}).',
+      riesame_non_programmato_one:
+        '{{count}} piano senza una data per il prossimo riesame: verifica a mano quando va fatto.',
+      riesame_non_programmato_other:
+        '{{count}} piani senza una data per il prossimo riesame: verifica a mano quando va fatto.',
+      riesame_assente_one:
+        '{{count}} piano senza un riesame firmato registrato: verifica a mano l’ultimo riesame.',
+      riesame_assente_other:
+        '{{count}} piani senza un riesame firmato registrato: verifica a mano l’ultimo riesame.',
+      riesame_presente: 'Ultimo riesame firmato il {{data}}, il prossimo il {{prossimo}}.',
       documenti_da_guardare:
         'Documenti scaduti: {{scaduti}} · in scadenza: {{inScadenza}} (secondo il preavviso della categoria).',
       documenti_presenti: 'Nessun documento scaduto o in scadenza nell’archivio.',

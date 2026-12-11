@@ -18,6 +18,7 @@ afterEach(() => {
 
 const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const P = '7a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
 
@@ -101,10 +102,21 @@ const dati: DatiAutovalutazione = {
     lottiInGiacenza: 0,
   },
   manutenzioni: { piani: 1, scaduti: 0, inScadenza: 0 },
+  strumenti: { attivi: 3, fuoriTolleranza: 1, scaduti: 0, inScadenza: 1, nonProgrammati: 1 },
   formazione: { addetti: 2, senzaAttestatoValido: 0, scaduti: 0, inScadenza: 0 },
   nc: null,
   manuale: { presente: true, approvato: true },
   verifiche: 'non_attive',
+  riesame: {
+    piani: 1,
+    pianoId: P,
+    scaduti: 0,
+    inScadenza: 1,
+    nonProgrammati: 0,
+    conRiesame: 1,
+    ultimoIl: '2025-12-20',
+    prossimoIl: '2026-12-20',
+  },
   documenti: { scaduti: 1, inScadenza: 0 },
 };
 
@@ -166,10 +178,30 @@ describe('preparazione al controllo', () => {
     expect(fornitori.getByText('Dati presenti')).toBeDefined();
     expect(fornitori.getByText('3 fornitori attivi in anagrafica.')).toBeDefined();
 
-    // Non calcolabile: da verificare a mano, senza link (strumenti: estensione F-221).
+    // Strumenti di misura (F-221): uno fuori tolleranza ⇒ da guardare, link agli strumenti.
     const strumenti = riga('Strumenti di misura verificati secondo necessità');
-    expect(strumenti.getByText('Da verificare a mano')).toBeDefined();
-    expect(strumenti.queryByRole('link')).toBeNull();
+    expect(strumenti.getByText('Da guardare')).toBeDefined();
+    expect(
+      strumenti.getByText(
+        'Strumenti fuori tolleranza all’ultima verifica: 1 · con la verifica scaduta: 0 · in scadenza: 1.',
+      ),
+    ).toBeDefined();
+    expect(strumenti.getByRole('link').getAttribute('href')).toBe(`/t/${T}/impostazioni/strumenti`);
+
+    // Riesame del piano (F-228): in scadenza ⇒ da guardare, link al riesame dell'unico piano.
+    const riesame = riga('Riesame periodico del piano HACCP');
+    expect(riesame.getByText('Da guardare')).toBeDefined();
+    expect(
+      riesame.getByText(
+        'Il riesame periodico di 1 piano è in scadenza (il prossimo il 20/12/2026).',
+      ),
+    ).toBeDefined();
+    expect(riesame.getByRole('link').getAttribute('href')).toBe(`/t/${T}/piano/${P}/riesame`);
+
+    // Non calcolabile: da verificare a mano, senza link.
+    const allergeni = riga('Allergeni gestiti');
+    expect(allergeni.getByText('Da verificare a mano')).toBeDefined();
+    expect(allergeni.queryByRole('link')).toBeNull();
 
     // Senza lettura delle NC: non visibile e nessun link.
     const nc = riga('Non conformità registrate');

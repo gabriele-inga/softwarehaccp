@@ -44,6 +44,7 @@ type Destinazione =
   | '/t/$tenantId/impostazioni/piano-pulizie'
   | '/t/$tenantId/impostazioni/infestanti'
   | '/t/$tenantId/impostazioni/attrezzature'
+  | '/t/$tenantId/impostazioni/strumenti'
   | '/t/$tenantId/impostazioni/fornitori'
   | '/t/$tenantId/ddt'
   | '/t/$tenantId/formazione'
@@ -53,12 +54,15 @@ type Destinazione =
   | '/t/$tenantId/verifiche';
 
 /**
- * Pagina su cui agire per ogni voce, con la funzionalità che serve per aprirla. Le voci senza
- * pagina (planimetria F-226, allergeni, procedure) si verificano a mano.
- * TODO(F-221): `strumenti_misura` → pagina degli strumenti di misura, quando sarà su `main`.
+ * Pagina su cui agire per ogni voce, con le funzionalità (almeno una in lettura) che servono per
+ * aprirla. Le voci senza pagina (planimetria F-226, allergeni, procedure) si verificano a mano.
+ * `riesame_piano` ha un collegamento suo (pagina del riesame del piano, vedi `RigaVoce`).
  */
 const COLLEGAMENTI: Partial<
-  Record<VoceAutovalutazioneId, { to: Destinazione; funzionalita: Funzionalita }>
+  Record<
+    VoceAutovalutazioneId,
+    { to: Destinazione; funzionalita: Funzionalita | readonly Funzionalita[] }
+  >
 > = {
   piano_aggiornato: { to: '/t/$tenantId/piano', funzionalita: 'piano' },
   attivita_descritta: { to: '/t/$tenantId/piano', funzionalita: 'piano' },
@@ -79,6 +83,11 @@ const COLLEGAMENTI: Partial<
     funzionalita: 'config_registri',
   },
   manutenzioni: { to: '/t/$tenantId/impostazioni/attrezzature', funzionalita: 'manutenzioni' },
+  // Lettura come le attrezzature: manutenzioni o configurazione dei registri.
+  strumenti_misura: {
+    to: '/t/$tenantId/impostazioni/strumenti',
+    funzionalita: ['manutenzioni', 'config_registri'],
+  },
   fornitori: { to: '/t/$tenantId/impostazioni/fornitori', funzionalita: 'anagrafica' },
   rintracciabilita: { to: '/t/$tenantId/ddt', funzionalita: 'registri' },
   personale_formato: { to: '/t/$tenantId/formazione', funzionalita: 'formazione' },
@@ -89,6 +98,9 @@ const COLLEGAMENTI: Partial<
   verifica_periodica: { to: '/t/$tenantId/verifiche', funzionalita: 'piano' },
   documentazione_aggiornata: { to: '/t/$tenantId/documenti', funzionalita: 'documenti' },
 };
+
+const CLASSE_LINK =
+  'flex min-h-tocco min-w-tocco items-center justify-center gap-1 rounded-lg px-2 font-medium text-accento underline focus-visible:outline-2 focus-visible:outline-accento md:min-h-0';
 
 /** Date `YYYY-MM-DD` nei valori del motivo mostrate come gg/mm/aaaa. */
 const valoriLeggibili = (v: VoceAutovalutazione['valori']) =>
@@ -106,7 +118,7 @@ function RigaVoce({
 }: {
   tenantId: string;
   voce: VoceAutovalutazione;
-  puoAprire: (f: Funzionalita) => boolean;
+  puoAprire: (f: Funzionalita | readonly Funzionalita[]) => boolean;
 }) {
   const { t } = useTranslation('autovalutazione');
   const { tono, Icona } = ASPETTO[voce.stato];
@@ -133,11 +145,34 @@ function RigaVoce({
             to={collegamento.to}
             params={{ tenantId }}
             aria-label={t('vaiA', { voce: titolo })}
-            className="flex min-h-tocco min-w-tocco items-center justify-center gap-1 rounded-lg px-2 font-medium text-accento underline focus-visible:outline-2 focus-visible:outline-accento md:min-h-0"
+            className={CLASSE_LINK}
           >
             {t('vai')}
             <ChevronRight aria-hidden="true" className="size-4" />
           </Link>
+        ) : voce.id === 'riesame_piano' && voce.stato !== 'non_visibile' && puoAprire('piano') ? (
+          // Un solo piano: la sua pagina del riesame (F-228); più piani: l'elenco dei piani.
+          typeof voce.valori['pianoId'] === 'string' ? (
+            <Link
+              to="/t/$tenantId/piano/$pianoId/riesame"
+              params={{ tenantId, pianoId: voce.valori['pianoId'] }}
+              aria-label={t('vaiA', { voce: titolo })}
+              className={CLASSE_LINK}
+            >
+              {t('vai')}
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+          ) : (
+            <Link
+              to="/t/$tenantId/piano"
+              params={{ tenantId }}
+              aria-label={t('vaiA', { voce: titolo })}
+              className={CLASSE_LINK}
+            >
+              {t('vai')}
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Link>
+          )
         ) : null}
       </div>
     </li>
@@ -150,7 +185,10 @@ function VistaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
   const vista = useQuery(queryPreparazioneControllo(tenantId, sedeId));
   const v = vista.data;
   const permessi = contesto.data?.permessi;
-  const puoAprire = (f: Funzionalita) => (permessi?.[f].livello ?? 'nessuno') !== 'nessuno';
+  const puoAprire = (f: Funzionalita | readonly Funzionalita[]) =>
+    (typeof f === 'string' ? [f] : f).some(
+      (x) => (permessi?.[x].livello ?? 'nessuno') !== 'nessuno',
+    );
   if (vista.error) return <AvvisoErrore errore={vista.error} />;
   if (!v) return null;
   return (

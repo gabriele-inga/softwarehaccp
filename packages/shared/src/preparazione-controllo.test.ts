@@ -14,10 +14,12 @@ const nessunPermesso: DatiAutovalutazione = {
   anagrafica: null,
   registri: null,
   manutenzioni: null,
+  strumenti: null,
   formazione: null,
   nc: null,
   manuale: null,
   verifiche: null,
+  riesame: null,
   documenti: null,
 };
 
@@ -52,10 +54,21 @@ const completo: DatiAutovalutazione = {
     lottiInGiacenza: 1,
   },
   manutenzioni: { piani: 2, scaduti: 0, inScadenza: 0 },
+  strumenti: { attivi: 2, fuoriTolleranza: 0, scaduti: 0, inScadenza: 0, nonProgrammati: 0 },
   formazione: { addetti: 3, senzaAttestatoValido: 0, scaduti: 0, inScadenza: 0 },
   nc: { nelPeriodo: 1, aperte: 0, aperteSenzaAzione: 0 },
   manuale: { presente: true, approvato: true },
   verifiche: { completate: 1, ultima: '2026-11-20' },
+  riesame: {
+    piani: 1,
+    pianoId: '00000000-0000-4000-8000-000000000001',
+    scaduti: 0,
+    inScadenza: 0,
+    nonProgrammati: 0,
+    conRiesame: 1,
+    ultimoIl: '2026-06-01',
+    prossimoIl: '2027-06-01',
+  },
   documenti: { scaduti: 0, inScadenza: 0 },
 };
 
@@ -70,7 +83,6 @@ const motivo = (d: DatiAutovalutazione, id: VoceAutovalutazioneId) =>
 /** Voci che il software non può calcolare (oggi). */
 const SEMPRE_A_MANO: VoceAutovalutazioneId[] = [
   'planimetria',
-  'strumenti_misura',
   'allergeni',
   'procedure_conosciute',
   'analisi_microbiologiche',
@@ -217,5 +229,84 @@ describe('preparazione al controllo (F-229)', () => {
     expect(
       stati({ ...completo, manuale: { presente: false, approvato: false } }).manuale_coerente,
     ).toBe('da_guardare');
+  });
+
+  it('strumenti di misura (F-221): nessuno ⇒ a mano; scaduti, fuori tolleranza o in scadenza ⇒ da guardare', () => {
+    const base = { attivi: 3, fuoriTolleranza: 0, scaduti: 0, inScadenza: 0, nonProgrammati: 0 };
+    expect(
+      motivo({ ...completo, strumenti: { ...base, attivi: 0 } }, 'strumenti_misura'),
+    ).toMatchObject({ stato: 'a_mano', motivo: 'strumenti_assenti' });
+    expect(
+      motivo(
+        { ...completo, strumenti: { ...base, fuoriTolleranza: 1, inScadenza: 1 } },
+        'strumenti_misura',
+      ),
+    ).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'strumenti_da_guardare',
+      valori: { fuori: 1, scaduti: 0, inScadenza: 1 },
+    });
+    expect(
+      motivo({ ...completo, strumenti: { ...base, scaduti: 2 } }, 'strumenti_misura'),
+    ).toMatchObject({ stato: 'da_guardare', valori: { scaduti: 2 } });
+    expect(
+      motivo({ ...completo, strumenti: { ...base, inScadenza: 1 } }, 'strumenti_misura'),
+    ).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'strumenti_in_scadenza',
+      valori: { count: 1 },
+    });
+    expect(
+      motivo({ ...completo, strumenti: { ...base, nonProgrammati: 1 } }, 'strumenti_misura'),
+    ).toMatchObject({
+      stato: 'dati_presenti',
+      motivo: 'strumenti_presenti_non_programmati',
+      valori: { count: 3, nonProgrammati: 1 },
+    });
+  });
+
+  it('riesame del piano (F-228): scaduto o in scadenza ⇒ da guardare, non programmato ⇒ a mano', () => {
+    const r = completo.riesame;
+    if (!r) throw new Error('riesame di prova');
+    expect(motivo(completo, 'riesame_piano')).toMatchObject({
+      stato: 'dati_presenti',
+      motivo: 'riesame_presente',
+      valori: { data: '2026-06-01', prossimo: '2027-06-01', pianoId: r.pianoId },
+    });
+    expect(motivo({ ...completo, riesame: { ...r, scaduti: 1 } }, 'riesame_piano')).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'riesame_scaduto',
+      valori: { count: 1 },
+    });
+    expect(
+      motivo(
+        { ...completo, riesame: { ...r, inScadenza: 1, prossimoIl: '2026-12-20' } },
+        'riesame_piano',
+      ),
+    ).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'riesame_in_scadenza',
+      valori: { count: 1, data: '2026-12-20' },
+    });
+    // Nessun intervallo predefinito: senza data programmata si verifica a mano.
+    expect(
+      motivo(
+        { ...completo, riesame: { ...r, nonProgrammati: 1, prossimoIl: null } },
+        'riesame_piano',
+      ),
+    ).toMatchObject({ stato: 'a_mano', motivo: 'riesame_non_programmato' });
+    expect(
+      motivo({ ...completo, riesame: { ...r, conRiesame: 0, ultimoIl: null } }, 'riesame_piano'),
+    ).toMatchObject({ stato: 'a_mano', motivo: 'riesame_assente' });
+    expect(
+      motivo({ ...completo, riesame: { ...r, piani: 0, pianoId: null } }, 'riesame_piano'),
+    ).toMatchObject({ stato: 'da_guardare', motivo: 'piano_assente' });
+    // Più piani: niente `pianoId` (il collegamento va all'elenco dei piani).
+    expect(
+      motivo(
+        { ...completo, riesame: { ...r, piani: 2, conRiesame: 2, pianoId: null } },
+        'riesame_piano',
+      )?.valori,
+    ).not.toHaveProperty('pianoId');
   });
 });
