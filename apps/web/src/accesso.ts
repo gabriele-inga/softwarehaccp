@@ -41,6 +41,8 @@ export function ricordaDispositivo(abbinato: boolean): void {
 export function vaiAllAccesso(router: ReturnType<typeof creaRouter>): void {
   const { pathname, href } = router.state.location;
   if (pathname === PERCORSO_ACCESSO || pathname === PERCORSO_DISPOSITIVO) return;
+  // F-172: la vista dell'organo di controllo non usa la sessione.
+  if (pathname === '/ispettore') return;
   if (eDispositivoCondiviso()) {
     void router.navigate({ to: PERCORSO_DISPOSITIVO });
     return;
@@ -61,4 +63,6 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   // F-083: pagine informative pubbliche.
   '/privacy',
   '/termini',
+  // F-172: vista senza account dell'organo di controllo.
+  '/ispettore',
 ];

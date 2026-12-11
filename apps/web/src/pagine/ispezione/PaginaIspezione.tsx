@@ -1,7 +1,7 @@
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRichiediExport } from '../../api/export.js';
 import { queryIspezione, useAvvioIspezione, type PeriodoIspezione } from '../../api/ispezione.js';
@@ -11,45 +11,10 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { Scarica } from '../documenti/comune.js';
+import { PannelloAccessoIspettore } from './PannelloAccessoIspettore.js';
+import { data, giornoDi, Sezione, SezioniIspezione } from './sezioni.js';
 
 const rotta = getRouteApi('/t/$tenantId/ispezione');
-const data = (giorno: string) => giorno.split('-').reverse().join('/');
-const giornoDi = (iso: string) =>
-  new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
-
-function Sezione({
-  id,
-  titolo,
-  vuoto,
-  voci,
-}: {
-  id: string;
-  titolo: string;
-  vuoto: string;
-  voci: readonly { chiave: string; testo: ReactNode; dettaglio?: ReactNode }[];
-}) {
-  return (
-    <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-      aria-labelledby={id}
-    >
-      <h2 id={id} className="text-titolo-sezione">
-        {titolo}
-      </h2>
-      {voci.length === 0 ? <p className="text-neutro-600">{vuoto}</p> : null}
-      {voci.length > 0 ? (
-        <ul className="-mx-4 -mb-4 flex flex-col divide-y divide-bordo border-t border-bordo">
-          {voci.map((v) => (
-            <li key={v.chiave} className="flex flex-col gap-1 px-4 py-3">
-              <span className="font-medium">{v.testo}</span>
-              {v.dettaglio ? <span className="text-sm text-neutro-600">{v.dettaglio}</span> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
-}
 
 function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('ispezione');
@@ -70,6 +35,7 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
   const esporta = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
+  const gestisceLink = ['admin', 'responsabile_haccp'].includes(contesto.data?.ruolo ?? '');
   const schermoIntero =
     typeof document !== 'undefined' && document.fullscreenEnabled
       ? () => void document.documentElement.requestFullscreen()
@@ -117,6 +83,10 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
           </Pulsante>
         ) : null}
       </div>
+      {gestisceLink && v ? (
+        // F-172: link con QR in sola lettura per l'organo di controllo (Admin e Resp. HACCP).
+        <PannelloAccessoIspettore tenantId={tenantId} sedeId={sedeId} dal={dal} al={al} />
+      ) : null}
       {pacchetto.isSuccess ? (
         <AvvisoOk>
           {t('pacchettoRichiesto')}{' '}
@@ -134,130 +104,11 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
       {vista.error ? <AvvisoErrore errore={vista.error} /> : null}
       {v ? (
         <>
-          {v.manuale !== undefined && v.documenti !== null ? (
-            // F-174: il manuale HACCP della sede in evidenza, prima di tutto il resto.
-            <Sezione
-              id="ispezione-manuale"
-              titolo={t('manuale')}
-              vuoto={t('nessunManuale')}
-              voci={
-                v.manuale
-                  ? [
-                      {
-                        chiave: v.manuale.documentoId,
-                        testo: v.manuale.versione ? (
-                          <Scarica
-                            tenantId={tenantId}
-                            fileId={v.manuale.versione.fileId}
-                            nome={v.manuale.titolo}
-                          />
-                        ) : (
-                          v.manuale.titolo
-                        ),
-                        dettaglio: v.manuale.versione
-                          ? v.manuale.versione.approvataIl
-                            ? t('manualeApprovato', {
-                                numero: v.manuale.versione.numero,
-                                data: giornoDi(v.manuale.versione.approvataIl),
-                              })
-                            : t('manualeVersione', { numero: v.manuale.versione.numero })
-                          : t('manualeNonApprovato'),
-                      },
-                    ]
-                  : []
-              }
-            />
-          ) : null}
-          {v.piani ? (
-            <Sezione
-              id="ispezione-piani"
-              titolo={t('piani')}
-              vuoto={t('nessunPiano')}
-              voci={v.piani.map((p) => ({
-                chiave: p.id,
-                testo: t('piano', { titolo: p.titolo, versione: p.versione }),
-                dettaglio: [
-                  p.aziendale ? t('pianoAziendale') : t('sede'),
-                  p.approvataIl ? t('approvatoIl', { data: giornoDi(p.approvataIl) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-              }))}
-            />
-          ) : null}
-          {v.registri ? (
-            <Sezione
-              id="ispezione-registri"
-              titolo={t('registri')}
-              vuoto={t('nessunRegistro')}
-              voci={v.registri.map((r) => ({
-                chiave: r.puntoId,
-                testo: t('registro', { registro: r.registro, punto: r.punto }),
-                dettaglio: t('dettaglioRegistro', {
-                  count: r.numero,
-                  nonConformi: r.nonConformi,
-                  ultima: giornoDi(r.ultima),
-                }),
-              }))}
-            />
-          ) : null}
-          {v.nc ? (
-            <Sezione
-              id="ispezione-nc"
-              titolo={t('nc')}
-              vuoto={t('nessunaNc')}
-              voci={v.nc.map((n) => ({
-                chiave: n.id,
-                testo: t('voceNc', { codice: n.codice, titolo: n.titolo }),
-                dettaglio: t('dettaglioNc', {
-                  stato: t(`statiNc.${n.stato}`),
-                  data: giornoDi(n.rilevataIl),
-                }),
-              }))}
-            />
-          ) : null}
-          {v.documenti ? (
-            <Sezione
-              id="ispezione-documenti"
-              titolo={t('documenti')}
-              vuoto={t('nessunDocumento')}
-              voci={v.documenti.map((d) => ({
-                chiave: d.id,
-                testo: d.titolo,
-                dettaglio: t('dettaglioDocumento', {
-                  categoria: d.categoria,
-                  ambito: d.aziendale ? t('pianoAziendale') : t('sede'),
-                  scadenza: d.scadenza
-                    ? t('scadeIl', { data: data(d.scadenza) })
-                    : t('senzaScadenza'),
-                }),
-              }))}
-            />
-          ) : null}
-          {v.attestati ? (
-            <Sezione
-              id="ispezione-attestati"
-              titolo={t('attestati')}
-              vuoto={t('nessunAttestato')}
-              voci={v.attestati.map((a) => ({
-                chiave: a.id,
-                testo: t('voceAttestato', { addetto: a.addetto, tipo: a.tipo }),
-                dettaglio: a.scadeIl ? t('scadeIl', { data: data(a.scadeIl) }) : t('senzaScadenza'),
-              }))}
-            />
-          ) : null}
-          {v.ddt ? (
-            <Sezione
-              id="ispezione-ddt"
-              titolo={t('ddt')}
-              vuoto={t('nessunDdt')}
-              voci={v.ddt.map((d) => ({
-                chiave: d.id,
-                testo: t('voceDdt', { numero: d.numero, data: data(d.data) }),
-                dettaglio: d.fornitore,
-              }))}
-            />
-          ) : null}
+          <SezioniIspezione
+            v={v}
+            conManuale={v.manuale !== undefined && v.documenti !== null}
+            scarica={(fileId, nome) => <Scarica tenantId={tenantId} fileId={fileId} nome={nome} />}
+          />
           {v.verifiche ? (
             <Sezione
               id="ispezione-verifiche"

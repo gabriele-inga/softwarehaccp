@@ -1,0 +1,85 @@
+// Testi UI in italiano: dati del titolare, SCIA e visura camerale (F-171). Ricomposti in ../it.ts.
+// Nessun campo è presentato come obbligatorio; mai diciture di conformità o certificazione.
+export const testiDatiLegali = {
+  datiLegali: {
+    titolo: 'Titolare, SCIA e visura',
+    torna: 'Torna ad Altro',
+    spiegazione:
+      'Dati dell’impresa e della sede da avere a portata di mano, per esempio durante un’ispezione. Sono tutti facoltativi: compila solo quelli che ti servono.',
+    caricamento: 'Caricamento…',
+    soloLettura: 'Puoi consultare questi dati ma non modificarli.',
+    salva: 'Salva',
+    salvataggio: 'Salvataggio in corso…',
+    salvato: 'Dati salvati.',
+    aggiornatoIl: 'Ultima modifica il {{data}}',
+    titolare: {
+      titolo: 'Titolare o legale rappresentante',
+      nome: 'Nome',
+      cognome: 'Cognome',
+      codiceFiscale: 'Codice fiscale',
+      qualifica: 'Qualifica',
+      aiutoQualifica: 'Per esempio: titolare, legale rappresentante.',
+      telefono: 'Telefono',
+      email: 'Email',
+    },
+    sedeLegale: {
+      titolo: 'Sede legale',
+      indirizzo: 'Indirizzo',
+      comune: 'Comune',
+      provincia: 'Provincia (sigla)',
+      cap: 'CAP',
+    },
+    registro: {
+      titolo: 'Registro delle imprese',
+      numeroRea: 'Numero REA',
+      cameraCommercio: 'Camera di commercio',
+      pec: 'PEC',
+    },
+    allegato: {
+      file: 'File (PDF o immagine)',
+      fileObbligatorio: 'Scegli il file da allegare.',
+      data: 'Data del documento',
+      allega: 'Allega',
+      sostituisci: 'Allega una nuova versione',
+      caricamento: 'Caricamento in corso…',
+      salvato: 'Documento allegato.',
+      nessuno: 'Nessun documento allegato.',
+      nonVisibile: 'Nessun documento consultabile.',
+      delGiorno: 'Documento del {{data}}',
+      senzaData: 'Data del documento non indicata',
+      versione: 'Versione {{n}}',
+      apriArchivio: 'Apri nell’archivio documenti',
+      inAttesa: 'Nuova versione in attesa di approvazione nell’archivio.',
+    },
+    visura: {
+      titolo: 'Visura camerale',
+      spiegazione: 'La visura viene salvata nell’archivio documenti dell’azienda.',
+    },
+    personali: {
+      titolo: 'Dati personali del titolare',
+      spiegazione:
+        'Nome, cognome, codice fiscale, qualifica e recapiti del titolare sono dati personali: puoi scaricarli o cancellarli. Le modifiche restano nel registro delle attività senza riportarne i valori.',
+      scarica: 'Scarica i dati del titolare (JSON)',
+      cancella: 'Cancella i dati del titolare',
+      conferma:
+        'Cancellare nome, cognome, codice fiscale, qualifica e recapiti del titolare? L’operazione non si può annullare.',
+      cancellati: 'Dati personali del titolare cancellati.',
+    },
+    scia: {
+      titolo: 'SCIA o notifica sanitaria della sede',
+      spiegazione:
+        'I dati della segnalazione presentata per questa sede ed eventuale riconoscimento, come riportati nei documenti dell’azienda.',
+      scegliSede: 'Scegli una sede per vedere i dati della sua SCIA.',
+      numeroProtocollo: 'Numero o protocollo',
+      dataPresentazione: 'Data di presentazione',
+      comuneSuap: 'Comune o SUAP',
+      attivitaDichiarate: 'Attività dichiarate',
+      riconoscimento: 'Riconoscimento (se presente)',
+      riconoscimentoNumero: 'Numero di riconoscimento',
+      riconoscimentoData: 'Data del riconoscimento',
+      salvata: 'Dati della SCIA salvati.',
+      ricevuta: 'Ricevuta della SCIA',
+      ricevutaSpiegazione: 'La ricevuta viene salvata nell’archivio documenti della sede.',
+    },
+  },
+} as const;

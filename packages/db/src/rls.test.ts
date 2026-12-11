@@ -92,6 +92,7 @@ describe('ruoli e configurazione RLS', () => {
             and col.column_name = 'tenant_id'))
       order by 1`;
     expect(tabelle.map((t) => t.nome)).toEqual([
+      'accesso_ispettore',
       'addetto',
       'addetto_sede',
       'allegato',
@@ -103,6 +104,7 @@ describe('ruoli e configurazione RLS', () => {
       'checklist_verifica',
       'compilazione_documento',
       'controllo_atteso',
+      'dati_legali_azienda',
       'ddt',
       'dispositivo',
       'documento',
@@ -149,6 +151,7 @@ describe('ruoli e configurazione RLS', () => {
       'riferimento_collegamento',
       'riferimento_normativo',
       'scadenza_avvisata',
+      'scia_sede',
       'sede',
       'tenant',
       'verifica_interna',

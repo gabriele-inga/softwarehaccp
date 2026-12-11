@@ -2509,6 +2509,143 @@ export const manualeHaccp = pgTable(
   ],
 );
 
+/**
+ * F-171: dati legali dell'azienda (una riga per azienda): titolare o legale rappresentante
+ * (dati personali: export e cancellazione come da docs/10), sede legale, REA, Camera di
+ * commercio, PEC e visura camerale nell'archivio documenti. Tutti facoltativi. Si aggiorna,
+ * mai cancellata da app_user: la cancellazione dei dati del titolare svuota i campi.
+ */
+export const datiLegaliAzienda = pgTable(
+  'dati_legali_azienda',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    titolareNome: text('titolare_nome'),
+    titolareCognome: text('titolare_cognome'),
+    titolareCodiceFiscale: text('titolare_codice_fiscale'),
+    /** Testo libero: "Titolare", "Legale rappresentante"… */
+    titolareQualifica: text('titolare_qualifica'),
+    titolareTelefono: text('titolare_telefono'),
+    titolareEmail: text('titolare_email'),
+    sedeLegaleIndirizzo: text('sede_legale_indirizzo'),
+    sedeLegaleComune: text('sede_legale_comune'),
+    sedeLegaleProvincia: text('sede_legale_provincia'),
+    sedeLegaleCap: text('sede_legale_cap'),
+    numeroRea: text('numero_rea'),
+    cameraCommercio: text('camera_commercio'),
+    pec: text('pec'),
+    /** Visura camerale: documento dell'archivio (aziendale) e data del documento. */
+    visuraDocumentoId: uuid('visura_documento_id'),
+    visuraData: date('visura_data'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('dati_legali_azienda_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('dati_legali_azienda_tenant_key').on(t.tenantId),
+    foreignKey({
+      name: 'dati_legali_azienda_visura_fk',
+      columns: [t.tenantId, t.visuraDocumentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
+/**
+ * F-171: SCIA / notifica sanitaria della sede (una riga per sede) ed eventuale riconoscimento;
+ * la ricevuta è un documento dell'archivio della sede con la data del documento. Tutti
+ * facoltativi; si aggiorna, mai cancellata da app_user.
+ */
+export const sciaSede = pgTable(
+  'scia_sede',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    /** Numero o protocollo della SCIA/notifica, come riportato sulla ricevuta. */
+    numeroProtocollo: text('numero_protocollo'),
+    dataPresentazione: date('data_presentazione'),
+    /** Comune o SUAP a cui è stata presentata. */
+    comuneSuap: text('comune_suap'),
+    attivitaDichiarate: text('attivita_dichiarate'),
+    riconoscimentoNumero: text('riconoscimento_numero'),
+    riconoscimentoData: date('riconoscimento_data'),
+    ricevutaDocumentoId: uuid('ricevuta_documento_id'),
+    ricevutaData: date('ricevuta_data'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('scia_sede_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('scia_sede_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'scia_sede_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'scia_sede_ricevuta_fk',
+      columns: [t.tenantId, t.ricevutaDocumentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
+/**
+ * F-172: link in sola lettura per l'organo di controllo (QR). Nel DB solo l'hash SHA-256 del
+ * token; sezioni incluse scelte dall'azienda, periodo dei registri fisso, scadenza scelta alla
+ * generazione, revoca. Al più un link non revocato per sede (indice unico parziale nella
+ * migrazione custom 0117). Il pacchetto PDF, se incluso, è una richiesta di export generata con
+ * il link. Si revoca, mai cancellato.
+ */
+export const accessoIspettore = pgTable(
+  'accesso_ispettore',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    sezioni: text('sezioni').array().notNull(),
+    dal: date('dal').notNull(),
+    al: date('al').notNull(),
+    exportId: uuid('export_id'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    revocatoIl: timestamp('revocato_il', { withTimezone: true }),
+    revocatoDa: uuid('revocato_da').references(() => utente.id),
+  },
+  (t) => [
+    unique('accesso_ispettore_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('accesso_ispettore_token_hash_key').on(t.tokenHash),
+    check('accesso_ispettore_periodo', sql`${t.dal} <= ${t.al}`),
+    foreignKey({
+      name: 'accesso_ispettore_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'accesso_ispettore_export_fk',
+      columns: [t.tenantId, t.exportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

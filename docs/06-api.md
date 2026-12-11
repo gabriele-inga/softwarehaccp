@@ -179,3 +179,40 @@
 - Pacchetto ispezione (F-079): la versione in vigore del manuale è in `manuale-haccp/versione-N-<file>` e `manifest.json` ha `manualeHaccp` con il percorso.
 - File (F-012): tipi Word (`application/msword`, `.docx`) ammessi solo con `funzionalita: documenti`, riconosciuti dai primi byte (OLE / ZIP con `word/`).
 - Modelli di documento della piattaforma (F-164): `manuale-haccp` "Manuale HACCP (esempio)", solo struttura (Q-115), da completare a cura dell'azienda.
+
+### Titolare, SCIA e visura camerale (F-171)
+Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codice fiscale (carattere di controllo), email/PEC, provincia (2 lettere), CAP (5 cifre), date ISO. Gli allegati sono documenti dell'archivio (F-055): il file si carica con `POST /file/upload-url` (`funzionalita: documenti`, `sedeId` nullo per la visura, la sede per la ricevuta), altrimenti 422 `FILE_NON_VALIDO`; ogni nuovo allegato è una nuova versione dello stesso documento (nuovo documento se il precedente è archiviato).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/azienda/dati-legali` | `{puoModificare, puoAllegare, campi, visura, aggiornatoIl}`: `campi` = `titolare{Nome,Cognome,CodiceFiscale,Qualifica,Telefono,Email}`, `sedeLegale{Indirizzo,Comune,Provincia,Cap}`, `numeroRea`, `cameraCommercio`, `pec`; `visura` = `{documentoId, titolo, dataDocumento, versione: {numero, fileId, nomeFile} \| null} \| null` (null se chi chiede non vede la categoria o i documenti) | anagrafica:lettura | — |
+| PATCH | `/t/:t/azienda/dati-legali` | Solo i campi passati | anagrafica:scrittura (Admin, Consulente di default) | ✓ `dati_legali_azienda` (valori dei campi dell'impresa; per i dati del titolare solo `titolareModificato: [campi]`) |
+| DELETE | `/t/:t/azienda/dati-legali/titolare` | Cancella i dati personali del titolare (colonne `titolare_*` a `null`) → 200 come GET | anagrafica:scrittura | ✓ `cancellazione_dati_personali` (`titolareCancellato: [campi]`) |
+| GET | `/t/:t/azienda/dati-legali/titolare/export` | JSON scaricabile `{generatoIl, ragioneSociale, titolare, aggiornatoIl}` (`content-disposition: attachment`) | anagrafica:scrittura | ✓ `export_dati_personali` |
+| POST | `/t/:t/azienda/dati-legali/visura` | `{fileId, dataDocumento?}` → 200 come GET | anagrafica:scrittura + documenti:scrittura | ✓ (`categoria_documento`, `documento`, `documento_versione`, `dati_legali_azienda`) |
+| GET | `/t/:t/sedi/:s/scia` | `{sedeId, puoModificare, puoAllegare, campi, ricevuta, aggiornatoIl}`: `campi` = `numeroProtocollo`, `dataPresentazione`, `comuneSuap`, `attivitaDichiarate`, `riconoscimentoNumero`, `riconoscimentoData` | anagrafica:lettura (sulla sede) | — |
+| PATCH | `/t/:t/sedi/:s/scia` | Solo i campi passati | anagrafica:scrittura (sulla sede) | ✓ `scia_sede` |
+| POST | `/t/:t/sedi/:s/scia/ricevuta` | `{fileId, dataDocumento?}` → 200 come GET | anagrafica:scrittura + documenti:scrittura (sulla sede) | ✓ (come la visura, `scia_sede`) |
+
+- `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `anagrafica: {ragioneSociale, piva, codiceFiscale, azienda: campi \| null, visura, scia: campi \| null, ricevuta} | null` (con anagrafica:lettura; il Dipendente non la vede).
+- PDF (F-076): l'intestazione ha una riga di riferimenti con P.IVA, REA (Camera di commercio), SCIA (numero e data) e riconoscimento della sede, se compilati; **mai** i dati personali del titolare.
+- L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).
+
+### Accesso dell'organo di controllo con QR (F-172)
+Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/accesso-ispettore` | `{attivo: {id, sedeId, sezioni, dal, al, creatoIl, scadeIl, scaduto, pacchetto} \| null}` (mai il token) | ruolo Admin o Responsabile HACCP + registri:lettura sulla sede | — |
+| POST | `/t/:t/sedi/:s/accesso-ispettore` | `{sezioni, durataOre, dal?, al?}` → 201 come GET + `{url, qrSvg}`. Revoca i link precedenti della sede; con `pacchetto` crea la richiesta di export `pacchetto_ispezione` (F-079) e la accoda | come GET + lettura di ogni sezione scelta (`anagrafica` ⇒ anagrafica e documenti; `manuale`/`documenti` ⇒ documenti; `attestati` ⇒ formazione; `ddt` ⇒ registri; `pacchetto` ⇒ piano, registri, nc, documenti ed export:scrittura) | ✓ `accesso_ispettore` (`crea`, `revoca` dei precedenti), `export_job` |
+| DELETE | `/t/:t/sedi/:s/accesso-ispettore` | Revoca subito il link della sede → 204; nessun link ⇒ 404 | come GET | ✓ `revoca` |
+
+Rotte pubbliche (fuori da `/t/:t`, nessuna sessione): il token va nell'header **`x-accesso-ispettore`**, mai nel percorso (niente token nei log). Solo GET: qualunque altro metodo ⇒ 404. Token assente o malformato, non valido, scaduto, revocato, di un'azienda disdetta o di una sede archiviata ⇒ 404 `NON_TROVATO`. Letture in una transazione di sola lettura nella sola sede del link.
+
+| Metodo | Percorso | Descrizione | Audit |
+|---|---|---|---|
+| GET | `/ispettore` | `VistaIspettore`: `{ragioneSociale, sede, dal, al, scadeIl, sezioni, anagrafica, manuale, piani, registri, nc, documenti (con fileId della versione in vigore), attestati, ddt, pacchetto (stato)}`; sezione non inclusa ⇒ `null` | ✓ `apertura` (`accesso_ispettore`, attore `sistema`) |
+| GET | `/ispettore/file/:fileId` | URL firmato (5 min) solo per i file delle sezioni incluse (manuale, visura e ricevuta SCIA, documenti validi) della sede del link; altrimenti 404; file infetto ⇒ 422 | ✓ `scarica` (`file`, con `accessoIspettoreId`) |
+| GET | `/ispettore/pacchetto` | URL firmato del pacchetto, se incluso, completato e non scaduto; altrimenti 404 | ✓ `scarica` (`export_job`) |
+
+Limiti di frequenza sulle rotte pubbliche (parametri tecnici, in memoria come F-082, attivi con `limitiAccesso`): 120 richieste per IP in 15 minuti; dopo 20 token non validi in 15 minuti l'IP riceve 429 `TROPPI_TENTATIVI` con `retry-after` (anche con un token valido) fino alla fine della finestra.

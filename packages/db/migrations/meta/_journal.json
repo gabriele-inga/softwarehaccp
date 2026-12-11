@@ -799,6 +799,34 @@
       "when": 1796944419978,
       "tag": "0113_manuale_haccp_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796972050459,
+      "tag": "0114_titolare_scia",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796972066837,
+      "tag": "0115_titolare_scia_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796977990239,
+      "tag": "0116_accesso_ispettore",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796977994225,
+      "tag": "0117_accesso_ispettore_rls",
+      "breakpoints": true
     }
   ]
 }

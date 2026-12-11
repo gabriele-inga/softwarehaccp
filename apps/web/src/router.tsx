@@ -83,6 +83,8 @@ import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
+import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
+import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -503,6 +505,18 @@ const manualeHaccp = createRoute({
   path: '/documenti/manuale',
   component: PaginaManuale,
 });
+// F-171: titolare, sede legale, REA, PEC e visura; SCIA della sede corrente.
+const datiLegali = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/dati-legali',
+  component: PaginaDatiLegali,
+});
+// F-172: vista senza account per l'organo di controllo (token nel frammento `#…`).
+const ispettore = createRoute({
+  getParentRoute: () => radice,
+  path: '/ispettore',
+  component: PaginaIspettore,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -586,6 +600,7 @@ const alberoRotte = radice.addChildren([
   disiscrizioneDigest,
   clienti,
   dispositivo,
+  ispettore, // F-172 (corsia A)
   tenant.addChildren([
     inizioAzienda,
     registri,
@@ -646,6 +661,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPersone,
     // ── corsia A ──
     manualeHaccp,
+    datiLegali,
 
     // ── fine corsia A ──
     // ── corsia B ──

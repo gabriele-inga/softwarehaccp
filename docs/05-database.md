@@ -158,3 +158,55 @@ Manuale HACCP della sede: collega la sede al `documento` dell'archivio che fa da
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0112_manuale_haccp.sql`, `0113_manuale_haccp_rls.sql`.
+
+### `dati_legali_azienda` e `scia_sede` (F-171)
+Dati legali dell'azienda e SCIA della sede. **Tutte le colonne di contenuto sono facoltative**: il software non decide quali siano dovute. Due tabelle piccole nel blocco della corsia A invece di colonne su `tenant`/`sede` (file e tabelle condivisi, e i dati personali del titolare restano separati dall'anagrafica). Una riga per azienda e una per sede, create al primo salvataggio (upsert) e poi aggiornate; mai cancellate da `app_user`: la cancellazione dei dati personali del titolare svuota le colonne `titolare_*` (docs/10).
+
+`dati_legali_azienda` (unique `tenant_id`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `titolare_nome`, `titolare_cognome`, `titolare_codice_fiscale`, `titolare_qualifica`, `titolare_telefono`, `titolare_email` | text | titolare o legale rappresentante: **dati personali** (export e cancellazione, docs/10); qualifica testo libero |
+| `sede_legale_indirizzo`, `sede_legale_comune`, `sede_legale_provincia`, `sede_legale_cap` | text | |
+| `numero_rea`, `camera_commercio`, `pec` | text | |
+| `visura_documento_id` | uuid | FK composta `(tenant_id, visura_documento_id)` → `documento` (aziendale, categoria "Visura camerale") |
+| `visura_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`scia_sede` (unique `(tenant_id, sede_id)`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` |
+| `numero_protocollo`, `data_presentazione`, `comune_suap`, `attivita_dichiarate` | text / date | SCIA o notifica sanitaria |
+| `riconoscimento_numero`, `riconoscimento_data` | text / date | eventuale riconoscimento (resta anche `sede.numero_registrazione` di F-018, campo generico dell'anagrafica sede) |
+| `ricevuta_documento_id` | uuid | FK composta → `documento` (della sede, categoria "SCIA e notifica sanitaria") |
+| `ricevuta_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` su entrambe e `sede_scope` su `scia_sede`; GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Migrazioni `0114_titolare_scia.sql`, `0115_titolare_scia_rls.sql`. Le categorie dell'archivio "Visura camerale" e "SCIA e notifica sanitaria" si creano alla prima necessità, senza approvazione e non visibili ai dipendenti (modificabili dalle categorie).
+
+### `accesso_ispettore` (F-172)
+Link in sola lettura per l'organo di controllo (QR). **Nel DB solo l'hash SHA-256 del token** (32 byte casuali, base64url), mai il token. Al più **un link non revocato per sede** (indice unico parziale `accesso_ispettore_attivo_key (tenant_id, sede_id) WHERE revocato_il IS NULL`): generarne uno nuovo revoca i precedenti nella stessa transazione. Si revoca, mai cancellata.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `token_hash` | text not null | unique; SHA-256 esadecimale del token |
+| `sezioni` | text[] not null | sezioni incluse scelte dall'azienda (`anagrafica`, `manuale`, `piano`, `registri`, `nc`, `documenti`, `attestati`, `ddt`, `pacchetto`) |
+| `dal`, `al` | date not null | periodo dei registri, fisso (check `dal <= al`) |
+| `export_id` | uuid | FK composta → `export_job`: pacchetto PDF generato con il link (sezione `pacchetto`) |
+| `creato_da` | uuid not null | FK `utente` |
+| `creato_il` | timestamptz | |
+| `scade_il` | timestamptz not null | durata scelta alla generazione (parametro tecnico) |
+| `revocato_il`, `revocato_da` | timestamptz, uuid | revoca esplicita o sostituzione con un nuovo link |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope` (restrittiva per `app_user`); GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Chi apre il link non ha sessione né contesto aziendale: la funzione **`accesso_ispettore_per_token(p_hash text)`** (SECURITY DEFINER, `search_path` fissato, EXECUTE solo ad `app_user`; policy `accesso_ispettore_per_token_sistema` FOR SELECT TO `app_owner`) restituisce solo `id, tenant_id, sede_id` di un link non revocato, non scaduto e di un'azienda non disdetta. Tutto il resto si legge con `withTenant` (utente di sistema, sedi = la sola sede del link) in una transazione `READ ONLY`. Migrazioni `0116_accesso_ispettore.sql`, `0117_accesso_ispettore_rls.sql`.
