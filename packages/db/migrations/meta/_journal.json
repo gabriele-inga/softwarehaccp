@@ -932,6 +932,20 @@
       "when": 1796965486947,
       "tag": "0132_layout_etichetta_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1796967170532,
+      "tag": "0133_traduzione_etichetta",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796967171988,
+      "tag": "0134_traduzione_etichetta_rls",
+      "breakpoints": true
     }
   ]
 }

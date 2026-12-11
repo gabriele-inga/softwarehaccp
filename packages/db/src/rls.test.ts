@@ -161,6 +161,7 @@ describe('ruoli e configurazione RLS', () => {
       'scheda_prodotto',
       'sede',
       'tenant',
+      'traduzione_etichetta',
       'verifica_interna',
       'voce_piano_pulizie',
     ]);

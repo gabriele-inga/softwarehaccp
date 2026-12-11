@@ -163,6 +163,7 @@ const MAI_CANCELLATI = [
   'durata_interna',
   'impostazioni_etichetta_interna',
   'layout_etichetta',
+  'traduzione_etichetta',
   // ── fine corsia B ──
 ];
 
@@ -249,5 +250,6 @@ const GRANT_ATTESI: Record<string, string> = {
   etichetta_interna: 'SI',
   impostazioni_etichetta_interna: 'SIU',
   layout_etichetta: 'SIU',
+  traduzione_etichetta: 'SIU',
   // ── fine corsia B ──
 };
