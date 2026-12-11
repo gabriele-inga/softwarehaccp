@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { CODICI_ALLERGENI } from './dati-normativi/allergeni-ue.js';
+import { schemaFormatoStampa } from './formati-stampa.js';
 
 export * from './dati-normativi/bonifica-parassiti.js';
 
@@ -103,6 +104,8 @@ export const schemaRichiestaEtichettaInterna = z.object({
   conservazione: conservazione.nullable().optional(),
   /** F-144: registrazione di abbattimento o bonifica della stessa sede. */
   registrazioneId: z.uuid().nullable().optional(),
+  /** F-145: formato di stampa attivo dell'azienda (assente o null = A4 a due colonne). */
+  formatoId: z.uuid().nullable().optional(),
 });
 export type RichiestaEtichettaInterna = z.input<typeof schemaRichiestaEtichettaInterna>;
 
@@ -144,8 +147,21 @@ export const schemaEtichettaInterna = z
     copie: z.number().int(),
     operatore: z.string(),
     stampataIl: z.string(),
+    /** F-145: formato usato (null = A4 a due colonne) e stampa originale se è una ristampa. */
+    formato: schemaFormatoStampa.nullable(),
+    ristampaDi: z.uuid().nullable(),
   })
   .meta({ id: 'EtichettaInterna' });
+
+/**
+ * F-145: ristampa di una stampa del registro: stessi dati registrati (scadenza, conservazione,
+ * abbattimento), copie e formato a scelta (formato assente = lo stesso della stampa originale).
+ */
+export const schemaRichiestaRistampaEtichetta = z.object({
+  copie: z.number().int().min(1).max(COPIE_MAX_ETICHETTA_INTERNA),
+  formatoId: z.uuid().nullable().optional(),
+});
+export type RichiestaRistampaEtichetta = z.input<typeof schemaRichiestaRistampaEtichetta>;
 export type EtichettaInterna = z.infer<typeof schemaEtichettaInterna>;
 
 /** Voce del registro delle stampe (senza i dati ricalcolati solo alla stampa). */
@@ -158,8 +174,9 @@ export const schemaVoceRegistroEtichette = schemaEtichettaInterna
     lottiOrigine: true,
     abbattimento: true,
     campi: true,
+    formato: true,
   })
-  .extend({ registrazioneId: z.uuid().nullable() });
+  .extend({ registrazioneId: z.uuid().nullable(), formatoId: z.uuid().nullable() });
 export type VoceRegistroEtichette = z.infer<typeof schemaVoceRegistroEtichette>;
 export const schemaRegistroEtichetteInterne = z.object({
   etichette: z.array(schemaVoceRegistroEtichette),
