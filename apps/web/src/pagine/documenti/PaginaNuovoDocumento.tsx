@@ -1,3 +1,4 @@
+import { Avviso, classiControllo, ContenitorePagina, IntestazionePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -10,7 +11,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/nuovo');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 /** F-055: nuovo documento (aziendale o della sede corrente) con il file della prima versione. */
 export function PaginaNuovoDocumento() {
@@ -56,118 +57,128 @@ export function PaginaNuovoDocumento() {
   }
 
   const obbligatorio = (vuoto: boolean) =>
-    tentato && vuoto ? <p className="text-sm text-stato-critico">{t('obbligatorio')}</p> : null;
+    tentato && vuoto ? <p className="text-sm text-tono-critico">{t('obbligatorio')}</p> : null;
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <header className="flex items-center gap-2">
-        <Link
-          to="/t/$tenantId/documenti"
-          params={{ tenantId }}
-          aria-label={t('torna')}
-          className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <h1 className="text-2xl font-bold">{t('nuovo')}</h1>
-      </header>
-      {attive.length === 0 && categorie.isSuccess ? (
-        <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('primaCategoria')}</p>
-      ) : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-        <Campo
-          etichetta={t('campoTitolo')}
-          value={titolo}
-          maxLength={200}
-          errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
-          onChange={(e) => {
-            setTitolo(e.target.value);
-          }}
-        />
-        <div className="flex flex-col gap-1">
-          <label htmlFor={idCategoria} className="font-medium">
-            {t('categoria')}
-          </label>
-          <select
-            id={idCategoria}
-            className={classeCampo}
-            value={categoriaId}
-            onChange={(e) => {
-              setCategoriaId(e.target.value);
-            }}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('nuovo')}
+        indietro={
+          <Link
+            to="/t/$tenantId/documenti"
+            params={{ tenantId }}
+            aria-label={t('torna')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
           >
-            <option value="">{t('scegli')}</option>
-            {attive.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-          {obbligatorio(!categoriaId)}
-        </div>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 font-medium">{t('ambito')}</legend>
-          <label className="flex min-h-tocco items-center gap-3">
-            <input
-              type="radio"
-              name="ambito"
-              className="size-5"
-              checked={aziendale}
-              onChange={() => {
-                setAziendale(true);
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
+      {attive.length === 0 && categorie.isSuccess ? (
+        <Avviso tono="attenzione">
+          <p>{t('primaCategoria')}</p>
+        </Avviso>
+      ) : null}
+      <Scheda>
+        <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+          <Campo
+            etichetta={t('campoTitolo')}
+            value={titolo}
+            maxLength={200}
+            errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
+            onChange={(e) => {
+              setTitolo(e.target.value);
+            }}
+          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor={idCategoria} className="font-medium">
+              {t('categoria')}
+            </label>
+            <select
+              id={idCategoria}
+              className={classeCampo}
+              value={categoriaId}
+              onChange={(e) => {
+                setCategoriaId(e.target.value);
               }}
-            />
-            <span>{t('tuttaAzienda')}</span>
-          </label>
-          {sede ? (
+            >
+              <option value="">{t('scegli')}</option>
+              {attive.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+            {obbligatorio(!categoriaId)}
+          </div>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 font-medium">{t('ambito')}</legend>
             <label className="flex min-h-tocco items-center gap-3">
               <input
                 type="radio"
                 name="ambito"
                 className="size-5"
-                checked={!aziendale}
+                checked={aziendale}
                 onChange={() => {
-                  setAziendale(false);
+                  setAziendale(true);
                 }}
               />
-              <span>{t('soloSede', { nome: sede.nome })}</span>
+              <span>{t('tuttaAzienda')}</span>
             </label>
-          ) : null}
-        </fieldset>
-        <Campo
-          etichetta={t('campoScadenza')}
-          type="date"
-          value={scadenza}
-          onChange={(e) => {
-            setScadenza(e.target.value);
-          }}
-        />
-        <div className="flex flex-col gap-1">
-          <label htmlFor={idFile} className="font-medium">
-            {t('file')}
-          </label>
-          <input
-            id={idFile}
-            type="file"
-            accept="application/pdf,image/*"
-            className="min-h-tocco"
+            {sede ? (
+              <label className="flex min-h-tocco items-center gap-3">
+                <input
+                  type="radio"
+                  name="ambito"
+                  className="size-5"
+                  checked={!aziendale}
+                  onChange={() => {
+                    setAziendale(false);
+                  }}
+                />
+                <span>{t('soloSede', { nome: sede.nome })}</span>
+              </label>
+            ) : null}
+          </fieldset>
+          <Campo
+            etichetta={t('campoScadenza')}
+            type="date"
+            value={scadenza}
             onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
+              setScadenza(e.target.value);
             }}
           />
-          {obbligatorio(!file)}
-        </div>
-        <Campo
-          etichetta={t('note')}
-          value={note}
-          maxLength={1000}
-          onChange={(e) => {
-            setNote(e.target.value);
-          }}
-        />
-        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-        <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('caricamento')} />
-      </form>
-    </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={idFile} className="font-medium">
+              {t('file')}
+            </label>
+            <input
+              id={idFile}
+              type="file"
+              accept="application/pdf,image/*"
+              className="min-h-tocco"
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+              }}
+            />
+            {obbligatorio(!file)}
+          </div>
+          <Campo
+            etichetta={t('note')}
+            value={note}
+            maxLength={1000}
+            onChange={(e) => {
+              setNote(e.target.value);
+            }}
+          />
+          {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+          <InviaModulo
+            inCorso={salva.isPending}
+            testo={t('salva')}
+            testoInCorso={t('caricamento')}
+          />
+        </form>
+      </Scheda>
+    </ContenitorePagina>
   );
 }

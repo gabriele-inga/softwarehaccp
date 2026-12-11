@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -33,31 +33,37 @@ export function PaginaDocumento() {
     categorie.data?.categorie.find((c) => c.id === d?.categoria.id)?.richiedeApprovazione ?? false;
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/documenti"
-          params={{ tenantId }}
-          aria-label={t('torna')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-bold">{d?.titolo ?? t('documento')}</h1>
-          {d ? (
-            <p className="text-neutro-700">
-              {d.categoria.nome} · {d.sedeId ? t('diSede') : t('aziendale')}
-            </p>
-          ) : null}
-        </div>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={d?.titolo ?? t('documento')}
+        sottotitolo={
+          d ? `${d.categoria.nome} · ${d.sedeId ? t('diSede') : t('aziendale')}` : undefined
+        }
+        indietro={
+          <Link
+            to="/t/$tenantId/documenti"
+            params={{ tenantId }}
+            aria-label={t('torna')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
       {d && dettaglio.data ? (
         <>
           <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
-          {d.descrizione ? <p className="whitespace-pre-line">{d.descrizione}</p> : null}
-          {d.stato === 'archiviato' ? <p>{t('archiviato')}</p> : null}
+          {d.descrizione ? (
+            <Scheda>
+              <p className="whitespace-pre-line">{d.descrizione}</p>
+            </Scheda>
+          ) : null}
+          {d.stato === 'archiviato' ? (
+            <Avviso>
+              <p>{t('archiviato')}</p>
+            </Avviso>
+          ) : null}
           {salvata ? (
             <AvvisoOk>
               {salvata === 'bozza' ? t('versioneInAttesa') : t('versioneSalvata')}
@@ -102,10 +108,13 @@ export function PaginaDocumento() {
             </Pulsante>
           ) : null}
           <section className="flex flex-col gap-2" aria-label={t('versioni')}>
-            <h2 className="text-lg font-semibold">{t('versioni')}</h2>
+            <h2 className="text-titolo-sezione">{t('versioni')}</h2>
             <ul className="flex flex-col gap-2">
               {dettaglio.data.versioni.map((v) => (
-                <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                <li
+                  key={v.id}
+                  className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda"
+                >
                   <span className="font-medium">
                     {t('versione', { n: v.numero })}
                     {v.corrente ? ` · ${t('corrente')}` : ''}
@@ -113,7 +122,7 @@ export function PaginaDocumento() {
                     {v.stato === 'rifiutata' ? ` · ${t('rifiutata')}` : ''}
                   </span>
                   <Scarica tenantId={tenantId} fileId={v.fileId} nome={v.nomeFile} />
-                  <span className="text-sm text-neutro-700">
+                  <span className="text-sm text-neutro-600">
                     {t('caricata', {
                       nome: v.caricataDa.nome,
                       data: formattaData(new Date(v.caricataIl)),
@@ -121,7 +130,7 @@ export function PaginaDocumento() {
                   </span>
                   {v.note ? <span className="text-sm">{v.note}</span> : null}
                   {v.approvataDa && v.approvataIl ? (
-                    <span className="text-sm text-neutro-700">
+                    <span className="text-sm text-neutro-600">
                       {t(v.stato === 'rifiutata' ? 'rifiutataDa' : 'approvataDa', {
                         nome: v.approvataDa.nome,
                         data: formattaData(new Date(v.approvataIl)),
@@ -159,6 +168,6 @@ export function PaginaDocumento() {
           {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

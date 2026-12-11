@@ -1,5 +1,11 @@
 import { PERIODI_DASHBOARD, type PeriodoDashboard } from '@haccp/shared';
-import { classi, IndicatoreStato, Pulsante } from '@haccp/ui';
+import {
+  classi,
+  ContenitorePagina,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -12,7 +18,7 @@ import { SezioneAndamento } from './Andamento.js';
 import { TutteLeSedi } from './TutteLeSedi.js';
 
 const classeRiquadro =
-  'flex h-full flex-col gap-2 rounded-lg bg-white p-4 hover:bg-neutro-100 focus-visible:outline-2 focus-visible:outline-primario';
+  'flex h-full flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda group-hover:bg-superficie-tenue';
 
 function Riquadro({
   titolo,
@@ -24,9 +30,9 @@ function Riquadro({
   collegamento: ReactNode;
 }) {
   return (
-    <li className="relative">
+    <li className="group relative">
       <div className={classeRiquadro}>
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">{titolo}</h2>
+        <h2 className="text-sm font-semibold text-neutro-600">{titolo}</h2>
         {children}
       </div>
       {collegamento}
@@ -35,7 +41,8 @@ function Riquadro({
 }
 
 /** Collegamento che copre il riquadro (tutto cliccabile, un solo nome accessibile). */
-const copri = 'absolute inset-0 rounded-lg';
+const copri =
+  'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento';
 
 /**
  * F-072: cruscotto del responsabile/amministratore (docs/07 W-03) sulla sede corrente: controlli
@@ -61,48 +68,46 @@ export function PaginaDashboard({
   const ncTotale = d?.ncAperte.reduce((n, g) => n + g.n, 0) ?? 0;
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-          <p className="text-neutro-700">{sedeNome}</p>
-        </div>
-        <div role="group" aria-label={t('periodo')} className="flex gap-1">
-          {PERIODI_DASHBOARD.map((p) => (
-            <Pulsante
-              key={p}
-              variante={periodo === p ? 'primario' : 'secondario'}
-              aria-pressed={periodo === p}
-              onClick={() => {
-                setPeriodo(p);
-              }}
-            >
-              {t(`periodi.${p}`)}
-            </Pulsante>
-          ))}
-        </div>
-      </header>
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={sedeNome}
+        azioni={
+          <div role="group" aria-label={t('periodo')} className="flex gap-1">
+            {PERIODI_DASHBOARD.map((p) => (
+              <Pulsante
+                key={p}
+                variante={periodo === p ? 'primario' : 'secondario'}
+                aria-pressed={periodo === p}
+                onClick={() => {
+                  setPeriodo(p);
+                }}
+              >
+                {t(`periodi.${p}`)}
+              </Pulsante>
+            ))}
+          </div>
+        }
+      />
       {registra ? (
         <Link
           to="/t/$tenantId/oggi"
           params={{ tenantId }}
-          className="flex min-h-tocco items-center justify-between rounded-lg bg-white px-4 font-medium hover:bg-neutro-100"
+          className="flex min-h-tocco items-center justify-between rounded-lg bg-superficie px-4 font-medium shadow-scheda hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:outline-accento"
         >
           {t('controlliOggi')}
-          <ChevronRight aria-hidden="true" className="size-5" />
+          <ChevronRight aria-hidden="true" className="size-5 text-neutro-600" />
         </Link>
       ) : null}
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {d ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <li className="flex flex-col gap-2 rounded-lg bg-white p-4 sm:col-span-2 lg:col-span-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">
-              {t('indice')}
-            </h2>
+          <li className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda sm:col-span-2 lg:col-span-3">
+            <h2 className="text-sm font-semibold text-neutro-600">{t('indice')}</h2>
             <p className="text-3xl font-bold tabular-nums">
               {d.indice === null ? t('nessunControllo') : t('percentuale', { valore: d.indice })}
             </p>
-            <p className="text-sm text-neutro-700">
+            <p className="text-sm text-neutro-600">
               {t('spiegazioneIndice', { inFinestra: d.inFinestra, attesi: d.attesi })}
               {d.tardivi > 0 ? ` ${t('tardivi', { count: d.tardivi })}` : ''}
             </p>
@@ -176,7 +181,7 @@ export function PaginaDashboard({
               {String(ncTotale)}
             </IndicatoreStato>
             {d.ncAperte.length > 0 ? (
-              <span className="text-sm text-neutro-700">
+              <span className="text-sm text-neutro-600">
                 {d.ncAperte
                   .map((g) => `${String(g.n)} ${g.gravita?.nome ?? t('senzaGravita')}`)
                   .join(' · ')}
@@ -231,7 +236,7 @@ export function PaginaDashboard({
         <TutteLeSedi tenantId={tenantId} periodo={periodo} sedeCorrente={sedeId} />
       ) : null}
       <SezioneAndamento tenantId={tenantId} sedeId={sedeId} />
-      <p className="text-sm text-neutro-700">{t('nota')}</p>
-    </div>
+      <p className="text-sm text-neutro-600">{t('nota')}</p>
+    </ContenitorePagina>
   );
 }

@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante } from '@haccp/ui';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNuovaVersione } from '../../api/documenti.js';
@@ -50,15 +50,15 @@ export function NuovaVersione({
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg border-2 border-primario bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg border-2 border-accento bg-superficie p-4 shadow-scheda"
       aria-label={t('nuovaVersione')}
     >
-      <h2 className="text-lg font-semibold">{t('nuovaVersione')}</h2>
-      <p className="text-sm text-neutro-700">{t('spiegazioneVersione')}</p>
+      <h2 className="text-titolo-sezione">{t('nuovaVersione')}</h2>
+      <p className="text-sm text-neutro-600">{t('spiegazioneVersione')}</p>
       {conApprovazione ? (
-        <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-sm">
-          {t('spiegazioneApprovazione')}
-        </p>
+        <Avviso tono="attenzione">
+          <p>{t('spiegazioneApprovazione')}</p>
+        </Avviso>
       ) : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -75,7 +75,7 @@ export function NuovaVersione({
             }}
           />
           {tentato && !file ? (
-            <p className="text-sm text-stato-critico">{t('obbligatorio')}</p>
+            <p className="text-sm text-tono-critico">{t('obbligatorio')}</p>
           ) : null}
         </div>
         <Campo

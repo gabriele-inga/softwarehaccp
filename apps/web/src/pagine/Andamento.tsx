@@ -1,5 +1,5 @@
 import { GRANULARITA_ANDAMENTO, type Andamento, type GranularitaAndamento } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { classi, classiTabella, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,14 +43,14 @@ function Barre({
   const prima = voci[0];
   const ultima = voci.at(-1);
   return (
-    <figure className="flex flex-col gap-1 rounded-lg bg-white p-4">
+    <figure className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
       <figcaption className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold">{titolo}</span>
-        <span className="text-xs text-neutro-700">{scala}</span>
+        <span className="text-xs text-neutro-600">{scala}</span>
       </figcaption>
       <svg
         viewBox={`0 0 ${String(LARGHEZZA)} ${String(ALTEZZA + 1)}`}
-        className="h-auto w-full text-primario"
+        className="h-auto w-full text-accento"
         role="img"
         aria-label={`${titolo}. ${riassunto}`}
       >
@@ -59,7 +59,7 @@ function Barre({
           x2={LARGHEZZA}
           y1={ALTEZZA + 0.5}
           y2={ALTEZZA + 0.5}
-          className="stroke-neutro-300"
+          className="stroke-bordo-controllo"
           strokeWidth={1}
         />
         {voci.map((v, i) => {
@@ -82,7 +82,7 @@ function Barre({
           );
         })}
       </svg>
-      <div className="flex justify-between text-xs text-neutro-700" aria-hidden="true">
+      <div className="flex justify-between text-xs text-neutro-600" aria-hidden="true">
         <span>{prima ? etichettaData(prima.inizio, granularita) : ''}</span>
         <span>{ultima ? etichettaData(ultima.inizio, granularita) : ''}</span>
       </div>
@@ -109,7 +109,7 @@ export function SezioneAndamento({ tenantId, sedeId }: { tenantId: string; sedeI
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-andamento">
       <header className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="titolo-andamento" className="text-xl font-bold">
+        <h2 id="titolo-andamento" className="text-titolo-sezione">
           {t('andamento.titolo')}
         </h2>
         <div role="group" aria-label={t('andamento.granularita')} className="flex gap-1">
@@ -154,25 +154,29 @@ export function SezioneAndamento({ tenantId, sedeId }: { tenantId: string; sedeI
               );
             })}
           </div>
-          <details className="rounded-lg bg-white p-4">
+          <details className="rounded-lg bg-superficie p-4 shadow-scheda">
             <summary className="min-h-tocco cursor-pointer content-center font-medium">
               {t('andamento.tabella')}
             </summary>
             <div
-              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-primario"
+              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-accento"
               role="region"
               aria-label={t('andamento.titolo')}
               tabIndex={0}
             >
-              <table className="w-full text-left text-sm">
+              <table className={classiTabella.tabella}>
                 <caption className="sr-only">{t('andamento.titolo')}</caption>
-                <thead>
+                <thead className={classiTabella.intestazione}>
                   <tr>
-                    <th scope="col" className="p-2">
+                    <th scope="col" className={classiTabella.cellaIntestazione}>
                       {t(`andamento.colonnaPeriodo.${granularita}`)}
                     </th>
                     {METRICHE.map((m) => (
-                      <th key={m} scope="col" className="p-2 text-right">
+                      <th
+                        key={m}
+                        scope="col"
+                        className={classi(classiTabella.cellaIntestazione, 'text-right')}
+                      >
                         {t(`andamento.metriche.${m}`)}
                       </th>
                     ))}
@@ -180,12 +184,15 @@ export function SezioneAndamento({ tenantId, sedeId }: { tenantId: string; sedeI
                 </thead>
                 <tbody>
                   {serie.map((v) => (
-                    <tr key={v.inizio} className="border-t border-neutro-200">
-                      <th scope="row" className="p-2 font-normal">
+                    <tr key={v.inizio} className={classiTabella.riga}>
+                      <th scope="row" className={classi(classiTabella.cella, 'font-normal')}>
                         {etichettaData(v.inizio, granularita)}
                       </th>
                       {METRICHE.map((m) => (
-                        <td key={m} className="p-2 text-right tabular-nums">
+                        <td
+                          key={m}
+                          className={classi(classiTabella.cella, 'text-right tabular-nums')}
+                        >
                           {testo(m)(valore(v, m))}
                         </td>
                       ))}

@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -38,17 +39,16 @@ export function PaginaRicette() {
     );
   }
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('ricette.titolo')}</h1>
-      <p className="text-neutro-700">{t('ricette.spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('ricette.titolo')} sottotitolo={t('ricette.spiegazione')} />
       {scrive ? (
         <form
           noValidate
           onSubmit={invia}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
           aria-labelledby="titolo-nuova-ricetta"
         >
-          <h2 id="titolo-nuova-ricetta" className="text-lg font-semibold">
+          <h2 id="titolo-nuova-ricetta" className="text-titolo-sezione">
             {t('ricette.nuova')}
           </h2>
           <Campo
@@ -61,7 +61,7 @@ export function PaginaRicette() {
           <fieldset className="flex flex-col gap-1">
             <legend className="mb-1 font-medium">{t('ricette.ingredienti')}</legend>
             {materie.data?.materie.length === 0 ? (
-              <p className="text-sm text-neutro-700">{t('nessunaMateria')}</p>
+              <p className="text-sm text-neutro-600">{t('nessunaMateria')}</p>
             ) : null}
             {materie.data?.materie.map((m) => (
               <label key={m.id} className="flex min-h-tocco items-center gap-3">
@@ -89,16 +89,15 @@ export function PaginaRicette() {
       ) : null}
       {ricette.error ? <AvvisoErrore errore={ricette.error} /> : null}
       {op.modifica.error ? <AvvisoErrore errore={op.modifica.error} /> : null}
-      {ricette.data?.ricette.length === 0 ? <p>{t('ricette.nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {ricette.data?.ricette.length === 0 ? (
+        <p className="text-neutro-600">{t('ricette.nessuna')}</p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {ricette.data?.ricette.map((r) => (
-          <li
-            key={r.id}
-            className="flex items-center justify-between gap-3 rounded-lg bg-white p-4"
-          >
+          <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="flex flex-col">
               <span className="font-medium">{r.nome}</span>
-              <span className="text-sm text-neutro-700">
+              <span className="text-sm text-neutro-600">
                 {[
                   r.ingredienti.map(nomeMateria).join(', '),
                   r.attiva ? null : t('materie.disattivata'),
@@ -110,7 +109,7 @@ export function PaginaRicette() {
             {scrive ? (
               <button
                 type="button"
-                className="min-h-tocco underline"
+                className="min-h-tocco shrink-0 font-medium text-accento underline"
                 aria-label={t(r.attiva ? 'materie.disattivaDi' : 'materie.riattivaDi', {
                   nome: r.nome,
                 })}
@@ -124,6 +123,6 @@ export function PaginaRicette() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

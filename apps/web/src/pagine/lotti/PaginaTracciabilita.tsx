@@ -1,5 +1,11 @@
 import type { LottoCollegato, PreparazioneCollegata } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  classi,
+  classiRigaElenco,
+  ContenitorePagina,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -17,7 +23,9 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 
 const rotta = getRouteApi('/t/$tenantId/tracciabilita');
-const classeVoce = 'flex min-h-tocco flex-col justify-center rounded-lg bg-white p-4 underline';
+const classeVoce = classi(classiRigaElenco, 'flex-col items-start justify-center gap-0.5');
+const classeGruppo =
+  'flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda';
 const data = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '—');
 const giornoDi = (iso: string) =>
   new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
@@ -41,7 +49,12 @@ function Ricerca({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const vuoto = lotti.data?.lotti.length === 0 && preparazioni.data?.preparazioni.length === 0;
   return (
     <>
-      <form noValidate onSubmit={invia} role="search" className="flex flex-col gap-3">
+      <form
+        noValidate
+        onSubmit={invia}
+        role="search"
+        className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      >
         <Campo
           etichetta={t('tracciabilita.cerca')}
           value={testo}
@@ -55,41 +68,49 @@ function Ricerca({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
       </form>
       {lotti.error ? <AvvisoErrore errore={lotti.error} /> : null}
       {preparazioni.error ? <AvvisoErrore errore={preparazioni.error} /> : null}
-      {vuoto ? <p>{t('tracciabilita.nessunRisultato')}</p> : null}
+      {vuoto ? <p className="text-neutro-600">{t('tracciabilita.nessunRisultato')}</p> : null}
       {lotti.data && lotti.data.lotti.length > 0 ? (
         <section className="flex flex-col gap-2" aria-labelledby="trovati-lotti">
-          <h2 id="trovati-lotti" className="text-lg font-semibold">
+          <h2 id="trovati-lotti" className="text-titolo-sezione">
             {t('tracciabilita.lottiTrovati')}
           </h2>
-          {lotti.data.lotti.map((l) => (
-            <Link
-              key={l.id}
-              to="/t/$tenantId/tracciabilita"
-              params={{ tenantId }}
-              search={{ lotto: l.id }}
-              className={classeVoce}
-            >
-              {t('tracciabilita.lotto', { materia: l.materia, codice: l.codice })}
-            </Link>
-          ))}
+          <div className={classeGruppo}>
+            {lotti.data.lotti.map((l) => (
+              <Link
+                key={l.id}
+                to="/t/$tenantId/tracciabilita"
+                params={{ tenantId }}
+                search={{ lotto: l.id }}
+                className={classeVoce}
+              >
+                <span className="font-medium text-accento underline">
+                  {t('tracciabilita.lotto', { materia: l.materia, codice: l.codice })}
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       ) : null}
       {preparazioni.data && preparazioni.data.preparazioni.length > 0 ? (
         <section className="flex flex-col gap-2" aria-labelledby="trovate-preparazioni">
-          <h2 id="trovate-preparazioni" className="text-lg font-semibold">
+          <h2 id="trovate-preparazioni" className="text-titolo-sezione">
             {t('tracciabilita.preparazioniTrovate')}
           </h2>
-          {preparazioni.data.preparazioni.map((p) => (
-            <Link
-              key={p.id}
-              to="/t/$tenantId/tracciabilita"
-              params={{ tenantId }}
-              search={{ preparazione: p.id }}
-              className={classeVoce}
-            >
-              {t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno })}
-            </Link>
-          ))}
+          <div className={classeGruppo}>
+            {preparazioni.data.preparazioni.map((p) => (
+              <Link
+                key={p.id}
+                to="/t/$tenantId/tracciabilita"
+                params={{ tenantId }}
+                search={{ preparazione: p.id }}
+                className={classeVoce}
+              >
+                <span className="font-medium text-accento underline">
+                  {t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno })}
+                </span>
+              </Link>
+            ))}
+          </div>
         </section>
       ) : null}
     </>
@@ -113,11 +134,11 @@ function ElencoPreparazioni({
   if (voci.length === 0 && !vuoto) return null;
   return (
     <section className="flex flex-col gap-2" aria-labelledby={id}>
-      <h2 id={id} className="text-lg font-semibold">
+      <h2 id={id} className="text-titolo-sezione">
         {titolo}
       </h2>
-      {voci.length === 0 ? <p>{vuoto}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {voci.length === 0 ? <p className="text-neutro-600">{vuoto}</p> : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {voci.map((p) => (
           <li key={p.id}>
             <Link
@@ -126,14 +147,14 @@ function ElencoPreparazioni({
               search={{ preparazione: p.id }}
               className={classeVoce}
             >
-              <span>
+              <span className="font-medium text-accento underline">
                 {t('tracciabilita.preparazioneCollegata', {
                   nome: p.nome,
                   lotto: p.lottoInterno,
                   data: giornoDi(p.preparataIl),
                 })}
               </span>
-              <span className="text-sm text-neutro-700 no-underline">
+              <span className="text-sm text-neutro-600">
                 {t('tracciabilita.livello', { n: p.livello })}
               </span>
             </Link>
@@ -149,10 +170,10 @@ function ElencoLotti({ tenantId, voci }: { tenantId: string; voci: readonly Lott
   if (voci.length === 0) return null;
   return (
     <section className="flex flex-col gap-2" aria-labelledby="monte-lotti">
-      <h2 id="monte-lotti" className="text-lg font-semibold">
+      <h2 id="monte-lotti" className="text-titolo-sezione">
         {t('tracciabilita.aMonteLotti')}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {voci.map((l) => (
           <li key={l.id}>
             <Link
@@ -161,7 +182,7 @@ function ElencoLotti({ tenantId, voci }: { tenantId: string; voci: readonly Lott
               search={{ lotto: l.id }}
               className={classeVoce}
             >
-              <span>
+              <span className="font-medium text-accento underline">
                 {t('tracciabilita.lottoCollegato', {
                   materia: l.materia,
                   codice: l.codice,
@@ -169,7 +190,7 @@ function ElencoLotti({ tenantId, voci }: { tenantId: string; voci: readonly Lott
                   fornitore: l.fornitore ?? '—',
                 })}
               </span>
-              <span className="text-sm text-neutro-700 no-underline">
+              <span className="text-sm text-neutro-600">
                 {t('tracciabilita.livello', { n: l.livello })}
               </span>
             </Link>
@@ -208,16 +229,16 @@ function Catena({
       <Link
         to="/t/$tenantId/tracciabilita"
         params={{ tenantId }}
-        className="flex min-h-tocco items-center self-start underline"
+        className="flex min-h-tocco items-center self-start font-medium text-accento underline"
       >
         {t('tracciabilita.altraRicerca')}
       </Link>
       {catena.error ? <AvvisoErrore errore={catena.error} /> : null}
       {c ? (
         <>
-          <section className="flex flex-col gap-1 rounded-lg bg-white p-4">
-            <h2 className="text-lg font-semibold">{nomeOrigine}</h2>
-            <p className="text-sm text-neutro-700">
+          <section className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4">
+            <h2 className="text-titolo-sezione">{nomeOrigine}</h2>
+            <p className="text-sm text-neutro-600">
               {c.lotto
                 ? t('tracciabilita.dettaglioLotto', {
                     scadenza: data(c.lotto.scadenza),
@@ -298,16 +319,13 @@ export function PaginaTracciabilita() {
       ? ['preparazioni', search.preparazione]
       : null;
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('tracciabilita.titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      {origine ? null : <p className="text-neutro-700">{t('tracciabilita.spiegazione')}</p>}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('tracciabilita.titolo')} sottotitolo={sede?.nome} />
+      {origine ? null : <p className="text-neutro-600">{t('tracciabilita.spiegazione')}</p>}
       {sede && origine ? (
         <Catena tenantId={tenantId} sedeId={sede.id} origine={origine[0]} id={origine[1]} />
       ) : null}
       {sede && !origine ? <Ricerca tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }
