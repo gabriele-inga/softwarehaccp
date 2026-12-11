@@ -1,13 +1,15 @@
 # FEATURES.md — Backlog del progetto
 
-Legenda stato: `[ ]` da fare · `[~]` in corso · `[x]` completata · `[!]` bloccata (vedi DOMANDE_CONSULENTE.md)
+Legenda stato: `[ ]` da fare · `[~]` in corso · `[x]` completata · `[!]` bloccata (motivo nella feature; `DOMANDE_CONSULENTE.md` è un archivio)
+
+> **Dal 2026-12-10 — Percorso 6 (lavoro in due, corsie A e B).** Le feature nuove e il loro stato stanno in `docs/backlog/corsia-a.md` e `docs/backlog/corsia-b.md`, il diario in `docs/progress/` (regole: `CLAUDE.md`, "Lavoro in parallelo"; piano: `docs/PIANO-2-SETTIMANE.md`). Questo file non riceve più feature nuove. Le `[!]` normative qui sotto (F-084, F-089, F-101…F-107, F-144, F-153) sono assegnate a una corsia e si sbloccano con una **ricerca documentata** (`docs/ricerche/`) quando arriva il loro turno: il loro stato si segue nel backlog di corsia.
 Complessità: **S** ≈ ≤ 2 h · **M** ≈ mezza giornata · **L** ≈ una giornata.
 
 Regole:
 - Ogni feature deve essere implementabile in **una sessione** (indicativamente < 1 giorno di lavoro). Se è più grande, spezzala.
 - Ordine = priorità. Claude prende sempre la prima `[ ]` con dipendenze soddisfatte, **dando precedenza al "Percorso prioritario" attivo** qui sotto finché ha feature disponibili (oggi il percorso 4 "Programma completo in locale"; il percorso 5 "Pubblicazione" solo dopo).
 - Le feature si aggiungono, non si cancellano. Se una diventa inutile: `[x] ANNULLATA – motivo`.
-- **Regola `[!]`:** una feature è bloccata solo se richiede una scelta normativa/professionale non ancora presa. Se la feature si limita a rendere un valore **configurabile** (senza fissarlo), non è bloccata: la configurabilità è la risposta di default (vedi `DOMANDE_CONSULENTE.md`).
+- **Regola `[!]`:** una feature è bloccata solo se richiede una scelta normativa/professionale non ancora presa. Se la feature si limita a rendere un valore **configurabile** (senza fissarlo), non è bloccata: la configurabilità è la risposta di default. Dal 2026-12-10 le scelte normative non si chiedono al consulente: si fa una ricerca documentata (`docs/ricerche/`) quando la feature arriva al suo turno.
 - Riferimenti: architettura `docs/04`, schema `docs/05`, API `docs/06`, UI `docs/07`, permessi `docs/08`, notifiche/audit `docs/09`, sicurezza `docs/10`.
 
 ## ★ Percorso prioritario — Demo locale
@@ -66,7 +68,7 @@ Obiettivo: completare i moduli che un cliente si aspetta di vedere in una demo (
 
 ### ★ Percorso prioritario 4 — Programma completo in locale (dal 2026-10-01)
 
-Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`), poi la pubblicazione. Contiene tutte le funzioni dell'applicazione (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi, export, tracciabilità, funzioni Pro mostrabili). Ogni feature estende anche `demo/dati.ts` con dati di esempio, così ciò che si fa è visibile nella demo. Niente lavoro di messa in produzione finché questo percorso ha feature disponibili. **Priorità del cliente (2026-10-06):** F-164 → F-168 (moduli vuoti, PDF compilato, archivio per categoria, pulizia e sanificazione distinte) vengono prima delle feature successive dell'elenco. Le feature `[!]` restano bloccate dalle domande al consulente e si saltano.
+Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`), poi la pubblicazione. Contiene tutte le funzioni dell'applicazione (anagrafica e permessi, registri e template, manutenzioni, formazione, piano HACCP, avvisi, export, tracciabilità, funzioni Pro mostrabili). Ogni feature estende anche `demo/dati.ts` con dati di esempio, così ciò che si fa è visibile nella demo. Niente lavoro di messa in produzione finché questo percorso ha feature disponibili. **Priorità del cliente (2026-10-06):** F-164 → F-168 (moduli vuoti, PDF compilato, archivio per categoria, pulizia e sanificazione distinte) vengono prima delle feature successive dell'elenco. Le feature `[!]` si saltano (dal 2026-12-10 quelle normative passano ai backlog di corsia, vedi in testa).
 
 1. F-019 Addetti
 2. F-021 Permessi configurabili per sede e funzionalità
@@ -1111,6 +1113,7 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-10-06 · File: `packages/shared/src/{legale,index}.ts`, `apps/api/src/{app,config,main}.ts` (+ test `app.test.ts`, `config.test.ts`), `apps/web/src/pagine/legale/{comune,PaginaPrivacy,PaginaTermini}.tsx` (+ test), `apps/web/src/componenti/{BannerCookie,Shell}.tsx`, `apps/web/src/pagine/{accesso/PaginaRegistrati,azienda/PaginaCreaAzienda}.tsx`, `apps/web/src/{accesso,router}.ts*`, `apps/web/src/i18n/{it,it.test}.ts`, `e2e/test/{legale.spec,fixture}.ts`, `.env.example`, `docs/06`
 
 ### [!] F-084 Gestione utente cessato e pseudonimizzazione · M
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-020, F-019
 - Bloccata da: Q-024 (e Q-005)
 - Criteri di accettazione:
@@ -1156,6 +1159,7 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
 - Completata il: 2026-10-06 · File: `e2e/test/accessibilita.spec.ts`, `e2e/package.json`, `apps/web/src/componenti/{Shell,PulsanteIspezione,Campanella}.tsx`, `apps/web/src/pagine/{Andamento,TutteLeSedi}.tsx`, `apps/web/src/pagine/{report/PaginaReport,audit/PaginaAudit,compila/ModuloCompilazione}.tsx` e i pulsanti a icona (`size-12`) delle pagine, `apps/web/src/accessibilita.test.tsx`, `docs/07`
 
 ### [!] F-089 Disclaimer definitivo in onboarding ed export · S
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-076, F-083
 - Bloccata da: Q-022
 - Criteri di accettazione:
@@ -1245,6 +1249,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: 2026-10-02 · File: `packages/db/src/{preparazioni,lotti,index}.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/{preparazioni,rotte}.ts` (+ test), `apps/api/src/csv.ts`, `apps/api/src/audit/rotte.ts`, `apps/web/src/pagine/lotti/{PaginaTracciabilita,PaginaLotti,PaginaPreparazioni}.tsx` (+ test in `lotti.test.tsx`), `apps/web/src/pagine/nc/PaginaNuovaNc.tsx`, `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/06`
 
 ### [!] F-144 Etichette di produzione e di abbattimento · M
+- **Percorso 6:** assegnata alla corsia B, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-b.md`, §8 ter del piano).
 - Dipende da: F-142
 - Bloccata da: Q-014, Q-026
 - Criteri di accettazione:
@@ -1322,6 +1327,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0082_proposte_piano,0083_proposte_piano_rls}.sql`, `packages/db/src/{piano-haccp,schema,index}.ts`, `packages/db/src/rls.test.ts`, `packages/shared/src/revisioni-piano.ts`, `apps/api/src/piano/proposte.ts` (+ test), `apps/api/src/{registri/punti,registri/modelli,attrezzature/rotte,fornitori/rotte,app}.ts`, `apps/web/src/api/piano.ts`, `apps/web/src/pagine/piano/{Proposte,PaginaPiano}.tsx` (+ test), `apps/web/src/i18n/it.ts`, `demo/dati.ts`, `docs/05`, `docs/06`
 
 ### [!] F-153 Piano HACCP guidato da questionario · L
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-060, F-025
 - Bloccata da: Q-205
 - Criteri di accettazione:
@@ -1447,6 +1453,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: 2026-10-06 · File: `packages/shared/src/{antivirus,api,notifiche,index}.ts`, `packages/db/src/{file,schema,index}.ts`, `packages/db/migrations/0111_file_stato_scansione.sql`, `apps/api/src/file/rotte.ts` (+ test `antivirus.test.ts`), `apps/api/src/{app,config,main}.ts`, `apps/api/src/registri/infestanti.ts`, `apps/worker/src/{antivirus,jobs,config}.ts` (+ test `antivirus.test.ts`), `apps/web/src/api/errori.ts` (+ test), `apps/web/src/i18n/it.ts`, `apps/web/src/pagine/notifiche/regole.test.tsx`, `infra/docker-compose.dev.yml`, `.env.example`, `docs/05`, `docs/06`
 
 ### [!] F-101 Qualifica e valutazione fornitori · M
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-038
 - Bloccata da: Q-012
 - Criteri di accettazione:
@@ -1455,6 +1462,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-102 Matrice allergeni · L
+- **Percorso 6:** assegnata alla corsia B, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-b.md`, §8 ter del piano).
 - Dipende da: F-060
 - Bloccata da: Q-014
 - Criteri di accettazione:
@@ -1463,6 +1471,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-103 Etichette interne delle preparazioni · M
+- **Percorso 6:** assegnata alla corsia B, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-b.md`, §8 ter del piano).
 - Dipende da: F-102
 - Bloccata da: Q-014
 - Criteri di accettazione:
@@ -1471,6 +1480,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-104 Template per tipologia di attività · M
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-039, F-040, F-041, F-042, F-043, F-044, F-045, F-046
 - Bloccata da: Q-205
 - Criteri di accettazione:
@@ -1479,6 +1489,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-105 Catalogo riferimenti normativi precaricato · S
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-065
 - Bloccata da: Q-001
 - Criteri di accettazione:
@@ -1487,6 +1498,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-106 Retention configurabile e archiviazione · M
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-080
 - Bloccata da: Q-005
 - Criteri di accettazione:
@@ -1495,6 +1507,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 - Completata il: — · File: —
 
 ### [!] F-107 Cultura della sicurezza alimentare · S
+- **Percorso 6:** assegnata alla corsia A, si sblocca con ricerca documentata (stato in `docs/backlog/corsia-a.md`, §8 ter del piano).
 - Dipende da: F-060
 - Bloccata da: Q-023
 - Criteri di accettazione:

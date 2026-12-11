@@ -473,3 +473,9 @@ export {
   ultimaCompilazioneDelDocumento,
   type RigaCompilazione,
 } from './compilazioni.js';
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──

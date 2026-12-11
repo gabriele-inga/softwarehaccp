@@ -8,14 +8,16 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { avviaAmbiente, RADICE } from './ambiente.js';
 import { caricaDatiDemo, descriviDatiDemo } from './dati.js';
+import { porteDemo } from './porte.js';
 
-const CARTELLA = join(RADICE, '.demo');
+const PORTE = porteDemo();
+const CARTELLA = join(RADICE, PORTE.cartella);
 
 const ambiente = await avviaAmbiente({
   cartella: CARTELLA,
   ricreaDb: false,
-  portaApi: 3000,
-  portaWeb: 5173,
+  portaApi: PORTE.api,
+  portaWeb: PORTE.web,
   worker: true,
   logApi: 'warn',
 });
@@ -26,7 +28,7 @@ let riepilogo: string;
 try {
   riepilogo = descriviDatiDemo(
     await caricaDatiDemo({
-      urlApi: 'http://127.0.0.1:3000',
+      urlApi: `http://127.0.0.1:${String(PORTE.api)}`,
       urlWeb: ambiente.urlWeb,
       urlAdminDb: ambiente.urlAdminDb,
       file: join(CARTELLA, 'credenziali.json'),

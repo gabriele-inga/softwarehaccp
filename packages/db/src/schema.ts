@@ -2470,3 +2470,10 @@ export const compilazioneDocumento = pgTable(
     index('compilazione_documento_documento_idx').on(t.tenantId, t.documentoId),
   ],
 );
+
+// ── corsia A ──
+
+// ── fine corsia A ──
+// ── corsia B ──
+
+// ── fine corsia B ──

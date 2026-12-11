@@ -1,0 +1,48 @@
+# Backlog Percorso 6 — Corsia B (Robert)
+
+Ricette e prodotti · materie prime estese (nutrienti, allergeni, costi) · motore nutrizionale · allergeni · etichette (UE, formati, barcode, QR, stampa) · feature sbloccate con ricerca (§8 ter).
+
+Regole: `CLAUDE.md` → "Lavoro in parallelo di due persone". Questo file lo modifica **solo la corsia B**. Specifiche e contesto: `docs/PIANO-2-SETTIMANE.md` (§8, §8 bis, §8 ter).
+Legenda: `[ ]` da fare · `[~]` in corso · `[x]` completata (data, PR) · `[!]` attende una feature dell'altra corsia non ancora su `main`.
+Taglie: S ≤ 2 h · M ≈ mezza giornata · L ≈ una giornata. Priorità: M = MUST, S = SHOULD, C = COULD.
+Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, criteri, test, file) prima di implementare.
+
+**Contratti entro fine giorno 2 (§6.5):** schema e RLS di `ricetta`, `ricetta_ingrediente`, estensione `materia_prima`, `cliente`, `spedizione`, `spedizione_riga`, tipi in `packages/shared`, stub delle rotte.
+
+## 1. TraceLab (§8)
+
+| Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
+|---|---|---|---|---|---|---|
+| [ ] | F-300 | Ricette/prodotti: ingredienti, quantità, resa dopo cottura, porzione, semilavorati annidati | L | M | F-139, F-142 | **Contratto pubblicato entro il giorno 2**; ciclo di annidamento vietato (test); tenant/sede, audit |
+| [ ] | F-301 | Materie prime estese: nutrienti per 100 g, allergeni, tracce, costo d'acquisto | M | M | F-139 | Campi con unità e fonte; allergeni da elenco di dati; dati mancanti segnalati |
+| [ ] | F-302 | Motore di calcolo nutrizionale (100 g, porzione, resa) | L | M | F-300, F-301 | Funzione pura in `packages/shared`; `decimal.js`; test a esempi + `fast-check`; **regole di arrotondamento in file di dati con fonte** (ricerca documentata, §8 ter) |
+| [ ] | F-303 | Allergeni: elenco, evidenza nell'elenco ingredienti, tracce, matrice banco/ristorazione | M | M | F-300, F-301 | Elenco dei 14 (All. II Reg. 1169/2011) come dato con fonte; semilavorati propagano gli allergeni; export PDF matrice. Sblocca F-102 (§3) |
+| [ ] | F-304 | Etichetta UE di prodotto: modello dati e PDF (formato completo) | L | M | F-302, F-303 | Ingredienti in ordine ponderale (regole come dato con fonte); lotto, scadenza, peso; PDF dal worker; "calcolo automatico, da verificare" |
+| [ ] | F-305 | Formati aggiuntivi: retro, sfuso, confezioni piccole, peso variabile | M | S | F-304 | Almeno 3 formati; ogni formato = modello HTML in `pdf-templates` |
+| [ ] | F-306 | Barcode EAN-13 / GS1-128 e GS1 Digital Link | M | S | F-304 | `bwip-js`; validazione cifra di controllo; test sui codici |
+| [ ] | F-307 | Stampa: A4 multi-etichetta e rotolo | M | S | F-304, F-145 | Estende F-145; ristampa con traccia in audit |
+| [ ] | F-309 | e-label: pagina pubblica del prodotto via QR | M | S | F-304 | URL con token opaco, sola lettura, nessun dato interno; revocabile |
+| [ ] | F-312 | Import/export CSV di materie prime e ricette | S | S | F-300, F-301 | Anteprima e errori per riga; mai sovrascrive senza conferma |
+| [ ] | F-314 | **Hardening di sicurezza dei moduli di B** (etichette, PDF, import, e-label pubblica) (§12 bis) | M | M | F-304, F-309, F-312 | Nessuna iniezione nei modelli HTML→PDF; CSV con protezione da formula injection; e-label senza dati interni; test di regressione per ogni finding |
+| [ ] | F-308 | Editor visuale delle etichette | L | C | F-304 | Solo se avanzano giorni |
+| [ ] | F-310 | Etichette USA / Canada / Australia-NZ | L | C | F-304, F-302 | Ricerca documentata sulle norme di ciascun paese (FDA, CFIA, FSANZ) prima di implementare |
+| [ ] | F-311 | Etichette multilingua | M | C | F-304 | Traduzioni dei testi di etichetta come dati |
+| [ ] | F-313 | Banca dati ingredienti importabile | M | C | F-301 | Solo fonti con licenza verificata; attribuzione |
+
+## 2. Moduli HACCP dalle Linee guida (§8 bis.3)
+
+| Stato | ID | Feature | Taglia | Pri. | Criteri essenziali |
+|---|---|---|---|---|---|
+| [ ] | F-320 | Allergeni nel quotidiano e comunicazione al consumatore | M | M | Estende F-303: per piatto/preparazione/menu, ingredienti, allergeni, sostituzioni, tracce; **scheda e cartello allergeni** stampabili (PDF) con data e versione; cambio di ricetta ⇒ revisione segnalata |
+| [ ] | F-321 | Matrice della contaminazione crociata | M | S | Coppie sorgente→destinazione (crudo→cotto, allergene→altro, utensile→pronto), misura (separazione spaziale/temporale, utensili o contenitori dedicati, pulizia) e responsabile; collegata ai pericoli di F-062 e alle pulizie di F-225 (A) |
+| [ ] | F-322 | Scheda prodotto per il manuale | M | S | Dalle ricette di F-300 e dagli allergeni di F-303: ingredienti, processo, confezionamento, conservazione, destinazione d'uso, allergeni, durata (valore configurato in azienda); confluisce nel manuale (F-210, A) e nel piano |
+
+## 3. Feature bloccate in `FEATURES.md`, da sbloccare con ricerca (§8 ter)
+
+Si prendono **solo quando arriva il loro turno** in questo file: prima la ricerca documentata (`docs/ricerche/F-XXX-<tema>.md`), poi l'implementazione. Criteri di partenza: quelli della feature in `FEATURES.md`, dove "definito dal consulente" diventa "ricavato dalla ricerca, con fonte, configurabile". Lo stato si tiene **qui**, non in `FEATURES.md`.
+
+| Stato | ID | Feature (in `FEATURES.md`) | Era bloccata da | Dipende da | Oggetto della ricerca |
+|---|---|---|---|---|---|
+| [ ] | F-102 | Matrice allergeni | Q-014 | F-303, F-320 | Elenco e obblighi informativi (Reg. 1169/2011 art. 9, 21, 44 e All. II; norme nazionali sugli alimenti non preimballati) |
+| [ ] | F-103 | Etichette interne delle preparazioni | Q-014 | F-102 | Contenuti tipici delle etichette interne nella ristorazione (linee guida di settore); la scadenza interna resta configurabile per tipo di preparazione |
+| [ ] | F-144 | Etichette di produzione e di abbattimento | Q-014, Q-026 | F-103, F-304 | Dati richiesti per abbattimento e bonifica (Reg. 853/2004 All. III sez. VIII per i prodotti della pesca); durate solo come esempi con fonte, configurabili |

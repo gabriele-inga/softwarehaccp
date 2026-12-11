@@ -46,6 +46,12 @@ const SENZA_SEDE_SCOPE: Record<string, string> = {
   notifica_outbox: 'coda interna del worker, mai esposta',
   regola_notifica: 'configurazione aziendale (sede_id nullo = tutte le sedi), solo admin',
   piano: 'piano aziendale (sede_id nullo) o di sede: l’api verifica la sede del piano',
+  // ── corsia A ──
+
+  // ── fine corsia A ──
+  // ── corsia B ──
+
+  // ── fine corsia B ──
 };
 
 describe('isolamento: schema e catalogo', () => {
@@ -122,6 +128,12 @@ const SOLO_AGGIUNTE = [
   'preparazione',
   'preparazione_ingrediente',
   'scadenza_avvisata',
+  // ── corsia A ──
+
+  // ── fine corsia A ──
+  // ── corsia B ──
+
+  // ── fine corsia B ──
 ];
 
 /** Dati mai cancellati da app_user (si archiviano o cambiano stato). */
@@ -139,6 +151,12 @@ const MAI_CANCELLATI = [
   'verifica_interna',
   'lotto',
   'attestato_formazione',
+  // ── corsia A ──
+
+  // ── fine corsia A ──
+  // ── corsia B ──
+
+  // ── fine corsia B ──
 ];
 
 const GRANT_ATTESI: Record<string, string> = {
@@ -209,4 +227,10 @@ const GRANT_ATTESI: Record<string, string> = {
   verifica_auth: 'SIUD',
   verifica_interna: 'SIU',
   voce_piano_pulizie: 'SIU',
+  // ── corsia A ──
+
+  // ── fine corsia A ──
+  // ── corsia B ──
+
+  // ── fine corsia B ──
 };
