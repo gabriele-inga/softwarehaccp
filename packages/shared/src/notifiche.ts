@@ -60,6 +60,13 @@ export const EVENTI_NOTIFICA = [
   { evento: 'formazione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
   // F-100: file bloccato dall'antivirus.
   { evento: 'file.infetto', predefiniti: ['admin'], anticipo: false },
+  // F-146 (corsia B): giacenze etichettate; l'anticipo è quello delle impostazioni delle giacenze.
+  {
+    evento: 'giacenza.in_scadenza',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: false,
+  },
+  { evento: 'giacenza.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];
 export const CANALI_NOTIFICA = ['in_app', 'email'] as const;
