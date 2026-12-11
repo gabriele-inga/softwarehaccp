@@ -890,6 +890,20 @@
       "when": 1796950814670,
       "tag": "0126_scheda_prodotto_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796951593507,
+      "tag": "0127_etichette_interne",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796951594750,
+      "tag": "0128_etichette_interne_rls",
+      "breakpoints": true
     }
   ]
 }

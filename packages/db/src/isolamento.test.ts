@@ -132,7 +132,7 @@ const SOLO_AGGIUNTE = [
 
   // ── fine corsia A ──
   // ── corsia B ──
-
+  'etichetta_interna',
   // ── fine corsia B ──
 ];
 
@@ -160,6 +160,7 @@ const MAI_CANCELLATI = [
   'menu_allergeni',
   'contaminazione_crociata',
   'scheda_prodotto',
+  'durata_interna',
   // ── fine corsia B ──
 ];
 
@@ -242,5 +243,7 @@ const GRANT_ATTESI: Record<string, string> = {
   menu_allergeni_voce: 'SID',
   contaminazione_crociata: 'SIU',
   scheda_prodotto: 'SIU',
+  durata_interna: 'SIU',
+  etichetta_interna: 'SI',
   // ── fine corsia B ──
 };
