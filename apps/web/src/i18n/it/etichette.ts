@@ -1,6 +1,51 @@
 // Etichetta UE di prodotto (F-304, corsia B). Fonte: docs/ricerche/F-304-etichetta-ue.md
 export const testiEtichette = {
   etichette: {
+    // F-310: bozza di etichetta per l'esportazione (docs/ricerche/F-310-etichette-export.md).
+    esportazione: {
+      apri: 'Etichetta per l’esportazione (USA, Canada, Australia-NZ)',
+      titolo: 'Etichetta per l’esportazione: {{nome}}',
+      torna: 'Torna all’etichetta UE',
+      avvertenza:
+        'Bozza di lavoro, non un’etichetta pronta: dichiarazione degli allergeni e tabella nutrizionale preparate con le regole del paese dai dati della ricetta. Da verificare con l’importatore o con un professionista del paese di destinazione; la responsabilità delle informazioni resta dell’operatore.',
+      mercato: 'Paese di destinazione',
+      mercati: { usa: 'Stati Uniti', canada: 'Canada', anz: 'Australia e Nuova Zelanda' },
+      allergeni: 'Dichiarazione degli allergeni',
+      nessunAllergene: 'Nessun allergene da dichiarare tra quelli previsti nel paese.',
+      nonPrevisti:
+        'Allergeni UE presenti ma non previsti nella dichiarazione di questo paese: {{nomi}}. Si possono indicare a parte, non nella dichiarazione «Contains».',
+      specifiche: {
+        frutta_guscio: 'specificare la frutta a guscio',
+        pesce: 'specificare la specie di pesce',
+        crostacei: 'specificare la specie di crostaceo',
+        molluschi: 'specificare il nome comune del mollusco',
+        cereale: 'specificare il cereale: grano, orzo, avena o segale',
+      },
+      tabella: 'Tabella nutrizionale',
+      nutriente: 'Nutriente',
+      porzione: 'Per porzione ({{g}} g)',
+      porzioneAssente: 'Per porzione',
+      per100g: 'Per 100 g',
+      vd: '%DV',
+      daCompletare: 'da completare',
+      senzaVd: '—',
+      sodio: 'Sodio ricavato dal sale (sale = sodio × 2,5, Reg. UE 1169/2011 All. I p. 11).',
+      mancanze: 'Da completare o verificare',
+      codiciMancanze: {
+        traduzione:
+          'Denominazione, elenco degli ingredienti e altre indicazioni sono in italiano: vanno tradotti in inglese, con i nomi degli allergeni del paese.',
+        francese: 'Canada: tutte le indicazioni obbligatorie anche in francese (FDR B.01.012).',
+        porzione:
+          'Peso della porzione della ricetta non indicato: serve per la tabella per porzione.',
+        nutrienti_assenti: 'Nutrienti richiesti che il software non conosce: {{dettagli}}.',
+        nutrienti_incompleti: 'Dati delle materie prime incompleti per: {{dettagli}}.',
+        allergeni_non_indicati: 'Allergeni non indicati nelle schede di: {{dettagli}}.',
+        specificare: 'Il nome UE dell’allergene è più generico di quello richiesto: {{dettagli}}.',
+      },
+      verifiche:
+        'Da verificare comunque: porzione di riferimento del paese, impaginazione e dimensioni ufficiali della tabella, data di durabilità e indicazioni in fronte confezione.',
+      fonti: 'Riferimenti',
+    },
     // F-308: impaginazione delle etichette di prodotto dell'azienda.
     impaginazione: {
       apri: 'Impaginazione delle etichette',
