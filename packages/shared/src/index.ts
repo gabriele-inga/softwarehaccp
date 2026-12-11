@@ -68,6 +68,7 @@ export * from './gs1.js';
 export * from './layout-etichetta.js';
 export * from './etichette-export.js';
 export * from './traduzioni-etichetta.js';
+export * from './banca-dati.js';
 export * from './materie-prime.js';
 export * from './menu-allergeni.js';
 export * from './nutrizione.js';
