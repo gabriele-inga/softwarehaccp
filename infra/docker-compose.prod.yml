@@ -209,7 +209,8 @@ networks:
 secrets:
   # CA aggiuntiva per costruire le immagini dietro un proxy con ispezione TLS (facoltativa).
   ca_aggiuntiva:
-    file: ${CA_AGGIUNTIVA:-/dev/null}
+    # Default: file vuoto dentro il progetto (buildx bake rifiuta /dev/null senza --allow=fs.read).
+    file: ${CA_AGGIUNTIVA:-./docker/ca-vuota.crt}
 
 volumes:
   pgdata:
