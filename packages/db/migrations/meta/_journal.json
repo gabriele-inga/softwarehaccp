@@ -988,6 +988,20 @@
       "when": 1796981789592,
       "tag": "0140_stampa_etichetta_prodotto_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797002275498,
+      "tag": "0141_giacenza_etichettata",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1797002280675,
+      "tag": "0142_giacenza_etichettata_rls",
+      "breakpoints": true
     }
   ]
 }
