@@ -42,6 +42,8 @@ export default defineConfig({
         // Solo la shell statica: le API non vanno mai servite dalla cache (offline in F-037).
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

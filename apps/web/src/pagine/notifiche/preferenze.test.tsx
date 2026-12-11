@@ -81,7 +81,7 @@ describe('preferenze delle notifiche', () => {
   it('mostra le preferenze e salva ora del digest e canali spenti', async () => {
     rispondi();
     await apriPagina('/profilo');
-    const sezione = await screen.findByRole('region', { name: 'Notifiche via email' });
+    const sezione = await screen.findByRole('region', { name: 'Notifiche via email e push' });
     const nc = (await within(sezione).findByText('Non conformità aperta')).closest('li');
     if (!nc) throw new Error('evento mancante');
     expect(within(nc).getByRole('checkbox', { name: 'Email subito' })).toHaveProperty(
