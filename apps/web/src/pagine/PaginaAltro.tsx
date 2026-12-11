@@ -207,6 +207,16 @@ export function PaginaAltro() {
               <Voce>{t('materiePrime')}</Voce>
             </Link>
           )}
+          {permessi.anagrafica.livello === 'nessuno' &&
+          permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/schede-materie"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('schedeMaterie')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"
