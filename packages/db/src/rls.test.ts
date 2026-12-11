@@ -119,6 +119,7 @@ describe('ruoli e configurazione RLS', () => {
       'manutenzione_intervento',
       'manutenzione_piano',
       'materia_prima',
+      'materia_prima_scheda',
       'matrice_rischio',
       'membership',
       'membership_sede',

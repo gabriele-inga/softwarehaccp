@@ -799,6 +799,20 @@
       "when": 1796933956486,
       "tag": "0113_ricette_composizione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796942588609,
+      "tag": "0114_materie_prime_scheda",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796942589891,
+      "tag": "0115_materie_prime_scheda_rls",
+      "breakpoints": true
     }
   ]
 }
