@@ -648,28 +648,6 @@ export const verificaAuth = pgTable(
   (t) => [index('verifica_auth_identificatore_idx').on(t.identificatore)],
 );
 
-/**
- * Seconda fase del login con TOTP (F-011), una riga per utente. Il segreto è cifrato
- * nell'applicazione (AES-256-GCM, chiave `DUE_FATTORI_CHIAVE` fuori dal DB); i codici di backup
- * sono salvati solo come hash e ognuno vale una volta. `attivata_il` null = attivazione avviata
- * ma non confermata con un codice. `ultimo_passo`: ultimo intervallo TOTP accettato, così lo
- * stesso codice non si usa due volte. RLS: solo le righe dell'utente del contesto (`withUtente`).
- */
-export const dueFattori = pgTable('due_fattori', {
-  utenteId: uuid('utente_id')
-    .primaryKey()
-    .references(() => utente.id, { onDelete: 'cascade' }),
-  segretoCifrato: text('segreto_cifrato').notNull(),
-  codiciBackupHash: text('codici_backup_hash')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
-  ultimoPasso: bigint('ultimo_passo', { mode: 'number' }),
-  attivataIl: timestamp('attivata_il', { withTimezone: true }),
-  creatoIl: creatoIl(),
-  aggiornatoIl: aggiornatoIl(),
-});
-
 export const membership = pgTable(
   'membership',
   {
