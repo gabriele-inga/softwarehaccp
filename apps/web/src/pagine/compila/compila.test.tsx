@@ -256,6 +256,34 @@ describe('compilazione rapida', () => {
     expect(screen.getAllByRole('link', { name: 'Torna ai controlli di oggi' })).toHaveLength(2);
   });
 
+  it('strumento di misura (F-221): obbligatorio se richiesto, avviso se scaduto', async () => {
+    const ST1 = 'f1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    const ST2 = 'f2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    rispondi({
+      ...compilazione,
+      strumenti: [
+        { id: ST1, nome: 'Sonda 1', stato: 'in_corso' },
+        { id: ST2, nome: 'Termometro 2', stato: 'scaduto' },
+      ],
+      strumentoObbligatorio: true,
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const scelta = await screen.findByLabelText('Strumento di misura usato');
+    expect(screen.getByRole('option', { name: 'Termometro 2 — Verifica scaduta' })).toBeDefined();
+    tasto('3');
+    tasto('Conferma');
+    expect(await screen.findByText('Indica lo strumento usato.')).toBeDefined();
+    expect(inviate).toEqual([]);
+    fireEvent.change(scelta, { target: { value: ST2 } });
+    expect(screen.getByText(/Lo strumento scelto risulta “Verifica scaduta”/)).toBeDefined();
+    fireEvent.change(scelta, { target: { value: ST1 } });
+    tasto('Conferma');
+    expect(await screen.findByText('Registrazione salvata: nei limiti.')).toBeDefined();
+    expect(inviate).toEqual([
+      expect.objectContaining({ valori: { temperatura: 3 }, strumentoId: ST1 }),
+    ]);
+  });
+
   it('controllo mancato (F-169): ora nella finestra e motivo oltre la soglia della sede', async () => {
     // Finestra di tre ore fa, soglia di 60 minuti: serve il motivo.
     const inizio = new Date(Math.floor((Date.now() - 3 * 3_600_000) / 60_000) * 60_000);

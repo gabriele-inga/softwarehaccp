@@ -24,6 +24,7 @@ import {
   leggiRegistrazione,
   leggiSede,
   ncDiRegistrazione,
+  nomiStrumenti,
   nomiUtenti,
   oggiDellaSede,
   storicoRegistrazioni,
@@ -72,6 +73,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { apriNc } from '../nc/servizio.js';
+import { controllaStrumentoRegistrazione, strumentiPerCompilazione } from '../strumenti/rotte.js';
 import {
   contesto,
   contestoAudit,
@@ -129,6 +131,7 @@ function versionePubblica(
   r: RigaRegistrazione,
   sostituita: boolean,
   nomi: Map<string, string>,
+  strumenti = new Map<string, string>(),
 ): VersioneRegistrazione {
   return {
     id: r.id,
@@ -150,7 +153,21 @@ function versionePubblica(
     offline: r.offline,
     motivoCorrezione: r.motivoCorrezione,
     hash: r.hash,
+    strumento: r.strumentoId
+      ? { id: r.strumentoId, nome: strumenti.get(r.strumentoId) ?? '' }
+      : null,
   };
+}
+
+/** F-221: il punto richiede lo strumento usato (422 se manca). */
+function richiediStrumento(obbligatorio: boolean, strumentoId: string | null) {
+  if (obbligatorio && !strumentoId) {
+    throw new ErroreApi(
+      422,
+      'STRUMENTO_OBBLIGATORIO',
+      'Indica lo strumento di misura usato per questo controllo',
+    );
+  }
 }
 
 /** Cursore opaco dello storico: ultima voce restituita (orario del controllo e id). */
@@ -236,6 +253,12 @@ async function compilazioneDi(
     fornitori,
     template: modello?.template ?? null,
     sogliaTardivaMinuti: await una(`s:${punto.sedeId}`, () => sogliaTardiva(tx, punto.sedeId)),
+    // F-221: strumenti di misura della sede, se il modello ha valori misurati.
+    strumenti:
+      campi.some((c) => c.tipo === 'numero') || punto.strumentoObbligatorio
+        ? await una(`str:${punto.sedeId}`, () => strumentiPerCompilazione(tx, punto.sedeId))
+        : [],
+    strumentoObbligatorio: punto.strumentoObbligatorio,
   };
 }
 
@@ -427,6 +450,9 @@ export function rotteRegistrazioni(
         }
       }
       await fornitoriDaAnagrafica(tx, campi, valori, {});
+      const strumentoId = b.strumentoId ?? null;
+      if (strumentoId) await controllaStrumentoRegistrazione(tx, strumentoId, sedeId);
+      richiediStrumento(punto.strumentoObbligatorio, strumentoId);
       if (eseguitaIl.getTime() > adesso.getTime() + TOLLERANZA_FUTURO_MINUTI * 60_000) {
         throw regola(
           'ORARIO_NEL_FUTURO',
@@ -481,6 +507,7 @@ export function rotteRegistrazioni(
         tardiva,
         motivoRitardo,
         offline: b.offline ?? false,
+        strumentoId,
       });
       if (!salvata.nuova) {
         // Invio ripetuto: nessuna nuova NC, si restituisce quella già aperta.
@@ -501,6 +528,7 @@ export function rotteRegistrazioni(
             fuoriLimite,
             azioneCorrettiva,
             tardiva,
+            ...(strumentoId ? { strumentoId } : {}),
             hash: salvata.riga.hash,
           },
         });
@@ -648,6 +676,10 @@ export function rotteRegistrazioni(
           tx,
           catena.map((r) => r.eseguitaDa),
         );
+        const strumenti = await nomiStrumenti(
+          tx,
+          catena.flatMap((r) => (r.strumentoId ? [r.strumentoId] : [])),
+        );
         let nc: { id: string; codice: string } | null = null;
         for (const r of catena) {
           const trovata = await ncDiRegistrazione(tx, r.id);
@@ -657,7 +689,7 @@ export function rotteRegistrazioni(
           nc,
           campi: await campiCompilati(tx, prima),
           puntoNome: punto?.nome ?? '',
-          versioni: catena.map((r) => versionePubblica(r, r !== ultima, nomi)),
+          versioni: catena.map((r) => versionePubblica(r, r !== ultima, nomi, strumenti)),
           correggibile:
             regolaCorrezione(ctx, prima, sede?.finestraCorrezioneMinuti ?? null, adesso) ===
             'consentita',
@@ -769,6 +801,17 @@ export function rotteRegistrazioni(
           daCorreggere.valori as Record<string, unknown>,
         );
         const punto = await leggiPunto(tx, daCorreggere.puntoControlloId);
+        // F-221: senza indicazione resta lo strumento della versione corretta.
+        const strumentoId = b.strumentoId === undefined ? daCorreggere.strumentoId : b.strumentoId;
+        if (strumentoId) {
+          await controllaStrumentoRegistrazione(
+            tx,
+            strumentoId,
+            daCorreggere.sedeId,
+            daCorreggere.strumentoId,
+          );
+        }
+        richiediStrumento(punto?.strumentoObbligatorio ?? false, strumentoId);
         const { esito: risultato, fuoriLimite } = valutaLimiti(
           campi,
           valori,
@@ -805,6 +848,7 @@ export function rotteRegistrazioni(
           versione: daCorreggere.versione + 1,
           sostituisceId: daCorreggere.id,
           motivoCorrezione: b.motivo,
+          strumentoId,
         });
         if (!nuova) {
           throw new ErroreApi(
@@ -825,6 +869,7 @@ export function rotteRegistrazioni(
             esito: daCorreggere.esito,
             azioneCorrettiva: daCorreggere.azioneCorrettiva,
             note: daCorreggere.note,
+            strumentoId: daCorreggere.strumentoId,
           },
           dopo: {
             id: nuova.id,
@@ -834,6 +879,7 @@ export function rotteRegistrazioni(
             azioneCorrettiva,
             note: nuova.note,
             motivo: b.motivo,
+            strumentoId,
             hash: nuova.hash,
           },
         });
@@ -931,7 +977,11 @@ export function rotteRegistrazioni(
           const chiave = `${riga.modelloId}:${String(riga.modelloVersione)}`;
           campi[chiave] ??= await campiCompilati(tx, riga);
         }
-        return { trovate, campi };
+        const strumenti = await nomiStrumenti(
+          tx,
+          trovate.flatMap(({ riga }) => (riga.strumentoId ? [riga.strumentoId] : [])),
+        );
+        return { trovate, campi, strumenti };
       });
       const pagina = righe.trovate.slice(0, limite);
       const ultima = pagina.at(-1);
@@ -951,6 +1001,7 @@ export function rotteRegistrazioni(
           versione: r.versione,
           tardiva: r.tardiva,
           offline: r.offline,
+          strumento: r.strumentoId ? (righe.strumenti.get(r.strumentoId) ?? null) : null,
         })),
         campi: righe.campi,
         cursore: righe.trovate.length > limite && ultima ? codificaCursore(ultima.riga) : null,

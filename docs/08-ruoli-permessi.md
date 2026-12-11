@@ -76,6 +76,13 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Il link con QR in sola lettura lo generano e revocano **solo Admin e Responsabile HACCP** della sede (oltre a `registri` in lettura e alla lettura di ogni sezione scelta; il pacchetto PDF richiede anche `export` in scrittura). Consulente, Dipendente e Auditor ⇒ 403.
 - Chi apre il link non è un utente: nessun ruolo né membership; vede solo le sezioni incluse della sola sede del link, in sola lettura (solo GET, transazione di sola lettura). Nell'audit compare come attore `sistema` con l'id del link.
 
+
+## Strumenti di misura (F-221, corsia A)
+- Vedere strumenti e verifiche: come le attrezzature (`manutenzioni` o `config_registri` in lettura sulla sede).
+- Anagrafica (nuovo, modifica, tolleranza, intervallo, disattivazione): `config_registri` **o** `manutenzioni` in gestione.
+- Registrare tarature e verifiche: `manutenzioni` in scrittura; aprire la NC (con la verifica o dalla scheda): anche `nc` in scrittura.
+- Indicare lo strumento in una registrazione segue il permesso dei registri (nessun permesso aggiuntivo).
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

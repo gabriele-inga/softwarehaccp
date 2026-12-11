@@ -86,6 +86,8 @@ import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
+import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
+import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -524,6 +526,17 @@ const ispettore = createRoute({
   path: '/ispettore',
   component: PaginaIspettore,
 });
+// F-221: strumenti di misura della sede corrente e scheda (tarature e verifiche).
+const impostazioniStrumenti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/strumenti',
+  component: PaginaStrumenti,
+});
+const schedaStrumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/strumenti/$sedeId/$strumentoId',
+  component: PaginaStrumento,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -670,6 +683,8 @@ const alberoRotte = radice.addChildren([
     manualeHaccp,
     storicoPulizie,
     datiLegali,
+    impostazioniStrumenti,
+    schedaStrumento,
 
     // ── fine corsia A ──
     // ── corsia B ──

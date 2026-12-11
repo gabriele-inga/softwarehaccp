@@ -153,8 +153,10 @@ describe('ruoli e configurazione RLS', () => {
       'scadenza_avvisata',
       'scia_sede',
       'sede',
+      'strumento_misura',
       'tenant',
       'verifica_interna',
+      'verifica_strumento',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)
