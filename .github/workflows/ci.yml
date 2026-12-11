@@ -8,6 +8,7 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Runner fissato a 24.04: su ubuntu-latest (26.04) Playwright 1.56 non installa Chromium.
 permissions:
   contents: read
 
@@ -22,7 +23,7 @@ env:
 jobs:
   verifica:
     name: Lint, typecheck e test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
@@ -58,7 +59,7 @@ jobs:
 
   build:
     name: Build della PWA
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -72,7 +73,7 @@ jobs:
 
   e2e:
     name: E2E (desktop e mobile)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -96,7 +97,7 @@ jobs:
 
   docker:
     name: Stack di produzione (Docker)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -105,12 +106,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Senza install lo store pnpm non esiste: la cache automatica di setup-node v5 fallirebbe.
+          package-manager-cache: false
       # Costruzione delle immagini e avvio da zero con segreti casuali (F-090).
       - run: infra/smoke-test.sh
 
   audit:
     name: Audit delle dipendenze
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
@@ -119,5 +122,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Senza install lo store pnpm non esiste: la cache automatica di setup-node v5 fallirebbe.
+          package-manager-cache: false
       # Fallisce con vulnerabilità di gravità alta o critica.
       - run: pnpm audit --audit-level high
