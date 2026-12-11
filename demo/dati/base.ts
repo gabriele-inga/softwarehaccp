@@ -5,7 +5,6 @@
 import { createHash } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import type postgres from 'postgres';
-import { codiceTotp } from '../totp.js';
 
 /** Password di tutti gli utenti demo (solo in locale). */
 export const PASSWORD_DEMO = 'demo-haccp-2026';
@@ -15,8 +14,6 @@ export interface UtenteDemo {
   cognome: string;
   email: string;
   ruolo: 'admin' | 'responsabile_haccp' | 'consulente' | 'dipendente';
-  /** Per chi ha la 2FA (Amministratore e Consulente): chiave per l'app e codici di backup. */
-  dueFattori?: { segreto: string; codiciBackup: string[] };
 }
 
 export interface DatiDemo {
@@ -26,7 +23,7 @@ export interface DatiDemo {
   utenti: UtenteDemo[];
 }
 
-export const UTENTI: Omit<UtenteDemo, 'dueFattori'>[] = [
+export const UTENTI: UtenteDemo[] = [
   { nome: 'Marco', cognome: 'Bianchi', email: 'marco@esempio.it', ruolo: 'admin' },
   { nome: 'Giulia', cognome: 'Verdi', email: 'giulia@esempio.it', ruolo: 'responsabile_haccp' },
   { nome: 'Anna', cognome: 'Rossi', email: 'rossi@esempio.it', ruolo: 'consulente' },
@@ -192,25 +189,6 @@ export function planimetriaDemo(): Buffer {
   ]);
 }
 
-export async function attivaDueFattori(api: Api, cookie: string) {
-  const avvio = await api.chiama<{ segreto: string }>(
-    'POST',
-    '/auth/2fa/attiva',
-    undefined,
-    cookie,
-  );
-  const segreto = avvio.corpo.segreto;
-  const conferma = await api.chiama<{ codiciBackup: string[] }>(
-    'POST',
-    '/auth/2fa/conferma',
-    { codice: codiceTotp(segreto) },
-    cookie,
-  );
-  return { segreto, codiciBackup: conferma.corpo.codiciBackup };
-}
-
-export type DueFattoriDemo = Awaited<ReturnType<typeof attivaDueFattori>>;
-
 /**
  * Stato condiviso dopo il caricamento dei dati HACCP di base: i moduli delle corsie lo usano
  * per aggiungere i propri dati (stessa azienda, stessa sede, stessi utenti).
@@ -234,6 +212,4 @@ export interface ContestoDemo {
   materie: Map<string, string>;
   /** Addetti per nome. */
   addetti: Map<string, string>;
-  dueFattoriMarco: DueFattoriDemo;
-  dueFattoriRossi: DueFattoriDemo;
 }

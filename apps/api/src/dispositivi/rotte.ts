@@ -221,7 +221,7 @@ export function rotteDispositiviTenant(istanza: FastifyInstance, { db }: { db: D
           throw new ErroreApi(
             422,
             'PIN_NON_AMMESSO',
-            'Chi ha la verifica in due passaggi obbligatoria accede con email, password e codice',
+            'Amministratore e Consulente accedono con email e password, non con il PIN',
           );
         }
         await impostaPin(tx, m.id, hash);

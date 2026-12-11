@@ -5,12 +5,7 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
-import {
-  PERCORSO_ACCESSO,
-  PERCORSO_CREA_AZIENDA,
-  PERCORSO_DUE_FATTORI,
-  percorsoSicuro,
-} from './accesso.js';
+import { PERCORSO_ACCESSO, PERCORSO_CREA_AZIENDA, percorsoSicuro } from './accesso.js';
 import { Shell } from './componenti/Shell.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
@@ -82,7 +77,6 @@ import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
 import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
 import { PaginaSede } from './pagine/sedi/PaginaSede.js';
 import { PaginaSedi } from './pagine/sedi/PaginaSedi.js';
-import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
@@ -171,12 +165,6 @@ const verificaEmail = createRoute({
   path: '/verifica-email',
   component: PaginaVerificaEmail,
   validateSearch: conToken,
-});
-
-const dueFattori = createRoute({
-  getParentRoute: () => radice,
-  path: PERCORSO_DUE_FATTORI,
-  component: PaginaDueFattori,
 });
 
 const creaAzienda = createRoute({
@@ -574,7 +562,6 @@ const alberoRotte = radice.addChildren([
   recuperoPassword,
   nuovaPassword,
   verificaEmail,
-  dueFattori,
   creaAzienda,
   qr,
   profilo,

@@ -8,7 +8,6 @@ import { randomUUID } from 'node:crypto';
 import type postgres from 'postgres';
 import {
   Api,
-  attivaDueFattori,
   PASSWORD_DEMO,
   pdfDemo,
   planimetriaDemo,
@@ -48,7 +47,6 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
   const tenantId = azienda.corpo.id;
   // F-097: la demo mostra anche le funzioni Pro (calendario attività…).
   await sql`update tenant set piano = 'pro' where id = ${tenantId}`;
-  const dueFattoriMarco = await attivaDueFattori(api, marco);
 
   const t = `/t/${tenantId}`;
   const sede = await api.chiama<{ id: string }>(
@@ -116,7 +114,6 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
     }
   }
   const rossi = cookie.get('rossi@esempio.it') ?? '';
-  const dueFattoriRossi = await attivaDueFattori(api, rossi);
 
   // F-039: la consulente crea i punti temperatura (docs/03), uno per apparecchio, e li
   // configura. ESEMPIO – da definire dal consulente HACCP: limiti e frequenze qui sotto
@@ -1204,7 +1201,5 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
     fornitori,
     materie,
     addetti,
-    dueFattoriMarco,
-    dueFattoriRossi,
   };
 }

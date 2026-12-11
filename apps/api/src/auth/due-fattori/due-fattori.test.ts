@@ -88,16 +88,14 @@ async function login(email: string) {
 }
 
 describe('attivazione', () => {
-  it('Admin senza 2FA: accesso solo per attivarla; poi le rotte aziendali si aprono', async () => {
+  it('F-235: Admin senza 2FA entra con la sola password; l’attivazione via api resta possibile', async () => {
     const u = await nuovoUtente('admin');
     const { res, cookie } = await login(u.email);
-    expect(res.json()).toMatchObject({ esito: 'accesso', attivaDueFattori: true });
+    expect(res.json()).toMatchObject({ esito: 'accesso', attivaDueFattori: false });
 
-    const bloccata = await get(`/t/${u.tenantId}/contesto`, cookie);
-    expect(bloccata.statusCode).toBe(403);
-    expect(codiceErrore(bloccata)).toBe('DUE_FATTORI_DA_ATTIVARE');
+    expect((await get(`/t/${u.tenantId}/contesto`, cookie)).statusCode).toBe(200);
     expect((await get('/me', cookie)).json()).toMatchObject({
-      dueFattori: { richiesta: true, attiva: false },
+      dueFattori: { richiesta: false, attiva: false },
     });
 
     const avvio = await post('/auth/2fa/attiva', {}, cookie);
@@ -232,14 +230,13 @@ describe('disattivazione', () => {
     );
   });
 
-  it('non consentita a chi ha un ruolo che la richiede', async () => {
+  it('F-235: consentita anche all’Amministratore (non è più obbligatoria)', async () => {
     const u = await nuovoUtente('admin');
     const { chiave } = await attiva(u.cookie);
     prossimoIntervallo();
     const res = await post('/auth/2fa/disattiva', { codice: codiceOra(chiave) }, u.cookie);
-    expect(res.statusCode).toBe(422);
-    expect(codiceErrore(res)).toBe('DUE_FATTORI_OBBLIGATORIA');
-    expect(await eventi(u.id, 'due_fattori_disattivata')).toBe(0);
+    expect(res.statusCode).toBe(204);
+    expect(await eventi(u.id, 'due_fattori_disattivata')).toBe(1);
   });
 });
 
@@ -273,7 +270,7 @@ describe('recupero (F-130)', () => {
     );
   });
 
-  it('reset assistito: sessioni chiuse, attivazione di nuovo richiesta, audit con l’operatore', async () => {
+  it('reset assistito: sessioni chiuse, 2FA tolta, audit con l’operatore', async () => {
     const { dipendenze } = appTest;
     const u = await nuovoUtente('admin');
     await attiva(u.cookie);
@@ -287,11 +284,11 @@ describe('recupero (F-130)', () => {
     expect(esito).toMatchObject({ utenteId: u.id });
     expect(await sessioni(u.id)).toBe(0);
     expect((await get('/me', u.cookie)).statusCode).toBe(401);
-    // Si entra con la sola password, ma la 2FA va riattivata (ruolo che la richiede).
+    // Si entra con la sola password (F-235: la 2FA non è più obbligatoria).
     const dopo = await login(u.email);
-    expect(dopo.res.json()).toMatchObject({ esito: 'accesso' });
+    expect(dopo.res.json()).toMatchObject({ esito: 'accesso', attivaDueFattori: false });
     const me = await get('/me', dopo.cookie);
-    expect(me.json()).toMatchObject({ dueFattori: { richiesta: true, attiva: false } });
+    expect(me.json()).toMatchObject({ dueFattori: { richiesta: false, attiva: false } });
     const [voce] = await admin<{ operatore: string }[]>`
       select operatore from audit_accessi where utente_id = ${u.id} and azione = 'due_fattori_reset'`;
     expect(voce?.operatore).toBe('Mario (supporto)');
