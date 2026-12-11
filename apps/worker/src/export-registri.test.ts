@@ -103,6 +103,69 @@ describe('dati del PDF dei registri', () => {
     expect(html).not.toContain('Frigo altrove');
   });
 
+  it('F-173: pulizie e sanificazioni del piano per addetto, solo della sede e del periodo', async () => {
+    const tenantId = randomUUID();
+    const sede = randomUUID();
+    const altraSede = randomUUID();
+    const cucina = randomUUID();
+    const ahmed = randomUUID();
+    const giulia = randomUUID();
+    const modello = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into sede (id, tenant_id, nome) values (${sede}, ${tenantId}, 'S'), (${altraSede}, ${tenantId}, 'S2')`;
+    await admin`insert into locale (id, tenant_id, sede_id, nome) values (${cucina}, ${tenantId}, ${sede}, 'Cucina')`;
+    await admin`insert into utente (id, email, nome, cognome) values
+      (${ahmed}, ${`${ahmed}@esempio.test`}, 'Ahmed', 'Karim'),
+      (${giulia}, ${`${giulia}@esempio.test`}, 'Giulia', null)`;
+    await admin`insert into modello_registro (id, tenant_id, tipo, nome) values (${modello}, ${tenantId}, 'pulizia', 'Pulizia')`;
+    await admin`insert into modello_registro_versione (tenant_id, modello_id, versione, campi)
+      values (${tenantId}, ${modello}, 1, ${admin.json([
+        { chiave: 'eseguita', etichetta: 'Eseguita', tipo: 'si_no', obbligatorio: true },
+      ])})`;
+    const voce = async (sedeId: string, superficie: string, attivita: string) => {
+      const punto = randomUUID();
+      await admin`insert into punto_controllo (id, tenant_id, sede_id, modello_id, nome, locale_id)
+        values (${punto}, ${tenantId}, ${sedeId}, ${modello}, ${superficie}, ${sedeId === sede ? cucina : null})`;
+      await admin`insert into voce_piano_pulizie (tenant_id, sede_id, locale_id, attivita, superficie, punto_controllo_id)
+        values (${tenantId}, ${sedeId}, ${sedeId === sede ? cucina : null}, ${attivita}, ${superficie}, ${punto})`;
+      return punto;
+    };
+    const piano = await voce(sede, 'Piano di lavoro', 'pulizia');
+    const taglieri = await voce(sede, 'Taglieri', 'sanificazione');
+    const banco = await voce(altraSede, 'Banco bar', 'pulizia');
+    const reg = async (sedeId: string, punto: string, il: string, chi: string, tardiva = false) => {
+      await admin`insert into registrazione (id, tenant_id, sede_id, punto_controllo_id, modello_id, modello_versione,
+          eseguita_il, eseguita_da, valori, esito, tardiva, motivo_ritardo)
+        values (${randomUUID()}, ${tenantId}, ${sedeId}, ${punto}, ${modello}, 1, ${il}, ${chi},
+          ${admin.json({ eseguita: true })}, 'conforme', ${tardiva}, ${tardiva ? 'Rete assente' : null})`;
+    };
+    await reg(sede, piano, '2026-10-02T18:00:00Z', giulia);
+    await reg(sede, piano, '2026-10-01T18:00:00Z', ahmed, true);
+    await reg(sede, taglieri, '2026-10-01T19:00:00Z', ahmed);
+    await reg(sede, piano, '2026-10-05T18:00:00Z', ahmed); // fuori periodo
+    await reg(altraSede, banco, '2026-10-01T18:00:00Z', ahmed); // altra sede
+
+    const d = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiRegistri(tx, sede, '2026-10-01', '2026-10-02'),
+    );
+    expect(d.pulizie?.map((g) => [g.addetto, g.esecuzioni.map((e) => e.superficie)])).toEqual([
+      ['Ahmed Karim', ['Piano di lavoro', 'Taglieri']],
+      ['Giulia', ['Piano di lavoro']],
+    ]);
+    expect(d.pulizie?.[0]?.esecuzioni[0]).toMatchObject({
+      attivita: 'pulizia',
+      locale: 'Cucina',
+      tardiva: true,
+      motivoRitardo: 'Rete assente',
+      corretta: false,
+    });
+    expect(d.pulizie?.[0]?.esecuzioni[1]?.attivita).toBe('sanificazione');
+    const html = pdfRegistri({ azienda: 'T' }, d, new Date()).html;
+    expect(html).toContain('Pulizie e sanificazioni per addetto');
+    expect(html).toContain('Inserita in ritardo: Rete assente');
+    expect(html).not.toContain('Banco bar');
+  });
+
   it('valori leggibili per tipo di campo', () => {
     const base = { chiave: 'x', etichetta: 'X', obbligatorio: false };
     expect(testoValore({ ...base, tipo: 'numero', unita: '°C' }, 3.5)).toBe('3,5 °C');

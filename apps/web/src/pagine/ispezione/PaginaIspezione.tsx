@@ -11,6 +11,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { Scarica } from '../documenti/comune.js';
+import { dataOra } from '../registri/PaginaRegistri.js';
 
 const rotta = getRouteApi('/t/$tenantId/ispezione');
 const data = (giorno: string) => giorno.split('-').reverse().join('/');
@@ -53,6 +54,7 @@ function Sezione({
 
 function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('ispezione');
+  const { t: tp } = useTranslation('pulizie');
   const contesto = useQuery(queryContesto(tenantId));
   const [periodo, setPeriodo] = useState<PeriodoIspezione>({});
   const vista = useQuery(queryIspezione(tenantId, sedeId, periodo));
@@ -200,6 +202,44 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
                 }),
               }))}
             />
+          ) : null}
+          {v.pulizie ? (
+            // F-173: pulizie e sanificazioni del periodo, con addetto e inserimenti tardivi.
+            <Sezione
+              id="ispezione-pulizie"
+              titolo={t('pulizie')}
+              vuoto={t('nessunaPulizia')}
+              voci={v.pulizie.voci.map((p) => ({
+                chiave: p.id,
+                testo: t('vocePulizia', {
+                  attivita: tp(`attivitaNomi.${p.attivita}`),
+                  superficie: p.locale ? `${p.superficie} · ${p.locale}` : p.superficie,
+                }),
+                dettaglio: [
+                  t('dettaglioPulizia', { quando: dataOra(p.eseguitaIl), addetto: p.addetto }),
+                  p.tardiva ? t('tardivaPulizia') : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
+            />
+          ) : null}
+          {v.pulizie && v.pulizie.totale > v.pulizie.voci.length ? (
+            <p className="flex flex-wrap items-center gap-3">
+              <span>
+                {t('pulizieMostrate', {
+                  mostrate: v.pulizie.voci.length,
+                  totale: v.pulizie.totale,
+                })}
+              </span>
+              <Link
+                to="/t/$tenantId/pulizie/storico"
+                params={{ tenantId }}
+                className="flex min-h-tocco items-center font-medium text-accento underline"
+              >
+                {t('storicoPulizie')}
+              </Link>
+            </p>
           ) : null}
           {v.nc ? (
             <Sezione

@@ -475,6 +475,13 @@ export {
 } from './compilazioni.js';
 // ── corsia A ──
 export * from './manuali.js';
+// F-173: storico delle pulizie e sanificazioni per addetto.
+export {
+  addettiPulizie,
+  contaStoricoPulizie,
+  storicoPulizie,
+  type FiltriStoricoPulizie,
+} from './piano-pulizie.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

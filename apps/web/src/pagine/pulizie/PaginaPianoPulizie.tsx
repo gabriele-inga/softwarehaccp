@@ -1,5 +1,11 @@
 import { ATTIVITA_PULIZIE, type AttivitaPulizie, type VocePulizie } from '@haccp/shared';
-import { classiControllo, ContenitorePagina, IndicatoreStato, IntestazionePagina } from '@haccp/ui';
+import {
+  classiControllo,
+  ContenitorePagina,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -169,7 +175,18 @@ export function PaginaPianoPulizie() {
   const [salvata, setSalvata] = useState(false);
   return (
     <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titoloPiano')} sottotitolo={sede ? sede.nome : undefined} />
+      <IntestazionePagina
+        titolo={t('titoloPiano')}
+        sottotitolo={sede ? sede.nome : undefined}
+        azioni={
+          // F-173: storico delle esecuzioni per addetto.
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/pulizie/storico" params={{ tenantId }}>
+              {t('vediStorico')}
+            </Link>
+          </Pulsante>
+        }
+      />
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
       {piano.isSuccess && piano.data.voci.length === 0 ? (
         <p className="text-neutro-600">{t('nessunaVoce')}</p>

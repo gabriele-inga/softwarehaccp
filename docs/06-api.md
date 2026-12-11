@@ -179,3 +179,11 @@
 - Pacchetto ispezione (F-079): la versione in vigore del manuale è in `manuale-haccp/versione-N-<file>` e `manifest.json` ha `manualeHaccp` con il percorso.
 - File (F-012): tipi Word (`application/msword`, `.docx`) ammessi solo con `funzionalita: documenti`, riconosciuti dai primi byte (OLE / ZIP con `word/`).
 - Modelli di documento della piattaforma (F-164): `manuale-haccp` "Manuale HACCP (esempio)", solo struttura (Q-115), da completare a cura dell'azienda.
+
+### Storico di pulizie e sanificazioni per addetto (F-173)
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/piano-pulizie/storico?dal=&al=&locale=&addetto=&attivita=&cursore=&limite=` | Esecuzioni delle voci del piano pulizie (versioni correnti delle registrazioni sui punti collegati), dalla più recente: `{voci: [{id (registrazione), voceId, attivita (pulizia/sanificazione), superficie, localeId, locale, eseguitaIl, addettoId, addetto (chi ha registrato la versione corrente), tardiva, motivoRitardo, versione}], totale, cursore, addetti, locali}`. Periodo in giorni locali (Europe/Rome, estremi inclusi); `limite` 1–100 (predefinito 50); `addetti`/`locali` sono le opzioni dei filtri (addetti che hanno registrato nella sede, locali delle voci del piano). Cursore non valido: 400 | registri:lettura (sulla sede) | — |
+
+- `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `pulizie: {voci (stessa forma, al più 200 più recenti del periodo), totale}`.
+- PDF dei registri (F-077) e pacchetto ispezione (F-079): sezione "Pulizie e sanificazioni per addetto" con data e ora, attività, voce e locale, inserimento tardivo (con motivo) e correzione.

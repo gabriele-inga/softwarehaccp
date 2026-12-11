@@ -5,8 +5,11 @@
  */
 import type { ContestoDemo } from './base.js';
 import { seminaManuali } from './manuali.js';
+import { seminaPulizie } from './pulizie.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
   await seminaManuali(ctx);
+  // F-173: storico di pulizie e sanificazioni per addetto.
+  await seminaPulizie(ctx);
 }

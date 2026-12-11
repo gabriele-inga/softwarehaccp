@@ -5,12 +5,14 @@
  */
 import {
   audit,
+  contaStoricoPulizie,
   elencoDdt,
   elencoLotti,
   elencoNc,
   elencoPiani,
   leggiSede,
   riepilogoRegistri,
+  storicoPulizie,
   verificheDelPeriodo,
   versioniPiano,
   withTenant,
@@ -22,6 +24,7 @@ import {
   giornoLocale,
   GIORNI_ISPEZIONE_PREDEFINITI,
   haFunzione,
+  MAX_PULIZIE_ISPEZIONE,
   schemaEsitoVoce,
   schemaErrore,
   schemaIspezione,
@@ -36,6 +39,7 @@ import { documentiValidi } from '../documenti/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
+import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
@@ -121,6 +125,13 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
             ultima: r.ultima.toISOString(),
           })),
           nc,
+          // F-173: pulizie e sanificazioni del periodo, con addetto e inserimenti tardivi.
+          pulizie: {
+            voci: (await storicoPulizie(tx, { sedeId, da, a, limite: MAX_PULIZIE_ISPEZIONE }))
+              .slice(0, MAX_PULIZIE_ISPEZIONE)
+              .map(esecuzionePubblica),
+            totale: await contaStoricoPulizie(tx, { sedeId, da, a }),
+          },
           documenti: vede('documenti') ? await documentiValidi(tx, ctx, sedeId) : null,
           // F-174: manuale HACCP della sede in evidenza.
           manuale: vede('documenti') ? await manualeIspezione(tx, ctx, sedeId) : null,

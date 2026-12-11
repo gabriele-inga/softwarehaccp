@@ -82,6 +82,7 @@ import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
+import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -493,6 +494,12 @@ const manualeHaccp = createRoute({
   path: '/documenti/manuale',
   component: PaginaManuale,
 });
+// F-173: storico di pulizie e sanificazioni per addetto.
+const storicoPulizie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/pulizie/storico',
+  component: PaginaStoricoPulizie,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -635,6 +642,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPersone,
     // ── corsia A ──
     manualeHaccp,
+    storicoPulizie,
 
     // ── fine corsia A ──
     // ── corsia B ──
