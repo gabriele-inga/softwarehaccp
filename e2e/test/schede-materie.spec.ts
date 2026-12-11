@@ -24,7 +24,9 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
   await page.getByLabel('Solo quelle con dati mancanti').check();
   await expect(page.getByText('Farina 00 (demo)')).toHaveCount(0);
 
-  const materia = info.project.name === 'mobile' ? 'Ricotta (demo)' : 'Basilico (demo)';
+  // Materie fuori dalla pizza demo: la sua etichetta e il menu degli allergeni (F-304, F-320)
+  // non devono cambiare per gli altri test che condividono il database.
+  const materia = info.project.name === 'mobile' ? 'Ricotta (demo)' : 'Zucchine (demo)';
   await page.getByRole('button', { name: `Modifica la scheda di ${materia}` }).click();
   await page
     .getByLabel('Ho indicato gli allergeni di questa materia prima (anche se nessuno)')
