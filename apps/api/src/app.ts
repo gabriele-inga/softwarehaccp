@@ -70,6 +70,7 @@ import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
 import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
+import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
 import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
 // ── fine corsia B ──
 
@@ -236,6 +237,7 @@ export function buildApp({
         rotteMenuAllergeni(t, dipendenze);
         rotteContaminazione(t, dipendenze);
         rotteSchedaProdotto(t, dipendenze);
+        rotteEtichetteInterne(t, dipendenze);
         rotteEtichette(t, { db: dipendenze.db, urlApp });
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);

@@ -126,3 +126,9 @@
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
 /demo/dati/etichette.ts                        @Roby2708
 /docs/backlog/corsia-b.md                      @Roby2708
+/apps/web/src/pagine/etichette-interne/        @Roby2708
+/apps/web/src/api/etichette-interne.ts         @Roby2708
+/apps/web/src/i18n/it/etichette-interne.ts     @Roby2708
+/packages/db/src/etichette-interne.ts          @Roby2708
+/packages/shared/src/etichette-interne*        @Roby2708
+/demo/dati/etichette-interne.ts                @Roby2708

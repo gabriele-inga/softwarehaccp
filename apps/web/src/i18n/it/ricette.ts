@@ -21,6 +21,7 @@ export const testiRicette = {
     chiudi: 'Chiudi',
     etichetta: 'Etichetta del prodotto',
     schedaProdotto: 'Scheda prodotto',
+    etichettaInterna: 'Etichetta interna (durata e conservazione)',
     schedeTuttePdf: 'Schede di tutti i prodotti (PDF)',
     // F-322: scheda del prodotto finito per il piano e il manuale.
     scheda: {

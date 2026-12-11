@@ -30,6 +30,7 @@ import { testiAllergeni } from './it/allergeni.js';
 import { testiContaminazione } from './it/contaminazione.js';
 import { testiCsvRicette } from './it/csv-ricette.js';
 import { testiEtichette } from './it/etichette.js';
+import { testiEtichetteInterne } from './it/etichette-interne.js';
 import { testiMateriePrime } from './it/materie-prime.js';
 import { testiRicette } from './it/ricette.js';
 // ── fine corsia B ──
@@ -61,6 +62,7 @@ export const it = {
   ...testiContaminazione,
   ...testiCsvRicette,
   ...testiEtichette,
+  ...testiEtichetteInterne,
   ...testiMateriePrime,
   ...testiRicette,
   // ── fine corsia B ──
