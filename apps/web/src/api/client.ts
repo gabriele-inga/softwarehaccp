@@ -16,6 +16,8 @@ export interface OpzioniRichiesta<T> {
   /** Schema condiviso della risposta: se presente la risposta viene validata. */
   schema?: z.ZodType<T>;
   segnale?: AbortSignal;
+  /** Header aggiuntivi (F-172: token del link dell'organo di controllo). */
+  intestazioni?: Record<string, string>;
 }
 
 async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
@@ -39,9 +41,10 @@ async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
 /** Esegue una chiamata all'API. 204 ⇒ `undefined`. */
 export async function richiesta<T = unknown>(
   percorso: string,
-  { metodo = 'GET', corpo, schema, segnale }: OpzioniRichiesta<T> = {},
+  { metodo = 'GET', corpo, schema, segnale, intestazioni }: OpzioniRichiesta<T> = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
+    ...intestazioni,
     accept: 'application/json',
     // Inviato sempre: obbligatorio sulle mutazioni, innocuo sulle letture.
     [HEADER_ANTI_CSRF.nome]: HEADER_ANTI_CSRF.valore,

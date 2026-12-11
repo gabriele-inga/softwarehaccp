@@ -20,6 +20,7 @@
 | Dati tecnici | IP, user agent, log di accesso | Retention log applicativi ESEMPIO 90 giorni; audit log vedi Q-005 |
 | Dati di aziende e fornitori | ragione sociale, P.IVA | Non personali (tranne le ditte individuali) |
 | Titolare o legale rappresentante (F-171) | nome, cognome, codice fiscale, qualifica, telefono, email | Tutti facoltativi; letti con `anagrafica` in lettura, modificati da Admin/Consulente. Mai nell'intestazione dei PDF; nell'audit solo i nomi dei campi cambiati, non i valori |
+| Accesso dell'organo di controllo (F-172) | IP e user agent di chi apre il link; i dati delle sezioni scelte | Nessun account per l'ispettore. L'azienda sceglie le sezioni a ogni generazione: la proposta iniziale esclude quelle con dati personali (`anagrafica` con il titolare, `attestati` con i nomi degli addetti), segnalate nell'interfaccia. Default Q-208 da validare con un legale/DPO |
 
 Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta sotto la sua responsabilità: da scrivere nei termini di servizio.
 
@@ -47,6 +48,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 - **Dal 2026-12-10 (F-235) la 2FA con l'app di autenticazione non è più obbligatoria né attivabile dall'interfaccia**: si entra con email e password; la verifica in due passaggi tornerà con un codice via email (F-236). Restano attivi la seconda fase del login e la gestione dal profilo per chi l'aveva già attivata. Storico: 2FA TOTP obbligatoria per Admin e Consulente; codici di backup. Implementazione (F-011): TOTP RFC 6238 (SHA-1, 30 s, 6 cifre, ±1 intervallo, un codice per intervallo), 10 codici di backup salvati come hash, sfida di 5 minuti con al massimo 5 codici errati. Finché un Admin/Consulente non la attiva, le rotte `/t/:t/…` rispondono 403 `DUE_FATTORI_DA_ATTIVARE` e la web app porta alla pagina di attivazione.
 - PIN operatore 4–6 cifre **solo** su dispositivo abbinato; lockout dopo 5 tentativi (ESEMPIO) per utente e dispositivo; sessione breve.
 - Sessioni: cookie `HttpOnly; Secure; SameSite=Lax`, rotazione al login, scadenza per inattività, revoca da profilo ("esci da tutti i dispositivi").
+- Link in sola lettura per l'organo di controllo (F-172): token casuale di 32 byte, nel DB solo lo SHA-256; durata scelta alla generazione (massimo 7 giorni, parametro tecnico), revocabile, uno per sede; il token sta nel frammento dell'URL e nell'header `x-accesso-ispettore` (mai nei log né nel Referer); ricerca senza contesto con una funzione SECURITY DEFINER che restituisce solo azienda e sede, poi letture RLS nella sola sede del link in una transazione di sola lettura; solo GET; aperture, scaricamenti, generazioni e revoche nell'audit; limiti di frequenza per IP e sui token non validi.
 - Rate limiting su login, reset e PIN; messaggi di errore generici. Implementazione (F-082): limiti per IP, blocco temporaneo dell'account dopo 10 login falliti in 15 minuti, limite per email sul recupero; dettagli in `docs/06`.
 
 **Applicazione**
