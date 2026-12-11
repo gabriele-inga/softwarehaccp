@@ -20,6 +20,8 @@ export async function seminaRicette(ctx: ContestoDemo): Promise<void> {
   const farina = await materia('Farina 00 (demo)', 'Farine', 'kg');
   const olio = await materia('Olio extravergine (demo)', 'Oli', 'l');
   const basilico = await materia('Basilico (demo)', 'Verdura', 'kg');
+  // Senza ricette e senza scheda: la modifica l'E2E delle schede senza toccare la pizza demo.
+  await materia('Zucchine (demo)', 'Verdura', 'kg');
   const ricetta = async (corpo: object) =>
     (await api.chiama<{ id: string }>('POST', `${t}/ricette`, corpo, marco)).corpo.id;
   const componi = (id: string, righe: object[]) =>
