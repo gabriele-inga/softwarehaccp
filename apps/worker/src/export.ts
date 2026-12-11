@@ -12,7 +12,9 @@ import {
   erroreExport,
   inserisciFileGenerato,
   leggiAzienda,
+  leggiDatiLegali,
   leggiFile,
+  leggiSciaSede,
   leggiSede,
   withTenant,
   type RigaExport,
@@ -40,6 +42,7 @@ import {
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
+  riferimentiIntestazione,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
@@ -194,7 +197,23 @@ async function intestazioneDi(
       if (b && b.length <= LOGO_MAX_BYTE) logo = `data:${f.mime};base64,${b.toString('base64')}`;
     }
   }
-  return { azienda: azienda?.ragioneSociale ?? '', sede: sede?.nome ?? null, logo };
+  // F-171: P.IVA, REA e SCIA della sede nell'intestazione (nessun dato personale del titolare).
+  const legali = await leggiDatiLegali(tx);
+  const scia = e.sedeId ? await leggiSciaSede(tx, e.sedeId) : null;
+  const riferimenti = riferimentiIntestazione({
+    piva: azienda?.piva ?? null,
+    numeroRea: legali?.numeroRea ?? null,
+    cameraCommercio: legali?.cameraCommercio ?? null,
+    numeroProtocollo: scia?.numeroProtocollo ?? null,
+    dataPresentazione: scia?.dataPresentazione ?? null,
+    riconoscimentoNumero: scia?.riconoscimentoNumero ?? null,
+  });
+  return {
+    azienda: azienda?.ragioneSociale ?? '',
+    sede: sede?.nome ?? null,
+    logo,
+    riferimenti: riferimenti || null,
+  };
 }
 
 export function jobExport(o: {

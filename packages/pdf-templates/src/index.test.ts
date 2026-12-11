@@ -33,6 +33,17 @@ describe('modelli PDF', () => {
     expect(`${d.html}${d.piede}${d.intestazione}`.toLowerCase()).not.toMatch(/certificat|garantit/);
   });
 
+  it('F-171: riga dei riferimenti (REA, SCIA) nell’intestazione, escapata; assente se vuota', () => {
+    const base = { corpo: '', dati: {}, generatoIl: new Date() };
+    const con = documentoPdf({
+      ...base,
+      intestazione: { azienda: 'Bar', titolo: 'Registro', riferimenti: 'REA RM-1 · SCIA <n. 1>' },
+    });
+    expect(con.intestazione).toContain('REA RM-1 · SCIA &lt;n. 1&gt;');
+    const senza = documentoPdf({ ...base, intestazione: { azienda: 'Bar', titolo: 'Registro' } });
+    expect(senza.intestazione).not.toContain('font-size:7pt');
+  });
+
   it('documento di prova', () => {
     const d = pdfDiProva({ azienda: 'Trattoria' }, new Date());
     expect(d.html).toContain('Riga di prova 60');

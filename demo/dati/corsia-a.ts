@@ -4,9 +4,12 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia A.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
   await seminaManuali(ctx);
+  // F-171: titolare, SCIA e visura camerale.
+  await seminaDatiLegali(ctx);
 }

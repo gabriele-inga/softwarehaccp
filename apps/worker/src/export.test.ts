@@ -112,4 +112,25 @@ describe('export-pdf', () => {
     await expect(job.esegui({ tenantId, exportId }, ctx(TENTATIVI_EXPORT - 1))).rejects.toThrow();
     expect(await stato()).toEqual({ stato: 'errore', errore: 'Chromium non disponibile' });
   });
+
+  it('F-171: P.IVA e REA dell’azienda nell’intestazione, mai i dati personali del titolare', async () => {
+    const { tenantId, exportId } = await richiesta();
+    const [u] = await admin<
+      { id: string }[]
+    >`select richiesto_da as id from export_job where id = ${exportId}`;
+    await admin`update tenant set piva = '12345678903' where id = ${tenantId}`;
+    await admin`insert into dati_legali_azienda (tenant_id, numero_rea, camera_commercio, titolare_cognome, aggiornato_da)
+      values (${tenantId}, '1234567', 'RM', 'Rossi', ${u?.id ?? ''})`;
+    let intestazione = '';
+    const job = jobExport({
+      stampa: (d) => {
+        intestazione = d.intestazione;
+        return Promise.resolve(Buffer.from('%PDF-1.7'));
+      },
+      archivio: archivioWorker({ tipo: 'locale', cartella }),
+    });
+    await job.esegui({ tenantId, exportId }, ctx());
+    expect(intestazione).toContain('P.IVA 12345678903 · REA RM 1234567');
+    expect(intestazione).not.toContain('Rossi');
+  });
 });

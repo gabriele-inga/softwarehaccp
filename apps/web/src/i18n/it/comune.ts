@@ -62,6 +62,7 @@ export const testiComune = {
     titolo: 'Altro',
     impostazioni: 'Impostazioni dell’azienda',
     datiAzienda: 'Dati dell’azienda',
+    datiLegali: 'Titolare, SCIA e visura',
     sedi: 'Sedi e locali',
     punti: 'Punti di controllo',
     gravita: 'Gravità delle non conformità',
