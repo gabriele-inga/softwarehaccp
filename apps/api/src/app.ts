@@ -66,6 +66,7 @@ import { ambitoTenant } from './tenant/ambito.js';
 import { rotteAllergeni } from './allergeni/rotte.js';
 import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
+import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
 // ── fine corsia B ──
 
@@ -232,6 +233,7 @@ export function buildApp({
         rotteEtichette(t, { db: dipendenze.db, urlApp });
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
+        rotteCsvRicette(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

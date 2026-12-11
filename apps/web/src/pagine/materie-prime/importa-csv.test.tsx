@@ -1,0 +1,151 @@
+/** Import/export CSV delle schede (F-312): link di export, anteprima con errori, conferma. */
+import { FUNZIONALITA } from '@haccp/shared';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Giulia',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Pasticceria',
+      statoTenant: 'attivo',
+      ruolo: 'responsabile_haccp',
+      tutteLeSedi: true,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'responsabile_haccp',
+  sedi: '*',
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Laboratorio',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+let corpi: { conferma?: boolean; sovrascrivi?: boolean; csv: string }[] = [];
+
+function rispondi(errori: boolean) {
+  corpi = [];
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    if (k === 'POST /materie-prime/importa' && typeof init?.body === 'string') {
+      const c = JSON.parse(init.body) as (typeof corpi)[number];
+      corpi.push(c);
+      return Promise.resolve(
+        json({
+          righe: [
+            { riga: 2, nome: 'Farina', stato: 'nuova', errori: [] },
+            {
+              riga: 3,
+              nome: 'Burro',
+              stato: 'esistente',
+              errori: errori ? ['allergeni: codici non riconosciuti (latticini)'] : [],
+            },
+          ],
+          errori: [],
+          applicato: c.conferma === true,
+          create: c.conferma ? 1 : 0,
+          aggiornate: 0,
+          saltate: c.conferma ? 1 : 0,
+        }),
+      );
+    }
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(contesto),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      'GET /materie-prime/schede': () => json({ schede: [] }),
+    };
+    const r = mappa[k];
+    return Promise.resolve(r ? r() : json({ errore: { codice: 'X', messaggio: k } }, 404));
+  });
+}
+
+async function scegliFile(testo: string) {
+  const file = new File([testo], 'schede.csv', { type: 'text/csv' });
+  fireEvent.change(await screen.findByLabelText('File CSV'), { target: { files: [file] } });
+  await waitFor(() => {
+    expect(
+      (screen.getByRole('button', { name: 'Controlla il file' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+}
+
+describe('import/export CSV delle schede (F-312)', () => {
+  it('export, anteprima senza errori e conferma', async () => {
+    rispondi(false);
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    expect(
+      screen.getByRole('link', { name: 'Scarica le schede in CSV' }).getAttribute('href'),
+    ).toBe(`/api/v1/t/${T}/materie-prime/schede.csv`);
+    await scegliFile('nome\nFarina\nBurro\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));
+    expect(await screen.findByText('Nessun errore: 2 righe pronte da importare.')).toBeDefined();
+    expect(screen.getByText(/già presente: sarà saltata/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    expect(
+      await screen.findByText(/Import completato: 1 nuove, 0 aggiornate, 1 saltate/),
+    ).toBeDefined();
+    expect(corpi.map((c) => [c.conferma, c.sovrascrivi])).toEqual([
+      [false, false],
+      [true, false],
+    ]);
+  });
+
+  it('righe con errori: nessun pulsante di conferma', async () => {
+    rispondi(true);
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    await scegliFile('nome;allergeni\nFarina;\nBurro;latticini\n');
+    fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));
+    expect(await screen.findByText(/codici non riconosciuti/)).toBeDefined();
+    expect(screen.getByText(/non viene importato nulla/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Importa' })).toBeNull();
+  });
+});

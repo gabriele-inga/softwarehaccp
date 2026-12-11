@@ -23,6 +23,7 @@ import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { ImportaCsv } from '../ricette/ImportaCsv.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/schede-materie');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -394,6 +395,7 @@ export function PaginaSchedeMaterie() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
       <p className="text-neutro-700">{t('spiegazione')}</p>
+      <ImportaCsv tenantId={tenantId} oggetto="materie" scrive={scrive} />
       <label className="flex min-h-tocco items-center gap-2">
         <input
           type="checkbox"
