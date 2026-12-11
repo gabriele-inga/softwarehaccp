@@ -2,6 +2,7 @@
 import {
   schemaDettaglioRicetta,
   schemaElencoRicette,
+  schemaNutrizioneRicetta,
   schemaRicetta,
   type DatiComposizione,
   type DatiRicetta,
@@ -26,6 +27,19 @@ export function queryRicetta(tenantId: string, id: string) {
     queryKey: [...chiave(tenantId), 'dettaglio', id] as const,
     queryFn: ({ signal }) =>
       api.get(`${t(tenantId)}/ricette/${encodeURIComponent(id)}`, schemaDettaglioRicetta, signal),
+  });
+}
+
+/** F-302: valori nutrizionali calcolati dagli ingredienti. */
+export function queryNutrizione(tenantId: string, id: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), 'nutrizione', id] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/nutrizione`,
+        schemaNutrizioneRicetta,
+        signal,
+      ),
   });
 }
 

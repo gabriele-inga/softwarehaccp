@@ -7,6 +7,7 @@
 import {
   audit,
   bloccaComposizioni,
+  elencoSchedeMaterie,
   composizioneDi,
   creaRicetta,
   elencoRicette,
@@ -23,6 +24,7 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  calcolaNutrizione,
   can,
   LIVELLI_MAX_RICETTA,
   livelliCatena,
@@ -33,12 +35,16 @@ import {
   schemaElencoRicette,
   schemaErrore,
   schemaModificaRicetta,
+  schemaNutrizioneRicetta,
+  schemaNutrienti,
   schemaParametriTenant,
   schemaRicetta,
   trovaCiclo,
   type AlberoRicetta,
   type DettaglioRicetta,
   type IngredienteRicetta,
+  type MateriaPerCalcolo,
+  type RicettaPerCalcolo,
   type Ricetta,
   type UnitaIngrediente,
 } from '@haccp/shared';
@@ -201,6 +207,61 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
         const ids = await ricetteDellAlbero(tx, r.id, LIVELLI_MAX_RICETTA);
         const righe = await composizioneDi(tx, ids);
         return { ricetta: ricettaPubblica(r), righe: esplodi(r.id, righe) };
+      });
+    },
+  );
+
+  app.get(
+    '/ricette/:ricettaId/nutrizione',
+    {
+      schema: {
+        tags: ['ricette'],
+        summary:
+          'Valori nutrizionali calcolati dagli ingredienti (per 100 g e per porzione), con gli avvisi',
+        security: [{ sessione: [] }],
+        params: parametriRicetta,
+        response: { 200: schemaNutrizioneRicetta, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaRicette(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await leggiRicetta(tx, req.params.ricettaId);
+        if (!r) throw nonTrovato();
+        const ids = await ricetteDellAlbero(tx, r.id, LIVELLI_MAX_RICETTA);
+        const righe = await composizioneDi(tx, ids);
+        const tutte = await elencoRicette(tx, true);
+        const ricette = new Map<string, RicettaPerCalcolo>();
+        for (const x of tutte.filter((y) => ids.includes(y.id)))
+          ricette.set(x.id, {
+            nome: x.nome,
+            resaPercentuale: x.resaPercentuale,
+            pesoPorzioneG: x.pesoPorzioneG,
+            porzioniPerRicetta: x.porzioniPerRicetta,
+            righe: righe
+              .filter((y) => y.ricettaId === x.id)
+              .map((y) => ({
+                materiaPrimaId: y.materiaPrimaId,
+                sottoRicettaId: y.sottoRicettaId,
+                quantita: y.quantita,
+                unita: y.unita as UnitaIngrediente,
+              })),
+          });
+        const usate = new Set(righe.map((y) => y.materiaPrimaId));
+        const materie = new Map<string, MateriaPerCalcolo>();
+        for (const { materia, scheda } of await elencoSchedeMaterie(tx, true))
+          if (usate.has(materia.id)) {
+            const n = schemaNutrienti.safeParse(scheda?.nutrienti);
+            materie.set(materia.id, {
+              nome: materia.nome,
+              nutrienti: n.success ? n.data : {},
+              riferimentoNutrienti: scheda?.riferimentoNutrienti === '100ml' ? '100ml' : '100g',
+              pesoUnitarioG: scheda?.pesoUnitarioG ?? null,
+              densitaGMl: scheda?.densitaGMl ?? null,
+            });
+          }
+        return calcolaNutrizione(r.id, ricette, materie);
       });
     },
   );

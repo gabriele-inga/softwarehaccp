@@ -1,7 +1,7 @@
 /** Ricette e prodotti (F-142, F-300): creazione, composizione con semilavorati, errori. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -84,6 +84,34 @@ const ricetta = (id: string, nome: string, tipo: string) => ({
   porzioniPerRicetta: null,
 });
 
+const valori = (v: Record<string, number>, completo = true) =>
+  Object.fromEntries(
+    [
+      'energia_kj',
+      'energia_kcal',
+      'grassi',
+      'grassi_saturi',
+      'grassi_monoinsaturi',
+      'grassi_polinsaturi',
+      'carboidrati',
+      'zuccheri',
+      'polioli',
+      'amido',
+      'fibre',
+      'proteine',
+      'sale',
+    ].map((c) => [c, { valore: v[c] ?? 0, completo: c === 'sale' ? completo : true }]),
+  );
+const nutrizione = {
+  pesoIngredientiG: 1000,
+  pesoFinaleG: 900,
+  per100g: valori({ proteine: 3.456, energia_kj: 1127.5, sale: 0.0123 }, false),
+  energiaIngredienti: { kj: 1100, kcal: 260, completo: true },
+  pesoPorzioneG: null,
+  perPorzione: null,
+  avvisi: [{ tipo: 'nutrienti_mancanti', nome: 'Latte', nutrienti: ['sale'] }],
+};
+
 let corpi: { k: string; corpo: unknown }[] = [];
 let ricette: ReturnType<typeof ricetta>[] = [];
 let erroreComposizione: object | null = null;
@@ -118,6 +146,8 @@ function rispondi() {
       },
       [`GET /ricette/${CREMA}`]: () => json(dettaglio(CREMA)),
       [`GET /ricette/${TORTA}`]: () => json(dettaglio(TORTA)),
+      [`GET /ricette/${CREMA}/nutrizione`]: () => json(nutrizione),
+      [`GET /ricette/${TORTA}/nutrizione`]: () => json(nutrizione),
       [`PATCH /ricette/${CREMA}`]: () => json(ricette.find((r) => r.id === CREMA)),
       [`PUT /ricette/${CREMA}/composizione`]: () =>
         erroreComposizione ? json(erroreComposizione, 422) : json(dettaglio(CREMA)),
@@ -205,5 +235,18 @@ describe('ricette (F-300)', () => {
     ).toBeDefined();
     // La crema non compare tra i semilavorati di sé stessa.
     expect(screen.queryByRole('option', { name: 'Crema' })).toBeNull();
+  });
+
+  it('valori nutrizionali calcolati: arrotondati, incompleti segnati, avvisi', async () => {
+    ricette = [ricetta(CREMA, 'Crema', 'semilavorato')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica Crema' }));
+    const tabella = await screen.findByRole('table');
+    expect(within(tabella).getByRole('row', { name: /Proteine \(g\) 3,5$/ })).toBeDefined();
+    expect(within(tabella).getByRole('row', { name: /Energia \(kJ\) 1128$/ })).toBeDefined();
+    expect(within(tabella).getByRole('row', { name: /Sale \(g\) < 0,01\*$/ })).toBeDefined();
+    expect(screen.getByText('Latte: mancano sale.')).toBeDefined();
+    expect(screen.getByText('Peso finale: 900 g')).toBeDefined();
   });
 });
