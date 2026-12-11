@@ -127,6 +127,31 @@ describe('campo fornitore (F-038)', () => {
   });
 });
 
+describe('campo lotto (F-223)', () => {
+  const campo: CampoModello = {
+    chiave: 'lotto_origine',
+    etichetta: 'Lotto o preparazione',
+    tipo: 'lotto',
+    obbligatorio: false,
+  };
+  const ID = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+  it('stato = "origine:id"; valori con codice e nome dal server; lettura del valore salvato', () => {
+    expect(valoriDaStato([campo], { lotto_origine: `preparazione:${ID}` })).toEqual({
+      lotto_origine: { id: ID, origine: 'preparazione', codice: '', nome: '' },
+    });
+    expect(valoriDaStato([campo], { lotto_origine: '' })).toEqual({});
+    expect(valoriDaStato([campo], { lotto_origine: `ricetta:${ID}` })).toEqual({});
+    const salvato = { id: ID, origine: 'lotto', codice: 'L1', nome: 'Salmone' };
+    expect(statoDaValori([campo], { lotto_origine: salvato })).toEqual({
+      lotto_origine: `lotto:${ID}`,
+    });
+    expect(valoreLeggibile(campo, salvato)).toEqual({
+      lotto: { origine: 'lotto', codice: 'L1', nome: 'Salmone' },
+    });
+    expect(valoreLeggibile(campo, 'L1')).toBeNull();
+  });
+});
+
 describe('orari e durata (F-045)', () => {
   const campi: CampoModello[] = [
     { chiave: 'inizio', etichetta: 'Inizio', tipo: 'ora', obbligatorio: true },

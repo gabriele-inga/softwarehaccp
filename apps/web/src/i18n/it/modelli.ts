@@ -37,6 +37,7 @@ export const testiModelli = {
     anteprimaDi: 'Anteprima: {{nome}}',
     anteprimaNonPronta: 'Completa i campi per vedere l’anteprima.',
     fornitoreEsempio: 'Fornitore di esempio',
+    lottoEsempio: 'Lotto di esempio',
     salva: 'Salva il modello',
     salvataggio: 'Salvataggio…',
     tipiCampo: {
@@ -53,6 +54,7 @@ export const testiModelli = {
       durata: 'Durata (calcolata)',
       allegato: 'Allegato (PDF o foto)',
       data_ora: 'Data e ora',
+      lotto: 'Lotto o preparazione',
     },
     tipiModello: {
       temperatura: 'Temperature',
@@ -64,6 +66,9 @@ export const testiModelli = {
       cottura_raffreddamento: 'Cottura e raffreddamento',
       acqua: 'Controlli acqua',
       abbattimento: 'Abbattimento e bonifica',
+      scongelamento: 'Scongelamento',
+      mantenimento: 'Mantenimento a caldo ed esposizione',
+      trasporto: 'Trasporto di alimenti',
       manutenzione: 'Manutenzioni',
       personalizzato: 'Altri controlli',
     },

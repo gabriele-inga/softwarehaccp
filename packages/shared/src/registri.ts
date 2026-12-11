@@ -17,6 +17,10 @@ export const TIPI_MODELLO = [
   'acqua',
   /** F-147: abbattimento e bonifica dei prodotti ittici. */
   'abbattimento',
+  /** F-223: registri a evento senza limiti precaricati. */
+  'scongelamento',
+  'mantenimento',
+  'trasporto',
   'manutenzione',
   'personalizzato',
 ] as const;
@@ -41,8 +45,34 @@ export const TIPI_CAMPO = [
   'data_ora',
   /** F-046: documenti allegati (PDF o immagini, es. il referto del laboratorio). */
   'allegato',
+  /** F-223: lotto ricevuto o preparazione della sede (F-139/F-142), valore `ValoreLotto`. */
+  'lotto',
 ] as const;
 export type TipoCampo = (typeof TIPI_CAMPO)[number];
+
+/** F-223: origine di un campo `lotto`: lotto ricevuto (F-139) o preparazione (F-142). */
+export const ORIGINI_LOTTO = ['lotto', 'preparazione'] as const;
+export type OrigineLotto = (typeof ORIGINI_LOTTO)[number];
+
+/**
+ * F-223: valore di un campo `lotto`. Il client invia `id` e `origine`; codice e nome li prende il
+ * server dall'anagrafica della sede e restano come fotografia (come il fornitore di F-038).
+ */
+export const schemaValoreLotto = z.strictObject({
+  id: z.uuid(),
+  origine: z.enum(ORIGINI_LOTTO),
+  codice: z.string().max(200),
+  nome: z.string().max(200),
+});
+export type ValoreLotto = z.infer<typeof schemaValoreLotto>;
+
+/** F-223: testo leggibile di un valore `lotto` ("Lotto L1 – Salmone"); `null` se non lo è. */
+export function testoValoreLotto(v: unknown): string | null {
+  const r = schemaValoreLotto.safeParse(v);
+  if (!r.success) return null;
+  const { origine, codice, nome } = r.data;
+  return `${origine === 'lotto' ? 'Lotto' : 'Preparazione'} ${codice}${nome ? ` – ${nome}` : ''}`;
+}
 
 const opzioni = z
   .array(z.string().trim().min(1).max(80))
@@ -77,6 +107,7 @@ export const schemaCampo = z.discriminatedUnion('tipo', [
   z.object({ ...base, tipo: z.literal('ora') }),
   z.object({ ...base, tipo: z.literal('data_ora') }),
   z.object({ ...base, tipo: z.literal('allegato') }),
+  z.object({ ...base, tipo: z.literal('lotto') }),
   z.object({ ...base, tipo: z.literal('durata'), da: chiave, a: chiave }),
 ]);
 export type CampoModello = z.infer<typeof schemaCampo>;
@@ -198,6 +229,9 @@ export function schemaValori(campi: readonly CampoModello[]) {
         break;
       case 'fornitore':
         s = schemaValoreFornitore;
+        break;
+      case 'lotto':
+        s = schemaValoreLotto;
         break;
       case 'ora':
         s = z.string().regex(REGEX_ORA, { error: 'Orario non valido (HH:MM)' });
@@ -537,6 +571,196 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         tipo: 'scelta_singola',
         opzioni: ['Completato', 'Non completato'],
         obbligatorio: true,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-223: a evento, con data e ora (lo scongelamento può durare più di un giorno). Nessun
+    // tempo o temperatura precaricati: li definisce il consulente sul punto, se servono.
+    codice: 'scongelamento',
+    tipo: 'scongelamento',
+    nome: 'Scongelamento',
+    campi: [
+      { chiave: 'prodotto', etichetta: 'Prodotto', tipo: 'testo', obbligatorio: true },
+      {
+        chiave: 'lotto_origine',
+        etichetta: 'Lotto o preparazione',
+        tipo: 'lotto',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'metodo',
+        etichetta: 'Metodo di scongelamento',
+        tipo: 'scelta_singola',
+        opzioni: [
+          'In frigorifero',
+          'In acqua corrente fredda',
+          'Nel forno a microonde',
+          'Direttamente in cottura',
+          'Altro',
+        ],
+        obbligatorio: false,
+      },
+      {
+        chiave: 'apparecchio',
+        etichetta: 'Apparecchio o luogo',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_inizio',
+        etichetta: 'Temperatura all’inizio',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_fine',
+        etichetta: 'Temperatura alla fine',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'inizio',
+        a: 'fine',
+        obbligatorio: false,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-223: mantenimento a caldo, esposizione al banco o somministrazione. Nessuna temperatura
+    // né tempo massimo precaricati (li definisce il consulente sul punto).
+    codice: 'mantenimento',
+    tipo: 'mantenimento',
+    nome: 'Mantenimento a caldo ed esposizione',
+    campi: [
+      {
+        chiave: 'modalita',
+        etichetta: 'Modalità',
+        tipo: 'scelta_singola',
+        opzioni: [
+          'Mantenimento a caldo',
+          'Esposizione refrigerata',
+          'Esposizione a temperatura ambiente',
+          'Somministrazione',
+        ],
+        obbligatorio: true,
+      },
+      {
+        chiave: 'prodotto',
+        etichetta: 'Prodotto o preparazione',
+        tipo: 'testo',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'lotto_origine',
+        etichetta: 'Lotto o preparazione',
+        tipo: 'lotto',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'apparecchio',
+        etichetta: 'Apparecchio (es. vetrina, bagnomaria)',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'inizio', etichetta: 'Inizio', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_inizio',
+        etichetta: 'Temperatura all’inizio',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'fine', etichetta: 'Fine', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_fine',
+        etichetta: 'Temperatura alla fine',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata',
+        tipo: 'durata',
+        da: 'inizio',
+        a: 'fine',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'residuo',
+        etichetta: 'Destinazione dell’eventuale residuo',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-223: trasporto di alimenti (es. verso un'altra sede o un evento). Nessuna temperatura o
+    // durata precaricata: li definisce il consulente sul punto, se servono.
+    codice: 'trasporto',
+    tipo: 'trasporto',
+    nome: 'Trasporto di alimenti',
+    campi: [
+      { chiave: 'prodotto', etichetta: 'Prodotti trasportati', tipo: 'testo', obbligatorio: true },
+      {
+        chiave: 'lotto_origine',
+        etichetta: 'Lotto o preparazione',
+        tipo: 'lotto',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'mezzo',
+        etichetta: 'Mezzo o contenitore',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'destinazione', etichetta: 'Destinazione', tipo: 'testo', obbligatorio: false },
+      { chiave: 'partenza', etichetta: 'Partenza', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_partenza',
+        etichetta: 'Temperatura alla partenza',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      { chiave: 'arrivo', etichetta: 'Arrivo', tipo: 'data_ora', obbligatorio: true },
+      {
+        chiave: 'temperatura_arrivo',
+        etichetta: 'Temperatura all’arrivo',
+        tipo: 'numero',
+        unita: '°C',
+        decimali: 1,
+        obbligatorio: false,
+      },
+      {
+        chiave: 'durata',
+        etichetta: 'Durata del trasporto',
+        tipo: 'durata',
+        da: 'partenza',
+        a: 'arrivo',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'mezzo_pulito',
+        etichetta: 'Mezzo e contenitori puliti',
+        tipo: 'si_no',
+        obbligatorio: false,
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
     ],
