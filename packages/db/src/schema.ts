@@ -2734,4 +2734,68 @@ export const menuAllergeniVoce = pgTable(
   ],
 );
 
+/**
+ * F-321: matrice della contaminazione crociata della sede (Reg. CE 852/2004 All. II cap. II
+ * punto 1, cap. IX punti 3 e 9). Coppie sorgente → destinazione con misure e responsabile scritti
+ * dall'azienda: nessuna riga o frequenza precaricata. Mai cancellata: si disattiva.
+ * Fonte: docs/ricerche/F-321-contaminazione-crociata.md
+ */
+export const contaminazioneCrociata = pgTable(
+  'contaminazione_crociata',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    sorgente: text('sorgente').notNull(),
+    destinazione: text('destinazione').notNull(),
+    /** `crudo_cotto` | `allergene` | `utensile` | `altro`. */
+    tipo: text('tipo').notNull(),
+    /** Codici dell'All. II Reg. UE 1169/2011 (solo per il tipo `allergene`). */
+    allergeni: text('allergeni')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Categoria del pericolo come in F-062. */
+    categoriaPericolo: text('categoria_pericolo').notNull(),
+    misure: text('misure')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    descrizioneMisure: text('descrizione_misure'),
+    responsabile: text('responsabile'),
+    vocePuliziaId: uuid('voce_pulizia_id'),
+    attiva: boolean('attiva').notNull().default(true),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'contaminazione_crociata_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'contaminazione_crociata_voce_pulizia_fk',
+      columns: [t.tenantId, t.vocePuliziaId],
+      foreignColumns: [vocePianoPulizie.tenantId, vocePianoPulizie.id],
+    }),
+    index('contaminazione_crociata_sede_idx').on(t.tenantId, t.sedeId),
+    check(
+      'contaminazione_crociata_tipo',
+      sql`${t.tipo} IN ('crudo_cotto', 'allergene', 'utensile', 'altro')`,
+    ),
+    check(
+      'contaminazione_crociata_categoria',
+      sql`${t.categoriaPericolo} IN ('biologico', 'chimico', 'fisico', 'allergene', 'altro')`,
+    ),
+    check(
+      'contaminazione_crociata_misure',
+      sql`${t.misure} <@ ARRAY['separazione_spaziale', 'separazione_temporale', 'utensili_dedicati', 'contenitori_dedicati', 'pulizia', 'altro']::text[]`,
+    ),
+  ],
+);
+
 // ── fine corsia B ──
