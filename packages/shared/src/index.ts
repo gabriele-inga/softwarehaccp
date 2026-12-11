@@ -68,4 +68,5 @@ export * from './materie-prime.js';
 export * from './menu-allergeni.js';
 export * from './nutrizione.js';
 export * from './ricette.js';
+export * from './scheda-prodotto.js';
 // ── fine corsia B ──

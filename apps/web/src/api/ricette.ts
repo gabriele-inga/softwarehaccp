@@ -4,8 +4,10 @@ import {
   schemaElencoRicette,
   schemaNutrizioneRicetta,
   schemaRicetta,
+  schemaSchedaProdotto,
   type DatiComposizione,
   type DatiRicetta,
+  type DatiSchedaProdotto,
   type ModificaRicetta,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -66,4 +68,31 @@ export function useRicette(tenantId: string) {
       onSuccess: aggiorna,
     }),
   };
+}
+
+/** F-322: scheda del prodotto finito (sotto la chiave delle ricette: dipende dalla composizione). */
+export function querySchedaProdotto(tenantId: string, id: string) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId), 'scheda-prodotto', id] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/scheda-prodotto`,
+        schemaSchedaProdotto,
+        signal,
+      ),
+  });
+}
+
+export function useSalvaSchedaProdotto(tenantId: string, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: DatiSchedaProdotto) =>
+      api.put(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/scheda-prodotto`,
+        d,
+        schemaSchedaProdotto,
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [...chiave(tenantId), 'scheda-prodotto', id] }),
+  });
 }

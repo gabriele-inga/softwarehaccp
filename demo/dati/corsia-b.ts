@@ -9,6 +9,7 @@ import { seminaEtichette } from './etichette.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaMenuAllergeni } from './menu-allergeni.js';
 import { seminaRicette } from './ricette.js';
+import { seminaSchedaProdotto } from './scheda-prodotto.js';
 
 export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaRicette(ctx);
@@ -16,4 +17,5 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaEtichette(ctx);
   await seminaMenuAllergeni(ctx);
   await seminaContaminazione(ctx);
+  await seminaSchedaProdotto(ctx);
 }
