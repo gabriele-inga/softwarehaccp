@@ -29,7 +29,7 @@ import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -58,6 +58,6 @@ export const it = {
 
   // ── fine corsia A ──
   // ── corsia B ──
-
+  ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;

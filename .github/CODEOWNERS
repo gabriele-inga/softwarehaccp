@@ -98,3 +98,11 @@
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
 /demo/dati/etichette.ts                        @Roby2708  # (futura)
 /docs/backlog/corsia-b.md                      @Roby2708
+/apps/api/src/pulizie/                         @Roby2708
+/packages/db/src/prodotti-pulizia.ts           @Roby2708
+/packages/shared/src/prodotti-pulizia.ts       @Roby2708
+/apps/web/src/pagine/prodotti-pulizia/         @Roby2708
+/apps/web/src/api/prodotti-pulizia.ts          @Roby2708
+/apps/web/src/i18n/it/prodotti-pulizia.ts      @Roby2708
+/demo/dati/prodotti-pulizia.ts                 @Roby2708
+/e2e/test/prodotti-pulizia.spec.ts             @Roby2708

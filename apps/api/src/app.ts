@@ -69,7 +69,7 @@ import {
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -232,7 +232,7 @@ export function buildApp({
 
         // ── fine corsia A ──
         // ── corsia B ──
-
+        rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

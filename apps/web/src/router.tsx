@@ -89,7 +89,7 @@ import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -527,7 +527,12 @@ const ispettore = createRoute({
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+// F-225: anagrafica dei prodotti di pulizia e sanificazione.
+const impostazioniProdottiPulizia = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/prodotti-pulizia',
+  component: PaginaProdottiPulizia,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -673,7 +678,7 @@ const alberoRotte = radice.addChildren([
 
     // ── fine corsia A ──
     // ── corsia B ──
-
+    impostazioniProdottiPulizia,
     // ── fine corsia B ──
   ]),
 ]);

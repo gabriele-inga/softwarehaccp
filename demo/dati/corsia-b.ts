@@ -4,7 +4,9 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia B.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaProdottiPulizia } from './prodotti-pulizia.js';
 
 export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
-  void ctx;
+  // F-225: prodotti di pulizia con dosaggi, collegati al piano pulizie.
+  await seminaProdottiPulizia(ctx);
 }
