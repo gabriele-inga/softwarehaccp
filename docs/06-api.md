@@ -237,6 +237,21 @@ Scadenza configurata sul piano, nessun default (senza data nulla scade). Stato d
 - Modalità ispezione: `piani[].riesame = {ultimoIl, esito, prossimoIl, stato}` (ultimo riesame firmato).
 - Proposte (F-152): `evento` può essere `riesame` (sezioni vuote).
 
+### Procedure operative (F-231)
+Catalogo dei 26 modelli (§22 delle Linee guida) in `@haccp/shared` (`CATALOGO_PROCEDURE`): la web lo legge direttamente, nessuna rotta. Testi solo strutturali con il segnaposto `[da definire dal consulente HACCP]`; tipologie = filtro. La procedura si approva con la firma (F-058): `POST /t/:t/firme` con `entitaTipo: 'procedura'`, `azione: 'approva'` sull'hash del testo di lavoro (titolo, tipologie, sezioni, collegamenti), poi `…/approva`. Il Dipendente (piano "solo versione in vigore") vede solo le procedure approvate, con il testo approvato.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/procedure?sede=&tipologia=&inVigore=&archiviate=` | `ElencoProcedure`: `procedure[]` (`RiepilogoProcedura`: titolo, sede, modello, tipologie, stato, archiviata, `inVigore {numero, titolo, approvataIl}`), `puoScrivere`. `sede` ⇒ quelle della sede e aziendali; archiviate escluse salvo `archiviate=true` | piano:lettura (sede, o aziendale) | — |
+| POST | `/t/:t/procedure` | `{modelloCodice?, titolo?, sedeId}` (`sedeId` nullo = aziendale) → 201 `Procedura` in bozza: testo, tipologie e sezioni del piano dal modello, registri = modelli attivi dell'azienda nati dai template suggeriti. Senza modello serve il titolo (400 `TITOLO_OBBLIGATORIO`); modello inesistente ⇒ 400 | piano:scrittura (sede) | ✓ `procedura` crea |
+| GET | `/t/:t/procedure/:id` | `Procedura`: `contenuto` (testo di lavoro con collegamenti risolti: titoli delle sezioni dal piano approvato della sede o aziendale), `inVigore`, `versioni` (dalla più recente, con testo), `modello`, `puoScrivere`, `puoApprovare` | piano:lettura | — |
+| PUT | `/t/:t/procedure/:id` | `{titolo, tipologie, sezioni, sezioniPiano, modelliRegistro, puntiControllo}`; una modifica sostanziale riporta in `bozza` (la versione in vigore resta). Modello di registro non dell'azienda ⇒ 422 `MODELLO_NON_VALIDO`; punto di un'altra sede ⇒ 422 `PUNTO_NON_VALIDO`; archiviata ⇒ 409 `PROCEDURA_ARCHIVIATA` | piano:scrittura | ✓ modifica (prima → dopo) |
+| POST | `/t/:t/procedure/:id/approva` | `{firmaId}`: firma propria `approva` sul testo attuale (422 `FIRMA_OBBLIGATORIA`) ⇒ nuova `procedura_versione` in vigore, stato `approvata`. Già approvata ⇒ 409 `GIA_APPROVATA`; archiviata ⇒ 409 | piano:approvazione (`A`) | ✓ `firma` + `approva` |
+| POST | `/t/:t/procedure/:id/archiviazione` | `{archiviata}` | piano:scrittura | ✓ `archivia` / `ripristina` |
+
+- Modalità ispezione: `procedure[] = {id, titolo, aziendale, versione, approvataIl}` (versioni in vigore della sede e aziendali, non archiviate), con `piano` in lettura. La vista dell'organo di controllo (F-172) non le mostra ancora.
+- Manuale HACCP (F-174, pagina web): le procedure in vigore della sede sono richiamate sotto il manuale (`GET /procedure?sede=&inVigore=true`).
+
 ### Analisi microbiologiche e di laboratorio (F-222)
 Lettura: `piano` **o** `registri` in lettura sulla sede. Stato derivato della voce: `non_soddisfacente` o `da_valutare` (esito più recente), `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato`. Criteri, frequenza e preavviso senza valori predefiniti.
 

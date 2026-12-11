@@ -70,6 +70,7 @@ import { rottePreparazioneControllo } from './preparazione/rotte.js';
 import { rotteStrumenti } from './strumenti/rotte.js';
 import { rotteRiesame } from './riesame/rotte.js';
 import { rotteAnalisi } from './analisi/rotte.js';
+import { rotteProcedure } from './procedure/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -237,6 +238,7 @@ export function buildApp({
         rotteStrumenti(t, dipendenze);
         rotteRiesame(t, dipendenze);
         rotteAnalisi(t, dipendenze); // F-222
+        rotteProcedure(t, dipendenze); // F-231
 
         // ── fine corsia A ──
         // ── corsia B ──

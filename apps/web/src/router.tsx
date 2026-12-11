@@ -92,6 +92,8 @@ import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
 import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
 import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
+import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
+import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -564,6 +566,17 @@ const voceAnalisi = createRoute({
   path: '/analisi/$sedeId/$voceId',
   component: PaginaVoceAnalisi,
 });
+// F-231: procedure operative dell'azienda e catalogo dei modelli.
+const procedure = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure',
+  component: PaginaProcedure,
+});
+const schedaProcedura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure/$proceduraId',
+  component: PaginaProcedura,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -716,6 +729,8 @@ const alberoRotte = radice.addChildren([
     riesamePiano,
     analisi,
     voceAnalisi,
+    procedure,
+    schedaProcedura,
 
     // ── fine corsia A ──
     // ── corsia B ──

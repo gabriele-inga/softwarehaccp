@@ -489,6 +489,7 @@ export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './analisi.js';
 export * from './riesame.js';
+export * from './procedure.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

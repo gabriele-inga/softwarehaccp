@@ -7,12 +7,13 @@ import { z } from 'zod';
 
 export const AZIONI_FIRMA = ['approva', 'rifiuta', 'chiude', 'conferma'] as const;
 export type AzioneFirma = (typeof AZIONI_FIRMA)[number];
-/** F-228: anche il riesame periodico del piano (`conferma`). */
+/** F-228: anche il riesame periodico del piano (`conferma`); F-231: le procedure (`approva`). */
 export const ENTITA_FIRMABILI = [
   'non_conformita',
   'documento_versione',
   'piano_versione',
   'riesame_piano',
+  'procedura',
 ] as const;
 export type EntitaFirmabile = (typeof ENTITA_FIRMABILI)[number];
 

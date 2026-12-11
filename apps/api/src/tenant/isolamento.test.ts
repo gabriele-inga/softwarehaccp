@@ -84,6 +84,12 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     nome: `Sonda ${marca}`,
     tipo: 'sonda',
   });
+  // F-231 (corsia A): procedura operativa della sede.
+  await chiama('POST', `${t}/procedure`, admin, {
+    modelloCodice: 'igiene-personale',
+    titolo: `Procedura ${marca}`,
+    sedeId,
+  });
 }
 
 beforeAll(async () => {

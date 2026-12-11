@@ -7,6 +7,7 @@ import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
+import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
@@ -26,4 +27,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-222: piano di campionamento collegato ai pericoli, un esito soddisfacente e uno non
   // soddisfacente con la sua NC.
   await seminaAnalisi(ctx);
+  // F-231: procedure operative dal catalogo (una approvata con firma, una aziendale in bozza).
+  await seminaProcedure(ctx);
 }

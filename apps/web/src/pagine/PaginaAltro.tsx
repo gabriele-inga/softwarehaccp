@@ -244,6 +244,13 @@ export function PaginaAltro() {
               )}
               {permessi.piano.livello === 'nessuno' ? null : (
                 <li>
+                  <Link to="/t/$tenantId/procedure" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('procedure')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
                   <Link to="/t/$tenantId/riferimenti" params={{ tenantId }} className={classeVoce}>
                     <Voce>{t('riferimenti')}</Voce>
                   </Link>

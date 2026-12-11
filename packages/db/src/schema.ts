@@ -2870,6 +2870,104 @@ export const riesamePiano = pgTable(
 );
 
 /**
+ * F-231: procedura operativa dell'azienda, adottata da un modello del catalogo (§22 delle Linee
+ * guida, `packages/shared/src/procedure.ts`) o scritta da zero. È il testo di lavoro: in `bozza`
+ * si modifica; l'approvazione con firma (F-058) ne fa una `procedura_versione` e lo stato passa ad
+ * `approvata` (una modifica successiva la riporta in bozza, la versione in vigore resta). Sede
+ * nulla = procedura aziendale. Collegamenti a sezioni del piano (chiavi), modelli di registro e
+ * punti di controllo verificati dall'api. Mai cancellata da app_user: si archivia.
+ */
+export const procedura = pgTable(
+  'procedura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    /** Modello del catalogo adottato e versione del catalogo in quel momento. */
+    modelloCodice: text('modello_codice'),
+    modelloVersione: text('modello_versione'),
+    titolo: text('titolo').notNull(),
+    /** Etichette di tipologia di attività (filtro, non normativa). */
+    tipologie: text('tipologie')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** `{scopo, campo_applicazione, …}`: testo delle sezioni (schemaSezioniProcedura). */
+    sezioni: jsonb('sezioni').notNull(),
+    sezioniPiano: text('sezioni_piano')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    modelliRegistro: uuid('modelli_registro')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    puntiControllo: uuid('punti_controllo')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    stato: text('stato').notNull().default('bozza'),
+    archiviata: boolean('archiviata').notNull().default(false),
+    creataDa: uuid('creata_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('procedura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'procedura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('procedura_stato', sql`${t.stato} IN ('bozza', 'approvata')`),
+    index('procedura_tenant_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
+
+/**
+ * F-231: versioni approvate (con firma) di una procedura, in sola aggiunta. La più recente è
+ * quella in vigore. `contenuto` è il testo firmato (titolo, tipologie, sezioni, collegamenti);
+ * `sede_id` è copiato dalla procedura per la `sede_scope`.
+ */
+export const proceduraVersione = pgTable(
+  'procedura_versione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    proceduraId: uuid('procedura_id').notNull(),
+    sedeId: uuid('sede_id'),
+    numero: integer('numero').notNull(),
+    contenuto: jsonb('contenuto').notNull(),
+    firmaId: uuid('firma_id').notNull(),
+    approvataDa: uuid('approvata_da')
+      .notNull()
+      .references(() => utente.id),
+    approvataIl: timestamp('approvata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('procedura_versione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('procedura_versione_numero_key').on(t.proceduraId, t.numero),
+    foreignKey({
+      name: 'procedura_versione_procedura_fk',
+      columns: [t.tenantId, t.proceduraId],
+      foreignColumns: [procedura.tenantId, procedura.id],
+    }),
+    foreignKey({
+      name: 'procedura_versione_firma_fk',
+      columns: [t.tenantId, t.firmaId],
+      foreignColumns: [firma.tenantId, firma.id],
+    }),
+    check('procedura_versione_numero_positivo', sql`${t.numero} > 0`),
+  ],
+);
+
+/**
  * F-222: voce del piano di campionamento della sede (analisi microbiologiche e di laboratorio):
  * matrice (alimento, superficie/tampone, acqua, ambiente), prodotto o punto campionato, pericolo
  * del piano HACCP (F-062) che la motiva, parametri con i criteri configurati dall'azienda
