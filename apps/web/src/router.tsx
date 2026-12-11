@@ -83,6 +83,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
+import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -500,6 +501,12 @@ const datiLegali = createRoute({
   path: '/impostazioni/dati-legali',
   component: PaginaDatiLegali,
 });
+// F-172: vista senza account per l'organo di controllo (token nel frammento `#…`).
+const ispettore = createRoute({
+  getParentRoute: () => radice,
+  path: '/ispettore',
+  component: PaginaIspettore,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -582,6 +589,7 @@ const alberoRotte = radice.addChildren([
   disiscrizioneDigest,
   clienti,
   dispositivo,
+  ispettore, // F-172 (corsia A)
   tenant.addChildren([
     inizioAzienda,
     registri,

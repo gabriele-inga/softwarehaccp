@@ -25,6 +25,7 @@ import { testiRegistri } from './it/registri.js';
 // ── corsia A ──
 import { testiManuale } from './it/manuale.js';
 import { testiDatiLegali } from './it/dati-legali.js';
+import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -53,6 +54,7 @@ export const it = {
   // ── corsia A ──
   ...testiManuale,
   ...testiDatiLegali,
+  ...testiAccessoIspettore,
 
   // ── fine corsia A ──
   // ── corsia B ──

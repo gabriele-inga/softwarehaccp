@@ -92,6 +92,7 @@ describe('ruoli e configurazione RLS', () => {
             and col.column_name = 'tenant_id'))
       order by 1`;
     expect(tabelle.map((t) => t.nome)).toEqual([
+      'accesso_ispettore',
       'addetto',
       'addetto_sede',
       'allegato',

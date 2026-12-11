@@ -197,3 +197,22 @@ Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codic
 - `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `anagrafica: {ragioneSociale, piva, codiceFiscale, azienda: campi \| null, visura, scia: campi \| null, ricevuta} | null` (con anagrafica:lettura; il Dipendente non la vede).
 - PDF (F-076): l'intestazione ha una riga di riferimenti con P.IVA, REA (Camera di commercio), SCIA (numero e data) e riconoscimento della sede, se compilati; **mai** i dati personali del titolare.
 - L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).
+
+### Accesso dell'organo di controllo con QR (F-172)
+Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/accesso-ispettore` | `{attivo: {id, sedeId, sezioni, dal, al, creatoIl, scadeIl, scaduto, pacchetto} \| null}` (mai il token) | ruolo Admin o Responsabile HACCP + registri:lettura sulla sede | — |
+| POST | `/t/:t/sedi/:s/accesso-ispettore` | `{sezioni, durataOre, dal?, al?}` → 201 come GET + `{url, qrSvg}`. Revoca i link precedenti della sede; con `pacchetto` crea la richiesta di export `pacchetto_ispezione` (F-079) e la accoda | come GET + lettura di ogni sezione scelta (`anagrafica` ⇒ anagrafica e documenti; `manuale`/`documenti` ⇒ documenti; `attestati` ⇒ formazione; `ddt` ⇒ registri; `pacchetto` ⇒ piano, registri, nc, documenti ed export:scrittura) | ✓ `accesso_ispettore` (`crea`, `revoca` dei precedenti), `export_job` |
+| DELETE | `/t/:t/sedi/:s/accesso-ispettore` | Revoca subito il link della sede → 204; nessun link ⇒ 404 | come GET | ✓ `revoca` |
+
+Rotte pubbliche (fuori da `/t/:t`, nessuna sessione): il token va nell'header **`x-accesso-ispettore`**, mai nel percorso (niente token nei log). Solo GET: qualunque altro metodo ⇒ 404. Token assente o malformato, non valido, scaduto, revocato, di un'azienda disdetta o di una sede archiviata ⇒ 404 `NON_TROVATO`. Letture in una transazione di sola lettura nella sola sede del link.
+
+| Metodo | Percorso | Descrizione | Audit |
+|---|---|---|---|
+| GET | `/ispettore` | `VistaIspettore`: `{ragioneSociale, sede, dal, al, scadeIl, sezioni, anagrafica, manuale, piani, registri, nc, documenti (con fileId della versione in vigore), attestati, ddt, pacchetto (stato)}`; sezione non inclusa ⇒ `null` | ✓ `apertura` (`accesso_ispettore`, attore `sistema`) |
+| GET | `/ispettore/file/:fileId` | URL firmato (5 min) solo per i file delle sezioni incluse (manuale, visura e ricevuta SCIA, documenti validi) della sede del link; altrimenti 404; file infetto ⇒ 422 | ✓ `scarica` (`file`, con `accessoIspettoreId`) |
+| GET | `/ispettore/pacchetto` | URL firmato del pacchetto, se incluso, completato e non scaduto; altrimenti 404 | ✓ `scarica` (`export_job`) |
+
+Limiti di frequenza sulle rotte pubbliche (parametri tecnici, in memoria come F-082, attivi con `limitiAccesso`): 120 richieste per IP in 15 minuti; dopo 20 token non validi in 15 minuti l'IP riceve 429 `TROPPI_TENTATIVI` con `retry-after` (anche con un token valido) fino alla fine della finestra.

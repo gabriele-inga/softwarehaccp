@@ -191,3 +191,22 @@ Dati legali dell'azienda e SCIA della sede. **Tutte le colonne di contenuto sono
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE, `tenant_isolation` su entrambe e `sede_scope` su `scia_sede`; GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Migrazioni `0114_titolare_scia.sql`, `0115_titolare_scia_rls.sql`. Le categorie dell'archivio "Visura camerale" e "SCIA e notifica sanitaria" si creano alla prima necessità, senza approvazione e non visibili ai dipendenti (modificabili dalle categorie).
+
+### `accesso_ispettore` (F-172)
+Link in sola lettura per l'organo di controllo (QR). **Nel DB solo l'hash SHA-256 del token** (32 byte casuali, base64url), mai il token. Al più **un link non revocato per sede** (indice unico parziale `accesso_ispettore_attivo_key (tenant_id, sede_id) WHERE revocato_il IS NULL`): generarne uno nuovo revoca i precedenti nella stessa transazione. Si revoca, mai cancellata.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `token_hash` | text not null | unique; SHA-256 esadecimale del token |
+| `sezioni` | text[] not null | sezioni incluse scelte dall'azienda (`anagrafica`, `manuale`, `piano`, `registri`, `nc`, `documenti`, `attestati`, `ddt`, `pacchetto`) |
+| `dal`, `al` | date not null | periodo dei registri, fisso (check `dal <= al`) |
+| `export_id` | uuid | FK composta → `export_job`: pacchetto PDF generato con il link (sezione `pacchetto`) |
+| `creato_da` | uuid not null | FK `utente` |
+| `creato_il` | timestamptz | |
+| `scade_il` | timestamptz not null | durata scelta alla generazione (parametro tecnico) |
+| `revocato_il`, `revocato_da` | timestamptz, uuid | revoca esplicita o sostituzione con un nuovo link |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope` (restrittiva per `app_user`); GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Chi apre il link non ha sessione né contesto aziendale: la funzione **`accesso_ispettore_per_token(p_hash text)`** (SECURITY DEFINER, `search_path` fissato, EXECUTE solo ad `app_user`; policy `accesso_ispettore_per_token_sistema` FOR SELECT TO `app_owner`) restituisce solo `id, tenant_id, sede_id` di un link non revocato, non scaduto e di un'azienda non disdetta. Tutto il resto si legge con `withTenant` (utente di sistema, sedi = la sola sede del link) in una transazione `READ ONLY`. Migrazioni `0116_accesso_ispettore.sql`, `0117_accesso_ispettore_rls.sql`.

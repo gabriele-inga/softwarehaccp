@@ -2601,6 +2601,51 @@ export const sciaSede = pgTable(
   ],
 );
 
+/**
+ * F-172: link in sola lettura per l'organo di controllo (QR). Nel DB solo l'hash SHA-256 del
+ * token; sezioni incluse scelte dall'azienda, periodo dei registri fisso, scadenza scelta alla
+ * generazione, revoca. Al più un link non revocato per sede (indice unico parziale nella
+ * migrazione custom 0117). Il pacchetto PDF, se incluso, è una richiesta di export generata con
+ * il link. Si revoca, mai cancellato.
+ */
+export const accessoIspettore = pgTable(
+  'accesso_ispettore',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    sezioni: text('sezioni').array().notNull(),
+    dal: date('dal').notNull(),
+    al: date('al').notNull(),
+    exportId: uuid('export_id'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    revocatoIl: timestamp('revocato_il', { withTimezone: true }),
+    revocatoDa: uuid('revocato_da').references(() => utente.id),
+  },
+  (t) => [
+    unique('accesso_ispettore_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('accesso_ispettore_token_hash_key').on(t.tokenHash),
+    check('accesso_ispettore_periodo', sql`${t.dal} <= ${t.al}`),
+    foreignKey({
+      name: 'accesso_ispettore_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'accesso_ispettore_export_fk',
+      columns: [t.tenantId, t.exportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
