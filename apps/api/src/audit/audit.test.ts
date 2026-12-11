@@ -96,4 +96,25 @@ describe('audit log', () => {
       '1;2026-10-02T08:00:00.000Z;utente;"Giulia; R.";modifica;sede;;;"{""nome"":""A \\""vecchio\\""""}";;',
     );
   });
+
+  it('CSV: un motivo che inizia con = non diventa una formula', () => {
+    const csv = csvAudit([
+      {
+        progressivo: 2,
+        il: '2026-10-02T08:00:00.000Z',
+        attore: 'utente',
+        utente: { id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f', nome: '@Giulia' },
+        azione: 'elimina',
+        entitaTipo: 'sede',
+        entitaId: null,
+        sedeId: null,
+        prima: null,
+        dopo: null,
+        motivo: '=HYPERLINK("http://esempio.invalid";"clic")',
+      },
+    ]);
+    expect(csv.split('\r\n')[1]).toBe(
+      `2;2026-10-02T08:00:00.000Z;utente;'@Giulia;elimina;sede;;;;;"'=HYPERLINK(""http://esempio.invalid"";""clic"")"`,
+    );
+  });
 });
