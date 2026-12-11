@@ -83,8 +83,10 @@ export async function smistaNotifiche(
     // F-071: canale email della regola (se l'utente non l'ha spento); senza in-app la notifica
     // si registra già letta, solo per la deduplica e l'invio.
     const email = regola?.canali.includes('email') === true;
+    // F-094: canale push della regola (il worker lo consegna solo con la funzione Pro).
+    const push = regola?.canali.includes('push') === true;
     const inApp = !regola || regola.canali.includes('in_app');
-    if (regola && (!regola.attiva || (!inApp && !email))) {
+    if (regola && (!regola.attiva || (!inApp && !email && !push))) {
       await tx
         .update(notificaOutbox)
         .set({ elaborataIl: sql`now()` })
@@ -131,7 +133,8 @@ export async function smistaNotifiche(
         .onConflictDoNothing({ target: [notifica.utenteId, notifica.chiaveDedup] })
         .returning({ id: notifica.id, utenteId: notifica.utenteId });
       notifiche += inserite.length;
-      if (email && inserite.length > 0) {
+      for (const canale of [...(email ? ['email'] : []), ...(push ? ['push'] : [])]) {
+        if (inserite.length === 0) break;
         const spente = new Set(
           (
             await tx
@@ -140,7 +143,7 @@ export async function smistaNotifiche(
               .where(
                 and(
                   eq(preferenzaNotifica.evento, e.evento),
-                  eq(preferenzaNotifica.canale, 'email'),
+                  eq(preferenzaNotifica.canale, canale),
                   eq(preferenzaNotifica.attiva, false),
                 ),
               )
@@ -150,7 +153,7 @@ export async function smistaNotifiche(
         if (daInviare.length > 0) {
           await tx
             .insert(notificaInvio)
-            .values(daInviare.map((n) => ({ tenantId: e.tenantId, notificaId: n.id })));
+            .values(daInviare.map((n) => ({ tenantId: e.tenantId, notificaId: n.id, canale })));
         }
       }
     }
@@ -293,19 +296,34 @@ export async function segnaSogliaAvvisata(
 export const TENTATIVI_INVIO_MAX = 5;
 export const attesaTentativoMinuti = (tentativo: number) => 2 ** (tentativo - 1);
 
-/** F-071: invii email in coda e dovuti, con i dati della notifica (bloccati per questo giro). */
-export function inviiDaFare(tx: Tx, adesso: Date, limite = 100) {
+/**
+ * F-071: invii in coda e dovuti di un canale (email; push da F-094), con i dati della notifica
+ * (bloccati per questo giro).
+ */
+export function inviiDaFare(
+  tx: Tx,
+  adesso: Date,
+  limite = 100,
+  canale: 'email' | 'push' = 'email',
+) {
   return tx
     .select({
       id: notificaInvio.id,
       tentativi: notificaInvio.tentativi,
       utenteId: notifica.utenteId,
       titolo: notifica.titolo,
+      corpo: notifica.corpo,
       link: notifica.link,
     })
     .from(notificaInvio)
     .innerJoin(notifica, eq(notifica.id, notificaInvio.notificaId))
-    .where(and(eq(notificaInvio.stato, 'in_coda'), lte(notificaInvio.prossimoTentativo, adesso)))
+    .where(
+      and(
+        eq(notificaInvio.canale, canale),
+        eq(notificaInvio.stato, 'in_coda'),
+        lte(notificaInvio.prossimoTentativo, adesso),
+      ),
+    )
     .orderBy(notificaInvio.prossimoTentativo)
     .limit(limite)
     .for('update', { of: notificaInvio, skipLocked: true });
@@ -353,7 +371,7 @@ export function preferenzeUtente(tx: Tx, utenteId: string): Promise<RigaPreferen
 export async function salvaPreferenze(
   tx: Tx,
   utenteId: string,
-  voci: readonly { evento: string; canale: 'email' | 'digest'; attiva: boolean }[],
+  voci: readonly { evento: string; canale: 'email' | 'digest' | 'push'; attiva: boolean }[],
 ): Promise<void> {
   await tx.delete(preferenzaNotifica).where(eq(preferenzaNotifica.utenteId, utenteId));
   if (voci.length > 0)

@@ -69,7 +69,8 @@ export const EVENTI_NOTIFICA = [
   { evento: 'giacenza.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];
-export const CANALI_NOTIFICA = ['in_app', 'email'] as const;
+/** F-094: `push` (Web Push, funzione Pro `notifiche_push`). */
+export const CANALI_NOTIFICA = ['in_app', 'email', 'push'] as const;
 const RUOLI = ['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor'] as const;
 
 export const schemaDatiRegola = z.object({
@@ -77,7 +78,7 @@ export const schemaDatiRegola = z.object({
   evento: z.enum(EVENTI_NOTIFICA.map((e) => e.evento) as [EventoNotifica, ...EventoNotifica[]]),
   ruoli: z.array(z.enum(RUOLI)).max(5),
   utenti: z.array(z.uuid()).max(50),
-  canali: z.array(z.enum(CANALI_NOTIFICA)).min(1).max(2),
+  canali: z.array(z.enum(CANALI_NOTIFICA)).min(1).max(3),
   /** Solo per gli eventi con scadenza: minuti di anticipo (vuoto = alla scadenza). */
   anticipoMinuti: z.number().int().min(0).max(525_600).nullable(),
   attiva: z.boolean(),
@@ -93,7 +94,7 @@ export const schemaElencoRegole = z.object({ regole: z.array(schemaRegola) });
 export const ORA_DIGEST_PREDEFINITA = 18; // ESEMPIO – da adattare con il cliente
 
 /** Canali che l'utente può spegnere per evento (l'in-app resta sempre nel centro notifiche). */
-export const CANALI_PREFERENZA = ['email', 'digest'] as const;
+export const CANALI_PREFERENZA = ['email', 'digest', 'push'] as const;
 
 export const schemaPreferenzeNotifiche = z
   .object({

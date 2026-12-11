@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFunzione } from '../../api/funzioni.js';
 import { queryRegole, useRegole } from '../../api/regole-notifica.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -36,6 +37,11 @@ function ModuloRegola({
   const op = useRegole(tenantId);
   const [ruoli, setRuoli] = useState<string[]>(regola?.ruoli ?? [...predefiniti]);
   const [canali, setCanali] = useState<string[]>(regola?.canali ?? ['in_app']);
+  // F-094: il canale push solo se il piano lo include (il server risponde comunque 403).
+  const conPush = useFunzione(tenantId, 'notifiche_push') === true;
+  const canaliVisibili = CANALI_NOTIFICA.filter(
+    (c) => c !== 'push' || conPush || regola?.canali.includes('push'),
+  );
   const unita = inMinuti ? 1 : 1440;
   const [giorni, setGiorni] = useState(
     regola?.anticipoMinuti ? String(Math.floor(regola.anticipoMinuti / unita)) : '',
@@ -83,7 +89,7 @@ function ModuloRegola({
       </fieldset>
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 font-medium">{t('canali')}</legend>
-        {CANALI_NOTIFICA.map((c) => (
+        {canaliVisibili.map((c) => (
           <label key={c} className="flex min-h-tocco items-center gap-3">
             <input
               type="checkbox"

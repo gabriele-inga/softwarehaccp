@@ -58,6 +58,23 @@ const schemaEnv = z.object({
     .optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
   SUB_RESPONSABILI: z.string().trim().optional(),
+  /**
+   * F-094: chiave pubblica VAPID delle notifiche push (base64url, 65 byte); la privata la usa
+   * solo il worker. Assente = push non configurate. Si genera con `pnpm --filter @haccp/worker
+   * vapid`.
+   */
+  VAPID_PUBLIC_KEY: z
+    .string()
+    .trim()
+    // Vuota = non configurata (la compose di produzione passa la variabile anche vuota).
+    .refine(
+      (v) =>
+        v === '' || (/^[A-Za-z0-9_-]{87}$/.test(v) && Buffer.from(v, 'base64url').length === 65),
+      {
+        error: 'deve essere una chiave P-256 non compressa in base64url',
+      },
+    )
+    .optional(),
 });
 
 /** Chiave di esempio di `.env.example`: accettata solo fuori produzione. */
@@ -81,6 +98,8 @@ export interface ConfigApi {
   log: { livello: string; dsnErrori?: string; ambiente: string };
   /** F-083: sub-responsabili del trattamento (vuoto se non configurato). */
   subResponsabili: SubResponsabile[];
+  /** F-094: chiave pubblica VAPID (assente = notifiche push non configurate). */
+  chiavePubblicaPush?: string;
 }
 
 function leggiSubResponsabili(valore: string | undefined): SubResponsabile[] {
@@ -147,6 +166,7 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
     dimensioneMaxFile: e.FILE_DIMENSIONE_MAX_MB * 1024 * 1024,
     documentazione: e.API_DOCS ? e.API_DOCS === 'true' : e.NODE_ENV !== 'production',
     subResponsabili: leggiSubResponsabili(e.SUB_RESPONSABILI),
+    ...(e.VAPID_PUBLIC_KEY ? { chiavePubblicaPush: e.VAPID_PUBLIC_KEY } : {}),
     antivirus: Boolean(e.CLAMAV_URL),
     sicurezza: {
       limitiAccesso: e.LIMITI_ACCESSO === 'attivi',

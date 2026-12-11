@@ -40,6 +40,12 @@ curl -fsS http://localhost/ready                     # {"stato":"pronto",...}
 Con l'antivirus (piano Pro): `CLAMAV_URL=tcp://clamav:3310` nel `.env` e
 `docker compose -f docker-compose.prod.yml --profile antivirus up -d`.
 
+Con le notifiche push (piano Pro, F-094): genera le chiavi una volta con
+`pnpm --filter @haccp/worker vapid` e metti `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (ed
+eventualmente `VAPID_CONTATTO=mailto:…`) nel `.env`. Il worker deve poter raggiungere i servizi
+push dei browser (`fcm.googleapis.com`, `updates.push.services.mozilla.com`,
+`web.push.apple.com`, `*.notify.windows.com`).
+
 Prova completa da zero con segreti casuali (costruzione, avvio, `/ready`, PWA e header, rete
 interna, caricamento e scaricamento di un file, PDF dal worker, poi tutto rimosso):
 

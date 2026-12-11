@@ -55,7 +55,7 @@ export const testiNotifiche = {
       auditor: 'Auditor',
     },
     canali: 'Canali',
-    canaliNomi: { in_app: 'Nell’app', email: 'Email' },
+    canaliNomi: { in_app: 'Nell’app', email: 'Email', push: 'Notifica push' },
     anticipo: 'Anticipo in giorni (facoltativo)',
     anticipoMinuti: 'Anticipo in minuti',
     anticipoMinutiN_one: '{{count}} minuto di anticipo',

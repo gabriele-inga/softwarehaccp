@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "battito": "tsx src/verifica-battito.ts"
+    "battito": "tsx src/verifica-battito.ts",
+    "vapid": "tsx src/push/genera-chiavi.ts"
   },
   "devDependencies": {
     "@types/nodemailer": "^8.0.2",
