@@ -68,6 +68,6 @@ export function queryEtichettaPubblica(token: string) {
     queryKey: ['etichetta-pubblica', token] as const,
     retry: false,
     queryFn: ({ signal }) =>
-      api.get(`/e/${encodeURIComponent(token)}`, schemaEtichettaPubblica, signal),
+      api.get(`/e?t=${encodeURIComponent(token)}`, schemaEtichettaPubblica, signal),
   });
 }

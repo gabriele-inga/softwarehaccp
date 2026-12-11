@@ -154,7 +154,7 @@ function rispondi() {
         pubblicaFinta = { token: TOKEN, dal: '2026-12-11T09:00:00.000Z' };
         return json(etichetta(null));
       },
-      [`GET /e/${TOKEN}`]: () =>
+      [`GET /e?t=${TOKEN}`]: () =>
         json({
           denominazione: 'Pane',
           ingredienti: [
@@ -314,6 +314,6 @@ describe('pagina pubblica del prodotto (F-309)', () => {
     rispondi();
     await apriPagina('/e?t=x');
     expect(await screen.findByText(/il produttore ha disattivato/)).toBeDefined();
-    expect(richieste.some((k) => k.startsWith('GET /e/'))).toBe(false);
+    expect(richieste.some((k) => k.startsWith('GET /e?'))).toBe(false);
   });
 });

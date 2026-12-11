@@ -280,7 +280,7 @@ describe('etichetta di prodotto (F-304)', () => {
     expect(token).toMatch(/^[0-9a-f]{64}$/);
 
     // Lettura senza sessione: solo campi dell'etichetta, nessun dato interno.
-    const leggi = (tk: string) => appTest.app.inject({ method: 'GET', url: `/api/v1/e/${tk}` });
+    const leggi = (tk: string) => appTest.app.inject({ method: 'GET', url: `/api/v1/e?t=${tk}` });
     const r = await leggi(token);
     expect(r.statusCode, r.body).toBe(200);
     expect(r.headers['set-cookie']).toBeUndefined();
