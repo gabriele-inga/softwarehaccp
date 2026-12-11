@@ -32,6 +32,7 @@ import { testiCsvRicette } from './it/csv-ricette.js';
 import { testiEtichette } from './it/etichette.js';
 import { testiEtichetteInterne } from './it/etichette-interne.js';
 import { testiFormatiStampa } from './it/formati-stampa.js';
+import { testiGiacenze } from './it/giacenze.js';
 import { testiMateriePrime } from './it/materie-prime.js';
 import { testiRicette } from './it/ricette.js';
 // ── fine corsia B ──
@@ -65,6 +66,7 @@ export const it = {
   ...testiEtichette,
   ...testiEtichetteInterne,
   ...testiFormatiStampa,
+  ...testiGiacenze,
   ...testiMateriePrime,
   ...testiRicette,
   // ── fine corsia B ──

@@ -60,6 +60,7 @@ export const testiComune = {
     matriceAllergeni: 'Matrice degli allergeni',
     contaminazione: 'Contaminazione crociata',
     etichetteInterne: 'Etichette interne',
+    giacenze: 'Giacenze etichettate',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',

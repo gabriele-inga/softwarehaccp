@@ -93,6 +93,7 @@ import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergen
 import { PaginaContaminazione } from './pagine/contaminazione/PaginaContaminazione.js';
 import { PaginaEtichetteInterne } from './pagine/etichette-interne/PaginaEtichetteInterne.js';
 import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
+import { PaginaGiacenze } from './pagine/giacenze/PaginaGiacenze.js';
 import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaImpaginazioneEtichetta } from './pagine/etichette/PaginaImpaginazioneEtichetta.js';
@@ -586,6 +587,12 @@ const durataInterna = createRoute({
   path: '/impostazioni/ricette/$ricettaId/etichetta-interna',
   component: PaginaDurataInterna,
 });
+// F-146: alimenti etichettati in giacenza nella sede.
+const giacenze = createRoute({
+  getParentRoute: () => tenant,
+  path: '/giacenze',
+  component: PaginaGiacenze,
+});
 
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -741,6 +748,7 @@ const alberoRotte = radice.addChildren([
     impaginazioneEtichetta,
     etichettaExport,
     traduzioniEtichetta,
+    giacenze,
     // ── fine corsia B ──
   ]),
 ]);

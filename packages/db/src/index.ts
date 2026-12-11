@@ -564,4 +564,16 @@ export {
   leggiStampaEtichette,
   type RigaStampaEtichette,
 } from './stampe-etichetta.js';
+export {
+  chiudiGiacenza,
+  elencoGiacenze,
+  giacenzeDaValutare,
+  leggiGiacenza,
+  leggiPreavvisoGiacenze,
+  registraGiacenza,
+  salvaPreavvisoGiacenze,
+  segnaGiacenzaAvvisata,
+  type RigaElencoGiacenze,
+  type RigaGiacenza,
+} from './giacenze.js';
 // ── fine corsia B ──

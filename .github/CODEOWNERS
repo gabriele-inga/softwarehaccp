@@ -140,6 +140,15 @@
 /packages/db/src/stampe-etichetta.ts           @Roby2708
 /apps/web/src/api/stampe-etichetta.ts          @Roby2708
 /e2e/test/etichette-stampa.spec.ts             @Roby2708
+/apps/api/src/giacenze/                        @Roby2708
+/apps/web/src/pagine/giacenze/                 @Roby2708
+/apps/web/src/api/giacenze.ts                  @Roby2708
+/apps/web/src/i18n/it/giacenze.ts              @Roby2708
+/apps/worker/src/giacenze*                     @Roby2708
+/packages/db/src/giacenze.ts                   @Roby2708
+/packages/shared/src/giacenze*                 @Roby2708
+/demo/dati/giacenze.ts                         @Roby2708
+/e2e/test/giacenze.spec.ts                     @Roby2708
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708
