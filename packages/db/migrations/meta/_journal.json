@@ -827,6 +827,20 @@
       "when": 1796977994225,
       "tag": "0117_accesso_ispettore_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797001358189,
+      "tag": "0118_strumenti_misura",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797001366638,
+      "tag": "0119_strumenti_misura_rls",
+      "breakpoints": true
     }
   ]
 }

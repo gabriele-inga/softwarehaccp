@@ -282,6 +282,8 @@ export const puntoControllo = pgTable(
     limiti: jsonb('limiti').notNull().default({}),
     frequenza: jsonb('frequenza'),
     apreNcAuto: boolean('apre_nc_auto').notNull().default(false),
+    /** F-221: chi compila deve indicare lo strumento di misura usato. */
+    strumentoObbligatorio: boolean('strumento_obbligatorio').notNull().default(false),
     /** Gravità della NC automatica (F-050). */
     gravitaNcId: uuid('gravita_nc_id'),
     azioniCorrettive: text('azioni_correttive')
@@ -415,6 +417,11 @@ export const registrazione = pgTable(
     sostituisceId: uuid('sostituisce_id'),
     motivoCorrezione: text('motivo_correzione'),
     firmaId: uuid('firma_id'),
+    /**
+     * F-221: strumento di misura usato (FK composta `(tenant_id, strumento_id)` nella migrazione
+     * 0119; nell'hash solo se presente, così quelli già calcolati restano validi).
+     */
+    strumentoId: uuid('strumento_id'),
     hash: text('hash').notNull().default(''),
   },
   (t) => [
@@ -1948,7 +1955,8 @@ export const scadenzaAvvisata = pgTable(
     check('scadenza_avvisata_soglia', sql`${t.soglia} IN ('in_scadenza', 'scaduto')`),
     check(
       'scadenza_avvisata_tipo',
-      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano')`,
+      // F-221: anche la prossima verifica degli strumenti di misura.
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura')`,
     ),
   ],
 );
@@ -2643,6 +2651,127 @@ export const accessoIspettore = pgTable(
       columns: [t.tenantId, t.exportId],
       foreignColumns: [exportJob.tenantId, exportJob.id],
     }),
+  ],
+);
+
+/**
+ * F-221: strumento di misura della sede (termometro, sonda, bilancia…), collegabile a
+ * un'attrezzatura. Tolleranza, intervallo tra le verifiche e preavviso li configura l'azienda
+ * (nessun default). `ultima_verifica_il`/`ultimo_esito` riassumono l'ultima verifica registrata.
+ * Si disattiva, non si cancella.
+ */
+export const strumentoMisura = pgTable(
+  'strumento_misura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    attrezzaturaId: uuid('attrezzatura_id'),
+    nome: text('nome').notNull(),
+    tipo: text('tipo').notNull(),
+    codice: text('codice'),
+    marcaModello: text('marca_modello'),
+    unitaMisura: text('unita_misura'),
+    tolleranza: numeric('tolleranza', { precision: 14, scale: 6, mode: 'number' }),
+    /** `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}` */
+    intervallo: jsonb('intervallo'),
+    prossimaVerificaIl: date('prossima_verifica_il', { mode: 'string' }),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    ultimaVerificaIl: date('ultima_verifica_il', { mode: 'string' }),
+    ultimoEsito: text('ultimo_esito'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('strumento_misura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'strumento_misura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'strumento_misura_attrezzatura_fk',
+      columns: [t.tenantId, t.attrezzaturaId],
+      foreignColumns: [attrezzatura.tenantId, attrezzatura.id],
+    }),
+    check(
+      'strumento_misura_tipo',
+      sql`${t.tipo} IN ('termometro', 'sonda', 'registratore', 'bilancia', 'altro')`,
+    ),
+    check('strumento_misura_tolleranza', sql`${t.tolleranza} IS NULL OR ${t.tolleranza} >= 0`),
+    check(
+      'strumento_misura_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+    check(
+      'strumento_misura_esito',
+      sql`${t.ultimoEsito} IS NULL OR ${t.ultimoEsito} IN ('entro_tolleranza', 'fuori_tolleranza')`,
+    ),
+    index('strumento_misura_sede_idx').on(t.tenantId, t.sedeId),
+    index('strumento_misura_prossima_idx').on(t.tenantId, t.prossimaVerificaIl),
+  ],
+);
+
+/**
+ * F-221: taratura o verifica di uno strumento (immutabile: solo INSERT/SELECT per app_user).
+ * Tolleranza fotografata al momento della verifica; certificati = file (funzionalità
+ * manutenzioni) della stessa sede; NC facoltativa se fuori tolleranza.
+ */
+export const verificaStrumento = pgTable(
+  'verifica_strumento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    strumentoId: uuid('strumento_id').notNull(),
+    tipo: text('tipo').notNull(),
+    eseguitaIl: date('eseguita_il', { mode: 'string' }).notNull(),
+    eseguitaDaTesto: text('eseguita_da_testo').notNull(),
+    valoreRiferimento: numeric('valore_riferimento', { precision: 14, scale: 6, mode: 'number' }),
+    valoreLetto: numeric('valore_letto', { precision: 14, scale: 6, mode: 'number' }),
+    scostamento: numeric('scostamento', { precision: 14, scale: 6, mode: 'number' }),
+    tolleranza: numeric('tolleranza', { precision: 14, scale: 6, mode: 'number' }),
+    esito: text('esito').notNull(),
+    note: text('note'),
+    certificati: uuid('certificati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    ncId: uuid('nc_id'),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('verifica_strumento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'verifica_strumento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'verifica_strumento_strumento_fk',
+      columns: [t.tenantId, t.strumentoId],
+      foreignColumns: [strumentoMisura.tenantId, strumentoMisura.id],
+    }),
+    foreignKey({
+      name: 'verifica_strumento_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('verifica_strumento_tipo', sql`${t.tipo} IN ('taratura', 'verifica')`),
+    check('verifica_strumento_esito', sql`${t.esito} IN ('entro_tolleranza', 'fuori_tolleranza')`),
+    check(
+      'verifica_strumento_valori',
+      sql`(${t.valoreRiferimento} IS NULL) = (${t.valoreLetto} IS NULL)`,
+    ),
+    index('verifica_strumento_strumento_idx').on(t.strumentoId, t.eseguitaIl),
   ],
 );
 
