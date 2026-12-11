@@ -2,6 +2,7 @@
  * Dati demo delle etichette interne (F-103, corsia B): durata e conservazione di fantasia per i
  * ravioli della demo e una stampa di Ahmed. Durate e temperature reali le stabilisce l'azienda.
  * F-144: una bonifica del salmone (registrazione F-147) da collegare all'etichetta.
+ * F-145: due formati di stampa (foglio A4 da 24 e rotolo) presi dai modelli, da adattare.
  */
 import { randomUUID } from 'node:crypto';
 import type { ContestoDemo } from './base.js';
@@ -19,6 +20,39 @@ export async function seminaEtichetteInterne(ctx: ContestoDemo): Promise<void> {
   const ravioli = ricette.corpo.ricette.find(
     (r) => r.nome === 'Ravioli ricotta e mozzarella (demo)',
   );
+  // ESEMPIO – valore dimostrativo: misure dei modelli di F-145 (packages/shared/src/formati-stampa.ts);
+  // l'azienda usa quelle scritte sulla confezione delle sue etichette.
+  const formati = [
+    {
+      nome: 'A4 · 24 etichette 70 × 37 mm (demo)',
+      tipo: 'foglio',
+      paginaLarghezzaMm: 210,
+      paginaAltezzaMm: 297,
+      etichettaLarghezzaMm: 70,
+      etichettaAltezzaMm: 37,
+      colonne: 3,
+      righe: 8,
+      margineAltoMm: 0.5,
+      margineSinistroMm: 0,
+      spazioColonneMm: 0,
+      spazioRigheMm: 0,
+    },
+    {
+      nome: 'Rotolo 62 × 29 mm (demo)',
+      tipo: 'rotolo',
+      paginaLarghezzaMm: 62,
+      paginaAltezzaMm: 29,
+      etichettaLarghezzaMm: 62,
+      etichettaAltezzaMm: 29,
+      colonne: 1,
+      righe: 1,
+      margineAltoMm: 0,
+      margineSinistroMm: 0,
+      spazioColonneMm: 0,
+      spazioRigheMm: 0,
+    },
+  ];
+  for (const f of formati) await api.chiama('POST', `${t}/etichette/formati`, f, marco);
   if (!ravioli) return;
   // ESEMPIO – valore dimostrativo: composizione dei ravioli, così gli allergeni arrivano
   // sull'etichetta e le preparazioni propongono i lotti di ricotta e mozzarella (F-315).
