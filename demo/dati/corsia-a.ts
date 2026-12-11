@@ -3,6 +3,7 @@
  * Ogni modulo ha il suo file `demo/dati/<modulo>.ts` con `export async function semina…(ctx)`
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia A.
  */
+import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
@@ -22,4 +23,7 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaStrumenti(ctx);
   // F-228: riesame periodico del piano firmato, con il prossimo in scadenza.
   await seminaRiesame(ctx);
+  // F-222: piano di campionamento collegato ai pericoli, un esito soddisfacente e uno non
+  // soddisfacente con la sua NC.
+  await seminaAnalisi(ctx);
 }

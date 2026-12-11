@@ -277,3 +277,49 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0120_riesame_piano.sql`, `0121_riesame_piano_rls.sql`. `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+
+
+### `voce_campionamento` ed `esito_analisi` (F-222)
+Piano di campionamento della sede e registro degli esiti di laboratorio. Ricerca:
+`docs/ricerche/F-222-analisi-laboratorio.md`. **Nessun valore predefinito**: criteri, frequenza e
+preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
+`packages/shared/src/analisi-esempi.ts` e si copiano solo su richiesta).
+
+`voce_campionamento` (mai cancellata: si disattiva):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede` |
+| `nome` | text | |
+| `matrice` | text | check `alimento`, `superficie`, `acqua`, `ambiente` |
+| `oggetto` | text | prodotto, punto o area |
+| `pericolo_id` | uuid null | FK composta → `pericolo` `ON DELETE SET NULL (pericolo_id)`: il pericolo che motiva il campionamento (obbligatorio alla creazione, nella versione in uso di un piano della sede o aziendale) |
+| `pericolo_testo` | text | "descrizione · fase" com'era quando è stato scelto (resta se il pericolo sparisce dalla bozza) |
+| `motivazione`, `laboratorio` | text null | |
+| `parametri` | jsonb | `[{id, nome, metodo, criterio, fonte}]`, criterio `{tipo:'limite', limite, limiteMassimo?, unita}` o `{tipo:'assenza', quantita?}` o null |
+| `intervallo` | jsonb null | `{ogni, unita}` come le frequenze di manutenzione |
+| `prossimo_il` | date null | ricalcolata dall'intervallo dopo l'esito più recente |
+| `preavviso_giorni` | int null | check 1–365; vuoto ⇒ anticipo della regola di notifica |
+| `ultimo_campionamento_il`, `ultimo_esito` | date, text null | riepilogo dell'esito più recente |
+| `attiva` | boolean | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`esito_analisi` (un campionamento; si aggiorna solo per completare la valutazione o collegare la NC):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id`, `voce_id` | uuid | FK composta → `voce_campionamento` |
+| `campionato_il` | date | non futura |
+| `laboratorio`, `numero_referto` | text | |
+| `referto_il` | date null | ≥ `campionato_il` |
+| `referti` | uuid[] | file `registri` della stessa sede, caricati |
+| `risultati` | jsonb | per parametro: nome e criterio in vigore, valore, `minoreDi`, rilevato, testo, esito, `manuale` |
+| `esito` | text | check `soddisfacente`, `accettabile`, `non_soddisfacente`, `da_valutare` (il peggiore dei parametri) |
+| `note` | text null | |
+| `nc_id` | uuid null | FK composta → `non_conformita` |
+| `registrato_da`, `valutato_da` | uuid | |
+| `valutato_il`, `creato_il` | timestamptz | |
+
+`scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
+`sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+`0125_analisi_laboratorio.sql`, `0126_analisi_laboratorio_rls.sql`.

@@ -83,6 +83,13 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registrare tarature e verifiche: `manutenzioni` in scrittura; aprire la NC (con la verifica o dalla scheda): anche `nc` in scrittura.
 - Indicare lo strumento in una registrazione segue il permesso dei registri (nessun permesso aggiuntivo).
 
+## Analisi di laboratorio (F-222, corsia A)
+- Vedere piano di campionamento ed esiti: `piano` **o** `registri` in lettura sulla sede (anche l'Auditor e il Dipendente).
+- Configurare le voci (pericolo, parametri e criteri, frequenza, disattivazione): `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Elenco dei pericoli collegabili: `piano` in lettura.
+- Registrare un esito con il referto: `registri` in scrittura. Completare la valutazione di un esito "da valutare": `piano` in scrittura.
+- Aprire la NC (con l'esito, la valutazione o dalla scheda): anche `nc` in scrittura.
+- Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

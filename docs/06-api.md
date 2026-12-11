@@ -237,6 +237,24 @@ Scadenza configurata sul piano, nessun default (senza data nulla scade). Stato d
 - Modalità ispezione: `piani[].riesame = {ultimoIl, esito, prossimoIl, stato}` (ultimo riesame firmato).
 - Proposte (F-152): `evento` può essere `riesame` (sezioni vuote).
 
+### Analisi microbiologiche e di laboratorio (F-222)
+Lettura: `piano` **o** `registri` in lettura sulla sede. Stato derivato della voce: `non_soddisfacente` o `da_valutare` (esito più recente), `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato`. Criteri, frequenza e preavviso senza valori predefiniti.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/analisi` | `{voci: [VoceAnalisi]}` (con `stato`, `pericoloTesto`, `pericoloAttuale`) | lettura | — |
+| GET | `/t/:t/sedi/:s/analisi/pericoli` | `{pericoli: [{id, descrizione, categoria, fase, piano, aziendale}]}` della versione in uso dei piani della sede e aziendali | piano:lettura | — |
+| POST | `/t/:t/sedi/:s/analisi` | `{nome, matrice, oggetto, pericoloId, motivazione?, laboratorio?, parametri (1–30), intervallo?, prossimoIl?, preavvisoGiorni?}` → 201; pericolo non nella versione in uso di un piano della sede o aziendale ⇒ 422 `PERICOLO_NON_VALIDO` | piano:scrittura | ✓ `voce_campionamento` |
+| GET | `/t/:t/sedi/:s/analisi/:id` | Voce + `esiti` (dal campionamento più recente) | lettura | — |
+| PATCH | `/t/:t/sedi/:s/analisi/:id` | Campi della creazione + `attiva`; i parametri con `id` lo conservano | piano:scrittura | ✓ (prima → dopo) |
+| POST | `/t/:t/sedi/:s/analisi/:id/esiti` | `{campionatoIl, laboratorio, numeroReferto?, refertoIl?, referti?, risultati: [{parametroId, valore?, minoreDi?, rilevato?, testo?, esito?}], note?, apriNc?}` → 201. L'esito di ogni parametro lo calcola il server sul criterio (≤ m soddisfacente, tra m e M accettabile, oltre non soddisfacente; rilevato ⇒ non soddisfacente; "< x" sopra m ⇒ a mano); `esito` a mano solo se non calcolabile, altrimenti `da_valutare`. Data futura ⇒ 422 `DATA_NEL_FUTURO`; voce disattivata ⇒ 422 `VOCE_DISATTIVATA`; parametro non della voce ⇒ 422 `PARAMETRO_NON_VALIDO`; referti non `registri` della sede ⇒ 422 `ALLEGATO_NON_VALIDO`; `apriNc` senza esito non soddisfacente ⇒ 422 `NC_NON_PREVISTA`. Se è il campionamento più recente aggiorna ultimo esito e (con `intervallo`) il prossimo | registri:scrittura (+ nc:scrittura con `apriNc`) | ✓ `esito_analisi`, `voce_campionamento`, NC |
+| POST | `/t/:t/sedi/:s/analisi/:id/esiti/:esitoId/valutazione` | `{risultati: [{parametroId, esito}], apriNc?}`: completa tutti i parametri `da_valutare` (422 `VALUTAZIONE_INCOMPLETA`); esito non da valutare ⇒ 422 `ESITO_GIA_VALUTATO` | piano:scrittura (+ nc:scrittura con `apriNc`) | ✓ `esito_analisi` modifica |
+| POST | `/t/:t/sedi/:s/analisi/:id/esiti/:esitoId/nc` | NC per un esito non soddisfacente → 201 `{ncId}`; altrimenti 422 `NC_NON_PREVISTA`, già aperta ⇒ 422 `NC_GIA_APERTA` | lettura + nc:scrittura | ✓ NC, `esito_analisi` |
+
+- Scadenze unificate (`GET /t/:t/scadenze`, F-157): tipo `analisi` (prossimo campionamento in preavviso o scaduto); dal cruscotto con `registri` in lettura. Il calendario attività (F-097) non le mostra.
+- Ispezione (`GET …/ispezione`, F-148) e link dell'organo di controllo (F-172, sezione `analisi`, permesso `registri`): `analisi: [{voce, matrice, oggetto, campionatoIl, laboratorio, numeroReferto, esito, referti}]` del periodo; i referti sono scaricabili con il token.
+- Preparazione al controllo (F-229), voce `analisi_microbiologiche`: nessuna voce ⇒ `a_mano` (`analisi_assenti`); esiti non soddisfacenti o da valutare o campionamenti scaduti ⇒ `da_guardare`; nel preavviso ⇒ `da_guardare` (`analisi_in_scadenza`); nessun esito ⇒ `a_mano` (`analisi_senza_esiti`); altrimenti `dati_presenti`. Link a `/analisi`.
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
@@ -265,4 +283,4 @@ Voci della "Checklist pratica prima di un controllo" (§26 delle Linee guida HAC
 
 - Strumenti di misura (F-221, strumenti attivi della sede): nessuno ⇒ `a_mano` ("se previsti"); ultimo esito fuori tolleranza o prossima verifica scaduta ⇒ `da_guardare` con i conteggi (`fuori`, `scaduti`, `inScadenza`); nel preavviso dello strumento ⇒ `da_guardare`; altrimenti `dati_presenti` (con il numero di strumenti senza prossima verifica programmata, se ci sono). Link a `/impostazioni/strumenti`.
 - Riesame del piano (F-228, voce `riesame_piano` dopo "Verifica periodica"): nessun piano ⇒ `da_guardare`; un riesame scaduto o nel preavviso ⇒ `da_guardare`; un piano senza data del prossimo riesame ⇒ `a_mano` (nessun intervallo predefinito); un piano senza riesame firmato ⇒ `a_mano`; altrimenti `dati_presenti` con l'ultimo riesame firmato e il prossimo. `valori.pianoId` solo se il piano è uno: il link porta al suo riesame (`/piano/:id/riesame`), altrimenti all'elenco dei piani.
-- Sempre `a_mano` oggi: planimetria (F-226), allergeni, procedure conosciute dagli addetti, analisi microbiologiche (F-222). Il manuale presente e approvato resta `a_mano` (la coerenza col reale non si calcola).
+- Sempre `a_mano` oggi: planimetria (F-226), allergeni, procedure conosciute dagli addetti (le analisi microbiologiche sono calcolate da F-222, vedi sopra). Il manuale presente e approvato resta `a_mano` (la coerenza col reale non si calcola).

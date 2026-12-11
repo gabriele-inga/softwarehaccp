@@ -189,6 +189,51 @@ describe('scadenze', () => {
     ]);
   });
 
+  it('F-222: campionamenti nel preavviso e scaduti; non le voci disattivate o senza data', async () => {
+    const tenantId = randomUUID();
+    const sedeId = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into sede (id, tenant_id, nome) values (${sedeId}, ${tenantId}, 'S')`;
+    const voce = async (
+      nome: string,
+      prossimo: string | null,
+      preavviso: number | null,
+      attiva = true,
+    ) => {
+      const id = randomUUID();
+      await admin`insert into voce_campionamento (id, tenant_id, sede_id, nome, matrice, oggetto,
+          pericolo_testo, prossimo_il, preavviso_giorni, attiva)
+        values (${id}, ${tenantId}, ${sedeId}, ${nome}, 'superficie', 'Banco', 'Listeria',
+          ${prossimo}, ${preavviso}, ${attiva})`;
+      return id;
+    };
+    const scaduta = await voce('Tampone banco', '2026-09-30', null);
+    // ESEMPIO – valore dimostrativo: preavviso di 10 giorni solo per la prova.
+    const vicina = await voce('Acqua rubinetto', '2026-10-08', 10);
+    await voce('Gelato', '2026-12-31', 10);
+    await voce('Senza data', null, null);
+    await voce('Disattivata', '2026-09-01', null, false);
+    await esegui(tenantId, new Date('2026-10-02T10:00:00Z'));
+    await esegui(tenantId, new Date('2026-10-02T11:00:00Z'));
+    const righe = await admin<{ chiave: string; titolo: string; link: string; evento: string }[]>`
+      select chiave, titolo, link, evento from notifica_outbox where tenant_id = ${tenantId}
+      order by titolo`;
+    expect(righe).toEqual([
+      {
+        chiave: `camp:${vicina}:2026-10-08:in_scadenza`,
+        titolo: 'Campionamento in scadenza: Acqua rubinetto',
+        link: `/t/${tenantId}/analisi/${sedeId}/${vicina}`,
+        evento: 'analisi.campionamento_scaduto',
+      },
+      {
+        chiave: `camp:${scaduta}:2026-09-30:scaduto`,
+        titolo: 'Campionamento scaduto: Tampone banco',
+        link: `/t/${tenantId}/analisi/${sedeId}/${scaduta}`,
+        evento: 'analisi.campionamento_scaduto',
+      },
+    ]);
+  });
+
   it('F-070: documenti e attestati, in scadenza e poi scaduti, una volta per soglia', async () => {
     const tenantId = randomUUID();
     const sedeId = randomUUID();

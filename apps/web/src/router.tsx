@@ -90,6 +90,8 @@ import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPrepara
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
+import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -551,6 +553,17 @@ const riesamePiano = createRoute({
   path: '/piano/$pianoId/riesame',
   component: PaginaRiesame,
 });
+// F-222: piano di campionamento della sede corrente e scheda della voce (esiti di laboratorio).
+const analisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi',
+  component: PaginaAnalisi,
+});
+const voceAnalisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi/$sedeId/$voceId',
+  component: PaginaVoceAnalisi,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -701,6 +714,8 @@ const alberoRotte = radice.addChildren([
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
+    analisi,
+    voceAnalisi,
 
     // ── fine corsia A ──
     // ── corsia B ──

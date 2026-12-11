@@ -29,6 +29,7 @@ import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 import { testiAutovalutazione } from './it/autovalutazione.js';
 import { testiStrumenti } from './it/strumenti.js';
 import { testiRiesame } from './it/riesame.js';
+import { testiAnalisi } from './it/analisi.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -61,6 +62,7 @@ export const it = {
   ...testiAutovalutazione,
   ...testiStrumenti,
   ...testiRiesame,
+  ...testiAnalisi,
 
   // ── fine corsia A ──
   // ── corsia B ──

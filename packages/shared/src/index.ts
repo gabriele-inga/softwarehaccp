@@ -62,6 +62,8 @@ export * from './accesso-ispettore.js';
 export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './riesame.js';
+export * from './analisi.js';
+export * from './analisi-esempi.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

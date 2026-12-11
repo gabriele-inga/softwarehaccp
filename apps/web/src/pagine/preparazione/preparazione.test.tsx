@@ -118,6 +118,7 @@ const dati: DatiAutovalutazione = {
     prossimoIl: '2026-12-20',
   },
   documenti: { scaduti: 1, inScadenza: 0 },
+  analisi: null,
 };
 
 function rispondi() {

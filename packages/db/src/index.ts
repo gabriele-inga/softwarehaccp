@@ -487,6 +487,7 @@ export * from './accesso-ispettore.js';
 // F-229: preparazione al controllo.
 export * from './preparazione-controllo.js';
 export * from './strumenti.js';
+export * from './analisi.js';
 export * from './riesame.js';
 
 // ── fine corsia A ──
