@@ -295,7 +295,6 @@ export function rotteCsvRicette(istanza: FastifyInstance, { db }: { db: Db }): v
             const nuova = await creaRicetta(tx, {
               tenantId: ctx.tenantId,
               nome: r.nome,
-              ingredienti: [],
               note: null,
               ...campi,
             });
@@ -347,9 +346,7 @@ export function rotteCsvRicette(istanza: FastifyInstance, { db }: { db: Db }): v
             );
           const vecchia = await composizioneDi(tx, [id]);
           await salvaComposizione(tx, ctx.tenantId, id, nuove);
-          await modificaRicetta(tx, id, {
-            ingredienti: distinti(nuove.map((n) => n.materiaPrimaId)),
-          });
+          await modificaRicetta(tx, id, { aggiornatoDa: ctx.userId });
           await audit(tx, contestoAudit(ctx), {
             azione: 'modifica',
             entitaTipo: 'ricetta',

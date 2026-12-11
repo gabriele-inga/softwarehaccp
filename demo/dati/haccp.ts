@@ -984,10 +984,8 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
     const ricetta = await api.chiama<{ id: string }>(
       'POST',
       `${t}/ricette`,
-      {
-        nome: 'Ravioli ricotta e mozzarella (demo)',
-        ingredienti: [materie.get('Ricotta (demo)'), materie.get('Mozzarella (demo)')],
-      },
+      // F-315: la composizione (che propone le materie prime) la dà demo/dati/etichette-interne.ts.
+      { nome: 'Ravioli ricotta e mozzarella (demo)' },
       marco,
     );
     const lottoDi = (codice: string) =>

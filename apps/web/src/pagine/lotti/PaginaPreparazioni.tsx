@@ -1,7 +1,7 @@
 import type { DatiPreparazione, Lotto } from '@haccp/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryLotti,
@@ -10,6 +10,9 @@ import {
   useNuovaPreparazione,
 } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
+// ── corsia B ── F-315: materie prime proposte dalla composizione della ricetta (F-300).
+import { queryRicetta } from '../../api/ricette.js';
+// ── fine corsia B ──
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -37,7 +40,26 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
   const [nome, setNome] = useState('');
   const [scelte, setScelte] = useState<Scelta[]>(['']);
   const [quantita, setQuantita] = useState('');
-  const ricetta = ricette.data?.ricette.find((r) => r.id === ricettaId);
+  // ── corsia B ── F-315: una riga per ogni ingrediente della composizione; per le materie prime
+  // si propongono i loro lotti, per i semilavorati tutte le scelte. Senza composizione, una riga.
+  const qc = useQueryClient();
+  const [materieProposte, setMaterieProposte] = useState<(string | undefined)[]>([]);
+  const ultimaRicetta = useRef('');
+  function proponiDaComposizione(id: string) {
+    ultimaRicetta.current = id;
+    setMaterieProposte([]);
+    void qc.fetchQuery(queryRicetta(tenantId, id)).then(
+      (d) => {
+        // Una risposta arrivata dopo il cambio di ricetta non vale più.
+        if (ultimaRicetta.current !== id) return;
+        const materie = d.composizione.map((c) => c.materiaPrimaId ?? undefined);
+        setMaterieProposte(materie);
+        setScelte(materie.length > 0 ? materie.map(() => '') : ['']);
+      },
+      () => undefined,
+    );
+  }
+  // ── fine corsia B ──
   const lottiDi = (materiaId?: string): Lotto[] =>
     (lotti.data?.lotti ?? []).filter((l) => !materiaId || l.materiaPrimaId === materiaId);
   function scegliRicetta(id: string) {
@@ -45,7 +67,11 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
     const r = ricette.data?.ricette.find((x) => x.id === id);
     if (r) {
       setNome(r.nome);
-      setScelte(r.ingredienti.map(() => ''));
+      setScelte(['']);
+      proponiDaComposizione(r.id); // corsia B (F-315)
+    } else {
+      ultimaRicetta.current = ''; // corsia B (F-315)
+      setMaterieProposte([]); // corsia B (F-315)
     }
   }
   function invia(e: FormEvent) {
@@ -65,6 +91,8 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
       {
         onSuccess: () => {
           setRicettaId('');
+          ultimaRicetta.current = ''; // corsia B (F-315)
+          setMaterieProposte([]); // corsia B (F-315)
           setNome('');
           setScelte(['']);
           setQuantita('');
@@ -124,7 +152,7 @@ function NuovaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-medium">{t('preparazioni.ingredienti')}</legend>
         {scelte.map((s, i) => {
-          const materiaId = ricetta?.ingredienti[i];
+          const materiaId = materieProposte[i]; // corsia B (F-315)
           return (
             <label key={i} className="flex flex-col gap-1">
               <span className="text-sm">{t('preparazioni.ingrediente', { n: i + 1 })}</span>

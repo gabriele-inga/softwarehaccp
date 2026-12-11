@@ -26,7 +26,7 @@ export async function leggiRicetta(tx: Tx, id: string): Promise<RigaRicetta | nu
 
 export async function creaRicetta(
   tx: Tx,
-  d: Pick<RigaRicetta, 'tenantId' | 'nome' | 'ingredienti' | 'note'> &
+  d: Pick<RigaRicetta, 'tenantId' | 'nome' | 'note'> &
     Partial<
       Pick<
         RigaRicetta,
@@ -45,7 +45,6 @@ export async function modificaRicetta(
     Pick<
       RigaRicetta,
       | 'nome'
-      | 'ingredienti'
       | 'note'
       | 'attiva'
       | 'tipo'
