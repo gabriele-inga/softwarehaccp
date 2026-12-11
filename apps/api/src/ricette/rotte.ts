@@ -72,7 +72,6 @@ const nomeDuplicato = () =>
 export const ricettaPubblica = (r: RigaRicetta): Ricetta => ({
   id: r.id,
   nome: r.nome,
-  ingredienti: r.ingredienti,
   note: r.note,
   attiva: r.attiva,
   tipo: r.tipo === 'semilavorato' ? 'semilavorato' : 'prodotto',
@@ -132,14 +131,6 @@ const distinti = (valori: readonly (string | null)[]) => [
 export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
   const parametriRicetta = z.object({ tenantId: z.uuid(), ricettaId: z.uuid() });
-
-  /** F-142: `ingredienti` (solo materie prime, senza quantità) resta per compatibilità. */
-  async function controllaMaterie(tx: Tx, ids: readonly string[]) {
-    for (const id of ids) {
-      const m = await leggiMateriaPrima(tx, id);
-      if (!m) throw new ErroreApi(422, 'MATERIA_NON_VALIDA', 'Materia prima inesistente');
-    }
-  }
 
   app.get(
     '/ricette',
@@ -250,11 +241,9 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
       richiedi(ctx, 'config_registri', 'scrittura');
       const b = req.body;
       const r = await withTenant(db, contestoDb(ctx), async (tx) => {
-        await controllaMaterie(tx, b.ingredienti ?? []);
         const riga = await creaRicetta(tx, {
           tenantId: ctx.tenantId,
           nome: b.nome,
-          ingredienti: b.ingredienti ?? [],
           note: b.note ?? null,
           tipo: b.tipo ?? 'prodotto',
           resaPercentuale: b.resaPercentuale ?? null,
@@ -294,7 +283,6 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await leggiRicetta(tx, req.params.ricettaId);
         if (!prima) throw nonTrovato();
-        await controllaMaterie(tx, b.ingredienti ?? []);
         if (b.attiva === false && prima.attiva) {
           const usata = await ricetteCheUsano(tx, prima.id);
           if (usata.length > 0)
@@ -309,7 +297,6 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
           (
             [
               'nome',
-              'ingredienti',
               'note',
               'attiva',
               'tipo',
@@ -395,11 +382,7 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
             `Al massimo ${String(LIVELLI_MAX_RICETTA)} livelli di semilavorati uno dentro l’altro`,
           );
         await salvaComposizione(tx, ctx.tenantId, prima.id, nuove);
-        // F-142: le materie prime dirette restano proposte nelle preparazioni.
-        const dopo = await modificaRicetta(tx, prima.id, {
-          ingredienti: distinti(nuove.map((n) => n.materiaPrimaId)),
-          aggiornatoDa: ctx.userId,
-        });
+        const dopo = await modificaRicetta(tx, prima.id, { aggiornatoDa: ctx.userId });
         if (!dopo) throw nonTrovato();
         const risultato = await dettaglio(tx, dopo);
         await audit(tx, contestoAudit(ctx), {

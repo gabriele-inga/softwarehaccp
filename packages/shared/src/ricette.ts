@@ -31,10 +31,9 @@ const campiCalcolo = {
   porzioniPerRicetta: z.number().int().positive().max(100_000).nullable().optional(),
 };
 
-/** F-142/F-300: dati di una ricetta. `ingredienti` (solo materie prime) resta per compatibilità. */
+/** F-142/F-300: dati di una ricetta (gli ingredienti sono la composizione, F-300/F-315). */
 export const schemaDatiRicetta = z.object({
   nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
-  ingredienti: z.array(z.uuid()).max(RIGHE_MAX_COMPOSIZIONE).optional(),
   note: testo(500).nullable().optional(),
   ...campiCalcolo,
 });
@@ -48,8 +47,6 @@ export const schemaRicetta = z
   .object({
     id: z.uuid(),
     nome: z.string(),
-    /** Materie prime dirette in ordine (per proporle nelle preparazioni, F-142). */
-    ingredienti: z.array(z.uuid()),
     note: z.string().nullable(),
     attiva: z.boolean(),
     // F-300: default per i client e le prove scritti prima dei campi nuovi (F-142).
