@@ -124,6 +124,8 @@ describe('ruoli e configurazione RLS', () => {
       'matrice_rischio',
       'membership',
       'membership_sede',
+      'menu_allergeni',
+      'menu_allergeni_voce',
       'modello_documento',
       'modello_registro',
       'modello_registro_versione',

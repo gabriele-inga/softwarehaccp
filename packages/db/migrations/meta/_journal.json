@@ -848,6 +848,20 @@
       "when": 1796947454493,
       "tag": "0120_etichetta_per_token",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796949086804,
+      "tag": "0121_menu_allergeni",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796949088059,
+      "tag": "0122_menu_allergeni_rls",
+      "breakpoints": true
     }
   ]
 }
