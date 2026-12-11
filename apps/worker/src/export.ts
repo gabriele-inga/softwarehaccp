@@ -26,6 +26,7 @@ import {
   pdfConfrontoSedi,
   pdfAllergeniMenu,
   pdfContaminazione,
+  pdfOrganigramma,
   pdfSchedeProdotto,
   pdfMatriceAllergeni,
   pdfModulo,
@@ -52,6 +53,7 @@ import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-m
 import { datiNc } from './export-nc.js';
 import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
 import { datiContaminazione } from './export-contaminazione.js';
+import { datiOrganigramma } from './export-organigramma.js';
 import { datiSchedeProdotto } from './export-scheda-prodotto.js';
 import { documentoEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
@@ -186,6 +188,9 @@ const MODELLI: Record<string, Componi> = {
   // F-322: schede prodotto (prodotto e permesso verificati alla richiesta).
   scheda_prodotto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfSchedeProdotto(intestazione, await datiSchedeProdotto(tx, e.parametri), adesso)),
+  // F-227: organigramma (anagrafica e sedi verificate alla richiesta).
+  organigramma: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfOrganigramma(intestazione, await datiOrganigramma(tx, e.parametri, adesso), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.

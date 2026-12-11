@@ -103,6 +103,7 @@ import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubbl
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
+import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -601,6 +602,13 @@ const impostazioniRifiuti = createRoute({
   path: '/impostazioni/rifiuti',
   component: PaginaRifiuti,
 });
+
+// F-227: organigramma e responsabilità (generato dall'anagrafica).
+const organigramma = createRoute({
+  getParentRoute: () => tenant,
+  path: '/organigramma',
+  component: PaginaOrganigramma,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -757,6 +765,7 @@ const alberoRotte = radice.addChildren([
     traduzioniEtichetta,
     giacenze,
     impostazioniRifiuti,
+    organigramma,
     // ── fine corsia B ──
   ]),
 ]);

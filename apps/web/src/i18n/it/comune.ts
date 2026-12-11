@@ -62,6 +62,7 @@ export const testiComune = {
     etichetteInterne: 'Etichette interne',
     giacenze: 'Giacenze etichettate',
     rifiuti: 'Gestione rifiuti',
+    organigramma: 'Organigramma e responsabilità',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',
