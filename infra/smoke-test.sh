@@ -20,7 +20,7 @@ STORAGE_SECRET_KEY=$(casuale)
 SMTP_URL=smtp://localhost:25
 EMAIL_MITTENTE=Registri HACCP <noreply@localhost>
 OPERATORE_EMAIL=operatore@esempio.it
-CA_AGGIUNTIVA=${CA_AGGIUNTIVA:-/dev/null}
+CA_AGGIUNTIVA=${CA_AGGIUNTIVA:-./docker/ca-vuota.crt}
 RESTIC_REPOSITORY=/repository
 RESTIC_PASSWORD=$(casuale)
 FINE
