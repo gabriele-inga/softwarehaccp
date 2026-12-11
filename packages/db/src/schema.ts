@@ -2798,4 +2798,40 @@ export const contaminazioneCrociata = pgTable(
   ],
 );
 
+/**
+ * F-322: scheda del prodotto finito per il piano e il manuale (Comunicazione 2022/C 355/01,
+ * All. II punti 4.2–4.3). Testi liberi dell'operatore, vuoti finché non li compila; composizione
+ * e allergeni dalle ricette, durata e conservazione dall'etichetta (F-304). Mai cancellata.
+ * Fonte: docs/ricerche/F-322-scheda-prodotto.md
+ */
+export const schedaProdotto = pgTable(
+  'scheda_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    origineMaterie: text('origine_materie'),
+    caratteristiche: text('caratteristiche'),
+    trasformazione: text('trasformazione'),
+    confezionamento: text('confezionamento'),
+    distribuzione: text('distribuzione'),
+    criteri: text('criteri'),
+    usoPrevisto: text('uso_previsto'),
+    consumatori: text('consumatori'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('scheda_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'scheda_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+  ],
+);
+
 // ── fine corsia B ──
