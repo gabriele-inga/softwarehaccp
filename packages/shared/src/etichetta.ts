@@ -93,9 +93,33 @@ export const ETICHETTA_VUOTA: DatiEtichetta = {
 };
 
 /** Parametri della singola stampa. */
+/**
+ * F-305: formati di stampa (scelti alla stampa, non salvati). Contenuto per formato:
+ * docs/ricerche/F-305-formati-etichetta.md (art. 13 par. 3 e 5, art. 16 par. 2 Reg. 1169/2011;
+ * art. 19 D.Lgs. 231/2017; art. 14 Codice del consumo). Misure e caratteri nei modelli PDF.
+ */
+export const FORMATI_ETICHETTA = [
+  'completo',
+  'retro',
+  'piccola',
+  'minima',
+  'sfuso',
+  'peso_variabile',
+] as const;
+export type FormatoEtichetta = (typeof FORMATI_ETICHETTA)[number];
+
+/** Limite tecnico del peso alla stampa (100 kg) e del prezzo al kg, non valori normativi. */
+const PESO_MAX_G = 100_000;
+const PREZZO_MAX_KG = 100_000;
+
 export const schemaStampaEtichetta = z.object({
   lotto: z.string().trim().min(1).max(40).nullable().optional(),
   dataProduzione: z.iso.date().nullable().optional(),
+  formato: z.enum(FORMATI_ETICHETTA).optional(),
+  /** F-305: peso netto della singola confezione a peso variabile, in grammi. */
+  pesoNettoG: z.coerce.number().positive().max(PESO_MAX_G).optional(),
+  /** F-305: prezzo al kg in euro (sfuso e peso variabile). */
+  prezzoKg: z.coerce.number().min(0).max(PREZZO_MAX_KG).optional(),
 });
 export type StampaEtichetta = z.infer<typeof schemaStampaEtichetta>;
 
@@ -130,8 +154,13 @@ export type Segmento = z.infer<typeof schemaSegmento>;
 
 export const schemaEtichettaComposta = z
   .object({
-    denominazione: z.string(),
+    formato: z.enum(FORMATI_ETICHETTA),
+    /** `null` sul retro: la denominazione va sul fronte (art. 13 par. 5). */
+    denominazione: z.string().nullable(),
     ingredienti: z.array(schemaSegmento),
+    /** Formato minimo senza elenco: «Contiene: …» (art. 21 par. 1, secondo comma). */
+    contiene: z.string().nullable(),
+    prezzo: z.object({ perKg: z.string(), totale: z.string().nullable() }).nullable(),
     tracce: z.string().nullable(),
     quantitaNetta: z.string().nullable(),
     /** `null` finché non c'è la data di produzione (anteprima). */
@@ -460,9 +489,12 @@ export function componiEtichetta(
   const nutrizione = dati.mostraNutrizione ? righeNutrizione(id, ricette, materie) : null;
   if (dati.mostraNutrizione && !nutrizione) mancanze.add('nutrizione');
 
-  return {
+  const completa: EtichettaComposta = {
+    formato: 'completo',
     denominazione,
     ingredienti: segmentiIngredienti(elenco.voci, quid),
+    contiene: null,
+    prezzo: null,
     tracce,
     quantitaNetta,
     data,
@@ -474,6 +506,96 @@ export function componiEtichetta(
     nutrizione,
     mancanze: MANCANZE_ETICHETTA.filter((m) => mancanze.has(m)),
   };
+  const presenti =
+    allergeni.contiene.length > 0
+      ? `Contiene: ${allergeni.contiene.map((a) => PAROLE_ALLERGENI[a].breve).join(', ')}.`
+      : null;
+  return perFormato(completa, stampa, presenti);
+}
+
+/** Euro con due decimali e virgola, arrotondati al centesimo (metà verso l'alto). */
+const euro = (d: InstanceType<typeof D>) => {
+  const [i, f = ''] = d.toDecimalPlaces(2).toFixed(2).split('.');
+  return `€ ${i ?? '0'},${f}`;
+};
+
+/** Indicazioni richieste da ciascun formato (le altre mancanze non si segnalano). */
+const MANCANZE_FORMATO: Readonly<Record<FormatoEtichetta, readonly MancanzaEtichetta[]>> = {
+  completo: MANCANZE_ETICHETTA,
+  piccola: MANCANZE_ETICHETTA,
+  peso_variabile: MANCANZE_ETICHETTA,
+  // Denominazione e quantità netta stanno sul fronte, nello stesso campo visivo.
+  retro: MANCANZE_ETICHETTA.filter((m) => m !== 'denominazione' && m !== 'quantita_netta'),
+  // Art. 16 par. 2: solo denominazione, allergeni, quantità netta, data.
+  minima: ['denominazione', 'quantita_netta', 'data', 'allergeni_non_indicati'],
+  // Art. 19 c. 2 D.Lgs. 231/2017: denominazione, ingredienti con allergeni.
+  sfuso: ['denominazione', 'allergeni_non_indicati', 'pesi_non_ricavabili'],
+};
+
+/** Adatta l'etichetta completa al formato scelto (F-305). */
+function perFormato(
+  e: EtichettaComposta,
+  stampa: StampaEtichetta,
+  contiene: string | null,
+): EtichettaComposta {
+  const formato = stampa.formato ?? 'completo';
+  const kg = stampa.prezzoKg === undefined ? null : new D(stampa.prezzoKg);
+  let mancanze = e.mancanze.filter((m) => MANCANZE_FORMATO[formato].includes(m));
+  switch (formato) {
+    case 'completo':
+    case 'piccola':
+      return { ...e, formato, mancanze };
+    case 'retro':
+      return { ...e, formato, denominazione: null, quantitaNetta: null, mancanze };
+    case 'minima':
+      return {
+        ...e,
+        formato,
+        ingredienti: [],
+        contiene,
+        tracce: null,
+        lotto: null,
+        conservazione: null,
+        istruzioniUso: null,
+        operatore: null,
+        origine: null,
+        nutrizione: null,
+        mancanze,
+      };
+    case 'sfuso':
+      return {
+        ...e,
+        formato,
+        quantitaNetta: null,
+        data: null,
+        lotto: null,
+        istruzioniUso: null,
+        operatore: null,
+        origine: null,
+        nutrizione: null,
+        // Codice del consumo art. 14 c. 3: per lo sfuso solo il prezzo per unità di misura.
+        prezzo: kg ? { perKg: `${euro(kg)}/kg`, totale: null } : null,
+        mancanze,
+      };
+    case 'peso_variabile': {
+      const g = stampa.pesoNettoG === undefined ? null : new D(stampa.pesoNettoG);
+      // Il peso netto è quello della singola confezione, pesata alla stampa.
+      const altre = new Set(mancanze.filter((m) => m !== 'quantita_netta'));
+      mancanze = MANCANZE_ETICHETTA.filter((m) => (m === 'quantita_netta' ? !g : altre.has(m)));
+      return {
+        ...e,
+        formato,
+        quantitaNetta: g ? `${numeroIt(g.toNumber())} g` : null,
+        prezzo: kg
+          ? {
+              perKg: `${euro(kg)}/kg`,
+              totale: g ? euro(kg.mul(g).div(1000)) : null,
+            }
+          : null,
+        mancanze,
+      };
+    }
+  }
 }
 
 /** Riga salvata (forma del DB) → dati di etichetta; `null` → etichetta vuota. */

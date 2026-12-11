@@ -25,4 +25,10 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page }
   await page.getByLabel('Lotto').fill('PZ-1');
   await expect(anteprima.getByText('L PZ-1')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scarica l’etichetta in PDF' })).toBeVisible();
+  // F-305: cartello per lo sfuso con il prezzo al kg, senza lotto né data.
+  await page.getByLabel('Formato').selectOption({ label: 'Cartello per prodotto sfuso' });
+  await page.getByLabel('Prezzo al kg (€)').fill('18');
+  await expect(anteprima.getByText('Prezzo al kg: € 18,00/kg')).toBeVisible();
+  await expect(anteprima.getByText('L PZ-1')).toHaveCount(0);
+  await expect(anteprima.getByText(/Da consumare entro/)).toHaveCount(0);
 });

@@ -266,3 +266,74 @@ describe('componiEtichetta', () => {
     expect(e.mancanze).toEqual([]);
   });
 });
+
+describe('formati (F-305)', () => {
+  const ricette = new Map([
+    ['m', ricetta('Mozzarella fresca', [riga(980, 'g', 'mozzarella'), riga(20, 'g', 'sale')])],
+  ]);
+  const dati = {
+    ...ETICHETTA_VUOTA,
+    denominazione: 'Mozzarella',
+    quantitaNetta: 250,
+    unitaQuantita: 'g' as const,
+    tipoData: 'scadenza' as const,
+    giorniDurata: 5,
+    conservazione: 'Conservare tra 0 e 4 °C.',
+    operatore: 'Caseificio Esempio',
+    mostraNutrizione: false,
+    mostraTracce: true,
+  };
+  const comp = (stampa: Parameters<typeof componiEtichetta>[4]) =>
+    componiEtichetta('m', ricette, materie, dati, { dataProduzione: '2026-12-10', ...stampa });
+
+  it('retro: senza denominazione e quantità (vanno sul fronte)', () => {
+    const e = comp({ formato: 'retro' });
+    expect(e).toMatchObject({ formato: 'retro', denominazione: null, quantitaNetta: null });
+    expect(e.ingredienti.length).toBeGreaterThan(0);
+    expect(e.mancanze).toEqual([]);
+  });
+
+  it('minima (< 10 cm²): «Contiene», niente elenco né lotto', () => {
+    const e = comp({ formato: 'minima' });
+    expect(e).toMatchObject({
+      denominazione: 'Mozzarella',
+      ingredienti: [],
+      contiene: 'Contiene: latte.',
+      lotto: null,
+      operatore: null,
+      quantitaNetta: '250 g',
+      data: { dicitura: 'Da consumare entro il', valore: '15/12/2026' },
+    });
+    expect(
+      componiEtichetta('m', ricette, materie, ETICHETTA_VUOTA, { formato: 'minima' }).mancanze,
+    ).toEqual(['denominazione', 'quantita_netta', 'data']);
+  });
+
+  it('sfuso: cartello con ingredienti e prezzo al kg, senza data né lotto', () => {
+    const e = comp({ formato: 'sfuso', prezzoKg: 12.5 });
+    expect(e).toMatchObject({
+      quantitaNetta: null,
+      data: null,
+      lotto: null,
+      operatore: null,
+      conservazione: 'Conservare tra 0 e 4 °C.',
+      tracce: 'Può contenere: frutta a guscio.',
+      prezzo: { perKg: '€ 12,50/kg', totale: null },
+    });
+    expect(comeTesto(e.ingredienti)).toBe('Mozzarella (*latte*), Sale');
+    expect(
+      componiEtichetta('m', ricette, materie, ETICHETTA_VUOTA, { formato: 'sfuso' }).mancanze,
+    ).toEqual(['denominazione']);
+  });
+
+  it('peso variabile: peso pesato e prezzo totale al centesimo', () => {
+    const e = comp({ formato: 'peso_variabile', pesoNettoG: 437, prezzoKg: 12.35, lotto: 'X' });
+    expect(e).toMatchObject({
+      quantitaNetta: '437 g',
+      prezzo: { perKg: '€ 12,35/kg', totale: '€ 5,40' },
+    });
+    expect(e.mancanze).toEqual([]);
+    // Senza peso alla stampa manca la quantità netta, anche se è salvata.
+    expect(comp({ formato: 'peso_variabile' }).mancanze).toEqual(['quantita_netta']);
+  });
+});

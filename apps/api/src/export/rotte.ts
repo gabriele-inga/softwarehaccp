@@ -206,6 +206,9 @@ export function rotteExport(
             ricettaId: r.id,
             lotto: b.lotto ?? null,
             dataProduzione: b.dataProduzione ?? null,
+            formato: b.formato ?? 'completo',
+            pesoNettoG: b.pesoNettoG ?? null,
+            prezzoKg: b.prezzoKg ?? null,
           };
         }
         if (b.tipo === 'modulo_vuoto') {
