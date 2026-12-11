@@ -117,6 +117,7 @@ describe('ruoli e configurazione RLS', () => {
       'firma',
       'fornitore',
       'gravita_nc',
+      'impostazioni_etichetta_interna',
       'invito',
       'locale',
       'lotto',
