@@ -154,6 +154,37 @@ const vista = (dal: string, al: string) => ({
       },
     ],
   },
+  // F-171: impresa, titolare e SCIA della sede.
+  anagrafica: {
+    ragioneSociale: 'Trattoria da Mario',
+    piva: '12345678903',
+    codiceFiscale: null,
+    azienda: {
+      titolareNome: 'Mario',
+      titolareCognome: 'Rossi',
+      titolareCodiceFiscale: null,
+      titolareQualifica: 'Legale rappresentante',
+      titolareTelefono: null,
+      titolareEmail: null,
+      sedeLegaleIndirizzo: 'Via Roma 1',
+      sedeLegaleComune: 'Roma',
+      sedeLegaleProvincia: 'RM',
+      sedeLegaleCap: '00100',
+      numeroRea: 'RM-1234567',
+      cameraCommercio: 'Roma',
+      pec: null,
+    },
+    visura: null,
+    scia: {
+      numeroProtocollo: 'PROT-42',
+      dataPresentazione: '2026-03-15',
+      comuneSuap: 'SUAP di Roma',
+      attivitaDichiarate: null,
+      riconoscimentoNumero: null,
+      riconoscimentoData: null,
+    },
+    ricevuta: null,
+  },
   verifiche: [
     {
       id: ID(7),
@@ -219,6 +250,12 @@ describe('modalità ispezione', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Ispezione in corso' }));
     expect(await screen.findByText('Piano HACCP · versione 2')).toBeDefined();
     expect(screen.getByText('Temperature · Frigo 1')).toBeDefined();
+    // F-171: impresa, titolare e SCIA della sede.
+    expect(screen.getByRole('heading', { name: 'Impresa e sede' })).toBeDefined();
+    expect(screen.getByText('Legale rappresentante: Mario Rossi')).toBeDefined();
+    expect(screen.getByText('Sede legale: Via Roma 1, 00100 Roma (RM)')).toBeDefined();
+    expect(screen.getByText('SCIA PROT-42')).toBeDefined();
+    expect(screen.getByText('presentata il 15/03/2026 · SUAP di Roma')).toBeDefined();
     // F-174: il manuale della sede in evidenza, scaricabile.
     expect(screen.getByRole('heading', { name: 'Manuale HACCP della sede' })).toBeDefined();
     expect(await screen.findByRole('link', { name: 'Scarica Manuale HACCP' })).toBeDefined();

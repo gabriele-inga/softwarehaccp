@@ -4,6 +4,7 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia A.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
 import { seminaPulizie } from './pulizie.js';
 
@@ -12,4 +13,7 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaManuali(ctx);
   // F-173: storico di pulizie e sanificazioni per addetto.
   await seminaPulizie(ctx);
+
+  // F-171: titolare, SCIA e visura camerale.
+  await seminaDatiLegali(ctx);
 }

@@ -153,6 +153,9 @@ const MAI_CANCELLATI = [
   'attestato_formazione',
   // ── corsia A ──
   'manuale_haccp',
+  'dati_legali_azienda',
+  'scia_sede',
+  'accesso_ispettore',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -229,6 +232,9 @@ const GRANT_ATTESI: Record<string, string> = {
   voce_piano_pulizie: 'SIU',
   // ── corsia A ──
   manuale_haccp: 'SIU',
+  dati_legali_azienda: 'SIU',
+  scia_sede: 'SIU',
+  accesso_ispettore: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 

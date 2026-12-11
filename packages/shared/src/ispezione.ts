@@ -1,5 +1,6 @@
 /** F-148: vista unica della sede per un'ispezione, in sola lettura. */
 import { z } from 'zod';
+import { schemaAnagraficaIspezione } from './dati-legali.js';
 import { STATI_NC } from './nc.js';
 import { schemaEsecuzionePulizia } from './piano-pulizie.js';
 
@@ -111,6 +112,11 @@ export const schemaIspezione = z
     pulizie: z
       .object({ voci: z.array(schemaEsecuzionePulizia), totale: z.number().int() })
       .optional(),
+    /**
+     * F-171: ragione sociale, titolare, sede legale, REA, PEC e visura dell'azienda; SCIA e
+     * riconoscimento della sede con la ricevuta. Assente o `null` senza `anagrafica` in lettura.
+     */
+    anagrafica: schemaAnagraficaIspezione.nullable().optional(),
     /** F-163: audit interni del periodo (pianificati o eseguiti), non annullati. */
     verifiche: z
       .array(

@@ -37,6 +37,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { documentiValidi } from '../documenti/rotte.js';
 import { ErroreApi } from '../errori.js';
+import { anagraficaIspezione } from '../dati-legali/rotte.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
@@ -135,6 +136,8 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
           documenti: vede('documenti') ? await documentiValidi(tx, ctx, sedeId) : null,
           // F-174: manuale HACCP della sede in evidenza.
           manuale: vede('documenti') ? await manualeIspezione(tx, ctx, sedeId) : null,
+          // F-171: titolare, sede legale, REA, PEC e SCIA della sede con gli allegati.
+          anagrafica: vede('anagrafica') ? await anagraficaIspezione(tx, ctx, sedeId) : null,
           attestati: vede('formazione') ? await attestatiValidi(tx, ctx, sedeId) : null,
           ddt: (await elencoDdt(tx, sedeId, { dal, al })).map((d) => ({
             id: d.ddt.id,

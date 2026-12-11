@@ -72,6 +72,10 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 7. ~~2FA obbligatoria per Amministratore e Consulente~~ — sospesa da F-235 (2026-12-10): oggi si entra con email e password; tornerà con il codice via email (F-236). Amministratore e Consulente restano esclusi dall'accesso con PIN sui dispositivi condivisi.
 8. **Operatore piattaforma** (il nostro staff): gestisce tenant, stato e piano da una console separata; **non ha accesso ai dati HACCP** dei tenant. Accesso di supporto solo con consenso esplicito del tenant, a tempo e con audit (F-116, Enterprise).
 
+## Organo di controllo senza account (F-172, corsia A)
+- Il link con QR in sola lettura lo generano e revocano **solo Admin e Responsabile HACCP** della sede (oltre a `registri` in lettura e alla lettura di ogni sezione scelta; il pacchetto PDF richiede anche `export` in scrittura). Consulente, Dipendente e Auditor ⇒ 403.
+- Chi apre il link non è un utente: nessun ruolo né membership; vede solo le sezioni incluse della sola sede del link, in sola lettura (solo GET, transazione di sola lettura). Nell'audit compare come attore `sistema` con l'id del link.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

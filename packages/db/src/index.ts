@@ -482,6 +482,8 @@ export {
   storicoPulizie,
   type FiltriStoricoPulizie,
 } from './piano-pulizie.js';
+export * from './dati-legali.js';
+export * from './accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

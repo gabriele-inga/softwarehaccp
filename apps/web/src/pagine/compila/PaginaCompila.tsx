@@ -1,4 +1,4 @@
-import type { Compilazione, EsitoRegistrazione } from '@haccp/shared';
+import { formattaData, type Compilazione, type EsitoRegistrazione } from '@haccp/shared';
 import {
   Avviso,
   classiControllo,
@@ -12,7 +12,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPlanimetria } from '../../api/infestanti.js';
-import { queryCompilazione, useRegistra, type InCoda } from '../../api/registrazioni.js';
+import { queryCompilazione, queryOggi, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { DdtRicevimento } from '../lotti/DdtRicevimento.js';
@@ -104,6 +104,56 @@ function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId:
         />
       </a>
     </details>
+  );
+}
+
+const oraRoma = (iso: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+
+/**
+ * F-170: controlli mancati di questo punto (gli stessi di "Mancati" in Oggi), con l'ora in cui
+ * dovevano essere fatti: da qui (es. aprendo il QR del frigorifero) si passa all'inserimento
+ * tardivo (F-169) nella finestra del controllo.
+ */
+function MancatiDelPunto({
+  tenantId,
+  sedeId,
+  puntoId,
+}: {
+  tenantId: string;
+  sedeId: string;
+  puntoId: string;
+}) {
+  const { t } = useTranslation('compila');
+  const oggi = useQuery(queryOggi(tenantId, sedeId));
+  const mancati = (oggi.data?.mancati ?? []).filter((c) => c.puntoId === puntoId);
+  if (mancati.length === 0) return null;
+  return (
+    <Avviso tono="attenzione">
+      <p>{t('mancatiDelPunto', { count: mancati.length })}</p>
+      <ul className="mt-1 flex flex-col">
+        {mancati.map((c) => (
+          <li key={c.controlloId}>
+            <Link
+              to="/t/$tenantId/compila/$puntoId"
+              params={{ tenantId, puntoId }}
+              search={{ inizio: c.finestraInizio, fine: c.finestraFine }}
+              className="flex min-h-tocco items-center font-semibold underline"
+            >
+              {t('registraMancatoDel', {
+                giorno: formattaData(new Date(c.finestraInizio)),
+                inizio: oraRoma(c.finestraInizio),
+                fine: oraRoma(c.finestraFine),
+              })}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Avviso>
   );
 }
 
@@ -356,12 +406,16 @@ export function PaginaCompila() {
           </Avviso>
         ) : (
           <>
+            {finestra ? null : (
+              <MancatiDelPunto tenantId={tenantId} sedeId={d.sedeId} puntoId={d.puntoId} />
+            )}
             <RiepilogoLimiti dati={d} />
             {d.template === 'infestanti' ? (
               <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
             ) : null}
             <Modulo
-              key={giro}
+              // F-170: dal riquadro dei mancati cambia la finestra sulla stessa pagina.
+              key={`${String(giro)}-${inizio ?? ''}`}
               tenantId={tenantId}
               dati={d}
               finestra={giro === 0 ? finestra : null}
