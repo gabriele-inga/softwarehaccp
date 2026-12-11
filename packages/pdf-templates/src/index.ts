@@ -22,7 +22,12 @@ export {
   type DatiRegistroVuotoPdf,
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
-export { pdfMatriceAllergeni, type DatiMatriceAllergeniPdf } from './allergeni.js';
+export {
+  pdfAllergeniMenu,
+  pdfMatriceAllergeni,
+  type DatiAllergeniMenuPdf,
+  type DatiMatriceAllergeniPdf,
+} from './allergeni.js';
 export {
   FORMATI as FORMATI_ETICHETTA_PDF,
   pdfEtichetta,
