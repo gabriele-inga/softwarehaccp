@@ -140,6 +140,8 @@ function rispondi(livello = 'gestione') {
           interventi: [],
         }),
       [`PATCH /sedi/${S}/attrezzature/${A1}`]: () => json({ ...attrezzatura, attiva: false }),
+      // F-221: strumenti di misura collegati.
+      [`GET /sedi/${S}/strumenti?attrezzatura=${A1}`]: () => json({ strumenti: [] }),
       [`GET /sedi/${S}/punti-controllo`]: () =>
         json({
           punti: [punto(P1, 'Frigo carni – temperatura', A1), punto(P2, 'Frigo latticini', null)],

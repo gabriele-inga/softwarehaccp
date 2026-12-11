@@ -87,6 +87,9 @@ import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPreparazioneControllo.js';
+import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
+import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
+import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -531,6 +534,23 @@ const preparazioneControllo = createRoute({
   path: '/preparazione-controllo',
   component: PaginaPreparazioneControllo,
 });
+// F-221: strumenti di misura della sede corrente e scheda (tarature e verifiche).
+const impostazioniStrumenti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/strumenti',
+  component: PaginaStrumenti,
+});
+const schedaStrumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/strumenti/$sedeId/$strumentoId',
+  component: PaginaStrumento,
+});
+// F-228: riesame periodico del piano (scadenza, registro, firma).
+const riesamePiano = createRoute({
+  getParentRoute: () => tenant,
+  path: '/piano/$pianoId/riesame',
+  component: PaginaRiesame,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -678,6 +698,9 @@ const alberoRotte = radice.addChildren([
     storicoPulizie,
     datiLegali,
     preparazioneControllo,
+    impostazioniStrumenti,
+    schedaStrumento,
+    riesamePiano,
 
     // ── fine corsia A ──
     // ── corsia B ──

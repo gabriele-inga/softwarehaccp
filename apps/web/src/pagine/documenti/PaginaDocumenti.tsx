@@ -156,6 +156,30 @@ export function PaginaDocumenti() {
                     </span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
+                ) : s.tipo === 'strumento' && s.sedeId ? (
+                  // F-221: prossima verifica di uno strumento di misura.
+                  <Link
+                    to="/t/$tenantId/strumenti/$sedeId/$strumentoId"
+                    params={{ tenantId, sedeId: s.sedeId, strumentoId: s.id }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="font-medium text-accento underline">
+                      {t('strumento', { titolo: s.titolo })}
+                    </span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
+                ) : s.tipo === 'riesame' ? (
+                  // F-228: prossimo riesame periodico del piano.
+                  <Link
+                    to="/t/$tenantId/piano/$pianoId/riesame"
+                    params={{ tenantId, pianoId: s.id }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="font-medium text-accento underline">
+                      {t('riesame', { titolo: s.titolo })}
+                    </span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
                 ) : s.tipo === 'formazione' ? (
                   // F-059: attestati di formazione.
                   <Link

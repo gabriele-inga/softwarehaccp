@@ -56,8 +56,9 @@ const parametriPiano = z.object({ tenantId: z.uuid(), pianoId: z.uuid() });
 
 const propostaPubblica = (r: RigaProposta): Proposta => ({
   id: r.id,
+  // F-228: anche le modifiche decise in un riesame periodico.
   evento: z
-    .enum(['punto_controllo', 'attrezzatura', 'modello_registro', 'fornitore'])
+    .enum(['punto_controllo', 'attrezzatura', 'modello_registro', 'fornitore', 'riesame'])
     .parse(r.evento),
   entitaId: r.entitaId,
   descrizione: r.descrizione,

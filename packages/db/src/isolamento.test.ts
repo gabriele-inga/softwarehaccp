@@ -129,7 +129,7 @@ const SOLO_AGGIUNTE = [
   'preparazione_ingrediente',
   'scadenza_avvisata',
   // ── corsia A ──
-
+  'verifica_strumento',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -156,6 +156,8 @@ const MAI_CANCELLATI = [
   'dati_legali_azienda',
   'scia_sede',
   'accesso_ispettore',
+  'strumento_misura',
+  'riesame_piano',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -235,6 +237,9 @@ const GRANT_ATTESI: Record<string, string> = {
   dati_legali_azienda: 'SIU',
   scia_sede: 'SIU',
   accesso_ispettore: 'SIU',
+  strumento_misura: 'SIU',
+  verifica_strumento: 'SI',
+  riesame_piano: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 

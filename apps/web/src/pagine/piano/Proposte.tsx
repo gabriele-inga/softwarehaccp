@@ -41,9 +41,11 @@ export function Proposte({
         {elenco.map((p) => (
           <li key={p.id} className="flex flex-col gap-1">
             <span className="font-medium">{p.descrizione}</span>
-            <span className="text-sm text-neutro-600">
-              {t('daRivedere', { sezioni: p.sezioni.map(titolo).join(', ') })}
-            </span>
+            {p.sezioni.length > 0 ? (
+              <span className="text-sm text-neutro-600">
+                {t('daRivedere', { sezioni: p.sezioni.map(titolo).join(', ') })}
+              </span>
+            ) : null}
             {scrittura ? (
               <button
                 type="button"

@@ -76,8 +76,21 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Il link con QR in sola lettura lo generano e revocano **solo Admin e Responsabile HACCP** della sede (oltre a `registri` in lettura e alla lettura di ogni sezione scelta; il pacchetto PDF richiede anche `export` in scrittura). Consulente, Dipendente e Auditor ⇒ 403.
 - Chi apre il link non è un utente: nessun ruolo né membership; vede solo le sezioni incluse della sola sede del link, in sola lettura (solo GET, transazione di sola lettura). Nell'audit compare come attore `sistema` con l'id del link.
 
+
+## Strumenti di misura (F-221, corsia A)
+- Vedere strumenti e verifiche: come le attrezzature (`manutenzioni` o `config_registri` in lettura sulla sede).
+- Anagrafica (nuovo, modifica, tolleranza, intervallo, disattivazione): `config_registri` **o** `manutenzioni` in gestione.
+- Registrare tarature e verifiche: `manutenzioni` in scrittura; aprire la NC (con la verifica o dalla scheda): anche `nc` in scrittura.
+- Indicare lo strumento in una registrazione segue il permesso dei registri (nessun permesso aggiuntivo).
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
 - Risorsa di un altro tenant → 404.
 - Auditor scaduto → 404 alla richiesta successiva (la membership non è più attiva: stesso esito di un tenant di cui non si è membri, F-004).
+
+## Riesame periodico del piano (F-228, corsia A)
+- Vedere scadenza e registro dei riesami: `piano` in lettura sulla sede del piano (piano aziendale: in almeno una sede). Le versioni del manuale selezionabili richiedono anche `documenti` in lettura sulla sede (non al Dipendente).
+- Configurare la scadenza (intervallo, prossimo riesame, preavviso): `piano` in **gestione** (Admin, Consulente; il Responsabile HACCP no, salvo override).
+- Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
+- Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).

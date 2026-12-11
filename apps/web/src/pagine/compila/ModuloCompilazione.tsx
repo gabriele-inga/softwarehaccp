@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { CampoAllegato } from './CampoAllegato.js';
 import { CampoFoto } from './CampoFoto.js';
+import { SceltaStrumento } from '../strumenti/comune.js';
 import { InviaModulo } from '../accesso/comune.js';
 import {
   campoSupportato,
@@ -380,6 +381,8 @@ export interface DatiConfermati {
   azioneCorrettiva: string | null;
   /** Solo per le correzioni (`conMotivo`). */
   motivo: string;
+  /** F-221: strumento di misura usato (se il punto ne propone). */
+  strumentoId: string | null;
 }
 
 export function ModuloCompilazione({
@@ -394,7 +397,7 @@ export function ModuloCompilazione({
   tenantId: string;
   dati: Compilazione;
   /** Valori di partenza (correzione di una registrazione). */
-  iniziali?: { stato: StatoCompilazione; azione: string | null };
+  iniziali?: { stato: StatoCompilazione; azione: string | null; strumentoId?: string | null };
   conMotivo?: boolean;
   inCorso: boolean;
   errore: unknown;
@@ -414,7 +417,10 @@ export function ModuloCompilazione({
     predefinita !== null && !dati.azioniCorrettive.includes(predefinita) ? predefinita : '',
   );
   const [motivo, setMotivo] = useState('');
+  const [strumentoId, setStrumentoId] = useState(iniziali?.strumentoId ?? '');
   const [tentato, setTentato] = useState(false);
+  const strumenti = dati.strumenti ?? [];
+  const strumentoObbligatorio = dati.strumentoObbligatorio === true;
 
   const valori = valoriDaStato(campi, stato);
   // F-045: durate calcolate dagli orari, come farà il server, per l'esito mentre si compila.
@@ -438,10 +444,12 @@ export function ModuloCompilazione({
     setTentato(true);
     if (daCompilare.length > 0 || (nonConforme && !azioneScelta)) return;
     if (conMotivo && !motivo.trim()) return;
+    if (strumentoObbligatorio && !strumentoId) return;
     onConferma({
       valori,
       azioneCorrettiva: nonConforme ? azioneScelta : null,
       motivo: motivo.trim(),
+      strumentoId: strumentoId || null,
     });
   }
 
@@ -518,6 +526,17 @@ export function ModuloCompilazione({
           </Scheda>
         );
       })}
+      {strumenti.length > 0 || strumentoObbligatorio ? (
+        <Scheda>
+          <SceltaStrumento
+            strumenti={strumenti}
+            obbligatorio={strumentoObbligatorio}
+            valore={strumentoId}
+            onValore={setStrumentoId}
+            mostraErrore={tentato}
+          />
+        </Scheda>
+      ) : null}
       {dati.campi.some((c) => !campoSupportato(c) && c.obbligatorio) ? (
         <Avviso tono="attenzione">
           <p>{t('nonDisponibile')}</p>

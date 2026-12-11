@@ -27,6 +27,8 @@ import { testiManuale } from './it/manuale.js';
 import { testiDatiLegali } from './it/dati-legali.js';
 import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 import { testiAutovalutazione } from './it/autovalutazione.js';
+import { testiStrumenti } from './it/strumenti.js';
+import { testiRiesame } from './it/riesame.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -57,6 +59,8 @@ export const it = {
   ...testiDatiLegali,
   ...testiAccessoIspettore,
   ...testiAutovalutazione,
+  ...testiStrumenti,
+  ...testiRiesame,
 
   // ── fine corsia A ──
   // ── corsia B ──

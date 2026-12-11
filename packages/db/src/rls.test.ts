@@ -148,13 +148,16 @@ describe('ruoli e configurazione RLS', () => {
       'regola_notifica',
       'responsabile_haccp',
       'ricetta',
+      'riesame_piano',
       'riferimento_collegamento',
       'riferimento_normativo',
       'scadenza_avvisata',
       'scia_sede',
       'sede',
+      'strumento_misura',
       'tenant',
       'verifica_interna',
+      'verifica_strumento',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)

@@ -39,6 +39,7 @@ export const testiComune = {
     pianoPulizie: 'Piano pulizie',
     infestanti: 'Controllo infestanti',
     attrezzature: 'Attrezzature',
+    strumenti: 'Strumenti di misura',
     formazione: 'Formazione del personale',
     pianoHaccp: 'Piano HACCP',
     manualeHaccp: 'Manuale HACCP',

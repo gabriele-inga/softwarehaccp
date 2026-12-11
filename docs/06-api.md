@@ -205,6 +205,38 @@ Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codic
 - PDF (F-076): l'intestazione ha una riga di riferimenti con P.IVA, REA (Camera di commercio), SCIA (numero e data) e riconoscimento della sede, se compilati; **mai** i dati personali del titolare.
 - L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).
 
+### Strumenti di misura, tarature e verifiche (F-221)
+Lettura: `manutenzioni` o `config_registri` in lettura sulla sede (come le attrezzature). Anagrafica: `config_registri` o `manutenzioni` in gestione. Stato derivato `stato`: `fuori_tolleranza` (ultimo esito), `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato` (nessuna prossima verifica).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/strumenti?attrezzatura=` | `{strumenti: [Strumento]}` (con nome dell'attrezzatura e `stato`) | lettura | — |
+| POST | `/t/:t/sedi/:s/strumenti` | `{nome, tipo, attrezzaturaId?, codice?, marcaModello?, unitaMisura?, tolleranza?, intervallo?, prossimaVerificaIl?, preavvisoGiorni?}` → 201; attrezzatura di un'altra sede ⇒ 422 `ATTREZZATURA_NON_VALIDA` | gestione | ✓ `strumento_misura` |
+| GET | `/t/:t/sedi/:s/strumenti/:id` | Strumento + `verifiche` (dalla più recente) | lettura | — |
+| PATCH | `/t/:t/sedi/:s/strumenti/:id` | Campi della creazione + `attivo` | gestione | ✓ (prima → dopo) |
+| POST | `/t/:t/sedi/:s/strumenti/:id/verifiche` | `{tipo, eseguitaIl, eseguitaDaTesto?, valoreRiferimento?, valoreLetto?, esito?, note?, certificati?, apriNc?}` → 201. Con valori e tolleranza l'esito lo calcola il server (`|letto − riferimento| ≤ tolleranza`), altrimenti `esito` è obbligatorio (422 `ESITO_OBBLIGATORIO`). Data futura ⇒ 422 `DATA_NEL_FUTURO`; `apriNc` con esito entro tolleranza ⇒ 422 `NC_NON_PREVISTA`; strumento disattivato ⇒ 422 `STRUMENTO_DISATTIVATO`; certificati non caricati per `manutenzioni` nella sede ⇒ 422 `ALLEGATO_NON_VALIDO`. Se è la verifica più recente aggiorna ultima verifica, esito e (con `intervallo`) la prossima verifica | manutenzioni:scrittura (+ nc:scrittura con `apriNc`) | ✓ `verifica_strumento`, `strumento_misura`, NC |
+| POST | `/t/:t/sedi/:s/strumenti/:id/nc` | Apre una NC (origine manuale) per uno strumento scaduto o fuori tolleranza → 201 `{ncId}`; altrimenti 422 `STRUMENTO_IN_CORSO` | lettura + nc:scrittura | ✓ NC |
+
+- Compilazione (`GET …/punti-controllo/:id/compilazione`): `strumenti: [{id, nome, stato}]` (attivi della sede) quando il modello ha campi numerici o il punto ha `strumentoObbligatorio`; `strumentoObbligatorio`.
+- Registrazioni (`POST …/registrazioni`, correzioni): `strumentoId?` (attivo e della sede, altrimenti 422 `STRUMENTO_NON_VALIDO`; mancante con punto che lo richiede ⇒ 422 `STRUMENTO_OBBLIGATORIO`; nella correzione, se omesso, resta quello della versione corretta). Versioni e storico riportano `strumento` (nome).
+- Punti di controllo: campo `strumentoObbligatorio` in creazione, modifica e lettura.
+- Scadenze unificate (`GET /t/:t/scadenze`, F-157): tipo `strumento` (prossima verifica in preavviso o scaduta). Il calendario attività (F-097) per ora non le mostra.
+
+### Riesame periodico del piano e del manuale (F-228)
+Scadenza configurata sul piano, nessun default (senza data nulla scade). Stato della scadenza: `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato`. Il riesame nasce in bozza e si conferma con la firma (F-058): `POST /t/:t/firme` con `entitaTipo: 'riesame_piano'`, `azione: 'conferma'` sull'hash del contenuto (data, esito, partecipanti, modifiche, note, versioni, proposte, allegati), poi `…/conferma`.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/piani/:pianoId/riesame` | `RegistroRiesame`: piano, `configurazione {intervallo, prossimoIl, preavvisoGiorni}`, `stato`, `puoScrivere/puoConfigurare/puoFirmare`, `riesami` (dal più recente, con versioni, proposte e stato attuale, firma), `proposteAperte`, `versioniPiano`, `manuali` (versioni del manuale della sede del piano; piano aziendale ⇒ delle sedi visibili, con `documenti` in lettura) | piano:lettura (sede del piano) | — |
+| PATCH | `/t/:t/piani/:pianoId/riesame/configurazione` | `{intervallo?, prossimoIl?, preavvisoGiorni?}` (tutti `null`-abili) | piano:gestione | ✓ `piano` `configura_riesame` (prima → dopo) |
+| POST | `/t/:t/piani/:pianoId/riesami` | `{eseguitoIl, esito, eseguitoDaTesto, modifiche?, note?, pianoVersioneId?, manualeVersioneId?, proposte?, allegati?}` → 201 in bozza. Già una bozza ⇒ 409 `RIESAME_IN_BOZZA`; data futura ⇒ 422 `DATA_FUTURA`; versione di un altro piano ⇒ 422 `VERSIONE_NON_VALIDA`; manuale non della sede ⇒ 422 `MANUALE_NON_VALIDO`; proposta non aperta ⇒ 422 `PROPOSTA_NON_VALIDA`; allegato non `piano` o di altra sede ⇒ 422 `ALLEGATO_NON_VALIDO`; `modifiche_necessarie` senza modifiche ⇒ 400 | piano:scrittura | ✓ `riesame_piano` crea |
+| PUT | `/t/:t/riesami/:riesameId` | Stesso corpo, solo in bozza (409 `RIESAME_FIRMATO`) | piano:scrittura | ✓ modifica (prima → dopo) |
+| POST | `/t/:t/riesami/:riesameId/conferma` | `{firmaId}`: firma propria `conferma` sul contenuto attuale (422 `FIRMA_OBBLIGATORIA`). Esito `nessuna_modifica` ⇒ le proposte collegate ancora aperte diventano `ignorata`; `modifiche_necessarie` ⇒ nuova proposta aperta (`evento: 'riesame'`, descrizione con data e modifiche) da accogliere nella revisione (F-152/F-064). Prossimo riesame = data + intervallo | piano:approvazione (`A`) | ✓ `riesame_piano` firma + conferma |
+
+- Scadenze unificate (`GET /t/:t/scadenze`) e cruscotto: tipo `riesame` (`id` = piano), con `piano` in lettura; il calendario attività non lo mostra.
+- Modalità ispezione: `piani[].riesame = {ultimoIl, esito, prossimoIl, stato}` (ultimo riesame firmato).
+- Proposte (F-152): `evento` può essere `riesame` (sezioni vuote).
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
