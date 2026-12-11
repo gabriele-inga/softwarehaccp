@@ -28,6 +28,7 @@ export {
   type DatiAllergeniMenuPdf,
   type DatiMatriceAllergeniPdf,
 } from './allergeni.js';
+export { pdfContaminazione, type DatiContaminazionePdf } from './contaminazione.js';
 export {
   FORMATI as FORMATI_ETICHETTA_PDF,
   pdfEtichetta,

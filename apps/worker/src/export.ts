@@ -25,6 +25,7 @@ import {
   pdfRegistri,
   pdfConfrontoSedi,
   pdfAllergeniMenu,
+  pdfContaminazione,
   pdfMatriceAllergeni,
   pdfEtichetta,
   pdfModulo,
@@ -50,6 +51,7 @@ import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
 import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
+import { datiContaminazione } from './export-contaminazione.js';
 import { datiEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
@@ -176,6 +178,9 @@ const MODELLI: Record<string, Componi> = {
   // F-320: cartello o scheda allergeni di un menu (versione e permesso decisi alla richiesta).
   allergeni_menu: async (tx, e, intestazione, adesso) =>
     comePdf(pdfAllergeniMenu(intestazione, await datiAllergeniMenu(tx, e.parametri), adesso)),
+  // F-321: matrice della contaminazione crociata della sede (permesso verificato alla richiesta).
+  contaminazione_crociata: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfContaminazione(intestazione, await datiContaminazione(tx, e.sedeId ?? ''), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.

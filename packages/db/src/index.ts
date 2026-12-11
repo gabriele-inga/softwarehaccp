@@ -473,6 +473,14 @@ export {
 // ── fine corsia A ──
 // ── corsia B ──
 export {
+  creaContaminazione,
+  elencoContaminazioni,
+  leggiContaminazione,
+  modificaContaminazione,
+  type CampiContaminazione,
+  type RigaContaminazione,
+} from './contaminazione.js';
+export {
   etichettaPerToken,
   impostaEtichettaPubblica,
   leggiEtichettaProdotto,
