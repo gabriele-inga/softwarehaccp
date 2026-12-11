@@ -7,6 +7,9 @@ import {
   type BaseDatoNutrizionale,
   type CodiceAllergene,
   type CodiceNutriente,
+  fonteNutrientiCiqual,
+  nutrientiDaBancaDati,
+  type AlimentoBancaDati,
   type DatiSchedaMateria,
   type Nutrienti,
   type RiferimentoNutrienti,
@@ -24,6 +27,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { ImportaCsv } from '../ricette/ImportaCsv.js';
+import { CercaBancaDati } from './CercaBancaDati.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/schede-materie');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -120,6 +124,17 @@ function ModuloScheda({
   const [peso, setPeso] = useState(testoDi(scheda.pesoUnitarioG));
   const [densita, setDensita] = useState(testoDi(scheda.densitaGMl));
   const [numeriErrati, setNumeriErrati] = useState(false);
+
+  // F-313: valori proposti dalla banca dati, da controllare e salvare.
+  function usaBancaDati(a: AlimentoBancaDati) {
+    const { nutrienti } = nutrientiDaBancaDati(a);
+    setValori(
+      Object.fromEntries(NUTRIENTI_UE.map((n) => [n.codice, testoDi(nutrienti[n.codice])])),
+    );
+    setRiferimento('100g');
+    setBase('dati_generali');
+    setFonteNutrienti(fonteNutrientiCiqual(a.codice));
+  }
 
   function invia(e: FormEvent) {
     e.preventDefault();
@@ -221,6 +236,7 @@ function ModuloScheda({
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1 font-medium">{t('sezioneNutrienti')}</legend>
         <p className="text-sm text-neutro-700">{t('obbligatori')}</p>
+        <CercaBancaDati tenantId={tenantId} onScegli={usaBancaDati} />
         <label className="flex flex-col gap-1">
           <span className="font-medium">{t('riferimento')}</span>
           <select

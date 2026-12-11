@@ -1,4 +1,4 @@
-/** E2E (F-301): allergeni, tracce e valori nutrizionali di una materia prima. */
+/** E2E (F-301, F-313): allergeni, tracce e valori nutrizionali di una materia prima, anche dalla banca dati Ciqual. */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ page }, info) => {
@@ -40,4 +40,20 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
   await expect(riga.getByText('Allergeni: Latte')).toBeVisible();
   await expect(riga.getByText('Può contenere tracce di: Sedano')).toBeVisible();
   await expect(riga.getByText(/Mancano: valori nutrizionali obbligatori/)).toBeVisible();
+
+  // F-313: i valori nutrizionali ripresi da Ciqual 2025 riempiono i campi, da controllare e salvare.
+  await page.getByRole('button', { name: `Modifica la scheda di ${materia}` }).click();
+  const cerca = page.getByLabel(/Cerca i valori nella banca dati Ciqual/);
+  await cerca.fill('farine T65');
+  await cerca.press('Enter');
+  await page.getByRole('button', { name: /Wheat flour, type 65/ }).click();
+  await expect(page.getByText(/codice Ciqual 9435/)).toBeVisible();
+  await expect(page.getByLabel('Proteine (g)')).toHaveValue('11');
+  await expect(page.getByLabel('Fonte dei valori (es. scheda tecnica, banca dati)')).toHaveValue(
+    /Ciqual/,
+  );
+  await page.getByRole('button', { name: 'Salva la scheda' }).click();
+  await expect(page.getByText(/Scheda salvata\./)).toBeVisible();
+  // Ciqual non pubblica i grassi saturi di questa farina: il dato resta mancante, non inventato.
+  await expect(page.getByLabel('Acidi grassi saturi (g)')).toHaveValue('');
 });

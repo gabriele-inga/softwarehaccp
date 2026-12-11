@@ -67,6 +67,7 @@ import { rotteMenuAllergeni } from './allergeni/menu.js';
 import { rotteAllergeni } from './allergeni/rotte.js';
 import { rotteContaminazione } from './contaminazione/rotte.js';
 import { rotteLayoutEtichetta } from './etichette/layout.js';
+import { rotteBancaDati } from './banca-dati/ciqual.js';
 import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
 import { rotteCsvRicette } from './ricette/csv.js';
@@ -240,6 +241,7 @@ export function buildApp({
         rotteSchedaProdotto(t, dipendenze);
         rotteEtichetteInterne(t, dipendenze);
         rotteLayoutEtichetta(t, dipendenze);
+        rotteBancaDati(t);
         rotteEtichette(t, { db: dipendenze.db, urlApp });
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
