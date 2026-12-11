@@ -187,4 +187,125 @@ describe('etichette interne (F-103)', () => {
       ).statusCode,
     ).toBe(400);
   });
+
+  it('F-144: abbattimento collegato, operatore, lotti di origine, campi scelti', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const prep = await preparazione(tenantId, s1, amministratore.id, null, 'Salmone marinato');
+    const marinata = await preparazione(tenantId, s1, amministratore.id, null, 'Marinata');
+    await admin`
+      insert into preparazione_ingrediente (tenant_id, sede_id, preparazione_id, da_preparazione_id)
+      values (${tenantId}, ${s1}, ${prep}, ${marinata})`;
+    const punto = async (sedeId: string) => {
+      const [p] = (
+        await chiama('POST', `${t}/sedi/${sedeId}/punti-controllo/guidata`, amministratore, {
+          template: 'abbattimento',
+          apparecchi: [{ nome: 'Abbattitore' }],
+        })
+      ).json<{ punti: { id: string }[] }>().punti;
+      if (!p) throw new Error('punto mancante');
+      await chiama('PATCH', `${t}/sedi/${sedeId}/punti-controllo/${p.id}`, amministratore, {
+        frequenza: { tipo: 'a_evento' },
+      });
+      return p.id;
+    };
+    const registra = async (sedeId: string, puntoId: string, temperatura: number) => {
+      const id = randomUUID();
+      const r = await chiama('POST', `${t}/sedi/${sedeId}/registrazioni`, amministratore, {
+        id,
+        puntoId,
+        eseguitaIl: new Date().toISOString(),
+        valori: {
+          prodotto: 'Salmone',
+          lotto: 'SA-1',
+          inizio: '2026-12-10T10:00',
+          fine: '2026-12-11T10:00',
+          temperatura_finale: temperatura,
+          esito: 'Completato',
+        },
+      });
+      expect(r.statusCode, r.body).toBe(201);
+      return id;
+    };
+    const p1 = await punto(s1);
+    const reg = await registra(s1, p1, -21);
+    const regS2 = await registra(s2, await punto(s2), -22);
+
+    const urlProposta = `${t}/sedi/${s1}/preparazioni/${prep}/etichetta-interna`;
+    const proposta = (await chiama('GET', urlProposta, amministratore)).json<{
+      abbattimenti: { registrazioneId: string }[];
+      campi: string[];
+      preparataDa: string;
+    }>();
+    // Solo le registrazioni della sede.
+    expect(proposta.abbattimenti.map((a) => a.registrazioneId)).toEqual([reg]);
+    expect(proposta.campi).toHaveLength(5);
+    expect(proposta.preparataDa).toBe('Admin');
+
+    const dipendente = await membro('dipendente', [s1]);
+    const urlStampa = `${t}/sedi/${s1}/preparazioni/${prep}/etichette-interne`;
+    const stampa = await chiama('POST', urlStampa, dipendente, { copie: 1, registrazioneId: reg });
+    expect(stampa.statusCode, stampa.body).toBe(201);
+    expect(stampa.json()).toMatchObject({
+      abbattimento: {
+        registrazioneId: reg,
+        prodotto: 'Salmone',
+        lotto: 'SA-1',
+        fine: '2026-12-11T10:00',
+        temperaturaFinale: -21,
+        esito: 'Completato',
+      },
+      lottiOrigine: [expect.stringMatching(/^20261211-/) as unknown],
+    });
+    // Registrazione di un'altra sede: rifiutata.
+    const fuori = await chiama('POST', urlStampa, dipendente, { copie: 1, registrazioneId: regS2 });
+    expect(fuori.statusCode).toBe(422);
+
+    // Dopo una correzione vale l'ultima versione: quella sostituita non si collega più.
+    const corretta = randomUUID();
+    const c = await chiama('POST', `${t}/registrazioni/${reg}/correzioni`, amministratore, {
+      id: corretta,
+      valori: {
+        prodotto: 'Salmone',
+        lotto: 'SA-1',
+        inizio: '2026-12-10T10:00',
+        fine: '2026-12-11T11:00',
+        temperatura_finale: -20,
+        esito: 'Completato',
+      },
+      motivo: 'Ora di fine sbagliata',
+    });
+    expect(c.statusCode, c.body).toBe(201);
+    expect(
+      (await chiama('POST', urlStampa, dipendente, { copie: 1, registrazioneId: reg })).statusCode,
+    ).toBe(422);
+    expect(
+      (await chiama('GET', urlProposta, amministratore))
+        .json<{ abbattimenti: { registrazioneId: string }[] }>()
+        .abbattimenti.map((a) => a.registrazioneId),
+    ).toEqual([corretta]);
+
+    // Campi scelti dall'azienda (config_registri), con audit.
+    const urlCampi = `${t}/etichette-interne/impostazioni`;
+    expect((await chiama('PUT', urlCampi, dipendente, { campi: ['allergeni'] })).statusCode).toBe(
+      403,
+    );
+    const campi = await chiama('PUT', urlCampi, amministratore, {
+      campi: ['abbattimento', 'allergeni'],
+    });
+    expect(campi.json()).toEqual({ campi: ['allergeni', 'abbattimento'] });
+    expect((await chiama('GET', urlCampi, dipendente)).json()).toEqual({
+      campi: ['allergeni', 'abbattimento'],
+    });
+    expect(
+      (await chiama('GET', urlProposta, amministratore)).json<{ campi: string[] }>().campi,
+    ).toEqual(['allergeni', 'abbattimento']);
+    const voci = await admin<{ azione: string }[]>`
+      select azione from audit_log
+       where tenant_id = ${tenantId} and entita_tipo = 'impostazioni_etichetta_interna'`;
+    expect(voci.map((v) => v.azione)).toEqual(['crea']);
+    const registro = await chiama('GET', `${t}/sedi/${s1}/etichette-interne`, amministratore);
+    expect(
+      registro.json<{ etichette: { registrazioneId: string | null }[] }>().etichette[0],
+    ).toMatchObject({ registrazioneId: reg });
+  });
 });

@@ -530,7 +530,10 @@ export {
 export {
   creaEtichettaInterna,
   elencoEtichetteInterne,
+  leggiCampiEtichettaInterna,
   leggiDurataInterna,
+  registrazioniAbbattimento,
+  salvaCampiEtichettaInterna,
   salvaDurataInterna,
   type RigaDurataInterna,
   type RigaEtichettaInterna,

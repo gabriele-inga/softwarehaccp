@@ -101,10 +101,27 @@ const proposta = {
   contiene: ['sedano'],
   tracce: [],
   completo: true,
+  preparataDa: 'Giulia',
+  lottiOrigine: ['CA-12', '20261210-3'],
+  abbattimento: null,
+  campi: ['conservazione', 'allergeni', 'operatore', 'lottiOrigine', 'abbattimento'],
+  abbattimenti: [
+    {
+      registrazioneId: '9a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+      prodotto: 'Ragù',
+      lotto: null,
+      inizio: '2026-12-11T10:00',
+      fine: '2026-12-11T11:30',
+      temperaturaFinale: 3.5,
+      esito: 'Completato',
+    },
+  ],
 };
 const stampata = {
   ...proposta,
   giorni: undefined,
+  abbattimenti: undefined,
+  abbattimento: proposta.abbattimenti[0],
   id: '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
   sedeId: S,
   copie: 3,
@@ -126,7 +143,14 @@ function rispondi(livello = 'scrittura') {
       [`GET /sedi/${S}/preparazioni/${P}/etichetta-interna`]: () => json(proposta),
       [`POST /sedi/${S}/preparazioni/${P}/etichette-interne`]: () => json(stampata, 201),
       [`GET /sedi/${S}/etichette-interne`]: () =>
-        json({ etichette: corpi.length > 0 ? [stampata] : [] }),
+        json({
+          etichette:
+            corpi.length > 0
+              ? [{ ...stampata, registrazioneId: proposta.abbattimenti[0]?.registrazioneId }]
+              : [],
+        }),
+      'GET /etichette-interne/impostazioni': () => json({ campi: proposta.campi }),
+      'PUT /etichette-interne/impostazioni': () => json({ campi: ['allergeni'] }),
       [`GET /ricette/${R}`]: () =>
         json({
           id: R,
@@ -169,12 +193,30 @@ describe('etichette interne (F-103)', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
+    expect(anteprima.textContent).toContain('Preparato da: Giulia');
+    expect(anteprima.textContent).toContain('Lotti di origine: CA-12, 20261210-3');
+    expect(anteprima.textContent).not.toContain('Abbattimento');
+    // Riferimento di legge dal file di dati (Reg. 853/2004).
+    expect(screen.getByText(/−20 °C|-20 °C/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Abbattimento o bonifica'), {
+      target: { value: proposta.abbattimenti[0]?.registrazioneId },
+    });
+    expect(anteprima.textContent).toContain(
+      'Abbattimento/bonifica: fine 11/12/2026 11:30 · 3,5 °C al cuore · Completato',
+    );
     fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '3' } });
     fireEvent.change(scadenza, { target: { value: '' } });
     expect(anteprima.textContent).toContain('Da consumare entro: ____________');
     fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
     await waitFor(() => {
-      expect(corpi).toEqual([{ copie: 3, scadenza: null, conservazione: 'Da 0 a 4 °C' }]);
+      expect(corpi).toEqual([
+        {
+          copie: 3,
+          scadenza: null,
+          conservazione: 'Da 0 a 4 °C',
+          registrazioneId: proposta.abbattimenti[0]?.registrazioneId,
+        },
+      ]);
     });
     await screen.findByText(/Registrate 3 etichette/);
     expect(stampa).toHaveBeenCalledTimes(1);
@@ -215,5 +257,24 @@ describe('etichette interne (F-103)', () => {
       expect(corpi).toEqual([{ giorni: 2, conservazione: 'In frigorifero' }]);
     });
     expect(await screen.findByText('Salvata.')).toBeDefined();
+  });
+
+  it('F-144: campi dell’etichetta scelti dall’azienda', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/etichette-interne`);
+    const gruppo = await screen.findByRole('group', { name: 'Campi dell’etichetta' });
+    expect(gruppo).toBeDefined();
+    for (const nome of [
+      'Modalità di conservazione',
+      'Chi ha fatto la preparazione',
+      'Lotti di origine',
+      'Dati dell’abbattimento o della bonifica',
+    ])
+      fireEvent.click(screen.getByRole('checkbox', { name: nome }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva i campi' }));
+    await waitFor(() => {
+      expect(corpi).toEqual([{ campi: ['allergeni'] }]);
+    });
+    expect(await screen.findByText('Campi salvati.')).toBeDefined();
   });
 });

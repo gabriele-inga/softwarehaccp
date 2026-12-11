@@ -2,9 +2,11 @@
 import {
   schemaDurataInterna,
   schemaEtichettaInterna,
+  schemaImpostazioniEtichettaInterna,
   schemaPropostaEtichettaInterna,
   schemaRegistroEtichetteInterne,
   type DatiDurataInterna,
+  type ImpostazioniEtichettaInterna,
   type RichiestaEtichettaInterna,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -81,5 +83,35 @@ export function useStampaEtichette(tenantId: string, sedeId: string, preparazion
       ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: [...chiaveSede(tenantId, sedeId), 'registro'] }),
+  });
+}
+
+/** F-144: campi facoltativi delle etichette interne dell'azienda. */
+export function queryImpostazioniEtichette(tenantId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'etichette-interne', 'impostazioni'] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/etichette-interne/impostazioni`,
+        schemaImpostazioniEtichettaInterna,
+        signal,
+      ),
+  });
+}
+
+export function useSalvaImpostazioniEtichette(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: ImpostazioniEtichettaInterna) =>
+      api.put(
+        `${t(tenantId)}/etichette-interne/impostazioni`,
+        d,
+        schemaImpostazioniEtichettaInterna,
+      ),
+    onSuccess: (d) => {
+      queryClient.setQueryData(queryImpostazioniEtichette(tenantId).queryKey, d);
+      // Le proposte di stampa riportano i campi scelti.
+      void queryClient.invalidateQueries({ queryKey: ['t', tenantId, 'sedi'] });
+    },
   });
 }
