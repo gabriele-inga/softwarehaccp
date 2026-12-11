@@ -222,6 +222,21 @@ Lettura: `manutenzioni` o `config_registri` in lettura sulla sede (come le attre
 - Punti di controllo: campo `strumentoObbligatorio` in creazione, modifica e lettura.
 - Scadenze unificate (`GET /t/:t/scadenze`, F-157): tipo `strumento` (prossima verifica in preavviso o scaduta). Il calendario attività (F-097) per ora non le mostra.
 
+### Riesame periodico del piano e del manuale (F-228)
+Scadenza configurata sul piano, nessun default (senza data nulla scade). Stato della scadenza: `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato`. Il riesame nasce in bozza e si conferma con la firma (F-058): `POST /t/:t/firme` con `entitaTipo: 'riesame_piano'`, `azione: 'conferma'` sull'hash del contenuto (data, esito, partecipanti, modifiche, note, versioni, proposte, allegati), poi `…/conferma`.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/piani/:pianoId/riesame` | `RegistroRiesame`: piano, `configurazione {intervallo, prossimoIl, preavvisoGiorni}`, `stato`, `puoScrivere/puoConfigurare/puoFirmare`, `riesami` (dal più recente, con versioni, proposte e stato attuale, firma), `proposteAperte`, `versioniPiano`, `manuali` (versioni del manuale della sede del piano; piano aziendale ⇒ delle sedi visibili, con `documenti` in lettura) | piano:lettura (sede del piano) | — |
+| PATCH | `/t/:t/piani/:pianoId/riesame/configurazione` | `{intervallo?, prossimoIl?, preavvisoGiorni?}` (tutti `null`-abili) | piano:gestione | ✓ `piano` `configura_riesame` (prima → dopo) |
+| POST | `/t/:t/piani/:pianoId/riesami` | `{eseguitoIl, esito, eseguitoDaTesto, modifiche?, note?, pianoVersioneId?, manualeVersioneId?, proposte?, allegati?}` → 201 in bozza. Già una bozza ⇒ 409 `RIESAME_IN_BOZZA`; data futura ⇒ 422 `DATA_FUTURA`; versione di un altro piano ⇒ 422 `VERSIONE_NON_VALIDA`; manuale non della sede ⇒ 422 `MANUALE_NON_VALIDO`; proposta non aperta ⇒ 422 `PROPOSTA_NON_VALIDA`; allegato non `piano` o di altra sede ⇒ 422 `ALLEGATO_NON_VALIDO`; `modifiche_necessarie` senza modifiche ⇒ 400 | piano:scrittura | ✓ `riesame_piano` crea |
+| PUT | `/t/:t/riesami/:riesameId` | Stesso corpo, solo in bozza (409 `RIESAME_FIRMATO`) | piano:scrittura | ✓ modifica (prima → dopo) |
+| POST | `/t/:t/riesami/:riesameId/conferma` | `{firmaId}`: firma propria `conferma` sul contenuto attuale (422 `FIRMA_OBBLIGATORIA`). Esito `nessuna_modifica` ⇒ le proposte collegate ancora aperte diventano `ignorata`; `modifiche_necessarie` ⇒ nuova proposta aperta (`evento: 'riesame'`, descrizione con data e modifiche) da accogliere nella revisione (F-152/F-064). Prossimo riesame = data + intervallo | piano:approvazione (`A`) | ✓ `riesame_piano` firma + conferma |
+
+- Scadenze unificate (`GET /t/:t/scadenze`) e cruscotto: tipo `riesame` (`id` = piano), con `piano` in lettura; il calendario attività non lo mostra.
+- Modalità ispezione: `piani[].riesame = {ultimoIl, esito, prossimoIl, stato}` (ultimo riesame firmato).
+- Proposte (F-152): `evento` può essere `riesame` (sezioni vuote).
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
