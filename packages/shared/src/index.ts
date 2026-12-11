@@ -63,6 +63,7 @@ export * from './allergeni.js';
 export * from './contaminazione.js';
 export * from './csv-ricette.js';
 export * from './etichetta.js';
+export * from './etichette-interne.js';
 export * from './gs1.js';
 export * from './materie-prime.js';
 export * from './menu-allergeni.js';

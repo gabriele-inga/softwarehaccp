@@ -27,6 +27,21 @@ describe('allergeniRicetta (F-303)', () => {
     ['vaniglia', m('Vaniglia', null)],
   ]);
 
+  it('una ricetta (o un semilavorato) senza composizione non è completa', () => {
+    const ricette = new Map<string, RicettaAllergeni>([
+      ['vuota', { nome: 'Vuota', righe: [] }],
+      ['pane', { nome: 'Pane', righe: [riga('farina'), riga(null, 'vuota')] }],
+    ]);
+    expect(allergeniRicetta('vuota', ricette, materie)).toMatchObject({
+      contiene: [],
+      completo: false,
+    });
+    expect(allergeniRicetta('pane', ricette, materie)).toMatchObject({
+      contiene: ['glutine'],
+      completo: false,
+    });
+  });
+
   it('un semilavorato propaga allergeni e tracce al prodotto', () => {
     const ricette = new Map<string, RicettaAllergeni>([
       ['crema', { nome: 'Crema', righe: [riga('latte'), riga('uova'), riga('zucchero')] }],

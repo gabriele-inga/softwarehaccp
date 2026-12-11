@@ -77,6 +77,8 @@ export function allergeniRicetta(
       completo = false;
       return;
     }
+    // Senza composizione non si può dire che non ci siano allergeni (F-103).
+    if (r.righe.length === 0) completo = false;
     for (const riga of r.righe) {
       if (riga.materiaPrimaId !== null) {
         const m = materie.get(riga.materiaPrimaId);

@@ -527,4 +527,12 @@ export {
   type CampiRigaSchedaProdotto,
   type RigaSchedaProdotto,
 } from './scheda-prodotto.js';
+export {
+  creaEtichettaInterna,
+  elencoEtichetteInterne,
+  leggiDurataInterna,
+  salvaDurataInterna,
+  type RigaDurataInterna,
+  type RigaEtichettaInterna,
+} from './etichette-interne.js';
 // ── fine corsia B ──
