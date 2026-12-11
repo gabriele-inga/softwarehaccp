@@ -1,0 +1,22 @@
+/** F-304 (corsia B): dati del PDF dell'etichetta di un prodotto (composta come l'anteprima). */
+import { datiGrafoRicette, leggiEtichettaProdotto, type Tx } from '@haccp/db';
+import type { DatiEtichettaPdf } from '@haccp/pdf-templates';
+import {
+  componiEtichetta,
+  costruisciGrafo,
+  datiEtichettaDaRiga,
+  DESCRIZIONI_MANCANZE_ETICHETTA,
+  schemaParametriEtichetta,
+} from '@haccp/shared';
+
+export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEtichettaPdf> {
+  const p = schemaParametriEtichetta.parse(parametri);
+  const g = costruisciGrafo(await datiGrafoRicette(tx));
+  // Ricetta verificata alla richiesta; se nel frattempo è sparita il PDF segnala le mancanze.
+  const dati = datiEtichettaDaRiga(await leggiEtichettaProdotto(tx, p.ricettaId));
+  const e = componiEtichetta(p.ricettaId, g.ricette, g.materie, dati, {
+    lotto: p.lotto,
+    dataProduzione: p.dataProduzione,
+  });
+  return { ...e, mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]) };
+}

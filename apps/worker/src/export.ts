@@ -25,6 +25,7 @@ import {
   pdfRegistri,
   pdfConfrontoSedi,
   pdfMatriceAllergeni,
+  pdfEtichetta,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
@@ -47,6 +48,7 @@ import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
 import { datiMatriceAllergeni } from './export-allergeni.js';
+import { datiEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -166,6 +168,9 @@ const MODELLI: Record<string, Componi> = {
   // F-303: matrice degli allergeni delle ricette attive (permesso verificato alla richiesta).
   matrice_allergeni: async (tx, _e, intestazione, adesso) =>
     comePdf(pdfMatriceAllergeni(intestazione, await datiMatriceAllergeni(tx), adesso)),
+  // F-304: etichetta del prodotto (ricetta e permesso verificati alla richiesta).
+  etichetta_prodotto: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfEtichetta(intestazione, await datiEtichetta(tx, e.parametri), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.

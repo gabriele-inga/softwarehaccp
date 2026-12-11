@@ -209,6 +209,7 @@ export const testiDocumenti = {
       documento_compilato: 'Documento compilato (PDF)',
       report_confronto: 'Confronto tra sedi (PDF)',
       matrice_allergeni: 'Matrice degli allergeni (PDF)',
+      etichetta_prodotto: 'Etichetta di prodotto (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',

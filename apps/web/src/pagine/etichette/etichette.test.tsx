@@ -1,0 +1,208 @@
+/** Etichetta del prodotto (F-304): dati vuoti, anteprima con allergeni, salvataggio, stampa. */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Giulia',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Pasticceria',
+      statoTenant: 'attivo',
+      ruolo: 'responsabile_haccp',
+      tutteLeSedi: true,
+      validoAl: null,
+    },
+  ],
+  dueFattori: { richiesta: false, attiva: false },
+};
+const contesto = {
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'responsabile_haccp',
+  sedi: '*',
+  permessi: Object.fromEntries(
+    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+  ),
+  capacita: [],
+  piano: 'base',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+};
+const sede = {
+  id: S,
+  nome: 'Laboratorio',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+const PANE = 'e3000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const FARINA = 'e4000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const dettaglio = {
+  id: PANE,
+  nome: 'Pane',
+  ingredienti: [],
+  note: null,
+  attiva: true,
+  tipo: 'prodotto',
+  resaPercentuale: null,
+  pesoPorzioneG: null,
+  porzioniPerRicetta: null,
+  composizione: [],
+  usataIn: [],
+};
+const vuoti = {
+  denominazione: null,
+  quantitaNetta: null,
+  unitaQuantita: null,
+  tipoData: null,
+  giorniDurata: null,
+  conservazione: null,
+  istruzioniUso: null,
+  operatore: null,
+  origine: null,
+  quid: [],
+  mostraNutrizione: true,
+  mostraTracce: false,
+};
+const etichetta = (lotto: string | null) => ({
+  ricettaId: PANE,
+  dati: vuoti,
+  salvata: false,
+  righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
+  anteprima: {
+    denominazione: 'Pane',
+    ingredienti: [
+      { testo: 'Farina di ', evidenza: false },
+      { testo: 'frumento', evidenza: true },
+      { testo: ', Acqua, Sale', evidenza: false },
+    ],
+    tracce: null,
+    quantitaNetta: null,
+    data: null,
+    lotto,
+    conservazione: null,
+    istruzioniUso: null,
+    operatore: null,
+    origine: null,
+    nutrizione: null,
+    mancanze: ['denominazione', 'quantita_netta', 'data', 'operatore'],
+  },
+});
+let corpi: { k: string; corpo: unknown }[] = [];
+let richieste: string[] = [];
+
+function rispondi() {
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    richieste.push(k);
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    if (k.startsWith(`GET /ricette/${PANE}/etichetta`)) {
+      const lotto = new URL(String(url), 'http://x').searchParams.get('lotto');
+      return Promise.resolve(json(etichetta(lotto ? `L ${lotto}` : null)));
+    }
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(contesto),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      [`GET /ricette/${PANE}`]: () => json(dettaglio),
+      [`PUT /ricette/${PANE}/etichetta`]: () => json({ ...etichetta(null), salvata: true }),
+    };
+    const r = mappa[k];
+    return Promise.resolve(r ? r() : json({ errore: { codice: 'X', messaggio: k } }, 404));
+  });
+}
+
+beforeEach(() => {
+  corpi = [];
+  richieste = [];
+});
+
+describe('etichetta del prodotto (F-304)', () => {
+  it('anteprima con allergeni in grassetto, mancanze, salvataggio e lotto', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    expect(await screen.findByRole('heading', { name: 'Etichetta di Pane' })).toBeDefined();
+    expect(screen.getByText('frumento').tagName).toBe('STRONG');
+    expect(screen.getByText(/Da completare:/).textContent).toContain('quantità netta');
+    expect(screen.getByText(/Calcolo automatico, da verificare/)).toBeDefined();
+    // Nessuna durata predefinita.
+    expect(
+      (screen.getByLabelText('Giorni di durata dalla produzione') as HTMLInputElement).value,
+    ).toBe('');
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('Quantità netta'), { target: { value: '500' } });
+    fireEvent.change(screen.getByLabelText('Unità'), { target: { value: 'g' } });
+    fireEvent.change(screen.getByLabelText('Tipo di data'), { target: { value: 'scadenza' } });
+    fireEvent.change(screen.getByLabelText('Giorni di durata dalla produzione'), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByLabelText('Farina di frumento'));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva i dati dell’etichetta' }));
+    expect(await screen.findByText('Dati dell’etichetta salvati.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `PUT /ricette/${PANE}/etichetta`)?.corpo).toMatchObject({
+      quantitaNetta: 500,
+      unitaQuantita: 'g',
+      tipoData: 'scadenza',
+      giorniDurata: 3,
+      quid: [FARINA],
+      denominazione: '',
+    });
+
+    fireEvent.change(screen.getByLabelText('Lotto'), { target: { value: 'P7' } });
+    expect(await screen.findByText('L P7')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Scarica l’etichetta in PDF' })).toBeDefined();
+  });
+
+  it('numero non valido: nessun invio', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    fireEvent.change(await screen.findByLabelText('Quantità netta'), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva i dati dell’etichetta' }));
+    await waitFor(() => {
+      expect(screen.getByText('Inserisci un numero valido.')).toBeDefined();
+    });
+    expect(richieste.some((k) => k.startsWith('PUT'))).toBe(false);
+  });
+});
