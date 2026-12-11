@@ -49,6 +49,11 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   expect(nc.statusCode).toBe(201);
   await chiama('POST', `${t}/sedi/${sedeId}/attrezzature`, admin, { nome: `Forno ${marca}` });
   await chiama('POST', `${t}/sedi/${sedeId}/dispositivi`, admin, { nome: `Tablet ${marca}` });
+  // F-221 (corsia A): strumento di misura della sede.
+  await chiama('POST', `${t}/sedi/${sedeId}/strumenti`, admin, {
+    nome: `Sonda ${marca}`,
+    tipo: 'sonda',
+  });
 }
 
 beforeAll(async () => {

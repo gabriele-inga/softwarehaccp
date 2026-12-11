@@ -21,6 +21,7 @@ import { queryContesto, queryLocali, queryPunti } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { StrumentiAttrezzatura } from '../strumenti/StrumentiAttrezzatura.js';
 import { Manutenzioni } from './Manutenzioni.js';
 
 const rotta = getRouteApi('/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId');
@@ -277,6 +278,7 @@ export function PaginaAttrezzatura() {
             </ElencoRighe>
             {gestione ? <CollegaPunto tenantId={tenantId} scheda={a} /> : null}
           </section>
+          <StrumentiAttrezzatura tenantId={tenantId} sedeId={sedeId} attrezzaturaId={a.id} />
           <Manutenzioni
             tenantId={tenantId}
             scheda={a}

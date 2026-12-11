@@ -58,6 +58,12 @@ export const EVENTI_NOTIFICA = [
     anticipo: true,
   },
   { evento: 'formazione.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
+  // F-221: verifica di uno strumento di misura in scadenza o scaduta.
+  {
+    evento: 'strumento.verifica_scaduta',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: true,
+  },
   // F-100: file bloccato dall'antivirus.
   { evento: 'file.infetto', predefiniti: ['admin'], anticipo: false },
 ] as const;

@@ -205,6 +205,23 @@ Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codic
 - PDF (F-076): l'intestazione ha una riga di riferimenti con P.IVA, REA (Camera di commercio), SCIA (numero e data) e riconoscimento della sede, se compilati; **mai** i dati personali del titolare.
 - L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).
 
+### Strumenti di misura, tarature e verifiche (F-221)
+Lettura: `manutenzioni` o `config_registri` in lettura sulla sede (come le attrezzature). Anagrafica: `config_registri` o `manutenzioni` in gestione. Stato derivato `stato`: `fuori_tolleranza` (ultimo esito), `scaduto`, `in_scadenza` (entro `preavvisoGiorni`), `in_corso`, `non_programmato` (nessuna prossima verifica).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/strumenti?attrezzatura=` | `{strumenti: [Strumento]}` (con nome dell'attrezzatura e `stato`) | lettura | — |
+| POST | `/t/:t/sedi/:s/strumenti` | `{nome, tipo, attrezzaturaId?, codice?, marcaModello?, unitaMisura?, tolleranza?, intervallo?, prossimaVerificaIl?, preavvisoGiorni?}` → 201; attrezzatura di un'altra sede ⇒ 422 `ATTREZZATURA_NON_VALIDA` | gestione | ✓ `strumento_misura` |
+| GET | `/t/:t/sedi/:s/strumenti/:id` | Strumento + `verifiche` (dalla più recente) | lettura | — |
+| PATCH | `/t/:t/sedi/:s/strumenti/:id` | Campi della creazione + `attivo` | gestione | ✓ (prima → dopo) |
+| POST | `/t/:t/sedi/:s/strumenti/:id/verifiche` | `{tipo, eseguitaIl, eseguitaDaTesto?, valoreRiferimento?, valoreLetto?, esito?, note?, certificati?, apriNc?}` → 201. Con valori e tolleranza l'esito lo calcola il server (`|letto − riferimento| ≤ tolleranza`), altrimenti `esito` è obbligatorio (422 `ESITO_OBBLIGATORIO`). Data futura ⇒ 422 `DATA_NEL_FUTURO`; `apriNc` con esito entro tolleranza ⇒ 422 `NC_NON_PREVISTA`; strumento disattivato ⇒ 422 `STRUMENTO_DISATTIVATO`; certificati non caricati per `manutenzioni` nella sede ⇒ 422 `ALLEGATO_NON_VALIDO`. Se è la verifica più recente aggiorna ultima verifica, esito e (con `intervallo`) la prossima verifica | manutenzioni:scrittura (+ nc:scrittura con `apriNc`) | ✓ `verifica_strumento`, `strumento_misura`, NC |
+| POST | `/t/:t/sedi/:s/strumenti/:id/nc` | Apre una NC (origine manuale) per uno strumento scaduto o fuori tolleranza → 201 `{ncId}`; altrimenti 422 `STRUMENTO_IN_CORSO` | lettura + nc:scrittura | ✓ NC |
+
+- Compilazione (`GET …/punti-controllo/:id/compilazione`): `strumenti: [{id, nome, stato}]` (attivi della sede) quando il modello ha campi numerici o il punto ha `strumentoObbligatorio`; `strumentoObbligatorio`.
+- Registrazioni (`POST …/registrazioni`, correzioni): `strumentoId?` (attivo e della sede, altrimenti 422 `STRUMENTO_NON_VALIDO`; mancante con punto che lo richiede ⇒ 422 `STRUMENTO_OBBLIGATORIO`; nella correzione, se omesso, resta quello della versione corretta). Versioni e storico riportano `strumento` (nome).
+- Punti di controllo: campo `strumentoObbligatorio` in creazione, modifica e lettura.
+- Scadenze unificate (`GET /t/:t/scadenze`, F-157): tipo `strumento` (prossima verifica in preavviso o scaduta). Il calendario attività (F-097) per ora non le mostra.
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

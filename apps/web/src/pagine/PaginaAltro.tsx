@@ -196,6 +196,18 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.config_registri.livello === 'nessuno' &&
+              permessi.manutenzioni.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/strumenti"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('strumenti')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.formazione.livello === 'nessuno' ? null : (
                 <li>
                   <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
