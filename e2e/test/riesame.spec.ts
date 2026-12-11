@@ -23,7 +23,11 @@ test('Riesame periodico: registro, scadenza, nuovo riesame firmato e proposta', 
     .first()
     .click();
   const riquadro = page.getByRole('region', { name: 'Riesame periodico' });
-  await expect(riquadro).toContainText(/Ultimo riesame il .*Nessuna modifica necessaria/);
+  // Il riesame demo ("Nessuna modifica necessaria") oppure quello appena firmato dalla parte
+  // desktop di questo spec, che gira in parallelo (o in un nuovo tentativo) sugli stessi dati.
+  await expect(riquadro).toContainText(
+    /Ultimo riesame il .*(Nessuna modifica necessaria|Modifiche necessarie)/,
+  );
   await riquadro.getByRole('link', { name: 'Apri il registro dei riesami' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Riesame periodico' })).toBeVisible();
@@ -40,8 +44,8 @@ test('Riesame periodico: registro, scadenza, nuovo riesame firmato e proposta', 
 
   if (info.project.name !== 'desktop') return;
 
-  // Dai dati demo il prossimo riesame è nel preavviso.
-  await expect(page.getByText('Riesame in scadenza').first()).toBeVisible();
+  // Dai dati demo il prossimo riesame è nel preavviso; in un nuovo tentativo è già "in programma".
+  await expect(page.getByText(/^Riesame (in scadenza|in programma)$/).first()).toBeVisible();
   const modulo = page.getByRole('form', { name: 'Registra un riesame' });
   await modulo.getByLabel('Chi ha partecipato').fill('Giulia Verdi (E2E)');
   await modulo.getByLabel('Modifiche necessarie').check();

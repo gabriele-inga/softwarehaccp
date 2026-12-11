@@ -46,15 +46,17 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
   // Nuovo strumento con tolleranza e intervallo, poi una verifica entro tolleranza.
   await page.goBack();
   const modulo = page.getByRole('form', { name: 'Nuovo strumento' });
-  await modulo.getByLabel('Nome (es. sonda a infissione 1)').fill('Sonda E2E');
+  // Nome diverso a ogni tentativo: in un nuovo tentativo lo strumento del precedente esiste già.
+  const nome = `Sonda E2E ${String(info.repeatEachIndex + 1)}.${String(info.retry + 1)}`;
+  await modulo.getByLabel('Nome (es. sonda a infissione 1)').fill(nome);
   await modulo.getByLabel('Tipo').selectOption('sonda');
   await modulo.getByLabel('Unità di misura (es. °C, g)').fill('°C');
   // ESEMPIO – valore dimostrativo.
   await modulo.getByLabel('Tolleranza ammessa (±, facoltativa)').fill('0,5');
   await modulo.getByLabel('Verifica ogni (facoltativo)').fill('6');
   await modulo.getByRole('button', { name: 'Aggiungi lo strumento' }).click();
-  await page.getByRole('link', { name: /Sonda E2E/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Sonda E2E' })).toBeVisible();
+  await page.getByRole('link', { name: new RegExp(`${nome}\\b`) }).click();
+  await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
   const verifica = page.getByRole('form', { name: 'Registra una taratura o verifica' });
   await verifica.getByLabel('Eseguita da (laboratorio, ditta o persona)').fill('Marco');
   await verifica.getByLabel('Valore di riferimento (facoltativo)').fill('0');
@@ -78,5 +80,5 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
   await expect(page.getByRole('heading', { level: 1, name: 'Congelatore 1' })).toBeVisible();
   const scelta = page.getByLabel(/Strumento di misura usato/);
   await expect(scelta).toBeVisible();
-  await scelta.selectOption({ label: 'Sonda E2E' });
+  await scelta.selectOption({ label: nome });
 });
