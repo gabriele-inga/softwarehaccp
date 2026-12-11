@@ -1966,8 +1966,9 @@ export const scadenzaAvvisata = pgTable(
     check('scadenza_avvisata_soglia', sql`${t.soglia} IN ('in_scadenza', 'scaduto')`),
     check(
       'scadenza_avvisata_tipo',
-      // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano.
-      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano')`,
+      // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano;
+      // F-222: il prossimo campionamento del piano delle analisi.
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano', 'voce_campionamento')`,
     ),
   ],
 );
@@ -2865,6 +2866,135 @@ export const riesamePiano = pgTable(
       sql`${t.stato} = 'bozza' OR (${t.firmaId} IS NOT NULL AND ${t.firmatoIl} IS NOT NULL)`,
     ),
     index('riesame_piano_piano_idx').on(t.tenantId, t.pianoId, t.eseguitoIl),
+  ],
+);
+
+/**
+ * F-222: voce del piano di campionamento della sede (analisi microbiologiche e di laboratorio):
+ * matrice (alimento, superficie/tampone, acqua, ambiente), prodotto o punto campionato, pericolo
+ * del piano HACCP (F-062) che la motiva, parametri con i criteri configurati dall'azienda
+ * (nessun criterio precaricato), intervallo e preavviso (nessun default). `pericolo_testo` è la
+ * fotografia del pericolo collegato (resta se il pericolo esce dalla bozza del piano: la FK
+ * azzera solo `pericolo_id`). `ultimo_*` riassumono l'esito più recente. Si disattiva, non si
+ * cancella.
+ */
+export const voceCampionamento = pgTable(
+  'voce_campionamento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    nome: text('nome').notNull(),
+    matrice: text('matrice').notNull(),
+    /** Prodotto, punto o area campionati. */
+    oggetto: text('oggetto').notNull(),
+    pericoloId: uuid('pericolo_id'),
+    pericoloTesto: text('pericolo_testo').notNull(),
+    motivazione: text('motivazione'),
+    /** `[{id, nome, metodo, criterio, fonte}]` (`schemaParametroAnalisi` di @haccp/shared). */
+    parametri: jsonb('parametri').notNull().default([]),
+    laboratorio: text('laboratorio'),
+    /** `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}` */
+    intervallo: jsonb('intervallo'),
+    prossimoIl: date('prossimo_il', { mode: 'string' }),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    ultimoCampionamentoIl: date('ultimo_campionamento_il', { mode: 'string' }),
+    ultimoEsito: text('ultimo_esito'),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('voce_campionamento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'voce_campionamento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    // In migrazione: ON DELETE SET NULL ("pericolo_id"), così il tenant resta valorizzato.
+    foreignKey({
+      name: 'voce_campionamento_pericolo_fk',
+      columns: [t.tenantId, t.pericoloId],
+      foreignColumns: [pericolo.tenantId, pericolo.id],
+    }).onDelete('set null'),
+    check(
+      'voce_campionamento_matrice',
+      sql`${t.matrice} IN ('alimento', 'superficie', 'acqua', 'ambiente')`,
+    ),
+    check(
+      'voce_campionamento_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+    check(
+      'voce_campionamento_esito',
+      sql`${t.ultimoEsito} IS NULL OR ${t.ultimoEsito} IN ('soddisfacente', 'accettabile', 'non_soddisfacente', 'da_valutare')`,
+    ),
+    index('voce_campionamento_sede_idx').on(t.tenantId, t.sedeId),
+    index('voce_campionamento_prossimo_idx').on(t.tenantId, t.prossimoIl),
+  ],
+);
+
+/**
+ * F-222: esito di un campionamento (registro): data, laboratorio, numero e file del referto,
+ * risultati per parametro con il criterio in vigore fotografato e l'esito calcolato dal server
+ * (o indicato a mano dove il criterio manca). Si aggiorna solo per completare la valutazione di
+ * un esito "da valutare" o collegare la NC; mai cancellato da app_user.
+ */
+export const esitoAnalisi = pgTable(
+  'esito_analisi',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    voceId: uuid('voce_id').notNull(),
+    campionatoIl: date('campionato_il', { mode: 'string' }).notNull(),
+    laboratorio: text('laboratorio').notNull(),
+    numeroReferto: text('numero_referto'),
+    refertoIl: date('referto_il', { mode: 'string' }),
+    /** Referti di laboratorio: file (funzionalità registri) della stessa sede. */
+    referti: uuid('referti')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    /** `[{parametroId, nome, criterio, valore, minoreDi, rilevato, testo, esito, manuale}]` */
+    risultati: jsonb('risultati').notNull(),
+    esito: text('esito').notNull(),
+    note: text('note'),
+    ncId: uuid('nc_id'),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    valutatoDa: uuid('valutato_da').references(() => utente.id),
+    valutatoIl: timestamp('valutato_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('esito_analisi_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'esito_analisi_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'esito_analisi_voce_fk',
+      columns: [t.tenantId, t.voceId],
+      foreignColumns: [voceCampionamento.tenantId, voceCampionamento.id],
+    }),
+    foreignKey({
+      name: 'esito_analisi_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check(
+      'esito_analisi_esito',
+      sql`${t.esito} IN ('soddisfacente', 'accettabile', 'non_soddisfacente', 'da_valutare')`,
+    ),
+    index('esito_analisi_voce_idx').on(t.voceId, t.campionatoIl),
+    index('esito_analisi_sede_idx').on(t.tenantId, t.sedeId, t.campionatoIl),
   ],
 );
 
