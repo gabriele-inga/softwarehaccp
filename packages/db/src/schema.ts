@@ -3129,4 +3129,82 @@ export const stampaEtichettaProdotto = pgTable(
   ],
 );
 
+/**
+ * F-146: alimenti etichettati in giacenza nella sede, uno per preparazione: nasce (o si riapre)
+ * alla stampa dell'etichetta interna con la scadenza stampata, si chiude con «consumata» o
+ * «eliminata». `avvisata_*` = scadenza per cui l'avviso è già partito (una nuova data li
+ * riapre). Mai cancellata.
+ */
+export const giacenzaEtichettata = pgTable(
+  'giacenza_etichettata',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    preparazioneId: uuid('preparazione_id').notNull(),
+    /** Scadenza dell'ultima etichetta stampata; null = scritta a mano, nessun avviso. */
+    scadenza: date('scadenza'),
+    conservazione: text('conservazione'),
+    /** `in_giacenza`, `consumata` o `eliminata`. */
+    stato: text('stato').notNull().default('in_giacenza'),
+    nota: text('nota'),
+    chiusaDa: uuid('chiusa_da').references(() => utente.id),
+    chiusaIl: timestamp('chiusa_il', { withTimezone: true }),
+    avvisataInScadenza: date('avvisata_in_scadenza'),
+    avvisataScaduta: date('avvisata_scaduta'),
+    creataIl: creatoIl(),
+    aggiornataIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('giacenza_etichettata_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('giacenza_etichettata_preparazione_key').on(t.tenantId, t.preparazioneId),
+    foreignKey({
+      name: 'giacenza_etichettata_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'giacenza_etichettata_preparazione_fk',
+      columns: [t.tenantId, t.preparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    index('giacenza_etichettata_sede_idx').on(t.tenantId, t.sedeId, t.stato, t.scadenza),
+    check(
+      'giacenza_etichettata_stato',
+      sql`${t.stato} IN ('in_giacenza', 'consumata', 'eliminata')`,
+    ),
+    check(
+      'giacenza_etichettata_chiusura',
+      sql`(${t.stato} = 'in_giacenza') = (${t.chiusaIl} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * F-146: anticipo dell'avviso «in scadenza» delle giacenze, deciso dall'azienda (nessun
+ * default: senza riga o con null si avvisa solo a scadenza superata).
+ */
+export const impostazioniGiacenze = pgTable(
+  'impostazioni_giacenze',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('impostazioni_giacenze_tenant_key').on(t.tenantId),
+    check(
+      'impostazioni_giacenze_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 0 AND 365`,
+    ),
+  ],
+);
+
 // ── fine corsia B ──
