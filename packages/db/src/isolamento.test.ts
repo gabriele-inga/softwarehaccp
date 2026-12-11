@@ -158,7 +158,7 @@ const MAI_CANCELLATI = [
   'accesso_ispettore',
   // ── fine corsia A ──
   // ── corsia B ──
-
+  'prodotto_pulizia',
   // ── fine corsia B ──
 ];
 
@@ -237,6 +237,6 @@ const GRANT_ATTESI: Record<string, string> = {
   accesso_ispettore: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
-
+  prodotto_pulizia: 'SIU',
   // ── fine corsia B ──
 };
