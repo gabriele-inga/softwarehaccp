@@ -827,6 +827,20 @@
       "when": 1796977994225,
       "tag": "0117_accesso_ispettore_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797015197511,
+      "tag": "0118_prodotti_pulizia",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797015198583,
+      "tag": "0119_prodotti_pulizia_rls",
+      "breakpoints": true
     }
   ]
 }
