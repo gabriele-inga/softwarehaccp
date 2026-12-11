@@ -102,6 +102,7 @@ import { PaginaTraduzioniEtichetta } from './pagine/etichette/PaginaTraduzioniEt
 import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubblica.js';
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
+import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -594,6 +595,12 @@ const giacenze = createRoute({
   component: PaginaGiacenze,
 });
 
+// F-224: contenitori dei rifiuti e registro degli svuotamenti.
+const impostazioniRifiuti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/rifiuti',
+  component: PaginaRifiuti,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -749,6 +756,7 @@ const alberoRotte = radice.addChildren([
     etichettaExport,
     traduzioniEtichetta,
     giacenze,
+    impostazioniRifiuti,
     // ── fine corsia B ──
   ]),
 ]);

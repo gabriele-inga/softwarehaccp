@@ -158,6 +158,15 @@
 /apps/web/src/i18n/it/push.ts                  @Roby2708
 /apps/web/public/push-sw.js                    @Roby2708
 /e2e/test/push.spec.ts                         @Roby2708
+/apps/api/src/rifiuti/                         @Roby2708
+/packages/db/src/rifiuti.ts                    @Roby2708
+/packages/shared/src/rifiuti.ts                @Roby2708
+/apps/web/src/pagine/rifiuti/                  @Roby2708
+/apps/web/src/api/rifiuti.ts                   @Roby2708
+/apps/web/src/i18n/it/rifiuti.ts               @Roby2708
+/demo/dati/rifiuti.ts                          @Roby2708
+/e2e/test/rifiuti.spec.ts                      @Roby2708
+/docs/ricerche/F-224-rifiuti.md                @Roby2708
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708

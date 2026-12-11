@@ -584,4 +584,5 @@ export {
   sottoscrizioniPush,
   type RigaSottoscrizionePush,
 } from './push.js';
+export * from './rifiuti.js';
 // ── fine corsia B ──

@@ -150,6 +150,17 @@ export function PaginaAltro() {
               <Voce>{t('infestanti')}</Voce>
             </Link>
           )}
+          {/* ── corsia B ── F-224 */}
+          {permessi.config_registri.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/rifiuti"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('rifiuti')}</Voce>
+            </Link>
+          )}
+          {/* ── fine corsia B ── */}
           {permessi.config_registri.livello === 'nessuno' &&
           permessi.manutenzioni.livello === 'nessuno' ? null : (
             <Link

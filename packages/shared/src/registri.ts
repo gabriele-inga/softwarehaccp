@@ -18,6 +18,8 @@ export const TIPI_MODELLO = [
   /** F-147: abbattimento e bonifica dei prodotti ittici. */
   'abbattimento',
   'manutenzione',
+  /** F-224: svuotamento dei contenitori dei rifiuti. */
+  'rifiuti',
   'personalizzato',
 ] as const;
 export type TipoModello = (typeof TIPI_MODELLO)[number];
@@ -339,6 +341,29 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         chiave: 'prodotto',
         etichetta: 'Prodotto sanificante usato',
         tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-224: un punto per contenitore dei rifiuti; campi dal Reg. CE 852/2004, all. II, cap. VI
+    // (docs/ricerche/F-224-rifiuti.md). La frequenza la decide l'azienda sul punto.
+    codice: 'rifiuti',
+    tipo: 'rifiuti',
+    nome: 'Svuotamento rifiuti',
+    campi: [
+      { chiave: 'svuotato', etichetta: 'Contenitore svuotato', tipo: 'si_no', obbligatorio: true },
+      {
+        chiave: 'contenitore_pulito',
+        etichetta: 'Contenitore pulito',
+        tipo: 'si_no',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'deposito_pulito',
+        etichetta: 'Deposito dei rifiuti pulito e protetto da animali e infestanti',
+        tipo: 'si_no',
         obbligatorio: false,
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
