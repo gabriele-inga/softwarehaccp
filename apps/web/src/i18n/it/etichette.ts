@@ -1,6 +1,41 @@
 // Etichetta UE di prodotto (F-304, corsia B). Fonte: docs/ricerche/F-304-etichetta-ue.md
 export const testiEtichette = {
   etichette: {
+    // F-308: impaginazione delle etichette di prodotto dell'azienda.
+    impaginazione: {
+      apri: 'Impaginazione delle etichette',
+      titolo: 'Impaginazione delle etichette',
+      spiegazione:
+        'Ordine delle indicazioni e dimensione del carattere per tutte le etichette di prodotto dell’azienda, in anteprima e nel PDF. Nessuna indicazione si può togliere e il carattere non scende sotto quello del formato (Reg. UE 1169/2011, art. 13): denominazione e quantità netta devono restare nello stesso campo visivo della confezione.',
+      torna: 'Torna alle ricette',
+      blocchi: 'Ordine delle indicazioni',
+      posizione: '{{n}}. {{nome}}',
+      su: 'Sposta su {{nome}}',
+      giu: 'Sposta giù {{nome}}',
+      scala: 'Dimensione del carattere',
+      percento: '{{n}}% del formato',
+      anteprima: 'Schema dell’etichetta',
+      standard: 'Ripristina l’ordine standard',
+      salva: 'Salva l’impaginazione',
+      salvataggio: 'Salvataggio…',
+      salvata: 'Impaginazione salvata.',
+      nomi: {
+        denominazione: 'Denominazione',
+        ingredienti: 'Ingredienti',
+        contiene: '«Contiene» (formato minimo)',
+        tracce: 'Possibili tracce',
+        nutrizione: 'Dichiarazione nutrizionale',
+        quantitaNetta: 'Quantità netta',
+        prezzo: 'Prezzo (sfuso e peso variabile)',
+        data: 'Data di scadenza o TMC',
+        conservazione: 'Conservazione',
+        istruzioniUso: 'Istruzioni per l’uso',
+        lotto: 'Lotto',
+        origine: 'Origine',
+        operatore: 'Operatore responsabile',
+        codice: 'Codice a barre o QR',
+      },
+    },
     titolo: 'Etichetta di {{nome}}',
     torna: 'Torna alle ricette',
     avvertenza:

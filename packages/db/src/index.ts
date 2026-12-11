@@ -538,4 +538,9 @@ export {
   type RigaDurataInterna,
   type RigaEtichettaInterna,
 } from './etichette-interne.js';
+export {
+  leggiLayoutEtichetta,
+  salvaLayoutEtichetta,
+  type RigaLayoutEtichetta,
+} from './layout-etichetta.js';
 // ── fine corsia B ──

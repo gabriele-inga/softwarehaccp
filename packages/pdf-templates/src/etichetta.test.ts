@@ -42,6 +42,26 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
     expect(d.html).not.toMatch(/conform[ei]|certificat/i);
   });
 
+  it('F-308: ordine dei blocchi dell’azienda, mancanti in coda, carattere solo più grande', () => {
+    const d = pdfEtichetta(
+      { azienda: 'Forno' },
+      { ...base, layout: { ordine: ['lotto', 'quantitaNetta', 'ignoto'], scala: 150 } },
+      new Date(),
+    );
+    const i = (x: string) => d.html.indexOf(x);
+    expect(i('L 20261210-1')).toBeLessThan(i('500 g'));
+    expect(i('500 g')).toBeLessThan(i('<h1>'));
+    expect(i('<h1>')).toBeLessThan(i('Ingredienti:'));
+    // 8 pt del formato completo × 150%.
+    expect(d.html).toContain('font-size: 12pt');
+    const piccolo = pdfEtichetta(
+      { azienda: 'Forno' },
+      { ...base, layout: { ordine: [], scala: 50 } },
+      new Date(),
+    );
+    expect(piccolo.html).toContain('font-size: 8pt');
+  });
+
   it('senza tabella nutrizionale ed elenca le mancanze fuori dall’etichetta', () => {
     const d = pdfEtichetta(
       { azienda: 'Forno' },
