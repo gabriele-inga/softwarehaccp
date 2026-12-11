@@ -14,7 +14,7 @@ type CostruttoreRilevatore = new (o: { formats: string[] }) => RilevatoreCodici;
 
 /**
  * F-036: scansione in-app del QR di un punto con la fotocamera: `BarcodeDetector` dove c'è,
- * altrimenti la libreria zxing. Un QR valido apre `/q/<token>`.
+ * altrimenti la libreria zxing. Un QR valido apre `/qr/<token>` (F-170).
  */
 export function PaginaScansiona() {
   const { t } = useTranslation('qr');
@@ -34,7 +34,7 @@ export function PaginaScansiona() {
       }
       finito = true;
       ferma?.();
-      void navigate({ to: '/q/$token', params: { token } });
+      void navigate({ to: '/qr/$token', params: { token } });
       return true;
     };
     async function avvia() {
