@@ -55,6 +55,17 @@ describe('etichetta di prodotto', () => {
     expect(d.lotto).toBe('L B1');
     expect(d.nutrizione).toBeNull();
     expect(d.mancanze).toEqual(['quantità netta']);
+    // F-308: senza impaginazione salvata, quella standard.
+    expect(d.layout).toMatchObject({ scala: 100 });
+    expect(d.layout?.ordine[0]).toBe('denominazione');
+    await admin`insert into layout_etichetta (tenant_id, ordine, scala)
+      values (${tenantId}, ${['lotto', 'denominazione']}, 125)`;
+    const conLayout = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, { ricettaId: biscotti, lotto: 'B1', dataProduzione: '2026-12-10' }),
+    );
+    expect(conLayout.layout?.scala).toBe(125);
+    expect(conLayout.layout?.ordine.slice(0, 3)).toEqual(['lotto', 'denominazione', 'ingredienti']);
+    expect(conLayout.layout?.ordine).toHaveLength(14);
 
     // F-305: peso variabile con peso e prezzo alla stampa.
     const pv = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
