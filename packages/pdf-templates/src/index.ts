@@ -27,3 +27,11 @@ export {
   type DatiRegistroVuotoPdf,
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
+export {
+  ETICHETTE_FLUSSO_PDF,
+  htmlPlanimetrie,
+  pdfPlanimetrie,
+  svgPlanimetria,
+  type PlanimetriaPdf,
+  type TipoFlussoPdf,
+} from './planimetrie.js';

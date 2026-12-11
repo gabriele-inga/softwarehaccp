@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRichiediExport } from '../../api/export.js';
+import { queryPlanimetrie } from '../../api/planimetrie.js';
 import { queryIspezione, useAvvioIspezione, type PeriodoIspezione } from '../../api/ispezione.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
@@ -11,6 +12,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { Scarica } from '../documenti/comune.js';
+import { SezionePlanimetrie } from '../planimetrie/VistaPlanimetria.js';
 import { PannelloAccessoIspettore } from './PannelloAccessoIspettore.js';
 import { data, giornoDi, Sezione, SezioniIspezione } from './sezioni.js';
 
@@ -22,6 +24,8 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
   const { t: tAuto } = useTranslation('autovalutazione');
   const [periodo, setPeriodo] = useState<PeriodoIspezione>({});
   const vista = useQuery(queryIspezione(tenantId, sedeId, periodo));
+  // F-226: planimetrie dei locali (stesso permesso della vista: registri in lettura).
+  const planimetrie = useQuery(queryPlanimetrie(tenantId, sedeId));
   const avvio = useAvvioIspezione(tenantId, sedeId);
   const pacchetto = useRichiediExport(tenantId);
   const avviata = useRef(false);
@@ -117,6 +121,16 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
             v={v}
             conManuale={v.manuale !== undefined && v.documenti !== null}
             scarica={(fileId, nome) => <Scarica tenantId={tenantId} fileId={fileId} nome={nome} />}
+            planimetrie={
+              planimetrie.data && planimetrie.data.planimetrie.length > 0 ? (
+                <SezionePlanimetrie
+                  planimetrie={planimetrie.data.planimetrie}
+                  urlDi={(p) =>
+                    planimetrie.data.planimetrie.find((x) => x.id === p.id)?.url ?? null
+                  }
+                />
+              ) : null
+            }
             storicoPulizie={
               <Link
                 to="/t/$tenantId/pulizie/storico"

@@ -266,3 +266,14 @@ Voci della "Checklist pratica prima di un controllo" (§26 delle Linee guida HAC
 - Strumenti di misura (F-221, strumenti attivi della sede): nessuno ⇒ `a_mano` ("se previsti"); ultimo esito fuori tolleranza o prossima verifica scaduta ⇒ `da_guardare` con i conteggi (`fuori`, `scaduti`, `inScadenza`); nel preavviso dello strumento ⇒ `da_guardare`; altrimenti `dati_presenti` (con il numero di strumenti senza prossima verifica programmata, se ci sono). Link a `/impostazioni/strumenti`.
 - Riesame del piano (F-228, voce `riesame_piano` dopo "Verifica periodica"): nessun piano ⇒ `da_guardare`; un riesame scaduto o nel preavviso ⇒ `da_guardare`; un piano senza data del prossimo riesame ⇒ `a_mano` (nessun intervallo predefinito); un piano senza riesame firmato ⇒ `a_mano`; altrimenti `dati_presenti` con l'ultimo riesame firmato e il prossimo. `valori.pianoId` solo se il piano è uno: il link porta al suo riesame (`/piano/:id/riesame`), altrimenti all'elenco dei piani.
 - Sempre `a_mano` oggi: planimetria (F-226), allergeni, procedure conosciute dagli addetti, analisi microbiologiche (F-222). Il manuale presente e approvato resta `a_mano` (la coerenza col reale non si calcola).
+
+### Planimetrie dei locali con flussi e attrezzature (F-226)
+Una planimetria per locale: immagine facoltativa (PNG/JPEG/WebP caricata per la sede, anche la planimetria della sede degli infestanti F-042), marcatori (attrezzatura F-047, punto di controllo F-028, nota) e frecce di flusso (`materie_prime`, `prodotti`, `rifiuti`, `sporco`, `pulito`, `personale`, `altro`) in coordinate 0–1; `proporzione` = altezza/larghezza dell'immagine. Nessun valore HACCP.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/planimetrie` | `ElencoPlanimetrie`: `planimetrie` dei locali non archiviati (ordine dei locali) con `url` firmato (5 min) dell'immagine (file bloccato dall'antivirus ⇒ `null`), marcatori con il **nome attuale** di attrezzature e punti e `inattivo`; `planimetriaSedeFileId` (riusabile); `puoModificare` | registri:lettura | — |
+| PUT | `/t/:t/sedi/:s/locali/:localeId/planimetria` | `{fileId, proporzione (0,1–10), marcatori (≤ 200), flussi (≤ 40, 2–20 tappe), note}` sostituisce il disegno. Locale di altra sede o archiviato ⇒ 404; immagine non valida ⇒ 422 `PLANIMETRIA_NON_VALIDA`; attrezzatura o punto non della sede ⇒ 422 `ELEMENTO_NON_VALIDO`; id ripetuti o coordinate fuori 0–1 ⇒ 400 | config_registri:gestione | ✓ `planimetria_locale` crea/modifica (prima → dopo) |
+
+- Vista dell'organo di controllo (F-172): `planimetrie` presenti con la sezione `manuale`; le immagini si scaricano con `GET /ispettore/file/:fileId`.
+- PDF: appendice "Planimetrie dei locali" nel modello compilato che è il manuale HACCP della sede (F-174) e `planimetrie.pdf` nel pacchetto ispezione (F-079).

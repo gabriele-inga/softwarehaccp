@@ -33,7 +33,9 @@ let limitato: Utente;
 /** Dati marcati in una sede: locale, punto di controllo, NC, attrezzatura, dispositivo. */
 async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   await chiama('PATCH', `${t}/sedi/${sedeId}`, admin, { nome: `Sede ${marca}` });
-  await chiama('POST', `${t}/sedi/${sedeId}/locali`, admin, { nome: `Locale ${marca}` });
+  const locale = await chiama('POST', `${t}/sedi/${sedeId}/locali`, admin, {
+    nome: `Locale ${marca}`,
+  });
   const modelloId = (
     await chiama('POST', `${t}/modelli-registro/da-template`, admin, { codice: 'ricevimento' })
   ).json<{ id: string }>().id;
@@ -54,6 +56,20 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     nome: `Sonda ${marca}`,
     tipo: 'sonda',
   });
+  // F-226 (corsia A): planimetria del locale con una nota marcata.
+  const pianta = await chiama(
+    'PUT',
+    `${t}/sedi/${sedeId}/locali/${locale.json<{ id: string }>().id}/planimetria`,
+    admin,
+    {
+      fileId: null,
+      proporzione: 0.7,
+      marcatori: [{ id: 'n', tipo: 'nota', riferimentoId: null, etichetta: marca, x: 0, y: 0 }],
+      flussi: [],
+      note: `Nota ${marca}`,
+    },
+  );
+  expect(pianta.statusCode).toBe(200);
 }
 
 beforeAll(async () => {

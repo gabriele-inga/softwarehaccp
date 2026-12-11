@@ -78,6 +78,7 @@ import type { ArchivioFile } from '../file/archivio.js';
 import { SCADENZA_URL_SECONDI, verificaNonInfetto } from '../file/rotte.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
+import { planimetrieSede } from '../planimetrie/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
@@ -420,6 +421,9 @@ async function costruisciVista(
   }
   const manuale = incl('manuale') ? await manualeIspezione(tx, ctx, sedeId) : null;
   if (manuale?.versione) file.add(manuale.versione.fileId);
+  // F-226: le planimetrie dei locali fanno parte del manuale (immagini scaricabili col link).
+  const planimetrie = incl('manuale') ? await planimetrieSede(tx, sedeId) : null;
+  for (const p of planimetrie ?? []) if (p.fileId) file.add(p.fileId);
   const anagrafica = incl('anagrafica') ? await anagraficaIspezione(tx, ctx, sedeId) : null;
   for (const x of [anagrafica?.visura, anagrafica?.ricevuta])
     if (x?.versione) file.add(x.versione.fileId);
@@ -435,6 +439,7 @@ async function costruisciVista(
       sezioni: sezioniDi(r),
       anagrafica,
       manuale,
+      planimetrie,
       piani,
       registri: incl('registri')
         ? (await riepilogoRegistri(tx, sedeId, da, a)).map((x) => ({
