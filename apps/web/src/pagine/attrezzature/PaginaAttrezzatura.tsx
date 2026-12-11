@@ -1,4 +1,11 @@
 import type { SchedaAttrezzatura } from '@haccp/shared';
+import {
+  classiControllo,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -17,7 +24,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import { Manutenzioni } from './Manutenzioni.js';
 
 const rotta = getRouteApi('/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 function ModificaDati({
   tenantId,
@@ -51,7 +58,7 @@ function ModificaDati({
       noValidate
       onSubmit={invia}
       aria-label={t('modificaDati')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
     >
       <Campo
         etichetta={t('nome')}
@@ -111,9 +118,9 @@ function ModificaDati({
         testo={t('salva')}
         testoInCorso={t('salvataggio')}
       />
-      <button type="button" className="min-h-tocco underline" onClick={onFine}>
+      <Pulsante variante="fantasma" className="self-start" onClick={onFine}>
         {t('annulla')}
-      </button>
+      </Pulsante>
     </form>
   );
 }
@@ -184,8 +191,8 @@ export function PaginaAttrezzatura() {
   const livelloManutenzioni = contesto.data?.permessi.manutenzioni.livello;
   const a = scheda.data;
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{a?.nome ?? '…'}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={a?.nome ?? '…'} />
       {scheda.error ? <AvvisoErrore errore={scheda.error} /> : null}
       {a ? (
         <>
@@ -198,80 +205,76 @@ export function PaginaAttrezzatura() {
               }}
             />
           ) : (
-            <section className="flex flex-col gap-2 rounded-lg bg-white p-4">
+            <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <dt className="text-neutro-700">{t('tipo')}:</dt>
+                <dt className="text-neutro-600">{t('tipo')}:</dt>
                 <dd>{a.tipo ?? '—'}</dd>
-                <dt className="text-neutro-700">{t('marcaModello')}:</dt>
+                <dt className="text-neutro-600">{t('marcaModello')}:</dt>
                 <dd>{a.marcaModello ?? '—'}</dd>
-                <dt className="text-neutro-700">{t('matricola')}:</dt>
+                <dt className="text-neutro-600">{t('matricola')}:</dt>
                 <dd>{a.matricola ?? '—'}</dd>
-                <dt className="text-neutro-700">{t('stato')}:</dt>
+                <dt className="text-neutro-600">{t('stato')}:</dt>
                 <dd>{a.attiva ? t('attiva') : t('disattivata')}</dd>
               </dl>
-              <a
-                href={`${BASE_API}${urlEtichettaAttrezzatura(tenantId, sedeId, a.id)}`}
-                download
-                className="min-h-tocco content-center font-semibold underline"
-              >
-                {t('etichetta')}
-              </a>
+              <Pulsante asChild variante="secondario" className="self-start">
+                <a href={`${BASE_API}${urlEtichettaAttrezzatura(tenantId, sedeId, a.id)}`} download>
+                  {t('etichetta')}
+                </a>
+              </Pulsante>
               {gestione ? (
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    className="min-h-tocco underline"
+                <div className="flex flex-wrap gap-2">
+                  <Pulsante
+                    variante="secondario"
                     onClick={() => {
                       setInModifica(true);
                     }}
                   >
                     {t('modificaDati')}
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-tocco underline"
+                  </Pulsante>
+                  <Pulsante
+                    variante="secondario"
                     onClick={() => {
                       modifica.mutate({ attiva: !a.attiva });
                     }}
                   >
                     {a.attiva ? t('disattiva') : t('riattiva')}
-                  </button>
+                  </Pulsante>
                 </div>
               ) : null}
               {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
             </section>
           )}
-          <section className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">{t('punti')}</h2>
-            {a.punti.length === 0 ? <p>{t('nessunPunto')}</p> : null}
-            <ul className="flex flex-col gap-2">
+          <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
+            <h2 className="text-titolo-sezione">{t('punti')}</h2>
+            {a.punti.length === 0 ? <p className="text-neutro-600">{t('nessunPunto')}</p> : null}
+            <ElencoRighe className="-mx-4 border-y border-bordo empty:hidden">
               {a.punti.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between gap-2 rounded-lg bg-white px-4 py-2"
+                  className="flex min-h-tocco items-center justify-between gap-2 py-1 pr-2 pl-4"
                 >
                   <Link
                     to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
                     params={{ tenantId, sedeId, puntoId: p.id }}
-                    className="min-h-tocco content-center underline"
+                    className="min-h-tocco content-center font-medium text-accento hover:underline"
                   >
                     {p.nome}
                   </Link>
                   {gestione ? (
-                    <button
-                      type="button"
-                      className="min-h-tocco px-2 underline"
+                    <Pulsante
+                      variante="fantasma"
+                      dimensione="compatto"
                       aria-label={t('scollega', { nome: p.nome })}
                       onClick={() => {
                         collega.mutate({ puntoId: p.id, attrezzaturaId: null });
                       }}
                     >
                       {t('scollegaBreve')}
-                    </button>
+                    </Pulsante>
                   ) : null}
                 </li>
               ))}
-            </ul>
+            </ElencoRighe>
             {gestione ? <CollegaPunto tenantId={tenantId} scheda={a} /> : null}
           </section>
           <Manutenzioni
@@ -285,6 +288,6 @@ export function PaginaAttrezzatura() {
           />
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

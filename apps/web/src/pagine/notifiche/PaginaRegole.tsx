@@ -1,4 +1,5 @@
 import { CANALI_NOTIFICA, EVENTI_NOTIFICA, type EventoNotifica, type Regola } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -125,7 +126,11 @@ function ModuloRegola({
         testo={t('salva')}
         testoInCorso={t('salvataggio')}
       />
-      <button type="button" className="min-h-tocco underline" onClick={onFine}>
+      <button
+        type="button"
+        className="min-h-tocco font-medium text-accento underline"
+        onClick={onFine}
+      >
         {t('annulla')}
       </button>
     </form>
@@ -150,10 +155,13 @@ export function PaginaRegole() {
     return ruoli || t('nessunRuolo');
   };
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('ambito')}>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
+      <div
+        className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-superficie px-4 py-1 shadow-scheda"
+        role="radiogroup"
+        aria-label={t('ambito')}
+      >
         {(['azienda', 'sede'] as const).map((a) => (
           <label key={a} className="flex min-h-tocco items-center gap-2">
             <input
@@ -178,7 +186,10 @@ export function PaginaRegole() {
         {EVENTI_NOTIFICA.map((e) => {
           const r = regole.data?.regole.find((x) => x.evento === e.evento && x.sedeId === sedeId);
           return (
-            <li key={e.evento} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+            <li
+              key={e.evento}
+              className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
+            >
               <span className="font-medium">{t(`eventi.${e.evento}`)}</span>
               {inModifica === e.evento ? (
                 <ModuloRegola
@@ -195,7 +206,7 @@ export function PaginaRegole() {
                 />
               ) : (
                 <>
-                  <span className="text-sm">
+                  <span className="text-sm text-neutro-600">
                     {r ? t('regola') : t('predefinita')}:{' '}
                     {!r && 'soloConRegola' in e ? t('soloConRegola') : descrivi(r, e.predefiniti)}
                     {r?.anticipoMinuti
@@ -209,7 +220,7 @@ export function PaginaRegole() {
                   <span className="flex flex-wrap gap-3">
                     <button
                       type="button"
-                      className="min-h-tocco underline"
+                      className="min-h-tocco font-medium text-accento underline"
                       aria-label={t('modificaDi', { evento: t(`eventi.${e.evento}`) })}
                       onClick={() => {
                         setInModifica(e.evento);
@@ -220,7 +231,7 @@ export function PaginaRegole() {
                     {r ? (
                       <button
                         type="button"
-                        className="min-h-tocco underline"
+                        className="min-h-tocco font-medium text-accento underline"
                         onClick={() => {
                           op.elimina.mutate(r.id);
                         }}
@@ -236,6 +247,6 @@ export function PaginaRegole() {
         })}
       </ul>
       {op.elimina.error ? <AvvisoErrore errore={op.elimina.error} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

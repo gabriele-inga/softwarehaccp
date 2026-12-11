@@ -1,3 +1,11 @@
+import {
+  Avviso,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -32,10 +40,9 @@ export function PaginaAudit() {
     setFiltri((f) => ({ ...f, [k]: v.trim() === '' ? undefined : v.trim() }));
   };
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      <fieldset className="grid gap-3 rounded-lg bg-white p-4 sm:grid-cols-2">
+    <ContenitorePagina>
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
+      <fieldset className="grid gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
         <legend className="sr-only">{t('filtri')}</legend>
         <Campo
           etichetta={t('azione')}
@@ -66,100 +73,106 @@ export function PaginaAudit() {
           }}
         />
       </fieldset>
-      <div className="flex flex-wrap items-center gap-4">
-        <a
-          href={`/api/v1/t/${encodeURIComponent(tenantId)}/audit.csv${parametriAudit(filtri)}`}
-          download
-          className="min-h-tocco content-center underline"
-        >
-          {t('csv')}
-        </a>
-        <button
-          type="button"
-          className="min-h-tocco underline"
+      <div className="flex flex-wrap items-center gap-2">
+        <Pulsante asChild variante="secondario">
+          <a
+            href={`/api/v1/t/${encodeURIComponent(tenantId)}/audit.csv${parametriAudit(filtri)}`}
+            download
+          >
+            {t('csv')}
+          </a>
+        </Pulsante>
+        <Pulsante
+          variante="secondario"
           onClick={() => {
             verifica.mutate();
           }}
         >
           {verifica.isPending ? t('verificaInCorso') : t('verifica')}
-        </button>
+        </Pulsante>
       </div>
       {verifica.data ? (
         verifica.data.valida ? (
           <AvvisoOk>{t('catenaValida', { count: verifica.data.righe })}</AvvisoOk>
         ) : (
-          <p role="alert" className="rounded-md bg-stato-critico-sfondo p-3 text-stato-critico">
+          <Avviso tono="critico" role="alert">
             {t('catenaRotta', { n: verifica.data.primoAnelloRotto ?? 0 })}
-          </p>
+          </Avviso>
         )
       ) : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
       {voci.error ? <AvvisoErrore errore={voci.error} /> : null}
-      {voci.isSuccess && elenco.length === 0 ? <p>{t('nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.map((v) => (
-          <li key={v.progressivo} className="rounded-lg bg-white">
-            <details className="p-3">
-              <summary className="min-h-tocco cursor-pointer content-center">
-                <span className="font-medium">
-                  {v.azione} · {v.entitaTipo}
-                </span>{' '}
-                <span className="text-sm text-neutro-700">
-                  {dataOra(v.il)} · {v.utente?.nome ?? t('sistema')} ·{' '}
-                  {t('numero', { n: v.progressivo })}
-                </span>
-              </summary>
-              <dl className="mt-2 grid gap-2 text-sm">
-                {v.entitaId ? (
-                  <div>
-                    <dt className="text-neutro-700">{t('idEntita')}</dt>
-                    <dd className="break-all font-mono">{v.entitaId}</dd>
-                  </div>
-                ) : null}
-                {v.motivo ? (
-                  <div>
-                    <dt className="text-neutro-700">{t('motivo')}</dt>
-                    <dd>{v.motivo}</dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt className="text-neutro-700">{t('prima')}</dt>
-                  <dd>
-                    <pre
-                      className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs focus-visible:outline-2 focus-visible:outline-primario"
-                      tabIndex={0}
-                    >
-                      {v.prima === null ? '—' : json(v.prima)}
-                    </pre>
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-neutro-700">{t('dopo')}</dt>
-                  <dd>
-                    <pre
-                      className="overflow-x-auto rounded bg-neutro-100 p-2 text-xs focus-visible:outline-2 focus-visible:outline-primario"
-                      tabIndex={0}
-                    >
-                      {v.dopo === null ? '—' : json(v.dopo)}
-                    </pre>
-                  </dd>
-                </div>
-              </dl>
-            </details>
-          </li>
-        ))}
-      </ul>
+      {voci.isSuccess && elenco.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuna')}</p>
+      ) : null}
+      {elenco.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.map((v) => (
+              <li key={v.progressivo}>
+                <details className="px-4 py-2">
+                  <summary className="min-h-tocco cursor-pointer content-center hover:text-accento">
+                    <span className="font-medium">
+                      {v.azione} · {v.entitaTipo}
+                    </span>{' '}
+                    <span className="text-sm text-neutro-600">
+                      {dataOra(v.il)} · {v.utente?.nome ?? t('sistema')} ·{' '}
+                      {t('numero', { n: v.progressivo })}
+                    </span>
+                  </summary>
+                  <dl className="mt-2 grid gap-2 text-sm">
+                    {v.entitaId ? (
+                      <div>
+                        <dt className="text-neutro-600">{t('idEntita')}</dt>
+                        <dd className="break-all font-mono">{v.entitaId}</dd>
+                      </div>
+                    ) : null}
+                    {v.motivo ? (
+                      <div>
+                        <dt className="text-neutro-600">{t('motivo')}</dt>
+                        <dd>{v.motivo}</dd>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt className="text-neutro-600">{t('prima')}</dt>
+                      <dd>
+                        <pre
+                          className="overflow-x-auto rounded bg-superficie-tenue p-2 text-xs focus-visible:outline-2 focus-visible:outline-accento"
+                          tabIndex={0}
+                        >
+                          {v.prima === null ? '—' : json(v.prima)}
+                        </pre>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-neutro-600">{t('dopo')}</dt>
+                      <dd>
+                        <pre
+                          className="overflow-x-auto rounded bg-superficie-tenue p-2 text-xs focus-visible:outline-2 focus-visible:outline-accento"
+                          tabIndex={0}
+                        >
+                          {v.dopo === null ? '—' : json(v.dopo)}
+                        </pre>
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {voci.hasNextPage ? (
-        <button
-          type="button"
-          className="min-h-tocco self-start underline"
+        <Pulsante
+          variante="secondario"
+          className="self-start"
           onClick={() => {
             void voci.fetchNextPage();
           }}
         >
           {t('altre')}
-        </button>
+        </Pulsante>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

@@ -1,5 +1,5 @@
 import { RUOLI_INVITABILI, type MembroApi, type RuoloInvitabile } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Badge, classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -21,7 +21,7 @@ import { Permessi } from './Permessi.js';
 import { SceltaSedi } from './SceltaSedi.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/persone');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 type RuoloScelto = RuoloInvitabile | 'auditor';
 
@@ -106,10 +106,10 @@ function Invita({
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-label={t('invita')}
     >
-      <h2 className="text-lg font-semibold">{t('invita')}</h2>
+      <h2 className="text-titolo-sezione">{t('invita')}</h2>
       <Campo
         etichetta={t('email')}
         type="email"
@@ -187,24 +187,24 @@ function Membro({
   const modificabile = gestione && !m.io && (conAdmin || m.ruolo !== 'admin');
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <li className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium">
           {m.nome}
           {m.io ? ` (${t('tu')})` : ''}
         </span>
-        <span className="text-sm text-neutro-700">{t(`ruoli.${m.ruolo}`)}</span>
+        <Badge tono="neutro">{t(`ruoli.${m.ruolo}`)}</Badge>
       </div>
-      <span className="text-sm break-all text-neutro-700">{m.email}</span>
+      <span className="text-sm break-all text-neutro-600">{m.email}</span>
       <span className="text-sm">{nomiSedi}</span>
       {m.validoAl ? (
-        <span className="text-sm text-neutro-700">
+        <span className="text-sm text-neutro-600">
           {t('accessoFino', { data: formattaData(new Date(m.validoAl)) })}
         </span>
       ) : null}
       {modificabile ? (
         aperto ? (
-          <div className="flex flex-col gap-3 border-t border-neutro-100 pt-3">
+          <div className="flex flex-col gap-3 border-t border-bordo pt-3">
             <SceltaRuolo
               etichetta={t('ruoloDi', { nome: m.nome })}
               valore={ruolo}
@@ -300,8 +300,8 @@ export function PaginaPersone() {
   const sedi = elencoSedi.data?.sedi ?? [];
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
       {persone.error ? <AvvisoErrore errore={persone.error} /> : null}
       {gestione && elencoSedi.data ? (
         <Invita tenantId={tenantId} sedi={sedi} conAdmin={conAdmin} />
@@ -309,7 +309,7 @@ export function PaginaPersone() {
       {persone.data ? (
         <>
           <section className="flex flex-col gap-2" aria-label={t('membri')}>
-            <h2 className="text-lg font-semibold">{t('membri')}</h2>
+            <h2 className="px-1 text-titolo-sezione">{t('membri')}</h2>
             <ul className="flex flex-col gap-2">
               {persone.data.membri.map((m) => (
                 <Membro
@@ -325,16 +325,16 @@ export function PaginaPersone() {
           </section>
           {persone.data.inviti.length > 0 ? (
             <section className="flex flex-col gap-2" aria-label={t('inviti')}>
-              <h2 className="text-lg font-semibold">{t('inviti')}</h2>
+              <h2 className="px-1 text-titolo-sezione">{t('inviti')}</h2>
               <ul className="flex flex-col gap-2">
                 {persone.data.inviti.map((i) => (
                   <li
                     key={i.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-4"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-superficie shadow-scheda p-4"
                   >
                     <span className="flex flex-col">
                       <span className="break-all">{i.email}</span>
-                      <span className="text-sm text-neutro-700">
+                      <span className="text-sm text-neutro-600">
                         {t(`ruoli.${i.ruolo}`)} · {i.scaduto ? t('scaduto') : t('inAttesa')}
                       </span>
                     </span>
@@ -356,6 +356,6 @@ export function PaginaPersone() {
           ) : null}
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

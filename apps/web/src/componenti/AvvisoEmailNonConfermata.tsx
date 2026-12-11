@@ -30,7 +30,7 @@ export function AvvisoEmailNonConfermata() {
   return (
     <div
       data-testid="avviso-email-non-confermata"
-      className="mb-4 flex flex-col gap-3 rounded-md bg-stato-attenzione-sfondo px-3 py-3 text-stato-attenzione sm:flex-row sm:items-center"
+      className="mb-4 flex flex-col gap-3 rounded-lg bg-tono-attenzione-sfondo px-4 py-3 text-tono-attenzione sm:flex-row sm:items-center"
     >
       <p className="flex flex-1 items-start gap-2">
         <span aria-hidden="true">!</span>

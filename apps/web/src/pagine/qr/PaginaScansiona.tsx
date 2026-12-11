@@ -1,3 +1,4 @@
+import { Avviso, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -90,31 +91,33 @@ export function PaginaScansiona() {
   }, [navigate]);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId"
-          params={{ tenantId }}
-          aria-label={t('indietro')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <h1 className="text-2xl font-bold">{t('scansiona')}</h1>
-      </header>
-      <p>{t('istruzioni')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('scansiona')}
+        indietro={
+          <Link
+            to="/t/$tenantId"
+            params={{ tenantId }}
+            aria-label={t('indietro')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
+      <p className="text-neutro-600">{t('istruzioni')}</p>
       <video
         ref={video}
         muted
         playsInline
         aria-label={t('anteprima')}
-        className="aspect-square w-full rounded-lg bg-neutro-900 object-cover"
+        className="aspect-square w-full rounded-lg bg-neutro-900 object-cover shadow-scheda"
       />
       {errore ? (
-        <p role="alert" className="rounded-md bg-stato-attenzione-sfondo p-3">
+        <Avviso tono="attenzione" role="alert">
           {errore === 'fotocamera' ? t('fotocamera') : t('codiceNonValido')}
-        </p>
+        </Avviso>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

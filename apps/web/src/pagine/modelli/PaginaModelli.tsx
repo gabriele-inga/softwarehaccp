@@ -6,7 +6,13 @@ import {
   type TipoCampo,
   type TipoModello,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  Avviso,
+  classiControllo,
+  ContenitorePagina,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
@@ -26,7 +32,7 @@ import { ModuloCompilazione } from '../compila/ModuloCompilazione.js';
 import { bozzaDaCampo, bozzaVuota, campiDaBozza, type BozzaCampo } from './modulo-modello.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/modelli');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 /**
  * Tipi che l'editor propone: la firma ha il suo flusso (F-035); la durata calcolata arriva dai
  * template (F-045) e si conserva, ma non si crea da qui.
@@ -54,7 +60,7 @@ function EditorCampo({
   const idOpzioni = useId();
   const n = indice + 1;
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-neutro-200 bg-white p-3">
+    <li className="flex flex-col gap-2 rounded-lg border border-bordo bg-superficie p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{t('campoN', { n })}</span>
         <span className="flex gap-1">
@@ -62,7 +68,7 @@ function EditorCampo({
             type="button"
             aria-label={t('su', { n })}
             disabled={indice === 0}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 disabled:opacity-40"
             onClick={() => {
               onSposta(-1);
             }}
@@ -73,7 +79,7 @@ function EditorCampo({
             type="button"
             aria-label={t('giu', { n })}
             disabled={indice === totale - 1}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100 disabled:opacity-40"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 disabled:opacity-40"
             onClick={() => {
               onSposta(1);
             }}
@@ -83,7 +89,7 @@ function EditorCampo({
           <button
             type="button"
             aria-label={t('togli', { n })}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200"
             onClick={onTogli}
           >
             <Trash2 aria-hidden="true" className="size-5" />
@@ -154,7 +160,7 @@ function EditorCampo({
               onCambia({ ...bozza, opzioni: e.target.value });
             }}
           />
-          <p className="text-sm text-neutro-700">{t('aiutoOpzioni')}</p>
+          <p className="text-sm text-neutro-600">{t('aiutoOpzioni')}</p>
         </div>
       ) : null}
       <label className="flex min-h-tocco items-center gap-3">
@@ -246,7 +252,7 @@ function Editor({
       noValidate
       onSubmit={invia}
       aria-label={iniziale ? t('modifica', { nome: iniziale.nome }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-neutro-50 p-4"
+      className="flex flex-col gap-3 rounded-lg border border-bordo bg-superficie-tenue p-4"
     >
       <Campo
         etichetta={t('nome')}
@@ -278,9 +284,7 @@ function Editor({
           </select>
         </div>
       )}
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-sm text-stato-attenzione">
-        {t('avviso')}
-      </p>
+      <Avviso tono="attenzione">{t('avviso')}</Avviso>
       <ol className="flex flex-col gap-2" aria-label={t('campi')}>
         {bozze.map((b, i) => (
           <EditorCampo
@@ -315,13 +319,16 @@ function Editor({
         {t('aggiungiCampo')}
       </Pulsante>
       {tentato && !esito.ok ? (
-        <ul role="alert" className="rounded-md bg-stato-critico-sfondo p-3 text-stato-critico">
+        <ul
+          role="alert"
+          className="rounded-lg bg-tono-critico-sfondo px-3 py-2 text-sm font-medium text-tono-critico"
+        >
           {esito.errori.map((e) => (
             <li key={e}>{e}</li>
           ))}
         </ul>
       ) : null}
-      {iniziale ? <p className="text-sm text-neutro-700">{t('nuovaVersione')}</p> : null}
+      {iniziale ? <p className="text-sm text-neutro-600">{t('nuovaVersione')}</p> : null}
       <label className="flex min-h-tocco items-center gap-3">
         <input
           type="checkbox"
@@ -336,7 +343,7 @@ function Editor({
       {anteprima ? (
         <section
           aria-label={t('anteprima')}
-          className="flex flex-col gap-2 rounded-lg border-2 border-dashed border-neutro-300 bg-white p-3"
+          className="flex flex-col gap-2 rounded-lg border-2 border-dashed border-bordo-controllo bg-superficie p-3"
         >
           <h3 className="font-semibold">{t('anteprimaDi', { nome: nome || t('anteprima') })}</h3>
           {datiAnteprima ? (
@@ -402,9 +409,8 @@ export function PaginaModelli() {
     setSalvato(true);
   };
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       {salvato ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
       {modelli.error ? <AvvisoErrore errore={modelli.error} /> : null}
       {gestione ? (
@@ -422,11 +428,11 @@ export function PaginaModelli() {
           </Pulsante>
         )
       ) : null}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-3">
         {modelli.data?.modelli.map((m) => (
-          <li key={m.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+          <li key={m.id} className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda">
             <span className="font-medium">{m.nome}</span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {t(`tipiModello.${m.tipo}`)} · {t('versione', { n: m.versione })} ·{' '}
               {t('campiN', { count: m.campi.length })}
               {m.template ? ` · ${t('daTemplate')}` : ''}
@@ -450,6 +456,6 @@ export function PaginaModelli() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

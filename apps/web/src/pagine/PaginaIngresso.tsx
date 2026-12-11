@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -17,10 +18,10 @@ export function PaginaIngresso() {
   if (isPending) return <p role="status">{t('caricamento')}</p>;
   if (error) {
     return (
-      <div className="mx-auto flex max-w-md flex-col gap-4">
-        <h1 className="text-2xl font-bold">{t('nomeApp')}</h1>
+      <ContenitorePagina larghezza="stretta">
+        <IntestazionePagina titolo={t('nomeApp')} />
         <AvvisoErrore errore={error} />
-      </div>
+      </ContenitorePagina>
     );
   }
   if (!data) return <Navigate to={PERCORSO_ACCESSO} search={{ ritorno: undefined }} replace />;

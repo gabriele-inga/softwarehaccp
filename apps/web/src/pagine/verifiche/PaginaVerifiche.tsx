@@ -1,4 +1,13 @@
 import { dataLocale } from '@haccp/shared';
+import {
+  classi,
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -12,6 +21,7 @@ import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/verifiche');
 const data = (giorno: string) => giorno.split('-').reverse().join('/');
+const classeVoce = classi(classiRigaElenco, 'flex-col items-start justify-center gap-0.5');
 
 function Pianifica({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('verifiche');
@@ -37,19 +47,19 @@ function Pianifica({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
       aria-labelledby="titolo-pianifica"
     >
-      <h2 id="titolo-pianifica" className="text-lg font-semibold">
+      <h2 id="titolo-pianifica" className="text-titolo-sezione">
         {t('pianifica')}
       </h2>
       {checklist.data?.checklist.length === 0 ? (
-        <p className="text-sm text-neutro-700">{t('nessunaChecklist')}</p>
+        <p className="text-sm text-neutro-600">{t('nessunaChecklist')}</p>
       ) : null}
       <label className="flex flex-col gap-1">
         <span className="font-medium">{t('checklist')}</span>
         <select
-          className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+          className={classiControllo()}
           value={checklistId}
           onChange={(e) => {
             setChecklistId(e.target.value);
@@ -104,32 +114,35 @@ export function PaginaVerifiche() {
     contesto.data?.permessi.piano.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      {contesto.data && !incluso ? <p>{t('nonIncluso')}</p> : null}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
       {incluso && scrive && sede ? <Pianifica tenantId={tenantId} sedeId={sede.id} /> : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.verifiche.length === 0 ? <p>{t('nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.data?.verifiche.map((v) => (
-          <li key={v.id}>
-            <Link
-              to="/t/$tenantId/verifiche/$verificaId"
-              params={{ tenantId, verificaId: v.id }}
-              aria-label={t('apri', { titolo: v.titolo, data: data(v.pianificataIl) })}
-              className="flex min-h-tocco flex-col justify-center rounded-lg bg-white p-4"
-            >
-              <span className="font-medium underline">
-                {t('voceElenco', { titolo: v.titolo, data: data(v.pianificataIl) })}
-              </span>
-              <span className="text-sm text-neutro-700">{t(`stati.${v.stato}`)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {elenco.data?.verifiche.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuna')}</p>
+      ) : null}
+      {(elenco.data?.verifiche.length ?? 0) > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.data?.verifiche.map((v) => (
+              <li key={v.id}>
+                <Link
+                  to="/t/$tenantId/verifiche/$verificaId"
+                  params={{ tenantId, verificaId: v.id }}
+                  aria-label={t('apri', { titolo: v.titolo, data: data(v.pianificataIl) })}
+                  className={classeVoce}
+                >
+                  <span className="font-medium">
+                    {t('voceElenco', { titolo: v.titolo, data: data(v.pianificataIl) })}
+                  </span>
+                  <span className="text-sm text-neutro-600">{t(`stati.${v.stato}`)}</span>
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
+    </ContenitorePagina>
   );
 }

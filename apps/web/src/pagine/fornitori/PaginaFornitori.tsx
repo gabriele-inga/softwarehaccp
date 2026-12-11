@@ -1,5 +1,5 @@
 import { normalizzaPartitaIva, type Fornitore } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -55,7 +55,11 @@ function Modulo({
     );
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-3 rounded-lg border border-bordo bg-superficie p-4"
+    >
       <Campo
         etichetta={t('ragioneSociale')}
         value={ragione}
@@ -153,9 +157,8 @@ export function PaginaFornitori() {
   const [nuovo, setNuovo] = useState(false);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       <Campo
         etichetta={t('cerca')}
         type="search"
@@ -177,8 +180,11 @@ export function PaginaFornitori() {
       </label>
       {scrive ? (
         nuovo ? (
-          <section className="flex flex-col gap-2" aria-label={t('nuovo')}>
-            <h2 className="text-lg font-semibold">{t('nuovo')}</h2>
+          <section
+            className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
+            aria-label={t('nuovo')}
+          >
+            <h2 className="text-titolo-sezione">{t('nuovo')}</h2>
             <Modulo
               tenantId={tenantId}
               onFatto={() => {
@@ -207,21 +213,23 @@ export function PaginaFornitori() {
         )
       ) : null}
       {fornitori.error ? <AvvisoErrore errore={fornitori.error} /> : null}
-      {fornitori.isSuccess && fornitori.data.fornitori.length === 0 ? <p>{t('nessuno')}</p> : null}
+      {fornitori.isSuccess && fornitori.data.fornitori.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuno')}</p>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {fornitori.data?.fornitori.map((f) => (
-          <li key={f.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={f.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
             <span className="font-medium">
               {f.ragioneSociale}
               {f.attivo ? '' : ` · ${t('disattivato')}`}
             </span>
             {f.partitaIva ? (
-              <span className="text-sm text-neutro-700">
+              <span className="text-sm text-neutro-600">
                 {t('pivaBreve', { piva: f.partitaIva })}
               </span>
             ) : null}
             {f.categorie.length > 0 ? (
-              <span className="text-sm text-neutro-700">{f.categorie.join(' · ')}</span>
+              <span className="text-sm text-neutro-600">{f.categorie.join(' · ')}</span>
             ) : null}
             {[f.contatti.referente, f.contatti.telefono, f.contatti.email].some(Boolean) ? (
               <span className="text-sm">
@@ -255,6 +263,6 @@ export function PaginaFornitori() {
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

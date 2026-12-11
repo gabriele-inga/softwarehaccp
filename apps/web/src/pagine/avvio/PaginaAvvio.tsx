@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, classiControllo, ContenitorePagina, Pulsante, Scheda } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -19,7 +19,7 @@ import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 const rotta = getRouteApi('/t/$tenantId/avvio');
 const PASSI = [1, 2, 3, 4] as const;
 type Passo = (typeof PASSI)[number];
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 /** Passo raggiunto, ricordato per azienda su questo dispositivo (procedura riprendibile). */
 const chiave = (tenantId: string) => `haccp.avvio.${tenantId}`;
@@ -83,13 +83,17 @@ function PassoSedi({ tenantId, onAvanti }: { tenantId: string; onAvanti: () => v
       {elenco.length > 0 ? (
         <ul className="flex flex-col gap-1" aria-label={t('sediCreate')}>
           {elenco.map((s) => (
-            <li key={s.id} className="rounded-md bg-neutro-100 px-3 py-2">
+            <li key={s.id} className="rounded-md bg-superficie-tenue px-3 py-2">
               {s.nome}
             </li>
           ))}
         </ul>
       ) : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+      <form
+        noValidate
+        onSubmit={invia}
+        className="flex flex-col gap-3 rounded-lg border border-bordo p-4"
+      >
         <Campo
           etichetta={t('nomeSede')}
           value={nome}
@@ -149,7 +153,7 @@ function PassoPersone({ tenantId, onAvanti }: { tenantId: string; onAvanti: () =
       <p>{t('personeIntro')}</p>
       <form
         noValidate
-        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+        className="flex flex-col gap-3 rounded-lg border border-bordo p-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!email.trim()) return;
@@ -227,9 +231,11 @@ function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => v
   });
   return (
     <div className="flex flex-col gap-4">
-      <p role="note" className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avvisoConsulente')}
-      </p>
+      <div role="note">
+        <Avviso tono="attenzione">
+          <p>{t('avvisoConsulente')}</p>
+        </Avviso>
+      </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 font-medium">{t('registriDaAttivare')}</legend>
         {(template.data?.template ?? []).map((x) => (
@@ -292,60 +298,64 @@ export function PaginaAvvio() {
   };
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-neutro-700">{t('passoDi', { n: corrente, totale: 4 })}</p>
-        <h1 className="text-2xl font-bold">{titoli[corrente]}</h1>
+    <ContenitorePagina larghezza="stretta" className="max-w-xl">
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium text-neutro-600">
+          {t('passoDi', { n: corrente, totale: 4 })}
+        </p>
+        <h1 className="text-titolo-pagina">{titoli[corrente]}</h1>
         <ol className="flex gap-1" aria-label={t('avanzamento')}>
           {PASSI.map((p) => (
             <li
               key={p}
               aria-current={p === corrente ? 'step' : undefined}
-              className={`h-2 flex-1 rounded-full ${p <= corrente ? 'bg-primario' : 'bg-neutro-200'}`}
+              className={`h-1.5 flex-1 rounded-full ${p <= corrente ? 'bg-accento' : 'bg-neutro-200'}`}
             >
               <span className="sr-only">{titoli[p]}</span>
             </li>
           ))}
         </ol>
-      </header>
-      {corrente === 1 ? (
-        <div className="flex flex-col gap-4">
-          <AvvisoOk>{t('aziendaCreata', { nome: azienda?.ragioneSociale ?? '' })}</AvvisoOk>
-          <p>{t('aziendaIntro')}</p>
-          <Pulsante
-            dimensione="grande"
-            onClick={() => {
-              vai(2);
+      </div>
+      <Scheda className="gap-4 md:p-6">
+        {corrente === 1 ? (
+          <div className="flex flex-col gap-4">
+            <AvvisoOk>{t('aziendaCreata', { nome: azienda?.ragioneSociale ?? '' })}</AvvisoOk>
+            <p>{t('aziendaIntro')}</p>
+            <Pulsante
+              dimensione="grande"
+              onClick={() => {
+                vai(2);
+              }}
+            >
+              {t('avanti')}
+            </Pulsante>
+          </div>
+        ) : null}
+        {corrente === 2 ? (
+          <PassoSedi
+            tenantId={tenantId}
+            onAvanti={() => {
+              vai(3);
             }}
-          >
-            {t('avanti')}
-          </Pulsante>
-        </div>
-      ) : null}
-      {corrente === 2 ? (
-        <PassoSedi
-          tenantId={tenantId}
-          onAvanti={() => {
-            vai(3);
-          }}
-        />
-      ) : null}
-      {corrente === 3 ? (
-        <PassoPersone
-          tenantId={tenantId}
-          onAvanti={() => {
-            vai(4);
-          }}
-        />
-      ) : null}
-      {corrente === 4 ? (
-        <PassoRegistri
-          tenantId={tenantId}
-          onFine={() => {
-            void navigate({ to: '/t/$tenantId', params: { tenantId } });
-          }}
-        />
-      ) : null}
+          />
+        ) : null}
+        {corrente === 3 ? (
+          <PassoPersone
+            tenantId={tenantId}
+            onAvanti={() => {
+              vai(4);
+            }}
+          />
+        ) : null}
+        {corrente === 4 ? (
+          <PassoRegistri
+            tenantId={tenantId}
+            onFine={() => {
+              void navigate({ to: '/t/$tenantId', params: { tenantId } });
+            }}
+          />
+        ) : null}
+      </Scheda>
       {corrente > 1 ? (
         <Pulsante
           variante="fantasma"
@@ -357,6 +367,6 @@ export function PaginaAvvio() {
           {t('indietro')}
         </Pulsante>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

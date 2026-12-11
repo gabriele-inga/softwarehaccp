@@ -69,7 +69,7 @@ export function PaginaRecuperoPassword() {
       <Link
         to="/accedi"
         search={{ ritorno: undefined }}
-        className="min-h-tocco content-center underline"
+        className="min-h-tocco content-center font-medium text-accento underline"
       >
         {t('tornaAccesso')}
       </Link>

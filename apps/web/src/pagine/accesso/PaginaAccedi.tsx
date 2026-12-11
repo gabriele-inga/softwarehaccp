@@ -133,12 +133,19 @@ export function PaginaAccedi() {
         />
         <InviaModulo inCorso={accedi.isPending} testo={t('entra')} testoInCorso={t('inCorso')} />
       </form>
-      <Link to="/recupero-password" className="min-h-tocco content-center underline">
+      <Link
+        to="/recupero-password"
+        className="min-h-tocco content-center font-medium text-accento underline"
+      >
         {t('passwordDimenticata')}
       </Link>
       <p>
         {t('nessunAccount')}{' '}
-        <Link to="/registrati" search={{ ritorno, email: undefined }} className="underline">
+        <Link
+          to="/registrati"
+          search={{ ritorno, email: undefined }}
+          className="font-medium text-accento underline"
+        >
           {t('vaiRegistrazione')}
         </Link>
       </p>

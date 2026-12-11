@@ -1,3 +1,4 @@
+import { Avviso, classi, classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -10,9 +11,8 @@ import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { bozzaDaMatrice, bozzaVuotaMatrice, matriceDaBozza, type BozzaMatrice } from './matrice.js';
 
 const rotta = getRouteApi('/t/$tenantId/matrice-rischio');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
-const classeArea =
-  'w-full rounded-md border border-neutro-300 bg-white px-3 py-2 font-mono text-sm';
+const classeCampo = classiControllo();
+const classeArea = classi(classiControllo(), 'py-2 font-mono md:text-sm');
 
 function Editor({ tenantId, iniziale }: { tenantId: string; iniziale: BozzaMatrice }) {
   const { t } = useTranslation('matrice');
@@ -33,7 +33,11 @@ function Editor({ tenantId, iniziale }: { tenantId: string; iniziale: BozzaMatri
     }));
   };
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-4 rounded-lg bg-white p-4">
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-4 rounded-lg bg-superficie shadow-scheda p-4"
+    >
       <Campo
         etichetta={t('nome')}
         value={b.nome}
@@ -43,7 +47,7 @@ function Editor({ tenantId, iniziale }: { tenantId: string; iniziale: BozzaMatri
         }}
       />
       {b.assi.map((a, i) => (
-        <fieldset key={i} className="flex flex-col gap-2 rounded-md border border-neutro-200 p-3">
+        <fieldset key={i} className="flex flex-col gap-2 rounded-md border border-bordo p-3">
           <legend className="font-medium">{t('asseN', { n: i + 1 })}</legend>
           <Campo
             etichetta={t('etichettaAsse', { n: i + 1 })}
@@ -65,13 +69,13 @@ function Editor({ tenantId, iniziale }: { tenantId: string; iniziale: BozzaMatri
               asse(i, 'livelli', e.target.value);
             }}
           />
-          <p className="text-sm text-neutro-700">{t('aiutoLivelli')}</p>
+          <p className="text-sm text-neutro-600">{t('aiutoLivelli')}</p>
         </fieldset>
       ))}
       {b.assi.length < 3 ? (
         <button
           type="button"
-          className="min-h-tocco self-start underline"
+          className="min-h-tocco self-start font-medium text-accento underline"
           onClick={() => {
             setB({ ...b, assi: [...b.assi, { etichetta: '', livelli: '' }] });
           }}
@@ -108,14 +112,16 @@ function Editor({ tenantId, iniziale }: { tenantId: string; iniziale: BozzaMatri
             setB({ ...b, soglie: e.target.value });
           }}
         />
-        <p className="text-sm text-neutro-700">{t('aiutoSoglie')}</p>
+        <p className="text-sm text-neutro-600">{t('aiutoSoglie')}</p>
       </div>
       {tentato && !esito.ok ? (
-        <ul role="alert" className="rounded-md bg-stato-critico-sfondo p-3 text-stato-critico">
-          {esito.errori.map((e) => (
-            <li key={e}>{e}</li>
-          ))}
-        </ul>
+        <Avviso tono="critico" role="alert">
+          <ul>
+            {esito.errori.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        </Avviso>
       ) : null}
       {salva.isSuccess ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
@@ -134,19 +140,19 @@ export function PaginaMatrice() {
   const scrittura = livello === 'scrittura' || livello === 'gestione';
   const m = matrice.data?.matrice ?? null;
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avviso')}
-      </p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
+      <Avviso tono="attenzione">
+        <p>{t('avviso')}</p>
+      </Avviso>
       {matrice.error ? <AvvisoErrore errore={matrice.error} /> : null}
-      {matrice.isSuccess && !m ? <p>{t('nessuna')}</p> : null}
+      {matrice.isSuccess && !m ? <p className="text-neutro-600">{t('nessuna')}</p> : null}
       {matrice.isSuccess && scrittura ? (
         <Editor tenantId={tenantId} iniziale={m ? bozzaDaMatrice(m) : bozzaVuotaMatrice()} />
       ) : null}
       {matrice.isSuccess && !scrittura && m ? (
-        <section className="flex flex-col gap-2 rounded-lg bg-white p-4">
-          <h2 className="font-semibold">{m.nome}</h2>
+        <section className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
+          <h2 className="text-titolo-sezione">{m.nome}</h2>
           {m.assi.map((a) => (
             <p key={a.chiave}>
               {a.etichetta}: {a.livelli.map((l) => `${String(l.valore)} ${l.etichetta}`).join(', ')}
@@ -155,6 +161,6 @@ export function PaginaMatrice() {
           <p>{m.soglie.map((s) => `${String(s.da)}+ ${s.etichetta}`).join(' · ')}</p>
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

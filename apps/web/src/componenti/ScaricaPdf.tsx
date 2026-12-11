@@ -28,7 +28,7 @@ export function ScaricaPdf({
     <span className="flex flex-col gap-1">
       <button
         type="button"
-        className="min-h-tocco self-start underline"
+        className="min-h-tocco self-start font-medium text-accento underline hover:text-accento-scuro disabled:text-neutro-600 disabled:no-underline"
         aria-label={etichettaAccessibile}
         disabled={
           richiedi.isPending ||
@@ -41,7 +41,7 @@ export function ScaricaPdf({
         {etichetta}
       </button>
       {richiedi.isPending || (id && (!e || e.stato === 'in_coda' || e.stato === 'in_corso')) ? (
-        <span className="text-sm text-neutro-700" role="status">
+        <span className="text-sm text-neutro-600" role="status">
           {t('inPreparazione')}
         </span>
       ) : null}
@@ -50,13 +50,13 @@ export function ScaricaPdf({
           href={e.url}
           target="_blank"
           rel="noopener"
-          className="min-h-tocco self-start font-medium underline"
+          className="flex min-h-tocco items-center self-start font-medium text-accento underline hover:text-accento-scuro"
         >
           {t('apriPdf')}
         </a>
       ) : null}
       {e?.stato === 'errore' ? (
-        <span className="text-sm text-stato-critico">{t('errore')}</span>
+        <span className="text-sm text-tono-critico">{t('errore')}</span>
       ) : null}
       {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}
     </span>

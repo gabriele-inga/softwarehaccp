@@ -1,5 +1,12 @@
 import { dataLocale, type Addetto } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  classiControllo,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -13,7 +20,7 @@ import { formattaData } from '../documenti/comune.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/addetti');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const data = (iso: string) => formattaData(new Date(`${iso}T12:00:00`));
 
 function ModuloAddetto({
@@ -59,7 +66,7 @@ function ModuloAddetto({
     );
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -172,33 +179,37 @@ function Responsabili({
 
   return (
     <section className="flex flex-col gap-3" aria-label={t('responsabili')}>
-      <h2 className="text-lg font-semibold">{t('responsabili')}</h2>
-      {storico.length === 0 ? <p>{t('nessunResponsabile')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {storico.map((r) => (
-          <li key={r.id} className="flex flex-col rounded-lg bg-white px-4 py-2">
-            <span className="font-medium">
-              {r.addetto.nome} · {nomeAmbito(r.sedeId)}
-            </span>
-            <span className="text-sm text-neutro-700">
-              {r.al
-                ? t('periodo', { dal: data(r.dal), al: data(r.al) })
-                : t('inCarica', { dal: data(r.dal) })}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <h2 className="px-1 text-titolo-sezione">{t('responsabili')}</h2>
+      {storico.length === 0 ? <p className="text-neutro-600">{t('nessunResponsabile')}</p> : null}
+      {storico.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {storico.map((r) => (
+              <li key={r.id} className="flex min-h-tocco flex-col justify-center px-4 py-2.5">
+                <span className="font-medium">
+                  {r.addetto.nome} · {nomeAmbito(r.sedeId)}
+                </span>
+                <span className="text-sm text-neutro-600">
+                  {r.al
+                    ? t('periodo', { dal: data(r.dal), al: data(r.al) })
+                    : t('inCarica', { dal: data(r.dal) })}
+                </span>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {scrive ? (
         <form
           noValidate
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
           onSubmit={(e) => {
             e.preventDefault();
             if (!addettoId || !dal) return;
             nomina.mutate({ addettoId, sedeId: ambito || null, dal });
           }}
         >
-          <h3 className="font-semibold">{t('nomina')}</h3>
+          <h3 className="text-titolo-sezione">{t('nomina')}</h3>
           <div className="flex flex-col gap-1">
             <label htmlFor={idAddetto} className="font-medium">
               {t('addetto')}
@@ -249,7 +260,7 @@ function Responsabili({
               setDal(e.target.value);
             }}
           />
-          <p className="text-sm text-neutro-700">{t('spiegazioneNomina')}</p>
+          <p className="text-sm text-neutro-600">{t('spiegazioneNomina')}</p>
           {nomina.error ? <AvvisoErrore errore={nomina.error} /> : null}
           {nomina.isSuccess ? <AvvisoOk>{t('nominato')}</AvvisoOk> : null}
           <InviaModulo
@@ -279,9 +290,8 @@ export function PaginaAddetti() {
     ids.map((id) => sedi.data?.sedi.find((s) => s.id === id)?.nome ?? '').filter(Boolean);
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       <label className="flex min-h-tocco items-center gap-3">
         <input
           type="checkbox"
@@ -295,8 +305,11 @@ export function PaginaAddetti() {
       </label>
       {scrive ? (
         nuovo ? (
-          <section className="flex flex-col gap-2" aria-label={t('nuovo')}>
-            <h2 className="text-lg font-semibold">{t('nuovo')}</h2>
+          <section
+            className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+            aria-label={t('nuovo')}
+          >
+            <h2 className="text-titolo-sezione">{t('nuovo')}</h2>
             <ModuloAddetto
               tenantId={tenantId}
               onFatto={() => {
@@ -325,40 +338,42 @@ export function PaginaAddetti() {
         )
       ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.addetti.length === 0 ? <p>{t('nessuno')}</p> : null}
+      {elenco.data?.addetti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
       <ul className="flex flex-col gap-2">
         {elenco.data?.addetti.map((a) => (
-          <li key={a.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
-            <span className="font-medium">
-              {a.nome} {a.cognome}
-              {a.attivo ? '' : ` · ${t('cessato')}`}
-            </span>
-            {a.mansione ? <span className="text-sm">{a.mansione}</span> : null}
-            <span className="text-sm text-neutro-700">
-              {a.sedi.length > 0 ? nomiSedi(a.sedi).join(' · ') : t('senzaSede')}
-              {a.utente ? ` · ${t('conAccount', { nome: a.utente.nome })}` : ''}
-            </span>
-            {scrive ? (
-              aperto === a.id ? (
-                <ModuloAddetto
-                  tenantId={tenantId}
-                  iniziale={a}
-                  onFatto={() => {
-                    setAperto(null);
-                  }}
-                />
-              ) : (
-                <Pulsante
-                  variante="secondario"
-                  className="self-start"
-                  onClick={() => {
-                    setAperto(a.id);
-                  }}
-                >
-                  {t('modifica', { nome: `${a.nome} ${a.cognome}` })}
-                </Pulsante>
-              )
-            ) : null}
+          <li key={a.id}>
+            <Scheda className="gap-1">
+              <span className="font-medium">
+                {a.nome} {a.cognome}
+                {a.attivo ? '' : ` · ${t('cessato')}`}
+              </span>
+              {a.mansione ? <span className="text-sm">{a.mansione}</span> : null}
+              <span className="text-sm text-neutro-600">
+                {a.sedi.length > 0 ? nomiSedi(a.sedi).join(' · ') : t('senzaSede')}
+                {a.utente ? ` · ${t('conAccount', { nome: a.utente.nome })}` : ''}
+              </span>
+              {scrive ? (
+                aperto === a.id ? (
+                  <ModuloAddetto
+                    tenantId={tenantId}
+                    iniziale={a}
+                    onFatto={() => {
+                      setAperto(null);
+                    }}
+                  />
+                ) : (
+                  <Pulsante
+                    variante="secondario"
+                    className="self-start"
+                    onClick={() => {
+                      setAperto(a.id);
+                    }}
+                  >
+                    {t('modifica', { nome: `${a.nome} ${a.cognome}` })}
+                  </Pulsante>
+                )
+              ) : null}
+            </Scheda>
           </li>
         ))}
       </ul>
@@ -370,6 +385,6 @@ export function PaginaAddetti() {
           scrive={scrive}
         />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
