@@ -96,6 +96,7 @@ import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
 import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaImpaginazioneEtichetta } from './pagine/etichette/PaginaImpaginazioneEtichetta.js';
+import { PaginaEtichettaExport } from './pagine/etichette/PaginaEtichettaExport.js';
 import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubblica.js';
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
@@ -567,6 +568,12 @@ const impaginazioneEtichetta = createRoute({
   path: '/impostazioni/etichette/impaginazione',
   component: PaginaImpaginazioneEtichetta,
 });
+// F-310: bozza di etichetta per l'esportazione.
+const etichettaExport = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta-export',
+  component: PaginaEtichettaExport,
+});
 const durataInterna = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/ricette/$ricettaId/etichetta-interna',
@@ -725,6 +732,7 @@ const alberoRotte = radice.addChildren([
     etichetteInterne,
     durataInterna,
     impaginazioneEtichetta,
+    etichettaExport,
     // ── fine corsia B ──
   ]),
 ]);

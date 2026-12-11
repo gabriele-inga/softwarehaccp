@@ -135,6 +135,11 @@
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708
+/packages/shared/src/etichette-export*         @Roby2708
+/packages/shared/src/dati-normativi/etichette-export.ts @Roby2708
+/apps/api/src/etichette/export.test.ts         @Roby2708
+/apps/web/src/pagine/etichette/PaginaEtichettaExport.tsx @Roby2708
+/apps/web/src/pagine/etichette/esportazione.test.tsx @Roby2708
 /apps/web/src/pagine/etichette/PaginaImpaginazioneEtichetta.tsx @Roby2708
 /apps/web/src/pagine/etichette/impaginazione.test.tsx @Roby2708
 /packages/shared/src/dati-normativi/bonifica-parassiti.ts @Roby2708

@@ -217,6 +217,13 @@ export function PaginaEtichetta() {
                 {t('impaginazione.apri')}
               </Link>
             ) : null}
+            <Link
+              to="/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-export"
+              params={{ tenantId, ricettaId }}
+              className="min-h-tocco self-start underline"
+            >
+              {t('esportazione.apri')}
+            </Link>
             <ScaricaPdf
               tenantId={tenantId}
               richiesta={{ tipo: 'etichetta_prodotto', ricettaId, ...parametri }}
