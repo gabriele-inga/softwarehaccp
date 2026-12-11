@@ -105,6 +105,27 @@ export async function attestatiValidi(tx: Tx, ctx: ContestoRichiesta, sede: stri
     .map((a) => ({ id: a.id, addetto: a.addetto, tipo: a.tipo, scadeIl: a.scadeIl }));
 }
 
+/**
+ * F-229: addetti attivi della sede (o senza sede) visibili a chi chiede e stato dei loro
+ * attestati attivi. "In scadenza" usa il preavviso inserito su ogni attestato.
+ */
+export async function riepilogoFormazione(tx: Tx, ctx: ContestoRichiesta, sede: string) {
+  const addetti = (await addettiVisibili(tx, ctx, sede)).filter((a) => a.attivo);
+  const oggi = dataLocale(new Date());
+  const righe = await elencoAttestati(tx, { addetti: addetti.map((a) => a.id), soloAttivi: true });
+  const stati = righe.map((r) => ({
+    addettoId: r.addettoId,
+    stato: statoScadenza(r.scadeIl, r.preavvisoGiorni, oggi),
+  }));
+  const conValido = new Set(stati.filter((s) => s.stato !== 'scaduto').map((s) => s.addettoId));
+  return {
+    addetti: addetti.length,
+    senzaAttestatoValido: addetti.filter((a) => !conValido.has(a.id)).length,
+    scaduti: stati.filter((s) => s.stato === 'scaduto').length,
+    inScadenza: stati.filter((s) => s.stato === 'in_scadenza').length,
+  };
+}
+
 /** F-059: attestati attivi scaduti o nel preavviso, per chi li può vedere. */
 export async function scadenzeFormazione(
   tx: Tx,

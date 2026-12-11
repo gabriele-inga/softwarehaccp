@@ -19,6 +19,7 @@ const rotta = getRouteApi('/t/$tenantId/ispezione');
 function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('ispezione');
   const contesto = useQuery(queryContesto(tenantId));
+  const { t: tAuto } = useTranslation('autovalutazione');
   const [periodo, setPeriodo] = useState<PeriodoIspezione>({});
   const vista = useQuery(queryIspezione(tenantId, sedeId, periodo));
   const avvio = useAvvioIspezione(tenantId, sedeId);
@@ -75,6 +76,14 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
             }}
           >
             {t('pacchetto')}
+          </Pulsante>
+        ) : null}
+        {(contesto.data?.permessi.dashboard.livello ?? 'nessuno') !== 'nessuno' ? (
+          // F-229: preparazione al controllo della sede (serve il cruscotto in lettura).
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/preparazione-controllo" params={{ tenantId }}>
+              {tAuto('apri')}
+            </Link>
           </Pulsante>
         ) : null}
         {schermoIntero ? (

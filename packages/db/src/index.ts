@@ -484,6 +484,8 @@ export {
 } from './piano-pulizie.js';
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
+// F-229: preparazione al controllo.
+export * from './preparazione-controllo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

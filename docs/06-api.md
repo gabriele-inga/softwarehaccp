@@ -223,3 +223,12 @@ Rotte pubbliche (fuori da `/t/:t`, nessuna sessione): il token va nell'header **
 | GET | `/ispettore/pacchetto` | URL firmato del pacchetto, se incluso, completato e non scaduto; altrimenti 404 | ✓ `scarica` (`export_job`) |
 
 Limiti di frequenza sulle rotte pubbliche (parametri tecnici, in memoria come F-082, attivi con `limitiAccesso`): 120 richieste per IP in 15 minuti; dopo 20 token non validi in 15 minuti l'IP riceve 429 `TROPPI_TENTATIVI` con `retry-after` (anche con un token valido) fino alla fine della finestra.
+
+### Preparazione al controllo (F-229)
+Voci della "Checklist pratica prima di un controllo" (§26 delle Linee guida HACCP in Word, più "Controlli previsti registrati" e "Dati dell'impresa e SCIA") calcolate dai dati della sede con `valutaAutovalutazione` (`packages/shared/src/preparazione-controllo.ts`). Stati **neutri**: `dati_presenti`, `da_guardare`, `a_mano` (da verificare a mano), `non_visibile` (i permessi di chi guarda non coprono l'area); mai "conforme", "a norma" o "superato". Nessuna soglia nuova: "in scadenza" usa il preavviso già configurato (categorie di documento, attestati, piani di manutenzione), il periodo è quello della modalità ispezione della sede (`giorniIspezione`, predefinito 30, parametro di visualizzazione).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/preparazione-controllo?dal=&al=` | `{sedeId, dal, al, voci: [{id, stato, motivo, valori}]}`: 26 voci nell'ordine di `VOCI_AUTOVALUTAZIONE`; `motivo` è un codice (testo nell'interfaccia), `valori` i conteggi e le date (`YYYY-MM-DD`) del motivo. Ogni area entra solo con la lettura della sua funzione sulla sede: piano (piano, CCP, pericoli, diagramma, audit interni se la funzione `audit_interni` è nel piano), config_registri (punti incompleti o con valori di esempio), anagrafica (SCIA, fornitori), registri (controlli mancati per tipo, pulizie, infestanti, DDT e lotti), manutenzioni o config_registri (piani di manutenzione), formazione + anagrafica (addetti e attestati), nc, documenti (scadenze, manuale); altrimenti la voce è `non_visibile`. Periodo non valido: 400 | dashboard:lettura (sulla sede) | — |
+
+- Sempre `a_mano` oggi: planimetria (F-226), strumenti di misura (estensione prevista per F-221), allergeni, procedure conosciute dagli addetti, analisi microbiologiche (F-222). Il manuale presente e approvato resta `a_mano` (la coerenza col reale non si calcola).
