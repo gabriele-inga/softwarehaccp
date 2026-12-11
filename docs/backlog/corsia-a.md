@@ -11,7 +11,7 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 
 | Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
 |---|---|---|---|---|---|---|
-| [ ] | F-200 | Design system: token, tipografia, primitive `packages/ui`, nuova shell | L | M | — | Token documentati; shell nuova mobile + desktop; E2E esistenti verdi; screenshot confrontati |
+| [x] | F-200 | Design system: token, tipografia, primitive `packages/ui`, nuova shell (2026-12-10, branch `feat/F-200-design-system`; `packages/ui/src/*`, `componenti/Shell.tsx`, `stili.css`, `docs/design/`) | L | M | — | Token documentati; shell nuova mobile + desktop; E2E esistenti verdi; screenshot confrontati |
 | [ ] | F-201 | Restyling: Oggi, compilazione, registri | M | M | F-200 | Nessuna regressione E2E; contrasto e accessibilità verificati |
 | [ ] | F-202 | Restyling: NC, documenti, cruscotto, lotti | M | M | F-200 | Idem |
 | [ ] | F-203 | Restyling: piano HACCP, formazione, impostazioni, onboarding | M | S | F-200 | Idem |
@@ -23,6 +23,7 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 | [ ] | F-208 | Report e statistiche (produzione, fornitori, spedizioni) + CSV/PDF | M | S | F-205, F-207 | Filtri per periodo/sede; export con isolamento tenant |
 | [ ] | F-209 | **Pulsante di emergenza** (specifica §9.1) | L | M | F-148, F-206 (F-094 opzionale) | Vedi §9.1 |
 | [ ] | F-210 | **Manuale di autocontrollo** per tipologia di attività (specifica §9.2) | L | M | F-174, F-060…F-064 | Vedi §9.2 |
+| [ ] | F-234 | Test web degli upload di nuovo verdi (7 test rossi già su master: logo, foto/allegati in compilazione, documenti, planimetria) | S | M | — | Causa individuata (probabile stato di scansione di F-100) e corretta nel codice o nei test; `pnpm test` verde |
 | [ ] | F-211 | **Hardening di sicurezza dei moduli di A** con agente dedicato (§12 bis) | M | M | F-206, F-209, F-210 | Modello delle minacce; suite avversariale su permessi/IDOR/tenant; scansioni senza finding alti aperti; un test di regressione per ogni finding corretto |
 
 ## 2. Moduli HACCP dalle Linee guida (§8 bis.3)

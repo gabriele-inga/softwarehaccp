@@ -8,7 +8,8 @@ export function SelettoreSede({ tenantId }: { tenantId: string }) {
   const id = useId();
   const { sede, sedi } = useSedeCorrente(tenantId);
   if (!sede) return null;
-  if (sedi.length === 1) return <p className="truncate text-neutro-700">{sede.nome}</p>;
+  if (sedi.length === 1)
+    return <p className="truncate text-sm text-barra-testo-tenue md:text-base">{sede.nome}</p>;
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="sr-only">
@@ -20,7 +21,7 @@ export function SelettoreSede({ tenantId }: { tenantId: string }) {
         onChange={(e) => {
           scegliSede(tenantId, e.currentTarget.value);
         }}
-        className="min-h-tocco w-full min-w-0 truncate rounded-md border border-neutro-300 bg-white px-2"
+        className="min-h-tocco w-full min-w-0 truncate rounded-md border border-barra-bordo bg-barra-tenue px-2 text-barra-testo md:min-h-controllo md:text-sm"
       >
         {sedi.map((s) => (
           <option key={s.id} value={s.id}>

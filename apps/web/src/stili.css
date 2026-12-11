@@ -1,11 +1,46 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 @import '@haccp/ui/tema.css';
 
 /* I componenti condivisi stanno fuori da apps/web: Tailwind deve scansionarli. */
 @source '../../../packages/ui/src';
 
+/*
+ * F-200: stili di base del design system. Stanno nel layer `base`, quindi le classi delle
+ * pagine (layer `utilities`) li sovrascrivono: le pagine non ancora ridisegnate restano uguali
+ * nella forma e prendono solo sfondo, font, controlli e focus coerenti.
+ */
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-sfondo);
+    color: var(--color-neutro-900);
+    font-family: var(--font-sans);
+  }
+
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+    select,
+    textarea
+  ) {
+    border-color: var(--color-bordo-controllo);
+    border-radius: var(--radius-md);
+    background-color: var(--color-superficie);
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--color-neutro-500);
+  }
+
+  :where(input[type='checkbox'], input[type='radio']) {
+    accent-color: var(--color-primario);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accento);
+    outline-offset: 2px;
   }
 }

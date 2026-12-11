@@ -107,10 +107,25 @@ describe('Shell dell’azienda', () => {
     expect(sidebar.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(sidebar.className).toContain('md:flex');
     expect(etichette(sidebar)).toEqual(ETICHETTE);
-    for (const nav of [barra(), sidebar]) {
-      for (const link of within(nav).getAllByRole('link'))
-        expect(link.className).toMatch(/min-h-(tocco|16)/);
-    }
+    // Barra inferiore (solo mobile): bersagli ≥ 48 px. Sidebar (solo desktop): voci compatte.
+    for (const link of within(barra()).getAllByRole('link'))
+      expect(link.className).toContain('min-h-16');
+    for (const link of within(sidebar).getAllByRole('link'))
+      expect(link.className).toContain('min-h-10');
+    // F-200: "Altro" sta in fondo alla sidebar, separata dalle sezioni operative.
+    expect(within(sidebar).getByRole('link', { name: 'Altro' }).className).toContain('mt-auto');
+    expect(within(sidebar).getByRole('link', { name: 'Registri' }).className).not.toContain(
+      'mt-auto',
+    );
+  });
+
+  it('F-200: barra superiore scura con il nome dell’app, ispezione e notifiche', async () => {
+    rispondi();
+    await apriPagina(`/t/${A}`);
+    const intestazione = screen.getByRole('banner');
+    expect(intestazione.className).toContain('bg-barra');
+    expect(intestazione.querySelector('p')?.textContent).toBe('Registri HACCP');
+    expect(await within(intestazione).findByRole('link', { name: /Notifiche/ })).toBeDefined();
   });
 
   it('voce nascosta se il permesso è “nessuno”', async () => {

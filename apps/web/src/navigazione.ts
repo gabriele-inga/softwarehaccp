@@ -12,6 +12,8 @@ export interface VoceNavigazione {
   Icona: LucideIcon;
   /** La voce compare solo se il permesso su questa funzionalità non è `nessuno` (docs/08). */
   funzionalita?: Funzionalita;
+  /** F-200: nella sidebar la voce sta in fondo, separata dalle sezioni operative. */
+  inFondo?: boolean;
 }
 
 // Sezioni dell'azienda (sotto /t/$tenantId). Barra inferiore su mobile: al massimo 5 voci (docs/07).
@@ -36,7 +38,7 @@ export const VOCI_NAVIGAZIONE: readonly VoceNavigazione[] = [
   // ── corsia B ──
 
   // ── fine corsia B ──
-  { to: '/t/$tenantId/altro', etichetta: 'altro', Icona: Menu },
+  { to: '/t/$tenantId/altro', etichetta: 'altro', Icona: Menu, inFondo: true },
 ];
 
 /** Voci consentite dai permessi (senza contesto caricato: solo quelle sempre visibili). */
