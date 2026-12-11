@@ -23,7 +23,7 @@
     "pg-boss": "^12.35.0",
     "postgres": "^3.4.9",
     "tsx": "^4.23.15",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11",
