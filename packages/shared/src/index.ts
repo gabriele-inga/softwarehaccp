@@ -56,6 +56,7 @@ export * from './modelli-documento.js';
 export * from './report.js';
 export * from './diagramma.js';
 // ── corsia A ──
+export * from './manuali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

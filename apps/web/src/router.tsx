@@ -81,6 +81,7 @@ import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
+import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -486,6 +487,12 @@ const pulizie = createRoute({
   component: PaginaPulizie,
 });
 // ── corsia A ──
+// F-174: manuale HACCP della sede corrente.
+const manualeHaccp = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/manuale',
+  component: PaginaManuale,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -627,6 +634,7 @@ const alberoRotte = radice.addChildren([
     impostazioniGravita,
     impostazioniPersone,
     // ── corsia A ──
+    manualeHaccp,
 
     // ── fine corsia A ──
     // ── corsia B ──

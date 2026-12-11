@@ -166,3 +166,16 @@
 |---|---|---|---|---|
 | POST | `/t/:t/firme` | Firma elettronica semplice `{entitaTipo, entitaId, azione, password, immagineFileId?}` → 201; password errata → 403 `RIAUTENTICAZIONE_FALLITA`; hash SHA-256 del JSON canonico dei dati di sostanza dell'entità (non stato né orari di processo); entità: `non_conformita` (azione `chiude`), `documento_versione` (`approva`/`rifiuta`, F-058); riga append-only | lettura dell'entità firmata | ✓ |
 | GET | `/t/:t/firme/:id/verifica` | `{valida, hashFirmato, hashAttuale}` | lettura dell'entità | — |
+
+## Corsia A (Percorso 6)
+
+### Manuale HACCP della sede (F-174)
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/manuale-haccp` | `{sedeId, puoScrivere, dettaglio, modelloId}`: `dettaglio` come `GET /documenti/:id` (documento, versioni, `approvabile`) o `null` se la sede non ha un manuale o chi chiede non ne vede la categoria; `modelloId` dell'ultima compilazione (per ricompilare) | documenti:lettura (sulla sede) | — |
+| POST | `/t/:t/sedi/:s/manuale-haccp` | `{titolo?, fileId?, note?}` → 201 `{documentoId, versione}`. Crea il manuale se manca (o se il precedente è archiviato) nella categoria "Manuale HACCP" (creata con approvazione se non esiste); con `fileId` (PDF o Word caricato per `documenti` nella stessa sede, altrimenti 422 `FILE_NON_VALIDO`) salva una nuova versione, in bozza se la categoria richiede approvazione (409 `VERSIONE_IN_APPROVAZIONE` se ce n'è già una). Senza file prepara solo il documento: la compilazione da un modello (F-166/F-167, `POST /compilazioni` con `archivio.documentoId`) ne genera il PDF come nuova versione. Approvazione con firma: `POST /documenti/:id/versioni/:v/esito` (F-058) | documenti:scrittura (sulla sede) | ✓ (`categoria_documento`, `documento`, `manuale_haccp`, `documento_versione`) |
+
+- `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `manuale: {documentoId, titolo, versione: {numero, fileId, nomeFile, approvataIl} | null} | null` (con documenti:lettura).
+- Pacchetto ispezione (F-079): la versione in vigore del manuale è in `manuale-haccp/versione-N-<file>` e `manifest.json` ha `manualeHaccp` con il percorso.
+- File (F-012): tipi Word (`application/msword`, `.docx`) ammessi solo con `funzionalita: documenti`, riconosciuti dai primi byte (OLE / ZIP con `word/`).
+- Modelli di documento della piattaforma (F-164): `manuale-haccp` "Manuale HACCP (esempio)", solo struttura (Q-115), da completare a cura dell'azienda.

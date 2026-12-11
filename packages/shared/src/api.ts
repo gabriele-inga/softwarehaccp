@@ -119,7 +119,8 @@ export type RispostaContesto = z.infer<typeof schemaContesto>;
 export const schemaParametriTenant = z.object({ tenantId: z.uuid() });
 
 /*
- * File (F-012). Tipi ammessi riconosciuti dai primi byte del contenuto: documenti PDF e foto.
+ * File (F-012). Tipi ammessi riconosciuti dai primi byte del contenuto: documenti PDF e foto
+ * (e Word solo nell'archivio documenti, F-174).
  * La dimensione massima è un parametro tecnico (`FILE_DIMENSIONE_MAX_MB` dell'api).
  */
 export const TIPI_FILE_AMMESSI = [
@@ -127,8 +128,17 @@ export const TIPI_FILE_AMMESSI = [
   'image/jpeg',
   'image/png',
   'image/webp',
+  // F-174: documenti Word (solo per l'archivio documenti, es. il manuale HACCP).
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
 ] as const;
 export type TipoFile = (typeof TIPI_FILE_AMMESSI)[number];
+
+/** F-174: tipi ammessi solo per la funzionalità `documenti` (non per foto e allegati). */
+export const TIPI_FILE_SOLO_DOCUMENTI: readonly TipoFile[] = [
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+];
 
 export const schemaRichiestaCaricamento = z.object({
   nome: z.string().trim().min(1).max(255),

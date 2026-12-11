@@ -167,6 +167,10 @@ describe('caricamento in due fasi', () => {
       expect(res.statusCode).toBe(400);
       expect(res.json<{ errore: { codice: string } }>().errore.codice).toBe('TIPO_NON_AMMESSO');
     }
+    // F-174: Word solo nell'archivio documenti.
+    const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const word = await avvia(adminA, { contenuto: JPEG, mime: docx });
+    expect(word.json<{ errore: { codice: string } }>().errore.codice).toBe('TIPO_NON_AMMESSO');
     const troppo = await avvia(adminA, { contenuto: JPEG, dimensione: 2 * 1024 * 1024 });
     expect(troppo.json<{ errore: { codice: string } }>().errore.codice).toBe('FILE_TROPPO_GRANDE');
   });

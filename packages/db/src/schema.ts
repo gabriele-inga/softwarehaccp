@@ -2473,6 +2473,42 @@ export const compilazioneDocumento = pgTable(
 
 // ── corsia A ──
 
+/**
+ * F-174: manuale HACCP della sede. Collega la sede al documento dell'archivio che fa da manuale
+ * (versioni, approvazione con firma e storico restano quelli del documento, F-056/F-058): uno
+ * solo per sede.
+ */
+export const manualeHaccp = pgTable(
+  'manuale_haccp',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    documentoId: uuid('documento_id').notNull(),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('manuale_haccp_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('manuale_haccp_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'manuale_haccp_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manuale_haccp_documento_fk',
+      columns: [t.tenantId, t.documentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

@@ -152,7 +152,7 @@ const MAI_CANCELLATI = [
   'lotto',
   'attestato_formazione',
   // ── corsia A ──
-
+  'manuale_haccp',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -228,7 +228,7 @@ const GRANT_ATTESI: Record<string, string> = {
   verifica_interna: 'SIU',
   voce_piano_pulizie: 'SIU',
   // ── corsia A ──
-
+  manuale_haccp: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 
