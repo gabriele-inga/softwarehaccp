@@ -1,7 +1,7 @@
 /** E2E (F-304): etichetta del prodotto demo con allergeni evidenziati, mancanze e lotto. */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page }) => {
+test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, browser }) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -35,4 +35,19 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page }
   await expect(anteprima.getByText('Prezzo al kg: € 18,00/kg')).toBeVisible();
   await expect(anteprima.getByText('L PZ-1')).toHaveCount(0);
   await expect(anteprima.getByText(/Da consumare entro/)).toHaveCount(0);
+
+  // F-309: la pagina pubblica dei dati demo si apre senza accesso (altro contesto del browser).
+  const link = await page
+    .getByRole('region', { name: 'Pagina pubblica del prodotto (e-label)' })
+    .getByRole('link')
+    .getAttribute('href');
+  expect(link).toMatch(/\/e\?t=[0-9a-f]{64}$/);
+  const ospite = await browser.newContext();
+  const pubblica = await ospite.newPage();
+  await pubblica.goto(link ?? '');
+  await expect(pubblica.getByRole('heading', { level: 1, name: 'Pizza margherita' })).toBeVisible();
+  await expect(pubblica.locator('strong', { hasText: 'latte' }).first()).toBeVisible();
+  await expect(pubblica.getByText(/PZ-1/)).toHaveCount(0);
+  expect(await ospite.cookies()).toEqual([]);
+  await ospite.close();
 });

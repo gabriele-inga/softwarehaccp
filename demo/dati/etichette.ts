@@ -38,4 +38,6 @@ export async function seminaEtichette(ctx: ContestoDemo): Promise<void> {
     },
     marco,
   );
+  // F-309: pagina pubblica attiva, per mostrare il QR e la pagina senza accesso.
+  await api.chiama('POST', `${t}/ricette/${pizza.id}/etichetta/pubblica`, { attiva: true }, marco);
 }

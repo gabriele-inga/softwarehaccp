@@ -63,4 +63,6 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   // F-083: pagine informative pubbliche.
   '/privacy',
   '/termini',
+  // F-309 (corsia B): pagina pubblica dell'etichetta (e-label).
+  '/e',
 ];

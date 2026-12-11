@@ -98,10 +98,14 @@ const vuoti = {
   mostraNutrizione: true,
   mostraTracce: false,
 };
+const TOKEN = 'ab'.repeat(32);
+let pubblicaFinta: { token: string; dal: string } | null = null;
+let salvataFinta = false;
 const etichetta = (lotto: string | null) => ({
   ricettaId: PANE,
   dati: vuoti,
-  salvata: false,
+  salvata: salvataFinta,
+  pubblica: pubblicaFinta,
   righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
   anteprima: {
     formato: 'completo',
@@ -146,6 +150,26 @@ function rispondi() {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /ricette/${PANE}`]: () => json(dettaglio),
       [`PUT /ricette/${PANE}/etichetta`]: () => json({ ...etichetta(null), salvata: true }),
+      [`POST /ricette/${PANE}/etichetta/pubblica`]: () => {
+        pubblicaFinta = { token: TOKEN, dal: '2026-12-11T09:00:00.000Z' };
+        return json(etichetta(null));
+      },
+      [`GET /e/${TOKEN}`]: () =>
+        json({
+          denominazione: 'Pane',
+          ingredienti: [
+            { testo: 'Farina di ', evidenza: false },
+            { testo: 'frumento', evidenza: true },
+          ],
+          contiene: 'Contiene: glutine.',
+          tracce: null,
+          quantitaNetta: '500 g',
+          conservazione: null,
+          istruzioniUso: null,
+          operatore: 'Forno Esempio',
+          origine: null,
+          nutrizione: null,
+        }),
     };
     const r = mappa[k];
     return Promise.resolve(r ? r() : json({ errore: { codice: 'X', messaggio: k } }, 404));
@@ -155,6 +179,8 @@ function rispondi() {
 beforeEach(() => {
   corpi = [];
   richieste = [];
+  pubblicaFinta = null;
+  salvataFinta = false;
 });
 
 describe('etichetta del prodotto (F-304)', () => {
@@ -247,5 +273,47 @@ describe('etichetta del prodotto (F-304)', () => {
     // Il cartello dello sfuso non porta codici.
     fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'sfuso' } });
     expect(screen.queryByLabelText('Codice da stampare')).toBeNull();
+  });
+
+  it('pagina pubblica: attivazione con link e QR (F-309)', async () => {
+    salvataFinta = true;
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    expect(await screen.findByText('Pagina pubblica non attiva.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Attiva la pagina pubblica' }));
+    const link = await screen.findByRole('link', { name: new RegExp(`/e\\?t=${TOKEN}$`) });
+    expect(link.getAttribute('href')).toBe(`${window.location.origin}/e?t=${TOKEN}`);
+    expect(
+      screen
+        .getByRole('img', { name: 'QR della pagina pubblica del prodotto' })
+        .getAttribute('src'),
+    ).toContain(`/ricette/${PANE}/etichetta/qr.svg`);
+    expect(screen.getByRole('button', { name: 'Disattiva la pagina pubblica' })).toBeDefined();
+  });
+});
+
+describe('pagina pubblica del prodotto (F-309)', () => {
+  it('senza accesso: solo le informazioni dell’etichetta, allergeni in grassetto', async () => {
+    rispondi();
+    await apriPagina(`/e?t=${TOKEN}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Pane' })).toBeDefined();
+    expect(screen.getByText('frumento').tagName).toBe('STRONG');
+    expect(screen.getByText('Contiene: glutine.')).toBeDefined();
+    expect(screen.getByText(/vale quanto riportato sulla confezione/)).toBeDefined();
+    // Nessuna chiamata che richieda la sessione dell'azienda.
+    expect(richieste.some((k) => k.startsWith('GET /contesto'))).toBe(false);
+  });
+
+  it('link disattivato o non valido', async () => {
+    rispondi();
+    await apriPagina(`/e?t=${'cd'.repeat(32)}`);
+    expect(await screen.findByText(/il produttore ha disattivato/)).toBeDefined();
+  });
+
+  it('token non valido: nessuna richiesta', async () => {
+    rispondi();
+    await apriPagina('/e?t=x');
+    expect(await screen.findByText(/il produttore ha disattivato/)).toBeDefined();
+    expect(richieste.some((k) => k.startsWith('GET /e/'))).toBe(false);
   });
 });
