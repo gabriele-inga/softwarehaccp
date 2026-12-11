@@ -2926,4 +2926,27 @@ export const impostazioniEtichettaInterna = pgTable(
   (t) => [unique('impostazioni_etichetta_interna_tenant_key').on(t.tenantId)],
 );
 
+/**
+ * F-308: impaginazione delle etichette UE di prodotto dell'azienda: ordine dei blocchi e corpo
+ * del carattere (100–200% del formato). Senza riga: impaginazione standard.
+ */
+export const layoutEtichetta = pgTable(
+  'layout_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ordine: text('ordine').array().notNull(),
+    scala: integer('scala').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('layout_etichetta_tenant_key').on(t.tenantId),
+    check('layout_etichetta_scala', sql`${t.scala} BETWEEN 100 AND 200`),
+  ],
+);
+
 // ── fine corsia B ──
