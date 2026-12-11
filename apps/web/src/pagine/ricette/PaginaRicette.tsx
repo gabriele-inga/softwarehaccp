@@ -20,6 +20,7 @@ import { queryRicetta, queryRicette, useRicette } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { ImportaCsv } from './ImportaCsv.js';
 import { PannelloAllergeni } from './Allergeni.js';
 import { PannelloNutrizione } from './Nutrizione.js';
 
@@ -342,6 +343,7 @@ export function PaginaRicette() {
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
       <p className="text-neutro-700">{t('spiegazione')}</p>
+      <ImportaCsv tenantId={tenantId} oggetto="ricette" scrive={scrive} />
       {scrive ? (
         <form
           noValidate
