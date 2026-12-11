@@ -28,13 +28,13 @@ Claude espande i criteri in plan mode nel formato di `FEATURES.md` (dipende da, 
 | [ ] | F-310 | Etichette USA / Canada / Australia-NZ | L | C | F-304, F-302 | Ricerca documentata sulle norme di ciascun paese (FDA, CFIA, FSANZ) prima di implementare |
 | [ ] | F-311 | Etichette multilingua | M | C | F-304 | Traduzioni dei testi di etichetta come dati |
 | [ ] | F-313 | Banca dati ingredienti importabile | M | C | F-301 | Solo fonti con licenza verificata; attribuzione |
-| [ ] | F-315 | Togliere `ricetta.ingredienti` (uuid[]): le preparazioni (A) propongono le materie prime dalla composizione di F-300 | S | S | F-300 | `PaginaPreparazioni` legge `GET /ricette/:id`; colonna rimossa con migrazione; contratto di `GET /ricette` aggiornato insieme ad A. Da concordare con la corsia A (file suoi) |
+| [!] | F-315 | Togliere `ricetta.ingredienti` (uuid[]): le preparazioni (A) propongono le materie prime dalla composizione di F-300 | S | S | F-300 | `PaginaPreparazioni` legge `GET /ricette/:id`; colonna rimossa con migrazione; contratto di `GET /ricette` aggiornato insieme ad A. Da concordare con la corsia A (file suoi). **[!] attende accordo con la corsia A** (`PaginaPreparazioni` è sua) |
 
 ## 2. Moduli HACCP dalle Linee guida (§8 bis.3)
 
 | Stato | ID | Feature | Taglia | Pri. | Criteri essenziali |
 |---|---|---|---|---|---|
-| [ ] | F-320 | Allergeni nel quotidiano e comunicazione al consumatore | M | M | Estende F-303: per piatto/preparazione/menu, ingredienti, allergeni, sostituzioni, tracce; **scheda e cartello allergeni** stampabili (PDF) con data e versione; cambio di ricetta ⇒ revisione segnalata |
+| [x] | F-320 | Allergeni nel quotidiano e comunicazione al consumatore | M | M | Estende F-303: per piatto/preparazione/menu, ingredienti, allergeni, sostituzioni, tracce; **scheda e cartello allergeni** stampabili (PDF) con data e versione; cambio di ricetta ⇒ revisione segnalata. Fatto 2026-12-11: `menu_allergeni` + voci (0121–0122), `apps/api/src/allergeni/menu.ts`, export `allergeni_menu`, `pdf-templates/src/allergeni.ts`, `pagine/allergeni/MenuAllergeni.tsx`, ricerca `docs/ricerche/F-320-allergeni-comunicazione.md` |
 | [ ] | F-321 | Matrice della contaminazione crociata | M | S | Coppie sorgente→destinazione (crudo→cotto, allergene→altro, utensile→pronto), misura (separazione spaziale/temporale, utensili o contenitori dedicati, pulizia) e responsabile; collegata ai pericoli di F-062 e alle pulizie di F-225 (A) |
 | [ ] | F-322 | Scheda prodotto per il manuale | M | S | Dalle ricette di F-300 e dagli allergeni di F-303: ingredienti, processo, confezionamento, conservazione, destinazione d'uso, allergeni, durata (valore configurato in azienda); confluisce nel manuale (F-210, A) e nel piano |
 

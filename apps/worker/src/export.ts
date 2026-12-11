@@ -24,6 +24,7 @@ import {
   pdfPiano,
   pdfRegistri,
   pdfConfrontoSedi,
+  pdfAllergeniMenu,
   pdfMatriceAllergeni,
   pdfEtichetta,
   pdfModulo,
@@ -36,6 +37,7 @@ import {
   CODA_EXPORT,
   GIORNI_VALIDITA_EXPORT,
   schemaJobExport,
+  schemaParametriAllergeniMenu,
   schemaParametriPiano,
   schemaParametriRegistri,
   schemaParametriCompilazione,
@@ -47,7 +49,7 @@ import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
-import { datiMatriceAllergeni } from './export-allergeni.js';
+import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
 import { datiEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
@@ -171,6 +173,9 @@ const MODELLI: Record<string, Componi> = {
   // F-304: etichetta del prodotto (ricetta e permesso verificati alla richiesta).
   etichetta_prodotto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfEtichetta(intestazione, await datiEtichetta(tx, e.parametri), adesso)),
+  // F-320: cartello o scheda allergeni di un menu (versione e permesso decisi alla richiesta).
+  allergeni_menu: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfAllergeniMenu(intestazione, await datiAllergeniMenu(tx, e.parametri), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.
@@ -186,6 +191,9 @@ const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const tipo = e.tipo.replaceAll('_', '-');
   if (p.success) return `${tipo}-${p.data.dal}-${p.data.al}.${estensione}`;
   if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.${estensione}`;
+  const a = schemaParametriAllergeniMenu.safeParse(e.parametri);
+  if (a.success)
+    return `allergeni-${a.data.formato}-versione-${String(a.data.versione)}.${estensione}`;
   return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
 };
 

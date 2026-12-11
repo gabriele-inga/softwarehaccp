@@ -488,6 +488,16 @@ export {
   type RigaMateriaPrimaScheda,
 } from './materie-prime.js';
 export {
+  creaMenuAllergeni,
+  elencoMenuAllergeni,
+  leggiMenuAllergeni,
+  modificaMenuAllergeni,
+  salvaVociMenuAllergeni,
+  vociMenuAllergeni,
+  type RigaMenuAllergeni,
+  type VoceMenuAllergeni,
+} from './menu-allergeni.js';
+export {
   bloccaComposizioni,
   composizioneDi,
   creaRicetta,
