@@ -2217,7 +2217,7 @@ export const ddt = pgTable(
   ],
 );
 
-/** F-142: ricette dell'azienda con gli ingredienti (materie prime) per velocizzare la scelta. */
+/** F-142: ricette dell'azienda; gli ingredienti sono la composizione (F-300, F-315). */
 export const ricetta = pgTable(
   'ricetta',
   {
@@ -2226,11 +2226,6 @@ export const ricetta = pgTable(
       .notNull()
       .references(() => tenant.id),
     nome: text('nome').notNull(),
-    /** Materie prime in ordine. */
-    ingredienti: uuid('ingredienti')
-      .array()
-      .notNull()
-      .default(sql`'{}'::uuid[]`),
     note: text('note'),
     attiva: boolean('attiva').notNull().default(true),
     /** F-300: `prodotto` (vendibile) o `semilavorato` (usabile in altre ricette). */
