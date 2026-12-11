@@ -95,6 +95,7 @@
 /packages/shared/src/nutrizione.ts             @Roby2708
 /packages/shared/src/allergeni.ts              @Roby2708
 /packages/shared/src/etichetta.ts              @Roby2708
+/packages/shared/src/gs1*                      @Roby2708
 /packages/shared/src/dati-normativi/           @Roby2708
 /apps/web/src/i18n/it/ricette.ts               @Roby2708
 /apps/web/src/i18n/it/materie-prime.ts         @Roby2708

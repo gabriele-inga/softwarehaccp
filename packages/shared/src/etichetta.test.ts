@@ -10,6 +10,7 @@ import {
   evidenziaAllergeni,
   segmentiIngredienti,
   testoQuid,
+  type DatiEtichetta,
   type Segmento,
 } from './etichetta.js';
 import type { Nutrienti } from './materie-prime.js';
@@ -335,5 +336,52 @@ describe('formati (F-305)', () => {
     expect(e.mancanze).toEqual([]);
     // Senza peso alla stampa manca la quantità netta, anche se è salvata.
     expect(comp({ formato: 'peso_variabile' }).mancanze).toEqual(['quantita_netta']);
+  });
+});
+
+describe('codici GS1 in etichetta (F-306)', () => {
+  const ricette = new Map([['m', ricetta('M', [riga(100, 'g', 'mozzarella')])]]);
+  const dati = {
+    ...ETICHETTA_VUOTA,
+    denominazione: 'Mozzarella',
+    quantitaNetta: 125,
+    unitaQuantita: 'g' as const,
+    tipoData: 'tmc_mese' as const,
+    giorniDurata: 40,
+    operatore: 'Caseificio',
+    mostraNutrizione: false,
+    gtin: '9520123456788',
+  };
+  const comp = (stampa: Parameters<typeof componiEtichetta>[4], d: DatiEtichetta = dati) =>
+    componiEtichetta('m', ricette, materie, d, { dataProduzione: '2026-12-10', ...stampa });
+
+  it('EAN-13, GS1-128 con l’ultimo giorno del mese e Digital Link con peso e lotto', () => {
+    expect(comp({ codice: 'ean13', lotto: 'A1' }).codice).toEqual({
+      tipo: 'ean13',
+      valore: '9520123456788',
+      testo: '9520123456788',
+    });
+    // 10/12/2026 + 40 giorni = 19/01/2027 → «entro fine 01/2027» → (15)270131.
+    expect(comp({ codice: 'gs1_128', lotto: 'A1' }).codice?.valore).toBe(
+      '(01)09520123456788(15)270131(10)A1',
+    );
+    expect(
+      comp({ codice: 'digital_link', formato: 'peso_variabile', pesoNettoG: 437, lotto: 'A/1' })
+        .codice?.valore,
+    ).toBe('https://id.gs1.org/01/09520123456788/10/A%2F1?15=270131&3103=000437');
+  });
+
+  it('senza GTIN (o EAN-13 con GTIN-8) segnala la mancanza; mai sul cartello sfuso', () => {
+    const senza = comp({ codice: 'gs1_128', lotto: 'A1' }, { ...dati, gtin: null });
+    expect(senza.codice).toBeNull();
+    expect(senza.mancanze).toEqual(['gtin']);
+    expect(comp({ codice: 'ean13', lotto: 'A1' }, { ...dati, gtin: '96385074' }).mancanze).toEqual([
+      'gtin',
+    ]);
+    expect(comp({ codice: 'ean13', formato: 'sfuso' }).codice).toBeNull();
+    expect(comp({ lotto: 'A1' }).codice).toBeNull();
+    const spazio = comp({ codice: 'gs1_128', lotto: 'A 1' });
+    expect(spazio.codice?.valore).toBe('(01)09520123456788(15)270131');
+    expect(spazio.mancanze).toEqual(['lotto_codice']);
   });
 });
