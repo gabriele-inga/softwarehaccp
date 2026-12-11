@@ -62,5 +62,5 @@ export * from './accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──

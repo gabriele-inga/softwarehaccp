@@ -2,7 +2,14 @@
 import { and, asc, count, desc, eq, gte, lt, or, sql, type SQL } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { versioneCorrente } from './registrazioni.js';
-import { locale, puntoControllo, registrazione, utente, vocePianoPulizie } from './schema.js';
+import {
+  locale,
+  prodottoPulizia,
+  puntoControllo,
+  registrazione,
+  utente,
+  vocePianoPulizie,
+} from './schema.js';
 
 export type RigaVocePulizie = typeof vocePianoPulizie.$inferSelect;
 
@@ -32,7 +39,12 @@ export async function modificaVocePulizie(
   tx: Tx,
   id: string,
   sedeId: string,
-  campi: Partial<Pick<RigaVocePulizie, 'superficie' | 'localeId' | 'prodotto' | 'metodo'>>,
+  campi: Partial<
+    Pick<
+      RigaVocePulizie,
+      'superficie' | 'localeId' | 'prodotto' | 'prodottoId' | 'metodo' | 'verifica'
+    >
+  >,
 ): Promise<RigaVocePulizie | null> {
   const [r] = await tx
     .update(vocePianoPulizie)
@@ -48,6 +60,8 @@ export function vociPianoPulizie(tx: Tx, sedeId: string) {
     .select({
       voce: vocePianoPulizie,
       locale: locale.nome,
+      // F-225: prodotto dell'anagrafica collegato (null se assente).
+      prodotto: prodottoPulizia,
       punto: {
         nome: puntoControllo.nome,
         attivo: puntoControllo.attivo,
@@ -58,6 +72,7 @@ export function vociPianoPulizie(tx: Tx, sedeId: string) {
     .from(vocePianoPulizie)
     .innerJoin(puntoControllo, eq(puntoControllo.id, vocePianoPulizie.puntoControlloId))
     .leftJoin(locale, eq(locale.id, vocePianoPulizie.localeId))
+    .leftJoin(prodottoPulizia, eq(prodottoPulizia.id, vocePianoPulizie.prodottoId))
     .where(eq(vocePianoPulizie.sedeId, sedeId))
     .orderBy(asc(locale.nome), asc(vocePianoPulizie.superficie));
 }
@@ -114,6 +129,7 @@ export async function storicoPulizie(tx: Tx, f: FiltriStoricoPulizie) {
       superficie: vocePianoPulizie.superficie,
       localeId: vocePianoPulizie.localeId,
       locale: locale.nome,
+      prodotto: sql<string | null>`coalesce(${prodottoPulizia.nome}, ${vocePianoPulizie.prodotto})`,
       addettoId: utente.id,
       addettoNome: utente.nome,
       addettoCognome: utente.cognome,
@@ -125,6 +141,7 @@ export async function storicoPulizie(tx: Tx, f: FiltriStoricoPulizie) {
       eq(vocePianoPulizie.puntoControlloId, registrazione.puntoControlloId),
     )
     .leftJoin(locale, eq(locale.id, vocePianoPulizie.localeId))
+    .leftJoin(prodottoPulizia, eq(prodottoPulizia.id, vocePianoPulizie.prodottoId))
     .innerJoin(utente, eq(utente.id, registrazione.eseguitaDa))
     .where(and(...condizioniStoricoPulizie(f)))
     .orderBy(desc(registrazione.eseguitaIl), desc(registrazione.id));
