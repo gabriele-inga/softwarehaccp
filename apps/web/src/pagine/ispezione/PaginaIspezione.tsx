@@ -1,7 +1,9 @@
+import type { AnagraficaIspezione } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useRichiediExport } from '../../api/export.js';
 import { queryIspezione, useAvvioIspezione, type PeriodoIspezione } from '../../api/ispezione.js';
@@ -26,7 +28,7 @@ function Sezione({
   id: string;
   titolo: string;
   vuoto: string;
-  voci: readonly { chiave: string; testo: ReactNode; dettaglio?: ReactNode }[];
+  voci: readonly Voce[];
 }) {
   return (
     <section
@@ -49,6 +51,99 @@ function Sezione({
       ) : null}
     </section>
   );
+}
+
+interface Voce {
+  chiave: string;
+  testo: ReactNode;
+  dettaglio?: ReactNode;
+}
+const insieme = (parti: readonly (string | null | false)[]) => parti.filter(Boolean).join(' · ');
+
+/** F-171: voci di "Impresa e sede" (solo quelle compilate). */
+function vociAnagrafica(
+  tenantId: string,
+  a: AnagraficaIspezione,
+  t: TFunction<'ispezione'>,
+): Voce[] {
+  const z = a.azienda;
+  const s = a.scia;
+  const voci: Voce[] = [
+    {
+      chiave: 'impresa',
+      testo: a.ragioneSociale,
+      dettaglio: insieme([
+        a.piva && t('piva', { v: a.piva }),
+        a.codiceFiscale && t('cf', { v: a.codiceFiscale }),
+      ]),
+    },
+  ];
+  const nome = [z?.titolareNome, z?.titolareCognome].filter(Boolean).join(' ');
+  if (z && (nome || z.titolareQualifica))
+    voci.push({
+      chiave: 'titolare',
+      testo: t('voceTitolare', { qualifica: z.titolareQualifica ?? t('titolare'), nome }),
+      dettaglio: insieme([
+        z.titolareCodiceFiscale && t('cf', { v: z.titolareCodiceFiscale }),
+        z.titolareTelefono && t('telefono', { v: z.titolareTelefono }),
+        z.titolareEmail && t('email', { v: z.titolareEmail }),
+      ]),
+    });
+  const sedeLegale = z
+    ? [
+        z.sedeLegaleIndirizzo,
+        [z.sedeLegaleCap, z.sedeLegaleComune, z.sedeLegaleProvincia && `(${z.sedeLegaleProvincia})`]
+          .filter(Boolean)
+          .join(' '),
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : '';
+  if (sedeLegale) voci.push({ chiave: 'sede-legale', testo: t('sedeLegale', { v: sedeLegale }) });
+  if (z && (z.numeroRea || z.cameraCommercio || z.pec))
+    voci.push({
+      chiave: 'registro',
+      testo: insieme([
+        z.numeroRea && t('rea', { v: z.numeroRea }),
+        z.pec && t('pec', { v: z.pec }),
+      ]),
+      dettaglio: z.cameraCommercio ? t('cciaa', { v: z.cameraCommercio }) : undefined,
+    });
+  const allegato = (chiave: string, titolo: string, x: AnagraficaIspezione['visura']) =>
+    x
+      ? voci.push({
+          chiave,
+          testo: x.versione ? (
+            <Scarica tenantId={tenantId} fileId={x.versione.fileId} nome={titolo} />
+          ) : (
+            titolo
+          ),
+          dettaglio: x.dataDocumento
+            ? t('documentoDel', { data: data(x.dataDocumento) })
+            : undefined,
+        })
+      : 0;
+  allegato('visura', t('visura'), a.visura);
+  if (s && (s.numeroProtocollo || s.dataPresentazione || s.comuneSuap || s.attivitaDichiarate))
+    voci.push({
+      chiave: 'scia',
+      testo: s.numeroProtocollo ? t('voceScia', { v: s.numeroProtocollo }) : t('scia'),
+      dettaglio: insieme([
+        s.dataPresentazione && t('presentataIl', { data: data(s.dataPresentazione) }),
+        s.comuneSuap,
+        s.attivitaDichiarate && t('attivita', { v: s.attivitaDichiarate }),
+      ]),
+    });
+  if (s?.riconoscimentoNumero)
+    voci.push({
+      chiave: 'riconoscimento',
+      testo: t('riconoscimento', { v: s.riconoscimentoNumero }),
+      dettaglio: s.riconoscimentoData
+        ? t('delGiorno', { data: data(s.riconoscimentoData) })
+        : undefined,
+    });
+  allegato('ricevuta', t('ricevuta'), a.ricevuta);
+  return voci;
 }
 
 function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
@@ -134,6 +229,15 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
       {vista.error ? <AvvisoErrore errore={vista.error} /> : null}
       {v ? (
         <>
+          {v.anagrafica ? (
+            // F-171: impresa, titolare e SCIA della sede, prima di tutto il resto.
+            <Sezione
+              id="ispezione-anagrafica"
+              titolo={t('anagrafica')}
+              vuoto={t('nessunaAnagrafica')}
+              voci={vociAnagrafica(tenantId, v.anagrafica, t)}
+            />
+          ) : null}
           {v.manuale !== undefined && v.documenti !== null ? (
             // F-174: il manuale HACCP della sede in evidenza, prima di tutto il resto.
             <Sezione

@@ -61,6 +61,7 @@ import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
 // ── corsia A ──
 import { rotteManuali } from './manuali/rotte.js';
+import { rotteDatiLegali } from './dati-legali/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -220,6 +221,7 @@ export function buildApp({
         rotteCompilazioni(t, { db: dipendenze.db, accodaExport });
         // ── corsia A ──
         rotteManuali(t, dipendenze);
+        rotteDatiLegali(t, dipendenze);
 
         // ── fine corsia A ──
         // ── corsia B ──

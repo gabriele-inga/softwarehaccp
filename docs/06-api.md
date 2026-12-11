@@ -179,3 +179,21 @@
 - Pacchetto ispezione (F-079): la versione in vigore del manuale è in `manuale-haccp/versione-N-<file>` e `manifest.json` ha `manualeHaccp` con il percorso.
 - File (F-012): tipi Word (`application/msword`, `.docx`) ammessi solo con `funzionalita: documenti`, riconosciuti dai primi byte (OLE / ZIP con `word/`).
 - Modelli di documento della piattaforma (F-164): `manuale-haccp` "Manuale HACCP (esempio)", solo struttura (Q-115), da completare a cura dell'azienda.
+
+### Titolare, SCIA e visura camerale (F-171)
+Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codice fiscale (carattere di controllo), email/PEC, provincia (2 lettere), CAP (5 cifre), date ISO. Gli allegati sono documenti dell'archivio (F-055): il file si carica con `POST /file/upload-url` (`funzionalita: documenti`, `sedeId` nullo per la visura, la sede per la ricevuta), altrimenti 422 `FILE_NON_VALIDO`; ogni nuovo allegato è una nuova versione dello stesso documento (nuovo documento se il precedente è archiviato).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/azienda/dati-legali` | `{puoModificare, puoAllegare, campi, visura, aggiornatoIl}`: `campi` = `titolare{Nome,Cognome,CodiceFiscale,Qualifica,Telefono,Email}`, `sedeLegale{Indirizzo,Comune,Provincia,Cap}`, `numeroRea`, `cameraCommercio`, `pec`; `visura` = `{documentoId, titolo, dataDocumento, versione: {numero, fileId, nomeFile} \| null} \| null` (null se chi chiede non vede la categoria o i documenti) | anagrafica:lettura | — |
+| PATCH | `/t/:t/azienda/dati-legali` | Solo i campi passati | anagrafica:scrittura (Admin, Consulente di default) | ✓ `dati_legali_azienda` (valori dei campi dell'impresa; per i dati del titolare solo `titolareModificato: [campi]`) |
+| DELETE | `/t/:t/azienda/dati-legali/titolare` | Cancella i dati personali del titolare (colonne `titolare_*` a `null`) → 200 come GET | anagrafica:scrittura | ✓ `cancellazione_dati_personali` (`titolareCancellato: [campi]`) |
+| GET | `/t/:t/azienda/dati-legali/titolare/export` | JSON scaricabile `{generatoIl, ragioneSociale, titolare, aggiornatoIl}` (`content-disposition: attachment`) | anagrafica:scrittura | ✓ `export_dati_personali` |
+| POST | `/t/:t/azienda/dati-legali/visura` | `{fileId, dataDocumento?}` → 200 come GET | anagrafica:scrittura + documenti:scrittura | ✓ (`categoria_documento`, `documento`, `documento_versione`, `dati_legali_azienda`) |
+| GET | `/t/:t/sedi/:s/scia` | `{sedeId, puoModificare, puoAllegare, campi, ricevuta, aggiornatoIl}`: `campi` = `numeroProtocollo`, `dataPresentazione`, `comuneSuap`, `attivitaDichiarate`, `riconoscimentoNumero`, `riconoscimentoData` | anagrafica:lettura (sulla sede) | — |
+| PATCH | `/t/:t/sedi/:s/scia` | Solo i campi passati | anagrafica:scrittura (sulla sede) | ✓ `scia_sede` |
+| POST | `/t/:t/sedi/:s/scia/ricevuta` | `{fileId, dataDocumento?}` → 200 come GET | anagrafica:scrittura + documenti:scrittura (sulla sede) | ✓ (come la visura, `scia_sede`) |
+
+- `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `anagrafica: {ragioneSociale, piva, codiceFiscale, azienda: campi \| null, visura, scia: campi \| null, ricevuta} | null` (con anagrafica:lettura; il Dipendente non la vede).
+- PDF (F-076): l'intestazione ha una riga di riferimenti con P.IVA, REA (Camera di commercio), SCIA (numero e data) e riconoscimento della sede, se compilati; **mai** i dati personali del titolare.
+- L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).

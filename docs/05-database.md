@@ -158,3 +158,36 @@ Manuale HACCP della sede: collega la sede al `documento` dell'archivio che fa da
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0112_manuale_haccp.sql`, `0113_manuale_haccp_rls.sql`.
+
+### `dati_legali_azienda` e `scia_sede` (F-171)
+Dati legali dell'azienda e SCIA della sede. **Tutte le colonne di contenuto sono facoltative**: il software non decide quali siano dovute. Due tabelle piccole nel blocco della corsia A invece di colonne su `tenant`/`sede` (file e tabelle condivisi, e i dati personali del titolare restano separati dall'anagrafica). Una riga per azienda e una per sede, create al primo salvataggio (upsert) e poi aggiornate; mai cancellate da `app_user`: la cancellazione dei dati personali del titolare svuota le colonne `titolare_*` (docs/10).
+
+`dati_legali_azienda` (unique `tenant_id`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `titolare_nome`, `titolare_cognome`, `titolare_codice_fiscale`, `titolare_qualifica`, `titolare_telefono`, `titolare_email` | text | titolare o legale rappresentante: **dati personali** (export e cancellazione, docs/10); qualifica testo libero |
+| `sede_legale_indirizzo`, `sede_legale_comune`, `sede_legale_provincia`, `sede_legale_cap` | text | |
+| `numero_rea`, `camera_commercio`, `pec` | text | |
+| `visura_documento_id` | uuid | FK composta `(tenant_id, visura_documento_id)` → `documento` (aziendale, categoria "Visura camerale") |
+| `visura_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`scia_sede` (unique `(tenant_id, sede_id)`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` |
+| `numero_protocollo`, `data_presentazione`, `comune_suap`, `attivita_dichiarate` | text / date | SCIA o notifica sanitaria |
+| `riconoscimento_numero`, `riconoscimento_data` | text / date | eventuale riconoscimento (resta anche `sede.numero_registrazione` di F-018, campo generico dell'anagrafica sede) |
+| `ricevuta_documento_id` | uuid | FK composta → `documento` (della sede, categoria "SCIA e notifica sanitaria") |
+| `ricevuta_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` su entrambe e `sede_scope` su `scia_sede`; GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Migrazioni `0114_titolare_scia.sql`, `0115_titolare_scia_rls.sql`. Le categorie dell'archivio "Visura camerale" e "SCIA e notifica sanitaria" si creano alla prima necessità, senza approvazione e non visibili ai dipendenti (modificabili dalle categorie).

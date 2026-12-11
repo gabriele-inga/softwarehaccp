@@ -19,6 +19,7 @@
 | Foto | foto di prodotti/ambienti | Avviso in UI: "Non fotografare persone" |
 | Dati tecnici | IP, user agent, log di accesso | Retention log applicativi ESEMPIO 90 giorni; audit log vedi Q-005 |
 | Dati di aziende e fornitori | ragione sociale, P.IVA | Non personali (tranne le ditte individuali) |
+| Titolare o legale rappresentante (F-171) | nome, cognome, codice fiscale, qualifica, telefono, email | Tutti facoltativi; letti con `anagrafica` in lettura, modificati da Admin/Consulente. Mai nell'intestazione dei PDF; nell'audit solo i nomi dei campi cambiati, non i valori |
 
 Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta sotto la sua responsabilità: da scrivere nei termini di servizio.
 
@@ -26,6 +27,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 - **Accesso / portabilità:** export dei dati personali di un utente (JSON) + export completo del tenant (F-080).
 - **Rettifica:** i dati anagrafici si modificano liberamente; le **registrazioni HACCP non si riscrivono**, si correggono con una nuova versione (Q-006).
 - **Cancellazione:** conflitto potenziale con l'obbligo di conservare i registri (Q-005). Default proposto (Q-024): disattivazione dell'utente + **pseudonimizzazione** dell'anagrafica (`Utente cessato #1234`) mantenendo l'integrità dei registri; la mappatura inversa resta al titolare per il periodo di conservazione. **Da validare con un legale.**
+- **Titolare o legale rappresentante dell'azienda (F-171):** non è necessariamente un utente. Accesso/portabilità: `GET /t/:t/azienda/dati-legali/titolare/export` (JSON) e l'export completo del tenant; rettifica dalla pagina "Titolare, SCIA e visura"; cancellazione: `DELETE /t/:t/azienda/dati-legali/titolare` svuota i campi (nessun obbligo di conservazione noto su questi dati, la riga dell'azienda resta per i dati dell'impresa). L'audit registra chi ha esportato, modificato o cancellato e quali campi, mai i valori, così la cancellazione non lascia copie nell'audit (i backup seguono la loro rotazione).
 - **Opposizione / limitazione:** gestite su richiesta dal titolare tramite il supporto.
 
 ## Conservazione (retention)

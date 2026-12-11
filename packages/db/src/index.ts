@@ -475,6 +475,7 @@ export {
 } from './compilazioni.js';
 // ── corsia A ──
 export * from './manuali.js';
+export * from './dati-legali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
