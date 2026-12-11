@@ -58,6 +58,7 @@ export const testiComune = {
     materiePrime: 'Materie prime',
     schedeMaterie: 'Allergeni, nutrienti e costi',
     matriceAllergeni: 'Matrice degli allergeni',
+    contaminazione: 'Contaminazione crociata',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',

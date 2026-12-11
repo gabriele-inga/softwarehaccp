@@ -222,6 +222,11 @@ export function PaginaAltro() {
               <Voce>{t('matriceAllergeni')}</Voce>
             </Link>
           )}
+          {permessi.piano.livello === 'nessuno' ? null : (
+            <Link to="/t/$tenantId/contaminazione" params={{ tenantId }} className={classeVoce}>
+              <Voce>{t('contaminazione')}</Voce>
+            </Link>
+          )}
           {permessi.utenti.livello === 'nessuno' ? null : (
             <Link
               to="/t/$tenantId/impostazioni/persone"
