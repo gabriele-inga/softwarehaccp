@@ -12,7 +12,6 @@ import { PERCORSO_DOCUMENTAZIONE, usaSchemiZod } from './schemi.js';
 const dipendenze = {
   db: {} as never,
   auth: {} as never,
-  chiaveDueFattori: Buffer.alloc(32),
   archivio: {} as never,
 };
 

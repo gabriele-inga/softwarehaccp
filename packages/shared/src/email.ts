@@ -11,6 +11,8 @@ export const MODELLI_EMAIL = [
   'allarme_backup',
   'verifica_email',
   'reset_password',
+  // F-236: codice monouso della verifica in due passaggi al login.
+  'codice_accesso',
   'invito',
   // F-071: notifica immediata (solo titolo e link).
   'notifica',

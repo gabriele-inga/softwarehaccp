@@ -66,7 +66,6 @@ const app = buildApp({
       registraErrore(e);
     }
   },
-  chiaveDueFattori: config.chiaveDueFattori,
   archivio:
     config.storage.tipo === 's3'
       ? archivioS3(config.storage)

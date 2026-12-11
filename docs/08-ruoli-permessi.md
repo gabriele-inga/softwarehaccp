@@ -69,7 +69,7 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 4. Chi concede permessi non può concedere più di quanto possiede.
 5. La revoca di una membership chiude subito tutte le sessioni legate a quel tenant.
 6. Tutte le modifiche a ruoli, permessi, sedi e PIN finiscono nell'audit log (prima/dopo).
-7. ~~2FA obbligatoria per Amministratore e Consulente~~ — sospesa da F-235 (2026-12-10): oggi si entra con email e password; tornerà con il codice via email (F-236). Amministratore e Consulente restano esclusi dall'accesso con PIN sui dispositivi condivisi.
+7. ~~2FA obbligatoria per Amministratore e Consulente~~ — sospesa da F-235 (2026-12-10). **Dal 2026-12-11 (F-236)** la verifica in due passaggi è un **codice monouso inviato via email** al login, richiesto per i ruoli che l'Amministratore sceglie per la propria azienda (Impostazioni › Dati dell'azienda; `utenti: gestione`, solo Admin). Di default nessun ruolo: è una scelta dell'azienda, non un obbligo del software. Chi lavora in più aziende lo riceve se almeno una lo richiede per il suo ruolo (regola più severa). L'accesso con PIN sui dispositivi condivisi non chiede il codice (il dispositivo è abbinato da un Admin); Amministratore e Consulente restano esclusi dal PIN.
 8. **Operatore piattaforma** (il nostro staff): gestisce tenant, stato e piano da una console separata; **non ha accesso ai dati HACCP** dei tenant. Accesso di supporto solo con consenso esplicito del tenant, a tempo e con audit (F-116, Enterprise).
 
 ## Organo di controllo senza account (F-172, corsia A)

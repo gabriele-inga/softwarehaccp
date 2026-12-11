@@ -68,7 +68,6 @@ function rispondi({
             emailVerificata: true,
           },
           membership: aziende,
-          dueFattori: { richiesta: false, attiva: false },
         }),
       );
     }

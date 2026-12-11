@@ -10,7 +10,6 @@ export {
   emailUtenteAttivo,
   membershipAttive,
   membershipNelTenant,
-  statoDueFattori,
   utenteAttivo,
   type MembershipAttiva,
   type MembershipTenant,
@@ -36,22 +35,6 @@ export {
   type EsitoVerificaAccessi,
   type EventoAccesso,
 } from './audit-accessi.js';
-export {
-  avviaDueFattori,
-  confermaDueFattori,
-  creaSfidaDueFattori,
-  eliminaDueFattori,
-  resetDueFattori,
-  sostituisciCodiciBackup,
-  eliminaSfidaDueFattori,
-  leggiDueFattori,
-  leggiSfidaDueFattori,
-  registraPassoTotp,
-  tentativoFallitoSfida,
-  usaCodiceBackup,
-  type DueFattori,
-  type SfidaDueFattori,
-} from './due-fattori.js';
 export {
   confermaFile,
   impostaStatoScansione,
@@ -489,6 +472,22 @@ export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './riesame.js';
 
+// F-236: verifica in due passaggi con codice via email.
+export {
+  aggiornaSfidaCodiceEmail,
+  azzeraCodiceEmailErrato,
+  bloccoCodiceEmail,
+  creaSfidaCodiceEmail,
+  eliminaSfidaCodiceEmail,
+  impostaRuoliVerificaEmail,
+  leggiRuoliVerificaEmail,
+  leggiSfidaCodiceEmail,
+  registraCodiceEmailErrato,
+  sbloccaCodiceEmail,
+  verificaEmailRichiesta,
+  type SfidaCodiceEmail,
+  type SfidaCodiceLetta,
+} from './codice-email.js';
 // ── fine corsia A ──
 // ── corsia B ──
 

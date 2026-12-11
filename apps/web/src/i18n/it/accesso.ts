@@ -1,4 +1,4 @@
-// Testi UI in italiano: accesso, dueFattori, registrazione, recupero, nuovaPassword, verificaEmail, emailNonConfermata, invito, profilo, preferenzeNotifiche, dispositivo. Ricomposti in ../it.ts.
+// Testi UI in italiano: accesso, registrazione, recupero, nuovaPassword, verificaEmail, emailNonConfermata, invito, profilo, preferenzeNotifiche, dispositivo. Ricomposti in ../it.ts.
 export const testiAccesso = {
   // F-010: accesso, registrazione, verifica email e recupero password.
   accesso: {
@@ -11,44 +11,17 @@ export const testiAccesso = {
     passwordDimenticata: 'Password dimenticata?',
     nessunAccount: 'Non hai un account?',
     vaiRegistrazione: 'Registrati',
-    // F-011: seconda fase del login.
+    // F-236: seconda fase del login con il codice inviato per email.
     titoloCodice: 'Verifica in due passaggi',
-    introduzioneCodice: 'Apri l’app di autenticazione sul telefono e inserisci il codice mostrato.',
-    codice: 'Codice',
-    aiutoCodice: 'Il codice di 6 cifre dell’app oppure uno dei codici di backup.',
+    introduzioneCodice:
+      'Inserisci il codice che ti abbiamo inviato via email. Vale {{minuti}} minuti; se non lo trovi controlla anche la posta indesiderata.',
+    codice: 'Codice di {{cifre}} cifre',
     verifica: 'Verifica',
-  },
-  // F-011: attivazione e gestione della verifica in due passaggi.
-  dueFattori: {
-    titolo: 'Verifica in due passaggi',
-    obbligatoria:
-      'Con il ruolo di Amministratore o Consulente la verifica in due passaggi è obbligatoria: attivala per continuare.',
-    introduzione:
-      'Oltre alla password, all’accesso ti chiederemo un codice generato da un’app di autenticazione sul telefono (ad esempio Google Authenticator, Microsoft Authenticator o FreeOTP).',
-    inizia: 'Attiva',
-    avvioInCorso: 'Preparazione…',
-    passo1: '1. Inquadra il codice QR con l’app di autenticazione.',
-    qr: 'Codice QR da inquadrare con l’app di autenticazione',
-    manuale: 'Se non puoi inquadrarlo, inserisci nell’app questa chiave:',
-    passo2: '2. Inserisci il codice di 6 cifre mostrato dall’app.',
-    codice: 'Codice dell’app',
-    conferma: 'Conferma',
-    confermaInCorso: 'Verifica in corso…',
-    attivata: 'Verifica in due passaggi attivata.',
-    codiciBackup:
-      'Conserva questi codici di backup in un posto sicuro: ognuno vale una sola volta e ti permette di accedere se non hai il telefono. Non verranno mostrati di nuovo.',
-    continua: 'Ho salvato i codici, continua',
-    attiva: 'La verifica in due passaggi è attiva sul tuo account.',
-    backupRimasti: 'Codici di backup ancora disponibili: {{n}}.',
-    disattivaTitolo: 'Disattiva',
-    disattivaTesto: 'Per disattivarla inserisci un codice dell’app o un codice di backup.',
-    codiceDisattiva: 'Codice',
-    disattiva: 'Disattiva la verifica in due passaggi',
-    disattivaInCorso: 'Disattivazione…',
-    disattivata: 'Verifica in due passaggi disattivata.',
-    serveAccesso: 'Accedi per gestire la verifica in due passaggi.',
-    vaiAccesso: 'Accedi',
-    gestisciProfilo: 'Gestiscila dal tuo profilo',
+    nonArrivato: 'Non hai ricevuto il codice?',
+    reinvia: 'Invia un nuovo codice',
+    reinvioInCorso: 'Invio in corso…',
+    reinviato: 'Ti abbiamo inviato un nuovo codice: vale solo l’ultimo ricevuto.',
+    altroAccount: 'Accedi con un altro account',
   },
   registrazione: {
     titolo: 'Crea un account',
@@ -138,6 +111,10 @@ export const testiAccesso = {
         due_fattori_disattivata: 'Verifica in due passaggi disattivata',
         due_fattori_codici_rigenerati: 'Nuovi codici di backup',
         due_fattori_reset: 'Verifica in due passaggi azzerata dal supporto',
+        codice_email_inviato: 'Codice di accesso inviato via email',
+        codice_email_verificato: 'Codice di accesso via email verificato',
+        codice_email_bloccato: 'Verifica con codice bloccata per troppi codici errati',
+        codice_email_sbloccato: 'Verifica con codice sbloccata dal supporto',
         login_pin: 'Accesso con il PIN su un dispositivo condiviso',
       },
     },
@@ -148,18 +125,8 @@ export const testiAccesso = {
     titolo: 'Profilo e sicurezza',
     nome: 'Nome',
     email: 'Email',
-    nonAttiva: 'La verifica in due passaggi non è attiva.',
-    attiva: 'Attiva la verifica in due passaggi',
-    nuoviCodiciTitolo: 'Nuovi codici di backup',
-    nuoviCodiciTesto:
-      'Se hai usato o perso i codici di backup puoi generarne di nuovi: quelli vecchi smetteranno di funzionare.',
-    codiceNuovi: 'Codice dell’app o di backup',
-    generaCodici: 'Genera nuovi codici',
-    generazione: 'Generazione…',
-    obbligatoriaAttiva:
-      'Con il ruolo di Amministratore o Consulente la verifica in due passaggi non si può disattivare.',
-    persoTutto:
-      'Hai perso il telefono e i codici di backup? Contatta il supporto: dopo aver verificato la tua identità la verifica in due passaggi verrà azzerata e potrai riattivarla.',
+    serveAccesso: 'Accedi per vedere il tuo profilo.',
+    vaiAccesso: 'Accedi',
   },
   preferenzeNotifiche: {
     titolo: 'Notifiche via email',

@@ -41,7 +41,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 /** Responsabile senza lettura delle NC (override): le voci NC sono non visibili, senza link. */
 const contesto = {

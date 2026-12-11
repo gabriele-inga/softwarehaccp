@@ -8,12 +8,6 @@ const schemaEnv = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   /** Firma dei cookie di sessione: stringa casuale di almeno 32 caratteri, mai versionata. */
   AUTH_SECRET: z.string().min(32, { error: 'deve avere almeno 32 caratteri' }),
-  /** F-011: chiave AES-256-GCM dei segreti TOTP, 32 byte in base64. */
-  DUE_FATTORI_CHIAVE: z
-    .string()
-    .refine((v) => /^[A-Za-z0-9+/]{43}=$/.test(v) && Buffer.from(v, 'base64').length === 32, {
-      error: 'deve essere di 32 byte in base64',
-    }),
   /** Origine pubblica della web app (con il proxy `/api`), usata per link e controllo Origin. */
   AUTH_BASE_URL: z.url(),
   NODE_ENV: z.string().optional(),
@@ -60,15 +54,11 @@ const schemaEnv = z.object({
   SUB_RESPONSABILI: z.string().trim().optional(),
 });
 
-/** Chiave di esempio di `.env.example`: accettata solo fuori produzione. */
-export const CHIAVE_SVILUPPO = 'c3ZpbHVwcG8tc29sby1ub24tdXNhcmUtaW4tcHJvZC0=';
-
 export interface ConfigApi {
   host: string;
   porta: number;
   dbUrl: string;
   auth: { segreto: string; baseUrl: string };
-  chiaveDueFattori: Buffer;
   /** F-134: `locale` solo fuori produzione, quando S3 non è configurato. */
   storage: ({ tipo: 's3' } & ConfigS3) | { tipo: 'locale'; cartella?: string };
   dimensioneMaxFile: number;
@@ -121,17 +111,11 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
   if (produzione && e.LIMITI_ACCESSO === 'disattivati') {
     throw new Error('Configurazione api non valida — LIMITI_ACCESSO: in produzione restano attivi');
   }
-  if (produzione && e.DUE_FATTORI_CHIAVE === CHIAVE_SVILUPPO) {
-    throw new Error(
-      'Configurazione api non valida — DUE_FATTORI_CHIAVE: in produzione serve una chiave propria',
-    );
-  }
   return {
     host: e.API_HOST,
     porta: e.API_PORT,
     dbUrl: leggiConfigDb(env).url,
     auth: { segreto: e.AUTH_SECRET, baseUrl: e.AUTH_BASE_URL },
-    chiaveDueFattori: Buffer.from(e.DUE_FATTORI_CHIAVE, 'base64'),
     storage:
       e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY && e.S3_SECRET_KEY
         ? {

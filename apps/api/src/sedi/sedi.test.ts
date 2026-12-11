@@ -1,7 +1,7 @@
 /** Sedi e locali (F-018) su PostgreSQL reale: limite del piano, permessi, ambito, audit. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 
 const { app, admin, chiudi } = creaAppTest();
 afterAll(chiudi);
@@ -23,7 +23,6 @@ async function utente(): Promise<Utente> {
     },
   });
   const id = res.json<{ utente: { id: string } }>().utente.id;
-  await dueFattoriGiaAttiva(admin, id);
   return { id, cookie: cookieDi(res) };
 }
 

@@ -36,7 +36,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 const TOKEN = 'a'.repeat(64);
 let corpi: { k: string; corpo: unknown }[] = [];

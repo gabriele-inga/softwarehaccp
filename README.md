@@ -29,11 +29,12 @@ usando una copia vecchia: fai `git pull` e riavvia `pnpm demo` (non `pnpm dev`).
 - Al primo avvio vengono caricati i **dati demo**: l'azienda "Trattoria da Esempio S.r.l." con la
   sede "Via Roma 1" (Cucina, Magazzino, Sala, Bar) e quattro utenti, tutti con password
   `demo-haccp-2026`:
-  - `giulia@esempio.it` (Responsabile HACCP) e `ahmed@esempio.it` (Dipendente): accesso diretto;
-  - `marco@esempio.it` (Amministratore) e `rossi@esempio.it` (Consulente): hanno la verifica in due
-    passaggi; il terminale stampa la chiave da aggiungere a un'app di autenticazione e alcuni
-    codici di backup (ognuno vale una volta). Le credenziali restano in `.demo/credenziali.json`;
-    `pnpm demo:dati` (a demo avviata) le ristampa.
+  `giulia@esempio.it` (Responsabile HACCP), `ahmed@esempio.it` (Dipendente), `marco@esempio.it`
+  (Amministratore) e `rossi@esempio.it` (Consulente), tutti con accesso diretto. Le credenziali
+  restano in `.demo/credenziali.json`; `pnpm demo:dati` (a demo avviata) le ristampa.
+- Verifica in due passaggi con **codice via email** (F-236): l'Amministratore la attiva per i ruoli
+  che sceglie in **Impostazioni › Dati dell'azienda**; nella demo è spenta per tutti. Se la provi,
+  il codice arriva nel terminale di `pnpm demo` come le altre email.
 - I dati demo comprendono un mese di registrazioni delle temperature (con due fuori limite che
   hanno aperto una non conformità, una già chiusa), il piano HACCP con la prima versione approvata
   e una revisione in bozza, documenti e attestati in scadenza. Tutti i limiti e i valori sono

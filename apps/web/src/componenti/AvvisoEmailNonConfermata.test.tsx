@@ -36,7 +36,6 @@ const me = (emailVerificata: boolean) => ({
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 });
 
 /** Risponde a `/me` e a `/auth/email/reinvia` con risposte nuove a ogni chiamata. */

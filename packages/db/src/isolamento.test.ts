@@ -181,7 +181,6 @@ const GRANT_ATTESI: Record<string, string> = {
   dispositivo: 'SIU',
   documento: 'SIU',
   documento_versione: 'SIU',
-  due_fattori: 'SIUD',
   export_job: 'SIU',
   fase_processo: 'SIUD',
   file: 'SIUD',

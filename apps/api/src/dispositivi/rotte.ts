@@ -51,7 +51,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { Auth } from '../auth/auth.js';
 import { hashPassword, verificaPassword } from '../auth/password.js';
-import { aggiungiCookie } from '../auth/due-fattori/servizio.js';
+import { aggiungiCookie } from '../auth/cookie.js';
 import { ErroreApi, inviaErrore } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';

@@ -6,7 +6,7 @@
 
 ## MVP (Base) — indispensabile per usarlo davvero in un ristorante
 - Anagrafica azienda, sedi, locali, addetti, fornitori semplici, attrezzature.
-- Utenti e ruoli (5 ruoli), permessi per sede × funzionalità, inviti, consulente multi-azienda, auditor a scadenza, tablet condiviso con PIN, 2FA.
+- Utenti e ruoli (5 ruoli), permessi per sede × funzionalità, inviti, consulente multi-azienda, auditor a scadenza, tablet condiviso con PIN, verifica in due passaggi con codice via email.
 - Motore registri configurabile + template strutturali: temperature, ricevimento merci, pulizie, infestanti, scadenze, oli, cottura/raffreddamento, acqua, personalizzati.
 - Pianificazione dei controlli, schermata "Oggi", compilazione rapida, QR, foto, firma elettronica semplice, offline base.
 - Non conformità automatiche e manuali con workflow completo.
