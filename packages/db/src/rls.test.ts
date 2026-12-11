@@ -109,6 +109,7 @@ describe('ruoli e configurazione RLS', () => {
       'dispositivo',
       'documento',
       'documento_versione',
+      'esito_analisi',
       'export_job',
       'fase_processo',
       'file',
@@ -141,6 +142,8 @@ describe('ruoli e configurazione RLS', () => {
       'piano_versione',
       'preparazione',
       'preparazione_ingrediente',
+      'procedura',
+      'procedura_versione',
       'proposta_piano',
       'punto_controllo',
       'punto_critico',
@@ -158,6 +161,7 @@ describe('ruoli e configurazione RLS', () => {
       'tenant',
       'verifica_interna',
       'verifica_strumento',
+      'voce_campionamento',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)

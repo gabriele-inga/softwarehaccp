@@ -152,16 +152,21 @@ export const schemaElencoCategorie = z.object({ categorie: z.array(schemaCategor
 /** F-057: scadenze unificate (documenti; manutenzioni F-157; attestati di formazione F-059). */
 /** F-221: `strumento` = prossima verifica di uno strumento di misura. */
 /** F-228: `riesame` = prossimo riesame periodico di un piano HACCP (id = piano). */
+/** F-222: `analisi` = prossimo campionamento di una voce del piano delle analisi. */
 export const TIPI_SCADENZA = [
   'documento',
   'manutenzione',
   'formazione',
   'strumento',
   'riesame',
+  'analisi',
 ] as const;
 export const schemaScadenza = z.object({
   tipo: z.enum(TIPI_SCADENZA),
-  /** Documento, piano di manutenzione, attestato, strumento di misura (F-221) o piano (F-228). */
+  /**
+   * Documento, piano di manutenzione, attestato, strumento di misura (F-221), piano (F-228) o
+   * voce del piano di campionamento (F-222).
+   */
   id: z.uuid(),
   /** F-157: per le manutenzioni, l'attrezzatura (per aprirne la scheda). */
   attrezzaturaId: z.uuid().nullable().optional(),

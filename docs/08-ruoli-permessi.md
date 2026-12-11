@@ -83,6 +83,13 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registrare tarature e verifiche: `manutenzioni` in scrittura; aprire la NC (con la verifica o dalla scheda): anche `nc` in scrittura.
 - Indicare lo strumento in una registrazione segue il permesso dei registri (nessun permesso aggiuntivo).
 
+## Analisi di laboratorio (F-222, corsia A)
+- Vedere piano di campionamento ed esiti: `piano` **o** `registri` in lettura sulla sede (anche l'Auditor e il Dipendente).
+- Configurare le voci (pericolo, parametri e criteri, frequenza, disattivazione): `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Elenco dei pericoli collegabili: `piano` in lettura.
+- Registrare un esito con il referto: `registri` in scrittura. Completare la valutazione di un esito "da valutare": `piano` in scrittura.
+- Aprire la NC (con l'esito, la valutazione o dalla scheda): anche `nc` in scrittura.
+- Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
@@ -94,3 +101,8 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Configurare la scadenza (intervallo, prossimo riesame, preavviso): `piano` in **gestione** (Admin, Consulente; il Responsabile HACCP no, salvo override).
 - Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
 - Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
+
+## Procedure operative (F-231, corsia A)
+- Area `piano`. Vedere: `piano` in lettura sulla sede della procedura (aziendale: in almeno una sede). Il **Dipendente** vede solo le procedure con una versione approvata, e solo il testo approvato (come "solo versione in vigore" del piano); l'Auditor vede anche le bozze.
+- Adottare un modello, modificare, archiviare e ripristinare: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Per le procedure aziendali vale il permesso aziendale (docs/08 "Ambito sede").
+- Approvare con la firma (nuova versione in vigore): approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).

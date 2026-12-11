@@ -1961,8 +1961,9 @@ export const scadenzaAvvisata = pgTable(
     check('scadenza_avvisata_soglia', sql`${t.soglia} IN ('in_scadenza', 'scaduto')`),
     check(
       'scadenza_avvisata_tipo',
-      // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano.
-      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano')`,
+      // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano;
+      // F-222: il prossimo campionamento del piano delle analisi.
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano', 'voce_campionamento')`,
     ),
   ],
 );
@@ -2860,6 +2861,233 @@ export const riesamePiano = pgTable(
       sql`${t.stato} = 'bozza' OR (${t.firmaId} IS NOT NULL AND ${t.firmatoIl} IS NOT NULL)`,
     ),
     index('riesame_piano_piano_idx').on(t.tenantId, t.pianoId, t.eseguitoIl),
+  ],
+);
+
+/**
+ * F-231: procedura operativa dell'azienda, adottata da un modello del catalogo (§22 delle Linee
+ * guida, `packages/shared/src/procedure.ts`) o scritta da zero. È il testo di lavoro: in `bozza`
+ * si modifica; l'approvazione con firma (F-058) ne fa una `procedura_versione` e lo stato passa ad
+ * `approvata` (una modifica successiva la riporta in bozza, la versione in vigore resta). Sede
+ * nulla = procedura aziendale. Collegamenti a sezioni del piano (chiavi), modelli di registro e
+ * punti di controllo verificati dall'api. Mai cancellata da app_user: si archivia.
+ */
+export const procedura = pgTable(
+  'procedura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    /** Modello del catalogo adottato e versione del catalogo in quel momento. */
+    modelloCodice: text('modello_codice'),
+    modelloVersione: text('modello_versione'),
+    titolo: text('titolo').notNull(),
+    /** Etichette di tipologia di attività (filtro, non normativa). */
+    tipologie: text('tipologie')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** `{scopo, campo_applicazione, …}`: testo delle sezioni (schemaSezioniProcedura). */
+    sezioni: jsonb('sezioni').notNull(),
+    sezioniPiano: text('sezioni_piano')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    modelliRegistro: uuid('modelli_registro')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    puntiControllo: uuid('punti_controllo')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    stato: text('stato').notNull().default('bozza'),
+    archiviata: boolean('archiviata').notNull().default(false),
+    creataDa: uuid('creata_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('procedura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'procedura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('procedura_stato', sql`${t.stato} IN ('bozza', 'approvata')`),
+    index('procedura_tenant_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
+
+/**
+ * F-231: versioni approvate (con firma) di una procedura, in sola aggiunta. La più recente è
+ * quella in vigore. `contenuto` è il testo firmato (titolo, tipologie, sezioni, collegamenti);
+ * `sede_id` è copiato dalla procedura per la `sede_scope`.
+ */
+export const proceduraVersione = pgTable(
+  'procedura_versione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    proceduraId: uuid('procedura_id').notNull(),
+    sedeId: uuid('sede_id'),
+    numero: integer('numero').notNull(),
+    contenuto: jsonb('contenuto').notNull(),
+    firmaId: uuid('firma_id').notNull(),
+    approvataDa: uuid('approvata_da')
+      .notNull()
+      .references(() => utente.id),
+    approvataIl: timestamp('approvata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('procedura_versione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('procedura_versione_numero_key').on(t.proceduraId, t.numero),
+    foreignKey({
+      name: 'procedura_versione_procedura_fk',
+      columns: [t.tenantId, t.proceduraId],
+      foreignColumns: [procedura.tenantId, procedura.id],
+    }),
+    foreignKey({
+      name: 'procedura_versione_firma_fk',
+      columns: [t.tenantId, t.firmaId],
+      foreignColumns: [firma.tenantId, firma.id],
+    }),
+    check('procedura_versione_numero_positivo', sql`${t.numero} > 0`),
+  ],
+);
+
+/**
+ * F-222: voce del piano di campionamento della sede (analisi microbiologiche e di laboratorio):
+ * matrice (alimento, superficie/tampone, acqua, ambiente), prodotto o punto campionato, pericolo
+ * del piano HACCP (F-062) che la motiva, parametri con i criteri configurati dall'azienda
+ * (nessun criterio precaricato), intervallo e preavviso (nessun default). `pericolo_testo` è la
+ * fotografia del pericolo collegato (resta se il pericolo esce dalla bozza del piano: la FK
+ * azzera solo `pericolo_id`). `ultimo_*` riassumono l'esito più recente. Si disattiva, non si
+ * cancella.
+ */
+export const voceCampionamento = pgTable(
+  'voce_campionamento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    nome: text('nome').notNull(),
+    matrice: text('matrice').notNull(),
+    /** Prodotto, punto o area campionati. */
+    oggetto: text('oggetto').notNull(),
+    pericoloId: uuid('pericolo_id'),
+    pericoloTesto: text('pericolo_testo').notNull(),
+    motivazione: text('motivazione'),
+    /** `[{id, nome, metodo, criterio, fonte}]` (`schemaParametroAnalisi` di @haccp/shared). */
+    parametri: jsonb('parametri').notNull().default([]),
+    laboratorio: text('laboratorio'),
+    /** `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}` */
+    intervallo: jsonb('intervallo'),
+    prossimoIl: date('prossimo_il', { mode: 'string' }),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    ultimoCampionamentoIl: date('ultimo_campionamento_il', { mode: 'string' }),
+    ultimoEsito: text('ultimo_esito'),
+    attiva: boolean('attiva').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('voce_campionamento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'voce_campionamento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    // In migrazione: ON DELETE SET NULL ("pericolo_id"), così il tenant resta valorizzato.
+    foreignKey({
+      name: 'voce_campionamento_pericolo_fk',
+      columns: [t.tenantId, t.pericoloId],
+      foreignColumns: [pericolo.tenantId, pericolo.id],
+    }).onDelete('set null'),
+    check(
+      'voce_campionamento_matrice',
+      sql`${t.matrice} IN ('alimento', 'superficie', 'acqua', 'ambiente')`,
+    ),
+    check(
+      'voce_campionamento_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+    check(
+      'voce_campionamento_esito',
+      sql`${t.ultimoEsito} IS NULL OR ${t.ultimoEsito} IN ('soddisfacente', 'accettabile', 'non_soddisfacente', 'da_valutare')`,
+    ),
+    index('voce_campionamento_sede_idx').on(t.tenantId, t.sedeId),
+    index('voce_campionamento_prossimo_idx').on(t.tenantId, t.prossimoIl),
+  ],
+);
+
+/**
+ * F-222: esito di un campionamento (registro): data, laboratorio, numero e file del referto,
+ * risultati per parametro con il criterio in vigore fotografato e l'esito calcolato dal server
+ * (o indicato a mano dove il criterio manca). Si aggiorna solo per completare la valutazione di
+ * un esito "da valutare" o collegare la NC; mai cancellato da app_user.
+ */
+export const esitoAnalisi = pgTable(
+  'esito_analisi',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    voceId: uuid('voce_id').notNull(),
+    campionatoIl: date('campionato_il', { mode: 'string' }).notNull(),
+    laboratorio: text('laboratorio').notNull(),
+    numeroReferto: text('numero_referto'),
+    refertoIl: date('referto_il', { mode: 'string' }),
+    /** Referti di laboratorio: file (funzionalità registri) della stessa sede. */
+    referti: uuid('referti')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    /** `[{parametroId, nome, criterio, valore, minoreDi, rilevato, testo, esito, manuale}]` */
+    risultati: jsonb('risultati').notNull(),
+    esito: text('esito').notNull(),
+    note: text('note'),
+    ncId: uuid('nc_id'),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    valutatoDa: uuid('valutato_da').references(() => utente.id),
+    valutatoIl: timestamp('valutato_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('esito_analisi_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'esito_analisi_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'esito_analisi_voce_fk',
+      columns: [t.tenantId, t.voceId],
+      foreignColumns: [voceCampionamento.tenantId, voceCampionamento.id],
+    }),
+    foreignKey({
+      name: 'esito_analisi_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check(
+      'esito_analisi_esito',
+      sql`${t.esito} IN ('soddisfacente', 'accettabile', 'non_soddisfacente', 'da_valutare')`,
+    ),
+    index('esito_analisi_voce_idx').on(t.voceId, t.campionatoIl),
+    index('esito_analisi_sede_idx').on(t.tenantId, t.sedeId, t.campionatoIl),
   ],
 );
 

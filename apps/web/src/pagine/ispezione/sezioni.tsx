@@ -147,9 +147,13 @@ export interface DatiSezioni {
   anagrafica?: Ispezione['anagrafica'];
   manuale?: Ispezione['manuale'];
   piani: Ispezione['piani'];
+  /** F-231: procedure operative in vigore (solo nella modalità ispezione con account). */
+  procedure?: Ispezione['procedure'];
   registri: Ispezione['registri'];
   /** F-173: pulizie e sanificazioni del periodo con addetto. */
   pulizie?: Ispezione['pulizie'] | null;
+  /** F-222: esiti delle analisi di laboratorio del periodo, con i referti. */
+  analisi?: Ispezione['analisi'];
   nc: Ispezione['nc'];
   documenti: Documento[] | null;
   attestati: Ispezione['attestati'];
@@ -233,6 +237,22 @@ export function SezioniIspezione({
           }))}
         />
       ) : null}
+      {v.procedure ? (
+        // F-231: procedure operative in vigore della sede e aziendali.
+        <Sezione
+          id="ispezione-procedure"
+          titolo={t('procedure')}
+          vuoto={t('nessunaProcedura')}
+          voci={v.procedure.map((p) => ({
+            chiave: p.id,
+            testo: t('procedura', { titolo: p.titolo, versione: p.versione }),
+            dettaglio: [
+              p.aziendale ? t('pianoAziendale') : t('sede'),
+              t('approvatoIl', { data: giornoDi(p.approvataIl) }),
+            ].join(' · '),
+          }))}
+        />
+      ) : null}
       {v.registri ? (
         <Sezione
           id="ispezione-registri"
@@ -277,6 +297,30 @@ export function SezioniIspezione({
           </span>
           {storicoPulizie}
         </p>
+      ) : null}
+      {v.analisi ? (
+        // F-222: esiti di laboratorio del periodo; il testo apre il primo referto.
+        <Sezione
+          id="ispezione-analisi"
+          titolo={t('analisi')}
+          vuoto={t('nessunaAnalisi')}
+          voci={v.analisi.map((a, n) => {
+            const testo = t('voceAnalisi', { voce: a.voce, oggetto: a.oggetto });
+            const [referto] = a.referti;
+            return {
+              chiave: `${a.campionatoIl}-${String(n)}`,
+              testo: referto ? scarica(referto, testo) : testo,
+              dettaglio: insieme([
+                t('dettaglioAnalisi', {
+                  data: data(a.campionatoIl),
+                  laboratorio: a.laboratorio,
+                  esito: t(`esitiAnalisi.${a.esito}`),
+                }),
+                a.numeroReferto && t('refertoAnalisi', { numero: a.numeroReferto }),
+              ]),
+            };
+          })}
+        />
       ) : null}
       {v.nc ? (
         <Sezione

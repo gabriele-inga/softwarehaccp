@@ -470,7 +470,9 @@ export * from './accesso-ispettore.js';
 // F-229: preparazione al controllo.
 export * from './preparazione-controllo.js';
 export * from './strumenti.js';
+export * from './analisi.js';
 export * from './riesame.js';
+export * from './procedure.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {
