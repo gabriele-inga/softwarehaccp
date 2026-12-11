@@ -785,6 +785,20 @@
       "when": 1791324590584,
       "tag": "0111_file_stato_scansione",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796933950621,
+      "tag": "0112_ricette_composizione",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796933956486,
+      "tag": "0113_ricette_composizione_rls",
+      "breakpoints": true
     }
   ]
 }
