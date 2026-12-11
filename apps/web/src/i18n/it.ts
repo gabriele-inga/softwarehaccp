@@ -37,6 +37,7 @@ import { testiMateriePrime } from './it/materie-prime.js';
 import { testiPush } from './it/push.js';
 import { testiRicette } from './it/ricette.js';
 import { testiRifiuti } from './it/rifiuti.js';
+import { testiOrganigramma } from './it/organigramma.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -73,5 +74,6 @@ export const it = {
   ...testiPush,
   ...testiRicette,
   ...testiRifiuti,
+  ...testiOrganigramma,
   // ── fine corsia B ──
 } as const;

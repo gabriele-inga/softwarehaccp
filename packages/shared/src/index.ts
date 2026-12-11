@@ -79,4 +79,5 @@ export * from './nutrizione.js';
 export * from './ricette.js';
 export * from './scheda-prodotto.js';
 export * from './rifiuti.js';
+export * from './organigramma.js';
 // ── fine corsia B ──

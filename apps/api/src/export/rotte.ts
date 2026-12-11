@@ -87,6 +87,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   contaminazione_crociata: ['piano'],
   // F-322: dato aziendale, come la lettura delle ricette (verificata a parte).
   scheda_prodotto: [],
+  // F-227: anagrafica in lettura e sedi di chi lo chiede (verificate a parte).
+  organigramma: ['anagrafica'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -232,6 +234,10 @@ export function rotteExport(
           richiediLetturaRicette(ctx);
           const r = b.ricettaId ? await prodottoDaEtichettare(tx, b.ricettaId) : null;
           parametri = { ricettaId: r?.id ?? null };
+        }
+        if (b.tipo === 'organigramma') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'L’organigramma è dell’azienda');
+          parametri = { sedi: ctx.sedi === '*' ? null : [...ctx.sedi] };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

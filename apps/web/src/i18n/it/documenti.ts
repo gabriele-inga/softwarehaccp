@@ -213,6 +213,7 @@ export const testiDocumenti = {
       allergeni_menu: 'Cartello o scheda allergeni (PDF)',
       contaminazione_crociata: 'Matrice della contaminazione crociata (PDF)',
       scheda_prodotto: 'Schede prodotto (PDF)',
+      organigramma: 'Organigramma e responsabilità (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',
