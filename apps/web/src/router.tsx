@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { PERCORSO_ACCESSO, PERCORSO_CREA_AZIENDA, percorsoSicuro } from './accesso.js';
@@ -206,7 +207,16 @@ const disiscrizioneDigest = createRoute({
   }),
 });
 // F-036: link dei QR dei punti e scansione in-app.
-const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
+// F-170: `/qr/<token>` è l'indirizzo delle etichette, aperto anche dalla fotocamera del telefono;
+// le etichette già stampate con `/q/<token>` portano allo stesso punto.
+const qr = createRoute({ getParentRoute: () => radice, path: '/qr/$token', component: PaginaQr });
+const qrEtichetteVecchie = createRoute({
+  getParentRoute: () => radice,
+  path: '/q/$token',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/qr/$token', params, replace: true });
+  },
+});
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
 // F-066: centro notifiche.
 const notifiche = createRoute({
@@ -571,6 +581,7 @@ const alberoRotte = radice.addChildren([
   verificaEmail,
   creaAzienda,
   qr,
+  qrEtichetteVecchie,
   profilo,
   disiscrizioneDigest,
   clienti,

@@ -36,6 +36,10 @@ export const testiRegistri = {
       'L’ora deve essere tra {{inizio}} e {{fine}} (la finestra del controllo) e non nel futuro.',
     motivoRitardo: 'Motivo del ritardo (obbligatorio)',
     motivoRitardoMancante: 'Indica il motivo del ritardo.',
+    // F-170: dal QR (o da qui) si registra in ritardo un controllo mancato del punto.
+    mancatiDelPunto_one: 'Questo controllo non è stato fatto quando previsto.',
+    mancatiDelPunto_other: 'Questo controllo non è stato fatto {{count}} volte quando previsto.',
+    registraMancatoDel: 'Registra in ritardo il controllo del {{giorno}}, {{inizio}}–{{fine}}',
     durataDaOrari: 'Calcolata dagli orari di inizio e fine',
     planimetria: 'Planimetria delle postazioni',
     planimetriaAlt: 'Planimetria con le postazioni di monitoraggio',
