@@ -974,6 +974,20 @@
       "when": 1796976505767,
       "tag": "0138_formato_stampa_etichetta_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796981787957,
+      "tag": "0139_stampa_etichetta_prodotto",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796981789592,
+      "tag": "0140_stampa_etichetta_prodotto_rls",
+      "breakpoints": true
     }
   ]
 }
