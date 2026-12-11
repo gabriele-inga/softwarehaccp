@@ -208,6 +208,17 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/planimetrie"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('planimetrie')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.formazione.livello === 'nessuno' ? null : (
                 <li>
                   <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>

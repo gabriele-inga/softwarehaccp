@@ -2,7 +2,7 @@
  * F-079: pacchetto per l'ispezione (ZIP) di una sede in un periodo: piano HACCP in vigore
  * (aziendale e della sede), registri e non conformità del periodo, elenco dei documenti validi
  * con i loro file, i DDT del periodo (F-140), il manuale HACCP della sede in `manuale-haccp/`
- * (F-174) e `manifest.json` con dimensione e SHA-256 di ogni file.
+ * (F-174), le planimetrie dei locali in `planimetrie.pdf` (F-226) e `manifest.json` con dimensione e SHA-256 di ogni file.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -20,6 +20,7 @@ import {
   pdfElencoDocumenti,
   pdfNc,
   pdfPiano,
+  pdfPlanimetrie,
   pdfRegistri,
   type DatiElencoDocumenti,
   type DocumentoPdf,
@@ -30,6 +31,7 @@ import { zipSync } from 'fflate';
 import type { Genera } from './export.js';
 import { datiNc } from './export-nc.js';
 import { datiPiano } from './export-piano.js';
+import { datiPlanimetrie } from './export-planimetrie.js';
 import { datiRegistri } from './export-registri.js';
 import type { ArchivioWorker } from './storage.js';
 
@@ -76,6 +78,13 @@ export async function pacchettoIspezione(
     percorso: 'non-conformita.pdf',
     documento: pdfNc(o.intestazione, await datiNc(tx, o.sedeId, o.dal, o.al), o.adesso),
   });
+  // F-226: planimetrie dei locali con attrezzature, punti e flussi (solo se ce ne sono).
+  const planimetrie = await datiPlanimetrie(tx, o.sedeId, o.archivio);
+  if (planimetrie.length)
+    pdf.push({
+      percorso: 'planimetrie.pdf',
+      documento: pdfPlanimetrie(o.intestazione, planimetrie, o.adesso),
+    });
 
   // Documenti validi oggi (senza scadenza o non scaduti) con il file della versione corrente.
   const oggi = dataLocale(o.adesso);

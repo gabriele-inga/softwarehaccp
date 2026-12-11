@@ -90,6 +90,7 @@ import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPrepara
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -551,6 +552,12 @@ const riesamePiano = createRoute({
   path: '/piano/$pianoId/riesame',
   component: PaginaRiesame,
 });
+// F-226: planimetrie dei locali con attrezzature, punti e flussi (sede corrente).
+const impostazioniPlanimetrie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/planimetrie',
+  component: PaginaPlanimetrie,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -701,6 +708,7 @@ const alberoRotte = radice.addChildren([
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
+    impostazioniPlanimetrie,
 
     // ── fine corsia A ──
     // ── corsia B ──

@@ -6,6 +6,7 @@
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
+import { seminaPlanimetrie } from './planimetrie.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
@@ -22,4 +23,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaStrumenti(ctx);
   // F-228: riesame periodico del piano firmato, con il prossimo in scadenza.
   await seminaRiesame(ctx);
+  // F-226: planimetrie dei locali con attrezzature, punti, note e flussi.
+  await seminaPlanimetrie(ctx);
 }

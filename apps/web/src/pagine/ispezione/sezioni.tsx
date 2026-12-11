@@ -161,6 +161,7 @@ export function SezioniIspezione({
   scarica,
   conManuale,
   storicoPulizie,
+  planimetrie,
 }: {
   v: DatiSezioni;
   scarica: ScaricaFile;
@@ -168,6 +169,8 @@ export function SezioniIspezione({
   conManuale: boolean;
   /** F-173: collegamento allo storico completo, se le pulizie del periodo sono più di quelle mostrate. */
   storicoPulizie?: ReactNode;
+  /** F-226: planimetrie dei locali, subito dopo il manuale. */
+  planimetrie?: ReactNode;
 }) {
   const { t } = useTranslation('ispezione');
   const { t: tp } = useTranslation('pulizie');
@@ -210,6 +213,7 @@ export function SezioniIspezione({
           }
         />
       ) : null}
+      {planimetrie}
       {v.piani ? (
         <Sezione
           id="ispezione-piani"
