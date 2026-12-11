@@ -1,0 +1,6 @@
+ALTER TABLE "audit_accessi" DROP CONSTRAINT "audit_accessi_azione";--> statement-breakpoint
+ALTER TABLE "audit_accessi" DROP CONSTRAINT "audit_accessi_operatore";--> statement-breakpoint
+ALTER TABLE "tenant" ADD COLUMN "ruoli_verifica_email" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD CONSTRAINT "audit_accessi_azione" CHECK ("audit_accessi"."azione" IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito', 'codice_email_inviato', 'codice_email_verificato', 'codice_email_fallito', 'codice_email_bloccato', 'codice_email_sbloccato'));--> statement-breakpoint
+ALTER TABLE "audit_accessi" ADD CONSTRAINT "audit_accessi_operatore" CHECK ("audit_accessi"."operatore" IS NULL OR "audit_accessi"."azione" IN ('due_fattori_reset', 'codice_email_sbloccato'));--> statement-breakpoint
+ALTER TABLE "tenant" ADD CONSTRAINT "tenant_ruoli_verifica_email" CHECK ("tenant"."ruoli_verifica_email" <@ ARRAY['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor']::text[]);
