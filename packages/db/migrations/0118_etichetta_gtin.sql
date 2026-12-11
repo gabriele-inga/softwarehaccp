@@ -1,0 +1,2 @@
+ALTER TABLE "etichetta_prodotto" ADD COLUMN "gtin" text;--> statement-breakpoint
+ALTER TABLE "etichetta_prodotto" ADD CONSTRAINT "etichetta_prodotto_gtin" CHECK ("etichetta_prodotto"."gtin" IS NULL OR "etichetta_prodotto"."gtin" ~ '^([0-9]{8}|[0-9]{12,14})$');

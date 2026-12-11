@@ -2635,6 +2635,8 @@ export const etichettaProdotto = pgTable(
       .default(sql`'{}'::uuid[]`),
     mostraNutrizione: boolean('mostra_nutrizione').notNull().default(true),
     mostraTracce: boolean('mostra_tracce').notNull().default(false),
+    /** F-306: GTIN assegnato dall'operatore (8, 12, 13 o 14 cifre; cifra di controllo nell'api). */
+    gtin: text('gtin'),
     aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
@@ -2653,6 +2655,10 @@ export const etichettaProdotto = pgTable(
     check(
       'etichetta_prodotto_tipo_data',
       sql`${t.tipoData} IS NULL OR ${t.tipoData} IN ('scadenza', 'tmc', 'tmc_mese')`,
+    ),
+    check(
+      'etichetta_prodotto_gtin',
+      sql`${t.gtin} IS NULL OR ${t.gtin} ~ '^([0-9]{8}|[0-9]{12,14})$'`,
     ),
     check(
       'etichetta_prodotto_valori',
