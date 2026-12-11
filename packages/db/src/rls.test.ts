@@ -148,6 +148,7 @@ describe('ruoli e configurazione RLS', () => {
       'regola_notifica',
       'responsabile_haccp',
       'ricetta',
+      'riesame_piano',
       'riferimento_collegamento',
       'riferimento_normativo',
       'scadenza_avvisata',

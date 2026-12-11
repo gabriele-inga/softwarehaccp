@@ -1576,6 +1576,13 @@ export const piano = pgTable(
     titolo: text('titolo').notNull(),
     /** Versione in uso (la bozza finché non c'è un'approvata, F-064). */
     versioneCorrenteId: uuid('versione_corrente_id'),
+    /**
+     * F-228: riesame periodico configurato dall'azienda, nessun default (vuoto ⇒ nulla scade).
+     * `{ogni: number, unita: 'giorni' | 'settimane' | 'mesi'}`.
+     */
+    riesameIntervallo: jsonb('riesame_intervallo'),
+    riesameProssimoIl: date('riesame_prossimo_il', { mode: 'string' }),
+    riesamePreavvisoGiorni: integer('riesame_preavviso_giorni'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
@@ -1586,6 +1593,10 @@ export const piano = pgTable(
       columns: [t.tenantId, t.sedeId],
       foreignColumns: [sede.tenantId, sede.id],
     }),
+    check(
+      'piano_riesame_preavviso',
+      sql`${t.riesamePreavvisoGiorni} IS NULL OR ${t.riesamePreavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
   ],
 );
 
@@ -1955,8 +1966,8 @@ export const scadenzaAvvisata = pgTable(
     check('scadenza_avvisata_soglia', sql`${t.soglia} IN ('in_scadenza', 'scaduto')`),
     check(
       'scadenza_avvisata_tipo',
-      // F-221: anche la prossima verifica degli strumenti di misura.
-      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura')`,
+      // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano.
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano')`,
     ),
   ],
 );
@@ -2772,6 +2783,88 @@ export const verificaStrumento = pgTable(
       sql`(${t.valoreRiferimento} IS NULL) = (${t.valoreLetto} IS NULL)`,
     ),
     index('verifica_strumento_strumento_idx').on(t.strumentoId, t.eseguitaIl),
+  ],
+);
+
+/**
+ * F-228: riesame periodico documentato del piano (e del manuale della sede). In `bozza` si
+ * modifica; con la firma (F-058) diventa `firmato` e non cambia più. Collega la versione del
+ * piano e/o del manuale riesaminate, le proposte di aggiornamento (F-152) valutate e, con esito
+ * "modifiche necessarie", la proposta creata. Nessun `sede_id`: è quella del piano (come
+ * `proposta_piano`), verificata dall'api. Mai cancellato da app_user.
+ */
+export const riesamePiano = pgTable(
+  'riesame_piano',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    pianoId: uuid('piano_id').notNull(),
+    stato: text('stato').notNull().default('bozza'),
+    eseguitoIl: date('eseguito_il', { mode: 'string' }).notNull(),
+    esito: text('esito').notNull(),
+    /** Chi ha partecipato al riesame (testo libero: persone, consulente). */
+    eseguitoDaTesto: text('eseguito_da_testo').notNull(),
+    modifiche: text('modifiche'),
+    note: text('note'),
+    pianoVersioneId: uuid('piano_versione_id'),
+    manualeVersioneId: uuid('manuale_versione_id'),
+    /** Proposte di aggiornamento (F-152) valutate nel riesame. */
+    proposte: uuid('proposte')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    /** Proposta creata alla firma quando l'esito è "modifiche necessarie". */
+    propostaId: uuid('proposta_id'),
+    /** Verbale o altri file (funzionalità piano). */
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    firmaId: uuid('firma_id'),
+    firmatoIl: timestamp('firmato_il', { withTimezone: true }),
+    firmatoDa: uuid('firmato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('riesame_piano_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'riesame_piano_piano_fk',
+      columns: [t.tenantId, t.pianoId],
+      foreignColumns: [piano.tenantId, piano.id],
+    }),
+    foreignKey({
+      name: 'riesame_piano_versione_fk',
+      columns: [t.tenantId, t.pianoVersioneId],
+      foreignColumns: [pianoVersione.tenantId, pianoVersione.id],
+    }),
+    foreignKey({
+      name: 'riesame_piano_manuale_fk',
+      columns: [t.tenantId, t.manualeVersioneId],
+      foreignColumns: [documentoVersione.tenantId, documentoVersione.id],
+    }),
+    foreignKey({
+      name: 'riesame_piano_proposta_fk',
+      columns: [t.tenantId, t.propostaId],
+      foreignColumns: [propostaPiano.tenantId, propostaPiano.id],
+    }),
+    foreignKey({
+      name: 'riesame_piano_firma_fk',
+      columns: [t.tenantId, t.firmaId],
+      foreignColumns: [firma.tenantId, firma.id],
+    }),
+    check('riesame_piano_stato', sql`${t.stato} IN ('bozza', 'firmato')`),
+    check('riesame_piano_esito', sql`${t.esito} IN ('nessuna_modifica', 'modifiche_necessarie')`),
+    check(
+      'riesame_piano_firmato',
+      sql`${t.stato} = 'bozza' OR (${t.firmaId} IS NOT NULL AND ${t.firmatoIl} IS NOT NULL)`,
+    ),
+    index('riesame_piano_piano_idx').on(t.tenantId, t.pianoId, t.eseguitoIl),
   ],
 );
 
