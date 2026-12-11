@@ -24,6 +24,7 @@ import {
   pdfPiano,
   pdfRegistri,
   pdfConfrontoSedi,
+  pdfMatriceAllergeni,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
@@ -45,6 +46,7 @@ import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
+import { datiMatriceAllergeni } from './export-allergeni.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -161,6 +163,9 @@ const MODELLI: Record<string, Componi> = {
     });
   },
   // F-099: confronto tra le sedi decise alla richiesta.
+  // F-303: matrice degli allergeni delle ricette attive (permesso verificato alla richiesta).
+  matrice_allergeni: async (tx, _e, intestazione, adesso) =>
+    comePdf(pdfMatriceAllergeni(intestazione, await datiMatriceAllergeni(tx), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.

@@ -89,6 +89,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
+import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergeni.js';
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 // ── fine corsia B ──
@@ -507,6 +508,12 @@ const schedeMaterie = createRoute({
   path: '/impostazioni/schede-materie',
   component: PaginaSchedeMaterie,
 });
+// F-303: matrice degli allergeni delle ricette.
+const matriceAllergeni = createRoute({
+  getParentRoute: () => tenant,
+  path: '/allergeni',
+  component: PaginaMatriceAllergeni,
+});
 
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -650,6 +657,7 @@ const alberoRotte = radice.addChildren([
     // ── fine corsia A ──
     // ── corsia B ──
     schedeMaterie,
+    matriceAllergeni,
     // ── fine corsia B ──
   ]),
 ]);
