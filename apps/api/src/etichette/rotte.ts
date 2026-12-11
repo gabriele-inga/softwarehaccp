@@ -4,15 +4,20 @@
  * date, lotto, dichiarazione nutrizionale). Lettura come le ricette; scrittura con
  * `config_registri` in scrittura, come la composizione delle ricette. Ogni modifica va
  * nell'audit log. Il PDF è l'export `etichetta_prodotto`.
- * Fonte: docs/ricerche/F-304-etichetta-ue.md
+ * F-309: pagina pubblica (e-label) attivabile per prodotto, letta senza sessione da `/e/:token`
+ * con i soli campi già in etichetta; nessun cookie né statistica delle visite.
+ * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-309-e-label.md
  */
 import {
   audit,
   datiGrafoRicette,
+  etichettaPerToken,
+  impostaEtichettaPubblica,
   leggiEtichettaProdotto,
   leggiRicetta,
   salvaEtichettaProdotto,
   withTenant,
+  UTENTE_SISTEMA,
   type Db,
   type Tx,
 } from '@haccp/db';
@@ -20,9 +25,11 @@ import {
   componiEtichetta,
   costruisciGrafo,
   datiEtichettaDaRiga,
+  etichettaPubblica,
   schemaDatiEtichetta,
   schemaErrore,
   schemaEtichettaProdotto,
+  schemaEtichettaPubblica,
   schemaStampaEtichetta,
   type DatiEtichetta,
   type EtichettaProdotto,
@@ -30,8 +37,10 @@ import {
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import QRCode from 'qrcode';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { Limitatore, type Limite } from '../sicurezza.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
@@ -78,10 +87,21 @@ export async function etichettaDi(
     salvata: riga !== null,
     righe,
     anteprima: componiEtichetta(ricettaId, g.ricette, g.materie, d, stampa),
+    pubblica:
+      riga?.tokenPubblico && riga.pubblicataIl
+        ? { token: riga.tokenPubblico, dal: riga.pubblicataIl.toISOString() }
+        : null,
   };
 }
 
-export function rotteEtichette(istanza: FastifyInstance, { db }: { db: Db }): void {
+/** F-309: indirizzo della pagina pubblica nell'app web (aperto dal QR). */
+export const urlEtichettaPubblica = (urlApp: string, token: string) =>
+  `${urlApp.replace(/\/$/, '')}/e?t=${encodeURIComponent(token)}`;
+
+export function rotteEtichette(
+  istanza: FastifyInstance,
+  { db, urlApp }: { db: Db; urlApp: string },
+): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
   const parametri = z.object({ tenantId: z.uuid(), ricettaId: z.uuid() });
 
@@ -162,6 +182,120 @@ export function rotteEtichette(istanza: FastifyInstance, { db }: { db: Db }): vo
         });
         return { ...attuale, dati: dopo, salvata: true };
       });
+    },
+  );
+
+  app.post(
+    '/ricette/:ricettaId/etichetta/pubblica',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'Attiva (con un nuovo link) o disattiva la pagina pubblica del prodotto',
+        security: [{ sessione: [] }],
+        params: parametri,
+        body: z.object({ attiva: z.boolean() }),
+        response: { 200: schemaEtichettaProdotto, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
+        const prima = await leggiEtichettaProdotto(tx, r.id);
+        if (!prima)
+          throw new ErroreApi(
+            422,
+            'ETICHETTA_NON_SALVATA',
+            'Salva i dati dell’etichetta prima di pubblicarla',
+          );
+        const dopo = await impostaEtichettaPubblica(tx, r.id, req.body.attiva);
+        if (!dopo) throw nonTrovato();
+        // Nell'audit solo lo stato e la data: il token è il link stesso.
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'modifica',
+          entitaTipo: 'etichetta_prodotto',
+          entitaId: dopo.id,
+          prima: { paginaPubblica: prima.tokenPubblico !== null },
+          dopo: {
+            ricettaId: r.id,
+            paginaPubblica: req.body.attiva,
+            ...(req.body.attiva && prima.tokenPubblico ? { linkRigenerato: true } : {}),
+          },
+        });
+        return etichettaDi(tx, r.id, {});
+      });
+    },
+  );
+
+  app.get(
+    '/ricette/:ricettaId/etichetta/qr.svg',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'QR in SVG che apre la pagina pubblica del prodotto',
+        security: [{ sessione: [] }],
+        params: parametri,
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      richiediLetturaRicette(ctx);
+      const token = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
+        return (await leggiEtichettaProdotto(tx, r.id))?.tokenPubblico ?? null;
+      });
+      if (!token) throw nonTrovato();
+      const svg = await QRCode.toString(urlEtichettaPubblica(urlApp, token), {
+        type: 'svg',
+        errorCorrectionLevel: 'M',
+        margin: 4,
+      });
+      return reply.type('image/svg+xml').header('cache-control', 'no-store').send(svg);
+    },
+  );
+}
+
+/** Parametro tecnico di sicurezza (non normativo): letture della pagina pubblica per IP. */
+const LIMITE_PUBBLICA: Limite = { massimo: 120, finestraSecondi: 60 };
+
+/**
+ * F-309: pagina pubblica dell'etichetta, senza sessione. Risponde 404 per un token assente,
+ * disattivato o rigenerato (stesso messaggio: non si distingue). Nessun audit delle visite.
+ */
+export function rotteEtichettePubbliche(
+  istanza: FastifyInstance,
+  { db, limitatore = new Limitatore() }: { db: Db; limitatore?: Limitatore },
+): void {
+  const app = istanza.withTypeProvider<ZodTypeProvider>();
+  app.get(
+    '/e/:token',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'Pagina pubblica del prodotto (e-label): solo le informazioni dell’etichetta',
+        params: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }),
+        response: { 200: schemaEtichettaPubblica, 404: schemaErrore, 429: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const attesa = limitatore.consuma(`e-label:${req.ip}`, LIMITE_PUBBLICA);
+      if (attesa !== null) {
+        void reply.header('retry-after', String(attesa));
+        throw new ErroreApi(429, 'TROPPE_RICHIESTE', 'Troppe richieste, riprova più tardi');
+      }
+      const trovata = await etichettaPerToken(db, req.params.token);
+      if (!trovata) throw new ErroreApi(404, 'NON_TROVATO', 'Pagina non disponibile');
+      const ctx = { tenantId: trovata.tenantId, userId: UTENTE_SISTEMA, sedi: '*' as const };
+      const pubblica = await withTenant(db, ctx, async (tx) => {
+        const dati = datiEtichettaDaRiga(await leggiEtichettaProdotto(tx, trovata.ricettaId));
+        const g = costruisciGrafo(await datiGrafoRicette(tx));
+        const comp = (formato: 'completo' | 'minima') =>
+          componiEtichetta(trovata.ricettaId, g.ricette, g.materie, dati, { formato });
+        return etichettaPubblica(comp('completo'), comp('minima'));
+      });
+      void reply.header('cache-control', 'no-store');
+      return pubblica;
     },
   );
 }

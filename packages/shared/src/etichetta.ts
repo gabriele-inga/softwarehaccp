@@ -230,8 +230,51 @@ export const schemaEtichettaProdotto = z
     /** Righe dirette selezionabili per il QUID. */
     righe: z.array(schemaRigaQuid),
     anteprima: schemaEtichettaComposta,
+    /** F-309: pagina pubblica attiva (token del link e data di attivazione), `null` se spenta. */
+    pubblica: z.object({ token: z.string(), dal: z.string() }).nullable(),
   })
   .meta({ id: 'EtichettaProdotto' });
+
+/**
+ * F-309: pagina pubblica (e-label) — solo informazioni già in etichetta: mai lotto, date,
+ * costi, fornitori, quantità della ricetta, identificativi interni o mancanze.
+ * Fonte: docs/ricerche/F-309-e-label.md
+ */
+export const schemaEtichettaPubblica = z
+  .object({
+    denominazione: z.string(),
+    ingredienti: z.array(schemaSegmento),
+    /** «Contiene: …» con gli allergeni del prodotto, `null` se non ce ne sono. */
+    contiene: z.string().nullable(),
+    tracce: z.string().nullable(),
+    quantitaNetta: z.string().nullable(),
+    conservazione: z.string().nullable(),
+    istruzioniUso: z.string().nullable(),
+    operatore: z.string().nullable(),
+    origine: z.string().nullable(),
+    nutrizione: schemaEtichettaComposta.shape.nutrizione,
+  })
+  .meta({ id: 'EtichettaPubblica' });
+export type EtichettaPubblica = z.infer<typeof schemaEtichettaPubblica>;
+
+/** Dalla composizione completa e da quella minima (per «Contiene») ai soli campi pubblici. */
+export function etichettaPubblica(
+  completa: EtichettaComposta,
+  minima: EtichettaComposta,
+): EtichettaPubblica {
+  return {
+    denominazione: completa.denominazione ?? '',
+    ingredienti: completa.ingredienti,
+    contiene: minima.contiene,
+    tracce: completa.tracce,
+    quantitaNetta: completa.quantitaNetta,
+    conservazione: completa.conservazione,
+    istruzioniUso: completa.istruzioniUso,
+    operatore: completa.operatore,
+    origine: completa.origine,
+    nutrizione: completa.nutrizione,
+  };
+}
 export type EtichettaProdotto = z.infer<typeof schemaEtichettaProdotto>;
 
 type Ricetta = RicettaPerCalcolo & RicettaAllergeni;

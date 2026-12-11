@@ -88,5 +88,26 @@ export const testiEtichette = {
     nutrizione: 'Dichiarazione nutrizionale per {{riferimento}}',
     diCui: 'di cui {{nome}}',
     etichetta: 'Etichetta',
+    // F-309: pagina pubblica (e-label). Fonte: docs/ricerche/F-309-e-label.md
+    pubblica: {
+      titolo: 'Pagina pubblica del prodotto (e-label)',
+      spiegazione:
+        'Una pagina web aperta dal QR con le sole informazioni dell’etichetta (mai lotto, date, costi o fornitori), senza cookie né statistiche delle visite. È un’informazione in più: non sostituisce l’etichetta sulla confezione.',
+      primaSalva: 'Salva i dati dell’etichetta per attivare la pagina pubblica.',
+      spenta: 'Pagina pubblica non attiva.',
+      attiva: 'Attiva dal {{data}}:',
+      qr: 'QR della pagina pubblica del prodotto',
+      attivaPulsante: 'Attiva la pagina pubblica',
+      rigenera: 'Cambia il link',
+      disattiva: 'Disattiva la pagina pubblica',
+      avvisoRigenera:
+        'Cambiando il link o disattivando la pagina, i QR già stampati non funzionano più.',
+      nonDisponibileTitolo: 'Pagina non disponibile',
+      nonDisponibile: 'Il link non è valido oppure il produttore ha disattivato questa pagina.',
+      origine: 'Origine:',
+      operatore: 'Prodotto da:',
+      avviso:
+        'Informazioni sul prodotto fornite dal produttore. In caso di differenze vale quanto riportato sulla confezione.',
+    },
   },
 } as const;

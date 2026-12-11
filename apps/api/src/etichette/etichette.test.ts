@@ -251,4 +251,106 @@ describe('etichetta di prodotto (F-304)', () => {
       ),
     ).toBe('NON_TROVATO');
   });
+
+  it('pagina pubblica (F-309): attivazione, campi pubblici, QR, rigenerazione, disattivazione', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const farina = (
+      await chiama('POST', `${t}/materie-prime`, amministratore, { nome: 'Farina' })
+    ).json<{ id: string }>().id;
+    await chiama('PUT', `${t}/materie-prime/${farina}/scheda`, amministratore, {
+      allergeni: ['glutine'],
+      tracce: [],
+      costoAcquisto: 1.2,
+      costoUnita: 'kg',
+    });
+    const pane = (await chiama('POST', `${t}/ricette`, amministratore, { nome: 'Pane' })).json<{
+      id: string;
+    }>().id;
+    await chiama('PUT', `${t}/ricette/${pane}/composizione`, amministratore, {
+      righe: [{ materiaPrimaId: farina, quantita: 500, unita: 'g' }],
+    });
+    const pubblica = (attiva: boolean) =>
+      chiama('POST', `${t}/ricette/${pane}/etichetta/pubblica`, amministratore, { attiva });
+    // Prima va salvata l'etichetta.
+    expect(codiceErrore(await pubblica(true))).toBe('ETICHETTA_NON_SALVATA');
+    await chiama('PUT', `${t}/ricette/${pane}/etichetta`, amministratore, DATI);
+    const attivata = await pubblica(true);
+    expect(attivata.statusCode, attivata.body).toBe(200);
+    const token = attivata.json<{ pubblica: { token: string } }>().pubblica.token;
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+
+    // Lettura senza sessione: solo campi dell'etichetta, nessun dato interno.
+    const leggi = (tk: string) => appTest.app.inject({ method: 'GET', url: `/api/v1/e/${tk}` });
+    const r = await leggi(token);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.headers['set-cookie']).toBeUndefined();
+    const e = r.json<Record<string, unknown>>();
+    expect(Object.keys(e).sort()).toEqual(
+      [
+        'conservazione',
+        'contiene',
+        'denominazione',
+        'ingredienti',
+        'istruzioniUso',
+        'nutrizione',
+        'operatore',
+        'origine',
+        'quantitaNetta',
+        'tracce',
+      ].sort(),
+    );
+    expect(e).toMatchObject({
+      denominazione: 'Torta della casa',
+      contiene: 'Contiene: glutine.',
+      quantitaNetta: '500 g',
+    });
+    for (const interno of [pane, farina, tenantId, '1.2', 'lotto'])
+      expect(r.body).not.toContain(interno);
+
+    const qr = await chiama('GET', `${t}/ricette/${pane}/etichetta/qr.svg`, amministratore);
+    expect(qr.statusCode).toBe(200);
+    expect(qr.headers['content-type']).toContain('image/svg+xml');
+    expect(qr.body).toContain('<svg');
+
+    // Rigenerato: il vecchio link non risponde più; disattivato: nessun link.
+    const nuovo = (await pubblica(true)).json<{ pubblica: { token: string } }>().pubblica.token;
+    expect(nuovo).not.toBe(token);
+    expect((await leggi(token)).statusCode).toBe(404);
+    expect((await leggi(nuovo)).statusCode).toBe(200);
+    expect((await pubblica(false)).json<{ pubblica: unknown }>().pubblica).toBeNull();
+    expect((await leggi(nuovo)).statusCode).toBe(404);
+    expect((await leggi('x')).statusCode).toBe(400);
+    expect(
+      (await chiama('GET', `${t}/ricette/${pane}/etichetta/qr.svg`, amministratore)).statusCode,
+    ).toBe(404);
+
+    const voci = await admin<{ dopo: { paginaPubblica?: boolean; linkRigenerato?: boolean } }[]>`
+      select dopo from audit_log
+       where tenant_id = ${tenantId} and entita_tipo = 'etichetta_prodotto'
+       order by progressivo`;
+    expect(voci.slice(1).map((v) => [v.dopo.paginaPubblica, v.dopo.linkRigenerato])).toEqual([
+      [true, undefined],
+      // L'audit conserva solo i campi cambiati: lo stato resta attivo, cambia il link.
+      [undefined, true],
+      [false, undefined],
+    ]);
+    expect(JSON.stringify(voci)).not.toContain(nuovo);
+  });
+
+  it('pagina pubblica: permessi', async () => {
+    const a = await azienda();
+    const b = await azienda();
+    const dipendente = await a.membro('dipendente', [a.s1]);
+    const pane = (await chiama('POST', `${a.t}/ricette`, a.amministratore, { nome: 'Pane' })).json<{
+      id: string;
+    }>().id;
+    await chiama('PUT', `${a.t}/ricette/${pane}/etichetta`, a.amministratore, DATI);
+    const url = `/ricette/${pane}/etichetta/pubblica`;
+    expect((await chiama('POST', `${a.t}${url}`, dipendente, { attiva: true })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await chiama('POST', `${b.t}${url}`, b.amministratore, { attiva: true })).statusCode,
+    ).toBe(404);
+  });
 });
