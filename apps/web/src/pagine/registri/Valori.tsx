@@ -38,8 +38,8 @@ export function Valori({
                   : v.testo;
         return (
           <div key={c.chiave} className={compatti ? 'flex gap-1' : 'contents'}>
-            <dt className="text-neutro-700">{c.etichetta}:</dt>
-            <dd className={fuori ? 'font-semibold text-stato-critico' : 'font-medium'}>
+            <dt className="text-neutro-600">{c.etichetta}:</dt>
+            <dd className={fuori ? 'font-semibold text-tono-critico' : 'font-medium'}>
               {fuori ? <span aria-hidden="true">✕ </span> : null}
               {testo}
               {fuori ? <span className="sr-only"> ({t('fuoriLimite')})</span> : null}

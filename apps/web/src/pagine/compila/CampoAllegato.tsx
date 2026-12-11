@@ -103,7 +103,7 @@ export function CampoAllegato({
       {inCorso ? <p role="status">{t('caricamentoAllegato')}</p> : null}
       <label
         htmlFor={id}
-        className="flex min-h-tocco cursor-pointer items-center gap-2 self-start rounded-lg border border-neutro-300 bg-white px-4 font-medium hover:bg-neutro-100"
+        className="flex min-h-tocco cursor-pointer items-center gap-2 self-start rounded-lg bg-superficie px-4 font-semibold shadow-pulsante hover:bg-superficie-tenue md:min-h-controllo md:text-sm"
       >
         <Paperclip aria-hidden="true" className="size-5" />
         {t('aggiungiAllegato')}
