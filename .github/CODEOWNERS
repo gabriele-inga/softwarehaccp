@@ -89,6 +89,10 @@
 /apps/web/src/i18n/it/contaminazione.ts        @Roby2708
 /apps/worker/src/export-contaminazione*        @Roby2708
 /packages/db/src/contaminazione.ts             @Roby2708
+/packages/db/src/scheda-prodotto.ts            @Roby2708
+/packages/shared/src/scheda-prodotto*          @Roby2708
+/apps/worker/src/export-scheda-prodotto*       @Roby2708
+/demo/dati/scheda-prodotto.ts                  @Roby2708
 /packages/shared/src/contaminazione*           @Roby2708
 /demo/dati/contaminazione.ts                   @Roby2708
 /apps/worker/src/export-etichetta*             @Roby2708

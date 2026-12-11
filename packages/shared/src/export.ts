@@ -32,6 +32,8 @@ export const TIPI_EXPORT = [
   'allergeni_menu',
   /** F-321 (corsia B): matrice della contaminazione crociata di una sede. */
   'contaminazione_crociata',
+  /** F-322 (corsia B): scheda di un prodotto o di tutti i prodotti attivi (per il manuale). */
+  'scheda_prodotto',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -150,6 +152,9 @@ export const schemaParametriAllergeniMenu = z.object({
   versione: z.number().int(),
   stampatoIl: z.string(),
 });
+
+/** F-322: parametri delle schede prodotto (`null` = tutti i prodotti attivi). */
+export const schemaParametriSchedaProdotto = z.object({ ricettaId: z.uuid().nullable() });
 
 /** F-098: parametri del report di un audit interno. */
 export const schemaParametriVerifica = z.object({ verificaId: z.uuid() });

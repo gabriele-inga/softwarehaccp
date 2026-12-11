@@ -520,4 +520,11 @@ export {
   type RigaRicetta,
   type RigaRicettaIngrediente,
 } from './ricette.js';
+export {
+  elencoSchedeProdotto,
+  leggiSchedaProdotto,
+  salvaSchedaProdotto,
+  type CampiRigaSchedaProdotto,
+  type RigaSchedaProdotto,
+} from './scheda-prodotto.js';
 // ── fine corsia B ──
