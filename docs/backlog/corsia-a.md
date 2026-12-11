@@ -60,3 +60,29 @@ Si prendono **solo quando arriva il loro turno** in questo file: prima la ricerc
 | [ ] | F-106 | Retention configurabile e archiviazione | Q-005 | F-080 | Tempi di conservazione di registri e documenti (norme HACCP, civilistiche, GDPR) |
 | [ ] | F-084 | Gestione utente cessato e pseudonimizzazione | Q-024, Q-005 | F-106 | Obblighi di conservazione vs. minimizzazione (GDPR, provvedimenti del Garante) |
 | [ ] | F-089 | Disclaimer definitivo in onboarding ed export | Q-022 | — | Formulazioni di limitazione di responsabilità usate da software gestionali HACCP in Italia; resta da far rileggere a un legale prima della pubblicazione |
+
+## 4. Funzioni di TraceLab che mancano (discovery del 2026-12-11)
+
+Dalla gap analysis `docs/reference/tracelab/gap-analysis.md` (dettaglio delle funzioni in `docs/reference/tracelab/tracciabilita.md`, `food-cost-report.md`, `piattaforma.md`). Si prendono **dopo** le feature delle sezioni precedenti da cui dipendono. Valori normativi solo da ricerca documentata, mai copiati da TraceLab.
+
+| Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
+|---|---|---|---|---|---|---|
+| [ ] | F-240 | Codici lotto interni configurabili anche per i lotti di materia prima | S | M | F-139, F-204 | Formato per azienda con segnaposto (codice, anno, mese, giorno, giorno dell'anno, progressivo); lotto interno generato all'arrivo se vuoto; lotto del fornitore ripetibile e ricercabile; unicità per tenant; test di concorrenza sul progressivo |
+| [ ] | F-241 | Durata e scorta minima delle materie prime | S | S | F-139 | Durata (giorni) e scorta minima configurate dall'azienda, nessun default; scadenza proposta all'arrivo = data + durata; elenco "sotto scorta" con giacenza e minimo; isolamento tenant/sede |
+| [ ] | F-242 | Etichetta e QR di identificazione del lotto di materia prima | S | S | F-139, F-306 (B) | Etichetta con lotto interno, materia prima, fornitore, scadenza e QR interno che apre il lotto; stampa con il motore di B (F-145/F-307); audit della stampa |
+| [ ] | F-243 | Fabbisogno dalla ricetta e proposta FEFO dei lotti in produzione | M | M | F-204, F-300 (B) | Fabbisogno per ingrediente dalla ricetta e dalla resa; proposta dei lotti in ordine di scadenza su più lotti, con mancanza evidenziata; modificabile; alla conferma scarico delle giacenze; lotti bloccati/respinti/scaduti esclusi; semilavorati con i loro lotti; test con `decimal.js` |
+| [ ] | F-244 | Registro richiami, ritiri e simulazioni | M | M | F-206 | Tipi simulazione / ritiro B2B / richiamo al consumatore; ritiro e richiamo bloccano in automatico i lotti a valle; cronometro della simulazione con tempo registrato; report stampabile; avviso al consumatore e promemoria verso l'autorità solo dopo ricerca documentata (modello del Ministero della Salute, art. 19 Reg. 178/2002); stato del lotto esposto a F-309 (B); audit |
+| [ ] | F-245 | Cruscotto di produzione e tracciabilità | M | S | F-204, F-205, F-244 | Indicatori (prodotti attivi, lotti e spedizioni 30 gg, lotti MP disponibili, richiami aperti, lotti bloccati); grafico lotti al giorno; lotti in scadenza entro N giorni configurabili; sotto scorta (F-241); azioni rapide; usabile da smartphone |
+| [ ] | F-246 | Ricerca globale (Ctrl+K) | M | S | F-200 | Ricerca di lotti, prodotti, materie prime, fornitori e pagine da ogni schermata (anche da smartphone); ogni modulo registra le sue fonti; risultati filtrati per tenant, sede e permessi (test) |
+| [ ] | F-247 | Tema scuro | S | C | F-200 | Token scuri del design system; preferenza dell'utente e del sistema; contrasto verificato (axe) |
+| [ ] | F-248 | Profili di permesso "Produzione" e "Magazzino" e capacità dei nuovi moduli | S | S | F-021, F-204, F-205 | Capacità per lotti di produzione, spedizioni, richiami, food cost, report; profili predefiniti modificabili; verifica lato backend (test) |
+
+**Criteri da aggiungere a feature già nel backlog** (si fanno dentro quelle feature, nessun ID nuovo):
+- **F-204:** stati del lotto (rilasciato / aperto / bloccato / richiamato / esaurito); residuo scalato dai consumi; scadenza automatica dalla durata del prodotto; n. confezioni e linea/reparto; eliminazione solo se non spedito né riusato, con ripristino delle giacenze.
+- **F-205:** email e telefono del cliente per i richiami; nome che non si confonda con i "clienti" del consulente (F-023); CSV.
+- **F-206:** ricerca anche per lotto del fornitore, prodotto e materia prima; riepilogo di lotti, clienti, fornitori e quantità spedita; riquadro firme nel report; blocco anche dei lotti di materia prima.
+- **F-207:** manodopera ed energia €/kg, spese generali %, imballo ed etichetta a pezzo, margine obiettivo %, IVA %, prezzo attuale; margine reale e food cost %; filtri "dati incompleti" e "sotto obiettivo"; prezzo della materia prima aggiornato dall'ultimo arrivo; costo effettivo del lotto (con F-243).
+- **F-208:** report produzione, consumi con valore, fornitori (consegne, acquistato, NC), clienti, scadenze con giacenza, richiami con durata, costi dei lotti; periodi rapidi; CSV e stampa.
+- **F-038:** codice fornitore e nazione, se mancano. **F-112:** endpoint di tracciabilità (lotti, spedizioni, albero, FEFO) e dati di etichetta.
+
+**Da concordare con la corsia B:** chi aggiunge stabilimento e bollo CE all'anagrafica (F-171 o F-304); il contratto sullo stato del lotto (F-244 → F-309); il modello dell'etichetta del lotto di materia prima (F-242 ↔ F-305/F-307). Le funzioni di B mancanti sono elencate nella gap analysis, sezione "Corsia B", da passare a Robert.
