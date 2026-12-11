@@ -10,8 +10,12 @@ import { queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
 import { ErroreApi } from './errori.js';
 
-async function sha256(file: Blob): Promise<string> {
-  const impronta = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+/**
+ * Impronta SHA-256 in esadecimale. Il contenuto passa come `Uint8Array`: un `ArrayBuffer`
+ * creato in un altro contesto (jsdom nei test) viene rifiutato da `crypto.subtle.digest` (F-234).
+ */
+export async function sha256(file: Blob): Promise<string> {
+  const impronta = await crypto.subtle.digest('SHA-256', new Uint8Array(await file.arrayBuffer()));
   return [...new Uint8Array(impronta)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
