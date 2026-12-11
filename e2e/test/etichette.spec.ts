@@ -106,3 +106,32 @@ test('Etichetta: bozza per l’esportazione negli Stati Uniti e in Canada (F-310
   ).toBeVisible();
   await expect(page.getByText(/anche in francese/)).toBeVisible();
 });
+
+test('Etichetta: traduzione in inglese e anteprima con le diciture ufficiali (F-311)', async ({
+  page,
+}) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
+  await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
+  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('link', { name: 'Traduzioni dell’etichetta' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Traduzioni dell’etichetta/ }),
+  ).toBeVisible();
+  await page.getByLabel('Denominazione').fill('Margherita pizza');
+  await page.getByRole('button', { name: 'Salva le traduzioni' }).click();
+  await expect(page.getByText('Traduzioni salvate.')).toBeVisible();
+  await page.getByRole('link', { name: 'Torna all’etichetta' }).click();
+  await page.getByLabel('Lingua dell’etichetta').selectOption('en');
+  const anteprima = page.getByRole('region', { name: 'Anteprima' });
+  await expect(anteprima.getByText('Margherita pizza')).toBeVisible();
+  await expect(anteprima.getByText('Ingredients:')).toBeVisible();
+  await expect(anteprima.getByText(/Use by \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+  // Ingredienti non tradotti: restano in italiano e si segnala.
+  await expect(anteprima.getByText(/traduzioni mancanti/)).toBeVisible();
+});

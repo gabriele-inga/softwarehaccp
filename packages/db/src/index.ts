@@ -543,4 +543,11 @@ export {
   salvaLayoutEtichetta,
   type RigaLayoutEtichetta,
 } from './layout-etichetta.js';
+export {
+  salvaTraduzioneMateria,
+  salvaTraduzioneRicetta,
+  traduzioniInLingua,
+  type RigaTraduzioneEtichetta,
+  type TestiTraduzione,
+} from './traduzioni-etichetta.js';
 // ── fine corsia B ──

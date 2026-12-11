@@ -9,14 +9,17 @@
  * - QUID in percentuale (art. 22, All. VIII punti 3 e 4 a).
  * - Diciture delle date (All. X) e lotto preceduto da «L» (D.Lgs. 231/2017 art. 17 c. 4).
  * È un calcolo automatico da verificare: la responsabilità dei contenuti resta dell'operatore.
- * Fonte: docs/ricerche/F-304-etichetta-ue.md
+ * F-311: stessa composizione in inglese, tedesco, francese e spagnolo con le diciture ufficiali
+ * del regolamento e le traduzioni dell'operatore (`traduzioni-etichetta.ts`).
+ * Fonte: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-311-etichette-multilingua.md
  */
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 import { allergeniRicetta, type MateriaAllergeni, type RicettaAllergeni } from './allergeni.js';
 import type { CodiceAllergene } from './dati-normativi/allergeni-ue.js';
 import { NUTRIENTI_UE } from './dati-normativi/nutrienti-ue.js';
-import { PAROLE_ALLERGENI } from './dati-normativi/parole-allergeni.js';
+import { DICITURE_ETICHETTA, type DicitureLingua } from './dati-normativi/diciture-etichetta.js';
+import { PAROLE_ALLERGENI, type ParoleAllergene } from './dati-normativi/parole-allergeni.js';
 import {
   arrotondaNutriente,
   calcolaNutrizione,
@@ -33,8 +36,15 @@ import {
   uriDigitalLink,
 } from './gs1.js';
 import { LIVELLI_MAX_RICETTA } from './ricette.js';
+import {
+  LINGUE_ETICHETTA,
+  pieno,
+  traduciGrafo,
+  type TraduzioniEtichetta,
+} from './traduzioni-etichetta.js';
 
 export * from './dati-normativi/parole-allergeni.js';
+export * from './dati-normativi/diciture-etichetta.js';
 
 /** Tipi di data dell'All. X: scadenza, TMC con il giorno, TMC «entro fine» mese. */
 export const TIPI_DATA_ETICHETTA = ['scadenza', 'tmc', 'tmc_mese'] as const;
@@ -143,6 +153,8 @@ export const schemaStampaEtichetta = z.object({
   prezzoKg: z.coerce.number().min(0).max(PREZZO_MAX_KG).optional(),
   /** F-306: codice da stampare. */
   codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
+  /** F-311: lingua dell'etichetta (italiano se assente). */
+  lingua: z.enum(LINGUE_ETICHETTA).optional(),
 });
 export type StampaEtichetta = z.infer<typeof schemaStampaEtichetta>;
 
@@ -159,6 +171,7 @@ export const MANCANZE_ETICHETTA = [
   'pesi_non_ricavabili',
   'gtin',
   'lotto_codice',
+  'traduzione',
 ] as const;
 export type MancanzaEtichetta = (typeof MANCANZE_ETICHETTA)[number];
 /** Descrizioni per il PDF (il web usa i testi di `i18n/it/etichette.ts`). */
@@ -173,6 +186,8 @@ export const DESCRIZIONI_MANCANZE_ETICHETTA: Readonly<Record<MancanzaEtichetta, 
   allergeni_non_indicati: 'allergeni non indicati in alcune materie prime',
   pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
   gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN-13)',
+  traduzione:
+    'traduzioni mancanti (denominazione, ingredienti, conservazione, istruzioni o origine): resta il testo italiano',
   lotto_codice:
     'lotto con caratteri non ammessi nei codici GS1 (fino a 20 tra lettere senza accenti, cifre e ! " % & \' * + , - . / : ; < = > ? _): escluso dal codice',
 };
@@ -183,6 +198,9 @@ export type Segmento = z.infer<typeof schemaSegmento>;
 export const schemaEtichettaComposta = z
   .object({
     formato: z.enum(FORMATI_ETICHETTA),
+    /** F-311: lingua e intestazioni ufficiali (art. 18, capo IV sez. 3 e art. 32). */
+    lingua: z.enum(LINGUE_ETICHETTA),
+    intestazioni: z.object({ ingredienti: z.string(), nutrizione: z.string() }),
     /** `null` sul retro: la denominazione va sul fronte (art. 13 par. 5). */
     denominazione: z.string().nullable(),
     ingredienti: z.array(schemaSegmento),
@@ -209,6 +227,7 @@ export const schemaEtichettaComposta = z
     nutrizione: z
       .object({
         riferimento: z.string(),
+        /** `nome` comprende già «di cui» (All. XV); `diCui` serve al rientro. */
         righe: z.array(z.object({ nome: z.string(), valore: z.string(), diCui: z.boolean() })),
       })
       .nullable(),
@@ -369,20 +388,32 @@ export function numeroIt(n: number, decimali = 3): string {
   return new D(n).toDecimalPlaces(decimali).toString().replace('.', ',');
 }
 
+const IT = DICITURE_ETICHETTA.it;
+/** Numero con il separatore decimale della lingua. */
+const numeroIn = (d: DicitureLingua, n: number, decimali = 3) =>
+  numeroIt(n, decimali).replace(',', d.separatoreDecimale);
+
 /**
  * Testo QUID della voce: percentuale sul peso degli ingredienti (All. VIII p. 3 a) o, con resa
  * sotto il 100 %, sul prodotto finito (p. 4 a); oltre il 100 % grammi per 100 g di prodotto.
  * Decimali: interi da 10 % in su, uno sotto (scelta di presentazione, F-304).
  */
-export function testoQuid(grammi: number, pesoIngredienti: number, resa: number | null): string {
+export function testoQuid(
+  grammi: number,
+  pesoIngredienti: number,
+  resa: number | null,
+  lingua: DicitureLingua = IT,
+): string {
   const base =
     resa !== null && resa < 100
       ? new D(pesoIngredienti).mul(resa).div(100)
       : new D(pesoIngredienti);
   const p = new D(grammi).mul(100).div(base);
-  const d = p.gte(10) ? 0 : 1;
-  const t = numeroIt(p.toDecimalPlaces(d).toNumber(), d);
-  return p.gt(100) ? `${t} g per 100 g di prodotto finito` : `${t}%`;
+  const dec = p.gte(10) ? 0 : 1;
+  const t = numeroIn(lingua, p.toDecimalPlaces(dec).toNumber(), dec);
+  // Oltre il 100 %: in italiano per esteso, nelle altre lingue in forma simbolica.
+  if (!p.gt(100)) return `${t}%`;
+  return lingua === IT ? `${t} g per 100 g di prodotto finito` : `${t} g / 100 g`;
 }
 
 const LETTERA = /[\p{L}\p{N}]/u;
@@ -391,14 +422,16 @@ const LETTERA = /[\p{L}\p{N}]/u;
 export function evidenziaAllergeni(
   nome: string,
   allergeni: readonly CodiceAllergene[] | null,
+  parole: Readonly<Record<CodiceAllergene, ParoleAllergene>> = PAROLE_ALLERGENI,
+  locale = 'it',
 ): Segmento[] {
   if (!allergeni || allergeni.length === 0) return [{ testo: nome, evidenza: false }];
-  const basso = nome.toLocaleLowerCase('it');
+  const basso = nome.toLocaleLowerCase(locale);
   const intervalli: [number, number][] = [];
   const aggiunti: string[] = [];
   for (const a of allergeni) {
     let trovato = false;
-    for (const p of PAROLE_ALLERGENI[a].parole) {
+    for (const p of parole[a].parole) {
       let i = basso.indexOf(p);
       while (i >= 0) {
         if (i === 0 || !LETTERA.test(basso.charAt(i - 1))) {
@@ -410,7 +443,7 @@ export function evidenziaAllergeni(
         i = basso.indexOf(p, i + 1);
       }
     }
-    if (!trovato) aggiunti.push(PAROLE_ALLERGENI[a].breve);
+    if (!trovato) aggiunti.push(parole[a].breve);
   }
   intervalli.sort((x, y) => x[0] - y[0]);
   const fusi: [number, number][] = [];
@@ -453,16 +486,17 @@ function compatta(s: readonly Segmento[]): Segmento[] {
 export function segmentiIngredienti(
   voci: readonly VoceIngrediente[],
   quid: ReadonlyMap<string, string> = new Map(),
+  lingua: DicitureLingua = IT,
 ): Segmento[] {
   const out: Segmento[] = [];
   voci.forEach((v, k) => {
     if (k > 0) out.push({ testo: ', ', evidenza: false });
-    out.push(...evidenziaAllergeni(v.nome, v.allergeni));
+    out.push(...evidenziaAllergeni(v.nome, v.allergeni, lingua.allergeni, lingua.locale));
     const q = quid.get(v.id);
     if (q) out.push({ testo: ` ${q}`, evidenza: false });
     if (v.componenti && v.componenti.length > 0) {
       out.push({ testo: ' (', evidenza: false });
-      out.push(...segmentiIngredienti(v.componenti));
+      out.push(...segmentiIngredienti(v.componenti, new Map(), lingua));
       out.push({ testo: ')', evidenza: false });
     }
   });
@@ -476,16 +510,16 @@ export function dataEtichetta(
   tipo: TipoDataEtichetta,
   dataProduzione: string,
   giorni: number,
+  lingua: DicitureLingua = IT,
 ): { dicitura: string; valore: string } {
   const d = new Date(`${dataProduzione}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + giorni);
   const g = due(d.getUTCDate());
   const m = due(d.getUTCMonth() + 1);
   const a = d.getUTCFullYear();
-  if (tipo === 'scadenza') return { dicitura: 'Da consumare entro il', valore: `${g}/${m}/${a}` };
-  if (tipo === 'tmc')
-    return { dicitura: 'Da consumarsi preferibilmente entro il', valore: `${g}/${m}/${a}` };
-  return { dicitura: 'Da consumarsi preferibilmente entro fine', valore: `${m}/${a}` };
+  if (tipo === 'scadenza') return { dicitura: lingua.date.scadenza, valore: `${g}/${m}/${a}` };
+  if (tipo === 'tmc') return { dicitura: lingua.date.tmc, valore: `${g}/${m}/${a}` };
+  return { dicitura: lingua.date.tmcMese, valore: `${m}/${a}` };
 }
 
 /** Righe della dichiarazione nutrizionale obbligatoria (per 100 g), `null` se incompleta. */
@@ -493,6 +527,7 @@ function righeNutrizione(
   id: string,
   ricette: ReadonlyMap<string, Ricetta>,
   materie: ReadonlyMap<string, Materia>,
+  lingua: DicitureLingua,
 ): NonNullable<EtichettaComposta['nutrizione']> | null {
   const n = calcolaNutrizione(id, ricette, materie);
   const v = n.per100g;
@@ -500,18 +535,18 @@ function righeNutrizione(
   const obbligatori = NUTRIENTI_UE.filter((x) => x.obbligatorio);
   if (obbligatori.some((x) => !v[x.codice].completo)) return null;
   const testoDi = (c: (typeof obbligatori)[number]['codice']) =>
-    arrotondaNutriente(c, v[c].valore).testo;
+    arrotondaNutriente(c, v[c].valore).testo.replace(',', lingua.separatoreDecimale);
   const righe = [
     {
-      nome: 'Energia',
+      nome: lingua.nutrienti.energia_kj,
       valore: `${testoDi('energia_kj')} kJ / ${testoDi('energia_kcal')} kcal`,
       diCui: false,
     },
     ...obbligatori
       .filter((x) => x.unita === 'g')
       .map((x) => ({
-        // «di cui acidi grassi saturi»: minuscola dopo «di cui».
-        nome: x.diCui ? x.nome.charAt(0).toLocaleLowerCase('it') + x.nome.slice(1) : x.nome,
+        // Il nome della lingua comprende già «di cui» (All. XV).
+        nome: lingua.nutrienti[x.codice],
         valore: `${testoDi(x.codice)} g`,
         diCui: x.diCui,
       })),
@@ -519,43 +554,78 @@ function righeNutrizione(
   return { riferimento: '100 g', righe };
 }
 
-/** Compone l'etichetta della ricetta `id` con i dati salvati e i parametri della stampa. */
+/**
+ * Compone l'etichetta della ricetta `id` con i dati salvati e i parametri della stampa. F-311:
+ * con `traduzioni` (lingua diversa dall'italiano) usa i testi tradotti dall'operatore e le
+ * diciture ufficiali della lingua; dove manca una traduzione resta l'italiano e lo segnala.
+ */
 export function componiEtichetta(
   id: string,
-  ricette: ReadonlyMap<string, Ricetta>,
-  materie: ReadonlyMap<string, Materia>,
-  dati: DatiEtichetta,
+  ricetteIt: ReadonlyMap<string, Ricetta>,
+  materieIt: ReadonlyMap<string, Materia>,
+  datiIt: DatiEtichetta,
   stampa: StampaEtichetta = {},
+  traduzioni?: TraduzioniEtichetta,
 ): EtichettaComposta {
-  const r = ricette.get(id);
+  const codiceLingua = traduzioni?.lingua ?? 'it';
+  const lingua = DICITURE_ETICHETTA[codiceLingua];
   const mancanze = new Set<MancanzaEtichetta>();
+  let ricette = ricetteIt;
+  let materie = materieIt;
+  let dati = datiIt;
+  let mancanti = new Set<string>();
+  if (traduzioni) {
+    ({ ricette, materie, mancanti } = traduciGrafo(ricetteIt, materieIt, traduzioni));
+    const t = traduzioni.ricette.get(id);
+    const tradotto = (it: string | null, x: string | null | undefined) => {
+      if (it === null) return null;
+      const v = pieno(x);
+      if (!v) mancanze.add('traduzione');
+      return v ?? it;
+    };
+    dati = {
+      ...datiIt,
+      denominazione: tradotto(datiIt.denominazione, t?.nome),
+      conservazione: tradotto(datiIt.conservazione, t?.conservazione),
+      istruzioniUso: tradotto(datiIt.istruzioniUso, t?.istruzioniUso),
+    };
+    // L'origine non ha una traduzione salvata: resta il testo italiano, da tradurre.
+    if (datiIt.origine) mancanze.add('traduzione');
+  }
+  const r = ricette.get(id);
   const elenco = elencoIngredienti(id, ricette, materie);
   if (!elenco.pesiNoti) mancanze.add('pesi_non_ricavabili');
+  const usaNonTradotte = (voci: readonly VoceIngrediente[]): boolean =>
+    voci.some((v) => mancanti.has(v.id) || usaNonTradotte(v.componenti ?? []));
+  if (usaNonTradotte(elenco.voci)) mancanze.add('traduzione');
   const peso = elenco.pesiNoti
     ? elenco.voci.reduce((t, v) => t.add(v.grammi ?? 0), new D(0)).toNumber()
     : null;
   const quid = new Map<string, string>();
   for (const v of elenco.voci)
     if (dati.quid.includes(v.id) && v.grammi !== null && peso)
-      quid.set(v.id, testoQuid(v.grammi, peso, r?.resaPercentuale ?? null));
+      quid.set(v.id, testoQuid(v.grammi, peso, r?.resaPercentuale ?? null, lingua));
 
   const allergeni = allergeniRicetta(id, ricette, materie);
   if (allergeni.nonIndicati.length > 0) mancanze.add('allergeni_non_indicati');
+  const nomi = (c: readonly CodiceAllergene[]) =>
+    c.map((a) => lingua.allergeni[a].breve).join(', ');
   const tracce =
     dati.mostraTracce && allergeni.tracce.length > 0
-      ? `Può contenere: ${allergeni.tracce.map((t) => PAROLE_ALLERGENI[t].breve).join(', ')}.`
+      ? `${lingua.puoContenere}: ${nomi(allergeni.tracce)}.`
       : null;
 
+  // La denominazione mancante si segnala sul testo italiano (la traduzione è «traduzione»).
   const denominazione = dati.denominazione ?? r?.nome ?? '';
-  if (!dati.denominazione) mancanze.add('denominazione');
+  if (!datiIt.denominazione) mancanze.add('denominazione');
   const quantitaNetta =
     dati.quantitaNetta !== null && dati.unitaQuantita !== null
-      ? `${numeroIt(dati.quantitaNetta)} ${dati.unitaQuantita}`
+      ? `${numeroIn(lingua, dati.quantitaNetta)} ${dati.unitaQuantita}`
       : null;
   if (!quantitaNetta) mancanze.add('quantita_netta');
   const data =
     dati.tipoData && dati.giorniDurata !== null && stampa.dataProduzione
-      ? dataEtichetta(dati.tipoData, stampa.dataProduzione, dati.giorniDurata)
+      ? dataEtichetta(dati.tipoData, stampa.dataProduzione, dati.giorniDurata, lingua)
       : null;
   if (!dati.tipoData || dati.giorniDurata === null) mancanze.add('data');
   // All. X p. 2 b): la data di scadenza è seguita dalle condizioni di conservazione.
@@ -565,13 +635,18 @@ export function componiEtichetta(
   // Alla stampa: lotto non richiesto se la data riporta giorno e mese (art. 17 c. 7 a).
   if (stampa.dataProduzione && !lotto && (!data || dati.tipoData === 'tmc_mese'))
     mancanze.add('lotto');
-  const nutrizione = dati.mostraNutrizione ? righeNutrizione(id, ricette, materie) : null;
+  const nutrizione = dati.mostraNutrizione ? righeNutrizione(id, ricette, materie, lingua) : null;
   if (dati.mostraNutrizione && !nutrizione) mancanze.add('nutrizione');
 
   const completa: EtichettaComposta = {
     formato: 'completo',
+    lingua: codiceLingua,
+    intestazioni: {
+      ingredienti: lingua.ingredienti,
+      nutrizione: `${lingua.nutrizione} ${lingua.per100g}`,
+    },
     denominazione,
-    ingredienti: segmentiIngredienti(elenco.voci, quid),
+    ingredienti: segmentiIngredienti(elenco.voci, quid, lingua),
     contiene: null,
     prezzo: null,
     codice: null,
@@ -587,9 +662,7 @@ export function componiEtichetta(
     mancanze: MANCANZE_ETICHETTA.filter((m) => mancanze.has(m)),
   };
   const presenti =
-    allergeni.contiene.length > 0
-      ? `Contiene: ${allergeni.contiene.map((a) => PAROLE_ALLERGENI[a].breve).join(', ')}.`
-      : null;
+    allergeni.contiene.length > 0 ? `${lingua.contiene}: ${nomi(allergeni.contiene)}.` : null;
   return conCodice(perFormato(completa, stampa, presenti), dati, stampa);
 }
 
@@ -654,9 +727,16 @@ const MANCANZE_FORMATO: Readonly<Record<FormatoEtichetta, readonly MancanzaEtich
   // Denominazione e quantità netta stanno sul fronte, nello stesso campo visivo.
   retro: MANCANZE_ETICHETTA.filter((m) => m !== 'denominazione' && m !== 'quantita_netta'),
   // Art. 16 par. 2: solo denominazione, allergeni, quantità netta, data.
-  minima: ['denominazione', 'quantita_netta', 'data', 'allergeni_non_indicati', 'gtin'],
+  minima: [
+    'denominazione',
+    'quantita_netta',
+    'data',
+    'allergeni_non_indicati',
+    'gtin',
+    'traduzione',
+  ],
   // Art. 19 c. 2 D.Lgs. 231/2017: denominazione, ingredienti con allergeni.
-  sfuso: ['denominazione', 'allergeni_non_indicati', 'pesi_non_ricavabili'],
+  sfuso: ['denominazione', 'allergeni_non_indicati', 'pesi_non_ricavabili', 'traduzione'],
 };
 
 /** Adatta l'etichetta completa al formato scelto (F-305). */
@@ -712,7 +792,7 @@ function perFormato(
       return {
         ...e,
         formato,
-        quantitaNetta: g ? `${numeroIt(g.toNumber())} g` : null,
+        quantitaNetta: g ? `${numeroIn(DICITURE_ETICHETTA[e.lingua], g.toNumber())} g` : null,
         prezzo: kg
           ? {
               perKg: `${euro(kg)}/kg`,

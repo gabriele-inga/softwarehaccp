@@ -1,5 +1,6 @@
 import {
   FORMATI_ETICHETTA,
+  LINGUE_ETICHETTA,
   LAYOUT_STANDARD,
   type BloccoEtichetta,
   type LayoutEtichetta,
@@ -10,6 +11,7 @@ import {
   type DatiEtichetta,
   type EtichettaComposta,
   type FormatoEtichetta,
+  type LinguaEtichetta,
   type StampaEtichetta,
   type TipoCodiceEtichetta,
   type TipoDataEtichetta,
@@ -60,6 +62,7 @@ export function PaginaEtichetta() {
     pesoNetto: '',
     prezzoKg: '',
     codice: 'nessuno' as TipoCodiceEtichetta,
+    lingua: 'it' as LinguaEtichetta,
   });
   // Parametri validi della stampa: i numeri errati non si inviano.
   const peso = numero(stampa.pesoNetto);
@@ -70,6 +73,7 @@ export function PaginaEtichetta() {
   const conCodice = stampa.formato !== 'sfuso';
   const parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string } = {
     formato: stampa.formato,
+    ...(stampa.lingua !== 'it' ? { lingua: stampa.lingua } : {}),
     ...(conCodice && stampa.codice !== 'nessuno' ? { codice: stampa.codice } : {}),
     ...(stampa.lotto.trim() ? { lotto: stampa.lotto.trim() } : {}),
     ...(stampa.dataProduzione ? { dataProduzione: stampa.dataProduzione } : {}),
@@ -145,6 +149,30 @@ export function PaginaEtichetta() {
                 ))}
               </select>
             </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">{t('traduzioni.lingua')}</span>
+              <select
+                className={classeSelect}
+                value={stampa.lingua}
+                onChange={(e) => {
+                  const lingua = e.target.value as LinguaEtichetta;
+                  setStampa((s) => ({ ...s, lingua }));
+                }}
+              >
+                {LINGUE_ETICHETTA.map((l) => (
+                  <option key={l} value={l}>
+                    {t(`traduzioni.lingue.${l}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Link
+              to="/t/$tenantId/impostazioni/ricette/$ricettaId/traduzioni"
+              params={{ tenantId, ricettaId }}
+              className="min-h-tocco self-start underline"
+            >
+              {t('traduzioni.apri')}
+            </Link>
             {conCodice ? (
               <label className="flex flex-col gap-1">
                 <span className="font-medium">{t('codice')}</span>
@@ -247,7 +275,7 @@ function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichett
     ingredienti:
       e.ingredienti.length > 0 ? (
         <p>
-          <strong>{t('ingredienti')}</strong>{' '}
+          <strong>{e.intestazioni.ingredienti}</strong>{' '}
           {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
         </p>
       ) : null,
@@ -259,14 +287,12 @@ function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichett
     tracce: riga(e.tracce),
     nutrizione: e.nutrizione ? (
       <table className="my-1 border-collapse text-left">
-        <caption className="text-left font-medium">
-          {t('nutrizione', { riferimento: e.nutrizione.riferimento })}
-        </caption>
+        <caption className="text-left font-medium">{e.intestazioni.nutrizione}</caption>
         <tbody>
           {e.nutrizione.righe.map((r) => (
             <tr key={r.nome}>
               <th scope="row" className={`border px-1 font-normal ${r.diCui ? 'pl-4' : ''}`}>
-                {r.diCui ? t('diCui', { nome: r.nome }) : r.nome}
+                {r.nome}
               </th>
               <td className="border px-1">{r.valore}</td>
             </tr>
@@ -308,9 +334,11 @@ function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichett
       <h3 id="anteprima-etichetta" className="sr-only">
         {t('anteprima')}
       </h3>
-      {layout.ordine.map((b) => (
-        <Fragment key={b}>{blocchi[b]}</Fragment>
-      ))}
+      <div lang={e.lingua} className="flex flex-col gap-1">
+        {layout.ordine.map((b) => (
+          <Fragment key={b}>{blocchi[b]}</Fragment>
+        ))}
+      </div>
       {e.mancanze.length > 0 ? (
         <p className="mt-2 font-medium text-stato-attenzione">
           {t('mancano')} {e.mancanze.map((m) => t(`mancanze.${m}`)).join('; ')}

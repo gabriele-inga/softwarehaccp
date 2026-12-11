@@ -1,6 +1,36 @@
 // Etichetta UE di prodotto (F-304, corsia B). Fonte: docs/ricerche/F-304-etichetta-ue.md
 export const testiEtichette = {
   etichette: {
+    // F-311: etichette multilingua (docs/ricerche/F-311-etichette-multilingua.md).
+    traduzioni: {
+      lingua: 'Lingua dell’etichetta',
+      lingue: {
+        it: 'Italiano',
+        en: 'Inglese',
+        de: 'Tedesco',
+        fr: 'Francese',
+        es: 'Spagnolo',
+      },
+      apri: 'Traduzioni dell’etichetta',
+      titolo: 'Traduzioni dell’etichetta: {{nome}}',
+      torna: 'Torna all’etichetta',
+      spiegazione:
+        'Le diciture di legge (ingredienti, date, dichiarazione nutrizionale, allergeni) vengono dalle versioni ufficiali del Reg. UE 1169/2011 nella lingua scelta; qui si traducono i testi dell’azienda. Dove manca una traduzione resta l’italiano e l’etichetta lo segnala. Per la vendita in Italia le informazioni vanno date almeno in italiano (Codice del consumo, art. 9).',
+      linguaTraduzione: 'Lingua',
+      prodotto: 'Testi del prodotto',
+      denominazione: 'Denominazione',
+      conservazione: 'Condizioni di conservazione',
+      istruzioniUso: 'Istruzioni per l’uso',
+      italiano: 'In italiano: {{testo}}',
+      vuoto: '(non compilato)',
+      voci: 'Ingredienti e semilavorati',
+      vociAiuto:
+        'Nomi come compaiono nell’elenco degli ingredienti. Le parole degli allergeni si evidenziano da sole se il nome le contiene; altrimenti si aggiunge il nome ufficiale dell’allergene.',
+      nessunaVoce: 'La ricetta non ha ingredienti.',
+      salva: 'Salva le traduzioni',
+      salvataggio: 'Salvataggio…',
+      salvate: 'Traduzioni salvate.',
+    },
     // F-310: bozza di etichetta per l'esportazione (docs/ricerche/F-310-etichette-export.md).
     esportazione: {
       apri: 'Etichetta per l’esportazione (USA, Canada, Australia-NZ)',
@@ -157,6 +187,7 @@ export const testiEtichette = {
       pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
       gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN di 13 cifre)',
       lotto_codice: 'lotto con caratteri non ammessi nei codici GS1: escluso dal codice',
+      traduzione: 'traduzioni mancanti: resta il testo italiano',
     },
     errori: {
       quantitaIncompleta: 'Indica la quantità netta insieme alla sua unità.',
@@ -166,7 +197,6 @@ export const testiEtichette = {
       gtin: 'GTIN non valido: servono 8, 12, 13 o 14 cifre con la cifra di controllo corretta.',
     },
     nutrizione: 'Dichiarazione nutrizionale per {{riferimento}}',
-    diCui: 'di cui {{nome}}',
     etichetta: 'Etichetta',
     // F-309: pagina pubblica (e-label). Fonte: docs/ricerche/F-309-e-label.md
     pubblica: {
