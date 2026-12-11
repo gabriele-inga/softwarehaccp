@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "@haccp/shared": "workspace:^",
     "@haccp/ui": "workspace:^",
     "@tanstack/react-query": "^5.104",
