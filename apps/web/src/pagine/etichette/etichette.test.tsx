@@ -135,6 +135,60 @@ const etichetta = (lotto: string | null) => ({
     mancanze: ['denominazione', 'quantita_netta', 'data', 'operatore'],
   },
 });
+// F-307: formati di stampa dell'azienda (ESEMPIO – valori dimostrativi): solo il primo ha posti
+// abbastanza grandi per il formato completo (105 × 148 mm).
+const FOGLIO = 'aa0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const formatoStampa = (id: string, nome: string, l: number, a: number, colonne: number) => ({
+  id,
+  nome,
+  tipo: 'foglio',
+  paginaLarghezzaMm: 210,
+  paginaAltezzaMm: 297,
+  etichettaLarghezzaMm: l,
+  etichettaAltezzaMm: a,
+  colonne,
+  righe: 2,
+  margineAltoMm: 0,
+  margineSinistroMm: 0,
+  spazioColonneMm: 0,
+  spazioRigheMm: 0,
+  attivo: true,
+});
+const formatiStampa = [
+  formatoStampa(FOGLIO, 'A4 4 etichette', 105, 148.5, 2),
+  formatoStampa('ba0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', 'A4 piccole', 70, 37, 3),
+];
+const STAMPA = 'ca0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const EXPORT = 'da0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const esportazione = {
+  id: EXPORT,
+  tipo: 'etichetta_prodotto',
+  sedeId: null,
+  stato: 'completato',
+  creatoIl: '2026-12-11T09:00:00.000Z',
+  completatoIl: '2026-12-11T09:00:05.000Z',
+  scadeIl: null,
+  impronta: 'x',
+  url: 'https://file.example/etichette.pdf',
+  dal: null,
+  al: null,
+  versione: null,
+};
+const stampaFinta = (id: string, copie: number, ristampaDi: string | null) => ({
+  id,
+  ricettaId: PANE,
+  formatoStampa: { id: FOGLIO, nome: 'A4 4 etichette' },
+  formato: 'completo',
+  copie,
+  salta: 0,
+  lotto: 'P1',
+  lingua: 'it',
+  ristampaDi,
+  exportId: EXPORT,
+  operatore: 'Giulia',
+  stampataIl: '2026-12-11T09:00:00.000Z',
+});
+let stampeFinte: ReturnType<typeof stampaFinta>[] = [];
 let corpi: { k: string; corpo: unknown }[] = [];
 let richieste: string[] = [];
 
@@ -144,6 +198,21 @@ function rispondi() {
     richieste.push(k);
     if (init?.body && typeof init.body === 'string')
       corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    if (k === `GET /ricette/${PANE}/etichetta/stampe`)
+      return Promise.resolve(json({ stampe: stampeFinte }));
+    if (k === `POST /ricette/${PANE}/etichetta/stampe`) {
+      const c = JSON.parse(String(init?.body)) as { copie: number };
+      stampeFinte = [stampaFinta(STAMPA, c.copie, null), ...stampeFinte];
+      return Promise.resolve(json({ stampa: stampeFinte[0], export: esportazione }, 202));
+    }
+    if (k === `POST /ricette/${PANE}/etichetta/stampe/${STAMPA}/ristampa`) {
+      const c = JSON.parse(String(init?.body)) as { copie: number };
+      stampeFinte = [
+        stampaFinta('ea0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', c.copie, STAMPA),
+        ...stampeFinte,
+      ];
+      return Promise.resolve(json({ stampa: stampeFinte[0], export: esportazione }, 202));
+    }
     if (k.startsWith(`GET /ricette/${PANE}/etichetta`)) {
       const lotto = new URL(String(url), 'http://x').searchParams.get('lotto');
       return Promise.resolve(json(etichetta(lotto ? `L ${lotto}` : null)));
@@ -153,6 +222,8 @@ function rispondi() {
       'GET /contesto': () => json(contesto),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      'GET /etichette/formati': () => json({ formati: formatiStampa }),
+      [`GET /export/${EXPORT}`]: () => json(esportazione),
       [`GET /ricette/${PANE}`]: () => json(dettaglio),
       [`PUT /ricette/${PANE}/etichetta`]: () => json({ ...etichetta(null), salvata: true }),
       [`POST /ricette/${PANE}/etichetta/pubblica`]: () => {
@@ -186,6 +257,7 @@ beforeEach(() => {
   richieste = [];
   pubblicaFinta = null;
   salvataFinta = false;
+  stampeFinte = [];
 });
 
 describe('etichetta del prodotto (F-304)', () => {
@@ -294,6 +366,59 @@ describe('etichetta del prodotto (F-304)', () => {
         .getAttribute('src'),
     ).toContain(`/ricette/${PANE}/etichetta/qr.svg`);
     expect(screen.getByRole('button', { name: 'Disattiva la pagina pubblica' })).toBeDefined();
+  });
+
+  it('F-307: stampa su fogli con il formato adatto, registro e ristampa', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    const scelta = await screen.findByLabelText<HTMLSelectElement>('Formato di stampa');
+    // Il formato con posti 70 × 37 mm non entra: escluso e segnalato.
+    expect(
+      await screen.findByText(/posti troppo piccoli per questa etichetta: A4 piccole/),
+    ).toBeDefined();
+    expect(Array.from(scelta.options).map((o) => o.text)).toEqual([
+      'Scegli il formato',
+      'A4 4 etichette',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la stampa e prepara il PDF' }));
+    expect(corpi.some((c) => c.k.endsWith('/etichetta/stampe'))).toBe(false);
+    fireEvent.change(scelta, { target: { value: FOGLIO } });
+    fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText('Posti già usati sul primo foglio'), {
+      target: { value: '4' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la stampa e prepara il PDF' }));
+    expect(await screen.findByText('Da 0 a 3.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Posti già usati sul primo foglio'), {
+      target: { value: '1' },
+    });
+    fireEvent.change(screen.getByLabelText('Lotto'), { target: { value: 'P1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la stampa e prepara il PDF' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k.endsWith('/etichetta/stampe'))?.corpo).toMatchObject({
+        formatoStampaId: FOGLIO,
+        copie: 6,
+        salta: 1,
+        lotto: 'P1',
+        formato: 'completo',
+      });
+    });
+    expect(await screen.findByRole('link', { name: 'Apri il PDF' })).toBeDefined();
+    expect(
+      await screen.findByText(/6 etichette · A4 4 etichette · lotto P1 · Giulia/),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Ristampa le etichette del/ }));
+    const campi = screen.getAllByLabelText<HTMLInputElement>('Numero di etichette');
+    fireEvent.change(campi.at(-1) as HTMLInputElement, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la ristampa e prepara il PDF' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k.endsWith('/ristampa'))?.corpo).toEqual({
+        copie: 2,
+        formatoStampaId: FOGLIO,
+      });
+    });
+    expect(await screen.findByText(/2 etichette .*\(ristampa\)/)).toBeDefined();
   });
 });
 

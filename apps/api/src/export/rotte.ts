@@ -105,7 +105,8 @@ function periodo(e: RigaExport): {
   };
 }
 
-async function pubblico(
+/** Esportazione come la vede l'api (usata anche dalla stampa delle etichette F-307). */
+export async function pubblico(
   tx: Tx,
   e: RigaExport,
   archivio: ArchivioFile,

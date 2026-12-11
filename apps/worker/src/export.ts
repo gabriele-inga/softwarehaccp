@@ -28,7 +28,6 @@ import {
   pdfContaminazione,
   pdfSchedeProdotto,
   pdfMatriceAllergeni,
-  pdfEtichetta,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
@@ -54,7 +53,7 @@ import { datiNc } from './export-nc.js';
 import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
 import { datiContaminazione } from './export-contaminazione.js';
 import { datiSchedeProdotto } from './export-scheda-prodotto.js';
-import { datiEtichetta } from './export-etichetta.js';
+import { documentoEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -175,8 +174,9 @@ const MODELLI: Record<string, Componi> = {
   matrice_allergeni: async (tx, _e, intestazione, adesso) =>
     comePdf(pdfMatriceAllergeni(intestazione, await datiMatriceAllergeni(tx), adesso)),
   // F-304: etichetta del prodotto (ricetta e permesso verificati alla richiesta).
+  // F-307: dal registro delle stampe, le copie sul foglio o sul rotolo scelto.
   etichetta_prodotto: async (tx, e, intestazione, adesso) =>
-    comePdf(pdfEtichetta(intestazione, await datiEtichetta(tx, e.parametri), adesso)),
+    comePdf(await documentoEtichetta(tx, e.parametri, intestazione, adesso)),
   // F-320: cartello o scheda allergeni di un menu (versione e permesso decisi alla richiesta).
   allergeni_menu: async (tx, e, intestazione, adesso) =>
     comePdf(pdfAllergeniMenu(intestazione, await datiAllergeniMenu(tx, e.parametri), adesso)),

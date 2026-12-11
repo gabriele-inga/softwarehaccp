@@ -1,0 +1,212 @@
+/**
+ * Stampa delle etichette di prodotto su fogli e rotoli (F-307): controllo delle misure, posti già
+ * usati, registro, ristampa con la traccia nell'audit, permessi e isolamento.
+ */
+import { randomUUID } from 'node:crypto';
+import { afterAll, describe, expect, it } from 'vitest';
+import { creaAppTest } from '../../test/app-test.js';
+import { codiceErrore, scenario } from '../../test/scenario.js';
+
+const appTest = creaAppTest();
+afterAll(appTest.chiudi);
+const { chiama, azienda } = scenario(appTest);
+const { admin } = appTest;
+
+// ESEMPIO – valore dimostrativo: A4 con 4 etichette 105 × 148,5 mm (entra il formato completo).
+const a4x4 = {
+  nome: 'A4 4 etichette',
+  tipo: 'foglio',
+  paginaLarghezzaMm: 210,
+  paginaAltezzaMm: 297,
+  etichettaLarghezzaMm: 105,
+  etichettaAltezzaMm: 148.5,
+  colonne: 2,
+  righe: 2,
+  margineAltoMm: 0,
+  margineSinistroMm: 0,
+  spazioColonneMm: 0,
+  spazioRigheMm: 0,
+};
+// ESEMPIO – valore dimostrativo: rotolo 62 × 29 mm (non entra nessun formato di etichetta).
+const rotolo = {
+  ...a4x4,
+  nome: 'Rotolo 62x29',
+  tipo: 'rotolo',
+  paginaLarghezzaMm: 62,
+  paginaAltezzaMm: 29,
+  etichettaLarghezzaMm: 62,
+  etichettaAltezzaMm: 29,
+  colonne: 1,
+  righe: 1,
+};
+
+async function prodotto(tenantId: string, nome = 'Pane') {
+  const id = randomUUID();
+  await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${id}, ${tenantId}, ${nome}, 'prodotto')`;
+  return id;
+}
+
+interface Esito {
+  stampa: { id: string; ristampaDi: string | null; exportId: string; copie: number };
+  export: { id: string; stato: string };
+}
+
+describe('stampa delle etichette di prodotto (F-307)', () => {
+  it('stampa sul foglio, registro, ristampa con audit; misure e posti controllati', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const pane = await prodotto(tenantId);
+    const foglio = (await chiama('POST', `${t}/etichette/formati`, amministratore, a4x4)).json<{
+      id: string;
+    }>().id;
+    const piccolo = (await chiama('POST', `${t}/etichette/formati`, amministratore, rotolo)).json<{
+      id: string;
+    }>().id;
+    const url = `${t}/ricette/${pane}/etichetta/stampe`;
+
+    const r = await chiama('POST', url, amministratore, {
+      formatoStampaId: foglio,
+      copie: 5,
+      salta: 1,
+      lotto: 'P1',
+    });
+    expect(r.statusCode, r.body).toBe(202);
+    const prima = r.json<Esito>();
+    expect(prima.stampa).toMatchObject({ copie: 5, ristampaDi: null, exportId: prima.export.id });
+    expect(prima.export).toMatchObject({ stato: 'in_coda' });
+    // Parametri del worker: dati dell'etichetta e misure del foglio al momento della stampa.
+    const [job] = await admin<{ tipo: string; parametri: Record<string, unknown> }[]>`
+      select tipo, parametri from export_job where id = ${prima.export.id}`;
+    expect(job?.tipo).toBe('etichetta_prodotto');
+    expect(job?.parametri).toMatchObject({
+      ricettaId: pane,
+      lotto: 'P1',
+      formato: 'completo',
+      foglio: { id: foglio, colonne: 2, righe: 2, copie: 5, salta: 1 },
+    });
+
+    // L'etichetta completa (105 × 148 mm) non entra nel rotolo 62 × 29: niente stampa.
+    const nonEntra = await chiama('POST', url, amministratore, {
+      formatoStampaId: piccolo,
+      copie: 1,
+    });
+    expect(nonEntra.statusCode).toBe(422);
+    expect(codiceErrore(nonEntra)).toBe('ETICHETTA_NON_ENTRA');
+    // Posti già usati oltre quelli del foglio.
+    const salta = await chiama('POST', url, amministratore, {
+      formatoStampaId: foglio,
+      copie: 1,
+      salta: 4,
+    });
+    expect(salta.statusCode).toBe(422);
+
+    // Ristampa della ristampa: punta sempre alla prima stampa, stessi dati dell'etichetta.
+    const r1 = await chiama('POST', `${url}/${prima.stampa.id}/ristampa`, amministratore, {
+      copie: 2,
+    });
+    expect(r1.statusCode, r1.body).toBe(202);
+    const ristampa = r1.json<Esito>();
+    expect(ristampa.stampa).toMatchObject({ copie: 2, ristampaDi: prima.stampa.id });
+    const r2 = await chiama('POST', `${url}/${ristampa.stampa.id}/ristampa`, amministratore, {
+      copie: 1,
+    });
+    expect(r2.json<Esito>().stampa.ristampaDi).toBe(prima.stampa.id);
+    const [job2] = await admin<{ parametri: Record<string, unknown> }[]>`
+      select parametri from export_job where id = ${r2.json<Esito>().export.id}`;
+    expect(job2?.parametri).toMatchObject({ lotto: 'P1', foglio: { copie: 1, salta: 0 } });
+
+    // Formato disattivato: la ristampa chiede un altro formato.
+    await chiama('PATCH', `${t}/etichette/formati/${foglio}`, amministratore, { attivo: false });
+    const disattivato = await chiama('POST', `${url}/${prima.stampa.id}/ristampa`, amministratore, {
+      copie: 1,
+    });
+    expect(codiceErrore(disattivato)).toBe('FORMATO_NON_VALIDO');
+
+    const registro = await chiama('GET', url, amministratore);
+    expect(registro.statusCode, registro.body).toBe(200);
+    const stampe = registro.json<{
+      stampe: { copie: number; ristampaDi: string | null; formatoStampa: { nome: string } }[];
+    }>().stampe;
+    expect(stampe.map((s) => [s.copie, s.ristampaDi !== null])).toEqual([
+      [1, true],
+      [2, true],
+      [5, false],
+    ]);
+    expect(stampe[0]?.formatoStampa.nome).toBe('A4 4 etichette');
+
+    const voci = await admin<{ azione: string }[]>`
+      select azione from audit_log
+       where tenant_id = ${tenantId} and entita_tipo = 'stampa_etichetta_prodotto' order by id`;
+    expect(voci.map((v) => v.azione)).toEqual(['crea', 'ristampa', 'ristampa']);
+  });
+
+  it('permessi e isolamento', async () => {
+    const a = await azienda();
+    const b = await azienda();
+    const pane = await prodotto(a.tenantId);
+    const foglio = (await chiama('POST', `${a.t}/etichette/formati`, a.amministratore, a4x4)).json<{
+      id: string;
+    }>().id;
+    const url = `${a.t}/ricette/${pane}/etichetta/stampe`;
+    const prima = (
+      await chiama('POST', url, a.amministratore, { formatoStampaId: foglio, copie: 1 })
+    ).json<Esito>();
+    // Il Dipendente non esporta (export: nessuno).
+    const dipendente = await a.membro('dipendente', [a.s1]);
+    expect(
+      (await chiama('POST', url, dipendente, { formatoStampaId: foglio, copie: 1 })).statusCode,
+    ).toBe(403);
+    expect(
+      (await chiama('POST', `${url}/${prima.stampa.id}/ristampa`, dipendente, { copie: 1 }))
+        .statusCode,
+    ).toBe(403);
+    // Semilavorato: niente etichetta.
+    const semi = randomUUID();
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${semi}, ${a.tenantId}, 'Sugo', 'semilavorato')`;
+    expect(
+      codiceErrore(
+        await chiama('POST', `${a.t}/ricette/${semi}/etichetta/stampe`, a.amministratore, {
+          formatoStampaId: foglio,
+          copie: 1,
+        }),
+      ),
+    ).toBe('NON_PRODOTTO');
+    // Stampa di un altro prodotto: non trovata.
+    const altro = await prodotto(a.tenantId, 'Focaccia');
+    expect(
+      (
+        await chiama(
+          'POST',
+          `${a.t}/ricette/${altro}/etichetta/stampe/${prima.stampa.id}/ristampa`,
+          a.amministratore,
+          { copie: 1 },
+        )
+      ).statusCode,
+    ).toBe(404);
+    // Altra azienda: né il prodotto, né la stampa, né il formato.
+    const paneB = await prodotto(b.tenantId);
+    const formatoB = (
+      await chiama('POST', `${b.t}/etichette/formati`, b.amministratore, a4x4)
+    ).json<{ id: string }>().id;
+    expect((await chiama('GET', url.replace(a.t, b.t), b.amministratore)).statusCode).toBe(404);
+    expect(
+      (
+        await chiama(
+          'POST',
+          `${b.t}/ricette/${paneB}/etichetta/stampe/${prima.stampa.id}/ristampa`,
+          b.amministratore,
+          { copie: 1 },
+        )
+      ).statusCode,
+    ).toBe(404);
+    expect(
+      codiceErrore(
+        await chiama('POST', url, a.amministratore, { formatoStampaId: formatoB, copie: 1 }),
+      ),
+    ).toBe('FORMATO_NON_VALIDO');
+    expect(
+      (await chiama('GET', `${b.t}/ricette/${paneB}/etichetta/stampe`, b.amministratore)).json<{
+        stampe: unknown[];
+      }>().stampe,
+    ).toEqual([]);
+  });
+});

@@ -38,6 +38,21 @@ export async function seminaEtichetteInterne(ctx: ContestoDemo): Promise<void> {
       spazioRigheMm: 0,
     },
     {
+      // F-307: posti dove entra l'etichetta di prodotto completa (105 × 148 mm).
+      nome: 'A4 · 4 etichette 105 × 148,5 mm (demo)',
+      tipo: 'foglio',
+      paginaLarghezzaMm: 210,
+      paginaAltezzaMm: 297,
+      etichettaLarghezzaMm: 105,
+      etichettaAltezzaMm: 148.5,
+      colonne: 2,
+      righe: 2,
+      margineAltoMm: 0,
+      margineSinistroMm: 0,
+      spazioColonneMm: 0,
+      spazioRigheMm: 0,
+    },
+    {
       nome: 'Rotolo 62 × 29 mm (demo)',
       tipo: 'rotolo',
       paginaLarghezzaMm: 62,
