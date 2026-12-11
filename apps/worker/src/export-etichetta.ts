@@ -18,6 +18,7 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
     lotto: p.lotto,
     dataProduzione: p.dataProduzione,
     formato: p.formato ?? 'completo',
+    codice: p.codice ?? 'nessuno',
     ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
     ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
   });

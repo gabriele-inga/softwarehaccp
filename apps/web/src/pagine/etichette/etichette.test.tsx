@@ -107,6 +107,7 @@ const etichetta = (lotto: string | null) => ({
     formato: 'completo',
     contiene: null,
     prezzo: null,
+    codice: null,
     denominazione: 'Pane',
     ingredienti: [
       { testo: 'Farina di ', evidenza: false },
@@ -226,5 +227,25 @@ describe('etichetta del prodotto (F-304)', () => {
       expect(screen.getByText('Inserisci un numero valido.')).toBeDefined();
     });
     expect(richieste.some((k) => k.startsWith('PUT'))).toBe(false);
+  });
+
+  it('GTIN con cifra di controllo errata: nessun invio; codice scelto nell’anteprima (F-306)', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    fireEvent.change(await screen.findByLabelText('GTIN (codice EAN) del prodotto'), {
+      target: { value: '9520123456789' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva i dati dell’etichetta' }));
+    expect(await screen.findByText(/GTIN non valido/)).toBeDefined();
+    expect(richieste.some((k) => k.startsWith('PUT'))).toBe(false);
+    fireEvent.change(screen.getByLabelText('Codice da stampare'), {
+      target: { value: 'gs1_128' },
+    });
+    await waitFor(() => {
+      expect(richieste.some((k) => k.includes('codice=gs1_128'))).toBe(true);
+    });
+    // Il cartello dello sfuso non porta codici.
+    fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'sfuso' } });
+    expect(screen.queryByLabelText('Codice da stampare')).toBeNull();
   });
 });

@@ -73,5 +73,20 @@ describe('etichetta di prodotto', () => {
       prezzo: { perKg: '€ 20,00/kg', totale: '€ 5,00' },
       mancanze: [],
     });
+
+    // F-306: GS1-128 con TMC (AI 15), peso (3103) e lotto.
+    await admin`update etichetta_prodotto set gtin = '9520123456788' where ricetta_id = ${biscotti}`;
+    const gs1 = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, {
+        ricettaId: biscotti,
+        lotto: 'B1',
+        dataProduzione: '2026-12-10',
+        formato: 'peso_variabile',
+        pesoNettoG: 250,
+        prezzoKg: 20,
+        codice: 'gs1_128',
+      }),
+    );
+    expect(gs1.codice?.valore).toBe('(01)09520123456788(15)270109(3103)000250(10)B1');
   });
 });

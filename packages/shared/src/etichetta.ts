@@ -24,6 +24,14 @@ import {
   type MateriaPerCalcolo,
   type RicettaPerCalcolo,
 } from './nutrizione.js';
+import {
+  gtinEan13,
+  LOTTO_GS1,
+  gtinValido,
+  stringaGs1128,
+  TIPI_CODICE_ETICHETTA,
+  uriDigitalLink,
+} from './gs1.js';
 import { LIVELLI_MAX_RICETTA } from './ricette.js';
 
 export * from './dati-normativi/parole-allergeni.js';
@@ -57,6 +65,17 @@ export const schemaDatiEtichetta = z.object({
   quid: z.array(z.uuid()).max(50),
   mostraNutrizione: z.boolean(),
   mostraTracce: z.boolean(),
+  /** F-306: GTIN assegnato dall'operatore (vuoto: nessuno), con cifra di controllo valida. */
+  gtin: z
+    .string()
+    .trim()
+    .max(14)
+    .transform((s) => (s === '' ? null : s))
+    .nullable()
+    .optional()
+    .refine((g) => g === null || g === undefined || gtinValido(g), {
+      message: 'GTIN non valido (cifre o cifra di controllo)',
+    }),
 });
 export type DatiEtichetta = z.infer<typeof schemaDatiEtichetta>;
 /** Forma in uscita (senza trasformazioni, per la serializzazione delle risposte). */
@@ -73,6 +92,7 @@ const schemaValoriEtichetta = z.object({
   quid: z.array(z.uuid()),
   mostraNutrizione: z.boolean(),
   mostraTracce: z.boolean(),
+  gtin: z.string().nullable().optional(),
 });
 export type DatiEtichettaInput = z.input<typeof schemaDatiEtichetta>;
 
@@ -90,6 +110,7 @@ export const ETICHETTA_VUOTA: DatiEtichetta = {
   quid: [],
   mostraNutrizione: true,
   mostraTracce: false,
+  gtin: null,
 };
 
 /** Parametri della singola stampa. */
@@ -120,6 +141,8 @@ export const schemaStampaEtichetta = z.object({
   pesoNettoG: z.coerce.number().positive().max(PESO_MAX_G).optional(),
   /** F-305: prezzo al kg in euro (sfuso e peso variabile). */
   prezzoKg: z.coerce.number().min(0).max(PREZZO_MAX_KG).optional(),
+  /** F-306: codice da stampare. */
+  codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
 });
 export type StampaEtichetta = z.infer<typeof schemaStampaEtichetta>;
 
@@ -134,6 +157,8 @@ export const MANCANZE_ETICHETTA = [
   'nutrizione',
   'allergeni_non_indicati',
   'pesi_non_ricavabili',
+  'gtin',
+  'lotto_codice',
 ] as const;
 export type MancanzaEtichetta = (typeof MANCANZE_ETICHETTA)[number];
 /** Descrizioni per il PDF (il web usa i testi di `i18n/it/etichette.ts`). */
@@ -147,6 +172,9 @@ export const DESCRIZIONI_MANCANZE_ETICHETTA: Readonly<Record<MancanzaEtichetta, 
   nutrizione: 'dichiarazione nutrizionale (dati delle materie prime incompleti)',
   allergeni_non_indicati: 'allergeni non indicati in alcune materie prime',
   pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
+  gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN-13)',
+  lotto_codice:
+    'lotto con caratteri non ammessi nei codici GS1 (fino a 20 tra lettere senza accenti, cifre e ! " % & \' * + , - . / : ; < = > ? _): escluso dal codice',
 };
 
 const schemaSegmento = z.object({ testo: z.string(), evidenza: z.boolean() });
@@ -161,6 +189,14 @@ export const schemaEtichettaComposta = z
     /** Formato minimo senza elenco: «Contiene: …» (art. 21 par. 1, secondo comma). */
     contiene: z.string().nullable(),
     prezzo: z.object({ perKg: z.string(), totale: z.string().nullable() }).nullable(),
+    /** F-306: codice da stampare; `valore` è il dato codificato, `testo` quello leggibile. */
+    codice: z
+      .object({
+        tipo: z.enum(['ean13', 'gs1_128', 'digital_link']),
+        valore: z.string(),
+        testo: z.string(),
+      })
+      .nullable(),
     tracce: z.string().nullable(),
     quantitaNetta: z.string().nullable(),
     /** `null` finché non c'è la data di produzione (anteprima). */
@@ -495,6 +531,7 @@ export function componiEtichetta(
     ingredienti: segmentiIngredienti(elenco.voci, quid),
     contiene: null,
     prezzo: null,
+    codice: null,
     tracce,
     quantitaNetta,
     data,
@@ -510,7 +547,54 @@ export function componiEtichetta(
     allergeni.contiene.length > 0
       ? `Contiene: ${allergeni.contiene.map((a) => PAROLE_ALLERGENI[a].breve).join(', ')}.`
       : null;
-  return perFormato(completa, stampa, presenti);
+  return conCodice(perFormato(completa, stampa, presenti), dati, stampa);
+}
+
+/** Giorno della data in etichetta (AAAA-MM-GG); per «entro fine» l'ultimo del mese. */
+function giornoData(dati: DatiEtichetta, stampa: StampaEtichetta): string | null {
+  if (!dati.tipoData || dati.giorniDurata === null || !stampa.dataProduzione) return null;
+  const d = new Date(`${stampa.dataProduzione}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dati.giorniDurata);
+  if (dati.tipoData === 'tmc_mese') d.setUTCMonth(d.getUTCMonth() + 1, 0);
+  return d.toISOString().slice(0, 10);
+}
+
+/** F-306: aggiunge il codice GS1 scelto alla stampa (mai sul cartello dello sfuso). */
+function conCodice(
+  e: EtichettaComposta,
+  dati: DatiEtichetta,
+  stampa: StampaEtichetta,
+): EtichettaComposta {
+  const tipo = stampa.codice ?? 'nessuno';
+  if (tipo === 'nessuno' || e.formato === 'sfuso') return e;
+  const gtin = dati.gtin && gtinValido(dati.gtin) ? dati.gtin : null;
+  const ean = gtin ? gtinEan13(gtin) : null;
+  if (!gtin || (tipo === 'ean13' && !ean))
+    return {
+      ...e,
+      mancanze: MANCANZE_ETICHETTA.filter((m) => m === 'gtin' || e.mancanze.includes(m)),
+    };
+  const giorno = giornoData(dati, stampa);
+  const d = {
+    gtin,
+    data: giorno
+      ? { tipo: dati.tipoData === 'scadenza' ? ('scadenza' as const) : ('tmc' as const), giorno }
+      : null,
+    pesoNettoG: e.formato === 'peso_variabile' ? (stampa.pesoNettoG ?? null) : null,
+    lotto: stampa.lotto ?? null,
+  };
+  if (tipo === 'ean13' && ean) return { ...e, codice: { tipo, valore: ean, testo: ean } };
+  // Lotto con caratteri fuori dall'AI 10: escluso dal codice, e lo si dice.
+  const mancanze =
+    d.lotto && !LOTTO_GS1.test(d.lotto)
+      ? MANCANZE_ETICHETTA.filter((m) => m === 'lotto_codice' || e.mancanze.includes(m))
+      : e.mancanze;
+  const v = tipo === 'gs1_128' ? stringaGs1128(d) : uriDigitalLink(d);
+  return {
+    ...e,
+    codice: { tipo: tipo === 'gs1_128' ? 'gs1_128' : 'digital_link', valore: v, testo: v },
+    mancanze,
+  };
 }
 
 /** Euro con due decimali e virgola, arrotondati al centesimo (metà verso l'alto). */
@@ -527,7 +611,7 @@ const MANCANZE_FORMATO: Readonly<Record<FormatoEtichetta, readonly MancanzaEtich
   // Denominazione e quantità netta stanno sul fronte, nello stesso campo visivo.
   retro: MANCANZE_ETICHETTA.filter((m) => m !== 'denominazione' && m !== 'quantita_netta'),
   // Art. 16 par. 2: solo denominazione, allergeni, quantità netta, data.
-  minima: ['denominazione', 'quantita_netta', 'data', 'allergeni_non_indicati'],
+  minima: ['denominazione', 'quantita_netta', 'data', 'allergeni_non_indicati', 'gtin'],
   // Art. 19 c. 2 D.Lgs. 231/2017: denominazione, ingredienti con allergeni.
   sfuso: ['denominazione', 'allergeni_non_indicati', 'pesi_non_ricavabili'],
 };
@@ -613,6 +697,7 @@ export function datiEtichettaDaRiga(
     quid: readonly string[];
     mostraNutrizione: boolean;
     mostraTracce: boolean;
+    gtin?: string | null;
   } | null,
 ): DatiEtichetta {
   if (!r) return { ...ETICHETTA_VUOTA, quid: [] };
@@ -631,5 +716,6 @@ export function datiEtichettaDaRiga(
     quid: [...r.quid],
     mostraNutrizione: r.mostraNutrizione,
     mostraTracce: r.mostraTracce,
+    gtin: r.gtin ?? null,
   };
 }

@@ -25,6 +25,18 @@ export const testiEtichette = {
     istruzioniUso: 'Istruzioni per l’uso',
     operatore: 'Nome e indirizzo dell’operatore',
     origine: 'Paese d’origine o luogo di provenienza (se previsto)',
+    gtin: 'GTIN (codice EAN) del prodotto',
+    gtinAiuto:
+      'Facoltativo: 8, 12, 13 o 14 cifre assegnate dall’azienda con il prefisso GS1. Il software non lo genera.',
+    codice: 'Codice da stampare',
+    codici: {
+      nessuno: 'Nessun codice',
+      ean13: 'EAN-13 (solo GTIN)',
+      gs1_128: 'GS1-128 (GTIN, data, peso, lotto)',
+      digital_link: 'QR GS1 Digital Link',
+    },
+    codiceNelPdf:
+      'Il simbolo grafico è nel PDF: provane la lettura con uno scanner prima dell’uso.',
     quid: 'Indicazione della percentuale (QUID)',
     quidAiuto:
       'Per gli ingredienti che compaiono nella denominazione, sono evidenziati o caratterizzano il prodotto.',
@@ -63,12 +75,15 @@ export const testiEtichette = {
       nutrizione: 'dichiarazione nutrizionale (dati delle materie prime incompleti)',
       allergeni_non_indicati: 'allergeni non indicati in alcune materie prime',
       pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
+      gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN di 13 cifre)',
+      lotto_codice: 'lotto con caratteri non ammessi nei codici GS1: escluso dal codice',
     },
     errori: {
       quantitaIncompleta: 'Indica la quantità netta insieme alla sua unità.',
       dataIncompleta: 'Indica il tipo di data insieme ai giorni di durata.',
       quidNonValido: 'La percentuale si indica solo per gli ingredienti della ricetta.',
       numero: 'Inserisci un numero valido.',
+      gtin: 'GTIN non valido: servono 8, 12, 13 o 14 cifre con la cifra di controllo corretta.',
     },
     nutrizione: 'Dichiarazione nutrizionale per {{riferimento}}',
     diCui: 'di cui {{nome}}',
