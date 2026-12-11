@@ -180,6 +180,13 @@
 - File (F-012): tipi Word (`application/msword`, `.docx`) ammessi solo con `funzionalita: documenti`, riconosciuti dai primi byte (OLE / ZIP con `word/`).
 - Modelli di documento della piattaforma (F-164): `manuale-haccp` "Manuale HACCP (esempio)", solo struttura (Q-115), da completare a cura dell'azienda.
 
+### Storico di pulizie e sanificazioni per addetto (F-173)
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/piano-pulizie/storico?dal=&al=&locale=&addetto=&attivita=&cursore=&limite=` | Esecuzioni delle voci del piano pulizie (versioni correnti delle registrazioni sui punti collegati), dalla più recente: `{voci: [{id (registrazione), voceId, attivita (pulizia/sanificazione), superficie, localeId, locale, eseguitaIl, addettoId, addetto (chi ha registrato la versione corrente), tardiva, motivoRitardo, versione}], totale, cursore, addetti, locali}`. Periodo in giorni locali (Europe/Rome, estremi inclusi); `limite` 1–100 (predefinito 50); `addetti`/`locali` sono le opzioni dei filtri (addetti che hanno registrato nella sede, locali delle voci del piano). Cursore non valido: 400 | registri:lettura (sulla sede) | — |
+
+- `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `pulizie: {voci (stessa forma, al più 200 più recenti del periodo), totale}`.
+- PDF dei registri (F-077) e pacchetto ispezione (F-079): sezione "Pulizie e sanificazioni per addetto" con data e ora, attività, voce e locale, inserimento tardivo (con motivo) e correzione.
 ### Titolare, SCIA e visura camerale (F-171)
 Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codice fiscale (carattere di controllo), email/PEC, provincia (2 lettere), CAP (5 cifre), date ISO. Gli allegati sono documenti dell'archivio (F-055): il file si carica con `POST /file/upload-url` (`funzionalita: documenti`, `sedeId` nullo per la visura, la sede per la ricevuta), altrimenti 422 `FILE_NON_VALIDO`; ogni nuovo allegato è una nuova versione dello stesso documento (nuovo documento se il precedente è archiviato).
 
@@ -199,19 +206,19 @@ Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codic
 - L'export completo (F-080) include le due tabelle in automatico (ogni tabella con `tenant_id`).
 
 ### Accesso dell'organo di controllo con QR (F-172)
-Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
+Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
 | GET | `/t/:t/sedi/:s/accesso-ispettore` | `{attivo: {id, sedeId, sezioni, dal, al, creatoIl, scadeIl, scaduto, pacchetto} \| null}` (mai il token) | ruolo Admin o Responsabile HACCP + registri:lettura sulla sede | — |
-| POST | `/t/:t/sedi/:s/accesso-ispettore` | `{sezioni, durataOre, dal?, al?}` → 201 come GET + `{url, qrSvg}`. Revoca i link precedenti della sede; con `pacchetto` crea la richiesta di export `pacchetto_ispezione` (F-079) e la accoda | come GET + lettura di ogni sezione scelta (`anagrafica` ⇒ anagrafica e documenti; `manuale`/`documenti` ⇒ documenti; `attestati` ⇒ formazione; `ddt` ⇒ registri; `pacchetto` ⇒ piano, registri, nc, documenti ed export:scrittura) | ✓ `accesso_ispettore` (`crea`, `revoca` dei precedenti), `export_job` |
+| POST | `/t/:t/sedi/:s/accesso-ispettore` | `{sezioni, durataOre, dal?, al?}` → 201 come GET + `{url, qrSvg}`. Revoca i link precedenti della sede; con `pacchetto` crea la richiesta di export `pacchetto_ispezione` (F-079) e la accoda | come GET + lettura di ogni sezione scelta (`anagrafica` ⇒ anagrafica e documenti; `manuale`/`documenti` ⇒ documenti; `attestati` ⇒ formazione; `ddt` e `pulizie` ⇒ registri; `pacchetto` ⇒ piano, registri, nc, documenti ed export:scrittura) | ✓ `accesso_ispettore` (`crea`, `revoca` dei precedenti), `export_job` |
 | DELETE | `/t/:t/sedi/:s/accesso-ispettore` | Revoca subito il link della sede → 204; nessun link ⇒ 404 | come GET | ✓ `revoca` |
 
 Rotte pubbliche (fuori da `/t/:t`, nessuna sessione): il token va nell'header **`x-accesso-ispettore`**, mai nel percorso (niente token nei log). Solo GET: qualunque altro metodo ⇒ 404. Token assente o malformato, non valido, scaduto, revocato, di un'azienda disdetta o di una sede archiviata ⇒ 404 `NON_TROVATO`. Letture in una transazione di sola lettura nella sola sede del link.
 
 | Metodo | Percorso | Descrizione | Audit |
 |---|---|---|---|
-| GET | `/ispettore` | `VistaIspettore`: `{ragioneSociale, sede, dal, al, scadeIl, sezioni, anagrafica, manuale, piani, registri, nc, documenti (con fileId della versione in vigore), attestati, ddt, pacchetto (stato)}`; sezione non inclusa ⇒ `null` | ✓ `apertura` (`accesso_ispettore`, attore `sistema`) |
+| GET | `/ispettore` | `VistaIspettore`: `{ragioneSociale, sede, dal, al, scadeIl, sezioni, anagrafica, manuale, piani, registri, nc, pulizie (F-173: `{voci, totale}` delle esecuzioni del piano pulizie nel periodo e nella sede del link, con addetto e inserimenti tardivi, al più `MAX_PULIZIE_ISPEZIONE`, come la modalità ispezione), documenti (con fileId della versione in vigore), attestati, ddt, pacchetto (stato)}`; sezione non inclusa ⇒ `null` | ✓ `apertura` (`accesso_ispettore`, attore `sistema`) |
 | GET | `/ispettore/file/:fileId` | URL firmato (5 min) solo per i file delle sezioni incluse (manuale, visura e ricevuta SCIA, documenti validi) della sede del link; altrimenti 404; file infetto ⇒ 422 | ✓ `scarica` (`file`, con `accessoIspettoreId`) |
 | GET | `/ispettore/pacchetto` | URL firmato del pacchetto, se incluso, completato e non scaduto; altrimenti 404 | ✓ `scarica` (`export_job`) |
 

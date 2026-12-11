@@ -120,6 +120,40 @@ const vista = (dal: string, al: string) => ({
       approvataIl: '2026-09-15T10:00:00.000Z',
     },
   },
+  // F-173: pulizie e sanificazioni del periodo (2 mostrate di 250).
+  pulizie: {
+    totale: 250,
+    voci: [
+      {
+        id: ID(10),
+        voceId: ID(11),
+        attivita: 'sanificazione',
+        superficie: 'Taglieri',
+        localeId: ID(12),
+        locale: 'Cucina',
+        eseguitaIl: '2026-10-01T18:30:00.000Z',
+        addettoId: ID(13),
+        addetto: 'Ahmed Karim',
+        tardiva: true,
+        motivoRitardo: 'Rete assente',
+        versione: 1,
+      },
+      {
+        id: ID(14),
+        voceId: ID(15),
+        attivita: 'pulizia',
+        superficie: 'Tavoli',
+        localeId: null,
+        locale: null,
+        eseguitaIl: '2026-09-30T18:30:00.000Z',
+        addettoId: ID(16),
+        addetto: 'Giulia Verdi',
+        tardiva: false,
+        motivoRitardo: null,
+        versione: 1,
+      },
+    ],
+  },
   // F-171: impresa, titolare e SCIA della sede.
   anagrafica: {
     ragioneSociale: 'Trattoria da Mario',
@@ -229,6 +263,16 @@ describe('modalità ispezione', () => {
     expect(
       screen.getByText(/^3 registrazioni · non conformi: 1 · ultima il 0?1\/10\/2026$/),
     ).toBeDefined();
+    // F-173: pulizie e sanificazioni del periodo con addetto e inserimento tardivo.
+    expect(screen.getByRole('heading', { name: 'Pulizie e sanificazioni' })).toBeDefined();
+    expect(screen.getByText('Sanificazione · Taglieri · Cucina')).toBeDefined();
+    expect(screen.getByText('01/10/2026, 20:30 · Ahmed Karim · inserita in ritardo')).toBeDefined();
+    expect(screen.getByText('Pulizia · Tavoli')).toBeDefined();
+    expect(screen.getByText('30/09/2026, 20:30 · Giulia Verdi')).toBeDefined();
+    expect(screen.getByText('Mostrate le 2 più recenti di 250.')).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Apri lo storico completo' }).getAttribute('href'),
+    ).toBe(`/t/${T}/pulizie/storico`);
     expect(screen.getByText('NC-2026-1 · Frigo fuori temperatura')).toBeDefined();
     expect(screen.getByText('Analisi · della sede · senza scadenza')).toBeDefined();
     expect(screen.getByText('DDT 145 del 30/09/2026')).toBeDefined();

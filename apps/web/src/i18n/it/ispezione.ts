@@ -20,6 +20,14 @@ export const testiIspezione = {
     registri: 'Registri del periodo',
     nessunRegistro: 'Nessuna registrazione nel periodo.',
     registro: '{{registro}} · {{punto}}',
+    // F-173: pulizie e sanificazioni del periodo per addetto.
+    pulizie: 'Pulizie e sanificazioni',
+    nessunaPulizia: 'Nessuna pulizia o sanificazione registrata nel periodo.',
+    vocePulizia: '{{attivita}} · {{superficie}}',
+    dettaglioPulizia: '{{quando}} · {{addetto}}',
+    tardivaPulizia: 'inserita in ritardo',
+    pulizieMostrate: 'Mostrate le {{mostrate}} più recenti di {{totale}}.',
+    storicoPulizie: 'Apri lo storico completo',
     dettaglioRegistro_one:
       '{{count}} registrazione · non conformi: {{nonConformi}} · ultima il {{ultima}}',
     dettaglioRegistro_other:

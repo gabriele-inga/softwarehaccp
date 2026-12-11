@@ -19,6 +19,7 @@ import {
   accessoIspettoreDellaSede,
   accessoIspettorePerToken,
   audit,
+  contaStoricoPulizie,
   creaAccessoIspettore,
   creaExport,
   elencoDdt,
@@ -33,6 +34,7 @@ import {
   leggiVersioneDocumento,
   revocaAccessiIspettore,
   riepilogoRegistri,
+  storicoPulizie,
   transazioneSolaLettura,
   UTENTE_SISTEMA,
   versioniPiano,
@@ -47,6 +49,7 @@ import {
   giornoLocale,
   GIORNI_ISPEZIONE_PREDEFINITI,
   HEADER_TOKEN_ISPETTORE,
+  MAX_PULIZIE_ISPEZIONE,
   PERCORSO_PAGINA_ISPETTORE,
   schemaAccessoIspettoreCreato,
   schemaErrore,
@@ -75,6 +78,7 @@ import type { ArchivioFile } from '../file/archivio.js';
 import { SCADENZA_URL_SECONDI, verificaNonInfetto } from '../file/rotte.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
+import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import {
@@ -99,6 +103,8 @@ const LETTURA_SEZIONE: Record<SezioneAccessoIspettore, readonly Funzionalita[]> 
   piano: ['piano'],
   registri: ['registri'],
   nc: ['nc'],
+  // F-173: esecuzioni del piano pulizie con il nome dell'addetto (registri della sede).
+  pulizie: ['registri'],
   documenti: ['documenti'],
   attestati: ['formazione'],
   ddt: ['registri'],
@@ -434,6 +440,14 @@ async function costruisciVista(
           }))
         : null,
       nc,
+      pulizie: incl('pulizie')
+        ? {
+            voci: (await storicoPulizie(tx, { sedeId, da, a, limite: MAX_PULIZIE_ISPEZIONE }))
+              .slice(0, MAX_PULIZIE_ISPEZIONE)
+              .map(esecuzionePubblica),
+            totale: await contaStoricoPulizie(tx, { sedeId, da, a }),
+          }
+        : null,
       documenti,
       attestati: incl('attestati') ? await attestatiValidi(tx, ctx, sedeId) : null,
       ddt: incl('ddt')

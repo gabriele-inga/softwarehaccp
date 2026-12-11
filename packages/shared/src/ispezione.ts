@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { schemaAnagraficaIspezione } from './dati-legali.js';
 import { STATI_NC } from './nc.js';
+import { schemaEsecuzionePulizia } from './piano-pulizie.js';
 
 /** Giorni proposti quando la sede non ne ha configurati (preferenza dell'app, non normativa). */
 export const GIORNI_ISPEZIONE_PREDEFINITI = 30;
@@ -9,6 +10,9 @@ export const GIORNI_ISPEZIONE_PREDEFINITI = 30;
 export const schemaPeriodoIspezione = z
   .object({ dal: z.iso.date().optional(), al: z.iso.date().optional() })
   .refine((p) => !p.dal || !p.al || p.dal <= p.al, { error: 'Periodo non valido' });
+
+/** F-173: esecuzioni di pulizie e sanificazioni mostrate al massimo nella vista ispezione. */
+export const MAX_PULIZIE_ISPEZIONE = 200;
 
 /** Ogni sezione è `null` quando chi guarda non ha il permesso di lettura su quella funzione. */
 export const schemaIspezione = z
@@ -100,6 +104,13 @@ export const schemaIspezione = z
           .nullable(),
       })
       .nullable()
+      .optional(),
+    /**
+     * F-173: pulizie e sanificazioni del piano eseguite nel periodo, dalla più recente (al più
+     * `MAX_PULIZIE_ISPEZIONE`; `totale` le conta tutte, il resto si consulta nello storico).
+     */
+    pulizie: z
+      .object({ voci: z.array(schemaEsecuzionePulizia), totale: z.number().int() })
       .optional(),
     /**
      * F-171: ragione sociale, titolare, sede legale, REA, PEC e visura dell'azienda; SCIA e

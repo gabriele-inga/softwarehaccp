@@ -14,6 +14,7 @@ export const SEZIONI_ACCESSO_ISPETTORE = [
   'piano',
   'registri',
   'nc',
+  'pulizie',
   'documenti',
   'attestati',
   'ddt',
@@ -36,6 +37,7 @@ export const SEZIONI_ACCESSO_ISPETTORE_PREDEFINITE: readonly SezioneAccessoIspet
 /** Sezioni con dati personali (titolare, nomi degli addetti): segnalate nell'interfaccia. */
 export const SEZIONI_CON_DATI_PERSONALI: readonly SezioneAccessoIspettore[] = [
   'anagrafica',
+  'pulizie',
   'attestati',
 ];
 
@@ -134,6 +136,8 @@ export const schemaVistaIspettore = z
     piani: sezioniIspezione.piani,
     registri: sezioniIspezione.registri,
     nc: sezioniIspezione.nc,
+    /** F-173: pulizie e sanificazioni del periodo con l'addetto (al più `MAX_PULIZIE_ISPEZIONE`). */
+    pulizie: sezioniIspezione.pulizie.unwrap().nullable(),
     documenti: z
       .array(
         z.object({
