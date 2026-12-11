@@ -44,6 +44,7 @@ export const testiAccessoIspettore = {
       piano: 'Piano HACCP in vigore',
       registri: 'Registri del periodo',
       nc: 'Non conformità',
+      pulizie: 'Pulizie e sanificazioni del periodo (con chi e quando)',
       documenti: 'Documenti validi (con i file)',
       attestati: 'Attestati di formazione',
       ddt: 'DDT del periodo',
