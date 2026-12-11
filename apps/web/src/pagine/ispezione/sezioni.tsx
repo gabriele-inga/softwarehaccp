@@ -147,6 +147,8 @@ export interface DatiSezioni {
   anagrafica?: Ispezione['anagrafica'];
   manuale?: Ispezione['manuale'];
   piani: Ispezione['piani'];
+  /** F-231: procedure operative in vigore (solo nella modalità ispezione con account). */
+  procedure?: Ispezione['procedure'];
   registri: Ispezione['registri'];
   /** F-173: pulizie e sanificazioni del periodo con addetto. */
   pulizie?: Ispezione['pulizie'] | null;
@@ -230,6 +232,22 @@ export function SezioniIspezione({
             ]
               .filter(Boolean)
               .join(' · '),
+          }))}
+        />
+      ) : null}
+      {v.procedure ? (
+        // F-231: procedure operative in vigore della sede e aziendali.
+        <Sezione
+          id="ispezione-procedure"
+          titolo={t('procedure')}
+          vuoto={t('nessunaProcedura')}
+          voci={v.procedure.map((p) => ({
+            chiave: p.id,
+            testo: t('procedura', { titolo: p.titolo, versione: p.versione }),
+            dettaglio: [
+              p.aziendale ? t('pianoAziendale') : t('sede'),
+              t('approvatoIl', { data: giornoDi(p.approvataIl) }),
+            ].join(' · '),
           }))}
         />
       ) : null}

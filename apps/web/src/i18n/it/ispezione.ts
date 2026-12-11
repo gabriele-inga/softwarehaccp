@@ -20,6 +20,10 @@ export const testiIspezione = {
     // F-228: riesame periodico del piano.
     ultimoRiesame: 'ultimo riesame il {{data}}',
     nessunRiesame: 'nessun riesame registrato',
+    // F-231: procedure operative in vigore.
+    procedure: 'Procedure operative in vigore',
+    nessunaProcedura: 'Nessuna procedura approvata.',
+    procedura: '{{titolo}} · versione {{versione}}',
     registri: 'Registri del periodo',
     nessunRegistro: 'Nessuna registrazione nel periodo.',
     registro: '{{registro}} · {{punto}}',

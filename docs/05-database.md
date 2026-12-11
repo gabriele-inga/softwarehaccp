@@ -277,3 +277,28 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0120_riesame_piano.sql`, `0121_riesame_piano_rls.sql`. `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+
+### `procedura` e `procedura_versione` (F-231)
+Procedure operative dell'azienda. Il **catalogo dei modelli** (26 voci del §22 delle Linee guida, solo struttura, marcati "esempio") **non è nel DB**: è un dato versionato in `packages/shared/src/procedure.ts` (`CATALOGO_PROCEDURE`, `VERSIONE_CATALOGO_PROCEDURE`). Adottare un modello ne copia il testo in una `procedura` dell'azienda.
+
+`procedura` (testo di lavoro; mai cancellata da app_user, si archivia):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | |
+| `sede_id` | uuid | FK composta → `sede`; **nullo = procedura aziendale** |
+| `modello_codice`, `modello_versione` | text | modello del catalogo adottato e versione del catalogo (nulli se scritta da zero) |
+| `titolo` | text not null | |
+| `tipologie` | text[] | etichette di tipologia di attività (`TIPOLOGIE_ATTIVITA`, filtro: non normative) |
+| `sezioni` | jsonb not null | `{scopo, campo_applicazione, responsabilita, modalita_operative, monitoraggio, azioni_correttive, verifica, documenti_collegati}` (testo) |
+| `sezioni_piano` | text[] | chiavi delle sezioni del piano HACCP collegate (`piano_sezione.chiave`) |
+| `modelli_registro` | uuid[] | modelli di registro dell'azienda (verificati dall'api) |
+| `punti_controllo` | uuid[] | punti di controllo della sede della procedura (aziendale ⇒ di qualsiasi sede; api) |
+| `stato` | text | check `bozza`, `approvata` (= il testo coincide con l'ultima versione approvata; una modifica lo riporta in `bozza`) |
+| `archiviata` | boolean | esce da manuale e ispezione; non si modifica finché non si ripristina |
+| `creata_da` | uuid → utente | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`procedura_versione` (in sola aggiunta; la più recente è **quella in vigore**): `procedura_id` (FK composta), `sede_id` (copiato per la `sede_scope`), `numero` (unico per procedura, > 0), `contenuto jsonb` (testo firmato: titolo, tipologie, sezioni, collegamenti in ordine stabile), `firma_id` not null (FK composta → `firma`, entità `procedura`, azione `approva`), `approvata_da`, `approvata_il`.
+
+RLS + FORCE, `tenant_isolation` e `sede_scope` restrittiva `sede_id IS NULL OR app_sede_consentita(sede_id)` (come `documento`) su entrambe; GRANT `SELECT, INSERT, UPDATE` su `procedura`, `SELECT, INSERT` su `procedura_versione`. Indice `(tenant_id, sede_id)`. Migrazioni `0122_procedure_operative.sql`, `0123_procedure_operative_rls.sql` (RLS e GRANT in un file a parte, da rigenerare insieme se i numeri cambiano).
