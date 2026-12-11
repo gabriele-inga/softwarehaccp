@@ -1,0 +1,356 @@
+import {
+  LIMITI_STAMPA_ETICHETTE,
+  MISURE_FORMATO_ETICHETTA,
+  etichettaEntra,
+  postiPerPagina,
+  type Export,
+  type FormatoEtichetta,
+  type FormatoStampa,
+  type StampaEtichetta,
+} from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
+import { useQuery } from '@tanstack/react-query';
+import { useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { queryEsportazione } from '../../api/export.js';
+import {
+  queryStampeEtichette,
+  useRistampaEtichetteProdotto,
+  useStampaEtichetteProdotto,
+} from '../../api/stampe-etichetta.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Campo } from '../../componenti/Campo.js';
+import { useFormatiAttivi } from '../etichette-interne/formati.js';
+
+const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const dataOra = (iso: string) =>
+  new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+
+/**
+ * F-307: stampa delle etichette del prodotto su fogli o rotoli (formati F-145): registro con
+ * ristampa; il PDF lo prepara il worker. Si offrono solo i formati con posti abbastanza grandi.
+ */
+export function StampeEtichetta({
+  tenantId,
+  ricettaId,
+  parametri,
+  puoStampare,
+}: {
+  tenantId: string;
+  ricettaId: string;
+  parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string };
+  puoStampare: boolean;
+}) {
+  const { t } = useTranslation('formatiStampa');
+  const id = useId();
+  const formatoEtichetta: FormatoEtichetta = parametri.formato ?? 'completo';
+  const { formati, errore } = useFormatiAttivi(tenantId);
+  const adatti = formati.filter((f) => etichettaEntra(formatoEtichetta, f));
+  const esclusi = formati.filter((f) => !etichettaEntra(formatoEtichetta, f));
+  const [scelto, setScelto] = useState('');
+  const formato = adatti.find((f) => f.id === scelto) ?? null;
+  const [copie, setCopie] = useState('1');
+  const [salta, setSalta] = useState('0');
+  const stampa = useStampaEtichetteProdotto(tenantId, ricettaId);
+  const [exportId, setExportId] = useState<string | null>(null);
+  const misure = MISURE_FORMATO_ETICHETTA[formatoEtichetta];
+  const posti = formato ? postiPerPagina(formato) : 1;
+  const nCopie = Number(copie);
+  const nSalta = formato?.tipo === 'foglio' ? Number(salta) : 0;
+  const copieValide =
+    Number.isInteger(nCopie) && nCopie >= 1 && nCopie <= LIMITI_STAMPA_ETICHETTE.copieMax;
+  const saltaValido = Number.isInteger(nSalta) && nSalta >= 0 && nSalta < posti;
+  const [inviato, setInviato] = useState(false);
+  function invia(ev: FormEvent) {
+    ev.preventDefault();
+    setInviato(true);
+    if (!formato || !copieValide || !saltaValido) return;
+    stampa.mutate(
+      { ...parametri, formatoStampaId: formato.id, copie: nCopie, salta: nSalta },
+      {
+        onSuccess: (e) => {
+          setExportId(e.export.id);
+        },
+      },
+    );
+  }
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      aria-labelledby={`${id}-titolo`}
+    >
+      <h2 id={`${id}-titolo`} className="text-lg font-medium">
+        {t('prodotto.titolo')}
+      </h2>
+      <p className="text-sm text-neutro-700">{t('prodotto.spiegazione')}</p>
+      {errore ? <AvvisoErrore errore={errore} /> : null}
+      {formati.length > 0 && adatti.length === 0 ? (
+        <p role="status">
+          {t('prodotto.nessunoAdatto', { l: misure.larghezzaMm, a: misure.altezzaMm })}
+        </p>
+      ) : null}
+      {formati.length === 0 ? <p>{t('nessunFormato')}</p> : null}
+      {esclusi.length > 0 && adatti.length > 0 ? (
+        <p className="text-sm text-neutro-700">
+          {t('prodotto.esclusi', { nomi: esclusi.map((f) => f.nome).join(', ') })}
+        </p>
+      ) : null}
+      {!puoStampare ? <p className="text-sm">{t('prodotto.senzaPermesso')}</p> : null}
+      {puoStampare && adatti.length > 0 ? (
+        <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+          <SceltaFormatoAdatto
+            formati={adatti}
+            valore={formato?.id ?? ''}
+            errore={inviato && !formato}
+            onCambia={setScelto}
+          />
+          <Campo
+            etichetta={t('prodotto.copie')}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={LIMITI_STAMPA_ETICHETTE.copieMax}
+            value={copie}
+            errori={
+              inviato && !copieValide
+                ? [t('prodotto.copieNonValide', { max: LIMITI_STAMPA_ETICHETTE.copieMax })]
+                : undefined
+            }
+            onChange={(e) => {
+              setCopie(e.target.value);
+            }}
+          />
+          {formato?.tipo === 'foglio' ? (
+            <Campo
+              etichetta={t('prodotto.saltaPosti')}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={posti - 1}
+              value={salta}
+              aiuto={t('prodotto.aiutoSaltaPosti', { max: posti - 1 })}
+              errori={
+                inviato && !saltaValido
+                  ? [t('prodotto.saltaNonValido', { max: posti - 1 })]
+                  : undefined
+              }
+              onChange={(e) => {
+                setSalta(e.target.value);
+              }}
+            />
+          ) : null}
+          {stampa.error ? <AvvisoErrore errore={stampa.error} /> : null}
+          <Pulsante type="submit" className="self-start" disabled={stampa.isPending}>
+            {stampa.isPending ? t('prodotto.inCorso') : t('prodotto.registra')}
+          </Pulsante>
+        </form>
+      ) : null}
+      {exportId ? <StatoPdf tenantId={tenantId} exportId={exportId} /> : null}
+      <Registro
+        tenantId={tenantId}
+        ricettaId={ricettaId}
+        formati={adatti}
+        puoStampare={puoStampare}
+        onPdf={setExportId}
+      />
+    </section>
+  );
+}
+
+function SceltaFormatoAdatto({
+  formati,
+  valore,
+  errore,
+  onCambia,
+}: {
+  formati: readonly FormatoStampa[];
+  valore: string;
+  errore?: boolean;
+  onCambia: (id: string) => void;
+}) {
+  const { t } = useTranslation('formatiStampa');
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium">
+        {t('prodotto.formato')}
+      </label>
+      <select
+        id={id}
+        className={classeSelect}
+        value={valore}
+        aria-invalid={errore ? true : undefined}
+        onChange={(e) => {
+          onCambia(e.target.value);
+        }}
+      >
+        <option value="">{t('prodotto.scegli')}</option>
+        {formati.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.nome}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Stato del PDF in preparazione (come `ScaricaPdf`). */
+function StatoPdf({ tenantId, exportId }: { tenantId: string; exportId: string }) {
+  const { t } = useTranslation('moduli');
+  const q = useQuery(queryEsportazione(tenantId, exportId));
+  const e: Export | undefined = q.data;
+  if (!e || e.stato === 'in_coda' || e.stato === 'in_corso')
+    return (
+      <span className="text-sm text-neutro-700" role="status">
+        {t('inPreparazione')}
+      </span>
+    );
+  if (e.stato === 'completato' && e.url)
+    return (
+      <a
+        href={e.url}
+        target="_blank"
+        rel="noopener"
+        className="min-h-tocco self-start font-medium underline"
+      >
+        {t('apriPdf')}
+      </a>
+    );
+  return e.stato === 'errore' ? (
+    <span className="text-sm text-stato-critico">{t('errore')}</span>
+  ) : null;
+}
+
+function Registro({
+  tenantId,
+  ricettaId,
+  formati,
+  puoStampare,
+  onPdf,
+}: {
+  tenantId: string;
+  ricettaId: string;
+  formati: readonly FormatoStampa[];
+  puoStampare: boolean;
+  onPdf: (exportId: string) => void;
+}) {
+  const { t } = useTranslation('formatiStampa');
+  const id = useId();
+  const q = useQuery(queryStampeEtichette(tenantId, ricettaId));
+  const [aperta, setAperta] = useState<string | null>(null);
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby={`${id}-registro`}>
+      <h3 id={`${id}-registro`} className="font-medium">
+        {t('prodotto.registro')}
+      </h3>
+      {q.error ? <AvvisoErrore errore={q.error} /> : null}
+      {q.data && q.data.stampe.length === 0 ? <p>{t('prodotto.nessunaStampa')}</p> : null}
+      <ul className="flex flex-col gap-1 text-sm">
+        {q.data?.stampe.map((s) => (
+          <li key={s.id} className="flex flex-col gap-2 rounded-md bg-neutro-100 p-2">
+            <span>
+              {t('prodotto.voce', {
+                quando: dataOra(s.stampataIl),
+                copie: s.copie,
+                formato: s.formatoStampa.nome,
+                lotto: s.lotto ?? t('prodotto.senzaLotto'),
+                operatore: s.operatore,
+              })}
+              {s.ristampaDi ? ` ${t('prodotto.voceRistampa')}` : null}
+            </span>
+            {puoStampare && aperta !== s.id ? (
+              <Pulsante
+                type="button"
+                variante="secondario"
+                className="self-start"
+                aria-label={t('prodotto.ristampaDi', { quando: dataOra(s.stampataIl) })}
+                onClick={() => {
+                  setAperta(s.id);
+                }}
+              >
+                {t('prodotto.ristampa')}
+              </Pulsante>
+            ) : null}
+            {puoStampare && aperta === s.id ? (
+              <ModuloRistampa
+                tenantId={tenantId}
+                ricettaId={ricettaId}
+                stampaId={s.id}
+                copieIniziali={s.copie}
+                formatoIniziale={s.formatoStampa.id}
+                formati={formati}
+                onChiudi={() => {
+                  setAperta(null);
+                }}
+                onPdf={(e) => {
+                  setAperta(null);
+                  onPdf(e);
+                }}
+              />
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ModuloRistampa(props: {
+  tenantId: string;
+  ricettaId: string;
+  stampaId: string;
+  copieIniziali: number;
+  formatoIniziale: string;
+  formati: readonly FormatoStampa[];
+  onChiudi: () => void;
+  onPdf: (exportId: string) => void;
+}) {
+  const { t } = useTranslation('formatiStampa');
+  const ristampa = useRistampaEtichetteProdotto(props.tenantId, props.ricettaId);
+  const [copie, setCopie] = useState(String(props.copieIniziali));
+  const [scelto, setScelto] = useState<string | null>(null);
+  // Proposto il formato della stampa originale finché si può usare.
+  const formatoId =
+    scelto ??
+    (props.formati.some((f) => f.id === props.formatoIniziale) ? props.formatoIniziale : '');
+  const n = Number(copie);
+  const valide = Number.isInteger(n) && n >= 1 && n <= LIMITI_STAMPA_ETICHETTE.copieMax;
+  function invia(ev: FormEvent) {
+    ev.preventDefault();
+    if (!valide || !formatoId) return;
+    ristampa.mutate(
+      { stampaId: props.stampaId, copie: n, formatoStampaId: formatoId },
+      {
+        onSuccess: (e) => {
+          props.onPdf(e.export.id);
+        },
+      },
+    );
+  }
+  return (
+    <form className="flex flex-col gap-2" onSubmit={invia} noValidate>
+      <Campo
+        etichetta={t('prodotto.copie')}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={LIMITI_STAMPA_ETICHETTE.copieMax}
+        value={copie}
+        onChange={(e) => {
+          setCopie(e.target.value);
+        }}
+      />
+      <SceltaFormatoAdatto formati={props.formati} valore={formatoId} onCambia={setScelto} />
+      {ristampa.error ? <AvvisoErrore errore={ristampa.error} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <Pulsante type="submit" disabled={ristampa.isPending || !valide || !formatoId}>
+          {ristampa.isPending ? t('prodotto.inCorso') : t('prodotto.conferma')}
+        </Pulsante>
+        <Pulsante type="button" variante="secondario" onClick={props.onChiudi}>
+          {t('prodotto.annulla')}
+        </Pulsante>
+      </div>
+    </form>
+  );
+}

@@ -30,7 +30,8 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, 
   await page.getByLabel('Codice da stampare').selectOption('gs1_128');
   await expect(anteprima.getByText(/\(01\)09520123456788\(17\)\d{6}\(10\)PZ-1/)).toBeVisible();
   // F-305: cartello per lo sfuso con il prezzo al kg, senza lotto né data.
-  await page.getByLabel('Formato').selectOption({ label: 'Cartello per prodotto sfuso' });
+  // Il primo «Formato» è quello dell'etichetta (poi c'è il formato di stampa, F-307).
+  await page.getByLabel('Formato').first().selectOption({ label: 'Cartello per prodotto sfuso' });
   await page.getByLabel('Prezzo al kg (€)').fill('18');
   await expect(anteprima.getByText('Prezzo al kg: € 18,00/kg')).toBeVisible();
   await expect(anteprima.getByText('L PZ-1')).toHaveCount(0);

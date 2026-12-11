@@ -35,6 +35,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -258,6 +259,14 @@ export function PaginaEtichetta() {
               etichetta={t('scaricaPdf')}
             />
           </section>
+          <StampeEtichetta
+            tenantId={tenantId}
+            ricettaId={ricettaId}
+            parametri={parametri}
+            puoStampare={['scrittura', 'gestione'].includes(
+              contesto.data?.permessi.export.livello ?? 'nessuno',
+            )}
+          />
         </>
       ) : null}
     </div>

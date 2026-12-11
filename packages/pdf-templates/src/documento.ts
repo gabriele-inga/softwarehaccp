@@ -49,6 +49,8 @@ export interface DocumentoPdf {
   intestazione: string;
   piede: string;
   impronta: string;
+  /** F-307: fogli di etichette, senza intestazione né piè di pagina (pagina tutta utile). */
+  senzaIntestazione?: boolean;
 }
 
 const STILE = `

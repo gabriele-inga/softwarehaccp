@@ -120,17 +120,13 @@ const riga = (etichetta: string | null, valore: string | null | undefined) =>
     ? `<p>${etichetta ? `<span class="voce">${escapa(etichetta)}</span> ` : ''}${escapa(valore)}</p>`
     : '';
 
-export function pdfEtichetta(
-  intestazione: Omit<Intestazione, 'titolo'>,
-  d: DatiEtichettaPdf,
-  generatoIl: Date,
-) {
+/** HTML dell'etichetta (riquadro e stili) e delle note di controllo, per il PDF singolo e il foglio. */
+function htmlEtichetta(d: DatiEtichettaPdf) {
   const formato = d.formato ?? 'completo';
   const base = FORMATI[formato];
   // F-308: si può solo ingrandire (art. 13 par. 2–3 Reg. UE 1169/2011).
   const scala = Math.min(200, Math.max(100, d.layout?.scala ?? 100));
   const f = { ...base, pt: Math.round(base.pt * scala) / 100 };
-  const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
   const ingredienti =
     d.ingredienti.length > 0
       ? `<p><span class="voce">${escapa(d.intestazioni?.ingredienti ?? 'Ingredienti:')}</span> ${d.ingredienti
@@ -192,7 +188,7 @@ export function pdfEtichetta(
       ...ORDINE_STANDARD,
     ]),
   ];
-  const corpo = `<style>
+  const stile = `
   .etichetta { width: ${String(f.larghezza)}mm; min-height: ${String(f.altezza)}mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: ${formato === 'minima' ? '1.5' : '3'}mm; font-family: Arial, sans-serif; font-size: ${String(f.pt)}pt; line-height: 1.25; color: #000; overflow-wrap: anywhere; }
   .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; }
   .etichetta p { margin: 0 0 1mm; }
@@ -204,16 +200,82 @@ export function pdfEtichetta(
   .etichetta .codice svg { display: block; width: 100%; max-width: 45mm; height: auto; }
   .etichetta .codice-digital_link svg { width: 18mm; }
   .etichetta .codice .uri { font-size: 6pt; overflow-wrap: anywhere; }
-  .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }
-</style>
-<div class="etichetta formato-${formato}" lang="${escapa(d.lingua ?? 'it')}">
+  .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }`;
+  const etichetta = `<div class="etichetta formato-${formato}" lang="${escapa(d.lingua ?? 'it')}">
 ${ordine.map((b) => blocchi[b]).join('\n')}
-</div>
-<div class="controllo">
+</div>`;
+  const controllo = `<div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
 ${d.codice ? '<p>Codice GS1: il GTIN è quello inserito dall’operatore; dimensioni e leggibilità del simbolo vanno provate con uno scanner sulla stampante in uso.</p>' : ''}
 <p>Calcolo automatico, da verificare: elenco degli ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati e arrotondati. La responsabilità delle informazioni resta dell’operatore del settore alimentare.</p>
 ${mancanze}
 </div>`;
+  return { stile, etichetta, controllo };
+}
+
+export function pdfEtichetta(
+  intestazione: Omit<Intestazione, 'titolo'>,
+  d: DatiEtichettaPdf,
+  generatoIl: Date,
+) {
+  const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
+  const h = htmlEtichetta(d);
+  const corpo = `<style>${h.stile}\n</style>\n${h.etichetta}\n${h.controllo}`;
   return documentoPdf({ intestazione: { ...intestazione, titolo }, corpo, dati: d, generatoIl });
+}
+
+/** F-307: foglio o rotolo su cui ripetere l'etichetta (misure in mm, posizioni già calcolate). */
+export interface FoglioEtichettePdf {
+  paginaLarghezzaMm: number;
+  paginaAltezzaMm: number;
+  etichettaLarghezzaMm: number;
+  etichettaAltezzaMm: number;
+  /** Per ogni pagina, la posizione di ogni etichetta dal bordo sinistro e dall'alto. */
+  pagine: { xMm: number; yMm: number }[][];
+}
+
+/**
+ * F-307: le copie dell'etichetta sui posti del foglio o del rotolo, pagina grande quanto il
+ * formato e senza intestazione né piè di pagina (stamperebbero sopra le etichette). Le misure e i
+ * caratteri dell'etichetta sono quelli del suo formato: il riquadro riempie il posto, il testo non
+ * si rimpicciolisce (l'api rifiuta i posti più piccoli del formato). Le note di controllo restano
+ * nel PDF della singola etichetta.
+ */
+export function pdfFoglioEtichette(
+  intestazione: Omit<Intestazione, 'titolo'>,
+  d: DatiEtichettaPdf,
+  foglio: FoglioEtichettePdf,
+  generatoIl: Date,
+) {
+  const titolo = `Etichette – ${d.denominazione ?? 'retro'}`;
+  const h = htmlEtichetta(d);
+  const mm = (v: number) => `${String(v)}mm`;
+  const pagine = foglio.pagine
+    .map(
+      (posti) =>
+        `<section class="pagina">${posti
+          .map(
+            (p) =>
+              `<div class="posto" style="left:${mm(p.xMm)};top:${mm(p.yMm)}">${h.etichetta}</div>`,
+          )
+          .join('')}</section>`,
+    )
+    .join('\n');
+  const corpo = `<style>${h.stile}
+  @page { size: ${mm(foglio.paginaLarghezzaMm)} ${mm(foglio.paginaAltezzaMm)}; margin: 0; }
+  .pagina { position: relative; width: ${mm(foglio.paginaLarghezzaMm)}; height: ${mm(foglio.paginaAltezzaMm)}; overflow: hidden; break-after: page; }
+  .pagina:last-child { break-after: auto; }
+  .posto { position: absolute; width: ${mm(foglio.etichettaLarghezzaMm)}; height: ${mm(foglio.etichettaAltezzaMm)}; overflow: hidden; }
+  .posto .etichetta { width: 100%; min-height: 0; height: 100%; border: none; }
+</style>
+${pagine}`;
+  return {
+    ...documentoPdf({
+      intestazione: { ...intestazione, titolo },
+      corpo,
+      dati: { etichetta: d, foglio },
+      generatoIl,
+    }),
+    senzaIntestazione: true,
+  };
 }

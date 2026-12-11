@@ -160,6 +160,22 @@ export const MODELLI_FORMATO_STAMPA: readonly (MisureFormato & { codice: string;
       spazioRigheMm: 0,
     },
     {
+      // F-307: posti 105 × 148,5 mm, dove entra l'etichetta di prodotto nel formato completo.
+      codice: 'a4_2x2',
+      nome: 'A4 · 4 etichette 105 × 148,5 mm',
+      tipo: 'foglio',
+      paginaLarghezzaMm: 210,
+      paginaAltezzaMm: 297,
+      etichettaLarghezzaMm: 105,
+      etichettaAltezzaMm: 148.5,
+      colonne: 2,
+      righe: 2,
+      margineAltoMm: 0,
+      margineSinistroMm: 0,
+      spazioColonneMm: 0,
+      spazioRigheMm: 0,
+    },
+    {
       codice: 'a4_2x7',
       nome: 'A4 · 14 etichette 99,1 × 38,1 mm',
       tipo: 'foglio',
