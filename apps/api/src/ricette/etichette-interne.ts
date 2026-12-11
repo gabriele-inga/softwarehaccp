@@ -3,17 +3,24 @@
  * conservazione per ricetta: lettura come le ricette, scrittura con `config_registri`. La stampa
  * la fa chi registra le preparazioni (`registri` in scrittura sulla sede, anche il Dipendente):
  * si registra nel registro di sede `etichetta_interna` e nell'audit, poi il browser stampa.
- * Fonte: docs/ricerche/F-103-etichette-interne.md
+ * F-144: etichetta di produzione e di abbattimento: operatore, lotti di origine, registrazione
+ * «Abbattimento e bonifica» (F-147) della sede; campi facoltativi scelti dall'azienda
+ * (`config_registri`).
+ * Fonti: docs/ricerche/F-103-etichette-interne.md, docs/ricerche/F-144-etichette-abbattimento.md
  */
 import {
   audit,
   creaEtichettaInterna,
   datiGrafoRicette,
   elencoEtichetteInterne,
+  ingredientiDi,
+  leggiCampiEtichettaInterna,
   leggiDurataInterna,
   leggiPreparazione,
   leggiRicetta,
   nomiUtenti,
+  registrazioniAbbattimento,
+  salvaCampiEtichettaInterna,
   salvaDurataInterna,
   withTenant,
   type Db,
@@ -22,18 +29,24 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  abbattimentoDaValori,
   allergeniRicetta,
+  campiEtichettaInterna,
   costruisciGrafo,
   dataLocale,
   scadenzaInterna,
   schemaDatiDurataInterna,
+  schemaDatiImpostazioniEtichettaInterna,
   schemaDurataInterna,
   schemaErrore,
   schemaEtichettaInterna,
+  schemaImpostazioniEtichettaInterna,
   schemaParametriSede,
+  schemaParametriTenant,
   schemaPropostaEtichettaInterna,
   schemaRegistroEtichetteInterne,
   schemaRichiestaEtichettaInterna,
+  type AbbattimentoEtichetta,
   type DurataInterna,
   type PropostaEtichettaInterna,
 } from '@haccp/shared';
@@ -59,8 +72,23 @@ async function preparazioneDellaSede(tx: Tx, sedeId: string, id: string) {
   return p;
 }
 
-/** Dati proposti per la stampa: durata e conservazione della ricetta, allergeni dall'albero. */
-async function proposta(tx: Tx, p: RigaPreparazione): Promise<PropostaEtichettaInterna> {
+/** Giorni all'indietro per proporre le registrazioni di abbattimento (scelta d'interfaccia). */
+const GIORNI_ABBATTIMENTI_RECENTI = 30;
+
+const abbattimentoDi = (r: { id: string; valori: unknown }): AbbattimentoEtichetta =>
+  abbattimentoDaValori(
+    r.id,
+    r.valori && typeof r.valori === 'object' ? (r.valori as Record<string, unknown>) : {},
+  );
+
+/**
+ * Dati proposti per la stampa: durata e conservazione della ricetta, allergeni dall'albero,
+ * operatore e lotti della preparazione, abbattimenti recenti della sede (F-144).
+ */
+async function proposta(
+  tx: Tx,
+  p: RigaPreparazione,
+): Promise<Omit<PropostaEtichettaInterna, 'abbattimenti'>> {
   const d = p.ricettaId ? await leggiDurataInterna(tx, p.ricettaId) : null;
   const giorni = d?.giorni ?? null;
   let allergeni = { contiene: [], tracce: [], completo: false } as Pick<
@@ -72,6 +100,10 @@ async function proposta(tx: Tx, p: RigaPreparazione): Promise<PropostaEtichettaI
     const a = allergeniRicetta(p.ricettaId, g.ricette, g.materie);
     allergeni = { contiene: a.contiene, tracce: a.tracce, completo: a.completo };
   }
+  const nomi = await nomiUtenti(tx, [p.creatoDa]);
+  const lotti = (await ingredientiDi(tx, p.id))
+    .map((i) => i.codiceLotto ?? i.lottoInterno)
+    .filter((c): c is string => c !== null);
   return {
     preparazioneId: p.id,
     nome: p.nome,
@@ -81,6 +113,10 @@ async function proposta(tx: Tx, p: RigaPreparazione): Promise<PropostaEtichettaI
     conservazione: d?.conservazione ?? null,
     giorni,
     ...allergeni,
+    preparataDa: nomi.get(p.creatoDa) ?? '',
+    lottiOrigine: [...new Set(lotti)],
+    abbattimento: null,
+    campi: campiEtichettaInterna(await leggiCampiEtichettaInterna(tx)),
   };
 }
 
@@ -88,6 +124,58 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
   const app = istanza.withTypeProvider<ZodTypeProvider>();
   const parametriRicetta = z.object({ tenantId: z.uuid(), ricettaId: z.uuid() });
   const parametriPreparazione = schemaParametriSede.extend({ preparazioneId: z.uuid() });
+
+  app.get(
+    '/etichette-interne/impostazioni',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Campi facoltativi stampati sulle etichette interne (senza impostazioni: tutti)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: schemaImpostazioniEtichettaInterna, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaRicette(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => ({
+        campi: campiEtichettaInterna(await leggiCampiEtichettaInterna(tx)),
+      }));
+    },
+  );
+
+  app.put(
+    '/etichette-interne/impostazioni',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Sceglie i campi facoltativi delle etichette interne',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaDatiImpostazioniEtichettaInterna,
+        response: { 200: schemaImpostazioniEtichettaInterna, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const salvati = await leggiCampiEtichettaInterna(tx);
+        const prima = campiEtichettaInterna(salvati);
+        const campi = campiEtichettaInterna(req.body.campi);
+        await salvaCampiEtichettaInterna(tx, ctx.tenantId, campi, ctx.userId);
+        await audit(tx, contestoAudit(ctx), {
+          azione: salvati ? 'modifica' : 'crea',
+          entitaTipo: 'impostazioni_etichetta_interna',
+          entitaId: ctx.tenantId,
+          prima: { campi: prima },
+          dopo: { campi },
+        });
+        return { campi };
+      });
+    },
+  );
 
   app.get(
     '/ricette/:ricettaId/durata-interna',
@@ -164,9 +252,14 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
     async (req) => {
       const ctx = contesto(req);
       richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
-      return withTenant(db, contestoDb(ctx), async (tx) =>
-        proposta(tx, await preparazioneDellaSede(tx, req.params.sedeId, req.params.preparazioneId)),
-      );
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const p = await preparazioneDellaSede(tx, req.params.sedeId, req.params.preparazioneId);
+        const da = new Date(Date.now() - GIORNI_ABBATTIMENTI_RECENTI * 86_400_000);
+        return {
+          ...(await proposta(tx, p)),
+          abbattimenti: (await registrazioniAbbattimento(tx, p.sedeId, { da })).map(abbattimentoDi),
+        };
+      });
     },
   );
 
@@ -190,6 +283,17 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
       const etichetta = await withTenant(db, contestoDb(ctx), async (tx) => {
         const p = await preparazioneDellaSede(tx, sedeId, preparazioneId);
         const { giorni, ...base } = await proposta(tx, p);
+        let abbattimento: AbbattimentoEtichetta | null = null;
+        if (b.registrazioneId) {
+          const [r] = await registrazioniAbbattimento(tx, sedeId, { id: b.registrazioneId });
+          if (!r)
+            throw new ErroreApi(
+              422,
+              'ABBATTIMENTO_NON_VALIDO',
+              'Registrazione di abbattimento non trovata in questa sede (o sostituita da una correzione)',
+            );
+          abbattimento = abbattimentoDi(r);
+        }
         const riga = await creaEtichettaInterna(tx, {
           tenantId: ctx.tenantId,
           sedeId,
@@ -198,6 +302,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
           scadenza: b.scadenza === undefined ? base.scadenza : b.scadenza,
           conservazione:
             b.conservazione === undefined ? base.conservazione : b.conservazione || null,
+          registrazioneId: abbattimento?.registrazioneId ?? null,
           stampataDa: ctx.userId,
         });
         await audit(tx, contestoAudit(ctx), {
@@ -212,6 +317,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             scadenza: riga.scadenza,
             conservazione: riga.conservazione,
             giorniRicetta: giorni,
+            registrazioneId: riga.registrazioneId,
           },
         });
         const nomi = await nomiUtenti(tx, [ctx.userId]);
@@ -222,6 +328,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
           copie: riga.copie,
           scadenza: riga.scadenza,
           conservazione: riga.conservazione,
+          abbattimento,
           operatore: nomi.get(ctx.userId) ?? '',
           stampataIl: riga.stampataIl.toISOString(),
         };
@@ -264,6 +371,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             copie: r.etichetta.copie,
             scadenza: r.etichetta.scadenza,
             conservazione: r.etichetta.conservazione,
+            registrazioneId: r.etichetta.registrazioneId,
             operatore: nomi.get(r.etichetta.stampataDa) ?? '',
             stampataIl: r.etichetta.stampataIl.toISOString(),
           })),
