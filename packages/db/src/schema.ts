@@ -2868,6 +2868,60 @@ export const riesamePiano = pgTable(
   ],
 );
 
+/**
+ * F-226: planimetria di un locale (una per locale) con attrezzature, punti di controllo, note e
+ * frecce di flusso. Coordinate normalizzate 0–1 sull'immagine (o su un foglio bianco senza
+ * immagine); `proporzione` = altezza/larghezza dell'immagine. Marcatori e flussi sono un unico
+ * disegno validato dall'api (`schemaDisegnoPlanimetria` di `@haccp/shared`). Mai cancellata da
+ * `app_user`: si svuota.
+ */
+export const planimetriaLocale = pgTable(
+  'planimetria_locale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id').notNull(),
+    /** Immagine della pianta (tabella `file`, PNG/JPEG/WebP della stessa sede), facoltativa. */
+    fileId: uuid('file_id'),
+    proporzione: numeric('proporzione', { precision: 6, scale: 4, mode: 'number' }).notNull(),
+    marcatori: jsonb('marcatori').notNull().default([]),
+    flussi: jsonb('flussi').notNull().default([]),
+    note: text('note'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('planimetria_locale_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('planimetria_locale_locale_key').on(t.tenantId, t.localeId),
+    foreignKey({
+      name: 'planimetria_locale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'planimetria_locale_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'planimetria_locale_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    index('planimetria_locale_sede_idx').on(t.tenantId, t.sedeId),
+    check(
+      'planimetria_locale_proporzione',
+      sql`${t.proporzione} >= 0.1 AND ${t.proporzione} <= 10`,
+    ),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
