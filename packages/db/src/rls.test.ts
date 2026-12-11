@@ -103,6 +103,7 @@ describe('ruoli e configurazione RLS', () => {
       'checklist_verifica',
       'compilazione_documento',
       'contaminazione_crociata',
+      'contenitore_rifiuti',
       'controllo_atteso',
       'ddt',
       'dispositivo',

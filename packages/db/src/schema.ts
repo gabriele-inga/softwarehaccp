@@ -3235,4 +3235,50 @@ export const sottoscrizionePush = pgTable(
   (t) => [unique('sottoscrizione_push_utente_endpoint_key').on(t.utenteId, t.endpoint)],
 );
 
+/**
+ * F-224: contenitori dei rifiuti della sede (Reg. CE 852/2004, all. II, cap. VI; ricerca in
+ * docs/ricerche/F-224-rifiuti.md). Ogni contenitore ha il suo punto di controllo dal template
+ * "rifiuti": la frequenza di svuotamento la decide l'azienda sul punto, nessun valore predefinito.
+ */
+export const contenitoreRifiuti = pgTable(
+  'contenitore_rifiuti',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id'),
+    nome: text('nome').notNull(),
+    /** Testo libero (es. organico, carta, oli esausti). */
+    tipoRifiuto: text('tipo_rifiuto'),
+    /** Dove si porta il contenitore o il rifiuto (deposito, punto di raccolta). */
+    deposito: text('deposito'),
+    /** Contenitore chiudibile (all. II, cap. VI, punto 2); `null` = non indicato. */
+    chiudibile: boolean('chiudibile'),
+    note: text('note'),
+    puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('contenitore_rifiuti_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'contenitore_rifiuti_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'contenitore_rifiuti_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'contenitore_rifiuti_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+    index('contenitore_rifiuti_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
 // ── fine corsia B ──
