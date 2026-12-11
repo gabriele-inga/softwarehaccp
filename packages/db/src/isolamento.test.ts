@@ -157,6 +157,7 @@ const MAI_CANCELLATI = [
   'scia_sede',
   'accesso_ispettore',
   'strumento_misura',
+  'riesame_piano',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -238,6 +239,7 @@ const GRANT_ATTESI: Record<string, string> = {
   accesso_ispettore: 'SIU',
   strumento_misura: 'SIU',
   verifica_strumento: 'SI',
+  riesame_piano: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 

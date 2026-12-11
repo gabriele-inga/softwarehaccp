@@ -250,3 +250,30 @@ Strumenti di misura della sede (termometri, sonde, registratori, bilance…) con
 Colonne nuove: `punto_controllo.strumento_obbligatorio boolean default false` (la compilazione chiede lo strumento usato); `registrazione.strumento_id uuid` (FK composta `registrazione_strumento_fk` → `strumento_misura`), incluso nell'hash della versione solo se valorizzato (`registrazione_contenuto` aggiornata: gli hash esistenti non cambiano). `scadenza_avvisata.entita_tipo` ammette `strumento_misura`.
 
 RLS + FORCE, `tenant_isolation` e `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE` su `strumento_misura`, `SELECT, INSERT` su `verifica_strumento`. Migrazioni `0118_strumenti_misura.sql`, `0119_strumenti_misura_rls.sql`.
+
+### `riesame_piano` e scadenza del riesame sul `piano` (F-228)
+Riesame periodico documentato del piano HACCP (e del manuale della sede, F-174): §20 delle Linee guida ("verifica periodica"), vedi `docs/PIANO-2-SETTIMANE.md` §8 bis. **La scadenza si configura sul piano** (aziendale o di sede) e **non ha valori predefiniti**: senza configurazione nulla scade.
+
+Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le frequenze di manutenzione), `riesame_prossimo_il date` (impostabile a mano; dopo un riesame firmato = data del riesame + intervallo, oppure svuotata se senza intervallo era già passata), `riesame_preavviso_giorni int` (check 1–365; vuoto ⇒ anticipo della regola di notifica). `scadenza_avvisata.entita_tipo` ammette `riesame_piano` (con `entita_id` = piano).
+
+`riesame_piano` (mai cancellato; in `bozza` si aggiorna, `firmato` è definitivo: l'api rifiuta le modifiche):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | |
+| `piano_id` | uuid not null | FK composta → `piano`; nessun `sede_id`: la sede è quella del piano (come `proposta_piano`), verificata dall'api |
+| `stato` | text | check `bozza`, `firmato`; `firmato` ⇒ `firma_id` e `firmato_il` valorizzati (check `riesame_piano_firmato`) |
+| `eseguito_il` | date not null | non nel futuro (api) |
+| `esito` | text not null | check `nessuna_modifica`, `modifiche_necessarie` (diciture neutre, mai "conforme") |
+| `eseguito_da_testo` | text not null | partecipanti |
+| `modifiche`, `note` | text | `modifiche` obbligatorie con esito `modifiche_necessarie` (api) |
+| `piano_versione_id` | uuid | FK composta → `piano_versione` (dello stesso piano, api) |
+| `manuale_versione_id` | uuid | FK composta → `documento_versione` (versione del manuale della sede del piano, api) |
+| `proposte` | uuid[] | proposte di aggiornamento (F-152) valutate |
+| `proposta_id` | uuid | FK composta → `proposta_piano`: proposta creata alla firma con esito `modifiche_necessarie` |
+| `allegati` | uuid[] | file della funzionalità `piano` (verbale…) |
+| `registrato_da` | uuid → utente | |
+| `firma_id`, `firmato_il`, `firmato_da` | | FK composta → `firma` (F-035/F-058, entità `riesame_piano`, azione `conferma`) |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0120_riesame_piano.sql`, `0121_riesame_piano_rls.sql`. `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).

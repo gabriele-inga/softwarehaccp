@@ -67,6 +67,7 @@ import {
   rotteAccessoIspettoreTenant,
 } from './accesso-ispettore/rotte.js';
 import { rotteStrumenti } from './strumenti/rotte.js';
+import { rotteRiesame } from './riesame/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -231,6 +232,7 @@ export function buildApp({
         rotteDatiLegali(t, dipendenze);
         rotteAccessoIspettoreTenant(t, { db: dipendenze.db, urlApp, accodaExport });
         rotteStrumenti(t, dipendenze);
+        rotteRiesame(t, dipendenze);
 
         // ── fine corsia A ──
         // ── corsia B ──

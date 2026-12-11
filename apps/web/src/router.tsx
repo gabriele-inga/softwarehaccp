@@ -88,6 +88,7 @@ import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
+import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -537,6 +538,12 @@ const schedaStrumento = createRoute({
   path: '/strumenti/$sedeId/$strumentoId',
   component: PaginaStrumento,
 });
+// F-228: riesame periodico del piano (scadenza, registro, firma).
+const riesamePiano = createRoute({
+  getParentRoute: () => tenant,
+  path: '/piano/$pianoId/riesame',
+  component: PaginaRiesame,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -685,6 +692,7 @@ const alberoRotte = radice.addChildren([
     datiLegali,
     impostazioniStrumenti,
     schedaStrumento,
+    riesamePiano,
 
     // ── fine corsia A ──
     // ── corsia B ──
