@@ -162,6 +162,7 @@ const MAI_CANCELLATI = [
   'voce_campionamento',
   'esito_analisi',
   'procedura',
+  'manuale_autocontrollo',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -247,6 +248,7 @@ const GRANT_ATTESI: Record<string, string> = {
   esito_analisi: 'SIU',
   procedura: 'SIU',
   procedura_versione: 'SI',
+  manuale_autocontrollo: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 
