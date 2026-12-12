@@ -116,7 +116,7 @@ export function PaginaStatistiche() {
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
-  const economici = contesto.data?.permessi.anagrafica.livello !== 'nessuno';
+  const economici = contesto.data?.permessi.food_cost.livello !== 'nessuno';
   const tipi = TIPI_STATISTICHE.filter((x) => x !== 'costi' || economici);
   const [tipo, setTipo] = useState<TipoStatistica>('produzione');
   const [rapido, setRapido] = useState<PeriodoRapidoStatistiche | null>('trentaGiorni');

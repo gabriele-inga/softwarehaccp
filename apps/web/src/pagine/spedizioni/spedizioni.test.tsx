@@ -55,6 +55,7 @@ const contesto = (approvazione: boolean, anagrafica = 'scrittura') => ({
       FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
     ),
     registri: { livello: 'scrittura', approvazione },
+    spedizioni: { livello: 'scrittura', approvazione },
     anagrafica: { livello: anagrafica, approvazione: false },
   },
   capacita: [],

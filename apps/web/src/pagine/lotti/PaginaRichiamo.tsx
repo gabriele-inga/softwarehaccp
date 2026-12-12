@@ -585,7 +585,7 @@ function Albero({
   const contesto = useQuery(queryContesto(tenantId));
   const albero = useQuery(queryAlberoTracciabilita(tenantId, sedeId, origine));
   const [simulazione, setSimulazione] = useState(false);
-  const approva = contesto.data?.permessi.registri.approvazione ?? false;
+  const approva = contesto.data?.permessi.richiami.approvazione ?? false;
   const a = albero.data;
   return (
     <>

@@ -236,7 +236,7 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
     async (req): Promise<RisultatoRicercaLotti> => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'richiami', 'lettura', sedeId);
       const r = await withTenant(db, contestoDb(ctx), (tx) =>
         cercaLottiTracciabili(tx, sedeId, req.query.q),
       );
@@ -276,7 +276,7 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'richiami', 'lettura', sedeId);
       conOrigine(req.query);
       return withTenant(db, contestoDb(ctx), (tx) => tracciabilita(tx, sedeId, req.query));
     },
@@ -297,7 +297,7 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'richiami', 'lettura', sedeId);
       conOrigine(req.query);
       const simulazione = req.query.simulazione === true;
       const t = await withTenant(db, contestoDb(ctx), async (tx) => {
@@ -340,7 +340,7 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'richiami', 'approvazione', sedeId);
       const lotti: string[] = [];
       const produzioni: string[] = [];
       for (const l of req.body.lotti)
@@ -395,7 +395,7 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId, lottoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'richiami', 'approvazione', sedeId);
       await withTenant(db, contestoDb(ctx), async (tx) => {
         const l = await leggiLotto(tx, lottoId);
         if (l?.sedeId !== sedeId) throw nonTrovato();

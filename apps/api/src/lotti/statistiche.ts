@@ -222,9 +222,9 @@ export function rotteStatistiche(istanza: FastifyInstance, { db }: { db: Db }): 
   /** Permessi: `registri` in lettura sulla sede; il report dei costi vuole l'anagrafica. */
   const permessi = (req: Parameters<typeof contesto>[0], f: FiltriStatistiche, sedeId: string) => {
     const ctx = contesto(req);
-    richiedi(ctx, 'registri', 'lettura', sedeId);
-    if (STATISTICHE_ECONOMICHE.includes(f.tipo)) richiedi(ctx, 'anagrafica', 'lettura');
-    return { ctx, economici: can(ctx, 'anagrafica', 'lettura') };
+    richiedi(ctx, 'report', 'lettura', sedeId);
+    if (STATISTICHE_ECONOMICHE.includes(f.tipo)) richiedi(ctx, 'food_cost', 'lettura');
+    return { ctx, economici: can(ctx, 'food_cost', 'lettura') };
   };
 
   app.get(

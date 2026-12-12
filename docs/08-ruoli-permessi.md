@@ -25,6 +25,11 @@
 | `dashboard` | Dashboard, scadenze, andamento |
 | `export` | PDF, pacchetto ispezione, export completo (quest'ultimo solo Admin) |
 | `audit` | Consultazione dell'audit log |
+| `produzione` | Lotti di produzione, consumi, fabbisogno e proposta FEFO (F-204, F-243, F-248) |
+| `spedizioni` | Spedizioni della sede (F-205, F-248) |
+| `richiami` | Albero di tracciabilità fino ai clienti, blocco dei lotti, registro di simulazioni, ritiri e richiami (F-206, F-244, F-248) |
+| `food_cost` | Food cost dei prodotti e costo effettivo dei lotti (F-207, F-248) |
+| `report` | Statistiche e cruscotto di produzione (F-208, F-245, F-248) |
 
 ## Matrice default ruolo × funzionalità
 | Funzionalità | Amministratore | Responsabile HACCP | Dipendente | Consulente esterno | Auditor |
@@ -42,6 +47,13 @@
 | dashboard | L | L | — (vede solo "Oggi") | L | L |
 | export | S (+ export completo) | S | — | S | S (solo pacchetto ispezione, se concesso) |
 | audit | L | L (proprie sedi) | — | L | — |
+| produzione | G + A | S + A | S | L | L |
+| spedizioni | G + A | S + A | S | L | L |
+| richiami | G + A | S + A | S | L | L |
+| food_cost | G | L | — | S | L |
+| report | L | L | L | L | L |
+
+F-248: le ultime cinque righe replicano i permessi che quei moduli usavano prima (`registri` per produzione, spedizioni e richiami; `anagrafica` per il food cost; `registri` in lettura per statistiche e cruscotto), così il passaggio non cambia nulla a chi non ha override. Gli override su `registri` o `anagrafica` non valgono più per questi moduli.
 
 ## Tetti per ruolo (un override non può superarli)
 | Ruolo | Tetto |
@@ -91,40 +103,44 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
 
 ## Lotti di produzione (F-204, corsia A)
-- Vedere lotti, consumi e CSV: `registri` in lettura sulla sede.
-- Registrare un lotto con i consumi: `registri` in scrittura (anche il Dipendente).
-- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `registri` (Admin, Responsabile HACCP).
-- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
-- Fabbisogno dalla ricetta e lotti proposti (F-243): `registri` in lettura sulla sede; lo scarico resta la registrazione del lotto (`registri` in scrittura).
-- I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
+- Vedere lotti, consumi e CSV: `produzione` in lettura sulla sede (F-248; prima `registri`).
+- Registrare un lotto con i consumi: `produzione` in scrittura (anche il Dipendente).
+- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `produzione` (Admin, Responsabile HACCP).
+- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `produzione` o `registri` in scrittura (per sapere se il codice si genera).
+- Fabbisogno dalla ricetta e lotti proposti (F-243): `produzione` in lettura sulla sede; lo scarico resta la registrazione del lotto (`produzione` in scrittura).
+- Il costo effettivo nel dettaglio del lotto: in più `food_cost` in lettura.
 
 ## Clienti delle spedizioni e spedizioni (F-205, corsia A)
-- Vedere i clienti delle spedizioni: `anagrafica` in lettura, oppure `registri` in scrittura in una sede (chi spedisce sceglie il cliente). CSV: `anagrafica` in lettura.
+- Vedere i clienti delle spedizioni: `anagrafica` in lettura, oppure `spedizioni` in scrittura in una sede (chi spedisce sceglie il cliente). CSV: `anagrafica` in lettura.
 - Aggiungere, modificare, disattivare un cliente: `anagrafica` in scrittura (Admin, Consulente).
-- Vedere le spedizioni della sede e il CSV: `registri` in lettura; registrarle: `registri` in scrittura (anche il Dipendente); eliminarle: approvazione su `registri`.
-- Capacità dedicate (profili "Produzione" e "Magazzino") con F-248.
+- Vedere le spedizioni della sede e il CSV: `spedizioni` in lettura (F-248; prima `registri`); registrarle: `spedizioni` in scrittura (anche il Dipendente); eliminarle: approvazione su `spedizioni`.
 
 ## Codici lotto interni delle materie prime (F-240, corsia A)
 - Formato del codice interno dei lotti ricevuti e codici delle materie prime: `config_registri` in scrittura; lettura anche con `registri` in scrittura.
 - Scrivere a mano il codice interno all'arrivo (o lasciarlo generare): `registri` in scrittura sulla sede, come gli altri dati del lotto ricevuto.
 
 ## Tracciabilità fino ai clienti e richiamo (F-206, corsia A)
-- Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `registri` in lettura sulla sede.
-- Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `registri` (Admin, Responsabile HACCP, Consulente; il Dipendente no).
-- Registro dei richiami (F-244): vederlo con `registri` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `registri` (ritiro e richiamo bloccano i lotti).
-- Capacità dedicate ai richiami con F-248.
+- Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `richiami` in lettura sulla sede (F-248; prima `registri`).
+- Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `richiami` (Admin, Responsabile HACCP; il Dipendente no).
+- Registro dei richiami (F-244): vederlo con `richiami` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `richiami` (ritiro e richiamo bloccano i lotti).
 
 ## Food cost (F-207, corsia A)
-- Vedere il food cost dei prodotti e il costo effettivo nel dettaglio dei lotti di produzione: `anagrafica` in lettura (i costi sono dati aziendali, non di sede).
-- Modificare i parametri (manodopera, energia, spese generali, imballo, etichetta, margine obiettivo, IVA, prezzo attuale): `anagrafica` in scrittura o gestione.
+- Vedere il food cost dei prodotti e il costo effettivo nel dettaglio dei lotti di produzione: `food_cost` in lettura (F-248; prima `anagrafica`; i costi sono dati aziendali, non di sede).
+- Modificare i parametri (manodopera, energia, spese generali, imballo, etichetta, margine obiettivo, IVA, prezzo attuale): `food_cost` in scrittura o gestione.
 - Scrivere il costo d'acquisto di un lotto ricevuto: `registri` in scrittura sulla sede, come gli altri dati del lotto.
 
 ## Statistiche (F-208, corsia A)
-- Vedere le statistiche della sede e scaricarne il CSV: `registri` in lettura sulla sede.
-- Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `anagrafica` in lettura.
+- Vedere le statistiche della sede e scaricarne il CSV: `report` in lettura sulla sede (F-248; prima `registri`).
+- Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `food_cost` in lettura.
 
 ## Cruscotto di produzione (F-245, corsia A)
-- Vedere il cruscotto della sede: `registri` in lettura sulla sede. Sola lettura: le azioni rapide portano alle pagine dei moduli, ognuna con i suoi permessi.
+- Vedere il cruscotto della sede: `report` in lettura sulla sede (F-248). Sola lettura: le azioni rapide portano alle pagine dei moduli, ognuna con i suoi permessi.
+
+## Profili "Produzione" e "Magazzino" (F-248, corsia A)
+- Nell'editor dei permessi di un membro (F-021) si può **partire da un profilo**: compila gli override dell'ambito scelto (tutte le sedi o una sede), ridotti al tetto del ruolo; ogni voce si cambia prima di salvare. Non sono ruoli nuovi: il ruolo resta (di solito Dipendente) e il salvataggio segue le regole di sicurezza (chi concede non supera quanto possiede, audit prima/dopo).
+- **Produzione**: `registri` S, `produzione` S, `spedizioni` L, `richiami` L, `report` L, `food_cost` —.
+- **Magazzino**: `registri` S (ricevimento merci), `produzione` L, `spedizioni` S, `richiami` L, `report` L, `food_cost` —.
+- Sono valori dimostrativi (`packages/shared/src/permessi.ts`, `VOCI_PROFILI_PERMESSI`): l'organizzazione del lavoro è dell'azienda, nessun obbligo normativo.
 
 ## Pulsante di emergenza (F-209, corsia A)
 - Vedere il pulsante, le emergenze della sede e i tipi: `registri` in lettura.

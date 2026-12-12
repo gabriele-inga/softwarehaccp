@@ -192,7 +192,7 @@ export function PaginaDettaglioRichiamo() {
     enabled: Boolean(sede),
   });
   const r = dettaglio.data;
-  const approva = contesto.data?.permessi.registri.approvazione ?? false;
+  const approva = contesto.data?.permessi.richiami.approvazione ?? false;
   return (
     <ContenitorePagina larghezza="stretta">
       <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />

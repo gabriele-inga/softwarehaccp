@@ -148,7 +148,7 @@ export function PaginaFoodCost() {
   const elenco = useQuery(queryFoodCost(tenantId));
   const [filtro, setFiltro] = useState<Filtro>('tutti');
   const idFiltro = useId();
-  const livello = contesto.data?.permessi.anagrafica.livello ?? 'nessuno';
+  const livello = contesto.data?.permessi.food_cost.livello ?? 'nessuno';
   const modifica = livello === 'scrittura' || livello === 'gestione';
   const prodotti = (elenco.data?.prodotti ?? []).filter((p) =>
     filtro === 'incompleti' ? p.incompleto : filtro === 'sottoObiettivo' ? p.sottoObiettivo : true,

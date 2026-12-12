@@ -56,6 +56,7 @@ const contesto = (approvazione: boolean, configLivello = 'scrittura') => ({
       FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
     ),
     registri: { livello: 'scrittura', approvazione },
+    produzione: { livello: 'scrittura', approvazione },
     config_registri: { livello: configLivello, approvazione: false },
   },
   capacita: [],

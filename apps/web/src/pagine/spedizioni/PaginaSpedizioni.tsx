@@ -272,8 +272,8 @@ export function PaginaSpedizioni() {
     enabled: sede !== undefined,
   });
   const permessi = contesto.data?.permessi;
-  const scrive = ['scrittura', 'gestione'].includes(permessi?.registri.livello ?? 'nessuno');
-  const approva = permessi?.registri.approvazione ?? false;
+  const scrive = ['scrittura', 'gestione'].includes(permessi?.spedizioni.livello ?? 'nessuno');
+  const approva = permessi?.spedizioni.approvazione ?? false;
   const filtrato = Object.values(attivi).some(Boolean);
   return (
     <ContenitorePagina larghezza="stretta">
