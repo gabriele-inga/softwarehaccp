@@ -69,6 +69,25 @@ import {
 
 // ── fine corsia A ──
 // ── corsia B ──
+import { rotteMenuAllergeni } from './allergeni/menu.js';
+import { rotteAllergeni } from './allergeni/rotte.js';
+import { rotteContaminazione } from './contaminazione/rotte.js';
+import { rotteLayoutEtichetta } from './etichette/layout.js';
+import { rotteBancaDati } from './banca-dati/ciqual.js';
+import { rotteFormatiStampa } from './etichette/formati.js';
+import { rotteGiacenze } from './giacenze/rotte.js';
+import { rottePush } from './push/rotte.js';
+import { rotteRifiuti } from './rifiuti/rotte.js';
+import { rotteOrganigramma } from './organigramma/rotte.js';
+import { rotteRegionale } from './regionale/rotte.js';
+import { rotteIgienePersonale } from './igiene/rotte.js';
+import { rotteStampeEtichette } from './etichette/stampe.js';
+import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
+import { rotteMateriePrime } from './materie-prime/rotte.js';
+import { rotteCsvRicette } from './ricette/csv.js';
+import { rotteRicette } from './ricette/rotte.js';
+import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
+import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
 import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
@@ -102,6 +121,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   subResponsabili?: SubResponsabile[];
   /** F-069: smistamento immediato delle notifiche di un tenant (dopo il commit). */
   smistaNotifiche?: (tenantId: string) => Promise<void>;
+  /** F-094: chiave pubblica VAPID (assente = notifiche push non configurate). */
+  chiavePubblicaPush?: string;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -123,6 +144,7 @@ export function buildApp({
   limitiAccesso = true,
   accodaScansione,
   hsts = false,
+  chiavePubblicaPush,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -184,6 +206,12 @@ export function buildApp({
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);
       rotteAccettazioneInviti(api, dipendenze);
+      // ── corsia B ──
+      // F-309: pagina pubblica dell'etichetta (e-label), senza sessione e fuori dal tenant.
+      rotteEtichettePubbliche(api, dipendenze);
+      // F-094: iscrizione alle notifiche push dal profilo (globale per l'utente).
+      rottePush(api, { ...dipendenze, chiavePubblicaPush });
+      // ── fine corsia B ──
       ambitoTenant(api, dipendenze, (t) => {
         rotteAzienda(t, dipendenze);
         rotteSedi(t, dipendenze);
@@ -232,6 +260,24 @@ export function buildApp({
 
         // ── fine corsia A ──
         // ── corsia B ──
+        rotteAllergeni(t, dipendenze);
+        rotteMenuAllergeni(t, dipendenze);
+        rotteContaminazione(t, dipendenze);
+        rotteSchedaProdotto(t, dipendenze);
+        rotteEtichetteInterne(t, dipendenze);
+        rotteGiacenze(t, dipendenze);
+        rotteLayoutEtichetta(t, dipendenze);
+        rotteBancaDati(t);
+        rotteFormatiStampa(t, dipendenze);
+        rotteStampeEtichette(t, { db: dipendenze.db, archivio, accodaExport });
+        rotteEtichette(t, { db: dipendenze.db, urlApp });
+        rotteMateriePrime(t, dipendenze);
+        rotteRicette(t, dipendenze);
+        rotteCsvRicette(t, dipendenze);
+        rotteRifiuti(t, dipendenze);
+        rotteOrganigramma(t, dipendenze);
+        rotteRegionale(t, dipendenze);
+        rotteIgienePersonale(t, { db: dipendenze.db, smistaNotifiche });
         rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });

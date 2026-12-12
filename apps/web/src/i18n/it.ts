@@ -29,6 +29,20 @@ import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
+import { testiAllergeni } from './it/allergeni.js';
+import { testiContaminazione } from './it/contaminazione.js';
+import { testiCsvRicette } from './it/csv-ricette.js';
+import { testiEtichette } from './it/etichette.js';
+import { testiEtichetteInterne } from './it/etichette-interne.js';
+import { testiFormatiStampa } from './it/formati-stampa.js';
+import { testiGiacenze } from './it/giacenze.js';
+import { testiMateriePrime } from './it/materie-prime.js';
+import { testiPush } from './it/push.js';
+import { testiRicette } from './it/ricette.js';
+import { testiRifiuti } from './it/rifiuti.js';
+import { testiOrganigramma } from './it/organigramma.js';
+import { testiRegionale } from './it/regionale.js';
+import { testiIgiene } from './it/igiene.js';
 import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
@@ -58,6 +72,20 @@ export const it = {
 
   // ── fine corsia A ──
   // ── corsia B ──
+  ...testiAllergeni,
+  ...testiContaminazione,
+  ...testiCsvRicette,
+  ...testiEtichette,
+  ...testiEtichetteInterne,
+  ...testiFormatiStampa,
+  ...testiGiacenze,
+  ...testiMateriePrime,
+  ...testiPush,
+  ...testiRicette,
+  ...testiRifiuti,
+  ...testiOrganigramma,
+  ...testiRegionale,
+  ...testiIgiene,
   ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;

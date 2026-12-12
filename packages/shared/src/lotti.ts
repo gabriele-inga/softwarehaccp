@@ -106,27 +106,7 @@ export const schemaFiltriDdt = z.object({
   registrazioneId: z.uuid().optional(),
 });
 
-/** F-142: ricetta con gli ingredienti predefiniti (materie prime). */
-export const schemaDatiRicetta = z.object({
-  nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
-  ingredienti: z.array(z.uuid()).max(50).optional(),
-  note: testo(500).nullable().optional(),
-});
-export type DatiRicetta = z.input<typeof schemaDatiRicetta>;
-export const schemaModificaRicetta = schemaDatiRicetta
-  .partial()
-  .extend({ attiva: z.boolean().optional() });
-export const schemaRicetta = z
-  .object({
-    id: z.uuid(),
-    nome: z.string(),
-    ingredienti: z.array(z.uuid()),
-    note: z.string().nullable(),
-    attiva: z.boolean(),
-  })
-  .meta({ id: 'Ricetta' });
-export type Ricetta = z.infer<typeof schemaRicetta>;
-export const schemaElencoRicette = z.object({ ricette: z.array(schemaRicetta) });
+// Le ricette (F-142) sono in `ricette.ts` (modulo della corsia B, F-300).
 
 /** F-142: ingrediente usato: un lotto ricevuto oppure un'altra preparazione della sede. */
 export const schemaIngredienteUsato = z.union([

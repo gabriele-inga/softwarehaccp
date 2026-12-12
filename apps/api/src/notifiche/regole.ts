@@ -27,7 +27,13 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
-import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  richiediFunzione,
+} from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -86,6 +92,8 @@ export function rotteRegoleNotifica(istanza: FastifyInstance, { db }: { db: Db }
       const ctx = contesto(req);
       const b = req.body;
       richiedi(ctx, 'notifiche', 'gestione', b.sedeId ?? undefined);
+      // F-094: il canale push è della funzione `notifiche_push` (piano Pro).
+      if (b.canali.includes('push')) richiediFunzione(ctx, 'notifiche_push');
       return withTenant(db, contestoDb(ctx), async (tx) => {
         if (b.sedeId && !(await leggiSede(tx, b.sedeId))) throw nonTrovato();
         const attivi = await membriAttivi(tx, ctx.tenantId, b.utenti);
