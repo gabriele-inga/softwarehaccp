@@ -1,0 +1,2 @@
+ALTER TABLE "contaminazione_crociata" ADD COLUMN "prodotto_pulizia_id" uuid;--> statement-breakpoint
+ALTER TABLE "contaminazione_crociata" ADD CONSTRAINT "contaminazione_crociata_prodotto_pulizia_fk" FOREIGN KEY ("tenant_id","prodotto_pulizia_id") REFERENCES "public"."prodotto_pulizia"("tenant_id","id") ON DELETE no action ON UPDATE no action;

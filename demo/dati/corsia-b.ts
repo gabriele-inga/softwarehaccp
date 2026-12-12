@@ -11,6 +11,7 @@ import { seminaGiacenze } from './giacenze.js';
 import { seminaIgiene } from './igiene.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaMenuAllergeni } from './menu-allergeni.js';
+import { seminaProdottiPulizia } from './prodotti-pulizia.js';
 import { seminaRicette } from './ricette.js';
 import { seminaRegionale } from './regionale.js';
 import { seminaRifiuti } from './rifiuti.js';
@@ -30,4 +31,6 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaRegionale(ctx);
   // F-220: disponibilità alla manipolazione del personale.
   await seminaIgiene(ctx);
+  // F-225: prodotti di pulizia con dosaggi, collegati al piano pulizie.
+  await seminaProdottiPulizia(ctx);
 }

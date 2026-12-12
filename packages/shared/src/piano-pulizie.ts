@@ -4,6 +4,7 @@
  * sul punto: nessun valore predefinito.
  */
 import { z } from 'zod';
+import { schemaProdottoPulizia } from './prodotti-pulizia.js';
 import { schemaFrequenza } from './punti.js';
 
 const facoltativo = (max: number) =>
@@ -25,7 +26,11 @@ export const schemaNuovaVocePulizie = z.object({
   superficie: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120),
   localeId: z.uuid().nullable().optional(),
   prodotto: facoltativo(200),
+  /** F-225: prodotto dell'anagrafica (attivo). */
+  prodottoId: z.uuid().nullable().optional(),
   metodo: facoltativo(1000),
+  /** F-225: come si verifica l'efficacia (deciso dall'azienda). */
+  verifica: facoltativo(500),
   /** Facoltativa: senza, il punto resta da configurare. */
   frequenza: schemaFrequenza.nullable().optional(),
   /** La frequenza è un valore di esempio (dati demo), segnalato in compilazione. */
@@ -38,7 +43,9 @@ export const schemaModificaVocePulizie = z.object({
   superficie: z.string().trim().min(1, { error: 'Campo obbligatorio' }).max(120).optional(),
   localeId: z.uuid().nullable().optional(),
   prodotto: facoltativo(200),
+  prodottoId: z.uuid().nullable().optional(),
   metodo: facoltativo(1000),
+  verifica: facoltativo(500),
 });
 export type ModificaVocePulizie = z.input<typeof schemaModificaVocePulizie>;
 
@@ -56,7 +63,11 @@ export const schemaVocePulizie = z
     localeId: z.uuid().nullable(),
     locale: z.string().nullable(),
     prodotto: z.string().nullable(),
+    /** F-225: prodotto dell'anagrafica con dosaggio, tempo di contatto e risciacquo. */
+    prodottoId: z.uuid().nullable(),
+    prodottoAnagrafica: schemaProdottoPulizia.nullable(),
     metodo: z.string().nullable(),
+    verifica: z.string().nullable(),
     puntoId: z.uuid(),
     attivo: z.boolean(),
     configurato: z.boolean(),
@@ -91,6 +102,8 @@ export const schemaEsecuzionePulizia = z.object({
   superficie: z.string(),
   localeId: z.uuid().nullable(),
   locale: z.string().nullable(),
+  /** F-225: prodotto della voce (anagrafica, altrimenti il testo libero). */
+  prodotto: z.string().nullable(),
   eseguitaIl: z.iso.datetime({ offset: true }),
   /** Addetto che ha registrato la versione corrente. */
   addettoId: z.uuid(),
