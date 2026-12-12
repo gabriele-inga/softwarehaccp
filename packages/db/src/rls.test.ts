@@ -102,6 +102,7 @@ describe('ruoli e configurazione RLS', () => {
       'categoria_documento',
       'checklist_verifica',
       'compilazione_documento',
+      'contaminazione_crociata',
       'controllo_atteso',
       'ddt',
       'dispositivo',

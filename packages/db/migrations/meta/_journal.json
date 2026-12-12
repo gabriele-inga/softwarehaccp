@@ -862,6 +862,20 @@
       "when": 1796949088059,
       "tag": "0122_menu_allergeni_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796950071054,
+      "tag": "0123_contaminazione_crociata",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796950072214,
+      "tag": "0124_contaminazione_crociata_rls",
+      "breakpoints": true
     }
   ]
 }
