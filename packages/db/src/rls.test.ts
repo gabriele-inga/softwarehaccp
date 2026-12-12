@@ -108,6 +108,8 @@ describe('ruoli e configurazione RLS', () => {
       'dispositivo',
       'documento',
       'documento_versione',
+      'durata_interna',
+      'etichetta_interna',
       'etichetta_prodotto',
       'export_job',
       'fase_processo',

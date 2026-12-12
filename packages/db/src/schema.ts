@@ -2834,4 +2834,70 @@ export const schedaProdotto = pgTable(
   ],
 );
 
+/**
+ * F-103: durata interna e conservazione per l'etichetta interna delle preparazioni di una
+ * ricetta (le stabilisce l'operatore: docs/ricerche/F-103-etichette-interne.md). Entrambe
+ * facoltative, nessun valore precaricato.
+ */
+export const durataInterna = pgTable(
+  'durata_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    giorni: integer('giorni'),
+    conservazione: text('conservazione'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('durata_interna_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'durata_interna_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check('durata_interna_giorni', sql`${t.giorni} IS NULL OR ${t.giorni} BETWEEN 0 AND 3650`),
+  ],
+);
+
+/** F-103: registro delle etichette interne stampate per una preparazione della sede. */
+export const etichettaInterna = pgTable(
+  'etichetta_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    preparazioneId: uuid('preparazione_id').notNull(),
+    copie: integer('copie').notNull(),
+    /** Data di massimo consumo stampata; null = spazio da compilare a mano. */
+    scadenza: date('scadenza'),
+    conservazione: text('conservazione'),
+    stampataDa: uuid('stampata_da')
+      .notNull()
+      .references(() => utente.id),
+    stampataIl: timestamp('stampata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'etichetta_interna_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'etichetta_interna_preparazione_fk',
+      columns: [t.tenantId, t.preparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    index('etichetta_interna_sede_idx').on(t.tenantId, t.sedeId, t.stampataIl),
+    index('etichetta_interna_preparazione_idx').on(t.tenantId, t.preparazioneId),
+    check('etichetta_interna_copie', sql`${t.copie} BETWEEN 1 AND 100`),
+  ],
+);
+
 // ── fine corsia B ──
