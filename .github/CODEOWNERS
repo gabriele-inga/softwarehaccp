@@ -217,3 +217,11 @@
 /apps/api/scripts/genera-ciqual.py             @Roby2708
 /packages/shared/src/banca-dati*               @Roby2708
 /apps/web/src/pagine/materie-prime/CercaBancaDati.tsx @Roby2708
+/apps/api/src/pulizie/                         @Roby2708
+/packages/db/src/prodotti-pulizia.ts           @Roby2708
+/packages/shared/src/prodotti-pulizia.ts       @Roby2708
+/apps/web/src/pagine/prodotti-pulizia/         @Roby2708
+/apps/web/src/api/prodotti-pulizia.ts          @Roby2708
+/apps/web/src/i18n/it/prodotti-pulizia.ts      @Roby2708
+/demo/dati/prodotti-pulizia.ts                 @Roby2708
+/e2e/test/prodotti-pulizia.spec.ts             @Roby2708

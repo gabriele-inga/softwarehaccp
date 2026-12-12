@@ -16,6 +16,8 @@ export interface DatiContaminazionePdf {
     descrizioneMisure: string | null;
     responsabile: string | null;
     pulizia: string | null;
+    /** F-323: prodotto di pulizia con il dosaggio. */
+    prodotto?: string | null;
   }[];
 }
 
@@ -32,9 +34,9 @@ export function pdfContaminazione(
           r.allergeni.length > 0 ? `<br>${escapa(r.allergeni.join(', '))}` : ''
         }</td><td>${escapa(r.pericolo)}</td><td>${escapa(r.misure.join(', '))}${
           r.descrizioneMisure ? `<br>${escapa(r.descrizioneMisure)}` : ''
-        }${r.pulizia ? `<br>Piano pulizie: ${escapa(r.pulizia)}` : ''}</td><td>${escapa(
-          r.responsabile ?? '',
-        )}</td></tr>`,
+        }${r.pulizia ? `<br>Piano pulizie: ${escapa(r.pulizia)}` : ''}${
+          r.prodotto ? `<br>Prodotto: ${escapa(r.prodotto)}` : ''
+        }</td><td>${escapa(r.responsabile ?? '')}</td></tr>`,
     )
     .join('\n');
   const corpo = `<h1>${titolo}</h1>
