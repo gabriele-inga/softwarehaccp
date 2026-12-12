@@ -45,6 +45,8 @@ export default defineConfig({
         // F-237: i motori dell'anteprima (pdf.js, conversione Word) si scaricano solo quando
         // si apre un file: fuori dalla precache (~1,9 MB in meno a ogni installazione).
         globIgnores: ['**/pdf.worker*.js', '**/motore-pdf-*.js', '**/motore-word-*.js'],
+        // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

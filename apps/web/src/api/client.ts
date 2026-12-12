@@ -18,6 +18,8 @@ export interface OpzioniRichiesta<T> {
   segnale?: AbortSignal;
   /** Header aggiuntivi (F-172: token del link dell'organo di controllo). */
   intestazioni?: Record<string, string>;
+  /** F-210: risposta come testo (pagina HTML dell'anteprima) invece che JSON. */
+  testo?: boolean;
 }
 
 /** Errore uniforme da una risposta non riuscita (anche per il visualizzatore dei file, F-237). */
@@ -42,11 +44,11 @@ export async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
 /** Esegue una chiamata all'API. 204 ⇒ `undefined`. */
 export async function richiesta<T = unknown>(
   percorso: string,
-  { metodo = 'GET', corpo, schema, segnale, intestazioni }: OpzioniRichiesta<T> = {},
+  { metodo = 'GET', corpo, schema, segnale, intestazioni, testo }: OpzioniRichiesta<T> = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
     ...intestazioni,
-    accept: 'application/json',
+    accept: testo ? 'text/html, application/json' : 'application/json',
     // Inviato sempre: obbligatorio sulle mutazioni, innocuo sulle letture.
     [HEADER_ANTI_CSRF.nome]: HEADER_ANTI_CSRF.valore,
   };
@@ -69,6 +71,7 @@ export async function richiesta<T = unknown>(
 
   if (!risposta.ok) throw await erroreDaRisposta(risposta);
   if (risposta.status === 204) return undefined as T;
+  if (testo) return (await risposta.text()) as T;
   const dati: unknown = await risposta.json();
   return schema ? schema.parse(dati) : (dati as T);
 }
@@ -76,6 +79,8 @@ export async function richiesta<T = unknown>(
 export const api = {
   get: <T>(percorso: string, schema?: z.ZodType<T>, segnale?: AbortSignal) =>
     richiesta(percorso, { schema, segnale }),
+  testo: (percorso: string, segnale?: AbortSignal) =>
+    richiesta<string>(percorso, { segnale, testo: true }),
   post: <T>(percorso: string, corpo?: unknown, schema?: z.ZodType<T>) =>
     richiesta(percorso, { metodo: 'POST', corpo, schema }),
   put: <T>(percorso: string, corpo: unknown, schema?: z.ZodType<T>) =>

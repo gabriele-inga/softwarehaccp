@@ -212,6 +212,21 @@ function CompilaManuale({ tenantId, sedeId }: { tenantId: string; sedeId: string
   );
 }
 
+/** F-210: il manuale di autocontrollo generato dai dati diventa una versione di questo manuale. */
+function LinkAutocontrollo({ tenantId }: { tenantId: string }) {
+  const { t } = useTranslation('manualeAutocontrollo');
+  return (
+    <Scheda className="flex flex-col gap-2">
+      <IntestazioneScheda titolo={t('titolo')} descrizione={t('apriNota')} />
+      <Pulsante asChild variante="secondario" className="self-start">
+        <Link to="/t/$tenantId/documenti/manuale/autocontrollo" params={{ tenantId }}>
+          {t('apri')}
+        </Link>
+      </Pulsante>
+    </Scheda>
+  );
+}
+
 function Manuale({ tenantId, m }: { tenantId: string; m: ManualeSede }) {
   const { t } = useTranslation('manuale');
   const [salvato, setSalvato] = useState<string | null>(null);
@@ -300,6 +315,7 @@ function Manuale({ tenantId, m }: { tenantId: string; m: ManualeSede }) {
           </ElencoRighe>
         </Scheda>
       ) : null}
+      {m.puoScrivere ? <LinkAutocontrollo tenantId={tenantId} /> : null}
       {m.puoScrivere && inBozza ? (
         <Avviso tono="attenzione">
           <p>{t('inBozzaNoNuove')}</p>

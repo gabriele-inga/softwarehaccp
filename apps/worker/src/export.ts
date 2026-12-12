@@ -10,12 +10,8 @@ import {
   avviaExport,
   completaExport,
   erroreExport,
+  datiIntestazioneExport,
   inserisciFileGenerato,
-  leggiAzienda,
-  leggiDatiLegali,
-  leggiFile,
-  leggiSciaSede,
-  leggiSede,
   withTenant,
   type RigaExport,
   type Tx,
@@ -26,9 +22,15 @@ import {
   pdfPiano,
   pdfRegistri,
   pdfConfrontoSedi,
+  pdfAllergeniMenu,
+  pdfContaminazione,
+  pdfOrganigramma,
+  pdfSchedeProdotto,
+  pdfMatriceAllergeni,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
+  pdfManualeAutocontrollo,
   type DocumentoPdf,
   type Intestazione,
 } from '@haccp/pdf-templates';
@@ -36,18 +38,27 @@ import {
   CODA_EXPORT,
   GIORNI_VALIDITA_EXPORT,
   schemaJobExport,
+  schemaParametriAllergeniMenu,
   schemaParametriPiano,
   schemaParametriRegistri,
   schemaParametriCompilazione,
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
-  riferimentiIntestazione,
+  schemaParametriManualeAutocontrollo,
+  intestazioneExport,
+  LOGO_MAX_BYTE_EXPORT,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
+import { archiviaManuale, datiManuale } from './export-manuale.js';
 import { datiNc } from './export-nc.js';
+import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
+import { datiContaminazione } from './export-contaminazione.js';
+import { datiOrganigramma } from './export-organigramma.js';
+import { datiSchedeProdotto } from './export-scheda-prodotto.js';
+import { documentoEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -59,7 +70,6 @@ import type { ArchivioWorker } from './storage.js';
 
 /** Tentativi del job (parametro tecnico). */
 export const TENTATIVI_EXPORT = 3;
-const LOGO_MAX_BYTE = 2 * 1024 * 1024;
 
 /** File prodotto da un'esportazione. */
 export interface Prodotto {
@@ -164,8 +174,55 @@ const MODELLI: Record<string, Componi> = {
     });
   },
   // F-099: confronto tra le sedi decise alla richiesta.
+  // F-303: matrice degli allergeni delle ricette attive (permesso verificato alla richiesta).
+  matrice_allergeni: async (tx, _e, intestazione, adesso) =>
+    comePdf(pdfMatriceAllergeni(intestazione, await datiMatriceAllergeni(tx), adesso)),
+  // F-304: etichetta del prodotto (ricetta e permesso verificati alla richiesta).
+  // F-307: dal registro delle stampe, le copie sul foglio o sul rotolo scelto.
+  etichetta_prodotto: async (tx, e, intestazione, adesso) =>
+    comePdf(await documentoEtichetta(tx, e.parametri, intestazione, adesso)),
+  // F-320: cartello o scheda allergeni di un menu (versione e permesso decisi alla richiesta).
+  allergeni_menu: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfAllergeniMenu(intestazione, await datiAllergeniMenu(tx, e.parametri), adesso)),
+  // F-321: matrice della contaminazione crociata della sede (permesso verificato alla richiesta).
+  contaminazione_crociata: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfContaminazione(intestazione, await datiContaminazione(tx, e.sedeId ?? ''), adesso)),
+  // F-322: schede prodotto (prodotto e permesso verificati alla richiesta).
+  scheda_prodotto: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfSchedeProdotto(intestazione, await datiSchedeProdotto(tx, e.parametri), adesso)),
+  // F-227: organigramma (anagrafica e sedi verificate alla richiesta).
+  organigramma: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfOrganigramma(intestazione, await datiOrganigramma(tx, e.parametri, adesso), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
+  // F-210: sede, permessi e documento del manuale verificati alla richiesta.
+  manuale_autocontrollo: async (tx, e, intestazione, adesso, archivio) => {
+    const p = schemaParametriManualeAutocontrollo.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    const { sedeId } = e;
+    const genera = comePdf(
+      pdfManualeAutocontrollo(
+        intestazione,
+        await datiManuale(tx, { tenantId: e.tenantId, sedeId, p, adesso }),
+        adesso,
+      ),
+    );
+    return async (stampa) => ({
+      ...(await genera(stampa)),
+      dopo: async (txFinale, contenuto) => {
+        await archiviaManuale(txFinale, {
+          tenantId: e.tenantId,
+          sedeId,
+          documentoId: p.documentoId,
+          richiestoDa: e.richiestoDa,
+          exportId: e.id,
+          pdf: contenuto,
+          archivio,
+          adesso,
+        });
+      },
+    });
+  },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriPiano.parse(e.parametri);
@@ -179,6 +236,9 @@ const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const tipo = e.tipo.replaceAll('_', '-');
   if (p.success) return `${tipo}-${p.data.dal}-${p.data.al}.${estensione}`;
   if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.${estensione}`;
+  const a = schemaParametriAllergeniMenu.safeParse(e.parametri);
+  if (a.success)
+    return `allergeni-${a.data.formato}-versione-${String(a.data.versione)}.${estensione}`;
   return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
 };
 
@@ -187,33 +247,14 @@ async function intestazioneDi(
   e: RigaExport,
   archivio: ArchivioWorker,
 ): Promise<Omit<Intestazione, 'titolo'>> {
-  const azienda = await leggiAzienda(tx, e.tenantId);
-  const sede = e.sedeId ? await leggiSede(tx, e.sedeId) : null;
-  let logo: string | null = null;
-  if (azienda?.logoFileId) {
-    const f = await leggiFile(tx, azienda.logoFileId);
-    if (f?.stato === 'caricato' && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
-      const b = await archivio.leggi(f.chiaveStorage);
-      if (b && b.length <= LOGO_MAX_BYTE) logo = `data:${f.mime};base64,${b.toString('base64')}`;
-    }
-  }
   // F-171: P.IVA, REA e SCIA della sede nell'intestazione (nessun dato personale del titolare).
-  const legali = await leggiDatiLegali(tx);
-  const scia = e.sedeId ? await leggiSciaSede(tx, e.sedeId) : null;
-  const riferimenti = riferimentiIntestazione({
-    piva: azienda?.piva ?? null,
-    numeroRea: legali?.numeroRea ?? null,
-    cameraCommercio: legali?.cameraCommercio ?? null,
-    numeroProtocollo: scia?.numeroProtocollo ?? null,
-    dataPresentazione: scia?.dataPresentazione ?? null,
-    riconoscimentoNumero: scia?.riconoscimentoNumero ?? null,
-  });
-  return {
-    azienda: azienda?.ragioneSociale ?? '',
-    sede: sede?.nome ?? null,
-    logo,
-    riferimenti: riferimenti || null,
-  };
+  const d = await datiIntestazioneExport(tx, e.tenantId, e.sedeId);
+  const b = d.logo ? await archivio.leggi(d.logo.chiaveStorage) : null;
+  const logo =
+    d.logo && b && b.length <= LOGO_MAX_BYTE_EXPORT
+      ? `data:${d.logo.mime};base64,${b.toString('base64')}`
+      : null;
+  return intestazioneExport(d, logo);
 }
 
 export function jobExport(o: {

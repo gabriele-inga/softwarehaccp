@@ -8,6 +8,9 @@ import { sorgenteUrl, urlApi } from '../componenti/anteprima/sorgenti.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
+// ── corsia B ──
+import { NotifichePush } from './push/NotifichePush.js';
+// ── fine corsia B ──
 
 /**
  * F-130 (docs/07 `/profilo`): dati dell'account, notifiche, ultimi accessi e dati personali.
@@ -49,6 +52,11 @@ export function PaginaProfilo() {
       <Scheda>
         <PreferenzeNotifiche />
       </Scheda>
+      {/* ── corsia B ── */}
+      <Scheda>
+        <NotifichePush />
+      </Scheda>
+      {/* ── fine corsia B ── */}
       <Scheda>
         <MieiAccessi />
       </Scheda>
