@@ -420,4 +420,4 @@ consumare si bloccano `FOR UPDATE` (in ordine di id) prima di leggere il residuo
 RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 `lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
-`0177_lotti_produzione.sql`, `0178_lotti_produzione_rls.sql`.
+`0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
