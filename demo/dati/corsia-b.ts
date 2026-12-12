@@ -8,6 +8,7 @@ import { seminaContaminazione } from './contaminazione.js';
 import { seminaEtichette } from './etichette.js';
 import { seminaEtichetteInterne } from './etichette-interne.js';
 import { seminaGiacenze } from './giacenze.js';
+import { seminaIgiene } from './igiene.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaMenuAllergeni } from './menu-allergeni.js';
 import { seminaRicette } from './ricette.js';
@@ -27,4 +28,6 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   // F-224: contenitori dei rifiuti e registro degli svuotamenti.
   await seminaRifiuti(ctx);
   await seminaRegionale(ctx);
+  // F-220: disponibilità alla manipolazione del personale.
+  await seminaIgiene(ctx);
 }

@@ -105,6 +105,7 @@ import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
+import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -617,6 +618,13 @@ const impostazioniRegione = createRoute({
   path: '/impostazioni/regione',
   component: PaginaRegionale,
 });
+
+// F-220: igiene del personale e disponibilità alla manipolazione.
+const disponibilitaPersonale = createRoute({
+  getParentRoute: () => tenant,
+  path: '/personale/disponibilita',
+  component: PaginaDisponibilita,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -775,6 +783,7 @@ const alberoRotte = radice.addChildren([
     impostazioniRifiuti,
     organigramma,
     impostazioniRegione,
+    disponibilitaPersonale,
     // ── fine corsia B ──
   ]),
 ]);
