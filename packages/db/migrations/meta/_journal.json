@@ -876,6 +876,20 @@
       "when": 1796950072214,
       "tag": "0124_contaminazione_crociata_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796950813436,
+      "tag": "0125_scheda_prodotto",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796950814670,
+      "tag": "0126_scheda_prodotto_rls",
+      "breakpoints": true
     }
   ]
 }

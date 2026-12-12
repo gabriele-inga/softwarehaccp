@@ -159,6 +159,7 @@ const MAI_CANCELLATI = [
   'etichetta_prodotto',
   'menu_allergeni',
   'contaminazione_crociata',
+  'scheda_prodotto',
   // ── fine corsia B ──
 ];
 
@@ -240,5 +241,6 @@ const GRANT_ATTESI: Record<string, string> = {
   menu_allergeni: 'SIU',
   menu_allergeni_voce: 'SID',
   contaminazione_crociata: 'SIU',
+  scheda_prodotto: 'SIU',
   // ── fine corsia B ──
 };

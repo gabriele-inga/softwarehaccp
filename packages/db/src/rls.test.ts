@@ -154,6 +154,7 @@ describe('ruoli e configurazione RLS', () => {
       'riferimento_collegamento',
       'riferimento_normativo',
       'scadenza_avvisata',
+      'scheda_prodotto',
       'sede',
       'tenant',
       'verifica_interna',
