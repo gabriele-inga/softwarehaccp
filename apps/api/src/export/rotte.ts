@@ -43,6 +43,9 @@ import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
+import { versioneDaStampare } from '../allergeni/menu.js';
+import { prodottoDaEtichettare } from '../etichette/rotte.js';
+import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
   contesto,
@@ -75,6 +78,17 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   documento_compilato: ['documenti'],
   // F-099: le sedi del report sono quelle con `dashboard` in lettura.
   report_confronto: [],
+  // F-303: dato aziendale, come la lettura delle ricette (verificata a parte).
+  matrice_allergeni: [],
+  etichetta_prodotto: [],
+  // F-320: cartello o scheda allergeni di un menu (lettura delle ricette verificata a parte).
+  allergeni_menu: [],
+  // F-321: matrice della contaminazione crociata della sede.
+  contaminazione_crociata: ['piano'],
+  // F-322: dato aziendale, come la lettura delle ricette (verificata a parte).
+  scheda_prodotto: [],
+  // F-227: anagrafica in lettura e sedi di chi lo chiede (verificate a parte).
+  organigramma: ['anagrafica'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -93,7 +107,8 @@ function periodo(e: RigaExport): {
   };
 }
 
-async function pubblico(
+/** Esportazione come la vede l'api (usata anche dalla stampa delle etichette F-307). */
+export async function pubblico(
   tx: Tx,
   e: RigaExport,
   archivio: ArchivioFile,
@@ -188,6 +203,41 @@ export function rotteExport(
           const sedi = await sediDelReport(tx, ctx);
           if (sedi.length === 0) richiedi(ctx, 'dashboard', 'lettura');
           parametri = { ...periodiConfronto(f.data), sedi: sedi.map((s) => s.id) };
+        }
+        if (b.tipo === 'matrice_allergeni') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'La matrice è dell’azienda');
+          richiediLetturaRicette(ctx);
+        }
+        if (b.tipo === 'etichetta_prodotto') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'L’etichetta è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const r = await prodottoDaEtichettare(tx, b.ricettaId ?? '');
+          parametri = {
+            ricettaId: r.id,
+            lotto: b.lotto ?? null,
+            dataProduzione: b.dataProduzione ?? null,
+            formato: b.formato ?? 'completo',
+            pesoNettoG: b.pesoNettoG ?? null,
+            prezzoKg: b.prezzoKg ?? null,
+            codice: b.codice ?? 'nessuno',
+            lingua: b.lingua ?? 'it',
+          };
+        }
+        if (b.tipo === 'allergeni_menu') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'Il menu è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const v = await versioneDaStampare(tx, ctx, b.menuId ?? '');
+          parametri = { ...v, formato: b.formatoAllergeni ?? 'cartello' };
+        }
+        if (b.tipo === 'scheda_prodotto') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'La scheda è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const r = b.ricettaId ? await prodottoDaEtichettare(tx, b.ricettaId) : null;
+          parametri = { ricettaId: r?.id ?? null };
+        }
+        if (b.tipo === 'organigramma') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'L’organigramma è dell’azienda');
+          parametri = { sedi: ctx.sedi === '*' ? null : [...ctx.sedi] };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

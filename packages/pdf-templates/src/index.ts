@@ -27,3 +27,20 @@ export {
   type DatiRegistroVuotoPdf,
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
+export {
+  pdfAllergeniMenu,
+  pdfMatriceAllergeni,
+  type DatiAllergeniMenuPdf,
+  type DatiMatriceAllergeniPdf,
+} from './allergeni.js';
+export { pdfContaminazione, type DatiContaminazionePdf } from './contaminazione.js';
+export { pdfOrganigramma, type DatiOrganigrammaPdf } from './organigramma.js';
+export { pdfSchedeProdotto, type DatiSchedeProdottoPdf } from './scheda-prodotto.js';
+export {
+  FORMATI as FORMATI_ETICHETTA_PDF,
+  pdfEtichetta,
+  pdfFoglioEtichette,
+  type FoglioEtichettePdf,
+  type DatiEtichettaPdf,
+  type FormatoEtichettaPdf,
+} from './etichetta.js';
