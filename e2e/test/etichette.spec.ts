@@ -80,3 +80,29 @@ test('Etichetta: impaginazione dell’azienda con ordine e carattere (F-308)', a
   await page.getByRole('button', { name: 'Salva l’impaginazione' }).click();
   await expect(page.getByText('Impaginazione salvata.')).toBeVisible();
 });
+
+test('Etichetta: bozza per l’esportazione negli Stati Uniti e in Canada (F-310)', async ({
+  page,
+}) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
+  await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
+  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('link', { name: /Etichetta per l’esportazione/ }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /Etichetta per l’esportazione/ }),
+  ).toBeVisible();
+  // Mozzarella: latte; la farina diventa «Wheat» con il cereale da confermare.
+  await expect(page.locator('strong', { hasText: 'Milk' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Nutrition Facts' })).toBeVisible();
+  await page.getByLabel('Paese di destinazione').selectOption('canada');
+  await expect(
+    page.getByRole('table', { name: 'Nutrition Facts / Valeur nutritive' }),
+  ).toBeVisible();
+  await expect(page.getByText(/anche in francese/)).toBeVisible();
+});

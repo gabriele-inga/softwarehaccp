@@ -1,10 +1,12 @@
 /** Etichetta UE di prodotto (F-304, corsia B). */
 import {
+  schemaEtichettaExport,
   schemaEtichettaProdotto,
   schemaEtichettaPubblica,
   schemaLayoutEtichetta,
   type DatiEtichettaInput,
   type DatiLayoutEtichetta,
+  type MercatoExport,
   type StampaEtichetta,
 } from '@haccp/shared';
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -91,5 +93,18 @@ export function useSalvaLayoutEtichetta(tenantId: string) {
     onSuccess: (d) => {
       queryClient.setQueryData(queryLayoutEtichetta(tenantId).queryKey, d);
     },
+  });
+}
+
+/** F-310: bozza di etichetta per l'esportazione, calcolata dall'api. */
+export function queryEtichettaExport(tenantId: string, id: string, mercato: MercatoExport) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId, id), 'export', mercato] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/etichetta-export?mercato=${mercato}`,
+        schemaEtichettaExport,
+        signal,
+      ),
   });
 }

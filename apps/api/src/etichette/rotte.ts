@@ -6,7 +6,9 @@
  * nell'audit log. Il PDF è l'export `etichetta_prodotto`.
  * F-309: pagina pubblica (e-label) attivabile per prodotto, letta senza sessione da `/e?t=`
  * con i soli campi già in etichetta; nessun cookie né statistica delle visite.
- * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-309-e-label.md
+ * F-310: bozza di etichetta per l'esportazione, calcolata e mai salvata (sola lettura).
+ * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-309-e-label.md,
+ * docs/ricerche/F-310-etichette-export.md
  */
 import {
   audit,
@@ -23,11 +25,14 @@ import {
 } from '@haccp/db';
 import {
   componiEtichetta,
+  componiEtichettaExport,
   costruisciGrafo,
+  MERCATI_EXPORT,
   datiEtichettaDaRiga,
   etichettaPubblica,
   schemaDatiEtichetta,
   schemaErrore,
+  schemaEtichettaExport,
   schemaEtichettaProdotto,
   schemaEtichettaPubblica,
   schemaStampaEtichetta,
@@ -252,6 +257,31 @@ export function rotteEtichette(
         margin: 4,
       });
       return reply.type('image/svg+xml').header('cache-control', 'no-store').send(svg);
+    },
+  );
+
+  // F-310: bozza di etichetta per l'esportazione (Stati Uniti, Canada, Australia-NZ).
+  app.get(
+    '/ricette/:ricettaId/etichetta-export',
+    {
+      schema: {
+        tags: ['etichette'],
+        summary: 'Bozza di etichetta per l’esportazione (USA, Canada, Australia-NZ)',
+        security: [{ sessione: [] }],
+        params: parametri,
+        querystring: z.object({ mercato: z.enum(MERCATI_EXPORT) }),
+        response: { 200: schemaEtichettaExport, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaRicette(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
+        const dati = datiEtichettaDaRiga(await leggiEtichettaProdotto(tx, r.id));
+        const g = costruisciGrafo(await datiGrafoRicette(tx));
+        return componiEtichettaExport(r.id, g.ricette, g.materie, dati, req.query.mercato);
+      });
     },
   );
 }
