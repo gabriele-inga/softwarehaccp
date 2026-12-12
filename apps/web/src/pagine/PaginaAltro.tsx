@@ -104,6 +104,15 @@ export function PaginaAltro() {
                   </li>
                   <li>
                     <Link
+                      to="/t/$tenantId/impostazioni/dati-legali"
+                      params={{ tenantId }}
+                      className={classeVoce}
+                    >
+                      <Voce>{t('datiLegali')}</Voce>
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
                       to="/t/$tenantId/impostazioni/sedi"
                       params={{ tenantId }}
                       className={classeVoce}

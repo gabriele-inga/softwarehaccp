@@ -1072,6 +1072,20 @@
       "when": 1797090034911,
       "tag": "0152_manuale_haccp_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797090438415,
+      "tag": "0153_titolare_scia",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1797090452411,
+      "tag": "0154_titolare_scia_rls",
+      "breakpoints": true
     }
   ]
 }

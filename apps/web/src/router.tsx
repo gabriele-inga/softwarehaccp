@@ -81,6 +81,7 @@ import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
+import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -508,6 +509,12 @@ const manualeHaccp = createRoute({
   path: '/documenti/manuale',
   component: PaginaManuale,
 });
+// F-171: titolare, sede legale, REA, PEC e visura; SCIA della sede corrente.
+const datiLegali = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/dati-legali',
+  component: PaginaDatiLegali,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -761,6 +768,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPersone,
     // ── corsia A ──
     manualeHaccp,
+    datiLegali,
 
     // ── fine corsia A ──
     // ── corsia B ──
