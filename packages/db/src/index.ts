@@ -506,6 +506,8 @@ export * from './food-cost.js';
 export * from './statistiche.js';
 // F-209: tipi di emergenza, emergenze della sede e timeline.
 export * from './emergenze.js';
+// F-245: indicatori e lotti al giorno del cruscotto di produzione.
+export * from './cruscotto-produzione.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

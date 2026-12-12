@@ -123,6 +123,9 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Vedere le statistiche della sede e scaricarne il CSV: `registri` in lettura sulla sede.
 - Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `anagrafica` in lettura.
 
+## Cruscotto di produzione (F-245, corsia A)
+- Vedere il cruscotto della sede: `registri` in lettura sulla sede. Sola lettura: le azioni rapide portano alle pagine dei moduli, ognuna con i suoi permessi.
+
 ## Pulsante di emergenza (F-209, corsia A)
 - Vedere il pulsante, le emergenze della sede e i tipi: `registri` in lettura.
 - Attivare un'emergenza (due passaggi), segnare i passi, aggiungere note e foto: `registri` in scrittura sulla sede (anche il Dipendente e il dispositivo condiviso).

@@ -386,6 +386,13 @@ Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `tes
 | GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | registri:lettura (+ anagrafica:lettura per i valori e per `costi`) | — |
 | GET | `/t/:t/sedi/:s/statistiche.csv` | Stessi parametri; CSV con le etichette delle colonne e la riga «Totale» | come sopra | ✓ `statistica` export (tipo, periodo, righe) |
 
+### Cruscotto di produzione (F-245)
+`CruscottoProduzione` (in `packages/shared/src/cruscotto-produzione.ts`): `oggi` e `dal` (finestra di 30 giorni che termina oggi, fuso Europe/Rome), `indicatori` (prodotti attivi dell'azienda; lotti prodotti e spedizioni della sede nella finestra; lotti di materia prima non esauriti, non bloccati e con giacenza positiva o non indicata; richiami e ritiri aperti, senza le simulazioni; lotti bloccati = lotti prodotti bloccati o richiamati + lotti di materia prima bloccati non esauriti), `lottiAlGiorno` (30 giorni, zero nei giorni senza lotti), `inScadenza` (lotti di materia prima e lotti prodotti aperti o rilasciati con giacenza e scadenza entro `giorni` da oggi, compresi i già scaduti con `scaduto: true`). Il «sotto scorta» arriva con F-241 (F-250).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/cruscotto-produzione` | `?giorni` (0–365, proposto 7) → `CruscottoProduzione`; fuori limite ⇒ 400 | registri:lettura | — |
+
 ### Pulsante di emergenza (F-209)
 Tipi di emergenza dell'azienda (passi, contatti, gravità della NC, ruoli da avvisare, collegamento alla tracciabilità) e emergenze della sede. L'attivazione è in **due passaggi**: l'interfaccia chiede tipo e motivo, poi la conferma esplicita; l'api vuole `conferma: true`. All'attivazione: copia del tipo, **NC** aperta (`origine` manuale, titolo «Emergenza: <tipo>», gravità del tipo, F-051), evento `attivazione` nella timeline, audit, notifica `emergenza.attivata` ai ruoli del tipo (senza ruoli: responsabile HACCP, amministratore, consulente; email e push con una regola di notifica, F-067/F-071/F-094). La verifica firmata si fa sulla NC (F-053). Nessuna procedura precaricata (`docs/ricerche/F-209-emergenze.md`).
 

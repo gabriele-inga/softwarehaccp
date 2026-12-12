@@ -522,6 +522,18 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-245 (corsia A): cruscotto di produzione e tracciabilità. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/cruscotto-produzione"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('cruscottoProduzione')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {/* F-208 (corsia A): statistiche della sede su un periodo. */}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
