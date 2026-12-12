@@ -59,6 +59,7 @@ export * from './diagramma.js';
 export * from './manuali.js';
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
+export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './riesame.js';
 

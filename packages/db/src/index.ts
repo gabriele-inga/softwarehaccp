@@ -479,6 +479,8 @@ export {
 } from './piano-pulizie.js';
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
+// F-229: preparazione al controllo.
+export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './riesame.js';
 
