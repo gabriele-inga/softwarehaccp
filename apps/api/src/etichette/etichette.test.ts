@@ -105,6 +105,30 @@ describe('etichetta di prodotto (F-304)', () => {
       a.anteprima.ingredienti.map((s) => (s.evidenza ? `*${s.testo}*` : s.testo)).join(''),
     ).toBe('Crema 60% (*Latte* intero), Farina (*glutine*)');
 
+    // F-305: formato minimo («Contiene») e peso variabile con prezzo, dall'anteprima.
+    const minima = (
+      await chiama('GET', `${t}/ricette/${torta}/etichetta?formato=minima`, amministratore)
+    ).json<Etichetta & { anteprima: { contiene: string | null } }>();
+    expect(minima.anteprima).toMatchObject({
+      ingredienti: [],
+      contiene: 'Contiene: glutine, latte.',
+    });
+    const pv = (
+      await chiama(
+        'GET',
+        `${t}/ricette/${torta}/etichetta?formato=peso_variabile&pesoNettoG=437&prezzoKg=12.35`,
+        amministratore,
+      )
+    ).json<{ anteprima: { quantitaNetta: string; prezzo: unknown } }>();
+    expect(pv.anteprima).toMatchObject({
+      quantitaNetta: '437 g',
+      prezzo: { perKg: '€ 12,35/kg', totale: '€ 5,40' },
+    });
+    expect(
+      (await chiama('GET', `${t}/ricette/${torta}/etichetta?formato=altro`, amministratore))
+        .statusCode,
+    ).toBe(400);
+
     // Validazioni: quantità senza unità, data senza giorni, QUID estraneo, semilavorato.
     const put = (id: string, corpo: object) =>
       chiama('PUT', `${t}/ricette/${id}/etichetta`, amministratore, corpo);
@@ -129,6 +153,16 @@ describe('etichetta di prodotto (F-304)', () => {
     });
     expect(pdf.statusCode, pdf.body).toBe(202);
     expect(pdf.json()).toMatchObject({ tipo: 'etichetta_prodotto', sedeId: null });
+    const sfuso = await chiama('POST', `${t}/export`, amministratore, {
+      tipo: 'etichetta_prodotto',
+      ricettaId: torta,
+      formato: 'sfuso',
+      prezzoKg: 18,
+    });
+    expect(sfuso.statusCode, sfuso.body).toBe(202);
+    const [job] = await admin<{ parametri: unknown }[]>`
+      select parametri from export_job where id = ${sfuso.json<{ id: string }>().id}`;
+    expect(job?.parametri).toMatchObject({ formato: 'sfuso', prezzoKg: 18, pesoNettoG: null });
     expect(
       codiceErrore(
         await chiama('POST', `${t}/export`, amministratore, { tipo: 'etichetta_prodotto' }),

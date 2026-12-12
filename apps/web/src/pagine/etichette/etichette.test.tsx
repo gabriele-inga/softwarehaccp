@@ -104,6 +104,9 @@ const etichetta = (lotto: string | null) => ({
   salvata: false,
   righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
   anteprima: {
+    formato: 'completo',
+    contiene: null,
+    prezzo: null,
     denominazione: 'Pane',
     ingredienti: [
       { testo: 'Farina di ', evidenza: false },
@@ -193,6 +196,25 @@ describe('etichetta del prodotto (F-304)', () => {
     fireEvent.change(screen.getByLabelText('Lotto'), { target: { value: 'P7' } });
     expect(await screen.findByText('L P7')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Scarica l’etichetta in PDF' })).toBeDefined();
+
+    // F-305: peso variabile con peso e prezzo, inviati all'anteprima.
+    fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'peso_variabile' } });
+    fireEvent.change(screen.getByLabelText('Peso netto della confezione (g)'), {
+      target: { value: '437' },
+    });
+    fireEvent.change(screen.getByLabelText('Prezzo al kg (€)'), { target: { value: '12,35' } });
+    await waitFor(() => {
+      expect(
+        richieste.some(
+          (k) =>
+            k.includes('formato=peso_variabile') &&
+            k.includes('pesoNettoG=437') &&
+            k.includes('prezzoKg=12.35'),
+        ),
+      ).toBe(true);
+    });
+    fireEvent.change(screen.getByLabelText('Prezzo al kg (€)'), { target: { value: 'x' } });
+    expect(await screen.findAllByText('Inserisci un numero valido.')).toHaveLength(1);
   });
 
   it('numero non valido: nessun invio', async () => {

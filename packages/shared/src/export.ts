@@ -1,5 +1,6 @@
 /** Esportazioni PDF (F-076): richiesta, stato e collegamento di scaricamento a scadenza. */
 import { z } from 'zod';
+import { FORMATI_ETICHETTA } from './etichetta.js';
 
 /** Coda del worker che genera i PDF: dati solo identificativi. */
 export const CODA_EXPORT = 'export-pdf';
@@ -66,6 +67,10 @@ export const schemaRichiestaExport = z
     ricettaId: z.uuid().optional(),
     lotto: z.string().trim().min(1).max(40).optional(),
     dataProduzione: z.iso.date().optional(),
+    /** F-305: formato, peso della confezione a peso variabile, prezzo al kg. */
+    formato: z.enum(FORMATI_ETICHETTA).optional(),
+    pesoNettoG: z.number().positive().max(100_000).optional(),
+    prezzoKg: z.number().min(0).max(100_000).optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
@@ -117,6 +122,9 @@ export const schemaParametriEtichetta = z.object({
   ricettaId: z.uuid(),
   lotto: z.string().nullable(),
   dataProduzione: z.iso.date().nullable(),
+  formato: z.enum(FORMATI_ETICHETTA).optional(),
+  pesoNettoG: z.number().nullable().optional(),
+  prezzoKg: z.number().nullable().optional(),
 });
 
 /** F-098: parametri del report di un audit interno. */

@@ -17,6 +17,9 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
   const e = componiEtichetta(p.ricettaId, g.ricette, g.materie, dati, {
     lotto: p.lotto,
     dataProduzione: p.dataProduzione,
+    formato: p.formato ?? 'completo',
+    ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
+    ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
   });
   return { ...e, mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]) };
 }

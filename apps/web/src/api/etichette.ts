@@ -1,5 +1,9 @@
 /** Etichetta UE di prodotto (F-304, corsia B). */
-import { schemaEtichettaProdotto, type DatiEtichettaInput } from '@haccp/shared';
+import {
+  schemaEtichettaProdotto,
+  type DatiEtichettaInput,
+  type StampaEtichetta,
+} from '@haccp/shared';
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
 
@@ -8,18 +12,14 @@ const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 const chiave = (tenantId: string, id: string) =>
   ['t', tenantId, 'ricette', 'etichetta', id] as const;
 
-export function queryEtichetta(
-  tenantId: string,
-  id: string,
-  stampa: { lotto: string; dataProduzione: string },
-) {
+export function queryEtichetta(tenantId: string, id: string, stampa: StampaEtichetta) {
   const q = new URLSearchParams();
-  if (stampa.lotto.trim()) q.set('lotto', stampa.lotto.trim());
-  if (stampa.dataProduzione) q.set('dataProduzione', stampa.dataProduzione);
+  for (const [k, v] of Object.entries(stampa))
+    if (v !== null && v !== undefined) q.set(k, String(v));
   const s = q.toString();
   return queryOptions({
     queryKey: [...chiave(tenantId, id), s] as const,
-    // Cambiando lotto o data resta visibile l'anteprima precedente (il modulo non si smonta).
+    // Cambiando i parametri di stampa resta visibile l'anteprima precedente (il modulo non si smonta).
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       api.get(

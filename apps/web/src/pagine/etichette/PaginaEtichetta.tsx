@@ -1,8 +1,11 @@
 import {
+  FORMATI_ETICHETTA,
   TIPI_DATA_ETICHETTA,
   UNITA_QUANTITA_NETTA,
   type DatiEtichetta,
   type EtichettaComposta,
+  type FormatoEtichetta,
+  type StampaEtichetta,
   type TipoDataEtichetta,
 } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -37,9 +40,32 @@ const oggi = () => new Date().toISOString().slice(0, 10);
 export function PaginaEtichetta() {
   const { t } = useTranslation('etichette');
   const { tenantId, ricettaId } = rotta.useParams();
-  const [stampa, setStampa] = useState({ lotto: '', dataProduzione: oggi() });
+  const [stampa, setStampa] = useState({
+    lotto: '',
+    dataProduzione: oggi(),
+    formato: 'completo' as FormatoEtichetta,
+    pesoNetto: '',
+    prezzoKg: '',
+  });
+  // Parametri validi della stampa: i numeri errati non si inviano.
+  const peso = numero(stampa.pesoNetto);
+  const prezzo = numero(stampa.prezzoKg);
+  const conPeso = stampa.formato === 'peso_variabile';
+  const conPrezzo = conPeso || stampa.formato === 'sfuso';
+  const parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string } = {
+    formato: stampa.formato,
+    ...(stampa.lotto.trim() ? { lotto: stampa.lotto.trim() } : {}),
+    ...(stampa.dataProduzione ? { dataProduzione: stampa.dataProduzione } : {}),
+    ...(conPeso && peso !== null && Number.isFinite(peso) && peso > 0 ? { pesoNettoG: peso } : {}),
+    ...(conPrezzo && prezzo !== null && Number.isFinite(prezzo) && prezzo >= 0
+      ? { prezzoKg: prezzo }
+      : {}),
+  };
+  const numeriErrati =
+    (conPeso && peso !== null && !(Number.isFinite(peso) && peso > 0)) ||
+    (conPrezzo && prezzo !== null && !(Number.isFinite(prezzo) && prezzo >= 0));
   const ricetta = useQuery(queryRicetta(tenantId, ricettaId));
-  const etichetta = useQuery(queryEtichetta(tenantId, ricettaId, stampa));
+  const etichetta = useQuery(queryEtichetta(tenantId, ricettaId, parametri));
   const contesto = useQuery(queryContesto(tenantId));
   const nonProdotto =
     etichetta.error instanceof ErroreApi && etichetta.error.codice === 'NON_PRODOTTO';
@@ -72,7 +98,44 @@ export function PaginaEtichetta() {
             <h2 id="stampa-etichetta" className="text-lg font-medium">
               {t('stampa')}
             </h2>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium">{t('formato')}</span>
+              <select
+                className={classeSelect}
+                value={stampa.formato}
+                onChange={(e) => {
+                  const formato = e.target.value as FormatoEtichetta;
+                  setStampa((s) => ({ ...s, formato }));
+                }}
+              >
+                {FORMATI_ETICHETTA.map((f) => (
+                  <option key={f} value={f}>
+                    {t(`formati.${f}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="grid gap-3 sm:grid-cols-2">
+              {conPeso ? (
+                <Campo
+                  etichetta={t('pesoNetto')}
+                  inputMode="decimal"
+                  value={stampa.pesoNetto}
+                  onChange={(e) => {
+                    setStampa((s) => ({ ...s, pesoNetto: e.target.value }));
+                  }}
+                />
+              ) : null}
+              {conPrezzo ? (
+                <Campo
+                  etichetta={t('prezzoKg')}
+                  inputMode="decimal"
+                  value={stampa.prezzoKg}
+                  onChange={(e) => {
+                    setStampa((s) => ({ ...s, prezzoKg: e.target.value }));
+                  }}
+                />
+              ) : null}
               <Campo
                 etichetta={t('lotto')}
                 value={stampa.lotto}
@@ -90,15 +153,15 @@ export function PaginaEtichetta() {
                 }}
               />
             </div>
+            {numeriErrati ? (
+              <p role="alert" className="text-stato-critico">
+                {t('errori.numero')}
+              </p>
+            ) : null}
             <Anteprima e={etichetta.data.anteprima} />
             <ScaricaPdf
               tenantId={tenantId}
-              richiesta={{
-                tipo: 'etichetta_prodotto',
-                ricettaId,
-                ...(stampa.lotto.trim() ? { lotto: stampa.lotto.trim() } : {}),
-                ...(stampa.dataProduzione ? { dataProduzione: stampa.dataProduzione } : {}),
-              }}
+              richiesta={{ tipo: 'etichetta_prodotto', ricettaId, ...parametri }}
               etichetta={t('scaricaPdf')}
             />
           </section>
@@ -118,11 +181,18 @@ function Anteprima({ e }: { e: EtichettaComposta }) {
       <h3 id="anteprima-etichetta" className="sr-only">
         {t('anteprima')}
       </h3>
-      <p className="text-base font-semibold">{e.denominazione}</p>
-      <p>
-        <strong>{t('ingredienti')}</strong>{' '}
-        {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
-      </p>
+      {e.denominazione ? <p className="text-base font-semibold">{e.denominazione}</p> : null}
+      {e.ingredienti.length > 0 ? (
+        <p>
+          <strong>{t('ingredienti')}</strong>{' '}
+          {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
+        </p>
+      ) : null}
+      {e.contiene ? (
+        <p>
+          <strong>{e.contiene}</strong>
+        </p>
+      ) : null}
       {e.tracce ? <p>{e.tracce}</p> : null}
       {e.nutrizione ? (
         <table className="my-1 border-collapse text-left">
@@ -143,6 +213,14 @@ function Anteprima({ e }: { e: EtichettaComposta }) {
       ) : null}
       {[
         e.quantitaNetta,
+        e.prezzo
+          ? [
+              t('prezzoAlKg', { prezzo: e.prezzo.perKg }),
+              e.prezzo.totale ? t('prezzoTotale', { prezzo: e.prezzo.totale }) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : null,
         e.data ? `${e.data.dicitura} ${e.data.valore}` : null,
         e.conservazione,
         e.istruzioniUso,

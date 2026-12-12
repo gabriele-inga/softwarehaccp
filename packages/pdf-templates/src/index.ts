@@ -23,4 +23,9 @@ export {
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
 export { pdfMatriceAllergeni, type DatiMatriceAllergeniPdf } from './allergeni.js';
-export { pdfEtichetta, type DatiEtichettaPdf } from './etichetta.js';
+export {
+  FORMATI as FORMATI_ETICHETTA_PDF,
+  pdfEtichetta,
+  type DatiEtichettaPdf,
+  type FormatoEtichettaPdf,
+} from './etichetta.js';
