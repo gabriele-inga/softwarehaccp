@@ -171,6 +171,7 @@ const MAI_CANCELLATI = [
   'contenitore_rifiuti',
   'profilo_regionale',
   'adempimento_regionale',
+  'impostazioni_igiene_personale',
   // ── fine corsia B ──
 ];
 
@@ -271,5 +272,8 @@ const GRANT_ATTESI: Record<string, string> = {
   // F-230: profilo e adempimenti regionali; si cambiano o si disattivano.
   profilo_regionale: 'SIU',
   adempimento_regionale: 'SIU',
+  // F-220: periodi di non disponibilità cancellati a fine conservazione (GDPR).
+  idoneita_manipolazione: 'SIUD',
+  impostazioni_igiene_personale: 'SIU',
   // ── fine corsia B ──
 };
