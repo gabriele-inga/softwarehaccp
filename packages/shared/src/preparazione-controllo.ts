@@ -54,6 +54,7 @@ export const VOCI_AUTOVALUTAZIONE = [
   'procedure_conosciute',
   'nc_registrate',
   'azioni_correttive',
+  /** Dal piano di campionamento e dagli esiti di laboratorio della sede (F-222). */
   'analisi_microbiologiche',
   'manuale_coerente',
   'verifica_periodica',
@@ -125,6 +126,12 @@ export const MOTIVI_AUTOVALUTAZIONE = [
   'nc_nessuna_aperta',
   'azioni_mancanti',
   'azioni_presenti',
+  // analisi di laboratorio (F-222)
+  'analisi_assenti',
+  'analisi_da_guardare',
+  'analisi_in_scadenza',
+  'analisi_senza_esiti',
+  'analisi_presenti',
   // documenti
   'manuale_assente',
   'manuale_non_approvato',
@@ -228,6 +235,20 @@ export interface DatiAutovalutazione {
   } | null;
   /** NC della sede (`nc` in lettura). */
   nc: { nelPeriodo: number; aperte: number; aperteSenzaAzione: number } | null;
+  /**
+   * Piano di campionamento della sede (F-222; `piano` o `registri` in lettura): voci attive per
+   * stato (ultimo esito non soddisfacente o da valutare, campionamento scaduto o nel preavviso),
+   * voci con almeno un esito e data dell'ultimo campionamento registrato.
+   */
+  analisi: {
+    voci: number;
+    nonSoddisfacenti: number;
+    daValutare: number;
+    scaduti: number;
+    inScadenza: number;
+    conEsito: number;
+    ultimoIl: string | null;
+  } | null;
   /** Manuale HACCP della sede (`documenti` in lettura). */
   manuale: { presente: boolean; approvato: boolean } | null;
   /** Audit interni (`piano` in lettura): `non_attive` se la funzione non è nel piano. */
@@ -446,8 +467,26 @@ export function valutaAutovalutazione(d: DatiAutovalutazione): VoceAutovalutazio
       : d.nc.aperteSenzaAzione > 0
         ? voce('da_guardare', 'azioni_mancanti', { count: d.nc.aperteSenzaAzione })
         : voce('dati_presenti', 'azioni_presenti'),
-    // Analisi di laboratorio: F-222; oggi si cercano a mano (anche nell'archivio documenti).
-    analisi_microbiologiche: aMano,
+    // "Eventuali": senza piano di campionamento la necessità si verifica a mano (analisi dei
+    // pericoli); con il piano contano esiti da gestire e campionamenti scaduti.
+    analisi_microbiologiche: !d.analisi
+      ? nonVisibile
+      : d.analisi.voci === 0
+        ? voce('a_mano', 'analisi_assenti')
+        : d.analisi.nonSoddisfacenti + d.analisi.daValutare + d.analisi.scaduti > 0
+          ? voce('da_guardare', 'analisi_da_guardare', {
+              nonSoddisfacenti: d.analisi.nonSoddisfacenti,
+              daValutare: d.analisi.daValutare,
+              scaduti: d.analisi.scaduti,
+            })
+          : d.analisi.inScadenza > 0
+            ? voce('da_guardare', 'analisi_in_scadenza', { count: d.analisi.inScadenza })
+            : d.analisi.conEsito === 0 || !d.analisi.ultimoIl
+              ? voce('a_mano', 'analisi_senza_esiti', { count: d.analisi.voci })
+              : voce('dati_presenti', 'analisi_presenti', {
+                  count: d.analisi.voci,
+                  data: d.analisi.ultimoIl,
+                }),
     // La coerenza col reale non si calcola: si mostra solo se il manuale c'è ed è approvato.
     manuale_coerente: !d.manuale
       ? nonVisibile

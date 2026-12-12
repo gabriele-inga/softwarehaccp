@@ -1,5 +1,6 @@
 /** F-148: vista unica della sede per un'ispezione, in sola lettura. */
 import { z } from 'zod';
+import { schemaAnalisiIspezione } from './analisi.js';
 import { schemaAnagraficaIspezione } from './dati-legali.js';
 import { STATI_NC } from './nc.js';
 import { schemaEsecuzionePulizia } from './piano-pulizie.js';
@@ -136,6 +137,11 @@ export const schemaIspezione = z
      * riconoscimento della sede con la ricevuta. Assente o `null` senza `anagrafica` in lettura.
      */
     anagrafica: schemaAnagraficaIspezione.nullable().optional(),
+    /**
+     * F-222: esiti delle analisi di laboratorio campionate nel periodo, dal più recente. Assente
+     * o `null` senza `registri` in lettura.
+     */
+    analisi: z.array(schemaAnalisiIspezione).nullable().optional(),
     /** F-163: audit interni del periodo (pianificati o eseguiti), non annullati. */
     verifiche: z
       .array(

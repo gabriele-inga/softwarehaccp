@@ -113,6 +113,7 @@ describe('ruoli e configurazione RLS', () => {
       'documento',
       'documento_versione',
       'durata_interna',
+      'esito_analisi',
       'etichetta_interna',
       'etichetta_prodotto',
       'export_job',
@@ -182,6 +183,7 @@ describe('ruoli e configurazione RLS', () => {
       'traduzione_etichetta',
       'verifica_interna',
       'verifica_strumento',
+      'voce_campionamento',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)

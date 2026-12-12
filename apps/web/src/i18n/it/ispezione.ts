@@ -35,6 +35,18 @@ export const testiIspezione = {
     tardivaPulizia: 'inserita in ritardo',
     pulizieMostrate: 'Mostrate le {{mostrate}} più recenti di {{totale}}.',
     storicoPulizie: 'Apri lo storico completo',
+    // F-222: esiti delle analisi di laboratorio campionate nel periodo.
+    analisi: 'Analisi di laboratorio del periodo',
+    nessunaAnalisi: 'Nessun campionamento registrato nel periodo.',
+    voceAnalisi: '{{voce}} · {{oggetto}}',
+    dettaglioAnalisi: 'campionato il {{data}} · {{laboratorio}} · {{esito}}',
+    refertoAnalisi: 'referto n. {{numero}}',
+    esitiAnalisi: {
+      soddisfacente: 'soddisfacente',
+      accettabile: 'accettabile',
+      non_soddisfacente: 'non soddisfacente',
+      da_valutare: 'da valutare',
+    },
     dettaglioRegistro_one:
       '{{count}} registrazione · non conformi: {{nonConformi}} · ultima il {{ultima}}',
     dettaglioRegistro_other:
