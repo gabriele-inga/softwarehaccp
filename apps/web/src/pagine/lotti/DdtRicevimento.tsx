@@ -45,10 +45,10 @@ export function DdtRicevimento({
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-labelledby="titolo-ddt-ricevimento"
     >
-      <h2 id="titolo-ddt-ricevimento" className="text-lg font-semibold">
+      <h2 id="titolo-ddt-ricevimento" className="text-titolo-sezione">
         {t('ddt.titoloRicevimento')}
       </h2>
       <CampoFoto

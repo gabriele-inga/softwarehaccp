@@ -43,7 +43,7 @@ export function Scarica({
       target="_blank"
       rel="noreferrer"
       aria-label={t('scarica', { nome })}
-      className="inline-flex min-h-tocco items-center gap-2 font-medium underline"
+      className="inline-flex min-h-tocco items-center gap-2 font-medium text-accento underline"
     >
       <Download aria-hidden="true" className="size-5" />
       {nome}

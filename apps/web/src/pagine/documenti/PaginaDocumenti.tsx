@@ -1,5 +1,13 @@
 import { STATI_SCADENZA, type StatoScadenza } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -12,7 +20,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { StatoScadenzaDoc } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 /** F-055: archivio dei documenti aziendali e della sede corrente, con ricerca e filtri. */
 export function PaginaDocumenti() {
@@ -39,30 +47,32 @@ export function PaginaDocumenti() {
   );
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        <span className="flex flex-wrap gap-2">
-          <Pulsante asChild variante="secondario">
-            <Link to="/t/$tenantId/documenti/modelli" params={{ tenantId }}>
-              {t('modelli')}
-            </Link>
-          </Pulsante>
-          <Pulsante asChild variante="secondario">
-            <Link to="/t/$tenantId/moduli" params={{ tenantId }}>
-              {t('moduli')}
-            </Link>
-          </Pulsante>
-          {scrive ? (
-            <Pulsante asChild>
-              <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
-                {t('nuovo')}
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={t('titolo')}
+        azioni={
+          <>
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/documenti/modelli" params={{ tenantId }}>
+                {t('modelli')}
               </Link>
             </Pulsante>
-          ) : null}
-        </span>
-      </header>
-      <div className="grid grid-cols-1 gap-3 rounded-lg bg-white p-3 sm:grid-cols-2">
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/moduli" params={{ tenantId }}>
+                {t('moduli')}
+              </Link>
+            </Pulsante>
+            {scrive ? (
+              <Pulsante asChild>
+                <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
+                  {t('nuovo')}
+                </Link>
+              </Pulsante>
+            ) : null}
+          </>
+        }
+      />
+      <div className="grid grid-cols-1 gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
         <label className="flex flex-col gap-1 sm:col-span-2">
           <span className="text-sm font-medium">{t('cerca')}</span>
           <input
@@ -122,11 +132,11 @@ export function PaginaDocumenti() {
       </div>
       {scadenze.data && scadenze.data.scadenze.length > 0 ? (
         <section
-          className="flex flex-col gap-2 rounded-lg bg-white p-3"
+          className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
           aria-label={t('daRinnovare')}
         >
-          <h2 className="font-semibold">{t('daRinnovare')}</h2>
-          <ul className="flex flex-col gap-1">
+          <h2 className="text-titolo-sezione">{t('daRinnovare')}</h2>
+          <ul className="flex flex-col divide-y divide-bordo">
             {scadenze.data.scadenze.map((s) => (
               <li key={s.id}>
                 {s.tipo === 'manutenzione' && s.attrezzaturaId && s.sedeId ? (
@@ -136,7 +146,9 @@ export function PaginaDocumenti() {
                     params={{ tenantId, sedeId: s.sedeId, attrezzaturaId: s.attrezzaturaId }}
                     className="flex min-h-tocco flex-wrap items-center gap-2"
                   >
-                    <span className="underline">{t('manutenzione', { titolo: s.titolo })}</span>
+                    <span className="font-medium text-accento underline">
+                      {t('manutenzione', { titolo: s.titolo })}
+                    </span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
                 ) : s.tipo === 'formazione' ? (
@@ -146,7 +158,9 @@ export function PaginaDocumenti() {
                     params={{ tenantId }}
                     className="flex min-h-tocco flex-wrap items-center gap-2"
                   >
-                    <span className="underline">{t('formazione', { titolo: s.titolo })}</span>
+                    <span className="font-medium text-accento underline">
+                      {t('formazione', { titolo: s.titolo })}
+                    </span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
                 ) : (
@@ -155,7 +169,7 @@ export function PaginaDocumenti() {
                     params={{ tenantId, documentoId: s.id }}
                     className="flex min-h-tocco flex-wrap items-center gap-2"
                   >
-                    <span className="underline">{s.titolo}</span>
+                    <span className="font-medium text-accento underline">{s.titolo}</span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
                 )}
@@ -165,29 +179,37 @@ export function PaginaDocumenti() {
         </section>
       ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.documenti.length === 0 ? <p>{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.data?.documenti.map((d) => (
-          <li key={d.id}>
-            <Link
-              to="/t/$tenantId/documenti/$documentoId"
-              params={{ tenantId, documentoId: d.id }}
-              aria-label={t('apri', { titolo: d.titolo })}
-              className="flex items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 hover:bg-neutro-100"
-            >
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="font-medium">{d.titolo}</span>
-                <span className="text-sm text-neutro-700">
-                  {d.categoria.nome} · {d.sedeId ? t('diSede') : t('aziendale')}
-                  {d.versioneCorrente ? '' : ` · ${t('inApprovazione')}`}
-                </span>
-                <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {elenco.data?.documenti.length === 0 ? (
+        <Scheda>
+          <p className="text-neutro-600">{t('nessuno')}</p>
+        </Scheda>
+      ) : null}
+      {elenco.data && elenco.data.documenti.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.data?.documenti.map((d) => (
+              <li key={d.id}>
+                <Link
+                  to="/t/$tenantId/documenti/$documentoId"
+                  params={{ tenantId, documentoId: d.id }}
+                  aria-label={t('apri', { titolo: d.titolo })}
+                  className={classiRigaElenco}
+                >
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <span className="font-medium">{d.titolo}</span>
+                    <span className="text-sm text-neutro-600">
+                      {d.categoria.nome} · {d.sedeId ? t('diSede') : t('aziendale')}
+                      {d.versioneCorrente ? '' : ` · ${t('inApprovazione')}`}
+                    </span>
+                    <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
+    </ContenitorePagina>
   );
 }

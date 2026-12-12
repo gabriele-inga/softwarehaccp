@@ -1,5 +1,12 @@
 import { COLORI_GRAVITA, type ColoreGravita, type Gravita } from '@haccp/shared';
-import { IndicatoreStato, Pulsante } from '@haccp/ui';
+import {
+  Avviso,
+  classiControllo,
+  ContenitorePagina,
+  IndicatoreStato,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
@@ -11,7 +18,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/gravita');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 interface Voce {
   chiave: string;
@@ -84,10 +91,13 @@ function Elenco({
 
   return (
     <form noValidate onSubmit={invia} className="flex flex-col gap-3">
-      {voci.length === 0 ? <p className="text-neutro-700">{t('nessuna')}</p> : null}
+      {voci.length === 0 ? <p className="text-neutro-600">{t('nessuna')}</p> : null}
       <ol className="flex flex-col gap-2">
         {voci.map((v, i) => (
-          <li key={v.chiave} className="flex flex-col gap-2 rounded-lg bg-white p-3">
+          <li
+            key={v.chiave}
+            className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-3"
+          >
             <div className="grid grid-cols-[1fr_8rem] gap-2">
               <label className="flex flex-col gap-1">
                 <span className="text-sm font-medium">{t('nome', { n: i + 1 })}</span>
@@ -158,7 +168,7 @@ function Elenco({
               ) : null}
             </div>
             {tentato && !v.nome.trim() ? (
-              <p className="text-sm text-stato-critico">{t('obbligatorio')}</p>
+              <p className="text-sm text-tono-critico">{t('obbligatorio')}</p>
             ) : null}
           </li>
         ))}
@@ -196,15 +206,15 @@ export function PaginaGravita() {
   const gravita = useQuery(queryGravita(tenantId));
   const modificabile = contesto.data?.permessi.nc.livello === 'gestione';
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avviso')}
-      </p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
+      <Avviso tono="attenzione">
+        <p>{t('avviso')}</p>
+      </Avviso>
       {gravita.error ? <AvvisoErrore errore={gravita.error} /> : null}
       {gravita.data && contesto.data ? (
         <Elenco tenantId={tenantId} iniziali={gravita.data.gravita} modificabile={modificabile} />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
