@@ -76,6 +76,7 @@ import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
 import { rotteSpedizioni } from './spedizioni/rotte.js';
 import { rotteTracciabilita } from './lotti/tracciabilita.js';
+import { rotteRichiami } from './lotti/richiami.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -277,6 +278,7 @@ export function buildApp({
         rotteLottiProduzione(t, dipendenze); // F-204
         rotteSpedizioni(t, dipendenze); // F-205
         rotteTracciabilita(t, dipendenze); // F-206
+        rotteRichiami(t, dipendenze); // F-244
 
         // ── fine corsia A ──
         // ── corsia B ──

@@ -58,6 +58,7 @@ export const testiComune = {
     spedizioni: 'Spedizioni',
     clientiSpedizioni: 'Clienti delle spedizioni',
     richiamo: 'Tracciabilità fino ai clienti',
+    registroRichiami: 'Registro dei richiami',
     verifiche: 'Audit interni',
     checklistVerifica: 'Checklist degli audit interni',
     moduli: 'Moduli da stampare',

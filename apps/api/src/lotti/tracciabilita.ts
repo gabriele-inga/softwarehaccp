@@ -56,7 +56,7 @@ const dataIt = (giorno: string | null) =>
 const STATI_BLOCCABILI: readonly string[] = ['aperto', 'rilasciato'];
 
 /** Costruisce l'albero, le spedizioni e il riepilogo a partire da un lotto della sede. */
-async function tracciabilita(
+export async function tracciabilita(
   tx: Tx,
   sedeId: string,
   f: { lottoId?: string | undefined; lottoProduzioneId?: string | undefined; direzione: string },

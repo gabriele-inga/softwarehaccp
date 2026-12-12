@@ -99,6 +99,10 @@ import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
+import {
+  PaginaDettaglioRichiamo,
+  PaginaRegistroRichiami,
+} from './pagine/lotti/PaginaRegistroRichiami.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -641,6 +645,18 @@ const richiamo = createRoute({
   },
 });
 
+// F-244: registro di simulazioni, ritiri e richiami (con il dettaglio stampabile).
+const registroRichiami = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami',
+  component: PaginaRegistroRichiami,
+});
+const dettaglioRichiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami/$richiamoId',
+  component: PaginaDettaglioRichiamo,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -918,6 +934,8 @@ const alberoRotte = radice.addChildren([
     spedizioni,
     clientiSpedizioni,
     richiamo,
+    registroRichiami,
+    dettaglioRichiamo,
 
     // ── fine corsia A ──
     // ── corsia B ──

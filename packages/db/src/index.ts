@@ -498,6 +498,8 @@ export * from './tracciabilita.js';
 export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
 // F-240: codici lotto interni dei lotti ricevuti e codici delle materie prime.
 export * from './codici-lotto-materie.js';
+// F-244: registro di simulazioni, ritiri e richiami.
+export * from './richiami.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

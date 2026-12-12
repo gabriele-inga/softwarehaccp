@@ -2,14 +2,14 @@
  * E2E (F-206): tracciabilità fino ai clienti nella "Trattoria da Esempio". Dai dati demo la
  * mozzarella MZ-0915 è consumata dal lotto di ravioli di oggi, spedito alla Gastronomia Rossi.
  * Ricerca per lotto del fornitore, albero a valle con il cliente e i suoi recapiti, simulazione
- * di richiamo marcata come tale. Il blocco non si prova qui (i due progetti girano in parallelo
+ * di richiamo marcata come tale e aperta nel registro (F-244, senza blocchi). Il blocco non si prova qui (i due progetti girano in parallelo
  * sugli stessi dati e il lotto serve ad altre spec): è coperto dai test api e web.
  */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo', async ({
   page,
-}) => {
+}, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
@@ -38,6 +38,20 @@ test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo',
   await page.getByLabel('Simulazione di richiamo').check();
   await expect(page.getByRole('note')).toContainText('SIMULAZIONE DI RICHIAMO');
   await expect(page.getByRole('button', { name: 'Scarica l’elenco (CSV)' })).toBeVisible();
+  await page.getByLabel('Simulazione di richiamo').uncheck();
+
+  // F-244: simulazione aperta nel registro (nessun blocco), cronometro e chiusura con l'esito.
+  const apri = page.getByRole('region', { name: 'Apri nel registro' });
+  await apri.getByLabel(/^Motivo/).fill(`Prova E2E ${info.project.name}`);
+  await apri.getByRole('button', { name: 'Apri', exact: true }).click();
+  await expect(page.getByRole('timer')).toContainText('Tempo trascorso');
+  await expect(page.getByText(`Motivo: Prova E2E ${info.project.name}`)).toBeVisible();
+  await page.getByLabel(/^Esito/).fill('Cliente individuato');
+  await page.getByRole('button', { name: 'Chiudi con questo esito' }).click();
+  await expect(page.getByText(/^Durata \d+:\d\d:\d\d$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Registro dei richiami' }).click();
+  // Dai dati demo: una simulazione già chiusa sulla mozzarella.
+  await expect(page.getByTestId('voce-richiamo').first()).toContainText('lotto MZ-0915');
 
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,

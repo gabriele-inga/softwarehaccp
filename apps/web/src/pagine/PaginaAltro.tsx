@@ -506,6 +506,14 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-244 (corsia A): registro di simulazioni, ritiri e richiami. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/richiami" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('registroRichiami')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link
