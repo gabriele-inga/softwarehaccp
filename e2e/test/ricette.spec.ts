@@ -45,4 +45,11 @@ test('Ricette: semilavorato dentro un prodotto', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Chiudi' }).click();
   await page.getByRole('button', { name: `Disattiva ${crema}` }).click();
   await expect(page.getByText(`È usata come semilavorato in: Cannolo ${suffisso}.`)).toBeVisible();
+
+  // F-302: valori nutrizionali calcolati dalle schede delle materie prime (dati demo).
+  await page.getByRole('button', { name: 'Modifica Impasto per pizza (demo)' }).click();
+  const pannello = page.getByRole('region', { name: 'Valori nutrizionali (calcolati)' });
+  // 1 kg di farina + 30 ml d'olio a 0,91 g/ml = 1027 g (dati demo di fantasia).
+  await expect(pannello.getByText('Peso finale: 1027 g')).toBeVisible();
+  await expect(pannello.getByRole('table')).toBeVisible();
 });

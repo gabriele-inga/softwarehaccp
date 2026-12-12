@@ -20,6 +20,7 @@ import { queryRicetta, queryRicette, useRicette } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { PannelloNutrizione } from './Nutrizione.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -267,6 +268,7 @@ function ModuloRicetta({
           {t('aggiungiRiga')}
         </button>
       </fieldset>
+      <PannelloNutrizione tenantId={tenantId} id={dettaglio.id} />
       {incompleta ? (
         <p role="alert" className="text-stato-critico">
           {t('rigaIncompleta')}

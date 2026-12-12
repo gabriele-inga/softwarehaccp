@@ -89,7 +89,7 @@
 /packages/db/src/etichette.ts                  @Roby2708  # (futura)
 /packages/shared/src/ricette.ts                @Roby2708
 /packages/shared/src/materie-prime.ts          @Roby2708
-/packages/shared/src/nutrizione.ts             @Roby2708  # (futura)
+/packages/shared/src/nutrizione.ts             @Roby2708
 /packages/shared/src/allergeni.ts              @Roby2708  # (futura)
 /packages/shared/src/etichette.ts              @Roby2708  # (futura)
 /packages/shared/src/dati-normativi/           @Roby2708
