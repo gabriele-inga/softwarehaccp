@@ -17,6 +17,7 @@ import {
   leggiCodiceMateria,
   leggiFormatoCodiceLotto,
   leggiFornitore,
+  salvaCostoLotto,
   leggiLotto,
   leggiMateriaPrima,
   leggiModello,
@@ -48,6 +49,7 @@ import {
   schemaFiltriLotti,
   schemaMateriaPrima,
   schemaModificaMateriaPrima,
+  schemaCostoLotto,
   schemaNuoviLotti,
   schemaParametriSede,
   schemaParametriTenant,
@@ -102,6 +104,10 @@ export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]
   codiceInterno: r.codiceInterno,
   bloccato: r.motivoBlocco !== null,
   motivoBlocco: r.motivoBlocco,
+  costo:
+    r.costoUnitario === null || r.unitaCosto === null
+      ? null
+      : { costoUnitario: r.costoUnitario, unita: r.unitaCosto as 'kg' | 'l' | 'pz' },
 });
 
 /** Lettura delle materie prime: anagrafica, oppure chi registra i controlli in qualche sede. */
@@ -429,6 +435,16 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
             ricevutoIl: l.ricevutoIl,
             codice: req.body.righe[i]?.codiceInterno,
           });
+          // F-207: costo d'acquisto del lotto, se indicato all'arrivo.
+          const costo = req.body.righe[i]?.costo ?? null;
+          if (costo)
+            await salvaCostoLotto(tx, {
+              tenantId: ctx.tenantId,
+              sedeId,
+              lottoId: l.id,
+              costoUnitario: costo.costoUnitario,
+              unita: costo.unita,
+            });
           await audit(tx, contestoAudit(ctx), {
             azione: 'crea',
             entitaTipo: 'lotto',
@@ -438,6 +454,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
               materiaPrimaId: l.materiaPrimaId,
               codice: l.codice,
               codiceInterno,
+              costo,
               scadenza: l.scadenza,
               tipoScadenza: l.tipoScadenza,
               quantita: l.quantita,
@@ -450,6 +467,51 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
         return lottiDiRegistrazione(tx, sedeId, r.id);
       });
       return reply.code(201).send({ lotti });
+    },
+  );
+
+  // F-207: costo d'acquisto di un lotto ricevuto (correzione o aggiunta dopo l'arrivo).
+  app.put(
+    '/sedi/:sedeId/lotti/:lottoId/costo',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Imposta il costo d’acquisto di un lotto ricevuto',
+        security: [{ sessione: [] }],
+        params: parametriLotto,
+        body: schemaCostoLotto,
+        response: { 204: z.null(), ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId, lottoId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        const [l] = await elencoLotti(tx, sedeId, { id: lottoId });
+        if (!l) throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
+        await salvaCostoLotto(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          lottoId,
+          costoUnitario: req.body.costoUnitario,
+          unita: req.body.unita,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'modifica',
+          entitaTipo: 'lotto',
+          entitaId: lottoId,
+          sedeId,
+          prima: {
+            costo:
+              l.costoUnitario === null
+                ? null
+                : { costoUnitario: l.costoUnitario, unita: l.unitaCosto },
+          },
+          dopo: { costo: req.body },
+        });
+      });
+      return reply.code(204).send(null);
     },
   );
 

@@ -71,6 +71,7 @@ export * from './spedizioni.js';
 export * from './tracciabilita.js';
 export * from './fabbisogno.js';
 export * from './richiami.js';
+export * from './food-cost.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

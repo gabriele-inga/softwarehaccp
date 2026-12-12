@@ -60,6 +60,10 @@ export const testiLottiProduzione = {
     esclusiUnita_one: '{{count}} lotto in un’altra unità escluso',
     esclusiUnita_other: '{{count}} lotti in un’altra unità esclusi',
     nessunaComposizione: 'Il prodotto non ha una composizione: scegli i lotti a mano.',
+    // F-207: costo effettivo del lotto
+    costoEffettivo: 'Costo effettivo delle materie prime: {{costo}} per {{unita}}',
+    costoEffettivoIncompleto:
+      'Costo effettivo non calcolabile: manca il costo d’acquisto di almeno un lotto consumato.',
     togli: 'Togli',
     salva: 'Registra il lotto',
     salvataggio: 'Salvataggio…',

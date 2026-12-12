@@ -500,6 +500,8 @@ export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
 export * from './codici-lotto-materie.js';
 // F-244: registro di simulazioni, ritiri e richiami.
 export * from './richiami.js';
+// F-207: parametri del food cost e costo d'acquisto dei lotti.
+export * from './food-cost.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

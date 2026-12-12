@@ -114,6 +114,11 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registro dei richiami (F-244): vederlo con `registri` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `registri` (ritiro e richiamo bloccano i lotti).
 - Capacità dedicate ai richiami con F-248.
 
+## Food cost (F-207, corsia A)
+- Vedere il food cost dei prodotti e il costo effettivo nel dettaglio dei lotti di produzione: `anagrafica` in lettura (i costi sono dati aziendali, non di sede).
+- Modificare i parametri (manodopera, energia, spese generali, imballo, etichetta, margine obiettivo, IVA, prezzo attuale): `anagrafica` in scrittura o gestione.
+- Scrivere il costo d'acquisto di un lotto ricevuto: `registri` in scrittura sulla sede, come gli altri dati del lotto.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

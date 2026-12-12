@@ -45,6 +45,14 @@ export const schemaRigaLotto = z.object({
     .regex(/^[A-Za-z0-9._/-]+$/, { error: 'Solo lettere, cifre, punto, barra e trattino' })
     .nullable()
     .optional(),
+  /** F-207: costo d'acquisto per unità (kg, l o pz), facoltativo. */
+  costo: z
+    .object({
+      costoUnitario: z.number().nonnegative().max(1_000_000),
+      unita: z.enum(['kg', 'l', 'pz']),
+    })
+    .nullable()
+    .optional(),
 });
 export type RigaLotto = z.input<typeof schemaRigaLotto>;
 export const schemaNuoviLotti = z.object({ righe: z.array(schemaRigaLotto).min(1).max(50) });
@@ -59,6 +67,11 @@ export const schemaLotto = z
     codice: z.string(),
     /** F-240: codice lotto interno, unico nell'azienda. */
     codiceInterno: z.string().nullable(),
+    /** F-207: costo d'acquisto (assente nei client scritti prima). */
+    costo: z
+      .object({ costoUnitario: z.number(), unita: z.enum(['kg', 'l', 'pz']) })
+      .nullable()
+      .optional(),
     scadenza: z.iso.date().nullable(),
     tipoScadenza: z.enum(TIPI_SCADENZA_LOTTO).nullable(),
     quantita: z.number().nullable(),

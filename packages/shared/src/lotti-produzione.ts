@@ -319,6 +319,11 @@ export const schemaLottoProduzione = schemaVoceLottoProduzione
   .extend({
     consumi: z.array(schemaConsumoLottoProduzione),
     spedizioni: z.array(schemaSpedizioneDelLotto),
+    /**
+     * F-207: costo effettivo in euro per unità del lotto (consumi × costo dei lotti consumati);
+     * `null` se un costo manca, assente senza `anagrafica` in lettura.
+     */
+    costoEffettivo: z.number().nullable().optional(),
   })
   .meta({ id: 'LottoProduzione' });
 export type LottoProduzione = z.infer<typeof schemaLottoProduzione>;

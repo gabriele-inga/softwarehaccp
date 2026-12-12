@@ -103,6 +103,7 @@ import {
   PaginaDettaglioRichiamo,
   PaginaRegistroRichiami,
 } from './pagine/lotti/PaginaRegistroRichiami.js';
+import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -657,6 +658,13 @@ const dettaglioRichiamo = createRoute({
   component: PaginaDettaglioRichiamo,
 });
 
+// F-207: food cost dei prodotti.
+const foodCost = createRoute({
+  getParentRoute: () => tenant,
+  path: '/food-cost',
+  component: PaginaFoodCost,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -936,6 +944,7 @@ const alberoRotte = radice.addChildren([
     richiamo,
     registroRichiami,
     dettaglioRichiamo,
+    foodCost,
 
     // ── fine corsia A ──
     // ── corsia B ──

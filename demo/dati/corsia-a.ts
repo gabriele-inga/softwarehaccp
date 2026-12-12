@@ -7,6 +7,7 @@ import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
+import { seminaFoodCost } from './foodcost.js';
 import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaSpedizioni } from './spedizioni.js';
@@ -47,4 +48,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaCodiciLottoMaterie(ctx);
   // F-244: una simulazione di richiamo chiusa nel registro.
   await seminaRichiami(ctx);
+  // F-207: costi d'acquisto dei lotti di ricotta e mozzarella e parametri dei ravioli.
+  await seminaFoodCost(ctx);
 }

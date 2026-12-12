@@ -514,6 +514,14 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-207 (corsia A): food cost dei prodotti (costi = anagrafica). */}
+            {permessi && permessi.anagrafica.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/food-cost" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('foodCost')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link

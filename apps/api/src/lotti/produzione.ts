@@ -12,6 +12,7 @@ import {
   cambiaStatoLottoProduzione,
   composizioneDi,
   consumiDi,
+  costiDeiLotti,
   creaLottoProduzione,
   durataProdotto,
   elencoCodiciMateria,
@@ -43,7 +44,10 @@ import {
   can,
   chiaveProgressivo,
   componiCodiceLotto,
+  convertiQuantita,
+  costoEffettivoLotto,
   dosiPerQuantita,
+  euroAiCentesimi,
   formatoUsaProdotto,
   LUNGHEZZA_MASSIMA_CODICE_LOTTO,
   lottoUtilizzabile,
@@ -149,6 +153,41 @@ async function dettaglio(tx: Tx, sedeId: string, id: string): Promise<LottoProdu
     consumi: await consumiDi(tx, id),
     spedizioni: await spedizioniDiLotto(tx, id),
   };
+}
+
+/**
+ * F-207: costo effettivo (euro per unità) di un lotto di produzione dai lotti consumati: lotti
+ * ricevuti con il costo d'acquisto (convertito nell'unità del lotto), lotti di produzione con il
+ * loro costo effettivo (fino a 10 livelli). `null` se un costo non è noto.
+ */
+async function costoEffettivo(
+  tx: Tx,
+  sedeId: string,
+  id: string,
+  livello = 0,
+): Promise<ReturnType<typeof costoEffettivoLotto>> {
+  if (livello > 10) return null;
+  const [l] = await elencoLottiProduzione(tx, sedeId, { id });
+  if (!l) return null;
+  const consumi = await consumiDi(tx, id);
+  const costi = await costiDeiLotti(
+    tx,
+    consumi.flatMap((c) => (c.lottoId ? [c.lottoId] : [])),
+  );
+  const righe: { quantita: number; costoUnitario: number | null }[] = [];
+  for (const c of consumi) {
+    let unitario: number | null = null;
+    if (c.lottoId) {
+      const k = costi.get(c.lottoId);
+      const uno = k ? convertiQuantita(1, c.unita ?? k.unita, k.unita) : null;
+      unitario = k && uno ? uno.times(k.costoUnitario).toNumber() : null;
+    } else if (c.lottoProduzioneId) {
+      const d = await costoEffettivo(tx, sedeId, c.lottoProduzioneId, livello + 1);
+      unitario = d ? d.toNumber() : null;
+    }
+    righe.push({ quantita: c.quantita, costoUnitario: unitario });
+  }
+  return costoEffettivoLotto(righe, l.lotto.quantita);
 }
 
 const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '');
@@ -647,9 +686,13 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
-      const l = await withTenant(db, contestoDb(ctx), (tx) =>
-        dettaglio(tx, req.params.sedeId, req.params.lottoId),
-      );
+      const l = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const d = await dettaglio(tx, req.params.sedeId, req.params.lottoId);
+        // F-207: il costo solo a chi vede i costi delle materie prime (anagrafica).
+        if (!d || !can(ctx, 'anagrafica', 'lettura')) return d;
+        const costo = await costoEffettivo(tx, req.params.sedeId, req.params.lottoId);
+        return { ...d, costoEffettivo: costo ? euroAiCentesimi(costo) : null };
+      });
       if (!l) throw nonTrovato();
       return l;
     },

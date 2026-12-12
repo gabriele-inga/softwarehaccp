@@ -4,7 +4,15 @@
  */
 import { and, asc, desc, eq, gte, ilike, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { ddt, fornitore, lotto, lottoBlocco, lottoInterno, materiaPrima } from './schema.js';
+import {
+  ddt,
+  fornitore,
+  lotto,
+  lottoBlocco,
+  lottoCosto,
+  lottoInterno,
+  materiaPrima,
+} from './schema.js';
 
 export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
 export type RigaLotto = typeof lotto.$inferSelect;
@@ -79,12 +87,15 @@ export function elencoLotti(
       fornitore: fornitore.ragioneSociale,
       motivoBlocco: lottoBlocco.motivo,
       codiceInterno: lottoInterno.codice,
+      costoUnitario: lottoCosto.costoUnitario,
+      unitaCosto: lottoCosto.unita,
     })
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
     .leftJoin(lottoBlocco, eq(lottoBlocco.lottoId, lotto.id))
     .leftJoin(lottoInterno, eq(lottoInterno.lottoId, lotto.id))
+    .leftJoin(lottoCosto, eq(lottoCosto.lottoId, lotto.id))
     .where(
       and(
         eq(lotto.sedeId, sedeId),
