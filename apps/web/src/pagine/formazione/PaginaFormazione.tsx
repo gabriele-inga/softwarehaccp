@@ -11,6 +11,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt, StatoScadenzaDoc } from '../documenti/comune.js';
+import { RequisitiRegionali } from '../regionale/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/formazione');
 const classeCampo = classiControllo();
@@ -158,6 +159,12 @@ export function PaginaFormazione() {
         titolo={t('titolo')}
         sottotitolo={contesto.data && !leggeAnagrafica ? t('soloPropri') : t('spiegazione')}
       />
+      {/* ── corsia B ── F-230: requisiti formativi della Regione */}
+      <RequisitiRegionali
+        tenantId={tenantId}
+        gestisce={contesto.data?.permessi.config_registri.livello === 'gestione'}
+      />
+      {/* ── fine corsia B ── */}
       {attestati.error ? <AvvisoErrore errore={attestati.error} /> : null}
       {attestati.isSuccess && attestati.data.attestati.length === 0 ? (
         <p className="text-neutro-600">{t('nessuno')}</p>
