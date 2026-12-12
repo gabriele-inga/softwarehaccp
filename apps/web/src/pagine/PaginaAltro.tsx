@@ -184,6 +184,49 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {/* ── corsia B ── F-224 */}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/rifiuti"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('rifiuti')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {/* F-227 */}
+              {permessi.anagrafica.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/organigramma" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('organigramma')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {/* F-230 */}
+              {permessi.formazione.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/regione"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('regione')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {/* F-220: ognuno vede la propria disponibilità e può segnalare */}
+              <li>
+                <Link
+                  to="/t/$tenantId/personale/disponibilita"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('disponibilita')}</Voce>
+                </Link>
+              </li>
+              {/* ── fine corsia B ── */}
               {permessi.config_registri.livello === 'nessuno' &&
               permessi.manutenzioni.livello === 'nessuno' ? null : (
                 <li>
@@ -272,6 +315,36 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.anagrafica.livello === 'nessuno' &&
+              permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/schede-materie"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('schedeMaterie')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.config_registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/allergeni" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('matriceAllergeni')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/contaminazione"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('contaminazione')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.utenti.livello === 'nessuno' ? null : (
                 <li>
                   <Link
@@ -352,6 +425,24 @@ export function PaginaAltro() {
               <li>
                 <Link to="/t/$tenantId/preparazioni" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('preparazioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/etichette-interne"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('etichetteInterne')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/giacenze" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('giacenze')}</Voce>
                 </Link>
               </li>
             ) : null}
