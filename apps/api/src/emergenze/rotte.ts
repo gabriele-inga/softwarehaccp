@@ -55,8 +55,9 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { ErroreApi } from '../errori.js';
+import { ErroreApi, inviaErrore } from '../errori.js';
 import { apriNc, controllaGravita } from '../nc/servizio.js';
+import { Limitatore, type Limite } from '../sicurezza.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const errori = {
@@ -144,7 +145,23 @@ async function dettaglio(tx: Tx, sedeId: string, id: string): Promise<DettaglioE
   };
 }
 
-export function rotteEmergenze(istanza: FastifyInstance, { db }: { db: Db }): void {
+/**
+ * F-211: parametri tecnici di sicurezza (non HACCP). Attivazioni per utente e sede in una
+ * finestra (contro raffiche di avvisi e NC da un dispositivo o un account fuori controllo) ed
+ * eventi massimi della timeline di un'emergenza.
+ */
+export const LIMITI_EMERGENZE = {
+  attivazioni: { massimo: 5, finestraSecondi: 10 * 60 } satisfies Limite,
+  eventiPerEmergenza: 500,
+};
+
+/** Testo fisso dell'avviso: il motivo (anche dati sulla salute) resta nell'app, non sul telefono. */
+export const CORPO_AVVISO_EMERGENZA = 'Apri l’app per i dettagli e i passi da seguire.';
+
+export function rotteEmergenze(
+  istanza: FastifyInstance,
+  { db, limitatore = new Limitatore() }: { db: Db; limitatore?: Limitatore },
+): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
   const parametriEmergenza = schemaParametriSede.extend({ emergenzaId: z.uuid() });
 
@@ -279,13 +296,27 @@ export function rotteEmergenze(istanza: FastifyInstance, { db }: { db: Db }): vo
         security: [{ sessione: [] }],
         params: schemaParametriSede,
         body: schemaAttivazioneEmergenza,
-        response: { 201: schemaDettaglioEmergenza, ...errori },
+        response: { 201: schemaDettaglioEmergenza, 429: schemaErrore, ...errori },
       },
     },
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
       richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const attesa = limitatore.consuma(
+        `emergenza:${ctx.tenantId}:${sedeId}:${ctx.userId}`,
+        LIMITI_EMERGENZE.attivazioni,
+      );
+      if (attesa !== null) {
+        reply.header('retry-after', String(attesa));
+        return inviaErrore(
+          reply,
+          429,
+          'TROPPI_TENTATIVI',
+          'Troppe emergenze attivate in poco tempo: usa quella già aperta',
+          { riprovaTraSecondi: attesa },
+        );
+      }
       const d = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovata();
         const tipo = await leggiTipoEmergenza(tx, req.body.tipoId);
@@ -336,7 +367,7 @@ export function rotteEmergenze(istanza: FastifyInstance, { db }: { db: Db }): vo
           evento: 'emergenza.attivata',
           chiave: `emergenza:${e.id}:attivata`,
           titolo: `Emergenza: ${tipo.nome}`,
-          corpo: req.body.motivo,
+          corpo: CORPO_AVVISO_EMERGENZA,
           link: `/t/${ctx.tenantId}/emergenze/${e.id}`,
           ruoli:
             tipo.ruoliAvviso.length > 0 ? tipo.ruoliAvviso : [...(predefiniti?.predefiniti ?? [])],
@@ -369,6 +400,14 @@ export function rotteEmergenze(istanza: FastifyInstance, { db }: { db: Db }): vo
         const r = await leggiEmergenza(tx, sedeId, emergenzaId);
         if (!r) throw nonTrovata();
         if (r.e.chiusaIl) throw new ErroreApi(409, 'EMERGENZA_CHIUSA', 'L’emergenza è chiusa');
+        if (
+          (await eventiEmergenze(tx, [emergenzaId])).length >= LIMITI_EMERGENZE.eventiPerEmergenza
+        )
+          throw new ErroreApi(
+            409,
+            'TROPPI_EVENTI',
+            'Troppe voci nella timeline: chiudi l’emergenza o aprine una nuova',
+          );
         if (b.tipo === 'passo' && b.passo >= passiDi(r.e.passi).length) {
           throw new ErroreApi(422, 'PASSO_NON_VALIDO', 'Passo non valido');
         }

@@ -256,6 +256,9 @@ describe('pacchetto ispezione e NC', () => {
     'ZIP con piano in vigore, registri, NC, documenti validi, manuale HACCP e manifest con gli hash',
     async () => {
       const { tenantId, sede, utente } = await azienda();
+      // F-211: un file segnalato dall'antivirus non entra nello ZIP.
+      await admin`update file set stato_scansione = 'infetto'
+        where tenant_id = ${tenantId} and nome_originale = 'Rapporto taratura.pdf'`;
       const exportId = randomUUID();
       await admin`insert into export_job (id, tenant_id, sede_id, richiesto_da, tipo, parametri)
         values (${exportId}, ${tenantId}, ${sede}, ${utente}, 'pacchetto_ispezione', ${admin.json({ dal: '2026-10-01', al: '2026-10-31' })})`;
@@ -282,7 +285,6 @@ describe('pacchetto ispezione e NC', () => {
         'piano/riesami.pdf',
         'procedure/01-Pulizia-e-sanificazione-versione-2.pdf',
         'registri.pdf',
-        'strumenti/rapporti/001-2026-10-05-Termometro-sonda-Rapporto-taratura.pdf',
         'strumenti/strumenti-e-verifiche.pdf',
       ]);
       const manifestBytes = zip['manifest.json'] ?? new Uint8Array();
@@ -291,7 +293,7 @@ describe('pacchetto ispezione e NC', () => {
         file: { percorso: string; sha256: string; byte: number }[];
         manualeHaccp: string | null;
       };
-      expect(manifest.file).toHaveLength(13);
+      expect(manifest.file).toHaveLength(12);
       expect(manifest.manualeHaccp).toBe('manuale-haccp/versione-1-Manuale-HACCP.pdf');
       for (const voce of manifest.file) {
         const b = zip[voce.percorso] ?? new Uint8Array();

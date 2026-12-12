@@ -297,7 +297,16 @@ function OpzioniLotti({
   );
 }
 
-function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+function NuovoLotto({
+  tenantId,
+  sedeId,
+  approva,
+}: {
+  tenantId: string;
+  sedeId: string;
+  /** Senza approvazione un lotto non nasce «rilasciato» (F-211, verificato dall'api). */
+  approva: boolean;
+}) {
   const { t } = useTranslation('lottiProduzione');
   const config = useQuery(queryConfigCodiceLotto(tenantId));
   const disponibili = useQuery(queryLottiUtilizzabili(tenantId, sedeId));
@@ -500,7 +509,7 @@ function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
             setStato(v as (typeof STATI_INIZIALI_LOTTO)[number]);
           }}
         >
-          {STATI_INIZIALI_LOTTO.map((s) => (
+          {STATI_INIZIALI_LOTTO.filter((s) => approva || s !== 'rilasciato').map((s) => (
             <option key={s} value={s}>
               {t(`stati.${s}`)}
             </option>
@@ -798,7 +807,9 @@ export function PaginaLottiProduzione() {
           {t('impostaCodici')}
         </Link>
       ) : null}
-      {scrive && sede ? <NuovoLotto tenantId={tenantId} sedeId={sede.id} /> : null}
+      {scrive && sede ? (
+        <NuovoLotto tenantId={tenantId} sedeId={sede.id} approva={approva} />
+      ) : null}
       <Scheda spaziatura="nessuno" className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4">
           <IntestazioneScheda titolo={t('titolo')} />

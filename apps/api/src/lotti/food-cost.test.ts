@@ -82,10 +82,13 @@ describe('food cost', () => {
     ).toBe(204);
     [p] = await elenco();
     expect(p?.costoMaterieKg).toBe(1.42);
-    const giacenza = (await chiama('GET', `${t}/sedi/${s1}/lotti?giacenza=true`, dipendente)).json<{
-      lotti: { codice: string; costo: unknown }[];
-    }>().lotti;
-    expect(giacenza.find((l) => l.codice === 'FAR-1')?.costo).toEqual({
+    const giacenza = async (u: typeof dipendente) =>
+      (await chiama('GET', `${t}/sedi/${s1}/lotti?giacenza=true`, u)).json<{
+        lotti: { codice: string; costo: unknown }[];
+      }>().lotti;
+    // F-211: chi registra i ricevimenti scrive il costo ma non lo rilegge (serve `food_cost`).
+    expect((await giacenza(dipendente)).find((l) => l.codice === 'FAR-1')?.costo).toBeNull();
+    expect((await giacenza(amministratore)).find((l) => l.codice === 'FAR-1')?.costo).toEqual({
       costoUnitario: 0.5,
       unita: 'kg',
     });

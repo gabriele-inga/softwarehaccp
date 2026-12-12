@@ -39,6 +39,7 @@ import { datiNc } from './export-nc.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
 import type { ArchivioWorker } from './storage.js';
+import { fileAllegabile } from './file-allegabili.js';
 
 /** Nome di file sicuro dentro lo ZIP. */
 export function nomeSicuro(nome: string): string {
@@ -130,7 +131,7 @@ export async function pacchettoIspezione(
     let percorso: string | null = null;
     if (v) {
       const f = await leggiFile(tx, v.fileId);
-      const contenuto = f?.stato === 'caricato' ? await o.archivio.leggi(f.chiaveStorage) : null;
+      const contenuto = fileAllegabile(f) ? await o.archivio.leggi(f.chiaveStorage) : null;
       if (contenuto) {
         percorso = eManuale
           ? `manuale-haccp/versione-${String(v.numero)}-${nomeSicuro(v.nomeFile)}`
@@ -152,7 +153,7 @@ export async function pacchettoIspezione(
   for (const d of await elencoDdt(tx, o.sedeId, { dal: o.dal, al: o.al })) {
     for (const [i, id] of d.ddt.pagine.entries()) {
       const f = await leggiFile(tx, id);
-      const contenuto = f?.stato === 'caricato' ? await o.archivio.leggi(f.chiaveStorage) : null;
+      const contenuto = fileAllegabile(f) ? await o.archivio.leggi(f.chiaveStorage) : null;
       if (!f || !contenuto) continue;
       const estensione = f.nomeOriginale.includes('.') ? f.nomeOriginale.split('.').pop() : 'bin';
       allegati.push({

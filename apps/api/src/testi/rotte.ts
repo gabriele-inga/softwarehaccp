@@ -101,11 +101,12 @@ export function rotteTestiDocumento(istanza: FastifyInstance, { db }: { db: Db }
         const d = await documentoVisibile(tx, ctx, req.params.documentoId);
         const r = await leggiTestoDocumento(tx, d.id);
         if (!r) throw nonTrovato();
-        // La bozza è di chi scrive: chi ha solo la lettura vede il testo dell'ultima versione.
         const t = pubblico(r);
-        return can(ctx, 'documenti', 'scrittura', d.sedeId)
-          ? t
-          : { ...t, bozza: null, bozzaIl: null };
+        if (can(ctx, 'documenti', 'scrittura', d.sedeId)) return t;
+        // La bozza è di chi scrive. Chi ha solo la lettura vede il testo solo se è quello della
+        // versione in vigore (F-211): una versione in attesa di approvazione o rifiutata no (F-058).
+        if (r.versioneId !== d.versioneCorrenteId) throw nonTrovato();
+        return { ...t, bozza: null, bozzaIl: null };
       });
     },
   );
