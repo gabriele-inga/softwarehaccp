@@ -55,20 +55,15 @@ for (const email of [
   'rossi@esempio.it',
   'ahmed@esempio.it',
 ]) {
-  test(`accesso demo: ${email}`, async ({ page }, info) => {
+  test(`accesso demo: ${email}`, async ({ page }) => {
     const demo = datiDemo();
     const utente = demo.utenti.find((u) => u.email === email);
     if (!utente) throw new Error(`utente demo mancante: ${email}`);
     await page.goto('/accedi');
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(demo.password);
+    // F-235: tutti gli utenti demo entrano con la sola password.
     await page.getByRole('button', { name: 'Accedi' }).click();
-    if (utente.dueFattori) {
-      // Un codice di backup diverso per progetto: ognuno vale una sola volta.
-      const codice = utente.dueFattori.codiciBackup[info.project.name === 'mobile' ? 1 : 0] ?? '';
-      await page.getByLabel('Codice').fill(codice);
-      await page.getByRole('button', { name: 'Verifica' }).click();
-    }
     await expect(page).toHaveURL(`/t/${demo.tenantId}`);
     await expect(page.getByRole('banner')).toContainText('Trattoria da Esempio S.r.l.');
   });

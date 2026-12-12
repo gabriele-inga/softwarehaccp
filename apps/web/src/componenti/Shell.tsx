@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA, PERCORSO_DUE_FATTORI } from '../accesso.js';
+import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA } from '../accesso.js';
 import { queryContesto } from '../api/query.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
@@ -12,7 +12,6 @@ import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
-import { ObbligoDueFattori } from './ObbligoDueFattori.js';
 import { PulsanteIspezione } from './PulsanteIspezione.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
@@ -121,10 +120,7 @@ export function Shell() {
     }
   }, [percorso]);
 
-  const paginaLibera =
-    PERCORSI_ACCESSO.includes(percorso) ||
-    percorso === PERCORSO_DUE_FATTORI ||
-    percorso === PERCORSO_CREA_AZIENDA;
+  const paginaLibera = PERCORSI_ACCESSO.includes(percorso) || percorso === PERCORSO_CREA_AZIENDA;
 
   return (
     <div className="flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
@@ -176,7 +172,6 @@ export function Shell() {
             {paginaLibera ? null : (
               <>
                 <ObbligoAzienda />
-                <ObbligoDueFattori />
                 <AvvisoEmailNonConfermata />
                 {tenantId ? <BannerCoda tenantId={tenantId} /> : null}
               </>

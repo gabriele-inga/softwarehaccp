@@ -60,7 +60,7 @@ console.log(`
 
   Azienda demo: Trattoria da Esempio S.r.l. (sede Via Roma 1)
 ${riepilogo}
-  Giulia e Ahmed entrano senza 2FA. Puoi anche creare un account nuovo da /registrati.
+  Si entra con email e password, senza codici. Puoi anche creare un account nuovo da /registrati.
 
   Le email (conferma, recupero password) NON partono: le trovi stampate
   qui sotto, con il collegamento da aprire nel browser.

@@ -3,15 +3,10 @@ import { datiDemo, expect, test } from './fixture.js';
 
 test('crea un punto con la procedura guidata e lo configura', async ({ page }, info) => {
   const demo = datiDemo();
-  const marco = demo.utenti.find((u) => u.email === 'marco@esempio.it');
-  // Codici di backup 2 e 3 (0 e 1 li usano i test di accesso demo): ognuno vale una volta.
-  const codice = marco?.dueFattori?.codiciBackup[info.project.name === 'mobile' ? 3 : 2] ?? '';
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
   await page.getByLabel('Password').fill(demo.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
-  await page.getByLabel('Codice').fill(codice);
-  await page.getByRole('button', { name: 'Verifica' }).click();
   await expect(page).toHaveURL(`/t/${demo.tenantId}`);
 
   const nome = `Frigo bibite ${info.project.name}`;
