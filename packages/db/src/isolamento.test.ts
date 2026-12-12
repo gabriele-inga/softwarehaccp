@@ -165,6 +165,7 @@ const MAI_CANCELLATI = [
   'layout_etichetta',
   'traduzione_etichetta',
   'formato_stampa_etichetta',
+  'stampa_etichetta_prodotto',
   // ── fine corsia B ──
 ];
 
@@ -253,5 +254,7 @@ const GRANT_ATTESI: Record<string, string> = {
   layout_etichetta: 'SIU',
   traduzione_etichetta: 'SIU',
   formato_stampa_etichetta: 'SIU',
+  // F-307: registro delle stampe, solo inserimenti.
+  stampa_etichetta_prodotto: 'SI',
   // ── fine corsia B ──
 };

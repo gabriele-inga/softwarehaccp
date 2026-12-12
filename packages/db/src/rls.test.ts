@@ -161,6 +161,7 @@ describe('ruoli e configurazione RLS', () => {
       'scadenza_avvisata',
       'scheda_prodotto',
       'sede',
+      'stampa_etichetta_prodotto',
       'tenant',
       'traduzione_etichetta',
       'verifica_interna',

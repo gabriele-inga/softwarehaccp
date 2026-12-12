@@ -1835,7 +1835,7 @@ export const puntoCritico = pgTable(
       name: 'punto_critico_pericolo_fk',
       columns: [t.tenantId, t.pericoloId],
       foreignColumns: [pericolo.tenantId, pericolo.id],
-    }).onDelete('set null'),
+    }),
     check('punto_critico_tipo', sql`${t.tipo} IN ('CCP', 'CP', 'altro')`),
   ],
 );
@@ -3068,6 +3068,64 @@ export const traduzioneEtichetta = pgTable(
       sql`num_nonnulls(${t.ricettaId}, ${t.materiaPrimaId}) = 1`,
     ),
     check('traduzione_etichetta_lingua', sql`${t.lingua} IN ('en', 'de', 'fr', 'es')`),
+  ],
+);
+
+/**
+ * F-307: registro delle stampe delle etichette di prodotto (F-304) su fogli o rotoli (F-145).
+ * Ogni stampa e ristampa è una riga (mai modificata né cancellata) con i parametri usati e il
+ * PDF generato dal worker (`export_job`).
+ */
+export const stampaEtichettaProdotto = pgTable(
+  'stampa_etichetta_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    /** Formato di stampa (F-145); le misure usate sono anche in `parametri`. */
+    formatoId: uuid('formato_id').notNull(),
+    /** PDF generato dal worker (le esportazioni non si cancellano: il file scade). */
+    exportId: uuid('export_id'),
+    copie: integer('copie').notNull(),
+    /** Posti già usati sul primo foglio. */
+    salta: integer('salta').notNull().default(0),
+    lotto: text('lotto'),
+    /** Parametri dell'etichetta (formato F-305, lingua, codice, peso, prezzo, data) e misure. */
+    parametri: jsonb('parametri').notNull().default({}),
+    /** Prima stampa di cui questa è una ristampa (null = prima stampa). */
+    ristampaDi: uuid('ristampa_di'),
+    stampataDa: uuid('stampata_da')
+      .notNull()
+      .references(() => utente.id),
+    stampataIl: timestamp('stampata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('stampa_etichetta_prodotto_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_formato_fk',
+      columns: [t.tenantId, t.formatoId],
+      foreignColumns: [formatoStampaEtichetta.tenantId, formatoStampaEtichetta.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_export_fk',
+      columns: [t.tenantId, t.exportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_ristampa_fk',
+      columns: [t.tenantId, t.ristampaDi],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    index('stampa_etichetta_prodotto_ricetta_idx').on(t.tenantId, t.ricettaId, t.stampataIl),
+    check('stampa_etichetta_prodotto_copie', sql`${t.copie} BETWEEN 1 AND 500`),
+    check('stampa_etichetta_prodotto_salta', sql`${t.salta} BETWEEN 0 AND 799`),
   ],
 );
 
