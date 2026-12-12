@@ -52,30 +52,46 @@ async function conAdmin<T>(url: string, fn: (sql: postgres.Sql) => Promise<T>): 
   }
 }
 
+/** Chiave del lock consultivo che serializza `assicuraRuoli` (arbitraria, fissa). */
+const LOCK_RUOLI = 4_204_001;
+
 /**
  * Crea (o riallinea) i ruoli del cluster: `app_owner` senza login, proprietario di tabelle e
  * migrazioni; `app_user` con login, **senza** SUPERUSER né BYPASSRLS.
+ *
+ * I ruoli sono del cluster, ma più processi (i setup dei test di db, api e worker, avviati
+ * insieme) possono chiamarla nello stesso momento: due ALTER ROLE concorrenti falliscono con
+ * "tuple concurrently updated" e due CREATE ROLE con "already exists". Per questo lavora in una
+ * transazione sul DB `postgres` (i lock consultivi valgono per database) dopo aver preso un lock
+ * consultivo: chi arriva dopo aspetta e rilegge i ruoli già creati.
  */
 export async function assicuraRuoli(urlAdmin: string, passwordApp: string): Promise<void> {
-  await conAdmin(urlAdmin, async (sql) => {
-    const [io] = await sql<{ super: boolean }[]>`
-      select rolsuper as super from pg_roles where rolname = current_user`;
-    if (!io?.super) throw new Error('DATABASE_ADMIN_URL deve usare un superutente del cluster');
+  await conAdmin(urlAdminPer(urlAdmin, 'postgres'), (conn) =>
+    conn.begin(async (sql) => {
+      await sql`select pg_advisory_xact_lock(${LOCK_RUOLI})`;
+      await riallineaRuoli(sql, passwordApp);
+    }),
+  );
+}
 
-    const attributi = 'NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION';
-    const esiste = async (ruolo: string) =>
-      (await sql`select 1 from pg_roles where rolname = ${ruolo}`).length > 0;
+async function riallineaRuoli(sql: postgres.TransactionSql, passwordApp: string): Promise<void> {
+  const [io] = await sql<{ super: boolean }[]>`
+    select rolsuper as super from pg_roles where rolname = current_user`;
+  if (!io?.super) throw new Error('DATABASE_ADMIN_URL deve usare un superutente del cluster');
 
-    const owner = (await esiste(RUOLO_OWNER)) ? 'ALTER' : 'CREATE';
-    await sql.unsafe(`${owner} ROLE ${RUOLO_OWNER} WITH NOLOGIN ${attributi}`);
+  const attributi = 'NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION';
+  const esiste = async (ruolo: string) =>
+    (await sql`select 1 from pg_roles where rolname = ${ruolo}`).length > 0;
 
-    // Il DDL non accetta parametri: la password viene quotata dal server con format(%L).
-    const verbo = (await esiste(RUOLO_APP)) ? 'ALTER' : 'CREATE';
-    const [cmd] = await sql<{ q: string }[]>`
-      select format(${`${verbo} ROLE ${RUOLO_APP} WITH LOGIN ${attributi} PASSWORD %L`}, ${passwordApp}::text) as q`;
-    if (!cmd) throw new Error('Impossibile preparare il comando per il ruolo applicativo');
-    await sql.unsafe(cmd.q);
-  });
+  const owner = (await esiste(RUOLO_OWNER)) ? 'ALTER' : 'CREATE';
+  await sql.unsafe(`${owner} ROLE ${RUOLO_OWNER} WITH NOLOGIN ${attributi}`);
+
+  // Il DDL non accetta parametri: la password viene quotata dal server con format(%L).
+  const verbo = (await esiste(RUOLO_APP)) ? 'ALTER' : 'CREATE';
+  const [cmd] = await sql<{ q: string }[]>`
+    select format(${`${verbo} ROLE ${RUOLO_APP} WITH LOGIN ${attributi} PASSWORD %L`}, ${passwordApp}::text) as q`;
+  if (!cmd) throw new Error('Impossibile preparare il comando per il ruolo applicativo');
+  await sql.unsafe(cmd.q);
 }
 
 /** Elimina e ricrea il database, di proprietà di `app_owner`, accessibile solo ad `app_user`. */
