@@ -83,6 +83,7 @@ const esecuzione = (
     il: string;
     tardiva?: boolean;
     motivoRitardo?: string | null;
+    prodotto?: string | null;
     versione?: number;
   },
 ) => ({
@@ -92,6 +93,7 @@ const esecuzione = (
   superficie: o.superficie,
   localeId: (o.locale ?? [L1])[0],
   locale: (o.locale ?? [L1, 'Cucina'])[1],
+  prodotto: o.prodotto ?? null,
   eseguitaIl: o.il,
   addettoId: (o.addetto ?? [U1])[0],
   addetto: (o.addetto ?? [U1, 'Ahmed Karim'])[1],

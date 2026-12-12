@@ -28,10 +28,13 @@ describe('contaminazione crociata', () => {
     const altra = randomUUID();
     await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'Trattoria')`;
     await admin`insert into sede (id, tenant_id, nome) values (${sede}, ${tenantId}, 'Cucina'), (${altra}, ${tenantId}, 'Bar')`;
-    await admin`insert into contaminazione_crociata (tenant_id, sede_id, sorgente, destinazione, tipo, allergeni, categoria_pericolo, misure, responsabile, attiva) values
-      (${tenantId}, ${sede}, 'Farina', 'Senza glutine', 'allergene', ${['glutine']}, 'allergene', ${['pulizia']}, 'Cuoco', true),
-      (${tenantId}, ${sede}, 'Vecchia', 'X', 'altro', ${[]}, 'altro', ${['altro']}, null, false),
-      (${tenantId}, ${altra}, 'Altra sede', 'X', 'altro', ${[]}, 'altro', ${['altro']}, null, true)`;
+    const prodotto = randomUUID();
+    // ESEMPIO – valore dimostrativo (F-323)
+    await admin`insert into prodotto_pulizia (id, tenant_id, nome, tipo, dosaggio) values (${prodotto}, ${tenantId}, 'Sanificante', 'sanificante', '20 ml per litro')`;
+    await admin`insert into contaminazione_crociata (tenant_id, sede_id, sorgente, destinazione, tipo, allergeni, categoria_pericolo, misure, responsabile, attiva, prodotto_pulizia_id) values
+      (${tenantId}, ${sede}, 'Farina', 'Senza glutine', 'allergene', ${['glutine']}, 'allergene', ${['pulizia']}, 'Cuoco', true, ${prodotto}),
+      (${tenantId}, ${sede}, 'Vecchia', 'X', 'altro', ${[]}, 'altro', ${['altro']}, null, false, null),
+      (${tenantId}, ${altra}, 'Altra sede', 'X', 'altro', ${[]}, 'altro', ${['altro']}, null, true, null)`;
     const d = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
       datiContaminazione(tx, sede),
     );
@@ -46,6 +49,7 @@ describe('contaminazione crociata', () => {
         descrizioneMisure: null,
         responsabile: 'Cuoco',
         pulizia: null,
+        prodotto: 'Sanificante, 20 ml per litro',
       },
     ]);
   });
