@@ -66,6 +66,7 @@ import {
   rotteAccessoIspettorePubbliche,
   rotteAccessoIspettoreTenant,
 } from './accesso-ispettore/rotte.js';
+import { rottePreparazioneControllo } from './preparazione/rotte.js';
 import { rotteStrumenti } from './strumenti/rotte.js';
 import { rotteRiesame } from './riesame/rotte.js';
 
@@ -231,6 +232,7 @@ export function buildApp({
         rotteManuali(t, dipendenze);
         rotteDatiLegali(t, dipendenze);
         rotteAccessoIspettoreTenant(t, { db: dipendenze.db, urlApp, accodaExport });
+        rottePreparazioneControllo(t, dipendenze); // F-229
         rotteStrumenti(t, dipendenze);
         rotteRiesame(t, dipendenze);
 

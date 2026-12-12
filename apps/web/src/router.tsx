@@ -86,6 +86,7 @@ import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
+import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPreparazioneControllo.js';
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
@@ -527,6 +528,12 @@ const ispettore = createRoute({
   path: '/ispettore',
   component: PaginaIspettore,
 });
+// F-229: preparazione al controllo (autovalutazione) della sede corrente.
+const preparazioneControllo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/preparazione-controllo',
+  component: PaginaPreparazioneControllo,
+});
 // F-221: strumenti di misura della sede corrente e scheda (tarature e verifiche).
 const impostazioniStrumenti = createRoute({
   getParentRoute: () => tenant,
@@ -690,6 +697,7 @@ const alberoRotte = radice.addChildren([
     manualeHaccp,
     storicoPulizie,
     datiLegali,
+    preparazioneControllo,
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
