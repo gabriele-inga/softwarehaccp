@@ -168,6 +168,7 @@ const MAI_CANCELLATI = [
   'stampa_etichetta_prodotto',
   'giacenza_etichettata',
   'impostazioni_giacenze',
+  'contenitore_rifiuti',
   // ── fine corsia B ──
 ];
 
@@ -263,5 +264,7 @@ const GRANT_ATTESI: Record<string, string> = {
   impostazioni_giacenze: 'SIU',
   // F-094: iscrizioni push dell'utente; si cancellano (disiscrizione, scadute).
   sottoscrizione_push: 'SIUD',
+  // F-224: contenitori dei rifiuti; si disattiva il punto collegato.
+  contenitore_rifiuti: 'SIU',
   // ── fine corsia B ──
 };
