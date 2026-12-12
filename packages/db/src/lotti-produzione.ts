@@ -210,7 +210,7 @@ export async function bloccaLottiDaConsumare(
             sedeId: lotto.sedeId,
             quantita: lotto.quantita,
             esauritoIl: lotto.esauritoIl,
-            bloccatoIl: lotto.bloccatoIl,
+            bloccato: sql<boolean>`exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
             consumato: consumatoDaLotto,
           })
           .from(lotto)
@@ -393,7 +393,13 @@ export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
-    .where(and(eq(lotto.sedeId, sedeId), isNull(lotto.esauritoIl), isNull(lotto.bloccatoIl)))
+    .where(
+      and(
+        eq(lotto.sedeId, sedeId),
+        isNull(lotto.esauritoIl),
+        sql`not exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
+      ),
+    )
     .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))
     .limit(2000);
   return righe.map((r) => ({

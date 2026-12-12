@@ -407,7 +407,6 @@ export {
   leggiMateriaPrima,
   modificaMateriaPrima,
   segnaLottoEsaurito,
-  impostaBloccoLotto,
   type RigaLotto,
   type RigaMateriaPrima,
 } from './lotti.js';
@@ -496,6 +495,7 @@ export * from './lotti-produzione.js';
 export * from './spedizioni.js';
 // F-206: albero di tracciabilità e blocco dei lotti coinvolti.
 export * from './tracciabilita.js';
+export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

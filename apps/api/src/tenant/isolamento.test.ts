@@ -123,6 +123,12 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     righe: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id, quantita: 1 }],
   });
   expect(spedizione.statusCode).toBe(201);
+  // F-206 (corsia A): lotto marcato bloccato dal richiamo (compare nell'albero e nella ricerca).
+  const blocco = await chiama('POST', `${t}/sedi/${sedeId}/tracciabilita/blocco`, admin, {
+    lotti: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id }],
+    motivo: `Richiamo ${marca}`,
+  });
+  expect(blocco.json()).toEqual({ modificati: 1 });
 }
 
 beforeAll(async () => {

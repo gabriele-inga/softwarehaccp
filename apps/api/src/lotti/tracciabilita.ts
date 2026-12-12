@@ -7,14 +7,16 @@
 import {
   aValleDi,
   audit,
+  bloccaLotto,
   bloccaLottiCoinvolti,
   cercaLottiTracciabili,
-  impostaBloccoLotto,
+  leggiBloccoLotto,
   leggiLotto,
   lottiAMonte,
   lottiAValle,
   origineMateria,
   origineProduzione,
+  sbloccaLotto,
   spedizioniDeiLotti,
   withTenant,
   type Db,
@@ -398,18 +400,23 @@ export function rotteTracciabilita(istanza: FastifyInstance, { db }: { db: Db })
         const l = await leggiLotto(tx, lottoId);
         if (l?.sedeId !== sedeId) throw nonTrovato();
         const b = req.body;
-        if ((l.bloccatoIl !== null) === b.bloccato) return;
-        await impostaBloccoLotto(
-          tx,
-          l.id,
-          b.bloccato ? { utenteId: ctx.userId, motivo: b.motivo } : null,
-        );
+        const prima = await leggiBloccoLotto(tx, l.id);
+        if ((prima !== null) === b.bloccato) return;
+        if (b.bloccato)
+          await bloccaLotto(tx, {
+            tenantId: ctx.tenantId,
+            sedeId,
+            lottoId: l.id,
+            motivo: b.motivo,
+            utenteId: ctx.userId,
+          });
+        else await sbloccaLotto(tx, l.id);
         await audit(tx, contestoAudit(ctx), {
           azione: b.bloccato ? 'blocca' : 'sblocca',
           entitaTipo: 'lotto',
           entitaId: l.id,
           sedeId,
-          prima: { bloccato: l.bloccatoIl !== null, motivoBlocco: l.motivoBlocco },
+          prima: { bloccato: prima !== null, motivoBlocco: prima?.motivo ?? null },
           dopo: { bloccato: b.bloccato, motivoBlocco: b.bloccato ? b.motivo : null },
           motivo: b.motivo ?? null,
         });

@@ -11,6 +11,7 @@ import {
   elencoLotti,
   elencoPreparazioni,
   ingredientiDi,
+  leggiBloccoLotto,
   leggiLotto,
   leggiPreparazione,
   leggiRicetta,
@@ -263,7 +264,7 @@ export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }):
             const l = await leggiLotto(tx, i.lottoId);
             if (l?.sedeId !== sedeId || l.esauritoIl !== null)
               throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
-            if (l.bloccatoIl !== null)
+            if (await leggiBloccoLotto(tx, l.id))
               throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
                 lottoId: l.id,
               });

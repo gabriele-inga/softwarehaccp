@@ -3,9 +3,9 @@
  * dentro `withTenant`: la RLS limita tutto alle sedi in ambito. Si appoggia ai consumi dei lotti
  * di produzione (F-204), alle spedizioni (F-205) e alle preparazioni (F-143).
  */
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { lotto, lottoProduzione } from './schema.js';
+import { lottoProduzione } from './schema.js';
 
 /** Massima profondità seguita (difesa contro catene anomale). */
 const PROFONDITA = 20;
@@ -26,10 +26,11 @@ export async function cercaLottiTracciabili(tx: Tx, sedeId: string, q: string) {
     bloccato_il: string | Date | null;
   }>(sql`
     select l.id, l.codice, mp.nome as materia, f.ragione_sociale as fornitore, l.ricevuto_il,
-           l.scadenza::text as scadenza, l.esaurito_il, l.bloccato_il
+           l.scadenza::text as scadenza, l.esaurito_il, b.bloccato_il
       from lotto l
       join materia_prima mp on mp.id = l.materia_prima_id
       left join fornitore f on f.id = l.fornitore_id
+      left join lotto_blocco b on b.lotto_id = l.id
      where l.sede_id = ${sedeId}
        and (l.codice ilike ${like} or mp.nome ilike ${like} or f.ragione_sociale ilike ${like})
      order by l.ricevuto_il desc
@@ -91,10 +92,11 @@ export async function origineMateria(tx: Tx, sedeId: string, lottoId: string) {
     bloccato_il: string | Date | null;
   }>(sql`
     select l.id, l.codice, mp.nome as materia, f.ragione_sociale as fornitore, l.ricevuto_il,
-           l.scadenza::text as scadenza, l.esaurito_il, l.bloccato_il
+           l.scadenza::text as scadenza, l.esaurito_il, b.bloccato_il
       from lotto l
       join materia_prima mp on mp.id = l.materia_prima_id
       left join fornitore f on f.id = l.fornitore_id
+      left join lotto_blocco b on b.lotto_id = l.id
      where l.id = ${lottoId} and l.sede_id = ${sedeId}`);
   if (!r) return null;
   return {
@@ -216,11 +218,12 @@ export async function lottiAMonte(tx: Tx, lottoProduzioneId: string) {
            f.ragione_sociale as fornitore, l.ricevuto_il,
            coalesce(l.scadenza, lp.scadenza)::text as scadenza, coalesce(l.unita, lp.unita) as unita,
            case when l.id is null then lp.stato
-                when l.bloccato_il is not null then 'bloccato'
+                when b.id is not null then 'bloccato'
                 when l.esaurito_il is not null then 'esaurito'
                 else 'in_giacenza' end as stato
       from monte m
       left join lotto l on l.id = m.lotto_id
+      left join lotto_blocco b on b.lotto_id = l.id
       left join materia_prima mp on mp.id = l.materia_prima_id
       left join fornitore f on f.id = l.fornitore_id
       left join lotto_produzione lp on lp.id = m.da_id
@@ -298,20 +301,26 @@ export async function bloccaLottiCoinvolti(
   ids: { lotti: readonly string[]; produzioni: readonly string[] },
   blocco: { utenteId: string; motivo: string },
 ) {
+  // Lotti ricevuti della sede non ancora bloccati (insert … select: la sede la filtra la query).
   const lotti =
     ids.lotti.length === 0
       ? []
-      : await tx
-          .update(lotto)
-          .set({ bloccatoIl: sql`now()`, bloccatoDa: blocco.utenteId, motivoBlocco: blocco.motivo })
-          .where(
-            and(
-              eq(lotto.sedeId, sedeId),
-              inArray(lotto.id, [...ids.lotti]),
-              isNull(lotto.bloccatoIl),
-            ),
-          )
-          .returning({ id: lotto.id, codice: lotto.codice });
+      : [
+          ...(await tx.execute<{ id: string; codice: string }>(sql`
+            with nuovi as (
+              insert into lotto_blocco (tenant_id, sede_id, lotto_id, motivo, bloccato_da)
+              select l.tenant_id, l.sede_id, l.id, ${blocco.motivo}, ${blocco.utenteId}
+                from lotto l
+               where l.sede_id = ${sedeId}
+                 and l.id in (${sql.join(
+                   ids.lotti.map((id) => sql`${id}::uuid`),
+                   sql`, `,
+                 )})
+              on conflict do nothing
+              returning lotto_id
+            )
+            select n.lotto_id as id, l.codice from nuovi n join lotto l on l.id = n.lotto_id`)),
+        ];
   const produzioni =
     ids.produzioni.length === 0
       ? []
