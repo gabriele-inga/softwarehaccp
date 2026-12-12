@@ -178,4 +178,4 @@ Manuale HACCP della sede: collega la sede al `documento` dell'archivio che fa da
 | `creato_da` | uuid not null | FK `utente` |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0112_manuale_haccp.sql`, `0113_manuale_haccp_rls.sql`.
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0151_manuale_haccp.sql`, `0152_manuale_haccp_rls.sql` (erano 0112–0113, rigenerate dopo il merge di master).
