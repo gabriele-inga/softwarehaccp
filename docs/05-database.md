@@ -298,4 +298,4 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `firma_id`, `firmato_il`, `firmato_da` | | FK composta → `firma` (F-035/F-058, entità `riesame_piano`, azione `conferma`) |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0159_riesame_piano.sql`, `0160_riesame_piano_rls.sql` (erano 0120–0121, rigenerate dopo il merge di master). `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0162_riesame_piano.sql`, `0163_riesame_piano_rls.sql` (erano 0120–0121, poi 0159–0160; rigenerate dopo i merge di master). `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
