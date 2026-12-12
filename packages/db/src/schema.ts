@@ -2949,4 +2949,47 @@ export const layoutEtichetta = pgTable(
   ],
 );
 
+/**
+ * F-311: traduzioni dei testi di etichetta per lingua, di una ricetta (denominazione,
+ * conservazione, istruzioni per l'uso) o di una materia prima (nome nell'elenco ingredienti).
+ * L'italiano è il testo base delle schede; upsert, mai cancellata (storia nell'audit log).
+ */
+export const traduzioneEtichetta = pgTable(
+  'traduzione_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    lingua: text('lingua').notNull(),
+    ricettaId: uuid('ricetta_id'),
+    materiaPrimaId: uuid('materia_prima_id'),
+    nome: text('nome'),
+    conservazione: text('conservazione'),
+    istruzioniUso: text('istruzioni_uso'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('traduzione_etichetta_ricetta_key').on(t.tenantId, t.lingua, t.ricettaId),
+    unique('traduzione_etichetta_materia_key').on(t.tenantId, t.lingua, t.materiaPrimaId),
+    foreignKey({
+      name: 'traduzione_etichetta_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'traduzione_etichetta_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check(
+      'traduzione_etichetta_un_riferimento',
+      sql`num_nonnulls(${t.ricettaId}, ${t.materiaPrimaId}) = 1`,
+    ),
+    check('traduzione_etichetta_lingua', sql`${t.lingua} IN ('en', 'de', 'fr', 'es')`),
+  ],
+);
+
 // ── fine corsia B ──
