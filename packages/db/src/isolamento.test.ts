@@ -130,6 +130,8 @@ const SOLO_AGGIUNTE = [
   'scadenza_avvisata',
   // ── corsia A ──
   'verifica_strumento',
+  'presa_visione_comunicazione',
+  'comunicazione_personale',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -158,6 +160,9 @@ const MAI_CANCELLATI = [
   'accesso_ispettore',
   'strumento_misura',
   'riesame_piano',
+  'cultura_impostazioni',
+  'evidenza_cultura',
+  'segnalazione_personale',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -240,6 +245,11 @@ const GRANT_ATTESI: Record<string, string> = {
   strumento_misura: 'SIU',
   verifica_strumento: 'SI',
   riesame_piano: 'SIU',
+  cultura_impostazioni: 'SIU',
+  evidenza_cultura: 'SIU',
+  comunicazione_personale: 'SI',
+  presa_visione_comunicazione: 'SI',
+  segnalazione_personale: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
 
