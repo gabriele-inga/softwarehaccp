@@ -3494,6 +3494,69 @@ export const lottoBlocco = pgTable(
   ],
 );
 
+/**
+ * F-240: codice di una materia prima per il segnaposto `{PROD}` del codice lotto interno (come
+ * `codice_prodotto` di F-204). Unico nell'azienda.
+ */
+export const codiceMateriaPrima = pgTable(
+  'codice_materia_prima',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    codice: text('codice').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('codice_materia_prima_materia_key').on(t.tenantId, t.materiaPrimaId),
+    unique('codice_materia_prima_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'codice_materia_prima_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check('codice_materia_prima_codice', sql`${t.codice} ~ '^[A-Za-z0-9._-]{1,20}$'`),
+  ],
+);
+
+/**
+ * F-240: codice lotto interno di un lotto ricevuto, indicato a mano o generato all'arrivo dal
+ * formato dell'azienda (`formato_codice_lotto` di tipo `materia_prima`). Unico nell'azienda; il
+ * lotto del fornitore (`lotto.codice`) resta ripetibile. Non si modifica né si cancella.
+ */
+export const lottoInterno = pgTable(
+  'lotto_interno',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    codice: text('codice').notNull(),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('lotto_interno_lotto_key').on(t.tenantId, t.lottoId),
+    unique('lotto_interno_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'lotto_interno_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_interno_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_interno_codice', sql`char_length(${t.codice}) BETWEEN 1 AND 60`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

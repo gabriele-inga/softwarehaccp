@@ -1247,6 +1247,20 @@
       "when": 1797106295021,
       "tag": "0177_blocco_lotti_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1797106772617,
+      "tag": "0178_codici_lotto_materie",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1797106774805,
+      "tag": "0179_codici_lotto_materie_rls",
+      "breakpoints": true
     }
   ]
 }
