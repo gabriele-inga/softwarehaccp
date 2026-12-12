@@ -66,11 +66,25 @@ export const tenant = pgTable(
     featureFlags: jsonb('feature_flags').notNull().default({}),
     stato: statoTenant('stato').notNull().default('prova'),
     logoFileId: uuid('logo_file_id'),
+    /**
+     * F-236: ruoli per cui l'accesso con email e password richiede anche il codice inviato via
+     * email. Vuoto = nessuno (scelta dell'Amministratore, nessun obbligo di default).
+     */
+    ruoliVerificaEmail: text('ruoli_verifica_email')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
-  // Stessi valori di `PIANI` in `@haccp/shared`.
-  (t) => [check('tenant_piano', sql`${t.piano} IN ('base', 'pro', 'enterprise')`)],
+  // Stessi valori di `PIANI` e `RUOLI` in `@haccp/shared`.
+  (t) => [
+    check('tenant_piano', sql`${t.piano} IN ('base', 'pro', 'enterprise')`),
+    check(
+      'tenant_ruoli_verifica_email',
+      sql`${t.ruoliVerificaEmail} <@ ARRAY['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor']::text[]`,
+    ),
+  ],
 );
 
 export const sede = pgTable(
@@ -635,28 +649,6 @@ export const verificaAuth = pgTable(
   (t) => [index('verifica_auth_identificatore_idx').on(t.identificatore)],
 );
 
-/**
- * Seconda fase del login con TOTP (F-011), una riga per utente. Il segreto è cifrato
- * nell'applicazione (AES-256-GCM, chiave `DUE_FATTORI_CHIAVE` fuori dal DB); i codici di backup
- * sono salvati solo come hash e ognuno vale una volta. `attivata_il` null = attivazione avviata
- * ma non confermata con un codice. `ultimo_passo`: ultimo intervallo TOTP accettato, così lo
- * stesso codice non si usa due volte. RLS: solo le righe dell'utente del contesto (`withUtente`).
- */
-export const dueFattori = pgTable('due_fattori', {
-  utenteId: uuid('utente_id')
-    .primaryKey()
-    .references(() => utente.id, { onDelete: 'cascade' }),
-  segretoCifrato: text('segreto_cifrato').notNull(),
-  codiciBackupHash: text('codici_backup_hash')
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`),
-  ultimoPasso: bigint('ultimo_passo', { mode: 'number' }),
-  attivataIl: timestamp('attivata_il', { withTimezone: true }),
-  creatoIl: creatoIl(),
-  aggiornatoIl: aggiornatoIl(),
-});
-
 export const membership = pgTable(
   'membership',
   {
@@ -797,7 +789,10 @@ export const auditAccessi = pgTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
     requestId: text('request_id'),
-    /** F-130: operatore della piattaforma che ha eseguito un reset assistito della 2FA. */
+    /**
+     * Operatore della piattaforma che ha eseguito un intervento assistito: reset della 2FA TOTP
+     * (F-130, storico) o sblocco del codice via email (F-236).
+     */
     operatore: text('operatore'),
     hashPrec: text('hash_prec'),
     hash: text('hash').notNull(),
@@ -805,11 +800,11 @@ export const auditAccessi = pgTable(
   (t) => [
     check(
       'audit_accessi_azione',
-      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito')`,
+      sql`${t.azione} IN ('registrazione', 'login', 'login_fallito', 'logout', 'reset_password', 'due_fattori_attivata', 'due_fattori_disattivata', 'due_fattori_fallito', 'due_fattori_codici_rigenerati', 'due_fattori_reset', 'login_pin', 'login_pin_fallito', 'codice_email_inviato', 'codice_email_verificato', 'codice_email_fallito', 'codice_email_bloccato', 'codice_email_sbloccato')`,
     ),
     check(
       'audit_accessi_operatore',
-      sql`${t.operatore} IS NULL OR ${t.azione} = 'due_fattori_reset'`,
+      sql`${t.operatore} IS NULL OR ${t.azione} IN ('due_fattori_reset', 'codice_email_sbloccato')`,
     ),
     check('audit_accessi_email', sql`${t.email} IS NULL OR ${t.azione} = 'login_fallito'`),
     index('audit_accessi_il_idx').on(t.il.desc()),
@@ -3117,6 +3112,192 @@ export const esitoAnalisi = pgTable(
     ),
     index('esito_analisi_voce_idx').on(t.voceId, t.campionatoIl),
     index('esito_analisi_sede_idx').on(t.tenantId, t.sedeId, t.campionatoIl),
+  ],
+);
+
+/**
+ * F-204: formato del codice lotto dell'azienda, uno per tipo (`produzione`; `materia_prima` per
+ * F-240). Segnaposto in `@haccp/shared` (`lotti-produzione.ts`); nessun formato predefinito.
+ */
+export const formatoCodiceLotto = pgTable(
+  'formato_codice_lotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    tipo: text('tipo').notNull(),
+    formato: text('formato').notNull(),
+    /** Quando il progressivo riparte da 1: `giorno`, `anno` o `mai`. */
+    azzeramento: text('azzeramento').notNull(),
+    /** Progressivo separato per ogni prodotto (il formato contiene il codice prodotto). */
+    perProdotto: boolean('per_prodotto').notNull().default(false),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('formato_codice_lotto_tipo_key').on(t.tenantId, t.tipo),
+    check('formato_codice_lotto_tipo', sql`${t.tipo} IN ('produzione', 'materia_prima')`),
+    check('formato_codice_lotto_azzeramento', sql`${t.azzeramento} IN ('giorno', 'anno', 'mai')`),
+    check('formato_codice_lotto_lunghezza', sql`char_length(${t.formato}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * F-204: progressivi dei codici lotto. `chiave` = periodo (giorno, anno o vuoto) più, se il
+ * progressivo è per prodotto, la ricetta. Incremento atomico con INSERT … ON CONFLICT DO UPDATE.
+ */
+export const contatoreCodiceLotto = pgTable(
+  'contatore_codice_lotto',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    tipo: text('tipo').notNull(),
+    chiave: text('chiave').notNull(),
+    valore: integer('valore').notNull(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('contatore_codice_lotto_key').on(t.tenantId, t.tipo, t.chiave),
+    check('contatore_codice_lotto_tipo', sql`${t.tipo} IN ('produzione', 'materia_prima')`),
+    check('contatore_codice_lotto_valore', sql`${t.valore} > 0`),
+  ],
+);
+
+/** F-204: codice del prodotto (ricetta) per il segnaposto del codice lotto. */
+export const codiceProdotto = pgTable(
+  'codice_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    codice: text('codice').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('codice_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    unique('codice_prodotto_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'codice_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check('codice_prodotto_codice', sql`${t.codice} ~ '^[A-Za-z0-9._-]{1,20}$'`),
+  ],
+);
+
+/**
+ * F-204: lotto di produzione di un prodotto (ricetta) nella sede. Codice unico nell'azienda.
+ * `stato` registrato; «esaurito» si ricava anche dal residuo (quantità − consumi).
+ */
+export const lottoProduzione = pgTable(
+  'lotto_produzione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    ricettaId: uuid('ricetta_id').notNull(),
+    codice: text('codice').notNull(),
+    prodottoIl: date('prodotto_il', { mode: 'string' }).notNull(),
+    scadenza: date('scadenza', { mode: 'string' }),
+    tipoScadenza: text('tipo_scadenza'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+    confezioni: integer('confezioni'),
+    linea: text('linea'),
+    stato: text('stato').notNull().default('aperto'),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('lotto_produzione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('lotto_produzione_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'lotto_produzione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_produzione_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('lotto_produzione_sede_idx').on(t.tenantId, t.sedeId, t.prodottoIl),
+    index('lotto_produzione_ricetta_idx').on(t.tenantId, t.ricettaId),
+    check(
+      'lotto_produzione_stato',
+      sql`${t.stato} IN ('aperto', 'rilasciato', 'bloccato', 'richiamato', 'esaurito')`,
+    ),
+    check(
+      'lotto_produzione_tipo_scadenza',
+      sql`${t.tipoScadenza} IS NULL OR ${t.tipoScadenza} IN ('scadenza', 'tmc')`,
+    ),
+    check('lotto_produzione_quantita', sql`${t.quantita} > 0`),
+    check('lotto_produzione_unita', sql`${t.unita} IN ('kg', 'g', 'l', 'ml', 'pz', 'cartoni')`),
+    check('lotto_produzione_confezioni', sql`${t.confezioni} IS NULL OR ${t.confezioni} > 0`),
+    check('lotto_produzione_codice', sql`char_length(${t.codice}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * F-204: consumi di un lotto di produzione: un lotto di materia prima ricevuto (F-139) o un altro
+ * lotto di produzione (semilavorato), con la quantità prelevata nell'unità del lotto consumato.
+ * Si cancellano con il lotto che li ha prodotti (ripristino delle giacenze); un lotto già
+ * consumato altrove non si cancella (FK senza cascade).
+ */
+export const lottoProduzioneConsumo = pgTable(
+  'lotto_produzione_consumo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoProduzioneId: uuid('lotto_produzione_id').notNull(),
+    lottoId: uuid('lotto_id'),
+    daLottoProduzioneId: uuid('da_lotto_produzione_id'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'lotto_produzione_consumo_lotto_produzione_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'lotto_produzione_consumo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    foreignKey({
+      name: 'lotto_produzione_consumo_da_fk',
+      columns: [t.tenantId, t.daLottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    index('lotto_produzione_consumo_lotto_produzione_idx').on(t.lottoProduzioneId),
+    index('lotto_produzione_consumo_lotto_idx').on(t.lottoId),
+    index('lotto_produzione_consumo_da_idx').on(t.daLottoProduzioneId),
+    check(
+      'lotto_produzione_consumo_uno',
+      sql`(${t.lottoId} IS NULL) <> (${t.daLottoProduzioneId} IS NULL)`,
+    ),
+    check(
+      'lotto_produzione_consumo_non_se_stesso',
+      sql`${t.daLottoProduzioneId} IS NULL OR ${t.daLottoProduzioneId} <> ${t.lottoProduzioneId}`,
+    ),
+    check('lotto_produzione_consumo_quantita', sql`${t.quantita} > 0`),
   ],
 );
 

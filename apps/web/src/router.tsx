@@ -93,6 +93,8 @@ import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
 import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
 import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
 import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
+import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
+import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -593,6 +595,17 @@ const schedaProcedura = createRoute({
   path: '/procedure/$proceduraId',
   component: PaginaProcedura,
 });
+// F-204: lotti di produzione della sede corrente e formato dei codici lotto dell'azienda.
+const lottiProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti-produzione',
+  component: PaginaLottiProduzione,
+});
+const codiciLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/codici-lotto',
+  component: PaginaCodiciLotto,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -865,6 +878,8 @@ const alberoRotte = radice.addChildren([
     voceAnalisi,
     procedure,
     schedaProcedura,
+    lottiProduzione,
+    codiciLotto,
 
     // ── fine corsia A ──
     // ── corsia B ──

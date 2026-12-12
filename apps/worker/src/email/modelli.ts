@@ -3,7 +3,7 @@
  * un link all'app, nessun dato sensibile (docs/09). Nessuna dicitura di certificazione o di
  * conformità garantita (CLAUDE.md).
  */
-import { VALIDITA_LINK_ORE, type ModelloEmail } from '@haccp/shared';
+import { CODICE_EMAIL, VALIDITA_LINK_ORE, type ModelloEmail } from '@haccp/shared';
 import { z } from 'zod';
 
 export const NOME_PRODOTTO = 'Registri HACCP';
@@ -81,6 +81,22 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
         etichetta: 'Scegli una nuova password',
         percorso: conToken('/nuova-password', p.token),
       },
+    }),
+  },
+  // F-236: codice monouso della verifica in due passaggi. Niente link (il codice si digita nella
+  // pagina di accesso già aperta) e niente codice nell'oggetto (visibile nelle anteprime).
+  codice_accesso: {
+    parametri: z
+      .object({ codice: z.string().regex(new RegExp(`^\\d{${String(CODICE_EMAIL.cifre)}}$`)) })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `Codice di accesso a ${NOME_PRODOTTO}`,
+      titolo: 'Il tuo codice di accesso',
+      paragrafi: [
+        `Codice: ${p.codice ?? ''}`,
+        `Inseriscilo nella pagina di accesso per completare l’accesso. Vale ${String(CODICE_EMAIL.validitaMinuti)} minuti e si può usare una sola volta.`,
+        'Se non stai provando ad accedere tu, qualcuno conosce la tua password: non comunicare il codice a nessuno e cambia subito la password.',
+      ],
     }),
   },
   // F-020: invito in un'azienda (link monouso a scadenza).

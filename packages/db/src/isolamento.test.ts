@@ -131,6 +131,7 @@ const SOLO_AGGIUNTE = [
   // ── corsia A ──
   'verifica_strumento',
   'procedura_versione',
+  'lotto_produzione_consumo',
   // ── fine corsia A ──
   // ── corsia B ──
   'etichetta_interna',
@@ -162,6 +163,8 @@ const MAI_CANCELLATI = [
   'voce_campionamento',
   'esito_analisi',
   'procedura',
+  'formato_codice_lotto',
+  'contatore_codice_lotto',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -202,7 +205,6 @@ const GRANT_ATTESI: Record<string, string> = {
   dispositivo: 'SIU',
   documento: 'SIU',
   documento_versione: 'SIU',
-  due_fattori: 'SIUD',
   export_job: 'SIU',
   fase_processo: 'SIUD',
   file: 'SIUD',
@@ -265,6 +267,11 @@ const GRANT_ATTESI: Record<string, string> = {
   esito_analisi: 'SIU',
   procedura: 'SIU',
   procedura_versione: 'SI',
+  formato_codice_lotto: 'SIU',
+  contatore_codice_lotto: 'SIU',
+  codice_prodotto: 'SIUD',
+  lotto_produzione: 'SIUD',
+  lotto_produzione_consumo: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

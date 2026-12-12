@@ -14,9 +14,8 @@ Convenzioni:
 | `utente` | 🌐 | id, email (unique, citext), nome, cognome, immagine (richiesta da Better Auth, non usata), email_verificata, stato (`attivo`/`disattivato`/`pseudonimizzato`), creato_il | Gestita da Better Auth (nomi mappati in `apps/api/src/auth/auth.ts`). Solo gli utenti `attivo` ottengono una sessione |
 | `sessione` | 🌐 | id, utente_id, token (unique), scade_il, ip, user_agent, creato_il, aggiornato_il; in seguito dispositivo_id (F-022), tenant_attivo_id (F-023) | `token` in chiaro perché Better Auth lo cerca per uguaglianza; il cookie contiene `token.firma` (HMAC con `AUTH_SECRET`), quindi il solo dump del DB non basta a impersonare (decisione F-003). Revoca = DELETE della riga |
 | `account_auth` | 🌐 | id, utente_id, account_id, provider (`credential` = email/password), password_hash (argon2id), access_token, refresh_token, id_token, access/refresh_token_scade_il, scope | Campi OAuth vuoti finché non c'è l'SSO (F-111). unique(provider, account_id) |
-| `verifica_auth` | 🌐 | id, identificatore, valore, scade_il | Email/magic link/reset (F-010) |
-| `due_fattori` | 🌐 | utente_id (PK), segreto_cifrato, codici_backup_hash[], ultimo_passo, attivata_il (null = attivazione non confermata) | TOTP (F-011). Segreto cifrato nell'applicazione (AES-256-GCM, chiave `DUE_FATTORI_CHIAVE`, id utente come dato autenticato); codici di backup solo come hash SHA-256, ognuno usabile una volta; `ultimo_passo` impedisce di riusare lo stesso codice TOTP. RLS FORCE: solo la riga dell'utente del contesto (`withUtente`). Le sfide del login in due fasi stanno in `verifica_auth` (`due-fattori:<hash del token>`, 5 min) |
-| `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano (`base`/`pro`/`enterprise`, default `base`, F-013), feature_flags jsonb (`{funzione: true/false}`: eccezioni al piano), stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id | *RLS: visibile solo il tenant corrente; fuori da `withTenant`, in sola lettura, anche i tenant in cui l'utente del contesto ha una membership attiva ora (`tenant_membro`, F-122: stato del tenant letto con la membership). `disdetto` ⇒ inaccessibile (404), `sospeso` ⇒ sola lettura (403 `TENANT_SOSPESO` sulle mutazioni). Job di sistema (F-126): `tenant_da_elaborare()` SECURITY DEFINER restituisce solo gli id dei tenant non disdetti; si appoggia alla policy `tenant_elenco_sistema` (SELECT, solo ruolo `app_owner`) |
+| `verifica_auth` | 🌐 | id, identificatore, valore, scade_il | Email/magic link/reset (F-010). F-236, verifica in due passaggi con codice via email: sfide del login in due fasi `codice-email:<hash SHA-256 del token del cookie>` (valore JSON: utente, HMAC del codice legato alla sfida, scadenza del codice, invii, tentativi; durata della sfida 15 min ESEMPIO) e codici errati per account `codice-email-falliti:<utente>` (finestra di blocco). Mai il codice né il token in chiaro. Senza tenant né RLS come le altre tabelle di Better Auth; le righe scadute le toglie `eliminaAuthScadute`. La tabella `due_fattori` della TOTP (F-011) è stata eliminata dalla migrazione `0169_rimozione_due_fattori` |
+| `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano (`base`/`pro`/`enterprise`, default `base`, F-013), feature_flags jsonb (`{funzione: true/false}`: eccezioni al piano), stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id, ruoli_verifica_email text[] (F-236: ruoli che all'accesso ricevono anche il codice via email; default vuoto = nessuno, scelta dell'Amministratore; CHECK `tenant_ruoli_verifica_email` sui 5 ruoli) | *RLS: visibile solo il tenant corrente; fuori da `withTenant`, in sola lettura, anche i tenant in cui l'utente del contesto ha una membership attiva ora (`tenant_membro`, F-122: stato del tenant letto con la membership). `disdetto` ⇒ inaccessibile (404), `sospeso` ⇒ sola lettura (403 `TENANT_SOSPESO` sulle mutazioni). Job di sistema (F-126): `tenant_da_elaborare()` SECURITY DEFINER restituisce solo gli id dei tenant non disdetti; si appoggia alla policy `tenant_elenco_sistema` (SELECT, solo ruolo `app_owner`) |
 | `membership` | 🏢* | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor (CHECK). *RLS: righe del tenant corrente + in sola lettura le proprie membership in tutti i tenant (`membership_propria`) |
 | `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false`. RLS: anche in sola lettura le righe delle proprie membership (`membership_sede_propria`, F-004: serve a risolvere `/t/:tenantId` con `withUtente`) |
 | `permesso_override` | 🏢 | tenant_id, membership_id, sede_id (opz.), funzionalita, livello (`nessuno`/`lettura`/`scrittura`/`gestione`), approvazione bool | unique(membership_id, sede_id, funzionalita). L'approvazione è un flag separato dal livello, come in `packages/shared/src/permessi.ts` (F-004) |
@@ -369,3 +368,56 @@ preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
 `scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
 `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
 `0166_analisi_laboratorio.sql`, `0167_analisi_laboratorio_rls.sql` (erano 0124–0125, poi 0163–0164; rigenerate dopo i merge di master).
+
+### Lotti di produzione e formato del codice lotto (F-204)
+Lotto di produzione di un prodotto (ricetta, F-142/F-300) nella sede, con codice **unico
+nell'azienda** inserito a mano o generato dal formato scelto dall'azienda (nessun formato
+predefinito: nessuna norma ne fissa uno). Il residuo non si memorizza: quantità − consumi, così
+l'eliminazione di un lotto ripristina le giacenze dei lotti consumati.
+
+`formato_codice_lotto` (aziendale, uno per `tipo`; `materia_prima` è per F-240):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | unique (`tenant_id`, `tipo`) |
+| `tipo` | text | check `produzione`, `materia_prima` |
+| `formato` | text | 1–60 caratteri, segnaposto `{AAAA}` `{AA}` `{MM}` `{GG}` `{GGG}` `{PROD}` `{N}`…`{NNNNNN}` (validazione in `packages/shared/src/lotti-produzione.ts`) |
+| `azzeramento` | text | check `giorno`, `anno`, `mai` (quando il progressivo riparte da 1) |
+| `per_prodotto` | boolean | progressivo separato per prodotto (il formato deve contenere `{PROD}`) |
+| `aggiornato_da`, `creato_il`, `aggiornato_il` | | |
+
+`contatore_codice_lotto` (aziendale): (`tenant_id`, `tipo`, `chiave`) unique, `valore` int > 0.
+`chiave` = periodo (`AAAA-MM-GG`, `AAAA` o vuoto) più `|<ricettaId>` se per prodotto. Incremento
+atomico `INSERT … ON CONFLICT DO UPDATE SET valore = valore + 1 RETURNING`: la riga resta bloccata
+fino alla fine della transazione, quindi due lotti in parallelo non prendono lo stesso numero. Se
+il codice generato è già stato inserito a mano, si prende il numero successivo (fino a 20
+tentativi).
+
+`codice_prodotto` (aziendale): `ricetta_id` (FK composta → `ricetta`, unique per tenant) e
+`codice` (`^[A-Za-z0-9._-]{1,20}$`, unique per tenant) per il segnaposto `{PROD}`. Tabella propria
+per non toccare `ricetta` (corsia B).
+
+`lotto_produzione`:
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede` |
+| `ricetta_id` | uuid | FK composta → `ricetta` |
+| `codice` | text | 1–60 caratteri, **unique (`tenant_id`, `codice`)** |
+| `prodotto_il` | date | |
+| `scadenza`, `tipo_scadenza` | date, text null | `scadenza` o `tmc`; vuota ⇒ dalla durata dei dati di etichetta (`etichetta_prodotto.giorni_durata`, F-304), se indicata |
+| `quantita`, `unita` | numeric(12,3) > 0, text | unità `kg`, `g`, `l`, `ml`, `pz`, `cartoni` |
+| `confezioni` | int null | > 0 |
+| `linea`, `note` | text null | |
+| `stato` | text | check `aperto`, `rilasciato`, `bloccato`, `richiamato`, `esaurito`; «esaurito» si mostra anche quando il residuo è 0 |
+| `creato_da`, `creato_il`, `aggiornato_il` | | |
+
+`lotto_produzione_consumo`: `lotto_produzione_id` (FK composta `ON DELETE CASCADE`), `lotto_id`
+(lotto ricevuto, F-139) **oppure** `da_lotto_produzione_id` (semilavorato; FK senza cascade: un
+lotto consumato altrove non si cancella), `quantita` > 0 nell'unità del lotto consumato. I lotti da
+consumare si bloccano `FOR UPDATE` (in ordine di id) prima di leggere il residuo.
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
+`lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
+e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
+`0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
