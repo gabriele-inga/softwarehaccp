@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { FORMATI_ETICHETTA } from './etichetta.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
+import { LINGUE_ETICHETTA } from './traduzioni-etichetta.js';
 import { FORMATI_ALLERGENI_MENU } from './menu-allergeni.js';
 
 /** Coda del worker che genera i PDF: dati solo identificativi. */
@@ -81,6 +82,8 @@ export const schemaRichiestaExport = z
     prezzoKg: z.number().min(0).max(100_000).optional(),
     /** F-306: codice GS1 da stampare. */
     codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
+    /** F-311: lingua dell'etichetta (italiano se assente). */
+    lingua: z.enum(LINGUE_ETICHETTA).optional(),
     /** F-320: menu e formato (cartello o scheda) degli allergeni. */
     menuId: z.uuid().optional(),
     formatoAllergeni: z.enum(FORMATI_ALLERGENI_MENU).optional(),
@@ -143,6 +146,8 @@ export const schemaParametriEtichetta = z.object({
   pesoNettoG: z.number().nullable().optional(),
   prezzoKg: z.number().nullable().optional(),
   codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
+  /** F-311: lingua dell'etichetta. */
+  lingua: z.enum(LINGUE_ETICHETTA).optional(),
 });
 
 /** F-320: parametri del cartello o della scheda allergeni (versione decisa alla richiesta). */

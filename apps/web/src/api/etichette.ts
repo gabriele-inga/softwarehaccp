@@ -1,12 +1,15 @@
 /** Etichetta UE di prodotto (F-304, corsia B). */
 import {
   schemaEtichettaExport,
+  schemaTraduzioniProdotto,
   schemaEtichettaProdotto,
   schemaEtichettaPubblica,
   schemaLayoutEtichetta,
   type DatiEtichettaInput,
   type DatiLayoutEtichetta,
+  type LinguaTraduzione,
   type MercatoExport,
+  type SalvaTraduzioni,
   type StampaEtichetta,
 } from '@haccp/shared';
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -106,5 +109,35 @@ export function queryEtichettaExport(tenantId: string, id: string, mercato: Merc
         schemaEtichettaExport,
         signal,
       ),
+  });
+}
+
+/** F-311: traduzioni dei testi di etichetta del prodotto in una lingua. */
+export function queryTraduzioni(tenantId: string, id: string, lingua: LinguaTraduzione) {
+  return queryOptions({
+    queryKey: [...chiave(tenantId, id), 'traduzioni', lingua] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/traduzioni?lingua=${lingua}`,
+        schemaTraduzioniProdotto,
+        signal,
+      ),
+  });
+}
+
+export function useSalvaTraduzioni(tenantId: string, id: string, lingua: LinguaTraduzione) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: SalvaTraduzioni) =>
+      api.put(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/traduzioni?lingua=${lingua}`,
+        d,
+        schemaTraduzioniProdotto,
+      ),
+    onSuccess: async (d) => {
+      queryClient.setQueryData(queryTraduzioni(tenantId, id, lingua).queryKey, d);
+      // Anteprime in lingua dell'etichetta da ricalcolare.
+      await queryClient.invalidateQueries({ queryKey: chiave(tenantId, id) });
+    },
   });
 }

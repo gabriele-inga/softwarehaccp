@@ -217,6 +217,7 @@ export function rotteExport(
             pesoNettoG: b.pesoNettoG ?? null,
             prezzoKg: b.prezzoKg ?? null,
             codice: b.codice ?? 'nessuno',
+            lingua: b.lingua ?? 'it',
           };
         }
         if (b.tipo === 'allergeni_menu') {

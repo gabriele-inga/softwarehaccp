@@ -65,6 +65,9 @@ const NOTE_FORMATO: Partial<Record<FormatoEtichettaPdf, string>> = {
 
 export interface DatiEtichettaPdf {
   formato?: FormatoEtichettaPdf;
+  /** F-311: lingua e intestazioni ufficiali; assenti = italiano. */
+  lingua?: string;
+  intestazioni?: { ingredienti: string; nutrizione: string };
   /** `null` sul retro. */
   denominazione: string | null;
   ingredienti: { testo: string; evidenza: boolean }[];
@@ -130,15 +133,15 @@ export function pdfEtichetta(
   const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
   const ingredienti =
     d.ingredienti.length > 0
-      ? `<p><span class="voce">Ingredienti:</span> ${d.ingredienti
+      ? `<p><span class="voce">${escapa(d.intestazioni?.ingredienti ?? 'Ingredienti:')}</span> ${d.ingredienti
           .map((s) => (s.evidenza ? `<strong>${escapa(s.testo)}</strong>` : escapa(s.testo)))
           .join('')}.</p>`
       : '';
   const nutrizione = d.nutrizione
-    ? `<table class="nutr"><thead><tr><th>Dichiarazione nutrizionale</th><th>per ${escapa(d.nutrizione.riferimento)}</th></tr></thead><tbody>${d.nutrizione.righe
+    ? `<table class="nutr"><thead><tr><th colspan="2">${escapa(d.intestazioni?.nutrizione ?? `Dichiarazione nutrizionale per ${d.nutrizione.riferimento}`)}</th></tr></thead><tbody>${d.nutrizione.righe
         .map(
           (r) =>
-            `<tr><td${r.diCui ? ' class="dicui"' : ''}>${r.diCui ? 'di cui ' : ''}${escapa(r.nome)}</td><td>${escapa(r.valore)}</td></tr>`,
+            `<tr><td${r.diCui ? ' class="dicui"' : ''}>${escapa(r.nome)}</td><td>${escapa(r.valore)}</td></tr>`,
         )
         .join('')}</tbody></table>`
     : '';
@@ -178,7 +181,7 @@ export function pdfEtichetta(
     conservazione: riga(null, d.conservazione),
     istruzioniUso: riga(null, d.istruzioniUso),
     lotto: riga(null, d.lotto),
-    origine: riga('Origine:', d.origine),
+    origine: riga(!d.lingua || d.lingua === 'it' ? 'Origine:' : null, d.origine),
     operatore: riga(null, d.operatore),
     codice,
   };
@@ -203,7 +206,7 @@ export function pdfEtichetta(
   .etichetta .codice .uri { font-size: 6pt; overflow-wrap: anywhere; }
   .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }
 </style>
-<div class="etichetta formato-${formato}">
+<div class="etichetta formato-${formato}" lang="${escapa(d.lingua ?? 'it')}">
 ${ordine.map((b) => blocchi[b]).join('\n')}
 </div>
 <div class="controllo">

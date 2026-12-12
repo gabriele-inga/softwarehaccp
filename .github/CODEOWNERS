@@ -136,6 +136,12 @@
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708
 /packages/shared/src/etichette-export*         @Roby2708
+/packages/shared/src/traduzioni-etichetta*     @Roby2708
+/packages/shared/src/dati-normativi/diciture-etichetta.ts @Roby2708
+/packages/db/src/traduzioni-etichetta.ts       @Roby2708
+/apps/api/src/etichette/traduzioni.test.ts     @Roby2708
+/apps/web/src/pagine/etichette/PaginaTraduzioniEtichetta.tsx @Roby2708
+/apps/web/src/pagine/etichette/traduzioni.test.tsx @Roby2708
 /packages/shared/src/dati-normativi/etichette-export.ts @Roby2708
 /apps/api/src/etichette/export.test.ts         @Roby2708
 /apps/web/src/pagine/etichette/PaginaEtichettaExport.tsx @Roby2708

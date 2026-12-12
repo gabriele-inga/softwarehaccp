@@ -109,6 +109,11 @@ const etichetta = (lotto: string | null) => ({
   righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
   anteprima: {
     formato: 'completo',
+    lingua: 'it',
+    intestazioni: {
+      ingredienti: 'Ingredienti:',
+      nutrizione: 'Dichiarazione nutrizionale per 100 g',
+    },
     contiene: null,
     prezzo: null,
     codice: null,
