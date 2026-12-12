@@ -263,7 +263,7 @@ function NuovaComunicazione({
         <legend className="font-medium md:text-sm">{t('destinatari')}</legend>
         <p className="text-sm text-neutro-600">{t('destinatariAiuto')}</p>
         {RUOLI.map((r) => (
-          <label key={r} className="flex min-h-11 items-center gap-2">
+          <label key={r} className="flex min-h-tocco items-center gap-2">
             <input
               type="checkbox"
               className="size-5"
@@ -276,7 +276,7 @@ function NuovaComunicazione({
           </label>
         ))}
       </fieldset>
-      <label className="flex min-h-11 items-center gap-2">
+      <label className="flex min-h-tocco items-center gap-2">
         <input
           type="checkbox"
           className="size-5"
@@ -287,7 +287,7 @@ function NuovaComunicazione({
         />
         {t('chiediPresaVisione')}
       </label>
-      <label className="flex min-h-11 items-center gap-2">
+      <label className="flex min-h-tocco items-center gap-2">
         <input
           type="checkbox"
           className="size-5"
@@ -347,7 +347,7 @@ function VoceSegnalazione({
         <Link
           to="/t/$tenantId/nc/$ncId"
           params={{ tenantId, ncId: s.ncId }}
-          className="text-sm font-medium text-primario underline"
+          className="min-h-tocco content-center self-start text-sm font-medium text-primario underline"
         >
           {t('vediNc')}
         </Link>

@@ -30,7 +30,7 @@ test('Cultura della sicurezza alimentare: riepilogo, comunicazioni, segnalazioni
   await expect(
     page.getByText('Riunione o briefing sulla sicurezza alimentare').first(),
   ).toBeVisible();
-  await expect(page.getByText('Spento')).toBeVisible();
+  await expect(page.getByText('Spento', { exact: true })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/conforme|certificat|a norma/i);
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,
