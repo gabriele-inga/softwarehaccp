@@ -26,6 +26,11 @@ import {
   pdfPiano,
   pdfRegistri,
   pdfConfrontoSedi,
+  pdfAllergeniMenu,
+  pdfContaminazione,
+  pdfOrganigramma,
+  pdfSchedeProdotto,
+  pdfMatriceAllergeni,
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
@@ -36,6 +41,7 @@ import {
   CODA_EXPORT,
   GIORNI_VALIDITA_EXPORT,
   schemaJobExport,
+  schemaParametriAllergeniMenu,
   schemaParametriPiano,
   schemaParametriRegistri,
   schemaParametriCompilazione,
@@ -48,6 +54,11 @@ import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
 import { datiNc } from './export-nc.js';
+import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
+import { datiContaminazione } from './export-contaminazione.js';
+import { datiOrganigramma } from './export-organigramma.js';
+import { datiSchedeProdotto } from './export-scheda-prodotto.js';
+import { documentoEtichetta } from './export-etichetta.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
@@ -166,6 +177,25 @@ const MODELLI: Record<string, Componi> = {
     });
   },
   // F-099: confronto tra le sedi decise alla richiesta.
+  // F-303: matrice degli allergeni delle ricette attive (permesso verificato alla richiesta).
+  matrice_allergeni: async (tx, _e, intestazione, adesso) =>
+    comePdf(pdfMatriceAllergeni(intestazione, await datiMatriceAllergeni(tx), adesso)),
+  // F-304: etichetta del prodotto (ricetta e permesso verificati alla richiesta).
+  // F-307: dal registro delle stampe, le copie sul foglio o sul rotolo scelto.
+  etichetta_prodotto: async (tx, e, intestazione, adesso) =>
+    comePdf(await documentoEtichetta(tx, e.parametri, intestazione, adesso)),
+  // F-320: cartello o scheda allergeni di un menu (versione e permesso decisi alla richiesta).
+  allergeni_menu: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfAllergeniMenu(intestazione, await datiAllergeniMenu(tx, e.parametri), adesso)),
+  // F-321: matrice della contaminazione crociata della sede (permesso verificato alla richiesta).
+  contaminazione_crociata: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfContaminazione(intestazione, await datiContaminazione(tx, e.sedeId ?? ''), adesso)),
+  // F-322: schede prodotto (prodotto e permesso verificati alla richiesta).
+  scheda_prodotto: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfSchedeProdotto(intestazione, await datiSchedeProdotto(tx, e.parametri), adesso)),
+  // F-227: organigramma (anagrafica e sedi verificate alla richiesta).
+  organigramma: async (tx, e, intestazione, adesso) =>
+    comePdf(pdfOrganigramma(intestazione, await datiOrganigramma(tx, e.parametri, adesso), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
   // F-078: versione e permessi verificati alla richiesta.
@@ -181,6 +211,9 @@ const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const tipo = e.tipo.replaceAll('_', '-');
   if (p.success) return `${tipo}-${p.data.dal}-${p.data.al}.${estensione}`;
   if (v.success) return `piano-haccp-versione-${String(v.data.numero)}.${estensione}`;
+  const a = schemaParametriAllergeniMenu.safeParse(e.parametri);
+  if (a.success)
+    return `allergeni-${a.data.formato}-versione-${String(a.data.versione)}.${estensione}`;
   return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
 };
 

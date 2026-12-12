@@ -23,8 +23,8 @@
 # ── Corsia A: design system, tracciabilità, emergenza, manuali, moduli HACCP ──
 /packages/ui/                                  @gabriele-inga
 /apps/web/src/componenti/                      @gabriele-inga
-# pagine/lotti contiene anche ricette e materie prime (F-142, F-139): resta di A finché
-# l'audit non decide D1 (spostare in pagine/ricette di B); le modifiche di B si concordano.
+# pagine/lotti contiene anche le materie prime (F-139): resta di A. Le ricette (F-142) sono
+# passate a B in pagine/ricette (decisione D1, F-300).
 /apps/web/src/pagine/lotti/                    @gabriele-inga
 # pagine/clienti = "I miei clienti" della consulente (F-023), non i clienti delle spedizioni.
 /apps/web/src/pagine/clienti/                  @gabriele-inga
@@ -68,33 +68,152 @@
 /docs/backlog/corsia-a.md                      @gabriele-inga
 
 # ── Corsia B: ricette, nutrizione, allergeni, etichette (tutte future) ─────
-/apps/web/src/pagine/ricette/                  @Roby2708  # (futura)
-/apps/web/src/pagine/materie-prime/            @Roby2708  # (futura)
+/apps/web/src/pagine/ricette/                  @Roby2708
+/apps/web/src/pagine/materie-prime/            @Roby2708
 /apps/web/src/pagine/nutrizione/               @Roby2708  # (futura)
-/apps/web/src/pagine/allergeni/                @Roby2708  # (futura)
-/apps/web/src/pagine/etichette/                @Roby2708  # (futura)
-/apps/api/src/ricette/                         @Roby2708  # (futura)
-/apps/api/src/materie-prime/                   @Roby2708  # (futura)
+/apps/web/src/pagine/allergeni/                @Roby2708
+/apps/web/src/pagine/etichette/                @Roby2708
+/apps/web/src/api/ricette.ts                   @Roby2708
+/apps/web/src/api/materie-prime.ts             @Roby2708
+/apps/web/src/api/allergeni.ts                 @Roby2708
+/apps/web/src/api/etichette.ts                 @Roby2708
+/apps/web/src/api/csv-ricette.ts               @Roby2708
+/apps/api/src/ricette/                         @Roby2708
+/apps/api/src/materie-prime/                   @Roby2708
 /apps/api/src/nutrizione/                      @Roby2708  # (futura)
-/apps/api/src/allergeni/                       @Roby2708  # (futura)
-/apps/api/src/etichette/                       @Roby2708  # (futura)
-/apps/worker/src/etichette*                    @Roby2708  # (futura)
+/apps/api/src/allergeni/                       @Roby2708
+/apps/api/src/etichette/                       @Roby2708
+/apps/api/src/contaminazione/                  @Roby2708
+/apps/web/src/pagine/contaminazione/           @Roby2708
+/apps/web/src/api/contaminazione.ts            @Roby2708
+/apps/web/src/i18n/it/contaminazione.ts        @Roby2708
+/apps/worker/src/export-contaminazione*        @Roby2708
+/packages/db/src/contaminazione.ts             @Roby2708
+/packages/db/src/scheda-prodotto.ts            @Roby2708
+/packages/shared/src/scheda-prodotto*          @Roby2708
+/apps/worker/src/export-scheda-prodotto*       @Roby2708
+/demo/dati/scheda-prodotto.ts                  @Roby2708
+/packages/shared/src/contaminazione*           @Roby2708
+/demo/dati/contaminazione.ts                   @Roby2708
+/apps/worker/src/export-etichetta*             @Roby2708
+/apps/worker/src/export-allergeni*             @Roby2708
 /packages/pdf-templates/                       @Roby2708
-/packages/db/src/ricette.ts                    @Roby2708  # (futura)
+/packages/db/src/ricette.ts                    @Roby2708
+/packages/db/src/materie-prime.ts              @Roby2708
 /packages/db/src/nutrizione.ts                 @Roby2708  # (futura)
 /packages/db/src/allergeni.ts                  @Roby2708  # (futura)
-/packages/db/src/etichette.ts                  @Roby2708  # (futura)
-/packages/shared/src/ricette.ts                @Roby2708  # (futura)
-/packages/shared/src/nutrizione.ts             @Roby2708  # (futura)
-/packages/shared/src/allergeni.ts              @Roby2708  # (futura)
-/packages/shared/src/etichette.ts              @Roby2708  # (futura)
-/packages/shared/src/dati-normativi/           @Roby2708  # (futura)
-/apps/web/src/i18n/it/ricette.ts               @Roby2708  # (futura)
+/packages/db/src/etichette.ts                  @Roby2708
+/packages/db/src/menu-allergeni.ts             @Roby2708
+/packages/shared/src/ricette.ts                @Roby2708
+/packages/shared/src/materie-prime.ts          @Roby2708
+/packages/shared/src/nutrizione.ts             @Roby2708
+/packages/shared/src/allergeni.ts              @Roby2708
+/packages/shared/src/etichetta.ts              @Roby2708
+/packages/shared/src/gs1*                      @Roby2708
+/packages/shared/src/csv-ricette*              @Roby2708
+/packages/shared/src/menu-allergeni*           @Roby2708
+/packages/shared/src/dati-normativi/           @Roby2708
+/apps/web/src/i18n/it/ricette.ts               @Roby2708
+/apps/web/src/i18n/it/materie-prime.ts         @Roby2708
 /apps/web/src/i18n/it/nutrizione.ts            @Roby2708  # (futura)
-/apps/web/src/i18n/it/allergeni.ts             @Roby2708  # (futura)
-/apps/web/src/i18n/it/etichette.ts             @Roby2708  # (futura)
+/apps/web/src/i18n/it/allergeni.ts             @Roby2708
+/apps/web/src/i18n/it/etichette.ts             @Roby2708
+/apps/web/src/i18n/it/csv-ricette.ts           @Roby2708
 /demo/dati/corsia-b.ts                         @Roby2708
-/demo/dati/ricette.ts                          @Roby2708  # (futura)
+/demo/dati/ricette.ts                          @Roby2708
+/demo/dati/materie-prime.ts                    @Roby2708
+/demo/dati/menu-allergeni.ts                   @Roby2708
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
-/demo/dati/etichette.ts                        @Roby2708  # (futura)
+/demo/dati/etichette.ts                        @Roby2708
 /docs/backlog/corsia-b.md                      @Roby2708
+/apps/web/src/pagine/etichette-interne/        @Roby2708
+/apps/web/src/api/etichette-interne.ts         @Roby2708
+/apps/web/src/i18n/it/etichette-interne.ts     @Roby2708
+/packages/db/src/etichette-interne.ts          @Roby2708
+/packages/shared/src/etichette-interne*        @Roby2708
+/demo/dati/etichette-interne.ts                @Roby2708
+/packages/shared/src/formati-stampa*           @Roby2708
+/packages/db/src/formati-stampa.ts             @Roby2708
+/apps/web/src/i18n/it/formati-stampa.ts        @Roby2708
+/e2e/test/etichette-formati.spec.ts            @Roby2708
+/packages/shared/src/stampe-etichetta*         @Roby2708
+/packages/db/src/stampe-etichetta.ts           @Roby2708
+/apps/web/src/api/stampe-etichetta.ts          @Roby2708
+/e2e/test/etichette-stampa.spec.ts             @Roby2708
+/apps/api/src/giacenze/                        @Roby2708
+/apps/web/src/pagine/giacenze/                 @Roby2708
+/apps/web/src/api/giacenze.ts                  @Roby2708
+/apps/web/src/i18n/it/giacenze.ts              @Roby2708
+/apps/worker/src/giacenze*                     @Roby2708
+/packages/db/src/giacenze.ts                   @Roby2708
+/packages/shared/src/giacenze*                 @Roby2708
+/demo/dati/giacenze.ts                         @Roby2708
+/e2e/test/giacenze.spec.ts                     @Roby2708
+/apps/api/src/push/                            @Roby2708
+/apps/worker/src/push/                         @Roby2708
+/packages/db/src/push.ts                       @Roby2708
+/packages/shared/src/push.ts                   @Roby2708
+/apps/web/src/pagine/push/                     @Roby2708
+/apps/web/src/api/push.ts                      @Roby2708
+/apps/web/src/i18n/it/push.ts                  @Roby2708
+/apps/web/public/push-sw.js                    @Roby2708
+/e2e/test/push.spec.ts                         @Roby2708
+/apps/api/src/rifiuti/                         @Roby2708
+/packages/db/src/rifiuti.ts                    @Roby2708
+/packages/shared/src/rifiuti.ts                @Roby2708
+/apps/web/src/pagine/rifiuti/                  @Roby2708
+/apps/web/src/api/rifiuti.ts                   @Roby2708
+/apps/web/src/i18n/it/rifiuti.ts               @Roby2708
+/demo/dati/rifiuti.ts                          @Roby2708
+/e2e/test/rifiuti.spec.ts                      @Roby2708
+/docs/ricerche/F-224-rifiuti.md                @Roby2708
+/apps/api/src/organigramma/                    @Roby2708
+/packages/db/src/organigramma.ts               @Roby2708
+/packages/shared/src/organigramma.ts           @Roby2708
+/packages/pdf-templates/src/organigramma*.ts   @Roby2708
+/apps/worker/src/export-organigramma*.ts       @Roby2708
+/apps/web/src/pagine/organigramma/             @Roby2708
+/apps/web/src/api/organigramma.ts              @Roby2708
+/apps/web/src/i18n/it/organigramma.ts          @Roby2708
+/e2e/test/organigramma.spec.ts                 @Roby2708
+/apps/api/src/regionale/                       @Roby2708
+/packages/db/src/regionale.ts                  @Roby2708
+/packages/shared/src/regionale.ts              @Roby2708
+/packages/shared/src/regioni.ts                @Roby2708
+/packages/shared/src/regioni.test.ts           @Roby2708
+/apps/web/src/pagine/regionale/                @Roby2708
+/apps/web/src/api/regionale.ts                 @Roby2708
+/apps/web/src/i18n/it/regionale.ts             @Roby2708
+/demo/dati/regionale.ts                        @Roby2708
+/e2e/test/regionale.spec.ts                    @Roby2708
+/docs/ricerche/F-230-profilo-regionale.md      @Roby2708
+/apps/api/src/igiene/                          @Roby2708
+/packages/db/src/igiene-personale.ts           @Roby2708
+/packages/shared/src/igiene-personale.ts       @Roby2708
+/apps/web/src/pagine/igiene/                   @Roby2708
+/apps/web/src/api/igiene.ts                    @Roby2708
+/apps/web/src/i18n/it/igiene.ts                @Roby2708
+/demo/dati/igiene.ts                           @Roby2708
+/e2e/test/igiene.spec.ts                       @Roby2708
+/docs/ricerche/F-220-igiene-personale.md       @Roby2708
+/apps/api/src/etichette/layout*                @Roby2708
+/packages/db/src/layout-etichetta.ts           @Roby2708
+/packages/shared/src/layout-etichetta*         @Roby2708
+/packages/shared/src/etichette-export*         @Roby2708
+/packages/shared/src/traduzioni-etichetta*     @Roby2708
+/packages/shared/src/dati-normativi/diciture-etichetta.ts @Roby2708
+/packages/db/src/traduzioni-etichetta.ts       @Roby2708
+/apps/api/src/etichette/traduzioni.test.ts     @Roby2708
+/apps/web/src/pagine/etichette/PaginaTraduzioniEtichetta.tsx @Roby2708
+/apps/web/src/pagine/etichette/traduzioni.test.tsx @Roby2708
+/packages/shared/src/dati-normativi/etichette-export.ts @Roby2708
+/apps/api/src/etichette/export.test.ts         @Roby2708
+/apps/web/src/pagine/etichette/PaginaEtichettaExport.tsx @Roby2708
+/apps/web/src/pagine/etichette/esportazione.test.tsx @Roby2708
+/apps/web/src/pagine/etichette/PaginaImpaginazioneEtichetta.tsx @Roby2708
+/apps/web/src/pagine/etichette/impaginazione.test.tsx @Roby2708
+/packages/shared/src/dati-normativi/bonifica-parassiti.ts @Roby2708
+/apps/api/src/banca-dati/                      @Roby2708
+/apps/api/scripts/genera-ciqual.py             @Roby2708
+/packages/shared/src/banca-dati*               @Roby2708
+/apps/web/src/pagine/materie-prime/CercaBancaDati.tsx @Roby2708

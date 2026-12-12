@@ -789,85 +789,358 @@
     {
       "idx": 112,
       "version": "7",
-      "when": 1796944415896,
-      "tag": "0112_manuale_haccp",
+      "when": 1796933950621,
+      "tag": "0112_ricette_composizione",
       "breakpoints": true
     },
     {
       "idx": 113,
       "version": "7",
-      "when": 1796944419978,
-      "tag": "0113_manuale_haccp_rls",
+      "when": 1796933956486,
+      "tag": "0113_ricette_composizione_rls",
       "breakpoints": true
     },
     {
       "idx": 114,
       "version": "7",
-      "when": 1796972050459,
-      "tag": "0114_titolare_scia",
+      "when": 1796942588609,
+      "tag": "0114_materie_prime_scheda",
       "breakpoints": true
     },
     {
       "idx": 115,
       "version": "7",
-      "when": 1796972066837,
-      "tag": "0115_titolare_scia_rls",
+      "when": 1796942589891,
+      "tag": "0115_materie_prime_scheda_rls",
       "breakpoints": true
     },
     {
       "idx": 116,
       "version": "7",
-      "when": 1796977990239,
-      "tag": "0116_accesso_ispettore",
+      "when": 1796944934472,
+      "tag": "0116_etichetta_prodotto",
       "breakpoints": true
     },
     {
       "idx": 117,
       "version": "7",
-      "when": 1796977994225,
-      "tag": "0117_accesso_ispettore_rls",
+      "when": 1796944935871,
+      "tag": "0117_etichetta_prodotto_rls",
       "breakpoints": true
     },
     {
       "idx": 118,
       "version": "7",
-      "when": 1797001358189,
-      "tag": "0118_strumenti_misura",
+      "when": 1796946574330,
+      "tag": "0118_etichetta_gtin",
       "breakpoints": true
     },
     {
       "idx": 119,
       "version": "7",
-      "when": 1797001366638,
-      "tag": "0119_strumenti_misura_rls",
+      "when": 1796947453159,
+      "tag": "0119_etichetta_pubblica",
       "breakpoints": true
     },
     {
       "idx": 120,
       "version": "7",
-      "when": 1797005840443,
-      "tag": "0120_riesame_piano",
+      "when": 1796947454493,
+      "tag": "0120_etichetta_per_token",
       "breakpoints": true
     },
     {
       "idx": 121,
       "version": "7",
-      "when": 1797005859878,
-      "tag": "0121_riesame_piano_rls",
+      "when": 1796949086804,
+      "tag": "0121_menu_allergeni",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796949088059,
+      "tag": "0122_menu_allergeni_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796950071054,
+      "tag": "0123_contaminazione_crociata",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796950072214,
+      "tag": "0124_contaminazione_crociata_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796950813436,
+      "tag": "0125_scheda_prodotto",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796950814670,
+      "tag": "0126_scheda_prodotto_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796951593507,
+      "tag": "0127_etichette_interne",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796951594750,
+      "tag": "0128_etichette_interne_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1796952860194,
+      "tag": "0129_etichette_produzione",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796952861472,
+      "tag": "0130_etichette_produzione_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1796965485488,
+      "tag": "0131_layout_etichetta",
       "breakpoints": true
     },
     {
       "idx": 132,
       "version": "7",
-      "when": 1797018480471,
-      "tag": "0132_planimetria_locale",
+      "when": 1796965486947,
+      "tag": "0132_layout_etichetta_rls",
       "breakpoints": true
     },
     {
       "idx": 133,
       "version": "7",
-      "when": 1797018616029,
-      "tag": "0133_planimetria_locale_rls",
+      "when": 1796967170532,
+      "tag": "0133_traduzione_etichetta",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796967171988,
+      "tag": "0134_traduzione_etichetta_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796975235625,
+      "tag": "0135_ricetta_ingredienti_in_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796975245359,
+      "tag": "0136_ricetta_senza_ingredienti",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796976494663,
+      "tag": "0137_formato_stampa_etichetta",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796976505767,
+      "tag": "0138_formato_stampa_etichetta_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796981787957,
+      "tag": "0139_stampa_etichetta_prodotto",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796981789592,
+      "tag": "0140_stampa_etichetta_prodotto_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1797002275498,
+      "tag": "0141_giacenza_etichettata",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1797002280675,
+      "tag": "0142_giacenza_etichettata_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1797010141416,
+      "tag": "0143_web_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1797010155140,
+      "tag": "0144_web_push_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1797018143506,
+      "tag": "0145_rifiuti",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1797018144683,
+      "tag": "0146_rifiuti_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1797077927344,
+      "tag": "0147_regionale",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1797077928503,
+      "tag": "0148_regionale_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1797079406194,
+      "tag": "0149_igiene_personale",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1797079408106,
+      "tag": "0150_igiene_personale_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1797090013070,
+      "tag": "0151_manuale_haccp",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1797090034911,
+      "tag": "0152_manuale_haccp_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797090438415,
+      "tag": "0153_titolare_scia",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1797090452411,
+      "tag": "0154_titolare_scia_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797090617683,
+      "tag": "0155_accesso_ispettore",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797090631778,
+      "tag": "0156_accesso_ispettore_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1797090972984,
+      "tag": "0157_strumenti_misura",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1797090987334,
+      "tag": "0158_strumenti_misura_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1797091122702,
+      "tag": "0159_riesame_piano",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1797091132674,
+      "tag": "0160_riesame_piano_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1797095508779,
+      "tag": "0171_planimetria_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1797095518664,
+      "tag": "0172_planimetria_locale_rls",
       "breakpoints": true
     }
   ]
