@@ -2119,12 +2119,21 @@ export const materiaPrima = pgTable(
       .notNull()
       .default(sql`'{}'::uuid[]`),
     attiva: boolean('attiva').notNull().default(true),
+    /** F-241: giorni dall'arrivo per proporre la scadenza (configurati dall'azienda, nessun default). */
+    durataGiorni: integer('durata_giorni'),
+    /** F-241: scorta minima nell'unità della materia prima (nessun default). */
+    scortaMinima: numeric('scorta_minima', { precision: 12, scale: 3, mode: 'number' }),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [
     unique('materia_prima_tenant_id_id_key').on(t.tenantId, t.id),
     unique('materia_prima_nome_key').on(t.tenantId, t.nome),
+    check(
+      'materia_prima_durata',
+      sql`${t.durataGiorni} IS NULL OR ${t.durataGiorni} BETWEEN 1 AND 3650`,
+    ),
+    check('materia_prima_scorta', sql`${t.scortaMinima} IS NULL OR ${t.scortaMinima} >= 0`),
   ],
 );
 

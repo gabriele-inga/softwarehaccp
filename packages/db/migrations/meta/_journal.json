@@ -1170,6 +1170,13 @@
       "when": 1797091530272,
       "tag": "0166_rimozione_due_fattori",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1797101523240,
+      "tag": "0180_materie_prime_durata_scorta",
+      "breakpoints": true
     }
   ]
 }
