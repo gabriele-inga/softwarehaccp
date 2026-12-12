@@ -3821,7 +3821,6 @@ export const emergenzaEvento = pgTable(
   ],
 );
 
-
 /**
  * F-238 (corsia A): testo scritto nel software di un documento dell'archivio (F-055). Il
  * contenuto è JSON a blocchi validato dall'api (mai HTML); ogni salvataggio diventa una versione
