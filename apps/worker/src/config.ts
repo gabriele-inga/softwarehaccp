@@ -1,5 +1,6 @@
 import { leggiDsn } from '@haccp/shared';
 import { z } from 'zod';
+import type { ChiaviVapid } from './push/web-push.js';
 import type { ConfigStorage } from './storage.js';
 
 const giorni = z.coerce.number().int().min(1);
@@ -57,8 +58,32 @@ const schemaEnv = z
       // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
       .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
       .optional(),
+    // F-094: chiavi VAPID delle notifiche push (base64url), insieme o nessuna. Vuote = push
+    // non configurate. Contatto dell'operatore per i servizi push (mailto: o https:).
+    VAPID_PUBLIC_KEY: z
+      .string()
+      .trim()
+      .regex(/^([A-Za-z0-9_-]{87})?$/, { error: 'chiave P-256 non compressa in base64url' })
+      .optional(),
+    VAPID_PRIVATE_KEY: z
+      .string()
+      .trim()
+      .regex(/^([A-Za-z0-9_-]{43})?$/, { error: 'chiave privata P-256 in base64url' })
+      .optional(),
+    VAPID_CONTATTO: z
+      .string()
+      .trim()
+      .regex(/^(mailto:\S+|https:\/\/\S+)?$/, { error: 'mailto:… o https://…' })
+      .optional(),
   })
   .superRefine((env, c) => {
+    if (Boolean(env.VAPID_PUBLIC_KEY) !== Boolean(env.VAPID_PRIVATE_KEY)) {
+      c.addIssue({
+        code: 'custom',
+        path: ['VAPID_PRIVATE_KEY'],
+        message: 'VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY vanno impostate insieme',
+      });
+    }
     if (env.NODE_ENV !== 'production') return;
     if (env.SMTP_URL === SMTP_CONSOLE) {
       c.addIssue({
@@ -91,6 +116,8 @@ export interface ConfigWorker {
   backupStatoDir?: string;
   /** F-100: indirizzo di clamd (assente: antivirus non configurato). */
   clamavUrl?: string;
+  /** F-094: chiavi VAPID e contatto (assenti: notifiche push non configurate). */
+  vapid?: ChiaviVapid;
 }
 
 /** Legge e valida la configurazione del worker dalle variabili d'ambiente. */
@@ -129,6 +156,20 @@ export function leggiConfigWorker(
     ...(e.CHROMIUM_PATH === undefined ? {} : { chromium: e.CHROMIUM_PATH }),
     ...(e.WORKER_BATTITO_FILE === undefined ? {} : { battitoFile: e.WORKER_BATTITO_FILE }),
     ...(e.CLAMAV_URL ? { clamavUrl: e.CLAMAV_URL } : {}),
+    ...(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY
+      ? {
+          vapid: {
+            pubblica: e.VAPID_PUBLIC_KEY,
+            privata: e.VAPID_PRIVATE_KEY,
+            // Senza un contatto esplicito, l'indirizzo https dell'app (RFC 8292 §2.1).
+            contatto:
+              e.VAPID_CONTATTO ||
+              (e.AUTH_BASE_URL?.startsWith('https://')
+                ? e.AUTH_BASE_URL
+                : 'mailto:noreply@localhost'),
+          },
+        }
+      : {}),
     ...(e.BACKUP_STATO_DIR ? { backupStatoDir: e.BACKUP_STATO_DIR } : {}),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
