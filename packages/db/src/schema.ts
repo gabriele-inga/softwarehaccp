@@ -1161,6 +1161,10 @@ export const vocePianoPulizie = pgTable(
     superficie: text('superficie').notNull(),
     prodotto: text('prodotto'),
     metodo: text('metodo'),
+    /** F-225 (corsia B): prodotto dell'anagrafica (`prodotto` resta il testo libero storico). */
+    prodottoId: uuid('prodotto_id'),
+    /** F-225: come si verifica l'efficacia (es. controllo visivo), deciso dall'azienda. */
+    verifica: text('verifica'),
     puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
@@ -1183,6 +1187,12 @@ export const vocePianoPulizie = pgTable(
       foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
     }),
     check('voce_piano_pulizie_attivita', sql`${t.attivita} IN ('pulizia', 'sanificazione')`),
+    foreignKey({
+      name: 'voce_piano_pulizie_prodotto_fk',
+      columns: [t.tenantId, t.prodottoId],
+      foreignColumns: [prodottoPulizia.tenantId, prodottoPulizia.id],
+    }),
+    index('voce_piano_pulizie_prodotto_idx').on(t.tenantId, t.prodottoId),
   ],
 );
 
@@ -3563,6 +3573,51 @@ export const impostazioniIgienePersonale = pgTable(
     check(
       'impostazioni_igiene_personale_conservazione',
       sql`${t.conservazioneGiorni} IS NULL OR ${t.conservazioneGiorni} BETWEEN 1 AND 3650`,
+    ),
+  ],
+);
+
+/**
+ * F-225: anagrafica aziendale di detergenti e sanificanti. Dosaggio, tempo di contatto e
+ * risciacquo li indica l'azienda dalla scheda tecnica del prodotto: nessun valore predefinito.
+ * Non si cancellano: si disattivano.
+ */
+export const prodottoPulizia = pgTable(
+  'prodotto_pulizia',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    tipo: text('tipo').notNull(),
+    /** Testo libero come in etichetta (es. «20 ml per litro d'acqua»). */
+    dosaggio: text('dosaggio'),
+    tempoContattoMinuti: integer('tempo_contatto_minuti'),
+    /** `null` = non indicato. */
+    risciacquo: boolean('risciacquo'),
+    /** Scheda tecnica o di sicurezza (file della funzionalità `registri`). */
+    schedaFileId: uuid('scheda_file_id'),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('prodotto_pulizia_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('prodotto_pulizia_nome_key').on(t.tenantId, t.nome),
+    foreignKey({
+      name: 'prodotto_pulizia_scheda_fk',
+      columns: [t.tenantId, t.schedaFileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check(
+      'prodotto_pulizia_tipo',
+      sql`${t.tipo} IN ('detergente', 'sanificante', 'detergente_sanificante')`,
+    ),
+    check(
+      'prodotto_pulizia_tempo_contatto',
+      sql`${t.tempoContattoMinuti} IS NULL OR ${t.tempoContattoMinuti} BETWEEN 0 AND 1440`,
     ),
   ],
 );

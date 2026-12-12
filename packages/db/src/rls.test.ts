@@ -157,6 +157,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano_versione',
       'preparazione',
       'preparazione_ingrediente',
+      'prodotto_pulizia',
       'profilo_regionale',
       'proposta_piano',
       'punto_controllo',
