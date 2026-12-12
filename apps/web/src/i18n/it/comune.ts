@@ -53,6 +53,8 @@ export const testiComune = {
     lotti: 'Lotti in giacenza',
     ddt: 'Archivio DDT',
     preparazioni: 'Preparazioni',
+    lottiProduzione: 'Lotti di produzione',
+    codiciLotto: 'Formato dei codici lotto',
     verifiche: 'Audit interni',
     checklistVerifica: 'Checklist degli audit interni',
     moduli: 'Moduli da stampare',

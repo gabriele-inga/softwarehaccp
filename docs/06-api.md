@@ -295,6 +295,22 @@ Lettura: `piano` **o** `registri` in lettura sulla sede. Stato derivato della vo
 - Ispezione (`GET …/ispezione`, F-148) e link dell'organo di controllo (F-172, sezione `analisi`, permesso `registri`): `analisi: [{voce, matrice, oggetto, campionatoIl, laboratorio, numeroReferto, esito, referti}]` del periodo; i referti sono scaricabili con il token.
 - Preparazione al controllo (F-229), voce `analisi_microbiologiche`: nessuna voce ⇒ `a_mano` (`analisi_assenti`); esiti non soddisfacenti o da valutare o campionamenti scaduti ⇒ `da_guardare`; nel preavviso ⇒ `da_guardare` (`analisi_in_scadenza`); nessun esito ⇒ `a_mano` (`analisi_senza_esiti`); altrimenti `dati_presenti`. Link a `/analisi`.
 
+### Lotti di produzione e formato del codice lotto (F-204)
+Formato e codici prodotto: lettura con `config_registri` in lettura **o** `registri` in scrittura (in almeno una sede); modifica con `config_registri` in scrittura. Lotti: `registri` sulla sede; cambio di stato ed eliminazione con l'**approvazione** su `registri`.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/codici-lotto` | `{formato: {formato, azzeramento, perProdotto, aggiornatoIl} \| null, prodotti: [{ricettaId, nome, tipo, codice}]}` | vedi sopra | — |
+| PUT | `/t/:t/codici-lotto/formato` | `{formato, azzeramento: giorno\|anno\|mai, perProdotto}`; formato non valido (segnaposto sconosciuto, progressivo assente o ripetuto, manca giorno/anno/prodotto per l'azzeramento scelto) ⇒ 400 | config_registri:scrittura | ✓ `formato_codice_lotto` |
+| PUT | `/t/:t/codici-lotto/prodotti/:ricettaId` | `{codice \| null}` → 204; codice di un altro prodotto ⇒ 409 `CODICE_PRODOTTO_OCCUPATO` | config_registri:scrittura | ✓ `codice_prodotto` |
+| GET | `/t/:t/sedi/:s/lotti-produzione` | `?stato&cerca` → `{lotti: [VoceLottoProduzione]}` con `residuo`, `statoEffettivo`, `riusi` | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/lotti-produzione.csv` | Elenco CSV | registri:lettura | ✓ export |
+| GET | `/t/:t/sedi/:s/lotti-produzione/utilizzabili` | `{materiePrime: [lotti ricevuti in giacenza con residuo > 0 o non indicato], produzioni: [lotti aperti o rilasciati con residuo]}` | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/lotti-produzione/:id` | Lotto + `consumi` (a monte: codice, materia o prodotto, fornitore, scadenza, quantità) | registri:lettura | — |
+| POST | `/t/:t/sedi/:s/lotti-produzione` | `{ricettaId, prodottoIl, quantita, unita, codice?, scadenza?, tipoScadenza?, confezioni?, linea?, stato: aperto\|rilasciato\|bloccato, note?, consumi: [{lottoId \| lottoProduzioneId, quantita}]}` → 201. Codice vuoto ⇒ generato dal formato (422 `FORMATO_ASSENTE`, `CODICE_PRODOTTO_ASSENTE`, `CODICE_TROPPO_LUNGO`); codice già usato nell'azienda ⇒ 409 `CODICE_LOTTO_OCCUPATO`; lotto ricevuto non in giacenza nella sede ⇒ 422 `LOTTO_NON_VALIDO`; lotto di produzione bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_UTILIZZABILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`; stesso lotto due volte ⇒ 422 `CONSUMO_RIPETUTO`; prodotto disattivato ⇒ 422 `RICETTA_NON_VALIDA` | registri:scrittura | ✓ `lotto_produzione` crea (con i consumi) |
+| PUT | `/t/:t/sedi/:s/lotti-produzione/:id/stato` | `{stato, nota?}` | registri:approvazione | ✓ `cambia_stato` (prima → dopo) |
+| DELETE | `/t/:t/sedi/:s/lotti-produzione/:id` | 204; consumato in un'altra produzione ⇒ 409 `LOTTO_RIUSATO`. I consumi si cancellano con il lotto (giacenze ripristinate) | registri:approvazione | ✓ `elimina` (con i consumi) |
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
