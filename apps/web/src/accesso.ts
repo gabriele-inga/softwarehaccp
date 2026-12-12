@@ -65,4 +65,6 @@ export const PERCORSI_ACCESSO: readonly string[] = [
   '/termini',
   // F-172: vista senza account dell'organo di controllo.
   '/ispettore',
+  // F-309 (corsia B): pagina pubblica dell'etichetta (e-label).
+  '/e',
 ];

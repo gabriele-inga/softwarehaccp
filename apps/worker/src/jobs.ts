@@ -15,6 +15,8 @@ import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
 import { jobScadenzaAccessi } from './scadenza-accessi.js';
 import { jobScadenze } from './scadenze.js';
 import { jobExport } from './export.js';
+import { jobGiacenze } from './giacenze.js';
+import { jobNotifichePush } from './push/notifiche-push.js';
 import { jobPuliziaExport } from './pulizia-export.js';
 import { stampanteChromium } from './pdf.js';
 import { archivioWorker, eliminatoreStorage } from './storage.js';
@@ -38,8 +40,12 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
     ...jobNotifiche(),
     ...jobNotificheEmail({ trasporto, ...opzioniEmail }),
     ...jobDigest({ trasporto, ...opzioniEmail }),
+    // F-094 (corsia B): notifiche Web Push (annullate senza chiavi VAPID o funzione Pro).
+    ...jobNotifichePush({ vapid: config.vapid }),
     ...jobScadenzaAccessi(),
     ...jobScadenze(),
+    // F-146 (corsia B): avvisi sulle giacenze etichettate.
+    ...jobGiacenze(),
     ...jobPuliziaCaricamenti({
       ore: config.caricamentiInAttesaOre,
       elimina: eliminatoreStorage(config.storage),

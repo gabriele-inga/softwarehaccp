@@ -3,16 +3,6 @@ export const testiLotti = {
   lotti: {
     opzioneLotto: '{{materia}} · lotto {{codice}} · scad. {{scadenza}}',
     opzionePreparazione: '{{nome}} · lotto {{lotto}}',
-    ricette: {
-      titolo: 'Ricette',
-      spiegazione:
-        'Le ricette indicano gli ingredienti abituali: nella preparazione basta scegliere il lotto di ognuno.',
-      nuova: 'Nuova ricetta',
-      nome: 'Nome della ricetta',
-      ingredienti: 'Ingredienti',
-      crea: 'Aggiungi la ricetta',
-      nessuna: 'Nessuna ricetta.',
-    },
     preparazioni: {
       titolo: 'Preparazioni',
       nuova: 'Nuova preparazione',

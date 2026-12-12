@@ -14,42 +14,9 @@ import {
   ricetta,
 } from './schema.js';
 
-export type RigaRicetta = typeof ricetta.$inferSelect;
 export type RigaPreparazione = typeof preparazione.$inferSelect;
 
-export function elencoRicette(tx: Tx, tutte = false): Promise<RigaRicetta[]> {
-  return tx
-    .select()
-    .from(ricetta)
-    .where(tutte ? undefined : eq(ricetta.attiva, true))
-    .orderBy(asc(ricetta.nome));
-}
-
-export async function leggiRicetta(tx: Tx, id: string): Promise<RigaRicetta | null> {
-  const [r] = await tx.select().from(ricetta).where(eq(ricetta.id, id));
-  return r ?? null;
-}
-
-export async function creaRicetta(
-  tx: Tx,
-  d: Pick<RigaRicetta, 'tenantId' | 'nome' | 'ingredienti' | 'note'>,
-): Promise<RigaRicetta | null> {
-  const [r] = await tx.insert(ricetta).values(d).onConflictDoNothing().returning();
-  return r ?? null;
-}
-
-export async function modificaRicetta(
-  tx: Tx,
-  id: string,
-  campi: Partial<Pick<RigaRicetta, 'nome' | 'ingredienti' | 'note' | 'attiva'>>,
-): Promise<RigaRicetta | null> {
-  const [r] = await tx
-    .update(ricetta)
-    .set({ ...campi, aggiornatoIl: sql`now()` })
-    .where(eq(ricetta.id, id))
-    .returning();
-  return r ?? null;
-}
+// Le ricette (F-142) sono in `ricette.ts` (modulo della corsia B, F-300).
 
 /** Prossimo lotto interno del giorno nella sede: `AAAAMMGG-n`. */
 export async function prossimoLottoInterno(
