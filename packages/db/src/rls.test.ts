@@ -119,6 +119,7 @@ describe('ruoli e configurazione RLS', () => {
       'gravita_nc',
       'impostazioni_etichetta_interna',
       'invito',
+      'layout_etichetta',
       'locale',
       'lotto',
       'manutenzione_intervento',

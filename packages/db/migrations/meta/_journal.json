@@ -918,6 +918,20 @@
       "when": 1796952861472,
       "tag": "0130_etichette_produzione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1796965485488,
+      "tag": "0131_layout_etichetta",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796965486947,
+      "tag": "0132_layout_etichetta_rls",
+      "breakpoints": true
     }
   ]
 }
