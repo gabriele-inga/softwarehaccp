@@ -1,4 +1,4 @@
-/** E2E (F-321): matrice della contaminazione crociata della sede demo e nuova coppia. */
+/** E2E (F-321, F-323): matrice della contaminazione crociata della sede demo e nuova coppia. */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Contaminazione crociata: elenco demo, pulizia richiesta, nuova coppia', async ({ page }) => {
@@ -14,6 +14,8 @@ test('Contaminazione crociata: elenco demo, pulizia richiesta, nuova coppia', as
     page.getByRole('heading', { level: 1, name: 'Contaminazione crociata' }),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Farina → Piatti senza glutine' })).toBeVisible();
+  // F-323: prodotto di pulizia collegato nei dati demo, con dosaggio dalla sua scheda.
+  await expect(page.getByText(/Prodotto: Sanificante \(demo\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Nuova coppia' }).click();
   await page.getByLabel('Sorgente').fill('Frutta secca');
   await page.getByLabel('Destinazione').fill('Dolci senza frutta a guscio');
