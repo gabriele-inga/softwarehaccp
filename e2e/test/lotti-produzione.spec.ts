@@ -73,6 +73,14 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   const nuovo = elenco.filter({ hasText: codice });
   await expect(nuovo).toContainText('Aperto');
   await expect(nuovo).toContainText(`Linea E2E ${info.project.name}`);
+
+  // F-243: fabbisogno di una dose della ricetta e lotti proposti (senza registrare).
+  await modulo
+    .getByLabel('Prodotto', { exact: true })
+    .selectOption({ label: 'Ravioli ricotta e mozzarella (demo) (RAV)' });
+  await modulo.getByLabel('Dosi della ricetta').fill('1');
+  await modulo.getByRole('button', { name: 'Calcola e proponi i lotti' }).click();
+  await expect(modulo.getByTestId('fabbisogno')).toContainText('Mozzarella (demo)');
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,
     finestra: window.innerWidth,

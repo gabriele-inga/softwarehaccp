@@ -95,6 +95,7 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registrare un lotto con i consumi: `registri` in scrittura (anche il Dipendente).
 - Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `registri` (Admin, Responsabile HACCP).
 - Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
+- Fabbisogno dalla ricetta e lotti proposti (F-243): `registri` in lettura sulla sede; lo scarico resta la registrazione del lotto (`registri` in scrittura).
 - I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
 
 ## Clienti delle spedizioni e spedizioni (F-205, corsia A)

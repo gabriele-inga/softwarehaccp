@@ -10,6 +10,7 @@ import {
   audit,
   bloccaLottiDaConsumare,
   cambiaStatoLottoProduzione,
+  composizioneDi,
   consumiDi,
   creaLottoProduzione,
   durataProdotto,
@@ -42,9 +43,13 @@ import {
   can,
   chiaveProgressivo,
   componiCodiceLotto,
+  dosiPerQuantita,
   formatoUsaProdotto,
   LUNGHEZZA_MASSIMA_CODICE_LOTTO,
   lottoUtilizzabile,
+  millesimi,
+  proponiFefo,
+  quantitaIngrediente,
   schemaCambioStatoLotto,
   schemaConfigCodiceLotto,
   schemaConfigCodiceLottoMateria,
@@ -53,6 +58,8 @@ import {
   schemaDatiLottoProduzione,
   schemaElencoLottiProduzione,
   schemaErrore,
+  schemaFabbisogno,
+  schemaFiltriFabbisogno,
   schemaFiltriLottiProduzione,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
@@ -468,6 +475,115 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
             ]),
           ),
         );
+    },
+  );
+
+  // F-243: fabbisogno degli ingredienti dalla ricetta e proposta FEFO dei lotti della sede.
+  app.get(
+    '/sedi/:sedeId/lotti-produzione/fabbisogno',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Fabbisogno di un prodotto e lotti proposti in ordine di scadenza',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: schemaFiltriFabbisogno,
+        response: { 200: schemaFabbisogno, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'registri', 'lettura', sedeId);
+      const q = req.query;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const ricetta = await leggiRicetta(tx, q.ricettaId);
+        if (!ricetta?.attiva) {
+          throw new ErroreApi(404, 'NON_TROVATO', 'Prodotto non trovato');
+        }
+        const composizione = await composizioneDi(tx, [ricetta.id]);
+        const calcolate =
+          q.quantita !== undefined && q.unita
+            ? dosiPerQuantita(
+                {
+                  composizione,
+                  resaPercentuale: ricetta.resaPercentuale,
+                  porzioniPerRicetta: ricetta.porzioniPerRicetta,
+                },
+                q.quantita,
+                q.unita,
+              )
+            : null;
+        const dosi = q.dosi ?? calcolate;
+        const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+        const materie = (await lottiMateriaPrimaConResiduo(tx, sedeId)).filter(
+          (l) => l.residuo === null || l.residuo > 0,
+        );
+        const produzioni = (await elencoLottiProduzione(tx, sedeId)).filter((p) =>
+          lottoUtilizzabile(p.lotto.stato as StatoLottoProduzione, p.residuo),
+        );
+        const righe = composizione.map((c) => {
+          const base = {
+            posizione: c.posizione,
+            materiaPrimaId: c.materiaPrimaId,
+            sottoRicettaId: c.sottoRicettaId,
+            nome: c.nome,
+            unita: c.unita,
+          };
+          const vuota = { scaduti: 0, respinti: 0, unitaDiverse: 0 };
+          if (dosi === null)
+            return { ...base, quantita: null, prelievi: [], mancante: 0, esclusi: vuota };
+          const quantita = quantitaIngrediente(c.quantita, dosi);
+          const candidati = c.materiaPrimaId
+            ? materie
+                .filter((l) => l.materiaPrimaId === c.materiaPrimaId)
+                .map((l) => ({
+                  id: l.id,
+                  tipo: 'materia' as const,
+                  codice: l.codice,
+                  scadenza: l.scadenza,
+                  residuo: l.residuo,
+                  unita: l.unita,
+                  respinto: l.respinto,
+                }))
+            : produzioni
+                .filter((p) => p.lotto.ricettaId === c.sottoRicettaId)
+                .map((p) => ({
+                  id: p.lotto.id,
+                  tipo: 'produzione' as const,
+                  codice: p.lotto.codice,
+                  scadenza: p.lotto.scadenza,
+                  residuo: arrotonda(p.residuo),
+                  unita: p.lotto.unita,
+                  respinto: false,
+                }));
+          const proposta = proponiFefo({ quantita, unita: c.unita }, candidati, oggi);
+          return {
+            ...base,
+            quantita: quantita.toNumber(),
+            prelievi: proposta.prelievi.map((x) => {
+              const l = candidati.find((y) => y.id === x.lottoId);
+              return {
+                tipo: l?.tipo ?? 'materia',
+                lottoId: x.lottoId,
+                codice: l?.codice ?? '',
+                scadenza: l?.scadenza ?? null,
+                quantita: x.quantita.toNumber(),
+                unita: l?.unita ?? null,
+              };
+            }),
+            mancante: proposta.mancante.toNumber(),
+            esclusi: proposta.esclusi,
+          };
+        });
+        return {
+          ricettaId: ricetta.id,
+          dosi: dosi === null ? null : millesimi(dosi),
+          dosiCalcolate: q.dosi === undefined && calcolate !== null,
+          resaIndicata: ricetta.resaPercentuale !== null,
+          righe,
+        };
+      });
     },
   );
 

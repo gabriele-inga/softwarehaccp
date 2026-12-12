@@ -389,6 +389,8 @@ export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
       unita: lotto.unita,
       consumato: consumatoDaLotto,
       fornitore: fornitore.ragioneSociale,
+      // F-243: ricevuto con esito non conforme (escluso dalla proposta FEFO).
+      respinto: sql<boolean>`exists (select 1 from registrazione r where r.id = "lotto"."registrazione_id" and r.esito = 'non_conforme')`,
     })
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
