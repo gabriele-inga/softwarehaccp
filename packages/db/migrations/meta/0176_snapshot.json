@@ -1,6 +1,6 @@
 {
-  "id": "8ecf67f0-6f3f-4f6b-8e71-1de25025f927",
-  "prevId": "941ae599-369f-4c61-9e20-8b76ad91f460",
+  "id": "0985c920-25f6-4124-b47d-fc87e415596d",
+  "prevId": "76bd616f-fc2d-4215-aec8-cb097d6e5054",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2137,6 +2137,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_pulizia_id": {
+          "name": "prodotto_pulizia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "attiva": {
           "name": "attiva",
           "type": "boolean",
@@ -2221,6 +2227,15 @@
           "tableFrom": "contaminazione_crociata",
           "columnsFrom": ["tenant_id", "voce_pulizia_id"],
           "tableTo": "voce_piano_pulizie",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contaminazione_crociata_prodotto_pulizia_fk": {
+          "name": "contaminazione_crociata_prodotto_pulizia_fk",
+          "tableFrom": "contaminazione_crociata",
+          "columnsFrom": ["tenant_id", "prodotto_pulizia_id"],
+          "tableTo": "prodotto_pulizia",
           "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "no action"
@@ -10121,6 +10136,134 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.prodotto_pulizia": {
+      "name": "prodotto_pulizia",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dosaggio": {
+          "name": "dosaggio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo_contatto_minuti": {
+          "name": "tempo_contatto_minuti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "risciacquo": {
+          "name": "risciacquo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scheda_file_id": {
+          "name": "scheda_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attivo": {
+          "name": "attivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "prodotto_pulizia_tenant_id_tenant_id_fk": {
+          "name": "prodotto_pulizia_tenant_id_tenant_id_fk",
+          "tableFrom": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "prodotto_pulizia_scheda_fk": {
+          "name": "prodotto_pulizia_scheda_fk",
+          "tableFrom": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id", "scheda_file_id"],
+          "tableTo": "file",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "prodotto_pulizia_tenant_id_id_key": {
+          "name": "prodotto_pulizia_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        },
+        "prodotto_pulizia_nome_key": {
+          "name": "prodotto_pulizia_nome_key",
+          "columns": ["tenant_id", "nome"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "prodotto_pulizia_tipo": {
+          "name": "prodotto_pulizia_tipo",
+          "value": "\"prodotto_pulizia\".\"tipo\" IN ('detergente', 'sanificante', 'detergente_sanificante')"
+        },
+        "prodotto_pulizia_tempo_contatto": {
+          "name": "prodotto_pulizia_tempo_contatto",
+          "value": "\"prodotto_pulizia\".\"tempo_contatto_minuti\" IS NULL OR \"prodotto_pulizia\".\"tempo_contatto_minuti\" BETWEEN 0 AND 1440"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.profilo_regionale": {
       "name": "profilo_regionale",
       "schema": "",
@@ -14159,6 +14302,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_id": {
+          "name": "prodotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verifica": {
+          "name": "verifica",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "punto_controllo_id": {
           "name": "punto_controllo_id",
           "type": "uuid",
@@ -14180,7 +14335,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "voce_piano_pulizie_prodotto_idx": {
+          "name": "voce_piano_pulizie_prodotto_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prodotto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
       "foreignKeys": {
         "voce_piano_pulizie_tenant_id_tenant_id_fk": {
           "name": "voce_piano_pulizie_tenant_id_tenant_id_fk",
@@ -14214,6 +14391,15 @@
           "tableFrom": "voce_piano_pulizie",
           "columnsFrom": ["tenant_id", "punto_controllo_id"],
           "tableTo": "punto_controllo",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "voce_piano_pulizie_prodotto_fk": {
+          "name": "voce_piano_pulizie_prodotto_fk",
+          "tableFrom": "voce_piano_pulizie",
+          "columnsFrom": ["tenant_id", "prodotto_id"],
+          "tableTo": "prodotto_pulizia",
           "columnsTo": ["tenant_id", "id"],
           "onUpdate": "no action",
           "onDelete": "no action"
