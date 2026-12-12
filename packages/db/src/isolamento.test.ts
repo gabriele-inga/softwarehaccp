@@ -166,6 +166,8 @@ const MAI_CANCELLATI = [
   'traduzione_etichetta',
   'formato_stampa_etichetta',
   'stampa_etichetta_prodotto',
+  'giacenza_etichettata',
+  'impostazioni_giacenze',
   // ── fine corsia B ──
 ];
 
@@ -256,5 +258,8 @@ const GRANT_ATTESI: Record<string, string> = {
   formato_stampa_etichetta: 'SIU',
   // F-307: registro delle stampe, solo inserimenti.
   stampa_etichetta_prodotto: 'SI',
+  // F-146: lo stato cambia (consumata/eliminata, avvisi), mai cancellate.
+  giacenza_etichettata: 'SIU',
+  impostazioni_giacenze: 'SIU',
   // ── fine corsia B ──
 };
