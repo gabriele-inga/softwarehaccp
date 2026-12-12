@@ -2637,6 +2637,12 @@ export const etichettaProdotto = pgTable(
     mostraTracce: boolean('mostra_tracce').notNull().default(false),
     /** F-306: GTIN assegnato dall'operatore (8, 12, 13 o 14 cifre; cifra di controllo nell'api). */
     gtin: text('gtin'),
+    /**
+     * F-309: token opaco della pagina pubblica (e-label); `null` = pagina disattivata. La
+     * funzione SECURITY DEFINER `etichetta_per_token` lo risolve senza contesto aziendale.
+     */
+    tokenPubblico: text('token_pubblico').unique('etichetta_prodotto_token_pubblico_key'),
+    pubblicataIl: timestamp('pubblicata_il', { withTimezone: true }),
     aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
