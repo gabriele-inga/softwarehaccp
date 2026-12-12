@@ -130,6 +130,7 @@ const SOLO_AGGIUNTE = [
   'scadenza_avvisata',
   // ── corsia A ──
   'verifica_strumento',
+  'valutazione_fornitore',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -158,6 +159,9 @@ const MAI_CANCELLATI = [
   'accesso_ispettore',
   'strumento_misura',
   'riesame_piano',
+  'qualifica_fornitori_config',
+  'criterio_qualifica',
+  'valutazione_fornitore',
   // ── fine corsia A ──
   // ── corsia B ──
 
@@ -240,6 +244,9 @@ const GRANT_ATTESI: Record<string, string> = {
   strumento_misura: 'SIU',
   verifica_strumento: 'SI',
   riesame_piano: 'SIU',
+  qualifica_fornitori_config: 'SIU',
+  criterio_qualifica: 'SIU',
+  valutazione_fornitore: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
 
