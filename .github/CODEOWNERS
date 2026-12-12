@@ -167,6 +167,15 @@
 /demo/dati/rifiuti.ts                          @Roby2708
 /e2e/test/rifiuti.spec.ts                      @Roby2708
 /docs/ricerche/F-224-rifiuti.md                @Roby2708
+/apps/api/src/organigramma/                    @Roby2708
+/packages/db/src/organigramma.ts               @Roby2708
+/packages/shared/src/organigramma.ts           @Roby2708
+/packages/pdf-templates/src/organigramma*.ts   @Roby2708
+/apps/worker/src/export-organigramma*.ts       @Roby2708
+/apps/web/src/pagine/organigramma/             @Roby2708
+/apps/web/src/api/organigramma.ts              @Roby2708
+/apps/web/src/i18n/it/organigramma.ts          @Roby2708
+/e2e/test/organigramma.spec.ts                 @Roby2708
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708

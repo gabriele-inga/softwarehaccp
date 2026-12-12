@@ -160,6 +160,12 @@ export function PaginaAltro() {
               <Voce>{t('rifiuti')}</Voce>
             </Link>
           )}
+          {/* F-227 */}
+          {permessi.anagrafica.livello === 'nessuno' ? null : (
+            <Link to="/t/$tenantId/organigramma" params={{ tenantId }} className={classeVoce}>
+              <Voce>{t('organigramma')}</Voce>
+            </Link>
+          )}
           {/* ── fine corsia B ── */}
           {permessi.config_registri.livello === 'nessuno' &&
           permessi.manutenzioni.livello === 'nessuno' ? null : (

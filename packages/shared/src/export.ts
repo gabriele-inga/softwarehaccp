@@ -35,6 +35,8 @@ export const TIPI_EXPORT = [
   'contaminazione_crociata',
   /** F-322 (corsia B): scheda di un prodotto o di tutti i prodotti attivi (per il manuale). */
   'scheda_prodotto',
+  /** F-227 (corsia B): organigramma e responsabilità (anche per il manuale). */
+  'organigramma',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */

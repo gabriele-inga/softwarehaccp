@@ -585,4 +585,5 @@ export {
   type RigaSottoscrizionePush,
 } from './push.js';
 export * from './rifiuti.js';
+export { organigramma, type Organigramma as DatiOrganigramma } from './organigramma.js';
 // ── fine corsia B ──
