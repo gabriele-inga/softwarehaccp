@@ -291,6 +291,13 @@ function ModuloRicetta({
           {t('schedaProdotto')}
         </Link>
       ) : null}
+      <Link
+        to="/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-interna"
+        params={{ tenantId, ricettaId: dettaglio.id }}
+        className="min-h-tocco self-start underline"
+      >
+        {t('etichettaInterna')}
+      </Link>
       {incompleta ? (
         <p role="alert" className="text-stato-critico">
           {t('rigaIncompleta')}

@@ -91,6 +91,8 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia B ──
 import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergeni.js';
 import { PaginaContaminazione } from './pagine/contaminazione/PaginaContaminazione.js';
+import { PaginaEtichetteInterne } from './pagine/etichette-interne/PaginaEtichetteInterne.js';
+import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
 import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubblica.js';
@@ -548,6 +550,21 @@ const etichettaProdotto = createRoute({
   path: '/impostazioni/ricette/$ricettaId/etichetta',
   component: PaginaEtichetta,
 });
+// F-103: etichette interne delle preparazioni e durata interna per ricetta.
+const etichetteInterne = createRoute({
+  getParentRoute: () => tenant,
+  path: '/etichette-interne',
+  component: PaginaEtichetteInterne,
+  validateSearch: (search: Record<string, unknown>): { preparazione?: string } => {
+    const preparazione = idOpzionale(search['preparazione']);
+    return preparazione ? { preparazione } : {};
+  },
+});
+const durataInterna = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta-interna',
+  component: PaginaDurataInterna,
+});
 
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -698,6 +715,8 @@ const alberoRotte = radice.addChildren([
     contaminazione,
     etichettaProdotto,
     schedaProdotto,
+    etichetteInterne,
+    durataInterna,
     // ── fine corsia B ──
   ]),
 ]);

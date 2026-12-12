@@ -94,7 +94,8 @@ describe('matrice allergeni', () => {
         sostituzioni: null,
         contiene: [],
         tracce: [],
-        completo: true,
+        // Senza composizione: da verificare, non «nessun allergene» (F-103).
+        completo: false,
         ingredienti: [],
       },
     ]);

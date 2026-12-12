@@ -1,0 +1,42 @@
+/** E2E (F-103): il Dipendente stampa le etichette interne dei ravioli della demo. */
+import { datiDemo, expect, test } from './fixture.js';
+
+test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ page }) => {
+  const demo = datiDemo();
+  // La finestra di stampa del browser non si apre nei test: si conta la chiamata.
+  await page.addInitScript(() => {
+    const w = window as unknown as { stampe: number; print: () => void };
+    w.stampe = 0;
+    w.print = () => {
+      w.stampe += 1;
+    };
+  });
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('ahmed@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
+  await page.goto(`/t/${demo.tenantId}/altro`);
+  await page.getByRole('link', { name: 'Etichette interne' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Etichette interne' })).toBeVisible();
+  // Dai dati demo: una stampa già registrata.
+  await expect(page.getByText(/Ravioli ricotta e mozzarella \(demo\) · 2 etichette/)).toBeVisible();
+
+  const scelta = page.getByLabel('Preparazione');
+  const valore = await scelta
+    .locator('option', { hasText: 'Ravioli ricotta e mozzarella (demo)' })
+    .getAttribute('value');
+  await scelta.selectOption(valore ?? '');
+  await expect(page.getByLabel('Conservazione')).toHaveValue('In frigorifero (demo)');
+  await expect(page.getByLabel('Da consumare entro')).not.toHaveValue('');
+  await expect(
+    page.getByRole('region', { name: 'Anteprima dell’etichetta' }).getByText(/Latte/),
+  ).toBeVisible();
+  await page.getByLabel('Numero di etichette').fill('3');
+  await page.getByRole('button', { name: 'Registra e stampa' }).click();
+  await expect(page.getByText(/Registrate 3 etichette/)).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { stampe: number }).stampe)).toBe(1);
+  await expect(
+    page.getByText(/Ravioli ricotta e mozzarella \(demo\) · 3 etichette/).first(),
+  ).toBeVisible();
+});
