@@ -21,6 +21,8 @@ export const TIPI_EXPORT = [
   'documento_compilato',
   /** F-099: confronto tra sedi e periodi (funzione Pro `report_avanzati`). */
   'report_confronto',
+  /** F-303 (corsia B): matrice degli allergeni delle ricette attive (tutta l'azienda). */
+  'matrice_allergeni',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */

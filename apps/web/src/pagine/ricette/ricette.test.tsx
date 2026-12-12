@@ -112,6 +112,17 @@ const nutrizione = {
   avvisi: [{ tipo: 'nutrienti_mancanti', nome: 'Latte', nutrienti: ['sale'] }],
 };
 
+const allergeni = {
+  contiene: ['uova', 'latte'],
+  tracce: ['soia'],
+  nonIndicati: ['Vaniglia'],
+  completo: false,
+  ingredienti: [
+    { nome: 'Latte', via: ['Crema base'], allergeni: ['latte'], tracce: [] },
+    { nome: 'Zucchero', via: [], allergeni: [], tracce: [] },
+  ],
+};
+
 let corpi: { k: string; corpo: unknown }[] = [];
 let ricette: ReturnType<typeof ricetta>[] = [];
 let erroreComposizione: object | null = null;
@@ -147,6 +158,8 @@ function rispondi() {
       [`GET /ricette/${CREMA}`]: () => json(dettaglio(CREMA)),
       [`GET /ricette/${TORTA}`]: () => json(dettaglio(TORTA)),
       [`GET /ricette/${CREMA}/nutrizione`]: () => json(nutrizione),
+      [`GET /ricette/${CREMA}/allergeni`]: () => json(allergeni),
+      [`GET /ricette/${TORTA}/allergeni`]: () => json(allergeni),
       [`GET /ricette/${TORTA}/nutrizione`]: () => json(nutrizione),
       [`PATCH /ricette/${CREMA}`]: () => json(ricette.find((r) => r.id === CREMA)),
       [`PUT /ricette/${CREMA}/composizione`]: () =>
@@ -248,5 +261,27 @@ describe('ricette (F-300)', () => {
     expect(within(tabella).getByRole('row', { name: /Sale \(g\) < 0,01\*$/ })).toBeDefined();
     expect(screen.getByText('Latte: mancano sale.')).toBeDefined();
     expect(screen.getByText('Peso finale: 900 g')).toBeDefined();
+  });
+
+  it('allergeni propagati: contiene in grassetto, tracce, dati incompleti', async () => {
+    ricette = [ricetta(CREMA, 'Crema', 'semilavorato')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica Crema' }));
+    const pannello = await screen.findByRole('region', { name: 'Allergeni' });
+    expect(within(pannello).getByText('Uova').tagName).toBe('STRONG');
+    // «Latte» due volte: tra gli allergeni presenti e come ingrediente evidenziato.
+    expect(
+      within(pannello)
+        .getAllByText('Latte')
+        .map((e) => e.tagName),
+    ).toEqual(['STRONG', 'STRONG']);
+    expect(within(pannello).getByText('Può contenere tracce di: Soia')).toBeDefined();
+    expect(
+      within(pannello).getByText(
+        'Dati incompleti: allergeni non indicati per Vaniglia. Completa le schede delle materie prime.',
+      ),
+    ).toBeDefined();
+    expect(within(pannello).getByText(/nel semilavorato Crema base/)).toBeDefined();
   });
 });

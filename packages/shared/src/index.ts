@@ -59,6 +59,7 @@ export * from './diagramma.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
+export * from './allergeni.js';
 export * from './materie-prime.js';
 export * from './nutrizione.js';
 export * from './ricette.js';

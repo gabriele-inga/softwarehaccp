@@ -208,6 +208,7 @@ export const testiDocumenti = {
       registro_vuoto: 'Foglio vuoto di un registro (PDF)',
       documento_compilato: 'Documento compilato (PDF)',
       report_confronto: 'Confronto tra sedi (PDF)',
+      matrice_allergeni: 'Matrice degli allergeni (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',

@@ -57,6 +57,7 @@ export const testiComune = {
     tracciabilita: 'Tracciabilità e richiamo',
     materiePrime: 'Materie prime',
     schedeMaterie: 'Allergeni, nutrienti e costi',
+    matriceAllergeni: 'Matrice degli allergeni',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',

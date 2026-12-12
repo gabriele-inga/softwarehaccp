@@ -20,6 +20,7 @@ import { queryRicetta, queryRicette, useRicette } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { PannelloAllergeni } from './Allergeni.js';
 import { PannelloNutrizione } from './Nutrizione.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette');
@@ -268,6 +269,7 @@ function ModuloRicetta({
           {t('aggiungiRiga')}
         </button>
       </fieldset>
+      <PannelloAllergeni tenantId={tenantId} id={dettaglio.id} />
       <PannelloNutrizione tenantId={tenantId} id={dettaglio.id} />
       {incompleta ? (
         <p role="alert" className="text-stato-critico">

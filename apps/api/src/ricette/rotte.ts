@@ -7,7 +7,7 @@
 import {
   audit,
   bloccaComposizioni,
-  elencoSchedeMaterie,
+  datiGrafoRicette,
   composizioneDi,
   creaRicetta,
   elencoRicette,
@@ -26,6 +26,7 @@ import {
 import {
   calcolaNutrizione,
   can,
+  costruisciGrafo,
   LIVELLI_MAX_RICETTA,
   livelliCatena,
   schemaAlberoRicetta,
@@ -36,15 +37,12 @@ import {
   schemaErrore,
   schemaModificaRicetta,
   schemaNutrizioneRicetta,
-  schemaNutrienti,
   schemaParametriTenant,
   schemaRicetta,
   trovaCiclo,
   type AlberoRicetta,
   type DettaglioRicetta,
   type IngredienteRicetta,
-  type MateriaPerCalcolo,
-  type RicettaPerCalcolo,
   type Ricetta,
   type UnitaIngrediente,
 } from '@haccp/shared';
@@ -93,7 +91,7 @@ const ingredientePubblico = (r: RigaComposta): IngredienteRicetta => ({
   unita: r.unita as UnitaIngrediente,
 });
 
-function richiediLetturaRicette(ctx: ContestoRichiesta) {
+export function richiediLetturaRicette(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
     (s) => can(ctx, 'config_registri', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
@@ -229,39 +227,8 @@ export function rotteRicette(istanza: FastifyInstance, { db }: { db: Db }): void
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const r = await leggiRicetta(tx, req.params.ricettaId);
         if (!r) throw nonTrovato();
-        const ids = await ricetteDellAlbero(tx, r.id, LIVELLI_MAX_RICETTA);
-        const righe = await composizioneDi(tx, ids);
-        const tutte = await elencoRicette(tx, true);
-        const ricette = new Map<string, RicettaPerCalcolo>();
-        for (const x of tutte.filter((y) => ids.includes(y.id)))
-          ricette.set(x.id, {
-            nome: x.nome,
-            resaPercentuale: x.resaPercentuale,
-            pesoPorzioneG: x.pesoPorzioneG,
-            porzioniPerRicetta: x.porzioniPerRicetta,
-            righe: righe
-              .filter((y) => y.ricettaId === x.id)
-              .map((y) => ({
-                materiaPrimaId: y.materiaPrimaId,
-                sottoRicettaId: y.sottoRicettaId,
-                quantita: y.quantita,
-                unita: y.unita as UnitaIngrediente,
-              })),
-          });
-        const usate = new Set(righe.map((y) => y.materiaPrimaId));
-        const materie = new Map<string, MateriaPerCalcolo>();
-        for (const { materia, scheda } of await elencoSchedeMaterie(tx, true))
-          if (usate.has(materia.id)) {
-            const n = schemaNutrienti.safeParse(scheda?.nutrienti);
-            materie.set(materia.id, {
-              nome: materia.nome,
-              nutrienti: n.success ? n.data : {},
-              riferimentoNutrienti: scheda?.riferimentoNutrienti === '100ml' ? '100ml' : '100g',
-              pesoUnitarioG: scheda?.pesoUnitarioG ?? null,
-              densitaGMl: scheda?.densitaGMl ?? null,
-            });
-          }
-        return calcolaNutrizione(r.id, ricette, materie);
+        const g = costruisciGrafo(await datiGrafoRicette(tx));
+        return calcolaNutrizione(r.id, g.ricette, g.materie);
       });
     },
   );

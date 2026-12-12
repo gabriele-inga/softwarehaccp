@@ -483,6 +483,7 @@ export {
   bloccaComposizioni,
   composizioneDi,
   creaRicetta,
+  datiGrafoRicette,
   elencoRicette,
   grafoRicette,
   leggiRicetta,
