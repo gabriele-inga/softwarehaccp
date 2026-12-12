@@ -162,12 +162,12 @@ export const testiAccesso = {
       'Hai perso il telefono e i codici di backup? Contatta il supporto: dopo aver verificato la tua identità la verifica in due passaggi verrà azzerata e potrai riattivarla.',
   },
   preferenzeNotifiche: {
-    titolo: 'Notifiche via email',
+    titolo: 'Notifiche via email e push',
     digestAttivo: 'Ricevi un riepilogo giornaliero (uno solo per tutte le aziende)',
     oraDigest: 'Ora del riepilogo',
     spiegazione:
-      'Per ogni evento scegli se ricevere l’email subito (quando l’azienda la prevede) e se includerlo nel riepilogo. Nell’app le notifiche restano sempre visibili.',
-    canali: { email: 'Email subito', digest: 'Nel riepilogo' },
+      'Per ogni evento scegli se ricevere l’email subito e la notifica push (quando l’azienda le prevede) e se includerlo nel riepilogo. Nell’app le notifiche restano sempre visibili.',
+    canali: { email: 'Email subito', digest: 'Nel riepilogo', push: 'Notifica push' },
     salva: 'Salva le preferenze',
     salvataggio: 'Salvataggio…',
     salvate: 'Preferenze salvate.',
