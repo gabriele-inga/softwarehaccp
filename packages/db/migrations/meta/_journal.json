@@ -1170,6 +1170,20 @@
       "when": 1797091530272,
       "tag": "0166_rimozione_due_fattori",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1797095969378,
+      "tag": "0177_lotti_produzione",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1797095972297,
+      "tag": "0178_lotti_produzione_rls",
+      "breakpoints": true
     }
   ]
 }
