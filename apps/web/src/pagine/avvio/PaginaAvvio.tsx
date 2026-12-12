@@ -15,6 +15,7 @@ import {
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { RegioneAvvio } from '../regionale/avvio.js';
 
 const rotta = getRouteApi('/t/$tenantId/avvio');
 const PASSI = [1, 2, 3, 4] as const;
@@ -312,6 +313,9 @@ export function PaginaAvvio() {
         <div className="flex flex-col gap-4">
           <AvvisoOk>{t('aziendaCreata', { nome: azienda?.ragioneSociale ?? '' })}</AvvisoOk>
           <p>{t('aziendaIntro')}</p>
+          {/* ── corsia B ── F-230 */}
+          <RegioneAvvio tenantId={tenantId} />
+          {/* ── fine corsia B ── */}
           <Pulsante
             dimensione="grande"
             onClick={() => {

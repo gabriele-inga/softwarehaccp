@@ -1,0 +1,76 @@
+// Allergeni delle ricette e matrice per banco e ristorazione (F-303, corsia B).
+export const testiAllergeni = {
+  allergeni: {
+    titolo: 'Matrice degli allergeni',
+    spiegazione:
+      'Per ogni ricetta attiva, gli allergeni (Reg. UE 1169/2011, Allegato II) presenti negli ingredienti, anche attraverso i semilavorati. Dati dichiarati nelle schede delle materie prime: da verificare.',
+    filtro: 'Mostra',
+    filtri: {
+      tutte: 'Tutte le ricette',
+      prodotto: 'Solo prodotti',
+      semilavorato: 'Solo semilavorati',
+    },
+    legenda: 'X = contiene · T = può contenere tracce · * = dati incompleti',
+    ricetta: 'Ricetta',
+    contiene: 'contiene',
+    tracce: 'può contenere tracce',
+    assente: 'non presente',
+    cella: '{{ricetta}}, {{allergene}}: {{stato}}',
+    incompleta: '{{nome}} (dati incompleti)',
+    nessuna: 'Nessuna ricetta attiva.',
+    scaricaPdf: 'Scarica la matrice in PDF',
+    schede: 'Completa le schede delle materie prime',
+    pannello: {
+      titolo: 'Allergeni',
+      contiene: 'Contiene: ',
+      nessuno: 'Nessun allergene indicato negli ingredienti.',
+      tracce: 'Può contenere tracce di: {{elenco}}',
+      incompleto:
+        'Dati incompleti: allergeni non indicati per {{elenco}}. Completa le schede delle materie prime.',
+      ingredienti: 'Ingredienti (allergeni in grassetto):',
+      via: 'nel semilavorato {{nome}}',
+      nota: 'L’ordine per peso decrescente dell’etichetta si calcola con l’etichetta del prodotto.',
+    },
+    // F-320: menu con cartello e scheda allergeni.
+    menu: {
+      titolo: 'Menu, cartelli e schede allergeni',
+      spiegazione:
+        'Raggruppa i piatti di una carta, di un banco o di una vetrina e stampa il cartello (piatti × allergeni) o la scheda (ingredienti con gli allergeni in grassetto), con data e versione. Gli allergeni vengono dalle ricette: se una ricetta o una scheda cambia, il menu va ristampato.',
+      nessuno: 'Nessun menu.',
+      nuovo: 'Nuovo menu',
+      nome: 'Nome del menu',
+      note: 'Nota da stampare',
+      aiutoNote:
+        'Facoltativa, ad esempio «Per informazioni sugli allergeni chiedere al personale».',
+      piatti: 'Piatti',
+      piatto: 'Piatto {{n}}',
+      scegli: 'Scegli una ricetta',
+      sostituzioniDi: 'Sostituzioni del piatto {{n}}',
+      aiutoSostituzioni:
+        'Facoltativo, ad esempio «impasto senza glutine su richiesta». Gli allergeni delle varianti non si calcolano: li indica l’azienda.',
+      togli: 'Togli il piatto {{n}}',
+      aggiungi: 'Aggiungi un piatto',
+      salva: 'Salva il menu',
+      annulla: 'Annulla',
+      nomeObbligatorio: 'Inserisci il nome del menu.',
+      doppio: 'Un piatto compare due volte.',
+      versione: 'Versione {{n}} stampata il {{data}}',
+      maiStampato: 'Mai stampato',
+      daRistampare:
+        'Da ristampare: allergeni, ingredienti o sostituzioni sono cambiati dall’ultima stampa.',
+      vuoto: 'Nessun piatto.',
+      nessunAllergene: 'nessun allergene indicato',
+      tracce: 'può contenere tracce di {{elenco}}',
+      sostituzioni: 'sostituzioni: {{testo}}',
+      cartello: 'Cartello allergeni (PDF)',
+      cartelloDi: 'Cartello allergeni di {{nome}} (PDF)',
+      scheda: 'Scheda allergeni (PDF)',
+      schedaDi: 'Scheda allergeni di {{nome}} (PDF)',
+      modifica: 'Modifica',
+      modificaDi: 'Modifica {{nome}}',
+      disattiva: 'Disattiva',
+      riattiva: 'Riattiva',
+      disattivato: '{{nome}} (disattivato)',
+    },
+  },
+} as const;

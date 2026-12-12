@@ -9,6 +9,9 @@ import { AvvisoOk, RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
 import { ModuloCodice } from './ModuloCodice.js';
+// ── corsia B ──
+import { NotifichePush } from './push/NotifichePush.js';
+// ── fine corsia B ──
 
 /**
  * F-130 (docs/07 `/profilo`): dati dell'account e, solo per chi l'aveva già attiva (F-235),
@@ -115,6 +118,9 @@ export function PaginaProfilo() {
         </section>
       ) : null}
       <PreferenzeNotifiche />
+      {/* ── corsia B ── */}
+      <NotifichePush />
+      {/* ── fine corsia B ── */}
       <MieiAccessi />
       <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
         <h2 id="titolo-dati-personali" className="text-lg font-semibold">
