@@ -110,6 +110,7 @@ import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
+import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -685,6 +686,13 @@ const disponibilitaPersonale = createRoute({
   path: '/personale/disponibilita',
   component: PaginaDisponibilita,
 });
+
+// F-225: anagrafica dei prodotti di pulizia e sanificazione.
+const impostazioniProdottiPulizia = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/prodotti-pulizia',
+  component: PaginaProdottiPulizia,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -853,6 +861,7 @@ const alberoRotte = radice.addChildren([
     organigramma,
     impostazioniRegione,
     disponibilitaPersonale,
+    impostazioniProdottiPulizia,
     // ── fine corsia B ──
   ]),
 ]);
