@@ -25,6 +25,8 @@ x-ambiente-app: &ambiente-app
   LOG_LEVEL: ${LOG_LEVEL:-info}
   ERROR_TRACKING_DSN: ${ERROR_TRACKING_DSN:-}
   CLAMAV_URL: ${CLAMAV_URL:-}
+  # F-094 (facoltativo, piano Pro): chiave pubblica VAPID delle notifiche push.
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
   TRUST_PROXY: 'true'
 
 services:
@@ -126,6 +128,9 @@ services:
     environment:
       <<: *ambiente-app
       BACKUP_STATO_DIR: /stato-backup
+      # F-094: la chiave privata VAPID la usa solo il worker.
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_CONTATTO: ${VAPID_CONTATTO:-}
     volumes:
       # Ancore della catena di audit (F-123): incluse nel backup off-site (F-091).
       - ancore:/var/lib/haccp/ancore-audit
