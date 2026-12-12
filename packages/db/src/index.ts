@@ -485,6 +485,7 @@ export {
   type SfidaCodiceEmail,
   type SfidaCodiceLetta,
 } from './codice-email.js';
+export { importaRiferimenti, riferimentiDaCatalogo } from './riferimenti.js'; // F-105
 // ── fine corsia A ──
 // ── corsia B ──
 export {

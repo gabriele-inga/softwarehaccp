@@ -3,6 +3,8 @@
  * associazioni. Lettura con `piano` o `config_registri` in lettura; catalogo modificabile con
  * `piano` in scrittura. Le sezioni si collegano solo nella bozza del piano, i modelli di
  * registro con `config_registri` gestione, fasi (F-061) e punti critici (F-063) come le sezioni.
+ * F-105: data di ultima verifica e catalogo di piattaforma (lettura come il catalogo, importazione
+ * con `piano` in scrittura; le voci già importate non si duplicano né si sovrascrivono).
  */
 import {
   audit,
@@ -10,12 +12,14 @@ import {
   elencoRiferimenti,
   eliminaRiferimento,
   fasePerId,
+  importaRiferimenti,
   leggiModello,
   leggiPiano,
   leggiRiferimento,
   leggiVersionePiano,
   modificaRiferimento,
   puntoCriticoPerId,
+  riferimentiDaCatalogo,
   riferimentiDi,
   sezionePerId,
   sostituisciCollegamenti,
@@ -26,11 +30,15 @@ import {
 } from '@haccp/db';
 import {
   can,
+  CATALOGO_RIFERIMENTI,
+  schemaCatalogoRiferimenti,
   schemaCollegamenti,
   schemaDatiRiferimento,
   schemaElencoRiferimenti,
   schemaEntitaRiferita,
   schemaErrore,
+  schemaEsitoImportaCatalogo,
+  schemaImportaCatalogo,
   schemaModificaRiferimento,
   schemaParametriTenant,
   schemaRiferimento,
@@ -57,7 +65,7 @@ const errori = {
   422: schemaErrore,
 };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
-const CAMPI = ['titolo', 'estremi', 'articolo', 'url', 'note'] as const;
+const CAMPI = ['titolo', 'estremi', 'articolo', 'url', 'note', 'verificatoIl'] as const;
 
 export const riferimentoPubblico = (r: RigaRiferimento): Riferimento => ({
   id: r.id,
@@ -66,6 +74,8 @@ export const riferimentoPubblico = (r: RigaRiferimento): Riferimento => ({
   articolo: r.articolo,
   url: r.url,
   note: r.note,
+  verificatoIl: r.verificatoIl,
+  codiceCatalogo: r.codiceCatalogo,
 });
 
 function richiediLettura(ctx: ContestoRichiesta) {
@@ -158,6 +168,7 @@ export function rotteRiferimenti(istanza: FastifyInstance, { db }: { db: Db }): 
           articolo: b.articolo ?? null,
           url: b.url ?? null,
           note: b.note ?? null,
+          verificatoIl: b.verificatoIl ?? null,
         });
         const p = riferimentoPubblico(riga);
         await audit(tx, contestoAudit(ctx), {
@@ -169,6 +180,88 @@ export function rotteRiferimenti(istanza: FastifyInstance, { db }: { db: Db }): 
         return p;
       });
       return reply.code(201).send(r);
+    },
+  );
+
+  app.get(
+    '/riferimenti/catalogo-piattaforma',
+    {
+      schema: {
+        tags: ['piano'],
+        summary: 'Catalogo di piattaforma dei riferimenti normativi, importabile (F-105)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: schemaCatalogoRiferimenti, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLettura(ctx);
+      const importati = await withTenant(db, contestoDb(ctx), (tx) => riferimentiDaCatalogo(tx));
+      return {
+        voci: CATALOGO_RIFERIMENTI.map((v) => ({
+          ...v,
+          note: v.note === '' ? null : v.note,
+          importatoId: importati.get(v.codice) ?? null,
+        })),
+      };
+    },
+  );
+
+  app.post(
+    '/riferimenti/catalogo-piattaforma/importa',
+    {
+      schema: {
+        tags: ['piano'],
+        summary: 'Importa voci del catalogo di piattaforma nel catalogo del tenant (F-105)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaImportaCatalogo,
+        response: { 200: schemaEsitoImportaCatalogo, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'piano', 'scrittura');
+      const perCodice = new Map(CATALOGO_RIFERIMENTI.map((v) => [v.codice, v]));
+      const voci = req.body.codici.map((c) => {
+        const v = perCodice.get(c);
+        if (!v)
+          throw new ErroreApi(422, 'VOCE_CATALOGO_NON_VALIDA', 'Voce del catalogo inesistente');
+        return v;
+      });
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const nuove = await importaRiferimenti(
+          tx,
+          ctx.tenantId,
+          voci.map((v) => ({
+            titolo: v.titolo,
+            estremi: v.estremi,
+            articolo: v.articolo,
+            url: v.url,
+            note: v.note === '' ? null : v.note,
+            verificatoIl: v.verificatoIl,
+            codiceCatalogo: v.codice,
+          })),
+        );
+        for (const riga of nuove) {
+          const p = riferimentoPubblico(riga);
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'crea',
+            entitaTipo: 'riferimento_normativo',
+            entitaId: riga.id,
+            dopo: {
+              ...Object.fromEntries(CAMPI.map((k) => [k, p[k]])),
+              codiceCatalogo: p.codiceCatalogo,
+            },
+          });
+        }
+        return {
+          importati: nuove.length,
+          giaPresenti: voci.length - nuove.length,
+          riferimenti: nuove.map(riferimentoPubblico),
+        };
+      });
     },
   );
 
