@@ -13,6 +13,7 @@ import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { PulsanteIspezione } from './PulsanteIspezione.js';
+import { RicercaGlobale } from './RicercaGlobale.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
 
@@ -147,6 +148,8 @@ export function Shell() {
               <SelettoreSede tenantId={tenantId} />
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
+              {/* F-246: ricerca globale (anche Ctrl+K / Cmd+K). */}
+              <RicercaGlobale tenantId={tenantId} />
               <PulsanteIspezione tenantId={tenantId} />
               <Campanella tenantId={tenantId} />
             </div>

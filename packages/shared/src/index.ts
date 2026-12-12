@@ -65,6 +65,7 @@ export * from './riesame.js';
 export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
+export * from './ricerca.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

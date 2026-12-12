@@ -93,7 +93,7 @@ export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]
 });
 
 /** Lettura delle materie prime: anagrafica, oppure chi registra i controlli in qualche sede. */
-function richiediLetturaMaterie(ctx: ContestoRichiesta) {
+export function richiediLetturaMaterie(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
     (s) => can(ctx, 'anagrafica', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
