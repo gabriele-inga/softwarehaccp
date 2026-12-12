@@ -82,4 +82,5 @@ export * from './rifiuti.js';
 export * from './organigramma.js';
 export * from './regioni.js';
 export * from './regionale.js';
+export * from './igiene-personale.js';
 // ── fine corsia B ──

@@ -176,6 +176,14 @@ export function PaginaAltro() {
               <Voce>{t('regione')}</Voce>
             </Link>
           )}
+          {/* F-220: ognuno vede la propria disponibilità e può segnalare */}
+          <Link
+            to="/t/$tenantId/personale/disponibilita"
+            params={{ tenantId }}
+            className={classeVoce}
+          >
+            <Voce>{t('disponibilita')}</Voce>
+          </Link>
           {/* ── fine corsia B ── */}
           {permessi.config_registri.livello === 'nessuno' &&
           permessi.manutenzioni.livello === 'nessuno' ? null : (

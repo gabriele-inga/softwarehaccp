@@ -595,4 +595,15 @@ export {
   salvaRegione,
   type RigaAdempimentoRegionale,
 } from './regionale.js';
+export {
+  apriNonDisponibilita,
+  cancellaNonDisponibilita,
+  chiudiNonDisponibilita,
+  leggiConservazioneIgiene,
+  leggiNonDisponibilita,
+  nonDisponibilitaInCorso,
+  periodiNonDisponibilita,
+  salvaConservazioneIgiene,
+  type RigaNonDisponibilita,
+} from './igiene-personale.js';
 // ── fine corsia B ──

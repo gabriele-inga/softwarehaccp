@@ -35,6 +35,7 @@ export const testiNotifiche = {
       'file.infetto': 'File bloccato dall’antivirus',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',
+      'personale.non_disponibile': 'Addetto non disponibile alla manipolazione',
     },
     regola: 'Regola',
     predefinita: 'Predefinita (esempio)',

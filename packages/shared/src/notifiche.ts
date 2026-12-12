@@ -67,6 +67,13 @@ export const EVENTI_NOTIFICA = [
     anticipo: false,
   },
   { evento: 'giacenza.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
+  // F-220 (corsia B): un addetto non è disponibile alla manipolazione. Il testo non contiene né il
+  // nome né il motivo (dato relativo alla salute): si apre l'app per vederlo.
+  {
+    evento: 'personale.non_disponibile',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: false,
+  },
 ] as const;
 export type EventoNotifica = (typeof EVENTI_NOTIFICA)[number]['evento'];
 /** F-094: `push` (Web Push, funzione Pro `notifiche_push`). */

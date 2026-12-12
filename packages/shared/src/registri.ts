@@ -20,6 +20,8 @@ export const TIPI_MODELLO = [
   'manutenzione',
   /** F-224: svuotamento dei contenitori dei rifiuti. */
   'rifiuti',
+  /** F-220: controlli sull'igiene del personale. */
+  'igiene_personale',
   'personalizzato',
 ] as const;
 export type TipoModello = (typeof TIPI_MODELLO)[number];
@@ -344,6 +346,40 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         obbligatorio: false,
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-220: controllo dell'igiene del personale in servizio, dal Reg. CE 852/2004, All. II,
+    // cap. VIII, punti 1 e 2 (docs/ricerche/F-220-igiene-personale.md). Nessun dato sanitario:
+    // chi non può manipolare alimenti si segna nella disponibilità alla manipolazione.
+    codice: 'igiene_personale',
+    tipo: 'igiene_personale',
+    nome: 'Igiene del personale',
+    campi: [
+      {
+        chiave: 'pulizia_personale',
+        etichetta: 'Pulizia personale adeguata',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'indumenti',
+        etichetta: 'Indumenti adeguati, puliti e, dove serve, protettivi',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'ferite_protette',
+        etichetta: 'Eventuali ferite o lesioni protette',
+        tipo: 'si_no',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'note',
+        etichetta: 'Note (niente nomi né sintomi)',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
     ],
   },
   {

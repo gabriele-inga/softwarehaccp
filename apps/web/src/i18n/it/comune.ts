@@ -64,6 +64,7 @@ export const testiComune = {
     rifiuti: 'Gestione rifiuti',
     organigramma: 'Organigramma e responsabilità',
     regione: 'Regione e adempimenti regionali',
+    disponibilita: 'Igiene del personale e disponibilità',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',
