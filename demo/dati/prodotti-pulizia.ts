@@ -46,4 +46,14 @@ export async function seminaProdottiPulizia(ctx: ContestoDemo): Promise<void> {
   };
   await collega('Piani di lavoro', sgrassatore);
   await collega('Taglieri', sanificante);
+
+  // F-323: il sanificante sulla coppia «Farina» della matrice della contaminazione crociata.
+  const marco = cookie.get('marco@esempio.it') ?? '';
+  const url = `${t}/sedi/${sedeId}/contaminazioni`;
+  const { righe } = (
+    await api.chiama<{ righe: { id: string; sorgente: string }[] }>('GET', url, undefined, marco)
+  ).corpo;
+  const farina = righe.find((r) => r.sorgente === 'Farina');
+  if (farina)
+    await api.chiama('PATCH', `${url}/${farina.id}`, { prodottoPuliziaId: sanificante }, marco);
 }

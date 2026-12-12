@@ -4,7 +4,7 @@
  */
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { contaminazioneCrociata, vocePianoPulizie } from './schema.js';
+import { contaminazioneCrociata, prodottoPulizia, vocePianoPulizie } from './schema.js';
 
 export type RigaContaminazione = typeof contaminazioneCrociata.$inferSelect;
 export type CampiContaminazione = Omit<
@@ -12,12 +12,20 @@ export type CampiContaminazione = Omit<
   'id' | 'tenantId' | 'sedeId' | 'creatoIl' | 'aggiornatoIl'
 >;
 
-/** Righe della sede con la superficie della voce del piano pulizie collegata. */
+/**
+ * Righe della sede con la superficie della voce del piano pulizie collegata e (F-323) il
+ * prodotto di pulizia collegato.
+ */
 export function elencoContaminazioni(tx: Tx, sedeId: string) {
   return tx
-    .select({ riga: contaminazioneCrociata, superficie: vocePianoPulizie.superficie })
+    .select({
+      riga: contaminazioneCrociata,
+      superficie: vocePianoPulizie.superficie,
+      prodotto: prodottoPulizia,
+    })
     .from(contaminazioneCrociata)
     .leftJoin(vocePianoPulizie, eq(vocePianoPulizie.id, contaminazioneCrociata.vocePuliziaId))
+    .leftJoin(prodottoPulizia, eq(prodottoPulizia.id, contaminazioneCrociata.prodottoPuliziaId))
     .where(eq(contaminazioneCrociata.sedeId, sedeId))
     .orderBy(
       asc(contaminazioneCrociata.tipo),

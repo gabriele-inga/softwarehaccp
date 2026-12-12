@@ -2947,6 +2947,8 @@ export const contaminazioneCrociata = pgTable(
     descrizioneMisure: text('descrizione_misure'),
     responsabile: text('responsabile'),
     vocePuliziaId: uuid('voce_pulizia_id'),
+    /** F-323: prodotto di pulizia (F-225) usato per questa coppia, con il suo dosaggio. */
+    prodottoPuliziaId: uuid('prodotto_pulizia_id'),
     attiva: boolean('attiva').notNull().default(true),
     aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
@@ -2962,6 +2964,11 @@ export const contaminazioneCrociata = pgTable(
       name: 'contaminazione_crociata_voce_pulizia_fk',
       columns: [t.tenantId, t.vocePuliziaId],
       foreignColumns: [vocePianoPulizie.tenantId, vocePianoPulizie.id],
+    }),
+    foreignKey({
+      name: 'contaminazione_crociata_prodotto_pulizia_fk',
+      columns: [t.tenantId, t.prodottoPuliziaId],
+      foreignColumns: [prodottoPulizia.tenantId, prodottoPulizia.id],
     }),
     index('contaminazione_crociata_sede_idx').on(t.tenantId, t.sedeId),
     check(
