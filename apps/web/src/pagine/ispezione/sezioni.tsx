@@ -221,6 +221,12 @@ export function SezioniIspezione({
             dettaglio: [
               p.aziendale ? t('pianoAziendale') : t('sede'),
               p.approvataIl ? t('approvatoIl', { data: giornoDi(p.approvataIl) }) : null,
+              // F-228: ultimo riesame periodico firmato.
+              p.riesame
+                ? p.riesame.ultimoIl
+                  ? t('ultimoRiesame', { data: data(p.riesame.ultimoIl) })
+                  : t('nessunRiesame')
+                : null,
             ]
               .filter(Boolean)
               .join(' · '),

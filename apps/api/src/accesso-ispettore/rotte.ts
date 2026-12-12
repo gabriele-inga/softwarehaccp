@@ -80,6 +80,7 @@ import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
+import { riepilogoRiesame } from '../riesame/rotte.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import {
   contesto,
@@ -382,6 +383,8 @@ async function costruisciVista(
           aziendale: p.sedeId === null,
           versione: v.numero,
           approvataIl: v.approvataIl?.toISOString() ?? null,
+          // F-228: ultimo riesame periodico firmato.
+          riesame: await riepilogoRiesame(tx, p),
         });
     }
   }

@@ -40,6 +40,7 @@ import { ErroreApi } from '../errori.js';
 import { anagraficaIspezione } from '../dati-legali/rotte.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
+import { riepilogoRiesame } from '../riesame/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
@@ -95,6 +96,8 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
                 aziendale: p.sedeId === null,
                 versione: v.numero,
                 approvataIl: v.approvataIl?.toISOString() ?? null,
+                // F-228: ultimo riesame firmato e prossima scadenza.
+                riesame: await riepilogoRiesame(tx, p),
               });
           }
         }

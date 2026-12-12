@@ -480,6 +480,7 @@ export {
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
 export * from './strumenti.js';
+export * from './riesame.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

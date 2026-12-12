@@ -66,7 +66,9 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
         const scadenze =
           can(ctx, 'documenti', 'lettura', sedeId) ||
           puoLeggereAttrezzature(ctx, sedeId) ||
-          can(ctx, 'formazione', 'lettura')
+          can(ctx, 'formazione', 'lettura') ||
+          // F-228: riesame periodico dei piani.
+          can(ctx, 'piano', 'lettura', sedeId)
             ? (await scadenzeUnificate(tx, ctx, sedeId)).length
             : null;
         return {

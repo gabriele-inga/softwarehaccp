@@ -17,6 +17,9 @@ export const testiIspezione = {
     piano: '{{titolo}} · versione {{versione}}',
     pianoAziendale: 'aziendale',
     approvatoIl: 'approvato il {{data}}',
+    // F-228: riesame periodico del piano.
+    ultimoRiesame: 'ultimo riesame il {{data}}',
+    nessunRiesame: 'nessun riesame registrato',
     registri: 'Registri del periodo',
     nessunRegistro: 'Nessuna registrazione nel periodo.',
     registro: '{{registro}} · {{punto}}',

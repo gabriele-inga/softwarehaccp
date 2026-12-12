@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { schemaAnagraficaIspezione } from './dati-legali.js';
 import { STATI_NC } from './nc.js';
 import { schemaEsecuzionePulizia } from './piano-pulizie.js';
+import { schemaRiepilogoRiesame } from './riesame.js';
 
 /** Giorni proposti quando la sede non ne ha configurati (preferenza dell'app, non normativa). */
 export const GIORNI_ISPEZIONE_PREDEFINITI = 30;
@@ -28,6 +29,8 @@ export const schemaIspezione = z
           aziendale: z.boolean(),
           versione: z.number().int(),
           approvataIl: z.iso.datetime({ offset: true }).nullable(),
+          /** F-228: ultimo riesame firmato e prossima scadenza. */
+          riesame: schemaRiepilogoRiesame.optional(),
         }),
       )
       .nullable(),

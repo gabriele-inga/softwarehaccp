@@ -88,3 +88,9 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Stessa risorsa ma sede fuori ambito → 404.
 - Risorsa di un altro tenant → 404.
 - Auditor scaduto → 404 alla richiesta successiva (la membership non è più attiva: stesso esito di un tenant di cui non si è membri, F-004).
+
+## Riesame periodico del piano (F-228, corsia A)
+- Vedere scadenza e registro dei riesami: `piano` in lettura sulla sede del piano (piano aziendale: in almeno una sede). Le versioni del manuale selezionabili richiedono anche `documenti` in lettura sulla sede (non al Dipendente).
+- Configurare la scadenza (intervallo, prossimo riesame, preavviso): `piano` in **gestione** (Admin, Consulente; il Responsabile HACCP no, salvo override).
+- Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
+- Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).

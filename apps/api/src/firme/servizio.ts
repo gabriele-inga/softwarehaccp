@@ -11,9 +11,12 @@ import {
   leggiDocumento,
   leggiFile,
   leggiNc,
+  leggiPiano,
+  leggiRiesame,
   leggiVersioneDocumento,
   type Db,
   type RigaFirma,
+  type RigaRiesame,
   type Tx,
   snapshotVersione,
 } from '@haccp/db';
@@ -86,7 +89,31 @@ export async function contenutoFirmabile(
         },
       };
     }
+    case 'riesame_piano': {
+      // F-228: si firma il contenuto del riesame (non lo stato né gli orari di processo).
+      const r = await leggiRiesame(tx, id);
+      const p = r ? await leggiPiano(tx, r.pianoId) : null;
+      if (!r || !p) return null;
+      return { sedeId: p.sedeId, funzionalita: 'piano', contenuto: contenutoRiesame(r) };
+    }
   }
+}
+
+/** F-228: dati di sostanza del riesame firmati (proposte e allegati in ordine stabile). */
+export function contenutoRiesame(r: RigaRiesame) {
+  return {
+    id: r.id,
+    pianoId: r.pianoId,
+    eseguitoIl: r.eseguitoIl,
+    esito: r.esito,
+    eseguitoDaTesto: r.eseguitoDaTesto,
+    modifiche: r.modifiche,
+    note: r.note,
+    pianoVersioneId: r.pianoVersioneId,
+    manualeVersioneId: r.manualeVersioneId,
+    proposte: [...r.proposte].sort(),
+    allegati: [...r.allegati].sort(),
+  };
 }
 
 /** La password è quella dell'utente? Altrimenti 403 `RIAUTENTICAZIONE_FALLITA`. */
