@@ -386,6 +386,19 @@ Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `tes
 | GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | registri:lettura (+ anagrafica:lettura per i valori e per `costi`) | — |
 | GET | `/t/:t/sedi/:s/statistiche.csv` | Stessi parametri; CSV con le etichette delle colonne e la riga «Totale» | come sopra | ✓ `statistica` export (tipo, periodo, righe) |
 
+### Pulsante di emergenza (F-209)
+Tipi di emergenza dell'azienda (passi, contatti, gravità della NC, ruoli da avvisare, collegamento alla tracciabilità) e emergenze della sede. L'attivazione è in **due passaggi**: l'interfaccia chiede tipo e motivo, poi la conferma esplicita; l'api vuole `conferma: true`. All'attivazione: copia del tipo, **NC** aperta (`origine` manuale, titolo «Emergenza: <tipo>», gravità del tipo, F-051), evento `attivazione` nella timeline, audit, notifica `emergenza.attivata` ai ruoli del tipo (senza ruoli: responsabile HACCP, amministratore, consulente; email e push con una regola di notifica, F-067/F-071/F-094). La verifica firmata si fa sulla NC (F-053). Nessuna procedura precaricata (`docs/ricerche/F-209-emergenze.md`).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/emergenze/tipi` | `{tipi: [TipoEmergenza]}` | registri:lettura | — |
+| POST · PUT | `/t/:t/emergenze/tipi` · `/t/:t/emergenze/tipi/:id` | `DatiTipoEmergenza` → `TipoEmergenza` (201 · 200); gravità non attiva dell'azienda ⇒ 422 `GRAVITA_NON_VALIDA`; tipo di un altro tenant ⇒ 404. Le emergenze già attivate restano com'erano | config_registri:scrittura | ✓ `emergenza_tipo` crea / modifica (prima → dopo) |
+| GET | `/t/:t/sedi/:s/emergenze` | `{emergenze: [VoceEmergenza]}` (tipo, motivo, NC con codice, attivata/chiusa da e il, esito, `passiFatti`, `numeroPassi`), più recenti prima | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/emergenze/:id` | `DettaglioEmergenza` = voce + passi, contatti, `eventi`; altra sede ⇒ 404 | registri:lettura | — |
+| POST | `/t/:t/sedi/:s/emergenze` | `{tipoId, motivo, conferma: true}` → 201 `DettaglioEmergenza`; senza conferma ⇒ 400; tipo disattivato o di altro tenant ⇒ 422 `TIPO_NON_VALIDO` | registri:scrittura | ✓ `emergenza` crea (con la NC; la NC ha la sua voce) |
+| POST | `/t/:t/sedi/:s/emergenze/:id/eventi` | `{tipo: passo, passo, testo?}` \| `{tipo: nota, testo}` \| `{tipo: foto, fileId, testo?}` → 201 `DettaglioEmergenza`; emergenza chiusa ⇒ 409 `EMERGENZA_CHIUSA`; passo inesistente ⇒ 422 `PASSO_NON_VALIDO`; file non caricato, non di `registri` o di altra sede ⇒ 422 `FILE_NON_VALIDO` | registri:scrittura | ✓ `emergenza` aggiorna |
+| POST | `/t/:t/sedi/:s/emergenze/:id/chiusura` | `{esito}` (1–2000) → `DettaglioEmergenza`; già chiusa ⇒ 409 `EMERGENZA_CHIUSA` | registri:approvazione | ✓ `emergenza` chiude |
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

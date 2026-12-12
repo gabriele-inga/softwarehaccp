@@ -123,6 +123,12 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Vedere le statistiche della sede e scaricarne il CSV: `registri` in lettura sulla sede.
 - Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `anagrafica` in lettura.
 
+## Pulsante di emergenza (F-209, corsia A)
+- Vedere il pulsante, le emergenze della sede e i tipi: `registri` in lettura.
+- Attivare un'emergenza (due passaggi), segnare i passi, aggiungere note e foto: `registri` in scrittura sulla sede (anche il Dipendente e il dispositivo condiviso).
+- Chiudere l'emergenza con l'esito: approvazione su `registri`. La verifica firmata è quella della NC aperta dall'emergenza (permessi `nc`, F-053).
+- Scrivere e modificare i tipi di emergenza (passi, contatti, gravità, chi avvisare): `config_registri` in scrittura (es. Consulente, Amministratore).
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
