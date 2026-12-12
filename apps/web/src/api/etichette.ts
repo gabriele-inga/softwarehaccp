@@ -1,6 +1,7 @@
 /** Etichetta UE di prodotto (F-304, corsia B). */
 import {
   schemaEtichettaProdotto,
+  schemaEtichettaPubblica,
   type DatiEtichettaInput,
   type StampaEtichetta,
 } from '@haccp/shared';
@@ -40,5 +41,33 @@ export function useSalvaEtichetta(tenantId: string, id: string) {
         schemaEtichettaProdotto,
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId, id) }),
+  });
+}
+
+/** F-309: attiva (nuovo link) o disattiva la pagina pubblica del prodotto. */
+export function usePaginaPubblica(tenantId: string, id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (attiva: boolean) =>
+      api.post(
+        `${t(tenantId)}/ricette/${encodeURIComponent(id)}/etichetta/pubblica`,
+        { attiva },
+        schemaEtichettaProdotto,
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId, id) }),
+  });
+}
+
+/** Indirizzo del QR della pagina pubblica (SVG servito dall'api, con la sessione). */
+export const urlQrPaginaPubblica = (tenantId: string, id: string, token: string) =>
+  `/api/v1${t(tenantId)}/ricette/${encodeURIComponent(id)}/etichetta/qr.svg?v=${token.slice(0, 8)}`;
+
+/** F-309: pagina pubblica letta senza sessione. */
+export function queryEtichettaPubblica(token: string) {
+  return queryOptions({
+    queryKey: ['etichetta-pubblica', token] as const,
+    retry: false,
+    queryFn: ({ signal }) =>
+      api.get(`/e/${encodeURIComponent(token)}`, schemaEtichettaPubblica, signal),
   });
 }

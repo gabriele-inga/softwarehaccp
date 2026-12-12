@@ -473,6 +473,8 @@ export {
 // ── fine corsia A ──
 // ── corsia B ──
 export {
+  etichettaPerToken,
+  impostaEtichettaPubblica,
   leggiEtichettaProdotto,
   salvaEtichettaProdotto,
   type CampiEtichettaProdotto,

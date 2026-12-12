@@ -11,11 +11,17 @@ import {
   type TipoCodiceEtichetta,
   type TipoDataEtichetta,
 } from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryEtichetta, useSalvaEtichetta } from '../../api/etichette.js';
+import {
+  queryEtichetta,
+  urlQrPaginaPubblica,
+  usePaginaPubblica,
+  useSalvaEtichetta,
+} from '../../api/etichette.js';
 import { ErroreApi } from '../../api/errori.js';
 import { queryContesto } from '../../api/query.js';
 import { queryRicetta } from '../../api/ricette.js';
@@ -97,6 +103,15 @@ export function PaginaEtichetta() {
             ricettaId={ricettaId}
             dati={etichetta.data.dati}
             righe={etichetta.data.righe}
+            puoScrivere={['scrittura', 'gestione'].includes(
+              contesto.data?.permessi.config_registri.livello ?? 'nessuno',
+            )}
+          />
+          <PaginaPubblica
+            tenantId={tenantId}
+            ricettaId={ricettaId}
+            salvata={etichetta.data.salvata}
+            pubblica={etichetta.data.pubblica}
             puoScrivere={['scrittura', 'gestione'].includes(
               contesto.data?.permessi.config_registri.livello ?? 'nessuno',
             )}
@@ -270,6 +285,72 @@ function Anteprima({ e }: { e: EtichettaComposta }) {
           {t('mancano')} {e.mancanze.map((m) => t(`mancanze.${m}`)).join('; ')}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** F-309: link pubblico del prodotto (e-label) con il suo QR; attivabile, rigenerabile, spegnibile. */
+function PaginaPubblica(props: {
+  tenantId: string;
+  ricettaId: string;
+  salvata: boolean;
+  pubblica: { token: string; dal: string } | null;
+  puoScrivere: boolean;
+}) {
+  const { t } = useTranslation('etichette');
+  const imposta = usePaginaPubblica(props.tenantId, props.ricettaId);
+  const p = props.pubblica;
+  const link = p ? `${window.location.origin}/e?t=${p.token}` : null;
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="pagina-pubblica">
+      <h2 id="pagina-pubblica" className="text-lg font-medium">
+        {t('pubblica.titolo')}
+      </h2>
+      <p className="text-sm text-neutro-700">{t('pubblica.spiegazione')}</p>
+      {p && link ? (
+        <>
+          <p>
+            {t('pubblica.attiva', { data: new Date(p.dal).toLocaleDateString('it-IT') })}{' '}
+            <a href={link} target="_blank" rel="noreferrer" className="break-all underline">
+              {link}
+            </a>
+          </p>
+          <img
+            src={urlQrPaginaPubblica(props.tenantId, props.ricettaId, p.token)}
+            alt={t('pubblica.qr')}
+            className="h-40 w-40 border border-neutro-300 bg-white"
+          />
+        </>
+      ) : (
+        <p>{props.salvata ? t('pubblica.spenta') : t('pubblica.primaSalva')}</p>
+      )}
+      {props.puoScrivere && props.salvata ? (
+        <div className="flex flex-wrap gap-2">
+          <Pulsante
+            disabled={imposta.isPending}
+            onClick={() => {
+              imposta.mutate(true);
+            }}
+          >
+            {p ? t('pubblica.rigenera') : t('pubblica.attivaPulsante')}
+          </Pulsante>
+          {p ? (
+            <Pulsante
+              variante="secondario"
+              disabled={imposta.isPending}
+              onClick={() => {
+                imposta.mutate(false);
+              }}
+            >
+              {t('pubblica.disattiva')}
+            </Pulsante>
+          ) : null}
+        </div>
+      ) : null}
+      {p && props.puoScrivere ? (
+        <p className="text-sm text-neutro-700">{t('pubblica.avvisoRigenera')}</p>
+      ) : null}
+      {imposta.error ? <AvvisoErrore errore={imposta.error} /> : null}
     </section>
   );
 }

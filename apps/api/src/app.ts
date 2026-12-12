@@ -64,7 +64,7 @@ import { ambitoTenant } from './tenant/ambito.js';
 // ── fine corsia A ──
 // ── corsia B ──
 import { rotteAllergeni } from './allergeni/rotte.js';
-import { rotteEtichette } from './etichette/rotte.js';
+import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
 import { rotteRicette } from './ricette/rotte.js';
 // ── fine corsia B ──
@@ -179,6 +179,10 @@ export function buildApp({
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);
       rotteAccettazioneInviti(api, dipendenze);
+      // ── corsia B ──
+      // F-309: pagina pubblica dell'etichetta (e-label), senza sessione e fuori dal tenant.
+      rotteEtichettePubbliche(api, dipendenze);
+      // ── fine corsia B ──
       ambitoTenant(api, dipendenze, (t) => {
         rotteAzienda(t, dipendenze);
         rotteSedi(t, dipendenze);
@@ -225,7 +229,7 @@ export function buildApp({
         // ── fine corsia A ──
         // ── corsia B ──
         rotteAllergeni(t, dipendenze);
-        rotteEtichette(t, dipendenze);
+        rotteEtichette(t, { db: dipendenze.db, urlApp });
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
         // ── fine corsia B ──

@@ -91,6 +91,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia B ──
 import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergeni.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
+import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubblica.js';
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 // ── fine corsia B ──
@@ -503,6 +504,18 @@ const pulizie = createRoute({
 
 // ── fine corsia A ──
 // ── corsia B ──
+// F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
+const etichettaPubblica = createRoute({
+  getParentRoute: () => radice,
+  path: '/e',
+  component: PaginaEtichettaPubblica,
+  validateSearch: (search: Record<string, unknown>): { t: string | undefined } => ({
+    t:
+      typeof search['t'] === 'string' && /^[0-9a-f]{64}$/.test(search['t'])
+        ? search['t']
+        : undefined,
+  }),
+});
 // F-301: allergeni, nutrienti e costi delle materie prime.
 const schedeMaterie = createRoute({
   getParentRoute: () => tenant,
@@ -601,6 +614,9 @@ const alberoRotte = radice.addChildren([
   disiscrizioneDigest,
   clienti,
   dispositivo,
+  // ── corsia B ──
+  etichettaPubblica,
+  // ── fine corsia B ──
   tenant.addChildren([
     inizioAzienda,
     registri,
