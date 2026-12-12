@@ -90,6 +90,13 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Aprire la NC (con l'esito, la valutazione o dalla scheda): anche `nc` in scrittura.
 - Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
 
+## Lotti di produzione (F-204, corsia A)
+- Vedere lotti, consumi e CSV: `registri` in lettura sulla sede.
+- Registrare un lotto con i consumi: `registri` in scrittura (anche il Dipendente).
+- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `registri` (Admin, Responsabile HACCP).
+- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
+- I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

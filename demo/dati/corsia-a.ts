@@ -7,6 +7,7 @@ import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
+import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
@@ -32,4 +33,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaProcedure(ctx);
   // F-210: manuale di autocontrollo composto dai dati demo, PDF richiesto (versione in bozza).
   await seminaManualeAutocontrollo(ctx);
+  // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
+  await seminaLottiProduzione(ctx);
 }
