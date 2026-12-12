@@ -172,6 +172,7 @@ describe('ruoli e configurazione RLS', () => {
       'scadenza_avvisata',
       'scheda_prodotto',
       'scia_sede',
+      'scorta_minima_materia',
       'sede',
       'stampa_etichetta_prodotto',
       'tenant',

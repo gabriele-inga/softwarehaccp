@@ -93,7 +93,7 @@ Convenzioni:
 |---|---|---|---|
 | `firma` | 🏢🔒 | tenant_id, utente_id, entita_tipo, entita_id, azione (`approva`/`chiude`/`conferma`), hash_contenuto (SHA-256 del JSON canonico), firmata_il, metodo (`conferma_autenticata`/`grafometrica`), immagine_file_id, ip, user_agent | Firma elettronica semplice (Q-016) |
 | `scadenza_avvisata` | 🏢 | tenant_id, entita_tipo (`documento`/`attestato_formazione`/`manutenzione_piano`), entita_id, scadenza, soglia (`in_scadenza`/`scaduto`), creata_il | F-070 (0087–0088): unique su tutte le colonne chiave ⇒ un avviso per soglia e per data di scadenza; solo SELECT/INSERT per `app_user` |
-| `materia_prima` | 🏢 | tenant_id, nome (unico), categoria, unita, fornitori uuid[], attiva | F-139 (0095–0096): nessun elenco precaricato |
+| `materia_prima` | 🏢 | tenant_id, nome (unico), categoria, unita, fornitori uuid[], attiva, durata_giorni (F-241, check > 0, nessun default) | F-139 (0095–0096): nessun elenco precaricato |
 | `lotto` | 📍 | tenant_id, sede_id, materia_prima_id, codice, scadenza, tipo_scadenza (`scadenza`/`tmc`), quantita numeric, unita, fornitore_id, registrazione_id (ricevimento), ricevuto_il, esaurito_il, creato_da | F-139: RLS tenant + sede; giacenza = `esaurito_il` nullo |
 | `ddt` | 📍 | tenant_id, sede_id, fornitore_id, numero, data, registrazione_id (ricevimento), pagine uuid[] (1–20 file), note, creato_da | F-140 (0097–0098): RLS tenant + sede; solo SELECT/INSERT |
 | `ricetta` | 🏢 | tenant_id, nome (unico), note (F-315: per le ricette senza composizione contiene i nomi delle materie prime della vecchia colonna `ingredienti uuid[]`, tolta con 0135–0136), attiva, tipo (`prodotto`\|`semilavorato`), resa_percentuale numeric(6,2) (>0, ≤1000, nessun default), peso_porzione_g numeric, porzioni_per_ricetta int, aggiornato_da | F-142 (0099–0100), F-300 (0112–0113), F-315 (0135–0136): RLS tenant; SELECT/INSERT/UPDATE |
@@ -232,3 +232,19 @@ Link in sola lettura per l'organo di controllo (QR). **Nel DB solo l'hash SHA-25
 | `revocato_il`, `revocato_da` | timestamptz, uuid | revoca esplicita o sostituzione con un nuovo link |
 
 RLS + FORCE, `tenant_isolation` e `sede_scope` (restrittiva per `app_user`); GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Chi apre il link non ha sessione né contesto aziendale: la funzione **`accesso_ispettore_per_token(p_hash text)`** (SECURITY DEFINER, `search_path` fissato, EXECUTE solo ad `app_user`; policy `accesso_ispettore_per_token_sistema` FOR SELECT TO `app_owner`) restituisce solo `id, tenant_id, sede_id` di un link non revocato, non scaduto e di un'azienda non disdetta. Tutto il resto si legge con `withTenant` (utente di sistema, sedi = la sola sede del link) in una transazione `READ ONLY`. Migrazioni `0155_accesso_ispettore.sql`, `0156_accesso_ispettore_rls.sql` (erano 0116–0117, rigenerate dopo il merge di master).
+
+### `materia_prima.durata_giorni` e `scorta_minima_materia` (F-241)
+`materia_prima.durata_giorni integer` (nullable, check `> 0`, **nessun default**): durata decisa dall'azienda, vale per tutte le sedi; al ricevimento la UI propone scadenza = data di ricevimento + durata (l'api non la calcola). Scorta minima **per sede** in una tabella a parte (unique `(tenant_id, sede_id, materia_prima_id)`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `materia_prima_id` | uuid not null | FK composta `(tenant_id, materia_prima_id)` → `materia_prima` |
+| `minimo` | numeric(12,3) not null | check `> 0`, deciso dall'azienda |
+| `unita` | text not null | unità del minimo (non vuota): la giacenza somma solo i lotti non esauriti in questa unità |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0160_durata_scorta_materie.sql`, `0161_durata_scorta_materie_rls.sql`.

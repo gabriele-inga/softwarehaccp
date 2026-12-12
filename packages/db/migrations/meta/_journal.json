@@ -1121,6 +1121,20 @@
       "when": 1797096014742,
       "tag": "0159_contaminazione_prodotto_pulizia",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1797100063561,
+      "tag": "0160_durata_scorta_materie",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1797100090762,
+      "tag": "0161_durata_scorta_materie_rls",
+      "breakpoints": true
     }
   ]
 }

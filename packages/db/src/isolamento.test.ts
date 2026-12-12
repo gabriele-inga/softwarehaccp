@@ -252,6 +252,8 @@ const GRANT_ATTESI: Record<string, string> = {
   dati_legali_azienda: 'SIU',
   scia_sede: 'SIU',
   accesso_ispettore: 'SIU',
+  // F-241: togliere il minimo cancella la riga (configurazione, storia nell'audit).
+  scorta_minima_materia: 'SIUD',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
