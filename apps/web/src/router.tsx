@@ -104,6 +104,7 @@ import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
+import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -609,6 +610,13 @@ const organigramma = createRoute({
   path: '/organigramma',
   component: PaginaOrganigramma,
 });
+
+// F-230: Regione dell'azienda e adempimenti regionali.
+const impostazioniRegione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/regione',
+  component: PaginaRegionale,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -766,6 +774,7 @@ const alberoRotte = radice.addChildren([
     giacenze,
     impostazioniRifiuti,
     organigramma,
+    impostazioniRegione,
     // ── fine corsia B ──
   ]),
 ]);
