@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { queryProdottiPulizia } from '../../api/prodotti-pulizia.js';
 import { queryContesto, queryLocali } from '../../api/query.js';
 import {
   queryPianoPulizie,
@@ -20,6 +21,7 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { DettaglioProdotto } from '../prodotti-pulizia/DettaglioProdotto.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/piano-pulizie');
 
@@ -36,7 +38,11 @@ function ModuloVoce({
   onFine?: (salvata: boolean) => void;
 }) {
   const { t } = useTranslation('pulizie');
+  const { t: tP } = useTranslation('prodottiPulizia');
   const locali = useQuery(queryLocali(tenantId, sedeId));
+  // F-225: prodotti dell'anagrafica (attivi, più quello già collegato anche se disattivato).
+  const prodotti = useQuery(queryProdottiPulizia(tenantId));
+  const idProdotto = useId();
   const nuova = useNuovaVocePulizie(tenantId, sedeId);
   const modifica = useModificaVocePulizie(tenantId, sedeId);
   const salva = voce ? modifica : nuova;
@@ -45,6 +51,11 @@ function ModuloVoce({
   const [localeId, setLocaleId] = useState(voce?.localeId ?? '');
   const [prodotto, setProdotto] = useState(voce?.prodotto ?? '');
   const [metodo, setMetodo] = useState(voce?.metodo ?? '');
+  const [prodottoId, setProdottoId] = useState(voce?.prodottoId ?? '');
+  const [verifica, setVerifica] = useState(voce?.verifica ?? '');
+  const scelte = (prodotti.data?.prodotti ?? []).filter(
+    (p) => p.attivo || p.id === voce?.prodottoId,
+  );
   const [attivita, setAttivita] = useState<AttivitaPulizie>(voce?.attivita ?? 'pulizia');
   const [tentato, setTentato] = useState(false);
 
@@ -52,7 +63,14 @@ function ModuloVoce({
     e.preventDefault();
     setTentato(true);
     if (!superficie.trim()) return;
-    const dati = { superficie: superficie.trim(), localeId: localeId || null, prodotto, metodo };
+    const dati = {
+      superficie: superficie.trim(),
+      localeId: localeId || null,
+      prodottoId: prodottoId || null,
+      prodotto,
+      metodo,
+      verifica,
+    };
     if (voce) {
       modifica.mutate({ id: voce.id, ...dati }, { onSuccess: () => onFine?.(true) });
       return;
@@ -63,7 +81,9 @@ function ModuloVoce({
         onSuccess: () => {
           setSuperficie('');
           setProdotto('');
+          setProdottoId('');
           setMetodo('');
+          setVerifica('');
           setTentato(false);
         },
       },
@@ -124,6 +144,26 @@ function ModuloVoce({
           ))}
         </select>
       </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={idProdotto} className="font-medium">
+          {tP('prodottoAnagrafica')}
+        </label>
+        <select
+          id={idProdotto}
+          className={classiControllo()}
+          value={prodottoId}
+          onChange={(e) => {
+            setProdottoId(e.target.value);
+          }}
+        >
+          <option value="">{tP('nessunProdotto')}</option>
+          {scelte.map((p) => (
+            <option key={p.id} value={p.id}>
+              {`${p.nome} · ${tP(`tipi.${p.tipo}`)}`}
+            </option>
+          ))}
+        </select>
+      </div>
       <Campo
         etichetta={t('prodotto')}
         value={prodotto}
@@ -138,6 +178,14 @@ function ModuloVoce({
         maxLength={1000}
         onChange={(e) => {
           setMetodo(e.target.value);
+        }}
+      />
+      <Campo
+        etichetta={tP('verifica')}
+        value={verifica}
+        maxLength={500}
+        onChange={(e) => {
+          setVerifica(e.target.value);
         }}
       />
       {voce ? null : <p className="text-sm text-neutro-600">{t('spiegazioneFrequenza')}</p>}
@@ -163,6 +211,7 @@ function ModuloVoce({
 /** F-041: piano pulizie della sede corrente; ogni voce ha il suo punto di controllo. */
 export function PaginaPianoPulizie() {
   const { t } = useTranslation('pulizie');
+  const { t: tP } = useTranslation('prodottiPulizia');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   const piano = useQuery({
@@ -179,12 +228,20 @@ export function PaginaPianoPulizie() {
         titolo={t('titoloPiano')}
         sottotitolo={sede ? sede.nome : undefined}
         azioni={
-          // F-173: storico delle esecuzioni per addetto.
-          <Pulsante asChild variante="secondario">
-            <Link to="/t/$tenantId/pulizie/storico" params={{ tenantId }}>
-              {t('vediStorico')}
-            </Link>
-          </Pulsante>
+          <>
+            {/* F-173: storico delle esecuzioni per addetto. */}
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/pulizie/storico" params={{ tenantId }}>
+                {t('vediStorico')}
+              </Link>
+            </Pulsante>
+            {/* F-225: detergenti e sanificanti con dosaggi e schede. */}
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/impostazioni/prodotti-pulizia" params={{ tenantId }}>
+                {tP('vaiProdotti')}
+              </Link>
+            </Pulsante>
+          </>
         }
       />
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
@@ -230,6 +287,17 @@ export function PaginaPianoPulizie() {
                           {v.superficie}
                           {v.locale ? ` · ${v.locale}` : ''}
                         </span>
+                        {v.prodottoAnagrafica ? (
+                          <>
+                            <span className="text-sm">
+                              {t('conProdotto', { prodotto: v.prodottoAnagrafica.nome })}
+                            </span>
+                            <DettaglioProdotto
+                              tenantId={tenantId}
+                              prodotto={v.prodottoAnagrafica}
+                            />
+                          </>
+                        ) : null}
                         {v.prodotto ? (
                           <span className="text-sm">
                             {t('conProdotto', { prodotto: v.prodotto })}
@@ -237,6 +305,11 @@ export function PaginaPianoPulizie() {
                         ) : null}
                         {v.metodo ? (
                           <span className="text-sm text-neutro-600">{v.metodo}</span>
+                        ) : null}
+                        {v.verifica ? (
+                          <span className="text-sm text-neutro-600">
+                            {tP('conVerifica', { verifica: v.verifica })}
+                          </span>
                         ) : null}
                         <span className="flex flex-wrap items-center gap-2">
                           {v.configurato ? (
