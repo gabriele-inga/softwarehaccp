@@ -169,6 +169,8 @@ const MAI_CANCELLATI = [
   'giacenza_etichettata',
   'impostazioni_giacenze',
   'contenitore_rifiuti',
+  'profilo_regionale',
+  'adempimento_regionale',
   // ── fine corsia B ──
 ];
 
@@ -266,5 +268,8 @@ const GRANT_ATTESI: Record<string, string> = {
   sottoscrizione_push: 'SIUD',
   // F-224: contenitori dei rifiuti; si disattiva il punto collegato.
   contenitore_rifiuti: 'SIU',
+  // F-230: profilo e adempimenti regionali; si cambiano o si disattivano.
+  profilo_regionale: 'SIU',
+  adempimento_regionale: 'SIU',
   // ── fine corsia B ──
 };

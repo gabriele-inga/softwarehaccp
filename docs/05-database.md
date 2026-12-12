@@ -61,6 +61,8 @@ Convenzioni:
 | `postazione_infestanti` | 📍 | tenant_id, sede_id, locale_id, codice, tipo, descrizione, attiva | Usata dal modello `infestanti` |
 | `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, attivita (`pulizia`/`sanificazione`, F-168, 0109: registri distinti), superficie_attrezzatura, prodotto, metodo, punto_controllo_id | |
 | `contenitore_rifiuti` | 📍 | tenant_id, sede_id, locale_id, nome, tipo_rifiuto (testo), deposito (testo), chiudibile (bool, nullo = non indicato), note, punto_controllo_id (unico, template `rifiuti`) | F-224 (corsia B, 0145–0146): frequenza di svuotamento sul punto, nessun default (Reg. CE 852/2004 all. II cap. VI, `docs/ricerche/F-224-rifiuti.md`); RLS tenant + sede; si disattiva il punto, non si cancella |
+| `profilo_regionale` | 🏢 | tenant_id (PK), regione (codice di `packages/shared/src/regioni.ts`, es. `emilia_romagna`, `pa_trento`), aggiornato_il | F-230 (corsia B, 0147–0148): Regione dell'azienda; RLS tenant; GRANT SIU |
+| `adempimento_regionale` | 🏢 | tenant_id, tipo (`formazione`\|`adempimento`), titolo, descrizione, link, fonte (atto), file_id, scade_il, preavviso_giorni (1–365), attivo | F-230 (corsia B, 0147–0148): requisiti formativi e adempimenti regionali inseriti dall'azienda o dal consulente, nessun contenuto precaricato (esempi da `docs/ricerche/F-230-profilo-regionale.md`); RLS tenant; si disattiva, non si cancella |
 
 ## 5. Non conformità
 | Tabella | Tipo | Colonne principali |
