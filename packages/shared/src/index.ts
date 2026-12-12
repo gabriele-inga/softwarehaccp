@@ -70,6 +70,7 @@ export * from './etichette-export.js';
 export * from './traduzioni-etichetta.js';
 export * from './banca-dati.js';
 export * from './formati-stampa.js';
+export * from './giacenze.js';
 export * from './stampe-etichetta.js';
 export * from './materie-prime.js';
 export * from './menu-allergeni.js';

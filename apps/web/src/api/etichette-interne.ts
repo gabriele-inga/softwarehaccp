@@ -16,6 +16,7 @@ import {
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
+import { chiaveGiacenze } from './giacenze.js';
 
 const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 const sede = (tenantId: string, sedeId: string) =>
@@ -86,8 +87,13 @@ export function useStampaEtichette(tenantId: string, sedeId: string, preparazion
         d,
         schemaEtichettaInterna,
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: [...chiaveSede(tenantId, sedeId), 'registro'] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: [...chiaveSede(tenantId, sedeId), 'registro'],
+      });
+      // F-146: la stampa apre (o riapre) la giacenza della preparazione.
+      void queryClient.invalidateQueries({ queryKey: chiaveGiacenze(tenantId, sedeId) });
+    },
   });
 }
 

@@ -7,6 +7,7 @@ import type { ContestoDemo } from './base.js';
 import { seminaContaminazione } from './contaminazione.js';
 import { seminaEtichette } from './etichette.js';
 import { seminaEtichetteInterne } from './etichette-interne.js';
+import { seminaGiacenze } from './giacenze.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaMenuAllergeni } from './menu-allergeni.js';
 import { seminaRicette } from './ricette.js';
@@ -20,4 +21,5 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaContaminazione(ctx);
   await seminaSchedaProdotto(ctx);
   await seminaEtichetteInterne(ctx);
+  await seminaGiacenze(ctx);
 }

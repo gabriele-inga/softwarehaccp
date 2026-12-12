@@ -15,6 +15,7 @@ import { jobPuliziaCaricamenti } from './pulizia-caricamenti.js';
 import { jobScadenzaAccessi } from './scadenza-accessi.js';
 import { jobScadenze } from './scadenze.js';
 import { jobExport } from './export.js';
+import { jobGiacenze } from './giacenze.js';
 import { jobPuliziaExport } from './pulizia-export.js';
 import { stampanteChromium } from './pdf.js';
 import { archivioWorker, eliminatoreStorage } from './storage.js';
@@ -40,6 +41,8 @@ export function creaJobs(config: ConfigWorker): readonly DefinizioneJob[] {
     ...jobDigest({ trasporto, ...opzioniEmail }),
     ...jobScadenzaAccessi(),
     ...jobScadenze(),
+    // F-146 (corsia B): avvisi sulle giacenze etichettate.
+    ...jobGiacenze(),
     ...jobPuliziaCaricamenti({
       ore: config.caricamentiInAttesaOre,
       elimina: eliminatoreStorage(config.storage),

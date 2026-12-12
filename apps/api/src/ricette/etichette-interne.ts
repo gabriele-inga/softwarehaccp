@@ -6,6 +6,8 @@
  * F-144: etichetta di produzione e di abbattimento: operatore, lotti di origine, registrazione
  * «Abbattimento e bonifica» (F-147) della sede; campi facoltativi scelti dall'azienda
  * (`config_registri`).
+ * F-146: la prima stampa apre (o riapre) la giacenza della preparazione con la scadenza
+ * stampata; la ristampa no (stesse etichette, stessa giacenza).
  * Fonti: docs/ricerche/F-103-etichette-interne.md, docs/ricerche/F-144-etichette-abbattimento.md
  */
 import {
@@ -21,6 +23,7 @@ import {
   leggiPreparazione,
   leggiRicetta,
   nomiUtenti,
+  registraGiacenza,
   registrazioniAbbattimento,
   salvaCampiEtichettaInterna,
   salvaDurataInterna,
@@ -327,6 +330,21 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             registrazioneId: riga.registrazioneId,
             formatoId: riga.formatoId,
           },
+        });
+        // F-146: la preparazione etichettata entra (o torna) in giacenza con questa scadenza.
+        const giacenza = await registraGiacenza(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          preparazioneId: p.id,
+          scadenza: riga.scadenza,
+          conservazione: riga.conservazione,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'registra',
+          entitaTipo: 'giacenza_etichettata',
+          entitaId: giacenza.id,
+          sedeId,
+          dopo: { preparazioneId: p.id, scadenza: giacenza.scadenza, stato: giacenza.stato },
         });
         const nomi = await nomiUtenti(tx, [ctx.userId]);
         return {
