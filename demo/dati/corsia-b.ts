@@ -4,7 +4,8 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia B.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaRicette } from './ricette.js';
 
 export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
-  void ctx;
+  await seminaRicette(ctx);
 }

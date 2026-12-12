@@ -289,26 +289,7 @@ describe('lotti e materie prime', () => {
     });
   });
 
-  it('ricette (F-142): nuova con le materie prime come ingredienti', async () => {
-    rispondi();
-    materie = [
-      { id: MP, nome: 'Mozzarella', categoria: null, unita: 'kg', fornitori: [], attiva: true },
-    ];
-    await apriPagina(`/t/${T}/impostazioni/ricette`);
-    expect(await screen.findByText('Nessuna ricetta.')).toBeDefined();
-    fireEvent.change(screen.getByLabelText('Nome della ricetta'), {
-      target: { value: 'Pizza margherita' },
-    });
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Mozzarella' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
-    await waitFor(() => {
-      expect(corpi.find((c) => c.k === 'POST /ricette')?.corpo).toEqual({
-        nome: 'Pizza margherita',
-        ingredienti: [MP],
-      });
-    });
-    expect(await screen.findByRole('button', { name: 'Disattiva Pizza margherita' })).toBeDefined();
-  });
+  // La pagina delle ricette (F-142, F-300) si prova in `pagine/ricette/ricette.test.tsx`.
 
   it('preparazioni (F-142): dalla ricetta si sceglie il lotto e si ottiene il lotto interno', async () => {
     rispondi();

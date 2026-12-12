@@ -63,7 +63,7 @@ import { ambitoTenant } from './tenant/ambito.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { rotteRicette } from './ricette/rotte.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -221,7 +221,7 @@ export function buildApp({
 
         // ── fine corsia A ──
         // ── corsia B ──
-
+        rotteRicette(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

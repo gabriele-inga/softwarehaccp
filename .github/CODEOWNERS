@@ -23,8 +23,8 @@
 # ── Corsia A: design system, tracciabilità, emergenza, manuali, moduli HACCP ──
 /packages/ui/                                  @gabriele-inga
 /apps/web/src/componenti/                      @gabriele-inga
-# pagine/lotti contiene anche ricette e materie prime (F-142, F-139): resta di A finché
-# l'audit non decide D1 (spostare in pagine/ricette di B); le modifiche di B si concordano.
+# pagine/lotti contiene anche le materie prime (F-139): resta di A. Le ricette (F-142) sono
+# passate a B in pagine/ricette (decisione D1, F-300).
 /apps/web/src/pagine/lotti/                    @gabriele-inga
 # pagine/clienti = "I miei clienti" della consulente (F-023), non i clienti delle spedizioni.
 /apps/web/src/pagine/clienti/                  @gabriele-inga
@@ -68,33 +68,34 @@
 /docs/backlog/corsia-a.md                      @gabriele-inga
 
 # ── Corsia B: ricette, nutrizione, allergeni, etichette (tutte future) ─────
-/apps/web/src/pagine/ricette/                  @Roby2708  # (futura)
+/apps/web/src/pagine/ricette/                  @Roby2708
 /apps/web/src/pagine/materie-prime/            @Roby2708  # (futura)
 /apps/web/src/pagine/nutrizione/               @Roby2708  # (futura)
 /apps/web/src/pagine/allergeni/                @Roby2708  # (futura)
 /apps/web/src/pagine/etichette/                @Roby2708  # (futura)
-/apps/api/src/ricette/                         @Roby2708  # (futura)
+/apps/web/src/api/ricette.ts                   @Roby2708
+/apps/api/src/ricette/                         @Roby2708
 /apps/api/src/materie-prime/                   @Roby2708  # (futura)
 /apps/api/src/nutrizione/                      @Roby2708  # (futura)
 /apps/api/src/allergeni/                       @Roby2708  # (futura)
 /apps/api/src/etichette/                       @Roby2708  # (futura)
 /apps/worker/src/etichette*                    @Roby2708  # (futura)
 /packages/pdf-templates/                       @Roby2708
-/packages/db/src/ricette.ts                    @Roby2708  # (futura)
+/packages/db/src/ricette.ts                    @Roby2708
 /packages/db/src/nutrizione.ts                 @Roby2708  # (futura)
 /packages/db/src/allergeni.ts                  @Roby2708  # (futura)
 /packages/db/src/etichette.ts                  @Roby2708  # (futura)
-/packages/shared/src/ricette.ts                @Roby2708  # (futura)
+/packages/shared/src/ricette.ts                @Roby2708
 /packages/shared/src/nutrizione.ts             @Roby2708  # (futura)
 /packages/shared/src/allergeni.ts              @Roby2708  # (futura)
 /packages/shared/src/etichette.ts              @Roby2708  # (futura)
 /packages/shared/src/dati-normativi/           @Roby2708  # (futura)
-/apps/web/src/i18n/it/ricette.ts               @Roby2708  # (futura)
+/apps/web/src/i18n/it/ricette.ts               @Roby2708
 /apps/web/src/i18n/it/nutrizione.ts            @Roby2708  # (futura)
 /apps/web/src/i18n/it/allergeni.ts             @Roby2708  # (futura)
 /apps/web/src/i18n/it/etichette.ts             @Roby2708  # (futura)
 /demo/dati/corsia-b.ts                         @Roby2708
-/demo/dati/ricette.ts                          @Roby2708  # (futura)
+/demo/dati/ricette.ts                          @Roby2708
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
 /demo/dati/etichette.ts                        @Roby2708  # (futura)
 /docs/backlog/corsia-b.md                      @Roby2708

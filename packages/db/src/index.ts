@@ -431,17 +431,12 @@ export {
   aMonteDi,
   aValleDi,
   creaPreparazione,
-  creaRicetta,
   elencoPreparazioni,
-  elencoRicette,
   ingredientiDi,
   leggiPreparazione,
-  leggiRicetta,
-  modificaRicetta,
   prossimoLottoInterno,
   type PreparazioneCollegata,
   type RigaPreparazione,
-  type RigaRicetta,
 } from './preparazioni.js';
 export { riepilogoRegistri } from './ispezione.js';
 export {
@@ -477,5 +472,18 @@ export {
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+export {
+  bloccaComposizioni,
+  composizioneDi,
+  creaRicetta,
+  elencoRicette,
+  grafoRicette,
+  leggiRicetta,
+  modificaRicetta,
+  ricetteCheUsano,
+  ricetteDellAlbero,
+  salvaComposizione,
+  type RigaRicetta,
+  type RigaRicettaIngrediente,
+} from './ricette.js';
 // ── fine corsia B ──
