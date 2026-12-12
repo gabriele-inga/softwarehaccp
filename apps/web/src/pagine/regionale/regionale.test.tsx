@@ -169,6 +169,28 @@ describe('profilo regionale', () => {
     });
   });
 
+  it('esempi della Regione da aggiungere; Regione senza esempi', async () => {
+    const corpi: { k: string; corpo: unknown }[] = [];
+    rispondi(true, corpi, 'toscana');
+    await apriPagina(`/t/${T}/impostazioni/regione`);
+    const esempi = await screen.findByRole('region', { name: 'Esempi per Toscana' });
+    fireEvent.click(
+      within(esempi).getByRole('button', {
+        name: 'Aggiungi «Formazione alimentaristi – livello 2 e responsabili»',
+      }),
+    );
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /adempimenti-regionali')?.corpo).toMatchObject({
+        tipo: 'formazione',
+        fonte: 'DGR Toscana n. 540 del 06/05/2024, Allegato A, par. 3.7',
+      });
+    });
+    cleanup();
+    rispondi(true, [], 'lombardia');
+    await apriPagina(`/t/${T}/impostazioni/regione`);
+    expect(await screen.findByText(/la ricerca non ha trovato un atto verificato/)).toBeDefined();
+  });
+
   it('senza gestione: solo lettura', async () => {
     rispondi(false, []);
     await apriPagina(`/t/${T}/impostazioni/regione`);
