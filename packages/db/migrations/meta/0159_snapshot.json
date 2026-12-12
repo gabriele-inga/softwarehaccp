@@ -1,6 +1,6 @@
 {
-  "id": "0e35cffb-fb07-48b2-8c5d-04259ff225da",
-  "prevId": "09ec3adf-66f1-4820-bad8-2984db000fdc",
+  "id": "7a8f5a0c-7000-4176-b904-16af6ac859f8",
+  "prevId": "c5b78c11-540c-4aac-ae2f-6b28933e36fa",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1964,6 +1964,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_pulizia_id": {
+          "name": "prodotto_pulizia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "attiva": {
           "name": "attiva",
           "type": "boolean",
@@ -2048,6 +2054,15 @@
           "tableFrom": "contaminazione_crociata",
           "tableTo": "voce_piano_pulizie",
           "columnsFrom": ["tenant_id", "voce_pulizia_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "contaminazione_crociata_prodotto_pulizia_fk": {
+          "name": "contaminazione_crociata_prodotto_pulizia_fk",
+          "tableFrom": "contaminazione_crociata",
+          "tableTo": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id", "prodotto_pulizia_id"],
           "columnsTo": ["tenant_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -8884,24 +8899,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "riesame_intervallo": {
-          "name": "riesame_intervallo",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "riesame_prossimo_il": {
-          "name": "riesame_prossimo_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "riesame_preavviso_giorni": {
-          "name": "riesame_preavviso_giorni",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -8947,12 +8944,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "piano_riesame_preavviso": {
-          "name": "piano_riesame_preavviso",
-          "value": "\"piano\".\"riesame_preavviso_giorni\" IS NULL OR \"piano\".\"riesame_preavviso_giorni\" BETWEEN 1 AND 365"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.piano_sezione": {
@@ -9603,6 +9595,134 @@
       },
       "isRLSEnabled": false
     },
+    "public.prodotto_pulizia": {
+      "name": "prodotto_pulizia",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dosaggio": {
+          "name": "dosaggio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo_contatto_minuti": {
+          "name": "tempo_contatto_minuti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "risciacquo": {
+          "name": "risciacquo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scheda_file_id": {
+          "name": "scheda_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attivo": {
+          "name": "attivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "prodotto_pulizia_tenant_id_tenant_id_fk": {
+          "name": "prodotto_pulizia_tenant_id_tenant_id_fk",
+          "tableFrom": "prodotto_pulizia",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prodotto_pulizia_scheda_fk": {
+          "name": "prodotto_pulizia_scheda_fk",
+          "tableFrom": "prodotto_pulizia",
+          "tableTo": "file",
+          "columnsFrom": ["tenant_id", "scheda_file_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "prodotto_pulizia_tenant_id_id_key": {
+          "name": "prodotto_pulizia_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        },
+        "prodotto_pulizia_nome_key": {
+          "name": "prodotto_pulizia_nome_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "nome"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "prodotto_pulizia_tipo": {
+          "name": "prodotto_pulizia_tipo",
+          "value": "\"prodotto_pulizia\".\"tipo\" IN ('detergente', 'sanificante', 'detergente_sanificante')"
+        },
+        "prodotto_pulizia_tempo_contatto": {
+          "name": "prodotto_pulizia_tempo_contatto",
+          "value": "\"prodotto_pulizia\".\"tempo_contatto_minuti\" IS NULL OR \"prodotto_pulizia\".\"tempo_contatto_minuti\" BETWEEN 0 AND 1440"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.profilo_regionale": {
       "name": "profilo_regionale",
       "schema": "",
@@ -9876,13 +9996,6 @@
         },
         "apre_nc_auto": {
           "name": "apre_nc_auto",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "strumento_obbligatorio": {
-          "name": "strumento_obbligatorio",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -10335,12 +10448,6 @@
         },
         "firma_id": {
           "name": "firma_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "strumento_id": {
-          "name": "strumento_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -11055,265 +11162,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.riesame_piano": {
-      "name": "riesame_piano",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "piano_id": {
-          "name": "piano_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stato": {
-          "name": "stato",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'bozza'"
-        },
-        "eseguito_il": {
-          "name": "eseguito_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "esito": {
-          "name": "esito",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "eseguito_da_testo": {
-          "name": "eseguito_da_testo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "modifiche": {
-          "name": "modifiche",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "piano_versione_id": {
-          "name": "piano_versione_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "manuale_versione_id": {
-          "name": "manuale_versione_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "proposte": {
-          "name": "proposte",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "proposta_id": {
-          "name": "proposta_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "allegati": {
-          "name": "allegati",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "registrato_da": {
-          "name": "registrato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "firma_id": {
-          "name": "firma_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "firmato_il": {
-          "name": "firmato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "firmato_da": {
-          "name": "firmato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "riesame_piano_piano_idx": {
-          "name": "riesame_piano_piano_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "piano_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "eseguito_il",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "riesame_piano_tenant_id_tenant_id_fk": {
-          "name": "riesame_piano_tenant_id_tenant_id_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "tenant",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_registrato_da_utente_id_fk": {
-          "name": "riesame_piano_registrato_da_utente_id_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "utente",
-          "columnsFrom": ["registrato_da"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_firmato_da_utente_id_fk": {
-          "name": "riesame_piano_firmato_da_utente_id_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "utente",
-          "columnsFrom": ["firmato_da"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_piano_fk": {
-          "name": "riesame_piano_piano_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "piano",
-          "columnsFrom": ["tenant_id", "piano_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_versione_fk": {
-          "name": "riesame_piano_versione_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "piano_versione",
-          "columnsFrom": ["tenant_id", "piano_versione_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_manuale_fk": {
-          "name": "riesame_piano_manuale_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "documento_versione",
-          "columnsFrom": ["tenant_id", "manuale_versione_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_proposta_fk": {
-          "name": "riesame_piano_proposta_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "proposta_piano",
-          "columnsFrom": ["tenant_id", "proposta_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "riesame_piano_firma_fk": {
-          "name": "riesame_piano_firma_fk",
-          "tableFrom": "riesame_piano",
-          "tableTo": "firma",
-          "columnsFrom": ["tenant_id", "firma_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "riesame_piano_tenant_id_id_key": {
-          "name": "riesame_piano_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "riesame_piano_stato": {
-          "name": "riesame_piano_stato",
-          "value": "\"riesame_piano\".\"stato\" IN ('bozza', 'firmato')"
-        },
-        "riesame_piano_esito": {
-          "name": "riesame_piano_esito",
-          "value": "\"riesame_piano\".\"esito\" IN ('nessuna_modifica', 'modifiche_necessarie')"
-        },
-        "riesame_piano_firmato": {
-          "name": "riesame_piano_firmato",
-          "value": "\"riesame_piano\".\"stato\" = 'bozza' OR (\"riesame_piano\".\"firma_id\" IS NOT NULL AND \"riesame_piano\".\"firmato_il\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.riferimento_collegamento": {
       "name": "riferimento_collegamento",
       "schema": "",
@@ -11586,7 +11434,7 @@
         },
         "scadenza_avvisata_tipo": {
           "name": "scadenza_avvisata_tipo",
-          "value": "\"scadenza_avvisata\".\"entita_tipo\" IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano')"
+          "value": "\"scadenza_avvisata\".\"entita_tipo\" IN ('documento', 'attestato_formazione', 'manutenzione_piano')"
         }
       },
       "isRLSEnabled": false
@@ -12409,225 +12257,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.strumento_misura": {
-      "name": "strumento_misura",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attrezzatura_id": {
-          "name": "attrezzatura_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "nome": {
-          "name": "nome",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo": {
-          "name": "tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "codice": {
-          "name": "codice",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "marca_modello": {
-          "name": "marca_modello",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unita_misura": {
-          "name": "unita_misura",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tolleranza": {
-          "name": "tolleranza",
-          "type": "numeric(14, 6)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "intervallo": {
-          "name": "intervallo",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "prossima_verifica_il": {
-          "name": "prossima_verifica_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "preavviso_giorni": {
-          "name": "preavviso_giorni",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ultima_verifica_il": {
-          "name": "ultima_verifica_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ultimo_esito": {
-          "name": "ultimo_esito",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attivo": {
-          "name": "attivo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "strumento_misura_sede_idx": {
-          "name": "strumento_misura_sede_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sede_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "strumento_misura_prossima_idx": {
-          "name": "strumento_misura_prossima_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "prossima_verifica_il",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "strumento_misura_tenant_id_tenant_id_fk": {
-          "name": "strumento_misura_tenant_id_tenant_id_fk",
-          "tableFrom": "strumento_misura",
-          "tableTo": "tenant",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "strumento_misura_sede_fk": {
-          "name": "strumento_misura_sede_fk",
-          "tableFrom": "strumento_misura",
-          "tableTo": "sede",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "strumento_misura_attrezzatura_fk": {
-          "name": "strumento_misura_attrezzatura_fk",
-          "tableFrom": "strumento_misura",
-          "tableTo": "attrezzatura",
-          "columnsFrom": ["tenant_id", "attrezzatura_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "strumento_misura_tenant_id_id_key": {
-          "name": "strumento_misura_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "strumento_misura_tipo": {
-          "name": "strumento_misura_tipo",
-          "value": "\"strumento_misura\".\"tipo\" IN ('termometro', 'sonda', 'registratore', 'bilancia', 'altro')"
-        },
-        "strumento_misura_tolleranza": {
-          "name": "strumento_misura_tolleranza",
-          "value": "\"strumento_misura\".\"tolleranza\" IS NULL OR \"strumento_misura\".\"tolleranza\" >= 0"
-        },
-        "strumento_misura_preavviso": {
-          "name": "strumento_misura_preavviso",
-          "value": "\"strumento_misura\".\"preavviso_giorni\" IS NULL OR \"strumento_misura\".\"preavviso_giorni\" BETWEEN 1 AND 365"
-        },
-        "strumento_misura_esito": {
-          "name": "strumento_misura_esito",
-          "value": "\"strumento_misura\".\"ultimo_esito\" IS NULL OR \"strumento_misura\".\"ultimo_esito\" IN ('entro_tolleranza', 'fuori_tolleranza')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.tenant": {
       "name": "tenant",
       "schema": "",
@@ -13204,211 +12833,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.verifica_strumento": {
-      "name": "verifica_strumento",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "strumento_id": {
-          "name": "strumento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo": {
-          "name": "tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "eseguita_il": {
-          "name": "eseguita_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "eseguita_da_testo": {
-          "name": "eseguita_da_testo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "valore_riferimento": {
-          "name": "valore_riferimento",
-          "type": "numeric(14, 6)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "valore_letto": {
-          "name": "valore_letto",
-          "type": "numeric(14, 6)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scostamento": {
-          "name": "scostamento",
-          "type": "numeric(14, 6)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tolleranza": {
-          "name": "tolleranza",
-          "type": "numeric(14, 6)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "esito": {
-          "name": "esito",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "certificati": {
-          "name": "certificati",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "nc_id": {
-          "name": "nc_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "registrato_da": {
-          "name": "registrato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "verifica_strumento_strumento_idx": {
-          "name": "verifica_strumento_strumento_idx",
-          "columns": [
-            {
-              "expression": "strumento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "eseguita_il",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "verifica_strumento_tenant_id_tenant_id_fk": {
-          "name": "verifica_strumento_tenant_id_tenant_id_fk",
-          "tableFrom": "verifica_strumento",
-          "tableTo": "tenant",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "verifica_strumento_registrato_da_utente_id_fk": {
-          "name": "verifica_strumento_registrato_da_utente_id_fk",
-          "tableFrom": "verifica_strumento",
-          "tableTo": "utente",
-          "columnsFrom": ["registrato_da"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "verifica_strumento_sede_fk": {
-          "name": "verifica_strumento_sede_fk",
-          "tableFrom": "verifica_strumento",
-          "tableTo": "sede",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "verifica_strumento_strumento_fk": {
-          "name": "verifica_strumento_strumento_fk",
-          "tableFrom": "verifica_strumento",
-          "tableTo": "strumento_misura",
-          "columnsFrom": ["tenant_id", "strumento_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "verifica_strumento_nc_fk": {
-          "name": "verifica_strumento_nc_fk",
-          "tableFrom": "verifica_strumento",
-          "tableTo": "non_conformita",
-          "columnsFrom": ["tenant_id", "nc_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "verifica_strumento_tenant_id_id_key": {
-          "name": "verifica_strumento_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "verifica_strumento_tipo": {
-          "name": "verifica_strumento_tipo",
-          "value": "\"verifica_strumento\".\"tipo\" IN ('taratura', 'verifica')"
-        },
-        "verifica_strumento_esito": {
-          "name": "verifica_strumento_esito",
-          "value": "\"verifica_strumento\".\"esito\" IN ('entro_tolleranza', 'fuori_tolleranza')"
-        },
-        "verifica_strumento_valori": {
-          "name": "verifica_strumento_valori",
-          "value": "(\"verifica_strumento\".\"valore_riferimento\" IS NULL) = (\"verifica_strumento\".\"valore_letto\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.voce_piano_pulizie": {
       "name": "voce_piano_pulizie",
       "schema": "",
@@ -13463,6 +12887,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_id": {
+          "name": "prodotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verifica": {
+          "name": "verifica",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "punto_controllo_id": {
           "name": "punto_controllo_id",
           "type": "uuid",
@@ -13484,7 +12920,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "voce_piano_pulizie_prodotto_idx": {
+          "name": "voce_piano_pulizie_prodotto_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prodotto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "voce_piano_pulizie_tenant_id_tenant_id_fk": {
           "name": "voce_piano_pulizie_tenant_id_tenant_id_fk",
@@ -13518,6 +12976,15 @@
           "tableFrom": "voce_piano_pulizie",
           "tableTo": "punto_controllo",
           "columnsFrom": ["tenant_id", "punto_controllo_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "voce_piano_pulizie_prodotto_fk": {
+          "name": "voce_piano_pulizie_prodotto_fk",
+          "tableFrom": "voce_piano_pulizie",
+          "tableTo": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id", "prodotto_id"],
           "columnsTo": ["tenant_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
