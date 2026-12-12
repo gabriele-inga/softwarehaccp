@@ -21,6 +21,7 @@ export const testiDocumenti = {
     daRinnovare: 'In scadenza o scaduti',
     formazione: 'Formazione · {{titolo}}',
     manutenzione: 'Manutenzione · {{titolo}}',
+    strumento: 'Verifica dello strumento · {{titolo}}',
     nessuno: 'Nessun documento con questi filtri.',
     apri: 'Apri {{titolo}}',
     aziendale: 'aziendale',

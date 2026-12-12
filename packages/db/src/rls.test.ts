@@ -174,9 +174,11 @@ describe('ruoli e configurazione RLS', () => {
       'scia_sede',
       'sede',
       'stampa_etichetta_prodotto',
+      'strumento_misura',
       'tenant',
       'traduzione_etichetta',
       'verifica_interna',
+      'verifica_strumento',
       'voce_piano_pulizie',
     ]);
     for (const t of tabelle)

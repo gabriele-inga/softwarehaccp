@@ -77,6 +77,7 @@ export function puntoPubblico(p: RigaPunto) {
     attivo: p.attivo,
     configurato: p.configurato,
     valoriEsempio: p.valoriEsempio,
+    strumentoObbligatorio: p.strumentoObbligatorio,
   };
 }
 
@@ -136,6 +137,7 @@ export const CONFRONTATI = [
   'attivo',
   'configurato',
   'valoriEsempio',
+  'strumentoObbligatorio',
 ] as const;
 
 /** Il modello dell'azienda copiato dal template; se manca si copia ora (con audit). */
@@ -272,6 +274,7 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
           attivo: true,
           configurato: configurazioneCompleta(campi, limiti, frequenza),
           valoriEsempio: b.valoriEsempio ?? false,
+          strumentoObbligatorio: b.strumentoObbligatorio ?? false,
         });
         await pianificaPunto(tx, nuovo);
         const pubblico = puntoPubblico(nuovo);
@@ -398,6 +401,9 @@ export function rottePunti(istanza: FastifyInstance, { db }: { db: Db }): void {
             ? {}
             : { puntoCriticoCodice: b.puntoCriticoCodice }),
           ...(b.attivo === undefined ? {} : { attivo: b.attivo }),
+          ...(b.strumentoObbligatorio === undefined
+            ? {}
+            : { strumentoObbligatorio: b.strumentoObbligatorio }),
           limiti,
           frequenza,
           configurato: configurazioneCompleta(campi, limiti, frequenza),

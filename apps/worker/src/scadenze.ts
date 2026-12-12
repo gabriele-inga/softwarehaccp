@@ -1,6 +1,6 @@
 /**
- * Scadenze (F-157, F-070): ogni ora, per ogni tenant, documenti, attestati di formazione e piani
- * di manutenzione generano un avviso quando entrano nel preavviso ("in scadenza") e uno quando
+ * Scadenze (F-157, F-070): ogni ora, per ogni tenant, documenti, attestati di formazione, piani
+ * di manutenzione e verifiche degli strumenti di misura (F-221) generano un avviso quando entrano nel preavviso ("in scadenza") e uno quando
  * scadono, una sola volta per soglia e per data di scadenza (`scadenza_avvisata`): una nuova
  * data (rinnovo, intervento) riapre gli avvisi. Il preavviso è quello dell'elemento (categoria
  * del documento, attestato, piano), altrimenti l'anticipo della regola di notifica (F-067);
@@ -13,6 +13,7 @@ import {
   elencoRegole,
   manutenzioniInScadenza,
   segnaSogliaAvvisata,
+  strumentiInScadenza,
   type ScadenzaDaValutare,
   type Tx,
 } from '@haccp/db';
@@ -29,7 +30,7 @@ const dataIt = (d: string) => d.split('-').reverse().join('/');
 const ORIZZONTE_GIORNI = 366;
 
 interface Tipo {
-  entitaTipo: 'documento' | 'attestato_formazione' | 'manutenzione_piano';
+  entitaTipo: 'documento' | 'attestato_formazione' | 'manutenzione_piano' | 'strumento_misura';
   chiave: string;
   /** Evento per soglia e quello che porta l'anticipo nelle regole. */
   eventi: { in_scadenza: string; scaduto: string };
@@ -71,6 +72,23 @@ const TIPI: readonly Tipo[] = [
     elenco: manutenzioniInScadenza,
     link: (t, s) => `/t/${t}/attrezzature/${s.sedeId ?? ''}/${s.attrezzaturaId ?? ''}`,
     corpo: (s) => `${s.descrizione ?? ''} — prevista il ${dataIt(s.scadenza)}`,
+  },
+  {
+    // F-221: prossima verifica o taratura di uno strumento di misura.
+    entitaTipo: 'strumento_misura',
+    chiave: 'strum',
+    eventi: {
+      in_scadenza: 'strumento.verifica_scaduta',
+      scaduto: 'strumento.verifica_scaduta',
+    },
+    eventoAnticipo: 'strumento.verifica_scaduta',
+    titoli: {
+      in_scadenza: 'Verifica dello strumento in scadenza',
+      scaduto: 'Verifica dello strumento scaduta',
+    },
+    elenco: strumentiInScadenza,
+    link: (t, s) => `/t/${t}/strumenti/${s.sedeId ?? ''}/${s.id}`,
+    corpo: (s) => `Verifica prevista entro il ${dataIt(s.scadenza)}`,
   },
 ];
 

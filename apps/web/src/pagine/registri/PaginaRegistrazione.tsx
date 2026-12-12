@@ -13,6 +13,7 @@ import { Miniatura } from '../compila/CampoFoto.js';
 import { ModuloCompilazione } from '../compila/ModuloCompilazione.js';
 import { statoDaValori } from '../compila/modulo-compila.js';
 import { dataOra, StatoEsito } from './PaginaRegistri.js';
+import { StrumentoUsato } from '../strumenti/StrumentoUsato.js';
 import { Valori } from './Valori.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri/$registrazioneId');
@@ -43,6 +44,7 @@ function Versione({
         <StatoEsito esito={v.esito} />
       </div>
       <Valori campi={campi} valori={v.valori} fuoriLimite={v.fuoriLimite} />
+      {v.strumento ? <StrumentoUsato nome={v.strumento.nome} /> : null}
       {campi
         .filter((c) => c.tipo === 'foto')
         .flatMap((c) => {
@@ -141,17 +143,29 @@ function Correzione({
     <ModuloCompilazione
       tenantId={tenantId}
       // La correzione usa la versione del modello compilata dall'originale.
-      dati={{ ...compilazione.data, campi: dati.campi }}
+      dati={{
+        ...compilazione.data,
+        campi: dati.campi,
+        // F-221: lo strumento della versione corretta resta selezionabile anche se disattivato.
+        strumenti: [
+          ...(compilazione.data.strumenti ?? []),
+          ...(ultima.strumento &&
+          !(compilazione.data.strumenti ?? []).some((s) => s.id === ultima.strumento?.id)
+            ? [{ ...ultima.strumento, stato: 'non_programmato' as const }]
+            : []),
+        ],
+      }}
       iniziali={{
         stato: statoDaValori(dati.campi, ultima.valori),
         azione: ultima.azioneCorrettiva,
+        strumentoId: ultima.strumento?.id ?? null,
       }}
       conMotivo
       inCorso={correggi.isPending}
       errore={correggi.error}
-      onConferma={({ valori, azioneCorrettiva, motivo }) => {
+      onConferma={({ valori, azioneCorrettiva, motivo, strumentoId }) => {
         correggi.mutate(
-          { registrazioneId: ultima.id, id, valori, azioneCorrettiva, motivo },
+          { registrazioneId: ultima.id, id, valori, azioneCorrettiva, motivo, strumentoId },
           { onSuccess: onFatto },
         );
       }}

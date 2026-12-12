@@ -33,6 +33,7 @@ export const testiNotifiche = {
       'formazione.in_scadenza': 'Attestato di formazione in scadenza',
       'formazione.scaduta': 'Attestato di formazione scaduto',
       'file.infetto': 'File bloccato dall’antivirus',
+      'strumento.verifica_scaduta': 'Verifica di uno strumento di misura in scadenza o scaduta',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',
       'personale.non_disponibile': 'Addetto non disponibile alla manipolazione',

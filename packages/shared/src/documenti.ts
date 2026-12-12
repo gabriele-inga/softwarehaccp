@@ -150,10 +150,11 @@ export const schemaElencoDocumenti = z.object({ documenti: z.array(schemaDocumen
 export const schemaElencoCategorie = z.object({ categorie: z.array(schemaCategoriaDocumento) });
 
 /** F-057: scadenze unificate (documenti; manutenzioni F-157; attestati di formazione F-059). */
-export const TIPI_SCADENZA = ['documento', 'manutenzione', 'formazione'] as const;
+/** F-221: `strumento` = prossima verifica di uno strumento di misura. */
+export const TIPI_SCADENZA = ['documento', 'manutenzione', 'formazione', 'strumento'] as const;
 export const schemaScadenza = z.object({
   tipo: z.enum(TIPI_SCADENZA),
-  /** Documento o piano di manutenzione. */
+  /** Documento, piano di manutenzione, attestato o strumento di misura (F-221). */
   id: z.uuid(),
   /** F-157: per le manutenzioni, l'attrezzatura (per aprirne la scheda). */
   attrezzaturaId: z.uuid().nullable().optional(),

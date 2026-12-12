@@ -101,6 +101,51 @@ describe('scadenze', () => {
     expect(righe.map((r) => r.titolo)).toEqual(['Manutenzione in scadenza: Forno']);
   });
 
+  it('F-221: verifiche degli strumenti nel preavviso e scadute; non i disattivati', async () => {
+    const tenantId = randomUUID();
+    const sedeId = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into sede (id, tenant_id, nome) values (${sedeId}, ${tenantId}, 'S')`;
+    const strumento = async (
+      nome: string,
+      prossima: string | null,
+      preavviso: number | null,
+      attivo = true,
+    ) => {
+      const id = randomUUID();
+      await admin`insert into strumento_misura (id, tenant_id, sede_id, nome, tipo,
+          prossima_verifica_il, preavviso_giorni, attivo)
+        values (${id}, ${tenantId}, ${sedeId}, ${nome}, 'termometro', ${prossima}, ${preavviso},
+          ${attivo})`;
+      return id;
+    };
+    const scaduto = await strumento('Sonda 1', '2026-09-30', null);
+    // ESEMPIO – valore dimostrativo: preavviso di 10 giorni solo per la prova.
+    const vicino = await strumento('Sonda 2', '2026-10-08', 10);
+    await strumento('Sonda 3', '2026-12-31', 10);
+    await strumento('Sonda 4', null, null);
+    await strumento('Sonda 5', '2026-09-01', null, false);
+    await esegui(tenantId, new Date('2026-10-02T10:00:00Z'));
+    await esegui(tenantId, new Date('2026-10-02T11:00:00Z'));
+    const righe = await admin<{ chiave: string; titolo: string; link: string; evento: string }[]>`
+      select chiave, titolo, link, evento from notifica_outbox where tenant_id = ${tenantId}
+      order by titolo`;
+    expect(righe).toEqual([
+      {
+        chiave: `strum:${vicino}:2026-10-08:in_scadenza`,
+        titolo: 'Verifica dello strumento in scadenza: Sonda 2',
+        link: `/t/${tenantId}/strumenti/${sedeId}/${vicino}`,
+        evento: 'strumento.verifica_scaduta',
+      },
+      {
+        chiave: `strum:${scaduto}:2026-09-30:scaduto`,
+        titolo: 'Verifica dello strumento scaduta: Sonda 1',
+        link: `/t/${tenantId}/strumenti/${sedeId}/${scaduto}`,
+        evento: 'strumento.verifica_scaduta',
+      },
+    ]);
+  });
+
   it('F-070: documenti e attestati, in scadenza e poi scaduti, una volta per soglia', async () => {
     const tenantId = randomUUID();
     const sedeId = randomUUID();
