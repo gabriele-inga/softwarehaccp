@@ -43,6 +43,7 @@ import { testiRifiuti } from './it/rifiuti.js';
 import { testiOrganigramma } from './it/organigramma.js';
 import { testiRegionale } from './it/regionale.js';
 import { testiIgiene } from './it/igiene.js';
+import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -85,5 +86,6 @@ export const it = {
   ...testiOrganigramma,
   ...testiRegionale,
   ...testiIgiene,
+  ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;
