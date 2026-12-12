@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { svgCodice } from './etichetta.js';
 import { pdfEtichetta } from './index.js';
 
 describe('pdf dell’etichetta di prodotto (F-304)', () => {
@@ -102,5 +103,27 @@ describe('formati dell’etichetta (F-305)', () => {
     expect(pv.html).toContain(
       '<span class="voce">Prezzo al kg:</span> € 12,35/kg · <span class="voce">Prezzo:</span> € 5,40',
     );
+  });
+
+  it('codici GS1 in SVG (F-306): EAN-13, GS1-128, QR con l’URI, dati rifiutati', () => {
+    const conCodice = (codice: Parameters<typeof svgCodice>[0]) =>
+      pdfEtichetta({ azienda: 'C' }, { ...base, codice }, new Date()).html;
+    const ean = conCodice({ tipo: 'ean13', valore: '9520123456788', testo: '9520123456788' });
+    expect(ean).toContain('class="codice codice-ean13"><svg');
+    expect(ean).toContain('provate con uno scanner');
+    const gs1 = '(01)09520123456788(17)261213(10)T1';
+    expect(conCodice({ tipo: 'gs1_128', valore: gs1, testo: gs1 })).toContain(
+      'class="codice codice-gs1_128"><svg',
+    );
+    const uri = 'https://id.gs1.org/01/09520123456788/10/T1?17=261213';
+    const dl = conCodice({ tipo: 'digital_link', valore: uri, testo: uri });
+    expect(dl).toContain('codice-digital_link"><svg');
+    expect(dl).toContain(`<p class="uri">${uri}</p>`);
+    // Cifra di controllo errata: bwip-js rifiuta, il PDF lo dice senza disegnare barre.
+    expect(svgCodice({ tipo: 'ean13', valore: '9520123456789', testo: '' })).toBeNull();
+    expect(conCodice({ tipo: 'ean13', valore: '9520123456789', testo: '9520123456789' })).toContain(
+      '<strong>Codice non generato:</strong> 9520123456789',
+    );
+    expect(pdfEtichetta({ azienda: 'C' }, base, new Date()).html).not.toContain('<svg');
   });
 });

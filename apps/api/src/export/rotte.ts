@@ -209,6 +209,7 @@ export function rotteExport(
             formato: b.formato ?? 'completo',
             pesoNettoG: b.pesoNettoG ?? null,
             prezzoKg: b.prezzoKg ?? null,
+            codice: b.codice ?? 'nessuno',
           };
         }
         if (b.tipo === 'modulo_vuoto') {

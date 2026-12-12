@@ -1,11 +1,14 @@
 import {
   FORMATI_ETICHETTA,
+  gtinValido,
+  TIPI_CODICE_ETICHETTA,
   TIPI_DATA_ETICHETTA,
   UNITA_QUANTITA_NETTA,
   type DatiEtichetta,
   type EtichettaComposta,
   type FormatoEtichetta,
   type StampaEtichetta,
+  type TipoCodiceEtichetta,
   type TipoDataEtichetta,
 } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -46,14 +49,18 @@ export function PaginaEtichetta() {
     formato: 'completo' as FormatoEtichetta,
     pesoNetto: '',
     prezzoKg: '',
+    codice: 'nessuno' as TipoCodiceEtichetta,
   });
   // Parametri validi della stampa: i numeri errati non si inviano.
   const peso = numero(stampa.pesoNetto);
   const prezzo = numero(stampa.prezzoKg);
   const conPeso = stampa.formato === 'peso_variabile';
   const conPrezzo = conPeso || stampa.formato === 'sfuso';
+  // Il cartello dello sfuso non porta codici (F-306).
+  const conCodice = stampa.formato !== 'sfuso';
   const parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string } = {
     formato: stampa.formato,
+    ...(conCodice && stampa.codice !== 'nessuno' ? { codice: stampa.codice } : {}),
     ...(stampa.lotto.trim() ? { lotto: stampa.lotto.trim() } : {}),
     ...(stampa.dataProduzione ? { dataProduzione: stampa.dataProduzione } : {}),
     ...(conPeso && peso !== null && Number.isFinite(peso) && peso > 0 ? { pesoNettoG: peso } : {}),
@@ -115,6 +122,25 @@ export function PaginaEtichetta() {
                 ))}
               </select>
             </label>
+            {conCodice ? (
+              <label className="flex flex-col gap-1">
+                <span className="font-medium">{t('codice')}</span>
+                <select
+                  className={classeSelect}
+                  value={stampa.codice}
+                  onChange={(e) => {
+                    const codice = e.target.value as TipoCodiceEtichetta;
+                    setStampa((s) => ({ ...s, codice }));
+                  }}
+                >
+                  {TIPI_CODICE_ETICHETTA.map((c) => (
+                    <option key={c} value={c}>
+                      {t(`codici.${c}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
               {conPeso ? (
                 <Campo
@@ -232,6 +258,13 @@ function Anteprima({ e }: { e: EtichettaComposta }) {
         .map((x) => (
           <p key={x}>{x}</p>
         ))}
+      {e.codice ? (
+        <p className="mt-1 break-all font-mono text-xs">
+          <span className="font-sans font-medium">{t(`codici.${e.codice.tipo}`)}:</span>{' '}
+          {e.codice.testo}
+          <span className="block font-sans text-neutro-700">{t('codiceNelPdf')}</span>
+        </p>
+      ) : null}
       {e.mancanze.length > 0 ? (
         <p className="mt-2 font-medium text-stato-attenzione">
           {t('mancano')} {e.mancanze.map((m) => t(`mancanze.${m}`)).join('; ')}
@@ -283,11 +316,13 @@ function ModuloEtichetta(props: {
     istruzioniUso: d.istruzioniUso ?? '',
     operatore: d.operatore ?? '',
     origine: d.origine ?? '',
+    gtin: d.gtin ?? '',
     quid: d.quid,
     mostraNutrizione: d.mostraNutrizione,
     mostraTracce: d.mostraTracce,
   });
   const [erroreNumero, setErroreNumero] = useState(false);
+  const [erroreGtin, setErroreGtin] = useState(false);
   const imposta = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setF((x) => ({ ...x, [k]: e.target.value }));
   };
@@ -299,7 +334,10 @@ function ModuloEtichetta(props: {
       (quantita !== null && !(Number.isFinite(quantita) && quantita > 0)) ||
       (giorni !== null && !(Number.isInteger(giorni) && giorni >= 0));
     setErroreNumero(errato);
-    if (errato) return;
+    const gtin = f.gtin.trim();
+    const gtinErrato = gtin !== '' && !gtinValido(gtin);
+    setErroreGtin(gtinErrato);
+    if (errato || gtinErrato) return;
     salva.mutate({
       denominazione: f.denominazione,
       quantitaNetta: quantita,
@@ -310,6 +348,7 @@ function ModuloEtichetta(props: {
       istruzioniUso: f.istruzioniUso,
       operatore: f.operatore,
       origine: f.origine,
+      gtin,
       quid: f.quid,
       mostraNutrizione: f.mostraNutrizione,
       mostraTracce: f.mostraTracce,
@@ -392,6 +431,15 @@ function ModuloEtichetta(props: {
           maxLength={200}
           value={f.origine}
           onChange={imposta('origine')}
+        />
+        <Campo
+          etichetta={t('gtin')}
+          aiuto={t('gtinAiuto')}
+          inputMode="numeric"
+          maxLength={14}
+          value={f.gtin}
+          onChange={imposta('gtin')}
+          errori={erroreGtin ? [t('errori.gtin')] : undefined}
         />
         {props.righe.length > 0 ? (
           <fieldset className="flex flex-col gap-1">

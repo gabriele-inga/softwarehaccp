@@ -176,6 +176,43 @@ describe('etichetta di prodotto (F-304)', () => {
         }),
       ),
     ).toBe('NON_PRODOTTO');
+
+    // F-306: GTIN con cifra di controllo, codici nell'anteprima e nell'export.
+    expect(codiceErrore(await put(torta, { ...DATI, gtin: '9520123456789' }))).toBe('VALIDAZIONE');
+    const conGtin = await put(torta, { ...DATI, gtin: ' 9520123456788 ' });
+    expect(conGtin.statusCode, conGtin.body).toBe(200);
+    expect(conGtin.json<Etichetta>().dati).toMatchObject({ gtin: '9520123456788' });
+    const codice = async (q: string) =>
+      (
+        await chiama(
+          'GET',
+          `${t}/ricette/${torta}/etichetta?lotto=T1&dataProduzione=2026-12-10&${q}`,
+          amministratore,
+        )
+      ).json<{ anteprima: { codice: unknown; mancanze: string[] } }>().anteprima;
+    expect((await codice('codice=gs1_128')).codice).toEqual({
+      tipo: 'gs1_128',
+      valore: '(01)09520123456788(17)261213(10)T1',
+      testo: '(01)09520123456788(17)261213(10)T1',
+    });
+    expect((await codice('codice=digital_link')).codice).toMatchObject({
+      valore: 'https://id.gs1.org/01/09520123456788/10/T1?17=261213',
+    });
+    expect((await codice('codice=ean13')).codice).toMatchObject({ valore: '9520123456788' });
+    // Senza GTIN il codice non c'è e lo si dice (stringa vuota = GTIN tolto).
+    await put(torta, { ...DATI, gtin: '' });
+    const senza = await codice('codice=ean13');
+    expect(senza.codice).toBeNull();
+    expect(senza.mancanze).toContain('gtin');
+    const conCodice = await chiama('POST', `${t}/export`, amministratore, {
+      tipo: 'etichetta_prodotto',
+      ricettaId: torta,
+      codice: 'digital_link',
+    });
+    expect(conCodice.statusCode, conCodice.body).toBe(202);
+    const [jobCodice] = await admin<{ parametri: unknown }[]>`
+      select parametri from export_job where id = ${conCodice.json<{ id: string }>().id}`;
+    expect(jobCodice?.parametri).toMatchObject({ codice: 'digital_link' });
   });
 
   it('permessi e isolamento', async () => {

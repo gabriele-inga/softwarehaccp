@@ -30,6 +30,8 @@ export async function seminaEtichette(ctx: ContestoDemo): Promise<void> {
       istruzioniUso: 'Scaldare in forno prima del consumo.',
       operatore: 'Ristorante demo, via di Esempio 1',
       origine: null,
+      // GTIN degli esempi GS1 (prefisso 952, riservato alle dimostrazioni): F-306.
+      gtin: '9520123456788',
       quid: [],
       mostraNutrizione: true,
       mostraTracce: true,

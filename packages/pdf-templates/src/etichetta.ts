@@ -4,9 +4,38 @@
  * dell'etichetta. Misure e caratteri per formato in `FORMATI` (scelte di impaginazione;
  * altezza della x sopra 1,2 mm, o 0,9 mm sotto 80 cm²: art. 13 par. 2–3 Reg. UE 1169/2011).
  * Calcolo automatico da verificare: mai «conforme».
- * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-305-formati-etichetta.md
+ * Codici GS1 (F-306) disegnati in SVG con bwip-js, che rifiuta da sé i dati non validi.
+ * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-305-formati-etichetta.md,
+ * docs/ricerche/F-306-codici-gs1.md
  */
+import bwipjs from 'bwip-js/node';
 import { documentoPdf, escapa, type Intestazione } from './documento.js';
+
+/** Codice da stampare: `valore` è il dato codificato, `testo` quello leggibile. */
+export interface CodiceEtichettaPdf {
+  tipo: 'ean13' | 'gs1_128' | 'digital_link';
+  valore: string;
+  testo: string;
+}
+
+const BCID = { ean13: 'ean13', gs1_128: 'gs1-128', digital_link: 'qrcode' } as const;
+
+/**
+ * SVG del codice; `null` se il generatore rifiuta i dati (non dovrebbe: sono già validati).
+ * Il testo leggibile dell'EAN-13 e del GS1-128 lo disegna bwip-js sotto le barre; l'URI del
+ * Digital Link si scrive in chiaro sotto il QR.
+ */
+export function svgCodice(c: CodiceEtichettaPdf): string | null {
+  try {
+    return bwipjs.toSVG({
+      bcid: BCID[c.tipo],
+      text: c.valore,
+      ...(c.tipo === 'digital_link' ? { eclevel: 'M' } : { includetext: true, height: 12 }),
+    });
+  } catch {
+    return null;
+  }
+}
 
 export type FormatoEtichettaPdf =
   'completo' | 'retro' | 'piccola' | 'minima' | 'sfuso' | 'peso_variabile';
@@ -53,6 +82,8 @@ export interface DatiEtichettaPdf {
     riferimento: string;
     righe: { nome: string; valore: string; diCui: boolean }[];
   } | null;
+  /** F-306: codice GS1 da stampare. */
+  codice?: CodiceEtichettaPdf | null;
   /** Indicazioni mancanti, già in italiano, da elencare fuori dall'etichetta. */
   mancanze: string[];
 }
@@ -99,6 +130,15 @@ export function pdfEtichetta(
       ? `<p><strong>Da completare prima dell’uso:</strong> ${d.mancanze.map(escapa).join('; ')}.</p>`
       : '';
   const nota = NOTE_FORMATO[formato];
+  const svg = d.codice ? svgCodice(d.codice) : null;
+  // Larghezze di impaginazione, non requisiti GS1: la lettura va provata con uno scanner.
+  const codice = d.codice
+    ? svg
+      ? `<div class="codice codice-${d.codice.tipo}">${svg}${
+          d.codice.tipo === 'digital_link' ? `<p class="uri">${escapa(d.codice.testo)}</p>` : ''
+        }</div>`
+      : `<p><strong>Codice non generato:</strong> ${escapa(d.codice.testo)}</p>`
+    : '';
   const corpo = `<style>
   .etichetta { width: ${String(f.larghezza)}mm; min-height: ${String(f.altezza)}mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: ${formato === 'minima' ? '1.5' : '3'}mm; font-family: Arial, sans-serif; font-size: ${String(f.pt)}pt; line-height: 1.25; color: #000; overflow-wrap: anywhere; }
   .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; }
@@ -107,6 +147,10 @@ export function pdfEtichetta(
   .etichetta table.nutr { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: ${String(f.pt)}pt; }
   .etichetta table.nutr th, .etichetta table.nutr td { border: 0.2mm solid #000; padding: 0.4mm 0.8mm; text-align: left; }
   .etichetta table.nutr td.dicui { padding-left: 3mm; }
+  .etichetta .codice { margin-top: 1.5mm; }
+  .etichetta .codice svg { display: block; width: 100%; max-width: 45mm; height: auto; }
+  .etichetta .codice-digital_link svg { width: 18mm; }
+  .etichetta .codice .uri { font-size: 6pt; overflow-wrap: anywhere; }
   .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }
 </style>
 <div class="etichetta formato-${formato}">
@@ -123,9 +167,11 @@ ${riga(null, d.istruzioniUso)}
 ${riga(null, d.lotto)}
 ${riga('Origine:', d.origine)}
 ${riga(null, d.operatore)}
+${codice}
 </div>
 <div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
+${d.codice ? '<p>Codice GS1: il GTIN è quello inserito dall’operatore; dimensioni e leggibilità del simbolo vanno provate con uno scanner sulla stampante in uso.</p>' : ''}
 <p>Calcolo automatico, da verificare: elenco degli ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati e arrotondati. La responsabilità delle informazioni resta dell’operatore del settore alimentare.</p>
 ${mancanze}
 </div>`;

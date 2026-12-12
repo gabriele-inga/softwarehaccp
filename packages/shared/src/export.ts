@@ -1,6 +1,7 @@
 /** Esportazioni PDF (F-076): richiesta, stato e collegamento di scaricamento a scadenza. */
 import { z } from 'zod';
 import { FORMATI_ETICHETTA } from './etichetta.js';
+import { TIPI_CODICE_ETICHETTA } from './gs1.js';
 
 /** Coda del worker che genera i PDF: dati solo identificativi. */
 export const CODA_EXPORT = 'export-pdf';
@@ -71,6 +72,8 @@ export const schemaRichiestaExport = z
     formato: z.enum(FORMATI_ETICHETTA).optional(),
     pesoNettoG: z.number().positive().max(100_000).optional(),
     prezzoKg: z.number().min(0).max(100_000).optional(),
+    /** F-306: codice GS1 da stampare. */
+    codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
@@ -125,6 +128,7 @@ export const schemaParametriEtichetta = z.object({
   formato: z.enum(FORMATI_ETICHETTA).optional(),
   pesoNettoG: z.number().nullable().optional(),
   prezzoKg: z.number().nullable().optional(),
+  codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
 });
 
 /** F-098: parametri del report di un audit interno. */

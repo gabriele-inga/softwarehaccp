@@ -22,9 +22,13 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page }
   await expect(anteprima.getByText(/Da consumare entro il \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
   // Il sugo ha materie prime senza scheda: allergeni e nutrizione da completare.
   await expect(anteprima.getByText(/allergeni non indicati/)).toBeVisible();
-  await page.getByLabel('Lotto').fill('PZ-1');
+  await page.getByLabel('Lotto', { exact: true }).fill('PZ-1');
   await expect(anteprima.getByText('L PZ-1')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scarica l’etichetta in PDF' })).toBeVisible();
+  // F-306: GTIN dimostrativo e GS1-128 con data e lotto.
+  await expect(page.getByLabel('GTIN (codice EAN) del prodotto')).toHaveValue('9520123456788');
+  await page.getByLabel('Codice da stampare').selectOption('gs1_128');
+  await expect(anteprima.getByText(/\(01\)09520123456788\(17\)\d{6}\(10\)PZ-1/)).toBeVisible();
   // F-305: cartello per lo sfuso con il prezzo al kg, senza lotto né data.
   await page.getByLabel('Formato').selectOption({ label: 'Cartello per prodotto sfuso' });
   await page.getByLabel('Prezzo al kg (€)').fill('18');
