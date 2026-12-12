@@ -23,7 +23,7 @@ export function IndicatoreStato({ stato, children, className }: ProprietaIndicat
     <span
       data-stato={stato}
       className={classi(
-        'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm font-semibold',
+        'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap',
         aspetto.classi,
         className,
       )}

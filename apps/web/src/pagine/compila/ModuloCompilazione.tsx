@@ -3,7 +3,7 @@
  * registrazioni e (F-049) per le correzioni, che chiedono anche il motivo.
  */
 import { conDurate, valutaLimiti, type CampoModello, type Compilazione } from '@haccp/shared';
-import { classi, IndicatoreStato } from '@haccp/ui';
+import { Avviso, classi, classiControllo, IndicatoreStato, Scheda } from '@haccp/ui';
 import { Delete } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,12 +24,13 @@ import {
   type Tasto,
 } from './modulo-compila.js';
 
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const ALTRO = '__altro__';
 
 function Tastierino({ onTasto, decimali }: { onTasto: (t: Tasto) => void; decimali: number }) {
   const { t } = useTranslation('compila');
-  const tasto = 'min-h-14 rounded-lg border border-neutro-300 bg-white text-2xl font-semibold';
+  const tasto =
+    'min-h-14 rounded-lg bg-superficie text-2xl font-semibold shadow-pulsante hover:bg-superficie-tenue active:bg-neutro-200 active:shadow-none';
   return (
     <div role="group" aria-label={t('tastierino')} className="grid grid-cols-4 gap-2">
       <div className="col-span-3 grid grid-cols-3 gap-2">
@@ -90,9 +91,9 @@ export function RiepilogoLimiti({ dati }: { dati: Compilazione }) {
     .filter((r) => r.parti.length > 0);
   if (righe.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <p>
-        <span className="font-medium">{t('limiti')}:</span>{' '}
+    <Avviso tono="info">
+      <p className="font-normal">
+        <span className="font-semibold">{t('limiti')}:</span>{' '}
         {righe
           .map(
             ({ c, parti }) =>
@@ -107,11 +108,11 @@ export function RiepilogoLimiti({ dati }: { dati: Compilazione }) {
           .join(' — ')}
       </p>
       {dati.valoriEsempio ? (
-        <IndicatoreStato stato="attenzione" className="self-start">
+        <IndicatoreStato stato="attenzione" className="mt-2 self-start">
           {t('esempio')}
         </IndicatoreStato>
       ) : null}
-    </div>
+    </Avviso>
   );
 }
 
@@ -142,14 +143,14 @@ function CampoNumero({
       </label>
       <div
         className={classi(
-          'flex items-center justify-center gap-2 rounded-lg border-2 bg-white px-3 py-2',
+          'flex items-center justify-center gap-2 rounded-lg border-2 bg-superficie px-3 py-2',
           fuori === true
-            ? 'border-stato-critico'
+            ? 'border-tono-critico-forte bg-tono-critico-sfondo/40'
             : fuori === false
-              ? 'border-stato-ok'
+              ? 'border-tono-successo bg-tono-successo-sfondo/40'
               : attivo
-                ? 'border-primario'
-                : 'border-neutro-300',
+                ? 'border-accento'
+                : 'border-bordo-controllo',
         )}
       >
         <input
@@ -166,7 +167,7 @@ function CampoNumero({
           }}
           className="min-h-tocco w-32 bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
         />
-        {campo.unita ? <span className="text-2xl text-neutro-700">{campo.unita}</span> : null}
+        {campo.unita ? <span className="text-2xl text-neutro-600">{campo.unita}</span> : null}
       </div>
       <div aria-live="polite" className="min-h-8">
         {fuori === true ? (
@@ -248,10 +249,10 @@ function CampoGenerico({
                   onValore(v);
                 }}
                 className={classi(
-                  'min-h-tocco rounded-lg border text-lg font-semibold',
+                  'min-h-tocco rounded-lg text-lg font-semibold',
                   valore === v
-                    ? 'border-primario bg-primario text-primario-testo'
-                    : 'border-neutro-300 bg-white',
+                    ? 'bg-primario text-primario-testo shadow-pulsante-scuro'
+                    : 'bg-superficie shadow-pulsante hover:bg-superficie-tenue',
                 )}
               >
                 {v ? t('si') : t('no')}
@@ -499,7 +500,7 @@ export function ModuloCompilazione({
             />
           );
         return (
-          <div key={c.chiave} className="flex flex-col gap-2">
+          <Scheda key={c.chiave}>
             {contenuto}
             {c.tipo === 'numero' && campoAttivo?.chiave === c.chiave ? (
               <Tastierino
@@ -511,17 +512,23 @@ export function ModuloCompilazione({
                 }}
               />
             ) : null}
-            {errore ? <p className="text-sm text-stato-critico">{t('obbligatorio')}</p> : null}
-          </div>
+            {errore ? (
+              <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
+            ) : null}
+          </Scheda>
         );
       })}
       {dati.campi.some((c) => !campoSupportato(c) && c.obbligatorio) ? (
-        <p className="text-sm text-neutro-700">{t('nonDisponibile')}</p>
+        <Avviso tono="attenzione">
+          <p>{t('nonDisponibile')}</p>
+        </Avviso>
       ) : null}
 
       {nonConforme ? (
-        <fieldset className="flex flex-col gap-1 rounded-lg border-2 border-stato-critico p-3">
-          <legend className="px-1 font-semibold">{t('azioneCorrettiva')}</legend>
+        <fieldset className="flex flex-col gap-1 rounded-lg border-2 border-tono-critico-forte bg-superficie p-4 shadow-scheda">
+          <legend className="px-1 text-titolo-sezione text-tono-critico">
+            {t('azioneCorrettiva')}
+          </legend>
           {[...dati.azioniCorrettive, ALTRO].map((a) => (
             <label key={a} className="flex min-h-tocco items-center gap-3">
               <input
@@ -549,19 +556,18 @@ export function ModuloCompilazione({
             />
           ) : null}
           {tentato && !azioneScelta ? (
-            <p className="text-sm text-stato-critico">{t('obbligatorio')}</p>
+            <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
           ) : null}
           {dati.apreNcAuto ? (
-            <p className="mt-1 flex gap-2 text-sm">
-              <span aria-hidden="true">⚠</span>
-              {t('avvisoNc')}
-            </p>
+            <Avviso tono="attenzione" className="mt-2">
+              <p>{t('avvisoNc')}</p>
+            </Avviso>
           ) : null}
         </fieldset>
       ) : null}
 
       {conMotivo ? (
-        <div className="flex flex-col gap-1">
+        <Scheda className="gap-1">
           <label htmlFor={idMotivo} className="font-medium">
             {t('motivoCorrezione')}
           </label>
@@ -576,9 +582,9 @@ export function ModuloCompilazione({
             }}
           />
           {tentato && !motivo.trim() ? (
-            <p className="text-sm text-stato-critico">{t('obbligatorio')}</p>
+            <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
           ) : null}
-        </div>
+        </Scheda>
       ) : null}
 
       {errore ? <AvvisoErrore errore={errore} /> : null}

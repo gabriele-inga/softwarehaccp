@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante } from '@haccp/ui';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { mappaErrore } from '../../api/errori.js';
@@ -42,13 +42,9 @@ export function InviaModulo({
 /** Messaggio di esito positivo (con simbolo, non solo colore). */
 export function AvvisoOk({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="status"
-      className="flex items-start gap-2 rounded-md bg-stato-ok-sfondo px-3 py-2 text-stato-ok"
-    >
-      <span aria-hidden="true">✓</span>
+    <Avviso tono="successo" role="status">
       <p>{children}</p>
-    </div>
+    </Avviso>
   );
 }
 

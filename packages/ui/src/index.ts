@@ -1,3 +1,4 @@
+export { Avviso, type ProprietaAvviso, type TonoAvviso } from './Avviso.js';
 export { Badge, variantiBadge, type ProprietaBadge, type Tono } from './Badge.js';
 export { classi } from './classi.js';
 export {
@@ -9,6 +10,7 @@ export {
   type ProprietaCampoTesto,
   type ProprietaSelezione,
 } from './Controlli.js';
+export { classiRigaElenco, ElencoRighe, type ProprietaElencoRighe } from './Elenco.js';
 export { IndicatoreStato, type ProprietaIndicatoreStato, type Stato } from './IndicatoreStato.js';
 export {
   ContenitorePagina,
@@ -23,3 +25,4 @@ export {
   type ProprietaIntestazioneScheda,
   type ProprietaScheda,
 } from './Scheda.js';
+export { classiTabella } from './Tabella.js';

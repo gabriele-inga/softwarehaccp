@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Avviso } from './Avviso.js';
 import { Badge } from './Badge.js';
 import { AreaTesto, CampoTesto, Selezione } from './Controlli.js';
+import { classiRigaElenco, ElencoRighe } from './Elenco.js';
 import { IndicatoreStato } from './IndicatoreStato.js';
 import { ContenitorePagina, IntestazionePagina } from './Pagina.js';
 import { Pulsante } from './Pulsante.js';
 import { IntestazioneScheda, Scheda } from './Scheda.js';
+import { classiTabella } from './Tabella.js';
 
 afterEach(cleanup);
 
@@ -184,5 +187,53 @@ describe('Controlli dei moduli', () => {
       expect(el.getAttribute('aria-invalid')).toBe('true');
       expect(el.className).toContain('border-tono-critico-forte');
     }
+  });
+});
+
+describe('Avviso (F-201)', () => {
+  it.each([
+    ['info', 'i'],
+    ['attenzione', '!'],
+    ['critico', '✕'],
+    ['successo', '✓'],
+  ] as const)('tono %s: simbolo %s nascosto, testo visibile, colori del tono', (tono, simbolo) => {
+    const { container } = render(<Avviso tono={tono}>Messaggio</Avviso>);
+    const radice = container.firstElementChild;
+    expect(radice?.getAttribute('data-tono')).toBe(tono);
+    expect(radice?.className).toContain(`bg-tono-${tono}-sfondo`);
+    expect(radice?.querySelector('[aria-hidden="true"]')?.textContent).toBe(simbolo);
+    expect(screen.getByText('Messaggio')).toBeDefined();
+    expect(radice?.hasAttribute('role')).toBe(false);
+  });
+
+  it('con role alert viene annunciato', () => {
+    render(
+      <Avviso tono="critico" role="alert">
+        Errore
+      </Avviso>,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('Errore');
+  });
+});
+
+describe('ElencoRighe e tabella (F-201)', () => {
+  it('righe separate da divisori; la riga cliccabile è alta almeno 48 px', () => {
+    render(
+      <ElencoRighe aria-label="Controlli">
+        <li>
+          <a href="/x" className={classiRigaElenco}>
+            Frigo 1
+          </a>
+        </li>
+      </ElencoRighe>,
+    );
+    expect(screen.getByRole('list', { name: 'Controlli' }).className).toContain('divide-y');
+    expect(screen.getByRole('link', { name: 'Frigo 1' }).className).toContain('min-h-tocco');
+  });
+
+  it('classi della tabella: intestazione grigia e righe separate', () => {
+    expect(classiTabella.intestazione).toContain('bg-superficie-tenue');
+    expect(classiTabella.riga).toContain('border-b');
+    expect(classiTabella.tabella).toContain('w-full');
   });
 });
