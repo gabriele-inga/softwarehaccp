@@ -186,7 +186,7 @@ describe('profilo regionale', () => {
       });
     });
     cleanup();
-    rispondi(true, [], 'lombardia');
+    rispondi(true, [], 'lazio');
     await apriPagina(`/t/${T}/impostazioni/regione`);
     expect(await screen.findByText(/la ricerca non ha trovato un atto verificato/)).toBeDefined();
   });
