@@ -132,7 +132,7 @@ const SOLO_AGGIUNTE = [
 
   // ── fine corsia A ──
   // ── corsia B ──
-
+  'etichetta_interna',
   // ── fine corsia B ──
 ];
 
@@ -158,7 +158,23 @@ const MAI_CANCELLATI = [
   'accesso_ispettore',
   // ── fine corsia A ──
   // ── corsia B ──
-
+  'materia_prima_scheda',
+  'etichetta_prodotto',
+  'menu_allergeni',
+  'contaminazione_crociata',
+  'scheda_prodotto',
+  'durata_interna',
+  'impostazioni_etichetta_interna',
+  'layout_etichetta',
+  'traduzione_etichetta',
+  'formato_stampa_etichetta',
+  'stampa_etichetta_prodotto',
+  'giacenza_etichettata',
+  'impostazioni_giacenze',
+  'contenitore_rifiuti',
+  'profilo_regionale',
+  'adempimento_regionale',
+  'impostazioni_igiene_personale',
   // ── fine corsia B ──
 ];
 
@@ -237,6 +253,33 @@ const GRANT_ATTESI: Record<string, string> = {
   accesso_ispettore: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
-
+  materia_prima_scheda: 'SIU',
+  etichetta_prodotto: 'SIU',
+  ricetta_ingrediente: 'SID',
+  menu_allergeni: 'SIU',
+  menu_allergeni_voce: 'SID',
+  contaminazione_crociata: 'SIU',
+  scheda_prodotto: 'SIU',
+  durata_interna: 'SIU',
+  etichetta_interna: 'SI',
+  impostazioni_etichetta_interna: 'SIU',
+  layout_etichetta: 'SIU',
+  traduzione_etichetta: 'SIU',
+  formato_stampa_etichetta: 'SIU',
+  // F-307: registro delle stampe, solo inserimenti.
+  stampa_etichetta_prodotto: 'SI',
+  // F-146: lo stato cambia (consumata/eliminata, avvisi), mai cancellate.
+  giacenza_etichettata: 'SIU',
+  impostazioni_giacenze: 'SIU',
+  // F-094: iscrizioni push dell'utente; si cancellano (disiscrizione, scadute).
+  sottoscrizione_push: 'SIUD',
+  // F-224: contenitori dei rifiuti; si disattiva il punto collegato.
+  contenitore_rifiuti: 'SIU',
+  // F-230: profilo e adempimenti regionali; si cambiano o si disattivano.
+  profilo_regionale: 'SIU',
+  adempimento_regionale: 'SIU',
+  // F-220: periodi di non disponibilità cancellati a fine conservazione (GDPR).
+  idoneita_manipolazione: 'SIUD',
+  impostazioni_igiene_personale: 'SIU',
   // ── fine corsia B ──
 };

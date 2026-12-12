@@ -32,7 +32,7 @@ export function stampanteChromium(eseguibile?: string): Stampante {
           format: 'A4',
           printBackground: true,
           preferCSSPageSize: true,
-          displayHeaderFooter: true,
+          displayHeaderFooter: !d.senzaIntestazione,
           headerTemplate: d.intestazione,
           footerTemplate: d.piede,
         });
