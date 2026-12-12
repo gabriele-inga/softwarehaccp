@@ -67,5 +67,28 @@ export * from './qualifica-fornitori-esempi.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+export * from './allergeni.js';
+export * from './contaminazione.js';
+export * from './csv-ricette.js';
+export * from './etichetta.js';
+export * from './etichette-interne.js';
+export * from './gs1.js';
+export * from './layout-etichetta.js';
+export * from './etichette-export.js';
+export * from './traduzioni-etichetta.js';
+export * from './banca-dati.js';
+export * from './formati-stampa.js';
+export * from './giacenze.js';
+export * from './push.js';
+export * from './stampe-etichetta.js';
+export * from './materie-prime.js';
+export * from './menu-allergeni.js';
+export * from './nutrizione.js';
+export * from './ricette.js';
+export * from './scheda-prodotto.js';
+export * from './rifiuti.js';
+export * from './organigramma.js';
+export * from './regioni.js';
+export * from './regionale.js';
+export * from './igiene-personale.js';
 // ── fine corsia B ──
