@@ -284,6 +284,8 @@ const GRANT_ATTESI: Record<string, string> = {
   codice_materia_prima: 'SIUD',
   lotto_interno: 'SI',
   richiamo: 'SIU',
+  food_cost_prodotto: 'SIU',
+  lotto_costo: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

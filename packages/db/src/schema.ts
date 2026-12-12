@@ -3610,6 +3610,86 @@ export const richiamo = pgTable(
   ],
 );
 
+/**
+ * F-207: parametri del food cost di un prodotto (aziendali). Tutti facoltativi e senza valori
+ * predefiniti: li inserisce l'azienda. Importi in euro, percentuali 0–100 (margine < 100).
+ */
+export const foodCostProdotto = pgTable(
+  'food_cost_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    manodoperaKg: numeric('manodopera_kg', { precision: 12, scale: 4, mode: 'number' }),
+    energiaKg: numeric('energia_kg', { precision: 12, scale: 4, mode: 'number' }),
+    speseGeneraliPerc: numeric('spese_generali_perc', { precision: 6, scale: 2, mode: 'number' }),
+    imballoPezzo: numeric('imballo_pezzo', { precision: 12, scale: 4, mode: 'number' }),
+    etichettaPezzo: numeric('etichetta_pezzo', { precision: 12, scale: 4, mode: 'number' }),
+    margineObiettivoPerc: numeric('margine_obiettivo_perc', {
+      precision: 6,
+      scale: 2,
+      mode: 'number',
+    }),
+    ivaPerc: numeric('iva_perc', { precision: 6, scale: 2, mode: 'number' }),
+    prezzoAttuale: numeric('prezzo_attuale', { precision: 12, scale: 4, mode: 'number' }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('food_cost_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'food_cost_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check(
+      'food_cost_prodotto_importi',
+      sql`(${t.manodoperaKg} IS NULL OR ${t.manodoperaKg} >= 0) AND (${t.energiaKg} IS NULL OR ${t.energiaKg} >= 0) AND (${t.imballoPezzo} IS NULL OR ${t.imballoPezzo} >= 0) AND (${t.etichettaPezzo} IS NULL OR ${t.etichettaPezzo} >= 0) AND (${t.prezzoAttuale} IS NULL OR ${t.prezzoAttuale} >= 0)`,
+    ),
+    check(
+      'food_cost_prodotto_percentuali',
+      sql`(${t.speseGeneraliPerc} IS NULL OR ${t.speseGeneraliPerc} BETWEEN 0 AND 1000) AND (${t.margineObiettivoPerc} IS NULL OR (${t.margineObiettivoPerc} >= 0 AND ${t.margineObiettivoPerc} < 100)) AND (${t.ivaPerc} IS NULL OR ${t.ivaPerc} BETWEEN 0 AND 100)`,
+    ),
+  ],
+);
+
+/**
+ * F-207: costo d'acquisto di un lotto ricevuto (per unità: kg, l o pz), scritto all'arrivo. Il
+ * più recente di una materia prima è il suo «prezzo dall'ultimo arrivo».
+ */
+export const lottoCosto = pgTable(
+  'lotto_costo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    costoUnitario: numeric('costo_unitario', { precision: 12, scale: 4, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('lotto_costo_lotto_key').on(t.tenantId, t.lottoId),
+    foreignKey({
+      name: 'lotto_costo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_costo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_costo_importo', sql`${t.costoUnitario} >= 0`),
+    check('lotto_costo_unita', sql`${t.unita} IN ('kg', 'l', 'pz')`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

@@ -1275,6 +1275,20 @@
       "when": 1797109237521,
       "tag": "0181_registro_richiami_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1797110028937,
+      "tag": "0182_food_cost",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1797110031783,
+      "tag": "0183_food_cost_rls",
+      "breakpoints": true
     }
   ]
 }
