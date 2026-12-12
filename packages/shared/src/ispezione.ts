@@ -34,6 +34,22 @@ export const schemaIspezione = z
         }),
       )
       .nullable(),
+    /**
+     * F-231: procedure operative in vigore della sede e aziendali (versione approvata). Assente o
+     * `null` senza `piano` in lettura.
+     */
+    procedure: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          aziendale: z.boolean(),
+          versione: z.number().int(),
+          approvataIl: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .nullable()
+      .optional(),
     registri: z
       .array(
         z.object({
