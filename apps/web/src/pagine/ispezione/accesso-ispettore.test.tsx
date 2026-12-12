@@ -217,6 +217,7 @@ describe('vista senza account dell’organo di controllo', () => {
                 superficie: 'Taglieri',
                 localeId: ID(12),
                 locale: 'Cucina',
+                prodotto: null,
                 eseguitaIl: '2026-10-01T18:30:00.000Z',
                 addettoId: ID(13),
                 addetto: 'Ahmed Karim',

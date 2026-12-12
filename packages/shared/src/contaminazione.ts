@@ -4,6 +4,7 @@
  * punti 3 e 9). Nessuna riga, frequenza o tempo precaricati.
  * Fonte: docs/ricerche/F-321-contaminazione-crociata.md
  */
+import { schemaProdottoPulizia } from './prodotti-pulizia.js';
 import { z } from 'zod';
 import { CODICI_ALLERGENI } from './dati-normativi/allergeni-ue.js';
 // Categorie del pericolo come nell'analisi dei pericoli (F-062).
@@ -52,6 +53,8 @@ const campi = {
   descrizioneMisure: testo(1000).nullable().optional(),
   responsabile: testo(200).nullable().optional(),
   vocePuliziaId: z.uuid().nullable().optional(),
+  /** F-323: prodotto di pulizia (F-225) attivo dell'azienda. */
+  prodottoPuliziaId: z.uuid().nullable().optional(),
 };
 
 const controllaPulizia = (
@@ -88,6 +91,17 @@ export const schemaContaminazione = z
     descrizioneMisure: z.string().nullable(),
     responsabile: z.string().nullable(),
     vocePulizia: z.object({ id: z.uuid(), superficie: z.string() }).nullable(),
+    /** F-323: prodotto collegato, con dosaggio, tempo di contatto e risciacquo dalla sua scheda. */
+    prodottoPulizia: schemaProdottoPulizia
+      .pick({
+        id: true,
+        nome: true,
+        dosaggio: true,
+        tempoContattoMinuti: true,
+        risciacquo: true,
+        attivo: true,
+      })
+      .nullable(),
     attiva: z.boolean(),
   })
   .meta({ id: 'ContaminazioneCrociata' });
