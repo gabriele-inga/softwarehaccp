@@ -89,7 +89,7 @@ export function schedaPubblica(m: Materia, s: RigaMateriaPrimaScheda | null): Sc
   };
 }
 
-function richiediLetturaSchede(ctx: ContestoRichiesta) {
+export function richiediLetturaSchede(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
     (s) => can(ctx, 'anagrafica', 'lettura', s) || can(ctx, 'config_registri', 'lettura', s),

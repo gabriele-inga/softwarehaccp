@@ -60,6 +60,7 @@ export * from './diagramma.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export * from './allergeni.js';
+export * from './csv-ricette.js';
 export * from './etichetta.js';
 export * from './gs1.js';
 export * from './materie-prime.js';
