@@ -55,3 +55,21 @@ export function queryUrlFile(tenantId: string, fileId: string) {
     staleTime: 4 * 60_000,
   });
 }
+
+/**
+ * F-237: URL firmato chiesto solo quando serve. `anteprima`: il visualizzatore legge il
+ * contenuto (evento `anteprima` nell'audit, solo file verificati dall'antivirus); `scarica`: il
+ * browser scarica il file (`Content-Disposition: attachment`, evento `scarica`).
+ */
+export async function urlFile(
+  tenantId: string,
+  fileId: string,
+  scopo: 'anteprima' | 'scarica',
+): Promise<string> {
+  const percorso = `/t/${encodeURIComponent(tenantId)}/file/${encodeURIComponent(fileId)}/download`;
+  const { url } = await api.get(
+    scopo === 'anteprima' ? `${percorso}?scopo=anteprima` : percorso,
+    schemaScaricamento,
+  );
+  return url;
+}

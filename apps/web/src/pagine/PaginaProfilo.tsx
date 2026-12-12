@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
+import { ApriFile } from '../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl, urlApi } from '../componenti/anteprima/sorgenti.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
@@ -14,6 +16,7 @@ import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
  */
 export function PaginaProfilo() {
   const { t } = useTranslation('profilo');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const sessione = useQuery(querySessione);
 
   if (sessione.isPending) return null;
@@ -57,13 +60,12 @@ export function PaginaProfilo() {
           {t('datiPersonali')}
         </h2>
         <p className="text-sm text-neutro-600">{t('spiegazioneDatiPersonali')}</p>
-        <a
-          href="/api/v1/me/dati-personali"
-          download
-          className="min-h-tocco content-center font-medium text-accento underline"
+        <ApriFile
+          sorgente={sorgenteUrl(tAnteprima('nomi.datiPersonali'), urlApi('/me/dati-personali'))}
+          className="min-h-tocco self-start content-center text-left font-medium text-accento underline"
         >
           {t('scaricaDatiPersonali')}
-        </a>
+        </ApriFile>
       </section>
     </ContenitorePagina>
   );

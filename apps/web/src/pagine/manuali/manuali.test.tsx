@@ -210,11 +210,11 @@ describe('manuale HACCP', () => {
     rispondi(manuale);
     await apriPagina(`/t/${T}/documenti/manuale`);
     expect(await screen.findByRole('heading', { name: 'Manuale HACCP Via Roma' })).toBeDefined();
-    expect(await screen.findAllByRole('link', { name: 'Scarica manuale-v1.pdf' })).toHaveLength(2);
+    expect(await screen.findAllByRole('button', { name: 'Apri manuale-v1.pdf' })).toHaveLength(2);
     const versioni = screen.getByRole('region', { name: 'Tutte le versioni' });
     expect(within(versioni).getByText('In attesa di approvazione')).toBeDefined();
     expect(
-      await within(versioni).findByRole('link', { name: 'Scarica manuale-v2.pdf' }),
+      await within(versioni).findByRole('button', { name: 'Apri manuale-v2.pdf' }),
     ).toBeDefined();
     // Approvazione con firma (componente dell'archivio, F-058).
     expect(within(versioni).getByRole('button', { name: /Approva/ })).toBeDefined();

@@ -20,7 +20,8 @@ export interface OpzioniRichiesta<T> {
   intestazioni?: Record<string, string>;
 }
 
-async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
+/** Errore uniforme da una risposta non riuscita (anche per il visualizzatore dei file, F-237). */
+export async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
   let corpo: unknown = null;
   try {
     corpo = await risposta.json();

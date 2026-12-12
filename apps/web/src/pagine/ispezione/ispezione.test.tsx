@@ -257,7 +257,7 @@ describe('modalità ispezione', () => {
     expect(screen.getByText('presentata il 15/03/2026 · SUAP di Roma')).toBeDefined();
     // F-174: il manuale della sede in evidenza, scaricabile.
     expect(screen.getByRole('heading', { name: 'Manuale HACCP della sede' })).toBeDefined();
-    expect(await screen.findByRole('link', { name: 'Scarica Manuale HACCP' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Apri Manuale HACCP' })).toBeDefined();
     expect(screen.getByText(/^Versione 3 in vigore · approvata il 0?15\/0?9\/2026$/)).toBeDefined();
     expect(
       screen.getByText(/^3 registrazioni · non conformi: 1 · ultima il 0?1\/10\/2026$/),

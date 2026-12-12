@@ -69,14 +69,11 @@ export const testiAccessoIspettore = {
       nonValido: 'Link non valido, scaduto o revocato. Chiedi all’azienda di generarne uno nuovo.',
       senzaToken: 'Il link è incompleto: aprilo di nuovo dal QR mostrato dall’azienda.',
       pacchetto: 'Pacchetto PDF per l’ispezione',
-      scaricaPacchetto: 'Scarica il pacchetto (ZIP)',
+      scaricaPacchetto: 'Apri il pacchetto (ZIP)',
       pacchettoInPreparazione:
         'Il pacchetto è in preparazione: aggiorna la pagina tra qualche minuto.',
       pacchettoNonDisponibile: 'Il pacchetto non è disponibile.',
       aggiorna: 'Aggiorna',
-      scarica: 'Scarica {{nome}}',
-      scaricamento: 'Preparazione del download…',
-      erroreScaricamento: 'Download non riuscito. Riprova tra qualche minuto.',
     },
   },
 } as const;

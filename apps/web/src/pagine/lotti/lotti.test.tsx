@@ -364,9 +364,8 @@ describe('lotti e materie prime', () => {
     expect(
       screen.getByRole('link', { name: /Pizza margherita · lotto 20261002-1 · 02\/10\/2026/ }),
     ).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Scarica l’elenco (CSV)' }).getAttribute('href')).toBe(
-      `/api/v1/t/${T}/sedi/${S}/lotti/${L1}/tracciabilita.csv`,
-    );
+    // F-237: il CSV si apre nel visualizzatore.
+    expect(screen.getByRole('button', { name: 'Scarica l’elenco (CSV)' })).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
