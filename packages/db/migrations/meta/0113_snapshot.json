@@ -1,6 +1,6 @@
 {
-  "id": "8dc2ce2c-b8c8-4ba3-9901-eaabd36f0734",
-  "prevId": "0c539361-dc3c-48ad-9540-7743c1a60404",
+  "id": "49ac7e9d-f4a4-4dcf-a762-6573c514efe2",
+  "prevId": "fde54344-cbbd-4626-9843-223204935367",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3920,112 +3920,6 @@
           "value": "\"lotto\".\"quantita\" IS NULL OR \"lotto\".\"quantita\" > 0"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.manuale_haccp": {
-      "name": "manuale_haccp",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "documento_id": {
-          "name": "documento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_da": {
-          "name": "creato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "manuale_haccp_tenant_id_tenant_id_fk": {
-          "name": "manuale_haccp_tenant_id_tenant_id_fk",
-          "tableFrom": "manuale_haccp",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "manuale_haccp_creato_da_utente_id_fk": {
-          "name": "manuale_haccp_creato_da_utente_id_fk",
-          "tableFrom": "manuale_haccp",
-          "columnsFrom": ["creato_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "manuale_haccp_sede_fk": {
-          "name": "manuale_haccp_sede_fk",
-          "tableFrom": "manuale_haccp",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "manuale_haccp_documento_fk": {
-          "name": "manuale_haccp_documento_fk",
-          "tableFrom": "manuale_haccp",
-          "columnsFrom": ["tenant_id", "documento_id"],
-          "tableTo": "documento",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "manuale_haccp_tenant_id_id_key": {
-          "name": "manuale_haccp_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        },
-        "manuale_haccp_sede_key": {
-          "name": "manuale_haccp_sede_key",
-          "columns": ["tenant_id", "sede_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.manutenzione_intervento": {
@@ -8159,6 +8053,37 @@
           "notNull": true,
           "default": true
         },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'prodotto'"
+        },
+        "resa_percentuale": {
+          "name": "resa_percentuale",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peso_porzione_g": {
+          "name": "peso_porzione_g",
+          "type": "numeric(10, 3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "porzioni_per_ricetta": {
+          "name": "porzioni_per_ricetta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -8184,6 +8109,15 @@
           "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "no action"
+        },
+        "ricetta_aggiornato_da_utente_id_fk": {
+          "name": "ricetta_aggiornato_da_utente_id_fk",
+          "tableFrom": "ricetta",
+          "columnsFrom": ["aggiornato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -8200,7 +8134,193 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "ricetta_tipo": {
+          "name": "ricetta_tipo",
+          "value": "\"ricetta\".\"tipo\" IN ('prodotto', 'semilavorato')"
+        },
+        "ricetta_resa": {
+          "name": "ricetta_resa",
+          "value": "\"ricetta\".\"resa_percentuale\" IS NULL OR (\"ricetta\".\"resa_percentuale\" > 0 AND \"ricetta\".\"resa_percentuale\" <= 1000)"
+        },
+        "ricetta_porzione": {
+          "name": "ricetta_porzione",
+          "value": "\"ricetta\".\"peso_porzione_g\" IS NULL OR \"ricetta\".\"peso_porzione_g\" > 0"
+        },
+        "ricetta_porzioni": {
+          "name": "ricetta_porzioni",
+          "value": "\"ricetta\".\"porzioni_per_ricetta\" IS NULL OR \"ricetta\".\"porzioni_per_ricetta\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ricetta_ingrediente": {
+      "name": "ricetta_ingrediente",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ricetta_id": {
+          "name": "ricetta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "posizione": {
+          "name": "posizione",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "materia_prima_id": {
+          "name": "materia_prima_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sotto_ricetta_id": {
+          "name": "sotto_ricetta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantita": {
+          "name": "quantita",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unita": {
+          "name": "unita",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ricetta_ingrediente_ricetta_idx": {
+          "name": "ricetta_ingrediente_ricetta_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ricetta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ricetta_ingrediente_sotto_idx": {
+          "name": "ricetta_ingrediente_sotto_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sotto_ricetta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "ricetta_ingrediente_tenant_id_tenant_id_fk": {
+          "name": "ricetta_ingrediente_tenant_id_tenant_id_fk",
+          "tableFrom": "ricetta_ingrediente",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ricetta_ingrediente_ricetta_fk": {
+          "name": "ricetta_ingrediente_ricetta_fk",
+          "tableFrom": "ricetta_ingrediente",
+          "columnsFrom": ["tenant_id", "ricetta_id"],
+          "tableTo": "ricetta",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ricetta_ingrediente_materia_prima_fk": {
+          "name": "ricetta_ingrediente_materia_prima_fk",
+          "tableFrom": "ricetta_ingrediente",
+          "columnsFrom": ["tenant_id", "materia_prima_id"],
+          "tableTo": "materia_prima",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "ricetta_ingrediente_sotto_ricetta_fk": {
+          "name": "ricetta_ingrediente_sotto_ricetta_fk",
+          "tableFrom": "ricetta_ingrediente",
+          "columnsFrom": ["tenant_id", "sotto_ricetta_id"],
+          "tableTo": "ricetta",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ricetta_ingrediente_posizione_key": {
+          "name": "ricetta_ingrediente_posizione_key",
+          "columns": ["ricetta_id", "posizione"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "ricetta_ingrediente_uno": {
+          "name": "ricetta_ingrediente_uno",
+          "value": "(\"ricetta_ingrediente\".\"materia_prima_id\" IS NULL) <> (\"ricetta_ingrediente\".\"sotto_ricetta_id\" IS NULL)"
+        },
+        "ricetta_ingrediente_non_se_stessa": {
+          "name": "ricetta_ingrediente_non_se_stessa",
+          "value": "\"ricetta_ingrediente\".\"sotto_ricetta_id\" IS NULL OR \"ricetta_ingrediente\".\"sotto_ricetta_id\" <> \"ricetta_ingrediente\".\"ricetta_id\""
+        },
+        "ricetta_ingrediente_quantita": {
+          "name": "ricetta_ingrediente_quantita",
+          "value": "\"ricetta_ingrediente\".\"quantita\" > 0"
+        },
+        "ricetta_ingrediente_unita": {
+          "name": "ricetta_ingrediente_unita",
+          "value": "\"ricetta_ingrediente\".\"unita\" IN ('g', 'kg', 'ml', 'l', 'pz')"
+        },
+        "ricetta_ingrediente_posizione": {
+          "name": "ricetta_ingrediente_posizione",
+          "value": "\"ricetta_ingrediente\".\"posizione\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.riferimento_collegamento": {

@@ -431,17 +431,12 @@ export {
   aMonteDi,
   aValleDi,
   creaPreparazione,
-  creaRicetta,
   elencoPreparazioni,
-  elencoRicette,
   ingredientiDi,
   leggiPreparazione,
-  leggiRicetta,
-  modificaRicetta,
   prossimoLottoInterno,
   type PreparazioneCollegata,
   type RigaPreparazione,
-  type RigaRicetta,
 } from './preparazioni.js';
 export { riepilogoRegistri } from './ispezione.js';
 export {
@@ -488,5 +483,138 @@ export * from './strumenti.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+export {
+  creaContaminazione,
+  elencoContaminazioni,
+  leggiContaminazione,
+  modificaContaminazione,
+  type CampiContaminazione,
+  type RigaContaminazione,
+} from './contaminazione.js';
+export {
+  etichettaPerToken,
+  impostaEtichettaPubblica,
+  leggiEtichettaProdotto,
+  salvaEtichettaProdotto,
+  type CampiEtichettaProdotto,
+  type RigaEtichettaProdotto,
+} from './etichette.js';
+export {
+  elencoSchedeMaterie,
+  leggiSchedaMateria,
+  salvaSchedaMateria,
+  type CampiMateriaPrimaScheda,
+  type RigaMateriaPrimaScheda,
+} from './materie-prime.js';
+export {
+  creaMenuAllergeni,
+  elencoMenuAllergeni,
+  leggiMenuAllergeni,
+  modificaMenuAllergeni,
+  salvaVociMenuAllergeni,
+  vociMenuAllergeni,
+  type RigaMenuAllergeni,
+  type VoceMenuAllergeni,
+} from './menu-allergeni.js';
+export {
+  bloccaComposizioni,
+  composizioneDi,
+  creaRicetta,
+  datiGrafoRicette,
+  elencoRicette,
+  grafoRicette,
+  leggiRicetta,
+  modificaRicetta,
+  ricetteCheUsano,
+  ricetteDellAlbero,
+  salvaComposizione,
+  type RigaRicetta,
+  type RigaRicettaIngrediente,
+} from './ricette.js';
+export {
+  elencoSchedeProdotto,
+  leggiSchedaProdotto,
+  salvaSchedaProdotto,
+  type CampiRigaSchedaProdotto,
+  type RigaSchedaProdotto,
+} from './scheda-prodotto.js';
+export {
+  creaEtichettaInterna,
+  elencoEtichetteInterne,
+  leggiCampiEtichettaInterna,
+  leggiDurataInterna,
+  leggiEtichettaInterna,
+  registrazioniAbbattimento,
+  salvaCampiEtichettaInterna,
+  salvaDurataInterna,
+  type RigaDurataInterna,
+  type RigaEtichettaInterna,
+} from './etichette-interne.js';
+export {
+  leggiLayoutEtichetta,
+  salvaLayoutEtichetta,
+  type RigaLayoutEtichetta,
+} from './layout-etichetta.js';
+export {
+  salvaTraduzioneMateria,
+  salvaTraduzioneRicetta,
+  traduzioniInLingua,
+  type RigaTraduzioneEtichetta,
+  type TestiTraduzione,
+} from './traduzioni-etichetta.js';
+export {
+  creaFormatoStampa,
+  elencoFormatiStampa,
+  leggiFormatoStampa,
+  modificaFormatoStampa,
+  type RigaFormatoStampa,
+} from './formati-stampa.js';
+export {
+  creaStampaEtichette,
+  elencoStampeEtichette,
+  leggiStampaEtichette,
+  type RigaStampaEtichette,
+} from './stampe-etichetta.js';
+export {
+  chiudiGiacenza,
+  elencoGiacenze,
+  giacenzeDaValutare,
+  leggiGiacenza,
+  leggiPreavvisoGiacenze,
+  registraGiacenza,
+  salvaPreavvisoGiacenze,
+  segnaGiacenzaAvvisata,
+  type RigaElencoGiacenze,
+  type RigaGiacenza,
+} from './giacenze.js';
+export {
+  eliminaSottoscrizionePush,
+  esitoSottoscrizionePush,
+  pianoTenant,
+  salvaSottoscrizionePush,
+  sottoscrizioniPush,
+  type RigaSottoscrizionePush,
+} from './push.js';
+export * from './rifiuti.js';
+export { organigramma, type Organigramma as DatiOrganigramma } from './organigramma.js';
+export {
+  adempimentiRegionali,
+  creaAdempimentoRegionale,
+  leggiAdempimentoRegionale,
+  leggiRegione,
+  modificaAdempimentoRegionale,
+  salvaRegione,
+  type RigaAdempimentoRegionale,
+} from './regionale.js';
+export {
+  apriNonDisponibilita,
+  cancellaNonDisponibilita,
+  chiudiNonDisponibilita,
+  leggiConservazioneIgiene,
+  leggiNonDisponibilita,
+  nonDisponibilitaInCorso,
+  periodiNonDisponibilita,
+  salvaConservazioneIgiene,
+  type RigaNonDisponibilita,
+} from './igiene-personale.js';
 // ── fine corsia B ──
