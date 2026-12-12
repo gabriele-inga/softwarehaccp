@@ -1,5 +1,5 @@
-import { schemaElencoFornitori } from '@haccp/shared';
-import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
+import { MAX_DURATA_GIORNI, schemaElencoFornitori, type MateriaPrima } from '@haccp/shared';
+import { Avviso, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -19,6 +19,7 @@ export function PaginaMateriePrime() {
   const { tenantId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const [tutte, setTutte] = useState(false);
+  const [inModifica, setInModifica] = useState<string | null>(null);
   const materie = useQuery(queryMateriePrime(tenantId, tutte));
   const fornitori = useQuery({
     queryKey: ['t', tenantId, 'fornitori', 'attivi'],
@@ -34,20 +35,26 @@ export function PaginaMateriePrime() {
     categoria: '',
     unita: '',
     fornitori: [] as string[],
+    durata: '',
   });
+  const [durataNonValida, setDurataNonValida] = useState(false);
   function invia(e: FormEvent) {
     e.preventDefault();
     if (!nuova.nome.trim()) return;
+    const durataGiorni = leggiDurata(nuova.durata);
+    setDurataNonValida(durataGiorni === undefined);
+    if (durataGiorni === undefined) return;
     op.crea.mutate(
       {
         nome: nuova.nome.trim(),
         categoria: nuova.categoria.trim() || null,
         unita: nuova.unita.trim() || null,
         fornitori: nuova.fornitori,
+        durataGiorni,
       },
       {
         onSuccess: () => {
-          setNuova({ nome: '', categoria: '', unita: '', fornitori: [] });
+          setNuova({ nome: '', categoria: '', unita: '', fornitori: [], durata: '' });
         },
       },
     );
@@ -88,6 +95,16 @@ export function PaginaMateriePrime() {
               }}
             />
           </div>
+          <Campo
+            etichetta={t('materie.durata')}
+            aiuto={t('materie.durataAiuto')}
+            inputMode="numeric"
+            value={nuova.durata}
+            onChange={(e) => {
+              setNuova((n) => ({ ...n, durata: e.target.value.replace(/\D/g, '') }));
+            }}
+          />
+          {durataNonValida ? <Avviso tono="critico">{t('materie.durataNonValida')}</Avviso> : null}
           {fornitori.data && fornitori.data.fornitori.length > 0 ? (
             <fieldset className="flex flex-col gap-1">
               <legend className="mb-1 font-medium">{t('materie.fornitori')}</legend>
@@ -137,32 +154,136 @@ export function PaginaMateriePrime() {
       ) : null}
       <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {materie.data?.materie.map((m) => (
-          <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="flex flex-col">
-              <span className="font-medium">{m.nome}</span>
-              <span className="text-sm text-neutro-600">
-                {[m.categoria, m.unita, m.attiva ? null : t('materie.disattivata')]
-                  .filter(Boolean)
-                  .join(' · ')}
+          <li key={m.id} className="flex flex-col gap-2 px-4 py-3">
+            <span className="flex flex-wrap items-center justify-between gap-3">
+              <span className="flex flex-col">
+                <span className="font-medium">{m.nome}</span>
+                <span className="text-sm text-neutro-600">
+                  {[
+                    m.categoria,
+                    m.unita,
+                    m.durataGiorni !== null
+                      ? t('materie.durataVoce', { count: m.durataGiorni })
+                      : null,
+                    m.attiva ? null : t('materie.disattivata'),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
               </span>
+              {scrive ? (
+                <span className="flex flex-wrap gap-4">
+                  <button
+                    type="button"
+                    className="min-h-tocco shrink-0 font-medium text-accento underline"
+                    aria-label={t('materie.modificaDurataDi', { nome: m.nome })}
+                    aria-expanded={inModifica === m.id}
+                    onClick={() => {
+                      setInModifica(inModifica === m.id ? null : m.id);
+                    }}
+                  >
+                    {t('materie.modificaDurata')}
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-tocco shrink-0 font-medium text-accento underline"
+                    aria-label={t(m.attiva ? 'materie.disattivaDi' : 'materie.riattivaDi', {
+                      nome: m.nome,
+                    })}
+                    onClick={() => {
+                      op.modifica.mutate({ id: m.id, attiva: !m.attiva });
+                    }}
+                  >
+                    {m.attiva ? t('materie.disattiva') : t('materie.riattiva')}
+                  </button>
+                </span>
+              ) : null}
             </span>
-            {scrive ? (
-              <button
-                type="button"
-                className="min-h-tocco shrink-0 font-medium text-accento underline"
-                aria-label={t(m.attiva ? 'materie.disattivaDi' : 'materie.riattivaDi', {
-                  nome: m.nome,
-                })}
-                onClick={() => {
-                  op.modifica.mutate({ id: m.id, attiva: !m.attiva });
+            {inModifica === m.id ? (
+              <ModificaDurata
+                materia={m}
+                inCorso={op.modifica.isPending}
+                onSalva={(durataGiorni) => {
+                  op.modifica.mutate(
+                    { id: m.id, durataGiorni },
+                    {
+                      onSuccess: () => {
+                        setInModifica(null);
+                      },
+                    },
+                  );
                 }}
-              >
-                {m.attiva ? t('materie.disattiva') : t('materie.riattiva')}
-              </button>
+                onAnnulla={() => {
+                  setInModifica(null);
+                }}
+              />
             ) : null}
           </li>
         ))}
       </ul>
     </ContenitorePagina>
+  );
+}
+
+/** F-241: durata dal campo di testo; vuoto = nessuna, `undefined` = non valida. */
+function leggiDurata(testo: string): number | null | undefined {
+  if (testo.trim() === '') return null;
+  const n = Number(testo);
+  return Number.isInteger(n) && n > 0 && n <= MAX_DURATA_GIORNI ? n : undefined;
+}
+
+/** F-241: modifica della durata di una materia prima (vuoto = nessuna durata). */
+function ModificaDurata({
+  materia,
+  inCorso,
+  onSalva,
+  onAnnulla,
+}: {
+  materia: MateriaPrima;
+  inCorso: boolean;
+  onSalva: (durataGiorni: number | null) => void;
+  onAnnulla: () => void;
+}) {
+  const { t } = useTranslation('lotti');
+  const [valore, setValore] = useState(
+    materia.durataGiorni === null ? '' : String(materia.durataGiorni),
+  );
+  const [nonValida, setNonValida] = useState(false);
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const d = leggiDurata(valore);
+        setNonValida(d === undefined);
+        if (d !== undefined) onSalva(d);
+      }}
+    >
+      <Campo
+        etichetta={t('materie.durataDi', { nome: materia.nome })}
+        aiuto={t('materie.durataAiuto')}
+        inputMode="numeric"
+        value={valore}
+        onChange={(e) => {
+          setValore(e.target.value.replace(/\D/g, ''));
+        }}
+      />
+      {nonValida ? <Avviso tono="critico">{t('materie.durataNonValida')}</Avviso> : null}
+      <span className="flex flex-wrap items-center gap-4">
+        <InviaModulo
+          inCorso={inCorso}
+          testo={t('materie.salvaDurata')}
+          testoInCorso={t('materie.creazione')}
+        />
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={onAnnulla}
+        >
+          {t('materie.annulla')}
+        </button>
+      </span>
+    </form>
   );
 }

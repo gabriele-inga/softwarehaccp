@@ -479,6 +479,15 @@ export {
 } from './piano-pulizie.js';
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
+// F-241: scorta minima delle materie prime per sede.
+export {
+  elencoScorteMinime,
+  eliminaScortaMinima,
+  leggiScortaMinima,
+  lottiInGiacenza,
+  salvaScortaMinima,
+  type RigaScortaMinima,
+} from './lotti.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

@@ -9,8 +9,11 @@ import {
   schemaElencoLotti,
   schemaElencoMateriePrime,
   schemaMateriaPrima,
+  schemaElencoScorte,
+  schemaScortaMateria,
   type DatiDdt,
   type DatiMateriaPrima,
+  type DatiScortaMinima,
   type RigaLotto,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +23,9 @@ const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 const chiaveMaterie = (tenantId: string) => ['t', tenantId, 'materie-prime'] as const;
 const chiaveLotti = (tenantId: string, sedeId: string) =>
   ['t', tenantId, 'sedi', sedeId, 'lotti'] as const;
+/** F-241 */
+const chiaveScorte = (tenantId: string, sedeId: string) =>
+  ['t', tenantId, 'sedi', sedeId, 'scorte-minime'] as const;
 
 export function queryMateriePrime(tenantId: string, tutte = false) {
   return queryOptions({
@@ -35,7 +41,14 @@ export function queryMateriePrime(tenantId: string, tutte = false) {
 
 export function useMateriePrime(tenantId: string) {
   const queryClient = useQueryClient();
-  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveMaterie(tenantId) });
+  const aggiorna = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: chiaveMaterie(tenantId) }),
+      // F-241: nome e stato della materia compaiono nelle scorte minime delle sedi.
+      queryClient.invalidateQueries({
+        predicate: (q) => q.queryKey[1] === tenantId && q.queryKey[4] === 'scorte-minime',
+      }),
+    ]);
   return {
     crea: useMutation({
       mutationFn: (d: DatiMateriaPrima) =>
@@ -64,7 +77,11 @@ export function queryLotti(tenantId: string, sedeId: string, giacenza: boolean) 
 
 export function useLotti(tenantId: string, sedeId: string) {
   const queryClient = useQueryClient();
-  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveLotti(tenantId, sedeId) });
+  const aggiorna = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: chiaveLotti(tenantId, sedeId) }),
+      queryClient.invalidateQueries({ queryKey: chiaveScorte(tenantId, sedeId) }),
+    ]);
   const base = `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}`;
   return {
     aggiungi: useMutation({
@@ -79,6 +96,39 @@ export function useLotti(tenantId: string, sedeId: string) {
     esaurito: useMutation({
       mutationFn: ({ id, esaurito }: { id: string; esaurito: boolean }) =>
         api.post(`${base}/lotti/${encodeURIComponent(id)}/esaurito`, { esaurito }),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+/** F-241: scorte minime della sede con la giacenza. */
+
+export function queryScorte(tenantId: string, sedeId: string, sottoScorta = false) {
+  return queryOptions({
+    queryKey: [...chiaveScorte(tenantId, sedeId), sottoScorta] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/scorte-minime${sottoScorta ? '?sottoScorta=true' : ''}`,
+        schemaElencoScorte,
+        signal,
+      ),
+  });
+}
+
+export function useScorte(tenantId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () =>
+    queryClient.invalidateQueries({ queryKey: chiaveScorte(tenantId, sedeId) });
+  const base = `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/scorte-minime`;
+  return {
+    salva: useMutation({
+      mutationFn: ({ materiaPrimaId, ...d }: DatiScortaMinima & { materiaPrimaId: string }) =>
+        api.put(`${base}/${encodeURIComponent(materiaPrimaId)}`, d, schemaScortaMateria),
+      onSuccess: aggiorna,
+    }),
+    togli: useMutation({
+      mutationFn: (materiaPrimaId: string) =>
+        api.delete(`${base}/${encodeURIComponent(materiaPrimaId)}`),
       onSuccess: aggiorna,
     }),
   };

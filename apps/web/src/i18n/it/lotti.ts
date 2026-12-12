@@ -71,6 +71,10 @@ export const testiLotti = {
     scegli: 'Scegli…',
     codice: 'Lotto',
     scadenza: 'Scadenza (facoltativa)',
+    scadenzaProposta_one:
+      'Proposta: oggi più la durata della materia prima ({{count}} giorno). Controlla l’etichetta e correggila se serve.',
+    scadenzaProposta_other:
+      'Proposta: oggi più la durata della materia prima ({{count}} giorni). Controlla l’etichetta e correggila se serve.',
     tmc: 'È un termine minimo di conservazione (da consumarsi preferibilmente entro)',
     quantita: 'Quantità (facoltativa)',
     altraRiga: 'Aggiungi un’altra riga',
@@ -82,6 +86,7 @@ export const testiLotti = {
       'Per registrare i lotti di questa consegna servono le materie prime: chiedi a chi gestisce l’anagrafica di inserirle.',
     giacenza: {
       titolo: 'Lotti in giacenza',
+      lotti: 'Lotti',
       spiegazione:
         'I lotti ricevuti in questa sede e non ancora esauriti, per materia prima e scadenza.',
       ancheEsauriti: 'Mostra anche gli esauriti',
@@ -114,6 +119,48 @@ export const testiLotti = {
       disattivaDi: 'Disattiva {{nome}}',
       riattivaDi: 'Riattiva {{nome}}',
       ancheDisattivate: 'Mostra anche le disattivate',
+      durata: 'Durata in giorni (facoltativa)',
+      durataAiuto:
+        'Decisa dall’azienda: al ricevimento propone la scadenza (data di arrivo più la durata), sempre modificabile.',
+      durataVoce_one: 'durata {{count}} giorno',
+      durataVoce_other: 'durata {{count}} giorni',
+      durataNonValida:
+        'Inserisci un numero intero di giorni maggiore di zero, oppure lascia vuoto.',
+      modificaDurata: 'Durata',
+      modificaDurataDi: 'Modifica la durata di {{nome}}',
+      durataDi: 'Durata in giorni di {{nome}}',
+      salvaDurata: 'Salva la durata',
+      annulla: 'Annulla',
+    },
+    scorte: {
+      titolo: 'Scorta minima',
+      spiegazione:
+        'Il minimo di ogni materia prima in questa sede, deciso dall’azienda. La giacenza somma i lotti non esauriti nella stessa unità del minimo.',
+      limite:
+        'I lotti restano in giacenza finché non li segni esauriti: la giacenza può risultare più alta di quella reale.',
+      soloSotto: 'Mostra solo le materie sotto scorta',
+      nessuna: 'Nessuna scorta minima impostata in questa sede.',
+      nessunaSotto: 'Nessuna materia prima sotto scorta.',
+      sotto: 'Sotto scorta',
+      sufficiente: 'Non sotto scorta',
+      disattivata: 'Materia disattivata',
+      dettaglio: 'Giacenza {{giacenza}} {{unita}} · minimo {{minimo}} {{unita}}',
+      nonConfrontabili_one:
+        '{{count}} lotto con un’altra unità o senza quantità non è conteggiato.',
+      nonConfrontabili_other:
+        '{{count}} lotti con un’altra unità o senza quantità non sono conteggiati.',
+      imposta: 'Imposta un minimo',
+      materia: 'Materia prima',
+      minimo: 'Minimo',
+      unita: 'Unità del minimo (es. kg)',
+      salva: 'Salva il minimo',
+      salvataggio: 'Salvataggio…',
+      salvato: 'Minimo salvato.',
+      modifica: 'Modifica',
+      modificaDi: 'Modifica il minimo di {{materia}}',
+      togli: 'Togli il minimo',
+      togliDi: 'Togli il minimo di {{materia}}',
+      nonValido: 'Scegli la materia prima e indica un minimo maggiore di zero con la sua unità.',
     },
   },
 } as const;

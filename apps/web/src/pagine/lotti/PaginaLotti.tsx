@@ -7,6 +7,7 @@ import { queryLotti, useLotti } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ScorteMinime } from './ScorteMinime.js';
 
 const rotta = getRouteApi('/t/$tenantId/lotti');
 const data = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
@@ -26,9 +27,16 @@ export function PaginaLotti() {
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.registri.livello ?? 'nessuno',
   );
+  const scriveMinimi = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.anagrafica.livello ?? 'nessuno',
+  );
   return (
     <ContenitorePagina larghezza="stretta">
       <IntestazionePagina titolo={t('giacenza.titolo')} sottotitolo={sede?.nome} />
+      {sede ? (
+        <ScorteMinime tenantId={tenantId} sedeId={sede.id} scriveMinimi={scriveMinimi} />
+      ) : null}
+      <h2 className="text-titolo-sezione">{t('giacenza.lotti')}</h2>
       <p className="text-neutro-600">{t('giacenza.spiegazione')}</p>
       <label className="flex min-h-tocco items-center gap-3">
         <input

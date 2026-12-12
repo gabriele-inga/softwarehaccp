@@ -1,4 +1,4 @@
-import type { Lotto, RigaLotto } from '@haccp/shared';
+import { dataLocale, scadenzaProposta, type Lotto, type RigaLotto } from '@haccp/shared';
 import { classiControllo } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -15,6 +15,8 @@ interface RigaModulo {
   scadenza: string;
   tmc: boolean;
   quantita: string;
+  /** F-241: giorni di durata da cui è stata proposta la scadenza (finché non la si modifica). */
+  proposta: number | null;
 }
 const vuota = (chiave: number): RigaModulo => ({
   chiave,
@@ -23,6 +25,7 @@ const vuota = (chiave: number): RigaModulo => ({
   scadenza: '',
   tmc: false,
   quantita: '',
+  proposta: null,
 });
 
 const classeSelect = classiControllo();
@@ -48,6 +51,25 @@ export function LottiRicevimento({
   const cambia = (chiave: number, campi: Partial<RigaModulo>) => {
     setRighe((r) => r.map((x) => (x.chiave === chiave ? { ...x, ...campi } : x)));
   };
+  /**
+   * F-241: con una materia che ha la durata e la scadenza vuota (o già proposta) si propone
+   * oggi + durata, modificabile. I lotti si aggiungono subito dopo il ricevimento, quindi la data
+   * di arrivo è quella di oggi.
+   */
+  function scegliMateria(r: RigaModulo, materiaPrimaId: string) {
+    const durata = materie.data?.materie.find((m) => m.id === materiaPrimaId)?.durataGiorni ?? null;
+    const libera = r.scadenza === '' || r.proposta !== null;
+    if (!libera) {
+      cambia(r.chiave, { materiaPrimaId });
+      return;
+    }
+    const proposta = scadenzaProposta(dataLocale(new Date()), durata);
+    cambia(r.chiave, {
+      materiaPrimaId,
+      scadenza: proposta ?? '',
+      proposta: proposta ? durata : null,
+    });
+  }
   function invia(e: FormEvent) {
     e.preventDefault();
     const pronte: RigaLotto[] = righe
@@ -106,7 +128,7 @@ export function LottiRicevimento({
               className={classeSelect}
               value={r.materiaPrimaId}
               onChange={(e) => {
-                cambia(r.chiave, { materiaPrimaId: e.target.value });
+                scegliMateria(r, e.target.value);
               }}
             >
               <option value="">{t('scegli')}</option>
@@ -129,9 +151,14 @@ export function LottiRicevimento({
             type="date"
             value={r.scadenza}
             onChange={(e) => {
-              cambia(r.chiave, { scadenza: e.target.value });
+              cambia(r.chiave, { scadenza: e.target.value, proposta: null });
             }}
           />
+          {r.proposta !== null ? (
+            <p className="text-sm text-neutro-600" role="status">
+              {t('scadenzaProposta', { count: r.proposta })}
+            </p>
+          ) : null}
           <label className="flex min-h-tocco items-center gap-3">
             <input
               type="checkbox"

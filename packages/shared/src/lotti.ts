@@ -3,11 +3,19 @@ import { z } from 'zod';
 
 const testo = (max: number) => z.string().trim().max(max);
 
+/** F-241: limite tecnico di inserimento della durata (non un valore HACCP). */
+export const MAX_DURATA_GIORNI = 3650;
+
 export const schemaDatiMateriaPrima = z.object({
   nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
   categoria: testo(60).nullable().optional(),
   unita: testo(20).nullable().optional(),
   fornitori: z.array(z.uuid()).max(20).optional(),
+  /**
+   * F-241: durata in giorni decisa dall'azienda (nessun default), per proporre la scadenza al
+   * ricevimento. Il massimo è solo un limite tecnico di inserimento.
+   */
+  durataGiorni: z.number().int().positive().max(MAX_DURATA_GIORNI).nullable().optional(),
 });
 export type DatiMateriaPrima = z.input<typeof schemaDatiMateriaPrima>;
 
@@ -23,6 +31,8 @@ export const schemaMateriaPrima = z
     unita: z.string().nullable(),
     fornitori: z.array(z.uuid()),
     attiva: z.boolean(),
+    /** F-241: durata in giorni decisa dall'azienda, `null` = nessuna. */
+    durataGiorni: z.number().int().nullable().default(null),
   })
   .meta({ id: 'MateriaPrima' });
 export type MateriaPrima = z.infer<typeof schemaMateriaPrima>;
@@ -192,3 +202,76 @@ export const schemaTracciabilita = z
   })
   .meta({ id: 'Tracciabilita' });
 export type Tracciabilita = z.infer<typeof schemaTracciabilita>;
+
+/**
+ * F-241: scadenza proposta al ricevimento = data di ricevimento (`AAAA-MM-GG`) + durata in giorni.
+ * Solo una proposta per la UI (modificabile); senza durata nessuna proposta.
+ */
+export function scadenzaProposta(data: string, durataGiorni: number | null): string | null {
+  if (durataGiorni === null || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null;
+  const d = new Date(`${data}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setUTCDate(d.getUTCDate() + durataGiorni);
+  return d.toISOString().slice(0, 10);
+}
+
+/** F-241: scorta minima di una materia prima nella sede, decisa dall'azienda. */
+export const schemaDatiScortaMinima = z.object({
+  minimo: z.number().positive().max(1_000_000),
+  unita: testo(20).min(1, { error: 'Campo obbligatorio' }),
+});
+export type DatiScortaMinima = z.input<typeof schemaDatiScortaMinima>;
+
+export const schemaScortaMateria = z
+  .object({
+    materiaPrimaId: z.uuid(),
+    materia: z.string(),
+    attiva: z.boolean(),
+    minimo: z.number(),
+    unita: z.string(),
+    /** Somma delle quantità dei lotti non esauriti della sede nella stessa unità del minimo. */
+    giacenza: z.number(),
+    lottiConteggiati: z.number().int(),
+    /** Lotti non esauriti con un'altra unità o senza quantità: segnalati, non sommati. */
+    lottiNonConfrontabili: z.number().int(),
+    sottoScorta: z.boolean(),
+    aggiornatoIl: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'ScortaMateria' });
+export type ScortaMateria = z.infer<typeof schemaScortaMateria>;
+export const schemaElencoScorte = z.object({ scorte: z.array(schemaScortaMateria) });
+export const schemaFiltriScorte = z.object({ sottoScorta: z.stringbool().optional() });
+
+/** Unità confrontabili: stesse lettere a meno di spazi e maiuscole (nessuna conversione). */
+export const stessaUnita = (a: string | null, b: string | null) =>
+  a !== null && b !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * F-241: giacenza di una materia prima rispetto al minimo. Somma solo i lotti non esauriti con
+ * quantità nella stessa unità del minimo (in millesimi, per non accumulare errori); gli altri
+ * sono "non confrontabili". Sotto scorta = giacenza strettamente minore del minimo.
+ */
+export function calcolaScorta(
+  minimo: { minimo: number; unita: string },
+  lotti: readonly { quantita: number | null; unita: string | null; esaurito: boolean }[],
+) {
+  let millesimi = 0;
+  let lottiConteggiati = 0;
+  let lottiNonConfrontabili = 0;
+  for (const l of lotti) {
+    if (l.esaurito) continue;
+    if (l.quantita === null || !stessaUnita(l.unita, minimo.unita)) {
+      lottiNonConfrontabili++;
+      continue;
+    }
+    millesimi += Math.round(l.quantita * 1000);
+    lottiConteggiati++;
+  }
+  const giacenza = millesimi / 1000;
+  return {
+    giacenza,
+    lottiConteggiati,
+    lottiNonConfrontabili,
+    sottoScorta: millesimi < Math.round(minimo.minimo * 1000),
+  };
+}
