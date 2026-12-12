@@ -41,8 +41,8 @@ export interface EsempioRegionale {
 
 /**
  * Esempi per Regione, solo dove l'atto (o una pagina ufficiale della Regione, dell'ASL o del
- * bollettino) è stato letto; altrove nessun esempio (Lazio, Marche, Molise, Calabria, Basilicata).
- * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md
+ * bollettino) è stato letto; altrove nessun esempio (Marche, Molise, Basilicata).
+ * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md, F-326-esempi-regionali.md
  */
 export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioRegionale[]>> = {
   abruzzo: [
@@ -54,6 +54,17 @@ export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioReg
       link: 'https://bura.regione.abruzzo.it/sites/bura.regione.abruzzo.it/archivio_bura/2007/Sm_File_023514.PDF',
       fonte:
         'L.R. Abruzzo n. 6/2005, art. 210; DGR n. 463 del 14/05/2007, All. 1 (BURA n. 34 del 15/06/2007)',
+    },
+  ],
+  calabria: [
+    {
+      tipo: 'formazione',
+      titolo: 'Formazione alimentaristi (categorie A, B, C)',
+      descrizione:
+        'Rischio elevato (A) corso di 8 ore, rischio medio (B) 6 ore; la categoria C riceve solo informazione documentata. L’attestato vale 3 anni e si rinnova con un aggiornamento di 4 ore. FAD ammessa con approvazione preventiva dell’ASP.',
+      link: 'https://burc.regione.calabria.it/visualizzatore-ws/download?attachedID=310348&documentiID=258578',
+      fonte:
+        'DGR Calabria n. 28 del 02/02/2012, Allegato A, par. 6.1 e 8 (mod. DPGR 153/2012 e DCA 8/2016)',
     },
   ],
   campania: [
@@ -87,6 +98,16 @@ export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioReg
       link: 'https://asugi.sanita.fvg.it/export/sites/aas1/it/documenti/all_dip/dcr_rif_norm/dip_ian_formazione_alimentaristi.pdf',
       fonte:
         'L.R. FVG 21/2005, art. 5; Linee guida Direzione centrale salute, nota prot. 9916 del 12/05/2008, All. A',
+    },
+  ],
+  lazio: [
+    {
+      tipo: 'formazione',
+      titolo: 'Formazione alimentaristi (DGR 825/2009)',
+      descrizione:
+        'Corso di almeno 6 ore per gli addetti alla manipolazione e di almeno 20 ore per i responsabili HACCP. Aggiornamento periodico senza cadenza in anni, in particolare quando cambiano ciclo produttivo, impianti o norme. Il divieto di formazione a distanza è sospeso in via cautelare (TAR Lazio, ord. 900/2010).',
+      link: 'https://www.regione.lazio.it/bur/storico-bur',
+      fonte: 'DGR Lazio n. 825 del 03/11/2009, Allegato 1 (BURL n. 44 del 28/11/2009)',
     },
   ],
   liguria: [
