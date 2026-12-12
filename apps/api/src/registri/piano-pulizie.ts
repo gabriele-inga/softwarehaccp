@@ -9,6 +9,7 @@ import {
   contaStoricoPulizie,
   creaPunto,
   creaVocePulizie,
+  leggiProdottoPulizia,
   leggiPunto,
   leggiSede,
   leggiVocePulizie,
@@ -18,6 +19,8 @@ import {
   vociPianoPulizie,
   withTenant,
   type Db,
+  type RigaProdottoPulizia,
+  type Tx,
 } from '@haccp/db';
 import {
   configurazioneCompleta,
@@ -34,6 +37,7 @@ import {
   TEMPLATE_REGISTRO,
   type EsecuzionePulizia,
   type Frequenza,
+  type ProdottoPulizia,
   type VocePulizie,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -65,6 +69,7 @@ export function esecuzionePubblica(
     superficie: r.superficie,
     localeId: r.localeId,
     locale: r.locale,
+    prodotto: r.prodotto,
     eseguitaIl: r.eseguitaIl.toISOString(),
     addettoId: r.addettoId,
     addetto: nomeAddetto({ nome: r.addettoNome, cognome: r.addettoCognome, email: r.addettoEmail }),
@@ -76,6 +81,61 @@ export function esecuzionePubblica(
 
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
+
+/** F-225: prodotto dell'anagrafica nella forma pubblica. */
+export const prodottoPuliziaPubblico = (p: RigaProdottoPulizia): ProdottoPulizia => ({
+  id: p.id,
+  nome: p.nome,
+  tipo: p.tipo as ProdottoPulizia['tipo'],
+  dosaggio: p.dosaggio,
+  tempoContattoMinuti: p.tempoContattoMinuti,
+  risciacquo: p.risciacquo,
+  schedaFileId: p.schedaFileId,
+  note: p.note,
+  attivo: p.attivo,
+});
+
+/** Riga di `vociPianoPulizie` nella forma pubblica. */
+function vocePubblica(r: Awaited<ReturnType<typeof vociPianoPulizie>>[number]): VocePulizie {
+  return {
+    id: r.voce.id,
+    attivita: r.voce.attivita as VocePulizie['attivita'],
+    superficie: r.voce.superficie,
+    localeId: r.voce.localeId,
+    locale: r.locale,
+    prodotto: r.voce.prodotto,
+    prodottoId: r.voce.prodottoId,
+    prodottoAnagrafica: r.prodotto ? prodottoPuliziaPubblico(r.prodotto) : null,
+    metodo: r.voce.metodo,
+    verifica: r.voce.verifica,
+    puntoId: r.voce.puntoControlloId,
+    attivo: r.punto.attivo,
+    configurato: r.punto.configurato,
+  };
+}
+
+async function leggiVocePubblica(tx: Tx, sedeId: string, voceId: string): Promise<VocePulizie> {
+  const riga = (await vociPianoPulizie(tx, sedeId)).find((r) => r.voce.id === voceId);
+  if (!riga) throw nonTrovato();
+  return vocePubblica(riga);
+}
+
+/** F-225: si collega solo un prodotto attivo dell'azienda (un altro tenant non è visibile). */
+async function controllaProdotto(
+  tx: Tx,
+  prodottoId: string | null | undefined,
+  attuale?: string | null,
+) {
+  if (!prodottoId || prodottoId === attuale) return;
+  const p = await leggiProdottoPulizia(tx, prodottoId);
+  if (!p?.attivo) {
+    throw new ErroreApi(
+      422,
+      'PRODOTTO_NON_VALIDO',
+      'Prodotto di pulizia non trovato o disattivato',
+    );
+  }
+}
 
 export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
@@ -99,20 +159,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         return vociPianoPulizie(tx, sedeId);
       });
-      return {
-        voci: righe.map((r): VocePulizie => ({
-          id: r.voce.id,
-          attivita: r.voce.attivita as VocePulizie['attivita'],
-          superficie: r.voce.superficie,
-          localeId: r.voce.localeId,
-          locale: r.locale,
-          prodotto: r.voce.prodotto,
-          metodo: r.voce.metodo,
-          puntoId: r.voce.puntoControlloId,
-          attivo: r.punto.attivo,
-          configurato: r.punto.configurato,
-        })),
-      };
+      return { voci: righe.map(vocePubblica) };
     },
   );
 
@@ -191,6 +238,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
       const voce = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaProdotto(tx, b.prodottoId);
         const modello = await modelloPerTemplate(tx, ctx, template);
         const campi = await campiModello(tx, modello.id);
         const frequenza: Frequenza | null = b.frequenza ?? null;
@@ -225,7 +273,9 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
           attivita: b.attivita,
           superficie: b.superficie,
           prodotto: b.prodotto ?? null,
+          prodottoId: b.prodottoId ?? null,
           metodo: b.metodo ?? null,
+          verifica: b.verifica ?? null,
           puntoControlloId: punto.id,
         });
         await audit(tx, contestoAudit(ctx), {
@@ -238,23 +288,13 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
             superficie: nuova.superficie,
             localeId: nuova.localeId,
             prodotto: nuova.prodotto,
+            prodottoId: nuova.prodottoId,
             metodo: nuova.metodo,
+            verifica: nuova.verifica,
             puntoControlloId: punto.id,
           },
         });
-        const [riga] = (await vociPianoPulizie(tx, sedeId)).filter((r) => r.voce.id === nuova.id);
-        return {
-          id: nuova.id,
-          attivita: nuova.attivita as VocePulizie['attivita'],
-          superficie: nuova.superficie,
-          localeId: nuova.localeId,
-          locale: riga?.locale ?? null,
-          prodotto: nuova.prodotto,
-          metodo: nuova.metodo,
-          puntoId: punto.id,
-          attivo: punto.attivo,
-          configurato: punto.configurato,
-        };
+        return leggiVocePubblica(tx, sedeId, nuova.id);
       });
       return reply.code(201).send(voce);
     },
@@ -264,7 +304,8 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
     {
       schema: {
         tags: ['registri'],
-        summary: 'Modifica superficie, locale, prodotto o metodo di una voce del piano pulizie',
+        summary:
+          'Modifica superficie, locale, prodotto, metodo o verifica di una voce del piano pulizie',
         security: [{ sessione: [] }],
         params: schemaParametriVocePulizie,
         body: schemaModificaVocePulizie,
@@ -280,15 +321,25 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
         const attuale = await leggiVocePulizie(tx, voceId, sedeId);
         if (!attuale) throw nonTrovato();
         await controllaLocale(tx, b.localeId, sedeId);
+        await controllaProdotto(tx, b.prodottoId, attuale.prodottoId);
         const campi = {
           ...(b.superficie === undefined ? {} : { superficie: b.superficie }),
           ...(b.localeId === undefined ? {} : { localeId: b.localeId }),
           ...(b.prodotto === undefined ? {} : { prodotto: b.prodotto }),
+          ...(b.prodottoId === undefined ? {} : { prodottoId: b.prodottoId }),
           ...(b.metodo === undefined ? {} : { metodo: b.metodo }),
+          ...(b.verifica === undefined ? {} : { verifica: b.verifica }),
         };
         const voce = await modificaVocePulizie(tx, voceId, sedeId, campi);
         if (!voce) throw nonTrovato();
-        const confrontati = ['superficie', 'localeId', 'prodotto', 'metodo'] as const;
+        const confrontati = [
+          'superficie',
+          'localeId',
+          'prodotto',
+          'prodottoId',
+          'metodo',
+          'verifica',
+        ] as const;
         const cambiati = confrontati.filter((k) => attuale[k] !== voce[k]);
         if (cambiati.length > 0) {
           await audit(tx, contestoAudit(ctx), {
@@ -316,20 +367,7 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
             dopo: { nome: voce.superficie, localeId: voce.localeId },
           });
         }
-        const [riga] = (await vociPianoPulizie(tx, sedeId)).filter((r) => r.voce.id === voceId);
-        if (!riga) throw nonTrovato();
-        return {
-          id: voce.id,
-          attivita: voce.attivita as VocePulizie['attivita'],
-          superficie: voce.superficie,
-          localeId: voce.localeId,
-          locale: riga.locale,
-          prodotto: voce.prodotto,
-          metodo: voce.metodo,
-          puntoId: voce.puntoControlloId,
-          attivo: riga.punto.attivo,
-          configurato: riga.punto.configurato,
-        };
+        return leggiVocePubblica(tx, sedeId, voceId);
       });
     },
   );

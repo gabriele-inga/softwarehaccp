@@ -15,6 +15,7 @@ import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContaminazioni, useSalvaContaminazione } from '../../api/contaminazione.js';
+import { queryProdottiPulizia } from '../../api/prodotti-pulizia.js';
 import { queryPianoPulizie } from '../../api/pulizie.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
@@ -128,6 +129,7 @@ function Matrice({
                 {t('pianoPulizie', { superficie: r.vocePulizia.superficie })}
               </p>
             ) : null}
+            {r.prodottoPulizia ? <ProdottoRiga prodotto={r.prodottoPulizia} /> : null}
             {r.responsabile ? (
               <p className="text-sm">{t('responsabileDi', { nome: r.responsabile })}</p>
             ) : null}
@@ -180,6 +182,7 @@ function Editor({
   const { t } = useTranslation('contaminazione');
   const salva = useSalvaContaminazione(tenantId, sedeId);
   const pulizie = useQuery(queryPianoPulizie(tenantId, sedeId));
+  const prodotti = useQuery(queryProdottiPulizia(tenantId));
   const [sorgente, setSorgente] = useState(iniziale?.sorgente ?? '');
   const [destinazione, setDestinazione] = useState(iniziale?.destinazione ?? '');
   const [tipo, setTipo] = useState<TipoContaminazione>(iniziale?.tipo ?? 'crudo_cotto');
@@ -191,6 +194,7 @@ function Editor({
   const [descrizione, setDescrizione] = useState(iniziale?.descrizioneMisure ?? '');
   const [responsabile, setResponsabile] = useState(iniziale?.responsabile ?? '');
   const [voce, setVoce] = useState(iniziale?.vocePulizia?.id ?? '');
+  const [prodotto, setProdotto] = useState(iniziale?.prodottoPulizia?.id ?? '');
   const [errori, setErrori] = useState<Record<string, string>>({});
   const servePulizia = pulizieRichieste(tipo, misure);
 
@@ -218,6 +222,7 @@ function Editor({
         descrizioneMisure: descrizione.trim() || null,
         responsabile: responsabile.trim() || null,
         vocePuliziaId: voce || null,
+        prodottoPuliziaId: prodotto || null,
       },
       { onSuccess: chiudi },
     );
@@ -366,6 +371,32 @@ function Editor({
           ))}
         </select>
       </label>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="prodotto-pulizia" className="font-medium">
+          {t('prodottoSelect')}
+        </label>
+        <select
+          id="prodotto-pulizia"
+          className={classeSelect}
+          value={prodotto}
+          aria-describedby="aiuto-prodotto-pulizia"
+          onChange={(e) => {
+            setProdotto(e.target.value);
+          }}
+        >
+          <option value="">{t('nessunProdotto')}</option>
+          {(prodotti.data?.prodotti ?? [])
+            .filter((p) => p.attivo || p.id === iniziale?.prodottoPulizia?.id)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome}
+              </option>
+            ))}
+        </select>
+        <span id="aiuto-prodotto-pulizia" className="text-sm text-neutro-700">
+          {t('aiutoProdotto')}
+        </span>
+      </div>
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <div className="flex flex-wrap gap-3">
         <Pulsante type="submit" disabled={salva.isPending}>
@@ -376,5 +407,26 @@ function Editor({
         </button>
       </div>
     </form>
+  );
+}
+
+/** F-323: prodotto di pulizia della riga con dosaggio, tempo di contatto e risciacquo. */
+function ProdottoRiga({
+  prodotto: p,
+}: {
+  prodotto: NonNullable<Contaminazione['prodottoPulizia']>;
+}) {
+  const { t } = useTranslation('contaminazione');
+  const dettagli: string[] = [
+    p.dosaggio ? t('dosaggio', { valore: p.dosaggio }) : null,
+    p.tempoContattoMinuti === null ? null : t('contatto', { count: p.tempoContattoMinuti }),
+    p.risciacquo === null ? null : p.risciacquo ? t('risciacquoSi') : t('risciacquoNo'),
+  ].filter((x) => x !== null);
+  return (
+    <p className="text-sm">
+      {t('prodotto', { nome: p.nome })}
+      {p.attivo ? '' : ` ${t('prodottoDisattivato')}`}
+      {dettagli.length > 0 ? ` — ${dettagli.join(', ')}` : ''}
+    </p>
   );
 }
