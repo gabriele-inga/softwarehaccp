@@ -488,6 +488,8 @@ export * from './accesso-ispettore.js';
 export * from './preparazione-controllo.js';
 export * from './strumenti.js';
 export * from './riesame.js';
+// F-233: cultura della sicurezza alimentare.
+export * from './cultura-sicurezza.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

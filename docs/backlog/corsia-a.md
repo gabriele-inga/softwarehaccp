@@ -54,7 +54,7 @@ Vincolo comune: valori normativi solo dopo la **ricerca documentata** della feat
 | [ ] | F-230 | Profilo regionale | S | C | Regione dell'azienda; requisiti formativi e adempimenti regionali configurabili (testo, link, allegato, scadenza), con esempi dalla ricerca sulle normative regionali; mostrati in formazione e onboarding |
 | [ ] | F-231 | Catalogo delle procedure operative | M | M | Le 26 procedure del §22 del Word come modelli strutturali marcati "esempio", collegati a registri e sezioni del piano; base di F-210; applicabili per tipologia di attività (alimenta F-104) |
 | [ ] | F-232 | Qualifica fornitori (sblocca F-101) | M | S | Criteri di qualifica **configurabili** (identificazione, autorizzazioni e documenti con scadenza, tipologia prodotti, trasporto, valutazione, storico NC); stato del fornitore; il ricevimento (F-040) mostra lo stato |
-| [ ] | F-233 | Cultura della sicurezza alimentare (sblocca F-107) | S | C | Sezione del piano con evidenze, comunicazioni e verifiche strutturali; esempi dalla ricerca sul Reg. (UE) 2021/382; inclusa nell'export del piano |
+| [x] | F-233 | Cultura della sicurezza alimentare (sblocca F-107) (2026-12-12, branch `feat/F-233-cultura-sicurezza`; migrazioni 0136–0137, `packages/shared/src/cultura-sicurezza.ts`, `apps/api/src/cultura/rotte.ts`, `apps/web/src/pagine/cultura/PaginaCultura.tsx`, PDF del piano in `packages/pdf-templates/src/piano.ts`) | S | C | Sezione del piano con evidenze, comunicazioni e verifiche strutturali; esempi dalla ricerca sul Reg. (UE) 2021/382; inclusa nell'export del piano |
 
 ## 3. Feature bloccate in `FEATURES.md`, da sbloccare con ricerca (§8 ter)
 
@@ -63,7 +63,7 @@ Si prendono **solo quando arriva il loro turno** in questo file: prima la ricerc
 | Stato | ID | Feature (in `FEATURES.md`) | Era bloccata da | Dipende da | Oggetto della ricerca |
 |---|---|---|---|---|---|
 | [ ] | F-101 | Qualifica e valutazione fornitori | Q-012 | F-232 | Criteri di qualifica fornitori usati nei manuali di autocontrollo e nelle linee guida di settore (Reg. 852/2004, Reg. 178/2002 art. 18) |
-| [ ] | F-107 | Cultura della sicurezza alimentare | Q-023 | F-233 | Evidenze e verifiche richieste dal Reg. (UE) 2021/382 e dalle linee guida applicative |
+| [x] | F-107 | Cultura della sicurezza alimentare (2026-12-12, con F-233 nel branch `feat/F-233-cultura-sicurezza`: sezione `cultura_sicurezza` del piano con evidenze, comunicazioni e verifiche, inclusa nel PDF del piano; ricerca `docs/ricerche/F-233-cultura-sicurezza-alimentare.md`) | Q-023 | F-233 | Evidenze e verifiche richieste dal Reg. (UE) 2021/382 e dalle linee guida applicative |
 | [ ] | F-105 | Catalogo riferimenti normativi precaricato | Q-001 | F-065 | Elenco dei riferimenti (UE, nazionali, Ministero della Salute) con link ufficiale e data di verifica |
 | [ ] | F-104 | Template per tipologia di attività | Q-205 | F-231 | Prerequisiti e registri tipici per ristorante, bar, gastronomia, laboratorio, negozio (linee guida di settore validate dal Ministero) |
 | [ ] | F-153 | Piano HACCP guidato da questionario | Q-205 | F-104 | Struttura del piano per tipologia; i testi generati restano bozze da approvare |

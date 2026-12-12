@@ -54,6 +54,20 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     nome: `Sonda ${marca}`,
     tipo: 'sonda',
   });
+  // F-233 (corsia A): evidenza, comunicazione e segnalazione della cultura della sicurezza.
+  const cultura = `${t}/sedi/${sedeId}/cultura`;
+  const evidenza = await chiama('POST', `${cultura}/evidenze`, admin, {
+    data: new Date().toISOString().slice(0, 10),
+    componente: 'comunicazione',
+    tipo: `Riunione ${marca}`,
+    descrizione: `Evidenza ${marca}`,
+  });
+  expect(evidenza.statusCode).toBe(201);
+  await chiama('POST', `${cultura}/comunicazioni`, admin, {
+    titolo: `Comunicazione ${marca}`,
+    testo: marca,
+  });
+  await chiama('POST', `${cultura}/segnalazioni`, admin, { testo: `Segnalazione ${marca}` });
 }
 
 beforeAll(async () => {

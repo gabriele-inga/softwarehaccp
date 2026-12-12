@@ -4,6 +4,7 @@
  * attuale.
  */
 import {
+  conteggiCultura,
   leggiFile,
   leggiPiano,
   leggiVersionePiano,
@@ -14,9 +15,12 @@ import {
 } from '@haccp/db';
 import type { DatiPiano, DiagrammaFasiPdf, StatoVersionePiano } from '@haccp/pdf-templates';
 import {
+  CHIAVE_SEZIONE_CULTURA,
+  dataLocale,
   disponiDiagramma,
   NODO,
   puntiFreccia,
+  riepilogoCultura,
   schemaSnapshotPiano,
   type SnapshotPiano,
 } from '@haccp/shared';
@@ -93,9 +97,25 @@ export async function datiPiano(
         diagramma = `data:${f.mime};base64,${b.toString('base64')}`;
     }
   }
+  // F-233: evidenze registrate nel programma alla data del documento, accanto alla sezione
+  // della cultura della sicurezza (non fanno parte della versione approvata).
+  const oggi = dataLocale(new Date());
+  const cultura = snapshot.sezioni.some((x) => x.chiave === CHIAVE_SEZIONE_CULTURA)
+    ? {
+        alIl: oggi,
+        punti: riepilogoCultura(
+          await conteggiCultura(tx, {
+            sedeIds: p.sedeId ? [p.sedeId] : null,
+            pianoIds: [p.id],
+            oggi,
+          }),
+        ),
+      }
+    : null;
   return {
     stato,
     snapshot,
+    cultura,
     approvazione:
       congelato && v.approvataIl && v.hashSnapshot
         ? {

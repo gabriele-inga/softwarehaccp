@@ -43,6 +43,12 @@ export interface DatiPiano {
   diagramma: string | null;
   /** F-096: diagramma delle fasi già disposto (frecce dai predecessori, CCP/CP evidenziati). */
   diagrammaFasi?: DiagrammaFasiPdf | null;
+  /**
+   * F-233: riepilogo delle evidenze della cultura della sicurezza alimentare registrate nel
+   * programma alla data del documento, stampato dopo la sezione `cultura_sicurezza`. Non fa
+   * parte della versione approvata (né dell'impronta del documento).
+   */
+  cultura?: RiepilogoCulturaPdf | null;
   storico: {
     numero: number;
     stato: StatoVersionePiano;
@@ -50,6 +56,67 @@ export interface DatiPiano {
     approvataDa: string | null;
     note: string | null;
   }[];
+}
+
+export interface RiepilogoCulturaPdf {
+  /** Data (ISO) a cui si riferiscono i conteggi. */
+  alIl: string;
+  punti: {
+    chiave: string;
+    titolo: string;
+    riferimento: string;
+    evidenze: number;
+    ultimaEvidenzaIl: string | null;
+    indicatori: { chiave: string; valore: number | string | null }[];
+  }[];
+}
+
+/** Chiave della sezione a cui segue il riepilogo (`CHIAVE_SEZIONE_CULTURA` di `@haccp/shared`). */
+export const CHIAVE_CULTURA_PDF = 'cultura_sicurezza';
+
+const INDICATORI_CULTURA: Record<string, string> = {
+  addettiAttivi: 'Addetti attivi',
+  addettiConAttestato: 'Addetti con formazione registrata',
+  attestatiScaduti: 'Attestati con data di scadenza passata',
+  comunicazioni: 'Comunicazioni al personale',
+  segnalazioni: 'Segnalazioni del personale',
+  segnalazioniNc: 'Segnalazioni diventate non conformità',
+  attrezzatureAttive: 'Attrezzature attive',
+  strumentiAttivi: 'Strumenti di misura attivi',
+  versioniApprovate: 'Versioni del piano approvate',
+  ultimaApprovazioneIl: 'Ultima approvazione del piano',
+  proposteAperte: 'Proposte di aggiornamento aperte',
+  ncAperte: 'Non conformità aperte',
+  verificheCompletate: 'Audit interni completati',
+  ultimoRiesameIl: 'Ultimo riesame firmato',
+};
+
+const dataBreve = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+
+/** F-233: tabella delle evidenze per punto, solo conteggi e date (nessun giudizio). */
+export function htmlRiepilogoCultura(c: RiepilogoCulturaPdf): string {
+  const valore = (v: number | string | null) =>
+    v === null ? '—' : typeof v === 'number' ? String(v) : escapa(dataBreve(v));
+  const righe = c.punti
+    .map((p) => {
+      const ultima = p.ultimaEvidenzaIl
+        ? ` (ultima il ${escapa(dataBreve(p.ultimaEvidenzaIl))})`
+        : '';
+      const evidenze =
+        p.evidenze === 0
+          ? 'nessuna evidenza registrata'
+          : `evidenze registrate: ${String(p.evidenze)}${ultima}`;
+      const indicatori = p.indicatori
+        .map((i) => `${escapa(INDICATORI_CULTURA[i.chiave] ?? i.chiave)}: ${valore(i.valore)}`)
+        .join('<br>');
+      return `<tr><td>${escapa(p.titolo)}<br><span class="nota">${escapa(p.riferimento)}</span></td><td>${evidenze}</td><td>${indicatori || '—'}</td></tr>`;
+    })
+    .join('\n');
+  return `<h3>Evidenze registrate nel programma al ${escapa(dataBreve(c.alIl))}</h3>
+<p class="nota">Conteggi dei dati presenti nel programma alla data del documento: non fanno parte della versione approvata e non esprimono un giudizio.</p>
+<table><thead><tr><th style="width:32%">Punto</th><th style="width:28%">Evidenze</th><th>Dati collegati</th></tr></thead><tbody>
+${righe}
+</tbody></table>`;
 }
 
 export interface DiagrammaFasiPdf {
@@ -164,7 +231,8 @@ export function pdfPiano(
     .map(
       (x) => `<h2>${escapa(x.titolo)}</h2>
 ${x.contenuto.trim() ? markdownHtml(x.contenuto) : '<p class="nota">Sezione da completare.</p>'}
-${x.riferimenti.length ? `<p class="nota">Riferimenti: ${x.riferimenti.map(escapa).join('; ')}</p>` : ''}`,
+${x.riferimenti.length ? `<p class="nota">Riferimenti: ${x.riferimenti.map(escapa).join('; ')}</p>` : ''}
+${x.chiave === CHIAVE_CULTURA_PDF && d.cultura ? htmlRiepilogoCultura(d.cultura) : ''}`,
     )
     .join('\n');
   const diagramma = [

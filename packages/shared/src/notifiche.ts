@@ -70,6 +70,10 @@ export const EVENTI_NOTIFICA = [
     predefiniti: ['responsabile_haccp', 'admin'],
     anticipo: true,
   },
+  // F-233: segnalazione del personale e comunicazione (solo se chi la pubblica chiede la notifica;
+  // i destinatari sono quelli della comunicazione).
+  { evento: 'cultura.segnalazione', predefiniti: ['responsabile_haccp'], anticipo: false },
+  { evento: 'cultura.comunicazione', predefiniti: [], anticipo: false },
   // F-100: file bloccato dall'antivirus.
   { evento: 'file.infetto', predefiniti: ['admin'], anticipo: false },
 ] as const;

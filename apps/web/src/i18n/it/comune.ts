@@ -42,6 +42,7 @@ export const testiComune = {
     strumenti: 'Strumenti di misura',
     formazione: 'Formazione del personale',
     pianoHaccp: 'Piano HACCP',
+    cultura: 'Cultura della sicurezza alimentare',
     manualeHaccp: 'Manuale HACCP',
     riferimenti: 'Riferimenti normativi',
     matrice: 'Matrice del rischio',

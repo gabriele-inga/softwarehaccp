@@ -90,6 +90,7 @@ import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPrepara
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaCultura } from './pagine/cultura/PaginaCultura.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -551,6 +552,12 @@ const riesamePiano = createRoute({
   path: '/piano/$pianoId/riesame',
   component: PaginaRiesame,
 });
+// F-233: cultura della sicurezza alimentare della sede corrente.
+const cultura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/cultura',
+  component: PaginaCultura,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -701,6 +708,7 @@ const alberoRotte = radice.addChildren([
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
+    cultura,
 
     // ── fine corsia A ──
     // ── corsia B ──

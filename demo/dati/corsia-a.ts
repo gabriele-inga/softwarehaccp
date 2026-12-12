@@ -4,6 +4,7 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia A.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaCultura } from './cultura.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManuali } from './manuali.js';
 import { seminaPulizie } from './pulizie.js';
@@ -22,4 +23,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaStrumenti(ctx);
   // F-228: riesame periodico del piano firmato, con il prossimo in scadenza.
   await seminaRiesame(ctx);
+  // F-233: cultura della sicurezza alimentare (comunicazioni, riunione, segnalazione ⇒ NC).
+  await seminaCultura(ctx);
 }

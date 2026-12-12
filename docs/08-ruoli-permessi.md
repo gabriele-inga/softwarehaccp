@@ -94,3 +94,8 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Configurare la scadenza (intervallo, prossimo riesame, preavviso): `piano` in **gestione** (Admin, Consulente; il Responsabile HACCP no, salvo override).
 - Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
 - Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
+
+## Cultura della sicurezza alimentare (F-233, corsia A)
+- Vedere la pagina della sede (riepilogo, evidenze, comunicazioni per il proprio ruolo, proprie segnalazioni) e confermare la presa visione: `piano` in lettura (tutti i ruoli).
+- Registrare, modificare ed eliminare evidenze, pubblicare comunicazioni, cambiare le impostazioni, gestire le segnalazioni, aggiungere la sezione al piano in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Chi gestisce vede tutte le comunicazioni e le prese visione.
+- Inviare una segnalazione: `nc` in scrittura (anche il Dipendente; non l'Auditor). Trasformarla in NC: anche `nc` in scrittura.
