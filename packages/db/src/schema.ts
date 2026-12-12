@@ -2878,6 +2878,8 @@ export const etichettaInterna = pgTable(
     /** Data di massimo consumo stampata; null = spazio da compilare a mano. */
     scadenza: date('scadenza'),
     conservazione: text('conservazione'),
+    /** F-144: registrazione di abbattimento o bonifica (F-147) riportata sull'etichetta. */
+    registrazioneId: uuid('registrazione_id'),
     stampataDa: uuid('stampata_da')
       .notNull()
       .references(() => utente.id),
@@ -2894,10 +2896,34 @@ export const etichettaInterna = pgTable(
       columns: [t.tenantId, t.preparazioneId],
       foreignColumns: [preparazione.tenantId, preparazione.id],
     }),
+    foreignKey({
+      name: 'etichetta_interna_registrazione_fk',
+      columns: [t.tenantId, t.registrazioneId],
+      foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
     index('etichetta_interna_sede_idx').on(t.tenantId, t.sedeId, t.stampataIl),
     index('etichetta_interna_preparazione_idx').on(t.tenantId, t.preparazioneId),
     check('etichetta_interna_copie', sql`${t.copie} BETWEEN 1 AND 100`),
   ],
+);
+
+/**
+ * F-144: campi facoltativi stampati sulle etichette interne dell'azienda (nome, lotto, data di
+ * preparazione e scadenza ci sono sempre). Senza riga: tutti.
+ */
+export const impostazioniEtichettaInterna = pgTable(
+  'impostazioni_etichetta_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    campi: text('campi').array().notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [unique('impostazioni_etichetta_interna_tenant_key').on(t.tenantId)],
 );
 
 // ── fine corsia B ──

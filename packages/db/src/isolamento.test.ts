@@ -161,6 +161,7 @@ const MAI_CANCELLATI = [
   'contaminazione_crociata',
   'scheda_prodotto',
   'durata_interna',
+  'impostazioni_etichetta_interna',
   // ── fine corsia B ──
 ];
 
@@ -245,5 +246,6 @@ const GRANT_ATTESI: Record<string, string> = {
   scheda_prodotto: 'SIU',
   durata_interna: 'SIU',
   etichetta_interna: 'SI',
+  impostazioni_etichetta_interna: 'SIU',
   // ── fine corsia B ──
 };
