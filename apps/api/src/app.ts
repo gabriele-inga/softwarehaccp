@@ -94,6 +94,7 @@ import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
 import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
 import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
+import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -289,6 +290,7 @@ export function buildApp({
         rotteOrganigramma(t, dipendenze);
         rotteRegionale(t, dipendenze);
         rotteIgienePersonale(t, { db: dipendenze.db, smistaNotifiche });
+        rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();
