@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryLotti, useLotti } from '../../api/lotti.js';
+import { queryLotti, querySchedaLotto, useLotti } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { FoglioEtichettaLotto, ModuloEtichettaLotto, type StampaLotto } from './EtichettaLotto.js';
 import { ScorteMinime } from './ScorteMinime.js';
 
 const rotta = getRouteApi('/t/$tenantId/lotti');
@@ -21,6 +22,9 @@ export function PaginaLotti() {
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const [tutti, setTutti] = useState(false);
+  // F-242: un modulo di stampa aperto alla volta e un solo foglio da stampare.
+  const [inStampa, setInStampa] = useState<string | null>(null);
+  const [foglio, setFoglio] = useState<StampaLotto | null>(null);
   const sedeId = sede?.id ?? '';
   const lotti = useQuery({ ...queryLotti(tenantId, sedeId, !tutti), enabled: sede !== undefined });
   const op = useLotti(tenantId, sedeId);
@@ -79,6 +83,14 @@ export function PaginaLotti() {
             </span>
             <span className="flex flex-wrap gap-4">
               <Link
+                to="/t/$tenantId/lotti/$sedeId/$lottoId"
+                params={{ tenantId, sedeId: l.sedeId, lottoId: l.id }}
+                className="flex min-h-tocco items-center font-medium text-accento underline"
+                aria-label={t('scheda.apriDi', { codice: l.codice, materia: l.materia })}
+              >
+                {t('scheda.apri')}
+              </Link>
+              <Link
                 to="/t/$tenantId/tracciabilita"
                 params={{ tenantId }}
                 search={{ lotto: l.id }}
@@ -104,10 +116,74 @@ export function PaginaLotti() {
                   {l.esaurito ? t('giacenza.rimetti') : t('giacenza.segnaEsaurito')}
                 </button>
               ) : null}
+              {scrive && inStampa !== l.id ? (
+                <button
+                  type="button"
+                  className="min-h-tocco self-start font-medium text-accento underline"
+                  aria-label={t('etichetta.stampaDi', { codice: l.codice, materia: l.materia })}
+                  onClick={() => {
+                    setFoglio(null);
+                    setInStampa(l.id);
+                  }}
+                >
+                  {t('etichetta.stampa')}
+                </button>
+              ) : null}
             </span>
+            {scrive && inStampa === l.id ? (
+              <EtichettaDaElenco
+                tenantId={tenantId}
+                sedeId={l.sedeId}
+                lottoId={l.id}
+                onStampata={(x) => {
+                  setInStampa(null);
+                  setFoglio(x);
+                }}
+                onAnnulla={() => {
+                  setInStampa(null);
+                }}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
+      {foglio && foglio.e.scheda.sedeId === sedeId ? (
+        <FoglioEtichettaLotto
+          key={`${foglio.e.scheda.id}-${String(foglio.e.scheda.stampe)}`}
+          tenantId={tenantId}
+          {...foglio}
+          puoStampare={scrive}
+          onStampata={setFoglio}
+        />
+      ) : null}
     </ContenitorePagina>
+  );
+}
+
+/** F-242: stampa dall'elenco; il QR e i dati dell'etichetta arrivano dalla scheda del lotto. */
+function EtichettaDaElenco({
+  tenantId,
+  sedeId,
+  lottoId,
+  onStampata,
+  onAnnulla,
+}: {
+  tenantId: string;
+  sedeId: string;
+  lottoId: string;
+  onStampata: (x: StampaLotto) => void;
+  onAnnulla: () => void;
+}) {
+  const scheda = useQuery(querySchedaLotto(tenantId, sedeId, lottoId));
+  if (scheda.error) return <AvvisoErrore errore={scheda.error} />;
+  if (!scheda.data) return null;
+  return (
+    <ModuloEtichettaLotto
+      tenantId={tenantId}
+      sedeId={sedeId}
+      s={scheda.data}
+      onStampata={onStampata}
+      onAnnulla={onAnnulla}
+    />
   );
 }

@@ -67,6 +67,7 @@ import {
   rotteAccessoIspettoreTenant,
 } from './accesso-ispettore/rotte.js';
 import { rotteScorte } from './lotti/scorte.js';
+import { rotteEtichettaLotto } from './lotti/etichetta.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -259,6 +260,7 @@ export function buildApp({
         rotteDatiLegali(t, dipendenze);
         rotteAccessoIspettoreTenant(t, { db: dipendenze.db, urlApp, accodaExport });
         rotteScorte(t, dipendenze);
+        rotteEtichettaLotto(t, { db: dipendenze.db, urlApp });
 
         // ── fine corsia A ──
         // ── corsia B ──

@@ -85,6 +85,7 @@ import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
+import { PaginaLotto } from './pagine/lotti/PaginaLotto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -540,6 +541,12 @@ const ispettore = createRoute({
   path: '/ispettore',
   component: PaginaIspettore,
 });
+// F-242: scheda del lotto di materia prima (aperta anche dal QR dell'etichetta).
+const schedaLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti/$sedeId/$lottoId',
+  component: PaginaLotto,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -804,6 +811,7 @@ const alberoRotte = radice.addChildren([
     manualeHaccp,
     storicoPulizie,
     datiLegali,
+    schedaLotto,
 
     // ── fine corsia A ──
     // ── corsia B ──

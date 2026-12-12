@@ -4,7 +4,7 @@
  */
 import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { ddt, fornitore, lotto, materiaPrima, scortaMinimaMateria } from './schema.js';
+import { auditLog, ddt, fornitore, lotto, materiaPrima, scortaMinimaMateria } from './schema.js';
 
 export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
 export type RigaLotto = typeof lotto.$inferSelect;
@@ -233,4 +233,33 @@ export async function salvaScortaMinima(
 /** F-241: toglie la scorta minima (la storia resta nell'audit log). */
 export async function eliminaScortaMinima(tx: Tx, id: string): Promise<void> {
   await tx.delete(scortaMinimaMateria).where(eq(scortaMinimaMateria.id, id));
+}
+
+/** F-242: azioni dell'audit con cui si registrano stampa e ristampa dell'etichetta del lotto. */
+export const AZIONI_STAMPA_ETICHETTA_LOTTO = ['stampa_etichetta', 'ristampa_etichetta'] as const;
+
+/**
+ * F-242: stampe e ristampe dell'etichetta di un lotto, lette dall'audit (la RLS di `audit_log`
+ * mostra solo le righe delle sedi in ambito: chi vede il lotto vede anche le sue stampe).
+ */
+export async function stampeEtichettaLotto(
+  tx: Tx,
+  lottoId: string,
+): Promise<{ numero: number; ultima: Date | null }> {
+  const [r] = await tx
+    .select({
+      numero: sql<number>`count(*)::int`,
+      ultima: sql<Date | null>`max(${auditLog.il})`.mapWith((v: string | Date | null) =>
+        v === null ? null : new Date(v),
+      ),
+    })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entitaTipo, 'lotto'),
+        eq(auditLog.entitaId, lottoId),
+        inArray(auditLog.azione, [...AZIONI_STAMPA_ETICHETTA_LOTTO]),
+      ),
+    );
+  return { numero: r?.numero ?? 0, ultima: r?.ultima ?? null };
 }
