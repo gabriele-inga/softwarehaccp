@@ -117,8 +117,9 @@ const LETTURA_SEZIONE: Record<SezioneAccessoIspettore, readonly Funzionalita[]> 
   documenti: ['documenti'],
   attestati: ['formazione'],
   ddt: ['registri'],
-  // Il pacchetto PDF (F-079) contiene piano, registri, NC, documenti e manuale.
-  pacchetto: ['piano', 'registri', 'nc', 'documenti'],
+  // Il pacchetto PDF (F-079) contiene piano, registri, NC, documenti e manuale; F-252 aggiunge
+  // procedure, analisi, riesami e gli strumenti di misura (manutenzioni).
+  pacchetto: ['piano', 'registri', 'nc', 'documenti', 'manutenzioni'],
 };
 
 // Parametri tecnici di sicurezza (non HACCP): richieste per indirizzo IP sulle rotte pubbliche.

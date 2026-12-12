@@ -197,6 +197,14 @@ describe('esportazioni', () => {
     expect([403, 404]).toContain((await chiedi(auditor, 'pacchetto_ispezione', s2)).statusCode);
     const dipendente = await membro('dipendente', [s1]);
     expect((await chiedi(dipendente, 'nc', s1)).statusCode).toBe(403);
+
+    // F-252: il pacchetto contiene gli strumenti di misura, quindi serve anche `manutenzioni`.
+    const ridotto = await membro('auditor', [s1]);
+    await admin`insert into permesso_override (tenant_id, membership_id, funzionalita, livello, approvazione)
+      select tenant_id, id, 'manutenzioni', 'nessuno', false from membership
+      where utente_id = ${ridotto.id}`;
+    expect((await chiedi(ridotto, 'pacchetto_ispezione', s1)).statusCode).toBe(403);
+    expect((await chiedi(ridotto, 'nc', s1)).statusCode).toBe(202);
   });
 
   it('F-080: export completo solo per l’Amministratore, aziendale', async () => {

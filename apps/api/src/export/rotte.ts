@@ -65,8 +65,9 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   registri: ['registri'],
   piano: [],
   nc: ['nc'],
-  // F-079: piano in vigore, registri, NC e documenti della sede.
-  pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti'],
+  // F-079: piano in vigore, registri, NC e documenti della sede; F-252: procedure, analisi e
+  // riesami (piano, registri) e strumenti di misura con le verifiche (manutenzioni).
+  pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti', 'manutenzioni'],
   // F-080: serve la capacità `export_completo` (solo Amministratore), verificata a parte.
   completo: [],
   // F-098: report di un audit interno della sede.
