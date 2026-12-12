@@ -21,7 +21,7 @@ export async function seminaEtichetteInterne(ctx: ContestoDemo): Promise<void> {
   );
   if (!ravioli) return;
   // ESEMPIO – valore dimostrativo: composizione dei ravioli, così gli allergeni arrivano
-  // sull'etichetta (la ricetta della demo F-142 ha solo l'elenco degli ingredienti).
+  // sull'etichetta e le preparazioni propongono i lotti di ricotta e mozzarella (F-315).
   const righe = ['Ricotta (demo)', 'Mozzarella (demo)']
     .map((n) => ctx.materie.get(n))
     .filter((id) => id !== undefined)

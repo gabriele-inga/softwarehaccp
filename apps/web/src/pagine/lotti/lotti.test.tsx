@@ -157,6 +157,23 @@ function rispondi(livello = 'scrittura') {
         }),
       'GET /ricette': () => json({ ricette }),
       'GET /ricette?tutte=true': () => json({ ricette }),
+      // ── corsia B ── F-315: le materie prime proposte vengono dalla composizione della ricetta.
+      [`GET /ricette/${RIC}`]: () =>
+        json({
+          ...ricette[0],
+          composizione: [
+            {
+              posizione: 0,
+              materiaPrimaId: MP,
+              sottoRicettaId: null,
+              nome: 'Mozzarella',
+              quantita: 100,
+              unita: 'g',
+            },
+          ],
+          usataIn: [],
+        }),
+      // ── fine corsia B ──
       'POST /ricette': () => {
         const c = corpi.at(-1)?.corpo as Record<string, unknown>;
         const r = { id: RIC, note: null, attiva: true, ...c };
@@ -293,7 +310,7 @@ describe('lotti e materie prime', () => {
 
   it('preparazioni (F-142): dalla ricetta si sceglie il lotto e si ottiene il lotto interno', async () => {
     rispondi();
-    ricette = [{ id: RIC, nome: 'Pizza margherita', ingredienti: [MP], note: null, attiva: true }];
+    ricette = [{ id: RIC, nome: 'Pizza margherita', note: null, attiva: true }];
     await apriPagina(`/t/${T}/preparazioni`);
     expect(await screen.findByText('Nessuna preparazione registrata.')).toBeDefined();
     const esito = await axe.run(document.documentElement, {

@@ -13,7 +13,6 @@ const { admin } = appTest;
 
 interface Dettaglio {
   id: string;
-  ingredienti: string[];
   composizione: { nome: string; quantita: number; unita: string; sottoRicettaId: string | null }[];
   usataIn: { id: string; nome: string }[];
 }
@@ -48,7 +47,8 @@ describe('ricette (F-300)', () => {
       { materiaPrimaId: uova, quantita: 4, unita: 'pz' },
     ]);
     expect(r1.statusCode, r1.body).toBe(200);
-    expect(r1.json<Dettaglio>().ingredienti).toEqual([latte, uova]);
+    // F-315: niente più `ingredienti` (uuid[]): le materie prime si leggono dalla composizione.
+    expect(r1.json<Dettaglio>()).not.toHaveProperty('ingredienti');
     const r2 = await componi(frolla.id, [{ materiaPrimaId: farina, quantita: 500, unita: 'g' }]);
     expect(r2.statusCode, r2.body).toBe(200);
     const r3 = await componi(torta.id, [
@@ -63,8 +63,6 @@ describe('ricette (F-300)', () => {
       'Crema:0.5kg',
       'Uova:1pz',
     ]);
-    // Per le preparazioni restano proposte solo le materie prime dirette.
-    expect(dTorta.ingredienti).toEqual([uova]);
     expect(
       (await chiama('GET', `${t}/ricette/${crema.id}`, responsabile)).json<Dettaglio>().usataIn,
     ).toEqual([{ id: torta.id, nome: 'Torta' }]);
