@@ -473,6 +473,13 @@ export {
 // ── fine corsia A ──
 // ── corsia B ──
 export {
+  elencoSchedeMaterie,
+  leggiSchedaMateria,
+  salvaSchedaMateria,
+  type CampiMateriaPrimaScheda,
+  type RigaMateriaPrimaScheda,
+} from './materie-prime.js';
+export {
   bloccaComposizioni,
   composizioneDi,
   creaRicetta,

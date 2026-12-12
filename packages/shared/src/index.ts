@@ -59,5 +59,6 @@ export * from './diagramma.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
+export * from './materie-prime.js';
 export * from './ricette.js';
 // ── fine corsia B ──
