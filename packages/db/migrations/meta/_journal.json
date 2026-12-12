@@ -960,6 +960,20 @@
       "when": 1796975245359,
       "tag": "0136_ricetta_senza_ingredienti",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796976494663,
+      "tag": "0137_formato_stampa_etichetta",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796976505767,
+      "tag": "0138_formato_stampa_etichetta_rls",
+      "breakpoints": true
     }
   ]
 }

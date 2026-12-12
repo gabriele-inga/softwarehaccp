@@ -2859,6 +2859,75 @@ export const durataInterna = pgTable(
   ],
 );
 
+/**
+ * F-145: formati di stampa delle etichette dell'azienda: foglio (A4 o altro) a più etichette o
+ * rotolo (una etichetta per pagina, per le stampanti di etichette). Misure in millimetri decise
+ * dall'azienda, nessun valore normativo. Mai cancellati: si disattivano.
+ */
+export const formatoStampaEtichetta = pgTable(
+  'formato_stampa_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    /** `foglio` (più etichette per pagina) o `rotolo` (pagina = etichetta). */
+    tipo: text('tipo').notNull(),
+    paginaLarghezzaMm: numeric('pagina_larghezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    paginaAltezzaMm: numeric('pagina_altezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    etichettaLarghezzaMm: numeric('etichetta_larghezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    etichettaAltezzaMm: numeric('etichetta_altezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    colonne: integer('colonne').notNull(),
+    righe: integer('righe').notNull(),
+    margineAltoMm: numeric('margine_alto_mm', { precision: 6, scale: 1, mode: 'number' }).notNull(),
+    margineSinistroMm: numeric('margine_sinistro_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    spazioColonneMm: numeric('spazio_colonne_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    spazioRigheMm: numeric('spazio_righe_mm', { precision: 6, scale: 1, mode: 'number' }).notNull(),
+    attivo: boolean('attivo').notNull().default(true),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('formato_stampa_etichetta_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('formato_stampa_etichetta_nome_key').on(t.tenantId, t.nome),
+    check('formato_stampa_etichetta_tipo', sql`${t.tipo} IN ('foglio', 'rotolo')`),
+    check(
+      'formato_stampa_etichetta_griglia',
+      sql`${t.colonne} BETWEEN 1 AND 20 AND ${t.righe} BETWEEN 1 AND 40`,
+    ),
+    check(
+      'formato_stampa_etichetta_misure',
+      sql`${t.paginaLarghezzaMm} > 0 AND ${t.paginaAltezzaMm} > 0 AND ${t.etichettaLarghezzaMm} > 0 AND ${t.etichettaAltezzaMm} > 0 AND ${t.margineAltoMm} >= 0 AND ${t.margineSinistroMm} >= 0 AND ${t.spazioColonneMm} >= 0 AND ${t.spazioRigheMm} >= 0`,
+    ),
+  ],
+);
+
 /** F-103: registro delle etichette interne stampate per una preparazione della sede. */
 export const etichettaInterna = pgTable(
   'etichetta_interna',
@@ -2875,6 +2944,10 @@ export const etichettaInterna = pgTable(
     conservazione: text('conservazione'),
     /** F-144: registrazione di abbattimento o bonifica (F-147) riportata sull'etichetta. */
     registrazioneId: uuid('registrazione_id'),
+    /** F-145: formato di stampa usato (null = foglio A4 a due colonne predefinito). */
+    formatoId: uuid('formato_id'),
+    /** F-145: stampa originale di cui questa è una ristampa (null = prima stampa). */
+    ristampaDi: uuid('ristampa_di'),
     stampataDa: uuid('stampata_da')
       .notNull()
       .references(() => utente.id),
@@ -2895,6 +2968,17 @@ export const etichettaInterna = pgTable(
       name: 'etichetta_interna_registrazione_fk',
       columns: [t.tenantId, t.registrazioneId],
       foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
+    unique('etichetta_interna_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'etichetta_interna_formato_fk',
+      columns: [t.tenantId, t.formatoId],
+      foreignColumns: [formatoStampaEtichetta.tenantId, formatoStampaEtichetta.id],
+    }),
+    foreignKey({
+      name: 'etichetta_interna_ristampa_fk',
+      columns: [t.tenantId, t.ristampaDi],
+      foreignColumns: [t.tenantId, t.id],
     }),
     index('etichetta_interna_sede_idx').on(t.tenantId, t.sedeId, t.stampataIl),
     index('etichetta_interna_preparazione_idx').on(t.tenantId, t.preparazioneId),

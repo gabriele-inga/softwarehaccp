@@ -115,6 +115,7 @@ describe('ruoli e configurazione RLS', () => {
       'fase_processo',
       'file',
       'firma',
+      'formato_stampa_etichetta',
       'fornitore',
       'gravita_nc',
       'impostazioni_etichetta_interna',
