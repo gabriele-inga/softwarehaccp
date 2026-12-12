@@ -11,6 +11,7 @@ import { seminaGiacenze } from './giacenze.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaMenuAllergeni } from './menu-allergeni.js';
 import { seminaRicette } from './ricette.js';
+import { seminaRegionale } from './regionale.js';
 import { seminaRifiuti } from './rifiuti.js';
 import { seminaSchedaProdotto } from './scheda-prodotto.js';
 
@@ -25,4 +26,5 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaGiacenze(ctx);
   // F-224: contenitori dei rifiuti e registro degli svuotamenti.
   await seminaRifiuti(ctx);
+  await seminaRegionale(ctx);
 }

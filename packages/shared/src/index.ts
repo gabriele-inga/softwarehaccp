@@ -80,4 +80,6 @@ export * from './ricette.js';
 export * from './scheda-prodotto.js';
 export * from './rifiuti.js';
 export * from './organigramma.js';
+export * from './regioni.js';
+export * from './regionale.js';
 // ── fine corsia B ──

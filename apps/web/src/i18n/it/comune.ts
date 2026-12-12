@@ -63,6 +63,7 @@ export const testiComune = {
     giacenze: 'Giacenze etichettate',
     rifiuti: 'Gestione rifiuti',
     organigramma: 'Organigramma e responsabilità',
+    regione: 'Regione e adempimenti regionali',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',

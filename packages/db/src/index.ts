@@ -586,4 +586,13 @@ export {
 } from './push.js';
 export * from './rifiuti.js';
 export { organigramma, type Organigramma as DatiOrganigramma } from './organigramma.js';
+export {
+  adempimentiRegionali,
+  creaAdempimentoRegionale,
+  leggiAdempimentoRegionale,
+  leggiRegione,
+  modificaAdempimentoRegionale,
+  salvaRegione,
+  type RigaAdempimentoRegionale,
+} from './regionale.js';
 // ── fine corsia B ──

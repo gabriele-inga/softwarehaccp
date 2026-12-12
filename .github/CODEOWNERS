@@ -176,6 +176,17 @@
 /apps/web/src/api/organigramma.ts              @Roby2708
 /apps/web/src/i18n/it/organigramma.ts          @Roby2708
 /e2e/test/organigramma.spec.ts                 @Roby2708
+/apps/api/src/regionale/                       @Roby2708
+/packages/db/src/regionale.ts                  @Roby2708
+/packages/shared/src/regionale.ts              @Roby2708
+/packages/shared/src/regioni.ts                @Roby2708
+/packages/shared/src/regioni.test.ts           @Roby2708
+/apps/web/src/pagine/regionale/                @Roby2708
+/apps/web/src/api/regionale.ts                 @Roby2708
+/apps/web/src/i18n/it/regionale.ts             @Roby2708
+/demo/dati/regionale.ts                        @Roby2708
+/e2e/test/regionale.spec.ts                    @Roby2708
+/docs/ricerche/F-230-profilo-regionale.md      @Roby2708
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708

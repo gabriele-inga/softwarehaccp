@@ -166,6 +166,16 @@ export function PaginaAltro() {
               <Voce>{t('organigramma')}</Voce>
             </Link>
           )}
+          {/* F-230 */}
+          {permessi.formazione.livello === 'nessuno' ? null : (
+            <Link
+              to="/t/$tenantId/impostazioni/regione"
+              params={{ tenantId }}
+              className={classeVoce}
+            >
+              <Voce>{t('regione')}</Voce>
+            </Link>
+          )}
           {/* ── fine corsia B ── */}
           {permessi.config_registri.livello === 'nessuno' &&
           permessi.manutenzioni.livello === 'nessuno' ? null : (
