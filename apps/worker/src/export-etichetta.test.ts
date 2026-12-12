@@ -1,0 +1,59 @@
+/** Etichetta di prodotto (F-304) su PostgreSQL reale: dati del PDF dai dati salvati. */
+import { randomUUID } from 'node:crypto';
+import { creaDb, withTenant, type ConnessioneDb } from '@haccp/db';
+import postgres from 'postgres';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { contestoSistema } from './coda.js';
+import { datiEtichetta } from './export-etichetta.js';
+
+const { url, urlAdmin } = inject('dbTest');
+let conn: ConnessioneDb;
+let admin: postgres.Sql;
+
+beforeAll(() => {
+  conn = creaDb(url, { max: 2 });
+  const u = new URL(urlAdmin);
+  u.pathname = new URL(url).pathname;
+  admin = postgres(u.toString(), { max: 1, onnotice: () => undefined });
+});
+afterAll(async () => {
+  await conn.chiudi();
+  await admin.end({ timeout: 5 });
+});
+
+describe('etichetta di prodotto', () => {
+  it('compone ingredienti, data e lotto; descrive le mancanze in italiano', async () => {
+    const tenantId = randomUUID();
+    const farina = randomUUID();
+    const burro = randomUUID();
+    const biscotti = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'Forno')`;
+    await admin`insert into materia_prima (id, tenant_id, nome) values
+      (${farina}, ${tenantId}, 'Farina di frumento'), (${burro}, ${tenantId}, 'Burro')`;
+    await admin`insert into materia_prima_scheda (tenant_id, materia_prima_id, allergeni, tracce)
+      values (${tenantId}, ${farina}, ${['glutine']}, ${[]}), (${tenantId}, ${burro}, ${['latte']}, ${[]})`;
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${biscotti}, ${tenantId}, 'Biscotti', 'prodotto')`;
+    await admin`insert into ricetta_ingrediente (tenant_id, ricetta_id, posizione, materia_prima_id, quantita, unita)
+      values (${tenantId}, ${biscotti}, 0, ${burro}, 300, 'g'), (${tenantId}, ${biscotti}, 1, ${farina}, 500, 'g')`;
+    await admin`insert into etichetta_prodotto (tenant_id, ricetta_id, denominazione, tipo_data, giorni_durata, operatore, mostra_nutrizione)
+      values (${tenantId}, ${biscotti}, 'Biscotti al burro', 'tmc', 30, 'Forno Esempio', false)`;
+    const d = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, { ricettaId: biscotti, lotto: 'B1', dataProduzione: '2026-12-10' }),
+    );
+    expect(d.denominazione).toBe('Biscotti al burro');
+    expect(d.ingredienti).toEqual([
+      { testo: 'Farina di ', evidenza: false },
+      { testo: 'frumento', evidenza: true },
+      { testo: ', Burro (', evidenza: false },
+      { testo: 'latte', evidenza: true },
+      { testo: ')', evidenza: false },
+    ]);
+    expect(d.data).toEqual({
+      dicitura: 'Da consumarsi preferibilmente entro il',
+      valore: '09/01/2027',
+    });
+    expect(d.lotto).toBe('L B1');
+    expect(d.nutrizione).toBeNull();
+    expect(d.mancanze).toEqual(['quantità netta']);
+  });
+});

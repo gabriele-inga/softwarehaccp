@@ -4,10 +4,12 @@
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia B.
  */
 import type { ContestoDemo } from './base.js';
+import { seminaEtichette } from './etichette.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
 import { seminaRicette } from './ricette.js';
 
 export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaRicette(ctx);
   await seminaSchedeMaterie(ctx);
+  await seminaEtichette(ctx);
 }

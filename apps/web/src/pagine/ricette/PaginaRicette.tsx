@@ -10,7 +10,7 @@ import {
   type UnitaIngrediente,
 } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
@@ -271,6 +271,15 @@ function ModuloRicetta({
       </fieldset>
       <PannelloAllergeni tenantId={tenantId} id={dettaglio.id} />
       <PannelloNutrizione tenantId={tenantId} id={dettaglio.id} />
+      {dettaglio.tipo === 'prodotto' ? (
+        <Link
+          to="/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta"
+          params={{ tenantId, ricettaId: dettaglio.id }}
+          className="min-h-tocco self-start underline"
+        >
+          {t('etichetta')}
+        </Link>
+      ) : null}
       {incompleta ? (
         <p role="alert" className="text-stato-critico">
           {t('rigaIncompleta')}

@@ -43,6 +43,7 @@ import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
+import { prodottoDaEtichettare } from '../etichette/rotte.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
@@ -78,6 +79,7 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   report_confronto: [],
   // F-303: dato aziendale, come la lettura delle ricette (verificata a parte).
   matrice_allergeni: [],
+  etichetta_prodotto: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -195,6 +197,16 @@ export function rotteExport(
         if (b.tipo === 'matrice_allergeni') {
           if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'La matrice è dell’azienda');
           richiediLetturaRicette(ctx);
+        }
+        if (b.tipo === 'etichetta_prodotto') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'L’etichetta è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const r = await prodottoDaEtichettare(tx, b.ricettaId ?? '');
+          parametri = {
+            ricettaId: r.id,
+            lotto: b.lotto ?? null,
+            dataProduzione: b.dataProduzione ?? null,
+          };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

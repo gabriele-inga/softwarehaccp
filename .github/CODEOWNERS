@@ -72,37 +72,38 @@
 /apps/web/src/pagine/materie-prime/            @Roby2708
 /apps/web/src/pagine/nutrizione/               @Roby2708  # (futura)
 /apps/web/src/pagine/allergeni/                @Roby2708
-/apps/web/src/pagine/etichette/                @Roby2708  # (futura)
+/apps/web/src/pagine/etichette/                @Roby2708
 /apps/web/src/api/ricette.ts                   @Roby2708
 /apps/web/src/api/materie-prime.ts             @Roby2708
 /apps/web/src/api/allergeni.ts                 @Roby2708
+/apps/web/src/api/etichette.ts                 @Roby2708
 /apps/api/src/ricette/                         @Roby2708
 /apps/api/src/materie-prime/                   @Roby2708
 /apps/api/src/nutrizione/                      @Roby2708  # (futura)
 /apps/api/src/allergeni/                       @Roby2708
-/apps/api/src/etichette/                       @Roby2708  # (futura)
-/apps/worker/src/etichette*                    @Roby2708  # (futura)
+/apps/api/src/etichette/                       @Roby2708
+/apps/worker/src/export-etichetta*             @Roby2708
 /apps/worker/src/export-allergeni*             @Roby2708
 /packages/pdf-templates/                       @Roby2708
 /packages/db/src/ricette.ts                    @Roby2708
 /packages/db/src/materie-prime.ts              @Roby2708
 /packages/db/src/nutrizione.ts                 @Roby2708  # (futura)
 /packages/db/src/allergeni.ts                  @Roby2708  # (futura)
-/packages/db/src/etichette.ts                  @Roby2708  # (futura)
+/packages/db/src/etichette.ts                  @Roby2708
 /packages/shared/src/ricette.ts                @Roby2708
 /packages/shared/src/materie-prime.ts          @Roby2708
 /packages/shared/src/nutrizione.ts             @Roby2708
 /packages/shared/src/allergeni.ts              @Roby2708
-/packages/shared/src/etichette.ts              @Roby2708  # (futura)
+/packages/shared/src/etichetta.ts              @Roby2708
 /packages/shared/src/dati-normativi/           @Roby2708
 /apps/web/src/i18n/it/ricette.ts               @Roby2708
 /apps/web/src/i18n/it/materie-prime.ts         @Roby2708
 /apps/web/src/i18n/it/nutrizione.ts            @Roby2708  # (futura)
 /apps/web/src/i18n/it/allergeni.ts             @Roby2708
-/apps/web/src/i18n/it/etichette.ts             @Roby2708  # (futura)
+/apps/web/src/i18n/it/etichette.ts             @Roby2708
 /demo/dati/corsia-b.ts                         @Roby2708
 /demo/dati/ricette.ts                          @Roby2708
 /demo/dati/materie-prime.ts                    @Roby2708
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
-/demo/dati/etichette.ts                        @Roby2708  # (futura)
+/demo/dati/etichette.ts                        @Roby2708
 /docs/backlog/corsia-b.md                      @Roby2708

@@ -64,6 +64,7 @@ import { ambitoTenant } from './tenant/ambito.js';
 // ── fine corsia A ──
 // ── corsia B ──
 import { rotteAllergeni } from './allergeni/rotte.js';
+import { rotteEtichette } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
 import { rotteRicette } from './ricette/rotte.js';
 // ── fine corsia B ──
@@ -224,6 +225,7 @@ export function buildApp({
         // ── fine corsia A ──
         // ── corsia B ──
         rotteAllergeni(t, dipendenze);
+        rotteEtichette(t, dipendenze);
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
         // ── fine corsia B ──

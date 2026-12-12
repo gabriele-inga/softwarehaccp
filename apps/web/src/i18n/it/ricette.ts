@@ -19,6 +19,7 @@ export const testiRicette = {
     apri: 'Modifica',
     apriDi: 'Modifica {{nome}}',
     chiudi: 'Chiudi',
+    etichetta: 'Etichetta del prodotto',
     ingredientiN: 'Ingredienti: {{n}}',
     usataIn: 'Usata in: {{elenco}}',
     dati: 'Resa e porzioni',

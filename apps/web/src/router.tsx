@@ -90,6 +90,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── fine corsia A ──
 // ── corsia B ──
 import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergeni.js';
+import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
 import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
 // ── fine corsia B ──
@@ -514,6 +515,12 @@ const matriceAllergeni = createRoute({
   path: '/allergeni',
   component: PaginaMatriceAllergeni,
 });
+// F-304: etichetta UE del prodotto.
+const etichettaProdotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta',
+  component: PaginaEtichetta,
+});
 
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -658,6 +665,7 @@ const alberoRotte = radice.addChildren([
     // ── corsia B ──
     schedeMaterie,
     matriceAllergeni,
+    etichettaProdotto,
     // ── fine corsia B ──
   ]),
 ]);
