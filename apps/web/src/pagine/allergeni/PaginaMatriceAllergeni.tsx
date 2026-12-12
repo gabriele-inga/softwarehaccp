@@ -7,6 +7,7 @@ import { queryMatriceAllergeni } from '../../api/allergeni.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
+import { MenuAllergeni } from './MenuAllergeni.js';
 
 const rotta = getRouteApi('/t/$tenantId/allergeni');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -19,6 +20,9 @@ export function PaginaMatriceAllergeni() {
   const matrice = useQuery(queryMatriceAllergeni(tenantId, tipo));
   const contesto = useQuery(queryContesto(tenantId));
   const esporta = (contesto.data?.permessi.export.livello ?? 'nessuno') !== 'nessuno';
+  const scrive = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.config_registri.livello ?? 'nessuno',
+  );
   const righe = matrice.data?.righe ?? [];
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -111,6 +115,7 @@ export function PaginaMatriceAllergeni() {
           </table>
         </div>
       ) : null}
+      <MenuAllergeni tenantId={tenantId} scrive={scrive} esporta={esporta} />
     </div>
   );
 }

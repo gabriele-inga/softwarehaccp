@@ -43,6 +43,7 @@ import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
+import { versioneDaStampare } from '../allergeni/menu.js';
 import { prodottoDaEtichettare } from '../etichette/rotte.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
@@ -80,6 +81,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   // F-303: dato aziendale, come la lettura delle ricette (verificata a parte).
   matrice_allergeni: [],
   etichetta_prodotto: [],
+  // F-320: cartello o scheda allergeni di un menu (lettura delle ricette verificata a parte).
+  allergeni_menu: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -211,6 +214,12 @@ export function rotteExport(
             prezzoKg: b.prezzoKg ?? null,
             codice: b.codice ?? 'nessuno',
           };
+        }
+        if (b.tipo === 'allergeni_menu') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'Il menu è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const v = await versioneDaStampare(tx, ctx, b.menuId ?? '');
+          parametri = { ...v, formato: b.formatoAllergeni ?? 'cartello' };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

@@ -6,10 +6,12 @@
 import type { ContestoDemo } from './base.js';
 import { seminaEtichette } from './etichette.js';
 import { seminaSchedeMaterie } from './materie-prime.js';
+import { seminaMenuAllergeni } from './menu-allergeni.js';
 import { seminaRicette } from './ricette.js';
 
 export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaRicette(ctx);
   await seminaSchedeMaterie(ctx);
   await seminaEtichette(ctx);
+  await seminaMenuAllergeni(ctx);
 }

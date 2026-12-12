@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { FORMATI_ETICHETTA } from './etichetta.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
+import { FORMATI_ALLERGENI_MENU } from './menu-allergeni.js';
 
 /** Coda del worker che genera i PDF: dati solo identificativi. */
 export const CODA_EXPORT = 'export-pdf';
@@ -27,6 +28,8 @@ export const TIPI_EXPORT = [
   'matrice_allergeni',
   /** F-304 (corsia B): etichetta UE di un prodotto (ricetta, lotto e data di produzione). */
   'etichetta_prodotto',
+  /** F-320 (corsia B): cartello o scheda allergeni di un menu, con data e versione. */
+  'allergeni_menu',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -74,6 +77,9 @@ export const schemaRichiestaExport = z
     prezzoKg: z.number().min(0).max(100_000).optional(),
     /** F-306: codice GS1 da stampare. */
     codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
+    /** F-320: menu e formato (cartello o scheda) degli allergeni. */
+    menuId: z.uuid().optional(),
+    formatoAllergeni: z.enum(FORMATI_ALLERGENI_MENU).optional(),
   })
   .superRefine((r, c) => {
     if (r.tipo === 'piano' && !r.versioneId)
@@ -84,6 +90,8 @@ export const schemaRichiestaExport = z
       c.addIssue({ code: 'custom', path: ['modelloRegistroId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'etichetta_prodotto' && !r.ricettaId)
       c.addIssue({ code: 'custom', path: ['ricettaId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'allergeni_menu' && !r.menuId)
+      c.addIssue({ code: 'custom', path: ['menuId'], message: 'Campo obbligatorio' });
     if (r.puntoId && !r.sedeId)
       c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'verifica_interna') {
@@ -129,6 +137,14 @@ export const schemaParametriEtichetta = z.object({
   pesoNettoG: z.number().nullable().optional(),
   prezzoKg: z.number().nullable().optional(),
   codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
+});
+
+/** F-320: parametri del cartello o della scheda allergeni (versione decisa alla richiesta). */
+export const schemaParametriAllergeniMenu = z.object({
+  menuId: z.uuid(),
+  formato: z.enum(FORMATI_ALLERGENI_MENU),
+  versione: z.number().int(),
+  stampatoIl: z.string(),
 });
 
 /** F-098: parametri del report di un audit interno. */

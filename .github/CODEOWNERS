@@ -91,6 +91,7 @@
 /packages/db/src/nutrizione.ts                 @Roby2708  # (futura)
 /packages/db/src/allergeni.ts                  @Roby2708  # (futura)
 /packages/db/src/etichette.ts                  @Roby2708
+/packages/db/src/menu-allergeni.ts             @Roby2708
 /packages/shared/src/ricette.ts                @Roby2708
 /packages/shared/src/materie-prime.ts          @Roby2708
 /packages/shared/src/nutrizione.ts             @Roby2708
@@ -98,6 +99,7 @@
 /packages/shared/src/etichetta.ts              @Roby2708
 /packages/shared/src/gs1*                      @Roby2708
 /packages/shared/src/csv-ricette*              @Roby2708
+/packages/shared/src/menu-allergeni*           @Roby2708
 /packages/shared/src/dati-normativi/           @Roby2708
 /apps/web/src/i18n/it/ricette.ts               @Roby2708
 /apps/web/src/i18n/it/materie-prime.ts         @Roby2708
@@ -108,6 +110,7 @@
 /demo/dati/corsia-b.ts                         @Roby2708
 /demo/dati/ricette.ts                          @Roby2708
 /demo/dati/materie-prime.ts                    @Roby2708
+/demo/dati/menu-allergeni.ts                   @Roby2708
 /demo/dati/nutrizione.ts                       @Roby2708  # (futura)
 /demo/dati/etichette.ts                        @Roby2708
 /docs/backlog/corsia-b.md                      @Roby2708

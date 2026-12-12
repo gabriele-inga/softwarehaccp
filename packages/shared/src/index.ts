@@ -64,6 +64,7 @@ export * from './csv-ricette.js';
 export * from './etichetta.js';
 export * from './gs1.js';
 export * from './materie-prime.js';
+export * from './menu-allergeni.js';
 export * from './nutrizione.js';
 export * from './ricette.js';
 // ── fine corsia B ──
