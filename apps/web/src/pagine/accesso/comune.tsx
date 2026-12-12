@@ -1,9 +1,12 @@
-import { Avviso, Pulsante } from '@haccp/ui';
+import { Avviso, Pulsante, Scheda } from '@haccp/ui';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { mappaErrore } from '../../api/errori.js';
 
-/** Impaginazione comune delle pagine di accesso: una colonna stretta, leggibile a 360 px. */
+/**
+ * Impaginazione comune delle pagine di accesso: una scheda bianca centrata sullo sfondo
+ * grigio, stretta e leggibile a 360 px.
+ */
 export function RiquadroAccesso({
   titolo,
   introduzione,
@@ -14,10 +17,14 @@ export function RiquadroAccesso({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{titolo}</h1>
-      {introduzione ? <p className="text-neutro-700">{introduzione}</p> : null}
-      {children}
+    <div className="mx-auto flex w-full max-w-md flex-col md:pt-8">
+      <Scheda className="gap-4 md:p-6">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-titolo-pagina">{titolo}</h1>
+          {introduzione ? <p className="text-sm text-neutro-600">{introduzione}</p> : null}
+        </div>
+        {children}
+      </Scheda>
     </div>
   );
 }

@@ -50,7 +50,7 @@ export function ImpostaPin({
     <form
       noValidate
       aria-label={t('impostaPin', { nome })}
-      className="flex flex-col gap-2 border-t border-neutro-100 pt-3"
+      className="flex flex-col gap-2 border-t border-bordo pt-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (/^\d{4,6}$/.test(pin)) salva.mutate();

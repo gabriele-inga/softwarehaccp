@@ -1,5 +1,5 @@
 import { CATEGORIE_PERICOLO, type Fase, type MatriceRischio, type Pericolo } from '@haccp/shared';
-import { IndicatoreStato } from '@haccp/ui';
+import { classiControllo, IndicatoreStato } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -9,7 +9,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const STATO_COLORE = {
   verde: 'ok',
   giallo: 'attenzione',
@@ -101,7 +101,7 @@ function ModuloPericolo({
       noValidate
       onSubmit={invia}
       aria-label={pericolo ? t('modificaDi', { descrizione: pericolo.descrizione }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-fase`} className="font-medium">
@@ -195,7 +195,7 @@ function ModuloPericolo({
           setMisure(e.target.value);
         }}
       />
-      {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
+      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
         inCorso={salva.isPending}
@@ -203,7 +203,11 @@ function ModuloPericolo({
         testoInCorso={t('salvataggio')}
       />
       {pericolo ? (
-        <button type="button" className="min-h-tocco underline" onClick={onFine}>
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={onFine}
+        >
           {t('annulla')}
         </button>
       ) : null}
@@ -236,19 +240,23 @@ export function Pericoli({
   const [inModifica, setInModifica] = useState<string | null>(null);
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-pericoli">
-      <h2 id="titolo-pericoli" className="text-xl font-bold">
+      <h2 id="titolo-pericoli" className="text-titolo-sezione">
         {t('titolo')}
       </h2>
-      <p className="text-sm text-neutro-700">{t('avviso')}</p>
+      <p className="text-sm text-neutro-600">{t('avviso')}</p>
       {matrice.isSuccess && !m ? (
         <p className="text-sm">
           {t('senzaMatrice')}{' '}
-          <Link to="/t/$tenantId/matrice-rischio" params={{ tenantId }} className="underline">
+          <Link
+            to="/t/$tenantId/matrice-rischio"
+            params={{ tenantId }}
+            className="font-medium text-accento underline"
+          >
             {t('apriMatrice')}
           </Link>
         </p>
       ) : null}
-      {pericoli.length === 0 ? <p className="text-neutro-700">{t('nessuno')}</p> : null}
+      {pericoli.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
       {fasi
         .filter((f) => pericoli.some((p) => p.faseId === f.id))
         .map((f) => (
@@ -271,7 +279,10 @@ export function Pericoli({
                       />
                     </li>
                   ) : (
-                    <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                    <li
+                      key={p.id}
+                      className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4"
+                    >
                       <span className="font-medium">
                         {t(`categorie.${p.categoria}`)} · {p.descrizione}
                       </span>
@@ -287,7 +298,7 @@ export function Pericoli({
                       {modificabile ? (
                         <button
                           type="button"
-                          className="min-h-tocco self-start underline"
+                          className="min-h-tocco self-start font-medium text-accento underline"
                           aria-label={t('modificaDi', { descrizione: p.descrizione })}
                           onClick={() => {
                             setInModifica(p.id);
@@ -300,7 +311,7 @@ export function Pericoli({
                         daEliminare === p.id ? (
                           <button
                             type="button"
-                            className="min-h-tocco self-start font-semibold text-stato-critico underline"
+                            className="min-h-tocco self-start font-semibold text-tono-critico underline"
                             onClick={() => {
                               operazioni.elimina.mutate(p.id);
                               setDaEliminare(null);
@@ -311,7 +322,7 @@ export function Pericoli({
                         ) : (
                           <button
                             type="button"
-                            className="min-h-tocco self-start underline"
+                            className="min-h-tocco self-start font-medium text-accento underline"
                             aria-label={t('eliminaDi', { descrizione: p.descrizione })}
                             onClick={() => {
                               setDaEliminare(p.id);

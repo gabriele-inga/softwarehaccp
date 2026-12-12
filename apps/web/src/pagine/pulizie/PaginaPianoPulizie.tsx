@@ -1,5 +1,5 @@
 import { ATTIVITA_PULIZIE, type AttivitaPulizie, type VocePulizie } from '@haccp/shared';
-import { IndicatoreStato } from '@haccp/ui';
+import { classiControllo, ContenitorePagina, IndicatoreStato, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -16,7 +16,6 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/piano-pulizie');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
 
 /** Modulo di una voce: nuova (svuotato dopo il salvataggio) o in modifica (F-155). */
 function ModuloVoce({
@@ -69,7 +68,7 @@ function ModuloVoce({
       noValidate
       onSubmit={invia}
       aria-label={voce ? t('modificaVoce', { nome: voce.superficie }) : undefined}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
     >
       {voce ? null : (
         <fieldset className="flex flex-wrap gap-x-6">
@@ -105,7 +104,7 @@ function ModuloVoce({
         </label>
         <select
           id={idLocale}
-          className={classeCampo}
+          className={classiControllo()}
           value={localeId}
           onChange={(e) => {
             setLocaleId(e.target.value);
@@ -135,7 +134,7 @@ function ModuloVoce({
           setMetodo(e.target.value);
         }}
       />
-      {voce ? null : <p className="text-sm text-neutro-700">{t('spiegazioneFrequenza')}</p>}
+      {voce ? null : <p className="text-sm text-neutro-600">{t('spiegazioneFrequenza')}</p>}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
         inCorso={salva.isPending}
@@ -143,7 +142,11 @@ function ModuloVoce({
         testoInCorso={t('salvataggio')}
       />
       {voce ? (
-        <button type="button" className="min-h-tocco underline" onClick={() => onFine?.(false)}>
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={() => onFine?.(false)}
+        >
           {t('annulla')}
         </button>
       ) : null}
@@ -165,13 +168,12 @@ export function PaginaPianoPulizie() {
   const [inModifica, setInModifica] = useState<string | null>(null);
   const [salvata, setSalvata] = useState(false);
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titoloPiano')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titoloPiano')} sottotitolo={sede ? sede.nome : undefined} />
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
-      {piano.isSuccess && piano.data.voci.length === 0 ? <p>{t('nessunaVoce')}</p> : null}
+      {piano.isSuccess && piano.data.voci.length === 0 ? (
+        <p className="text-neutro-600">{t('nessunaVoce')}</p>
+      ) : null}
       {salvata ? <p role="status">{t('salvata')}</p> : null}
       {piano.isSuccess && piano.data.voci.length > 0
         ? ATTIVITA_PULIZIE.map((attivita) => {
@@ -182,11 +184,11 @@ export function PaginaPianoPulizie() {
                 className="flex flex-col gap-2"
                 aria-labelledby={`sezione-${attivita}`}
               >
-                <h2 id={`sezione-${attivita}`} className="text-lg font-semibold">
+                <h2 id={`sezione-${attivita}`} className="px-1 text-titolo-sezione">
                   {attivita === 'pulizia' ? t('sezionePulizie') : t('sezioneSanificazioni')}
                 </h2>
                 {voci.length === 0 ? (
-                  <p className="text-neutro-700">{t('nessunaVoceSezione')}</p>
+                  <p className="px-1 text-neutro-600">{t('nessunaVoceSezione')}</p>
                 ) : null}
                 <ul className="flex flex-col gap-2">
                   {voci.map((v) =>
@@ -203,7 +205,10 @@ export function PaginaPianoPulizie() {
                         />
                       </li>
                     ) : (
-                      <li key={v.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                      <li
+                        key={v.id}
+                        className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda"
+                      >
                         <span className="font-medium">
                           {v.superficie}
                           {v.locale ? ` · ${v.locale}` : ''}
@@ -214,7 +219,7 @@ export function PaginaPianoPulizie() {
                           </span>
                         ) : null}
                         {v.metodo ? (
-                          <span className="text-sm text-neutro-700">{v.metodo}</span>
+                          <span className="text-sm text-neutro-600">{v.metodo}</span>
                         ) : null}
                         <span className="flex flex-wrap items-center gap-2">
                           {v.configurato ? (
@@ -228,7 +233,7 @@ export function PaginaPianoPulizie() {
                             <Link
                               to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
                               params={{ tenantId, sedeId: sede.id, puntoId: v.puntoId }}
-                              className="min-h-tocco content-center underline"
+                              className="min-h-tocco content-center font-medium text-accento underline"
                             >
                               {t('frequenza', { nome: v.superficie })}
                             </Link>
@@ -236,7 +241,7 @@ export function PaginaPianoPulizie() {
                           {gestione ? (
                             <button
                               type="button"
-                              className="min-h-tocco underline"
+                              className="min-h-tocco font-medium text-accento underline"
                               aria-label={t('modifica', { nome: v.superficie })}
                               onClick={() => {
                                 setSalvata(false);
@@ -257,10 +262,10 @@ export function PaginaPianoPulizie() {
         : null}
       {gestione && sede ? (
         <section className="flex flex-col gap-2" aria-label={t('nuovaVoce')}>
-          <h2 className="text-lg font-semibold">{t('nuovaVoce')}</h2>
+          <h2 className="px-1 text-titolo-sezione">{t('nuovaVoce')}</h2>
           <ModuloVoce tenantId={tenantId} sedeId={sede.id} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

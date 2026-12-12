@@ -147,7 +147,7 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
       {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
       {vuoto ? (
         <Scheda>
-          <p className="text-neutro-700">{t('nessunaConfigurazione')}</p>
+          <p className="text-neutro-600">{t('nessunaConfigurazione')}</p>
         </Scheda>
       ) : null}
       {/* ── corsia B ── F-146: alimenti etichettati scaduti o in scadenza. */}

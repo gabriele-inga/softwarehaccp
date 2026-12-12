@@ -1,4 +1,5 @@
 import { UNITA_FREQUENZA_MANUTENZIONE, type SchedaAttrezzatura } from '@haccp/shared';
+import { classiControllo, ElencoRighe, Pulsante } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
 
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const oggi = () => new Date().toISOString().slice(0, 10);
 
 function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttrezzatura }) {
@@ -58,7 +59,7 @@ function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttr
       noValidate
       onSubmit={invia}
       aria-label={t('nuovoPiano')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 border-t border-bordo pt-3"
     >
       <Campo
         etichetta={t('descrizione')}
@@ -113,7 +114,7 @@ function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttr
           setPreavviso(e.target.value.replace(/\D/g, '').slice(0, 3));
         }}
       />
-      {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
+      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       <InviaModulo
         inCorso={salva.isPending}
@@ -180,7 +181,7 @@ function NuovoIntervento({
       noValidate
       onSubmit={invia}
       aria-label={t('nuovoIntervento')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 border-t border-bordo pt-3"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-piano`} className="font-medium">
@@ -256,7 +257,7 @@ function NuovoIntervento({
           id={`${id}-note`}
           rows={2}
           maxLength={2000}
-          className={`${classeCampo} py-2`}
+          className={classiControllo()}
           value={note}
           onChange={(e) => {
             setNote(e.target.value);
@@ -271,7 +272,7 @@ function NuovoIntervento({
         onValore={setAllegati}
         funzionalita="manutenzioni"
       />
-      {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
+      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
       {registra.error ? <AvvisoErrore errore={registra.error} /> : null}
       <InviaModulo
         inCorso={registra.isPending}
@@ -300,12 +301,12 @@ export function Manutenzioni({
   const salva = useSalvaPiano(tenantId, scheda.sedeId, scheda.id);
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t('piani')}</h2>
-        {scheda.piani.length === 0 ? <p>{t('nessunPiano')}</p> : null}
-        <ul className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
+        <h2 className="text-titolo-sezione">{t('piani')}</h2>
+        {scheda.piani.length === 0 ? <p className="text-neutro-600">{t('nessunPiano')}</p> : null}
+        <ElencoRighe className="-mx-4 border-y border-bordo empty:hidden">
           {scheda.piani.map((p) => (
-            <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <li key={p.id} className="flex flex-col gap-1 px-4 py-3">
               <span className="font-medium">{p.descrizione}</span>
               <span className="text-sm">
                 {t('frequenza', {
@@ -316,9 +317,10 @@ export function Manutenzioni({
                 {p.attivo ? t('prossimaIl', { data: dataIt(p.prossimaIl) }) : t('disattivato')}
               </span>
               {gestionePiani ? (
-                <button
-                  type="button"
-                  className="min-h-tocco self-start underline"
+                <Pulsante
+                  variante="secondario"
+                  dimensione="compatto"
+                  className="self-start"
                   aria-label={t(p.attivo ? 'disattivaPiano' : 'riattivaPiano', {
                     descrizione: p.descrizione,
                   })}
@@ -327,31 +329,31 @@ export function Manutenzioni({
                   }}
                 >
                   {p.attivo ? t('disattiva') : t('riattiva')}
-                </button>
+                </Pulsante>
               ) : null}
             </li>
           ))}
-        </ul>
+        </ElencoRighe>
         {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
         {gestionePiani ? <NuovoPiano tenantId={tenantId} scheda={scheda} /> : null}
       </section>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">{t('interventi')}</h2>
+      <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
+        <h2 className="text-titolo-sezione">{t('interventi')}</h2>
         {scheda.interventi.length === 0 ? (
-          <p className="text-neutro-700">{t('nessunIntervento')}</p>
+          <p className="text-neutro-600">{t('nessunIntervento')}</p>
         ) : null}
-        <ul className="flex flex-col gap-2">
+        <ElencoRighe className="-mx-4 border-y border-bordo empty:hidden">
           {scheda.interventi.map((i) => {
             const piano = scheda.piani.find((p) => p.id === i.pianoId);
             return (
-              <li key={i.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+              <li key={i.id} className="flex flex-col gap-1 px-4 py-3">
                 <span className="font-medium">
                   {dataIt(i.eseguitoIl)} · {piano ? piano.descrizione : t('straordinario')}
                 </span>
                 <span className="text-sm">
                   {t(`esiti.${i.esito}`)} · {i.eseguitoDaTesto}
                 </span>
-                {i.note ? <span className="text-sm text-neutro-700">{i.note}</span> : null}
+                {i.note ? <span className="text-sm text-neutro-600">{i.note}</span> : null}
                 {i.allegati.map((f, n) => (
                   <LinkAllegato
                     key={f}
@@ -364,7 +366,7 @@ export function Manutenzioni({
                   <Link
                     to="/t/$tenantId/nc/$ncId"
                     params={{ tenantId, ncId: i.ncId }}
-                    className="min-h-tocco content-center underline"
+                    className="min-h-tocco content-center font-medium text-accento hover:underline"
                   >
                     {t('vediNc')}
                   </Link>
@@ -372,7 +374,7 @@ export function Manutenzioni({
               </li>
             );
           })}
-        </ul>
+        </ElencoRighe>
         {scrittura ? (
           <NuovoIntervento tenantId={tenantId} scheda={scheda} puoAprireNc={puoAprireNc} />
         ) : null}

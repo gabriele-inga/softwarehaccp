@@ -1,5 +1,5 @@
 import type { AttivitaPulizie, VocePulizie } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -68,8 +68,8 @@ function Gruppo({
   // Resta montato anche quando le voci fatte escono dall'elenco, per il messaggio di esito.
   if (voci.length === 0 && !fatte && !errore) return null;
   return (
-    <section className="flex flex-col gap-3">
-      {titolo && voci.length > 0 ? <h2 className="text-lg font-semibold">{titolo}</h2> : null}
+    <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
+      {titolo && voci.length > 0 ? <h2 className="text-titolo-sezione">{titolo}</h2> : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
       {fatte ? (
         <AvvisoOk>
@@ -93,7 +93,7 @@ function Gruppo({
           {voci.map((v) => (
             <label
               key={v.id}
-              className="flex min-h-tocco items-center gap-3 rounded-lg bg-white px-4 py-2"
+              className="flex min-h-tocco items-center gap-3 rounded-lg border border-bordo px-4 py-2 hover:bg-superficie-tenue"
             >
               <input
                 type="checkbox"
@@ -105,7 +105,7 @@ function Gruppo({
               />
               <span className="flex flex-col">
                 <span className="font-medium">{v.superficie}</span>
-                <span className="text-sm text-neutro-700">
+                <span className="text-sm text-neutro-600">
                   {[v.locale, v.prodotto].filter(Boolean).join(' · ')}
                 </span>
               </span>
@@ -149,21 +149,23 @@ export function PaginaPulizie() {
   const sanificazioni = daFare.filter((v) => v.attivita === 'sanificazione');
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId"
-          params={{ tenantId }}
-          aria-label={t('indietro')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        indietro={
+          <Link
+            to="/t/$tenantId"
+            params={{ tenantId }}
+            aria-label={t('indietro')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
       {piano.isSuccess && oggi.isSuccess && daFare.length === 0 ? (
-        <p>{t('nessunaDaFare')}</p>
+        <p className="text-neutro-600">{t('nessunaDaFare')}</p>
       ) : null}
       {sede ? (
         <>
@@ -183,6 +185,6 @@ export function PaginaPulizie() {
           />
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

@@ -1,4 +1,5 @@
 import { RIGHE_REGISTRO_VUOTO } from '@haccp/shared';
+import { classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -24,23 +25,23 @@ export function PaginaModuli() {
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      {contesto.data && !esporta ? <p>{t('nonConsentito')}</p> : null}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      <p className="text-neutro-600">{t('spiegazione')}</p>
+      {contesto.data && !esporta ? <p className="text-neutro-600">{t('nonConsentito')}</p> : null}
       {esporta ? (
         <>
-          <section className="flex flex-col gap-2" aria-labelledby="moduli-documenti">
-            <h2 id="moduli-documenti" className="text-lg font-semibold">
+          <section
+            className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+            aria-labelledby="moduli-documenti"
+          >
+            <h2 id="moduli-documenti" className="text-titolo-sezione">
               {t('documenti')}
             </h2>
             {modelli.error ? <AvvisoErrore errore={modelli.error} /> : null}
-            <ul className="flex flex-col gap-2">
+            <ul className="-mx-4 -mb-4 flex flex-col divide-y divide-bordo border-t border-bordo empty:hidden">
               {modelli.data?.modelli.map((m) => (
-                <li key={m.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                <li key={m.id} className="flex flex-col gap-1 px-4 py-3">
                   <span className="font-medium">{m.titolo}</span>
                   <ScaricaPdf
                     tenantId={tenantId}
@@ -53,14 +54,17 @@ export function PaginaModuli() {
             </ul>
           </section>
           {sede ? (
-            <section className="flex flex-col gap-2" aria-labelledby="moduli-registri">
-              <h2 id="moduli-registri" className="text-lg font-semibold">
+            <section
+              className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+              aria-labelledby="moduli-registri"
+            >
+              <h2 id="moduli-registri" className="text-titolo-sezione">
                 {t('registri')}
               </h2>
               <label className="flex flex-col gap-1">
                 <span className="font-medium">{t('righe')}</span>
                 <select
-                  className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+                  className={classiControllo()}
                   value={righe}
                   onChange={(e) => {
                     setRighe(Number(e.target.value));
@@ -75,13 +79,13 @@ export function PaginaModuli() {
               </label>
               {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
               {punti.data?.punti.filter((p) => p.attivo).length === 0 ? (
-                <p>{t('nessunPunto')}</p>
+                <p className="text-neutro-600">{t('nessunPunto')}</p>
               ) : null}
-              <ul className="flex flex-col gap-2">
+              <ul className="-mx-4 -mb-4 flex flex-col divide-y divide-bordo border-t border-bordo empty:hidden">
                 {punti.data?.punti
                   .filter((p) => p.attivo)
                   .map((p) => (
-                    <li key={p.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+                    <li key={p.id} className="flex flex-col gap-1 px-4 py-3">
                       <span className="font-medium">{p.nome}</span>
                       <ScaricaPdf
                         tenantId={tenantId}
@@ -102,6 +106,6 @@ export function PaginaModuli() {
           ) : null}
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

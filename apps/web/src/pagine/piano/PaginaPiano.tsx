@@ -1,3 +1,4 @@
+import { Avviso, classi, classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import type { SezionePiano } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -21,14 +22,14 @@ import { queryContesto } from '../../api/query.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
-  'flex size-12 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
+  'flex size-12 items-center justify-center rounded-lg bg-superficie shadow-pulsante hover:bg-superficie-tenue disabled:opacity-40';
 
 /** F-065: riferimenti normativi collegati alla sezione. */
 function RiferimentiSezione({ sezione }: { sezione: SezionePiano }) {
   const { t } = useTranslation('piano');
   if (!sezione.riferimenti || sezione.riferimenti.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1 border-t border-neutro-200 pt-2 text-sm">
+    <div className="flex flex-col gap-1 border-t border-bordo pt-2 text-sm">
       <span className="font-medium">{t('riferimenti')}</span>
       <ul className="list-disc pl-6">
         {sezione.riferimenti.map((r) => (
@@ -106,16 +107,16 @@ function Editor({
           onChange={(e) => {
             setContenuto(e.target.value);
           }}
-          className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2 font-mono text-sm"
+          className={classi(classiControllo(), 'py-2 font-mono md:text-sm')}
         />
-        <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+        <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
           {t('aiutoMarkdown')}
         </p>
       </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 font-medium">{t('collegaRiferimenti')}</legend>
         {catalogo.isSuccess && catalogo.data.riferimenti.length === 0 ? (
-          <p className="text-sm text-neutro-700">{t('nessunRiferimentoCatalogo')}</p>
+          <p className="text-sm text-neutro-600">{t('nessunRiferimentoCatalogo')}</p>
         ) : null}
         {(catalogo.data?.riferimenti ?? []).map((r) => (
           <label key={r.id} className="flex min-h-tocco items-center gap-3">
@@ -133,7 +134,7 @@ function Editor({
         <Link
           to="/t/$tenantId/riferimenti"
           params={{ tenantId }}
-          className="min-h-tocco content-center text-sm underline"
+          className="min-h-tocco content-center text-sm font-medium text-accento underline"
         >
           {t('apriCatalogo')}
         </Link>
@@ -145,7 +146,11 @@ function Editor({
         testo={t('salva')}
         testoInCorso={t('salvataggio')}
       />
-      <button type="button" className="min-h-tocco underline" onClick={onFine}>
+      <button
+        type="button"
+        className="min-h-tocco font-medium text-accento underline"
+        onClick={onFine}
+      >
         {t('annulla')}
       </button>
     </form>
@@ -176,7 +181,7 @@ function Bozza({
     <>
       <ol className="flex flex-col gap-3">
         {sezioni.map((s, i) => (
-          <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+          <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
             {inModifica === s.id ? (
               <Editor
                 tenantId={tenantId}
@@ -188,17 +193,17 @@ function Bozza({
               />
             ) : (
               <>
-                <h2 className="text-lg font-semibold">{s.titolo}</h2>
+                <h2 className="text-titolo-sezione">{s.titolo}</h2>
                 {s.contenuto ? (
                   <Markdown testo={s.contenuto} />
                 ) : (
-                  <p className="text-neutro-700">{t('vuota')}</p>
+                  <p className="text-neutro-600">{t('vuota')}</p>
                 )}
                 <RiferimentiSezione sezione={s} />
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     aria-label={t('modificaSezione', { titolo: s.titolo })}
                     onClick={() => {
                       setInModifica(s.id);
@@ -231,7 +236,7 @@ function Bozza({
                   {daEliminare === s.id ? (
                     <button
                       type="button"
-                      className="min-h-tocco font-semibold text-stato-critico underline"
+                      className="min-h-tocco font-semibold text-tono-critico underline"
                       onClick={() => {
                         operazioni.elimina.mutate(s.id);
                         setDaEliminare(null);
@@ -242,7 +247,7 @@ function Bozza({
                   ) : (
                     <button
                       type="button"
-                      className="min-h-tocco underline"
+                      className="min-h-tocco font-medium text-accento underline"
                       aria-label={t('eliminaSezione', { titolo: s.titolo })}
                       onClick={() => {
                         setDaEliminare(s.id);
@@ -263,7 +268,7 @@ function Bozza({
       <form
         noValidate
         aria-label={t('nuovaSezione')}
-        className="flex flex-col gap-3 rounded-lg bg-white p-4"
+        className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!nuovoTitolo.trim()) return;
@@ -303,31 +308,31 @@ export function PaginaPiano() {
   const scrittura = permesso?.livello === 'scrittura' || permesso?.livello === 'gestione';
   const d = dettaglio.data;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/piano"
-          params={{ tenantId }}
-          aria-label={t('indietro')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">{d?.piano.titolo ?? '…'}</h1>
-          {d?.piano.versione ? (
-            <p className="text-neutro-700">
-              {t('versione', {
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={d?.piano.titolo ?? '…'}
+        sottotitolo={
+          d?.piano.versione
+            ? t('versione', {
                 n: d.piano.versione.numero,
                 stato: t(`stati.${d.piano.versione.stato}`),
-              })}
-            </p>
-          ) : null}
-        </div>
-      </header>
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avviso')}
-      </p>
+              })
+            : undefined
+        }
+        indietro={
+          <Link
+            to="/t/$tenantId/piano"
+            params={{ tenantId }}
+            aria-label={t('indietro')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
+      <Avviso tono="attenzione">
+        <p>{t('avviso')}</p>
+      </Avviso>
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
       {d ? (
         <Proposte
@@ -361,12 +366,15 @@ export function PaginaPiano() {
       ) : (
         <ol className="flex flex-col gap-3">
           {d?.sezioni.map((s) => (
-            <li key={s.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
-              <h2 className="text-lg font-semibold">{s.titolo}</h2>
+            <li
+              key={s.id}
+              className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4"
+            >
+              <h2 className="text-titolo-sezione">{s.titolo}</h2>
               {s.contenuto ? (
                 <Markdown testo={s.contenuto} />
               ) : (
-                <p className="text-neutro-700">{t('vuota')}</p>
+                <p className="text-neutro-600">{t('vuota')}</p>
               )}
               <RiferimentiSezione sezione={s} />
             </li>
@@ -411,6 +419,6 @@ export function PaginaPiano() {
           modificabile={d.modificabile}
         />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

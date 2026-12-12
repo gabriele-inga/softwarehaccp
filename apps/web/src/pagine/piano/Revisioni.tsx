@@ -1,5 +1,5 @@
 import type { DettaglioPiano, VoceVersionePiano } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Avviso, classiControllo, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Firma } from '../../componenti/Firma.js';
 
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 const dataIt = (iso: string) => new Date(iso).toLocaleDateString('it-IT');
 
 function Esito({
@@ -203,10 +203,10 @@ export function Revisioni({
   if (!corrente) return null;
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-labelledby={`${id}-titolo`}
     >
-      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
+      <h2 id={`${id}-titolo`} className="text-titolo-sezione">
         {t('titolo')}
       </h2>
       <div className="flex flex-col gap-1">
@@ -242,9 +242,9 @@ export function Revisioni({
         </p>
       ) : null}
       {corrente.stato === 'rifiutata' && corrente.notaRifiuto ? (
-        <p className="rounded-md bg-stato-critico-sfondo p-3 text-stato-critico">
-          {t('rifiutataPer', { nota: corrente.notaRifiuto })}
-        </p>
+        <Avviso tono="critico">
+          <p>{t('rifiutataPer', { nota: corrente.notaRifiuto })}</p>
+        </Avviso>
       ) : null}
       {corrente.stato === 'bozza' && scrittura ? (
         <form

@@ -1,4 +1,5 @@
 import { dataLocale } from '@haccp/shared';
+import { classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -45,9 +46,8 @@ export function PaginaEsportazioni() {
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       {scrive && sede ? (
         <form
           noValidate
@@ -55,16 +55,16 @@ export function PaginaEsportazioni() {
             e.preventDefault();
             richiedi.mutate({ tipo: nuovo.tipo, sedeId: sede.id, dal: nuovo.dal, al: nuovo.al });
           }}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
           aria-labelledby="titolo-nuova-esportazione"
         >
-          <h2 id="titolo-nuova-esportazione" className="text-lg font-semibold">
+          <h2 id="titolo-nuova-esportazione" className="text-titolo-sezione">
             {t('nuova', { sede: sede.nome })}
           </h2>
           <label className="flex flex-col gap-1">
             <span className="font-medium">{t('cosa')}</span>
             <select
-              className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+              className={classiControllo()}
               value={nuovo.tipo}
               onChange={(e) => {
                 setNuovo((n) => ({ ...n, tipo: e.target.value as TipoConPeriodo }));
@@ -78,7 +78,7 @@ export function PaginaEsportazioni() {
             </select>
           </label>
           {nuovo.tipo === 'pacchetto_ispezione' ? (
-            <p className="text-sm text-neutro-700">{t('spiegazionePacchetto')}</p>
+            <p className="text-sm text-neutro-600">{t('spiegazionePacchetto')}</p>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo
@@ -113,13 +113,13 @@ export function PaginaEsportazioni() {
             e.preventDefault();
             completo.mutate({ tipo: 'completo' });
           }}
-          className="flex flex-col gap-2 rounded-lg bg-white p-4"
+          className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
           aria-labelledby="titolo-export-completo"
         >
-          <h2 id="titolo-export-completo" className="text-lg font-semibold">
+          <h2 id="titolo-export-completo" className="text-titolo-sezione">
             {t('completo.titolo')}
           </h2>
-          <p className="text-sm text-neutro-700">{t('completo.spiegazione')}</p>
+          <p className="text-sm text-neutro-600">{t('completo.spiegazione')}</p>
           {completo.error ? <AvvisoErrore errore={completo.error} /> : null}
           <InviaModulo
             inCorso={completo.isPending}
@@ -129,15 +129,15 @@ export function PaginaEsportazioni() {
         </form>
       ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.export.length === 0 ? <p>{t('nessuna')}</p> : null}
+      {elenco.data?.export.length === 0 ? <p className="text-neutro-600">{t('nessuna')}</p> : null}
       <ul className="flex flex-col gap-2">
         {elenco.data?.export.map((e) => (
-          <li key={e.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={e.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
             <span className="font-medium">
               {t(`tipi.${e.tipo}`)}
               {e.dal && e.al ? ` · ${t('periodo', { dal: data(e.dal), al: data(e.al) })}` : ''}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {t('richiestaIl', { data: dataOra(e.creatoIl) })}
             </span>
             <span role="status" className="text-sm">
@@ -147,13 +147,16 @@ export function PaginaEsportazioni() {
                 : ''}
             </span>
             {e.url ? (
-              <a href={e.url} className="min-h-tocco content-center underline">
+              <a
+                href={e.url}
+                className="min-h-tocco content-center font-medium text-accento underline"
+              >
                 {t('scarica')}
               </a>
             ) : null}
           </li>
         ))}
       </ul>
-    </div>
+    </ContenitorePagina>
   );
 }

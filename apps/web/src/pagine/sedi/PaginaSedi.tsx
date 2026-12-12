@@ -1,3 +1,10 @@
+import {
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { schemaDatiSede, schemaSede, type DatiSede } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -58,7 +65,7 @@ export function PaginaSedi() {
       <Link
         to="/t/$tenantId/impostazioni/sedi/$sedeId"
         params={{ tenantId, sedeId: s.id }}
-        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 hover:bg-neutro-100"
+        className={classiRigaElenco}
       >
         <span>
           {s.nome}
@@ -70,21 +77,26 @@ export function PaginaSedi() {
   );
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('introduzione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('introduzione')} />
       {sedi.error ? <AvvisoErrore errore={sedi.error} /> : null}
-      {sedi.data && attive.length === 0 ? <p>{t('nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">{attive.map(voce)}</ul>
+      {sedi.data && attive.length === 0 ? <p className="text-neutro-600">{t('nessuna')}</p> : null}
+      {attive.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>{attive.map(voce)}</ElencoRighe>
+        </Scheda>
+      ) : null}
       {archiviate.length > 0 ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('archiviate')}</h2>
-          <ul className="flex flex-col gap-2">{archiviate.map(voce)}</ul>
+          <h2 className="px-1 text-titolo-sezione">{t('archiviate')}</h2>
+          <Scheda spaziatura="nessuno" className="overflow-hidden">
+            <ElencoRighe>{archiviate.map(voce)}</ElencoRighe>
+          </Scheda>
         </section>
       ) : null}
       {puoCreare ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">{t('nuova')}</h2>
+        <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
+          <h2 className="text-titolo-sezione">{t('nuova')}</h2>
           {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
           <form key={chiaveModulo} noValidate onSubmit={invia} className="flex flex-col gap-4">
             <CampiSede errori={{ ...erroriServer(crea.error), ...campi }} />
@@ -92,6 +104,6 @@ export function PaginaSedi() {
           </form>
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

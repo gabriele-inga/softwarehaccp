@@ -1,4 +1,11 @@
 import type { DatiChecklistVerifica } from '@haccp/shared';
+import {
+  classiControllo,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -51,18 +58,20 @@ export function PaginaChecklistVerifica() {
     );
   }
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('configura.titolo')}</h1>
-      {contesto.data && !incluso ? <p>{t('nonIncluso')}</p> : null}
-      {incluso ? <p className="text-neutro-700">{t('configura.spiegazione')}</p> : null}
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('configura.titolo')}
+        sottotitolo={incluso ? t('configura.spiegazione') : undefined}
+      />
+      {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
       {incluso && scrive ? (
         <form
           noValidate
           onSubmit={invia}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
           aria-labelledby="titolo-nuova-checklist"
         >
-          <h2 id="titolo-nuova-checklist" className="text-lg font-semibold">
+          <h2 id="titolo-nuova-checklist" className="text-titolo-sezione">
             {t('configura.nuova')}
           </h2>
           <Campo
@@ -77,7 +86,7 @@ export function PaginaChecklistVerifica() {
             <span className="font-medium">{t('configura.voci')}</span>
             <textarea
               rows={8}
-              className="rounded-md border border-neutro-300 bg-white px-3 py-2"
+              className={`${classiControllo()} py-2`}
               value={testo}
               onChange={(e) => {
                 setTesto(e.target.value);
@@ -94,41 +103,47 @@ export function PaginaChecklistVerifica() {
       ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
       {op.modifica.error ? <AvvisoErrore errore={op.modifica.error} /> : null}
-      {elenco.data?.checklist.length === 0 ? <p>{t('configura.nessuna')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.data?.checklist.map((c) => (
-          <li
-            key={c.id}
-            className="flex items-center justify-between gap-3 rounded-lg bg-white p-4"
-          >
-            <span className="flex flex-col">
-              <span className="font-medium">{c.nome}</span>
-              <span className="text-sm text-neutro-700">
-                {[
-                  t('configura.numeroVoci', { count: c.voci.length }),
-                  c.attiva ? null : t('configura.disattivata'),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </span>
-            {scrive ? (
-              <button
-                type="button"
-                className="min-h-tocco underline"
-                aria-label={t(c.attiva ? 'configura.disattivaDi' : 'configura.riattivaDi', {
-                  nome: c.nome,
-                })}
-                onClick={() => {
-                  op.modifica.mutate({ id: c.id, attiva: !c.attiva });
-                }}
+      {elenco.data?.checklist.length === 0 ? (
+        <p className="text-neutro-600">{t('configura.nessuna')}</p>
+      ) : null}
+      {(elenco.data?.checklist.length ?? 0) > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.data?.checklist.map((c) => (
+              <li
+                key={c.id}
+                className="flex min-h-tocco items-center justify-between gap-3 px-4 py-2.5"
               >
-                {c.attiva ? t('configura.disattiva') : t('configura.riattiva')}
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </div>
+                <span className="flex flex-col">
+                  <span className="font-medium">{c.nome}</span>
+                  <span className="text-sm text-neutro-600">
+                    {[
+                      t('configura.numeroVoci', { count: c.voci.length }),
+                      c.attiva ? null : t('configura.disattivata'),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                {scrive ? (
+                  <button
+                    type="button"
+                    className="min-h-tocco font-medium text-accento underline"
+                    aria-label={t(c.attiva ? 'configura.disattivaDi' : 'configura.riattivaDi', {
+                      nome: c.nome,
+                    })}
+                    onClick={() => {
+                      op.modifica.mutate({ id: c.id, attiva: !c.attiva });
+                    }}
+                  >
+                    {c.attiva ? t('configura.disattiva') : t('configura.riattiva')}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
+    </ContenitorePagina>
   );
 }

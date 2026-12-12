@@ -28,7 +28,7 @@ export function Campo({ etichetta, aiuto, errori, className, ...input }: Proprie
         {...input}
       />
       {aiuto ? (
-        <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+        <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
           {aiuto}
         </p>
       ) : null}

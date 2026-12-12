@@ -1,4 +1,5 @@
 import { dataLocale, type ValoriPeriodo } from '@haccp/shared';
+import { classiTabella, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -10,6 +11,9 @@ import { Campo } from '../../componenti/Campo.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 
 const rotta = getRouteApi('/t/$tenantId/report');
+// Tabella larga (10 colonne): celle più strette di `classiTabella.cella`.
+const cella = 'px-3 py-2.5';
+const cellaIntestazione = 'border-b border-bordo px-3 py-2.5';
 const data = (g: string) => g.split('-').reverse().join('/');
 const spostaGiorno = (g: string, n: number) => {
   const d = new Date(`${g}T12:00:00Z`);
@@ -28,15 +32,15 @@ function Celle({ p, c }: { p: ValoriPeriodo; c: ValoriPeriodo }) {
   const indice = (v: ValoriPeriodo) => (v.indice === null ? '—' : `${String(v.indice)}%`);
   return (
     <>
-      <td className="px-2 py-2">{indice(p)}</td>
-      <td className="px-2 py-2">{indice(c)}</td>
-      <td className="px-2 py-2">{differenza(p.indice, c.indice, ' pp')}</td>
-      <td className="px-2 py-2">{p.fuoriLimite}</td>
-      <td className="px-2 py-2">{c.fuoriLimite}</td>
-      <td className="px-2 py-2">{p.ncAperte}</td>
-      <td className="px-2 py-2">{c.ncAperte}</td>
-      <td className="px-2 py-2">{p.ncChiuse}</td>
-      <td className="px-2 py-2">{c.ncChiuse}</td>
+      <td className={cella}>{indice(p)}</td>
+      <td className={cella}>{indice(c)}</td>
+      <td className={cella}>{differenza(p.indice, c.indice, ' pp')}</td>
+      <td className={cella}>{p.fuoriLimite}</td>
+      <td className={cella}>{c.fuoriLimite}</td>
+      <td className={cella}>{p.ncAperte}</td>
+      <td className={cella}>{c.ncAperte}</td>
+      <td className={cella}>{p.ncChiuse}</td>
+      <td className={cella}>{c.ncChiuse}</td>
     </>
   );
 }
@@ -63,13 +67,15 @@ export function PaginaReport() {
   );
   const r = report.data;
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      {contesto.data && !incluso ? <p>{t('nonIncluso')}</p> : null}
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={incluso ? t('spiegazione') : undefined}
+      />
+      {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
       {incluso ? (
         <>
-          <p className="text-neutro-700">{t('spiegazione')}</p>
-          <fieldset className="grid gap-3 rounded-lg bg-white p-4 sm:grid-cols-2">
+          <fieldset className="grid gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
             <legend className="sr-only">{t('periodo')}</legend>
             <Campo
               etichetta={t('dal')}
@@ -119,11 +125,11 @@ export function PaginaReport() {
               </>
             ) : null}
           </fieldset>
-          {!valido ? <p className="text-stato-critico">{t('periodoNonValido')}</p> : null}
+          {!valido ? <p className="text-tono-critico">{t('periodoNonValido')}</p> : null}
           {report.error ? <AvvisoErrore errore={report.error} /> : null}
           {r ? (
             <>
-              <p className="text-sm text-neutro-700">
+              <p className="text-sm text-neutro-600">
                 {t('periodi', {
                   dal: data(r.dal),
                   al: data(r.al),
@@ -133,34 +139,34 @@ export function PaginaReport() {
               </p>
               {/* F-088: la tabella scorre in orizzontale anche da tastiera (focus sul contenitore). */}
               <div
-                className="overflow-x-auto rounded-lg bg-white focus-visible:outline-2 focus-visible:outline-primario"
+                className="overflow-x-auto rounded-lg bg-superficie shadow-scheda focus-visible:outline-2 focus-visible:outline-accento"
                 role="region"
                 aria-label={t('didascalia')}
                 tabIndex={0}
               >
-                <table className="w-full min-w-[44rem] text-left text-sm">
+                <table className={`${classiTabella.tabella} min-w-[44rem]`}>
                   <caption className="sr-only">{t('didascalia')}</caption>
-                  <thead className="bg-neutro-100">
+                  <thead className={classiTabella.intestazione}>
                     <tr>
-                      <th scope="col" rowSpan={2} className="px-2 py-2">
+                      <th scope="col" rowSpan={2} className={cellaIntestazione}>
                         {t('sede')}
                       </th>
-                      <th scope="colgroup" colSpan={3} className="px-2 py-2">
+                      <th scope="colgroup" colSpan={3} className={cellaIntestazione}>
                         {t('indice')}
                       </th>
-                      <th scope="colgroup" colSpan={2} className="px-2 py-2">
+                      <th scope="colgroup" colSpan={2} className={cellaIntestazione}>
                         {t('fuoriLimite')}
                       </th>
-                      <th scope="colgroup" colSpan={2} className="px-2 py-2">
+                      <th scope="colgroup" colSpan={2} className={cellaIntestazione}>
                         {t('ncAperte')}
                       </th>
-                      <th scope="colgroup" colSpan={2} className="px-2 py-2">
+                      <th scope="colgroup" colSpan={2} className={cellaIntestazione}>
                         {t('ncChiuse')}
                       </th>
                     </tr>
                     <tr>
                       {(['periodoBreve', 'confrontoBreve', 'differenza'] as const).map((k) => (
-                        <th key={k} scope="col" className="px-2 py-2 font-normal">
+                        <th key={k} scope="col" className={`${cellaIntestazione} font-normal`}>
                           {t(k)}
                         </th>
                       ))}
@@ -169,7 +175,7 @@ export function PaginaReport() {
                           <th
                             key={`${String(n)}-${k}`}
                             scope="col"
-                            className="px-2 py-2 font-normal"
+                            className={`${cellaIntestazione} font-normal`}
                           >
                             {t(k)}
                           </th>
@@ -179,15 +185,15 @@ export function PaginaReport() {
                   </thead>
                   <tbody>
                     {r.sedi.map((s) => (
-                      <tr key={s.sedeId} className="border-t border-neutro-200">
-                        <th scope="row" className="px-2 py-2">
+                      <tr key={s.sedeId} className={classiTabella.riga}>
+                        <th scope="row" className={`${cella} font-medium`}>
                           {s.nome}
                         </th>
                         <Celle p={s.periodo} c={s.confronto} />
                       </tr>
                     ))}
-                    <tr className="border-t-2 border-neutro-300 font-semibold">
-                      <th scope="row" className="px-2 py-2">
+                    <tr className="border-t-2 border-bordo-controllo bg-superficie-tenue font-semibold">
+                      <th scope="row" className={`${cella} font-medium`}>
                         {t('totale')}
                       </th>
                       <Celle p={r.totale.periodo} c={r.totale.confronto} />
@@ -198,7 +204,7 @@ export function PaginaReport() {
               <div className="flex flex-wrap gap-4">
                 <a
                   href={`/api/v1/t/${encodeURIComponent(tenantId)}/report/confronto.csv?${parametriConfronto(filtri)}`}
-                  className="flex min-h-tocco items-center underline"
+                  className="flex min-h-tocco items-center font-medium text-accento underline"
                   download
                 >
                   {t('scaricaCsv')}
@@ -215,6 +221,6 @@ export function PaginaReport() {
           ) : null}
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

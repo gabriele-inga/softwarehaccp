@@ -1,5 +1,12 @@
 import { schemaClienti, type Cliente } from '@haccp/shared';
-import { IndicatoreStato } from '@haccp/ui';
+import {
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IndicatoreStato,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -50,10 +57,8 @@ export function PaginaClienti() {
     c.ragioneSociale.toLowerCase().includes(q.trim().toLowerCase()),
   );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">
-        {t('titolo', { count: clienti.data?.clienti.length ?? 0 })}
-      </h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo', { count: clienti.data?.clienti.length ?? 0 })} />
       <Campo
         etichetta={t('cerca')}
         type="search"
@@ -63,33 +68,39 @@ export function PaginaClienti() {
         }}
       />
       {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
-      {clienti.isSuccess && clienti.data.clienti.length === 0 ? <p>{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.map((c) => (
-          <li key={c.tenantId}>
-            <Link
-              to="/t/$tenantId"
-              params={{ tenantId: c.tenantId }}
-              aria-label={t('apri', { nome: c.ragioneSociale })}
-              aria-describedby={`sintesi-${c.tenantId}`}
-              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 hover:bg-neutro-100"
-            >
-              <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
-                <span className="font-medium">{c.ragioneSociale}</span>
-                <span className="text-sm text-neutro-700">
-                  {t('sedi', { count: c.sedi })}
-                  {c.puntiDaConfigurare > 0
-                    ? ` · ${t('puntiDaConfigurare', { count: c.puntiDaConfigurare })}`
-                    : ''}
-                </span>
-                <Semaforo c={c} />
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-neutro-700">{t('nota')}</p>
-    </div>
+      {clienti.isSuccess && clienti.data.clienti.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuno')}</p>
+      ) : null}
+      {elenco.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {elenco.map((c) => (
+              <li key={c.tenantId}>
+                <Link
+                  to="/t/$tenantId"
+                  params={{ tenantId: c.tenantId }}
+                  aria-label={t('apri', { nome: c.ragioneSociale })}
+                  aria-describedby={`sintesi-${c.tenantId}`}
+                  className={classiRigaElenco}
+                >
+                  <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
+                    <span className="font-medium">{c.ragioneSociale}</span>
+                    <span className="text-sm text-neutro-600">
+                      {t('sedi', { count: c.sedi })}
+                      {c.puntiDaConfigurare > 0
+                        ? ` · ${t('puntiDaConfigurare', { count: c.puntiDaConfigurare })}`
+                        : ''}
+                    </span>
+                    <Semaforo c={c} />
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
+      <p className="text-sm text-neutro-600">{t('nota')}</p>
+    </ContenitorePagina>
   );
 }

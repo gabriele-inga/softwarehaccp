@@ -25,7 +25,7 @@ export function PaginaDisiscrizioneDigest() {
       {disiscrivi.isPending ? <p role="status">{t('disiscrizioneInCorso')}</p> : null}
       {disiscrivi.isSuccess ? <AvvisoOk>{t('disiscrizioneFatta')}</AvvisoOk> : null}
       {disiscrivi.error ? <AvvisoErrore errore={disiscrivi.error} /> : null}
-      <Link to="/profilo" className="min-h-tocco content-center underline">
+      <Link to="/profilo" className="min-h-tocco content-center font-medium text-accento underline">
         {t('vaiProfilo')}
       </Link>
     </RiquadroAccesso>

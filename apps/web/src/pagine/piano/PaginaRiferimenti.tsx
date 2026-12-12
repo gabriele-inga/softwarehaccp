@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import type { Riferimento } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -65,7 +66,7 @@ function Modulo({
       noValidate
       onSubmit={invia}
       aria-label={riferimento ? t('modificaDi', { titolo: riferimento.titolo }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
     >
       <Campo
         etichetta={t('titoloCampo')}
@@ -116,7 +117,11 @@ function Modulo({
         testoInCorso={t('salvataggio')}
       />
       {riferimento ? (
-        <button type="button" className="min-h-tocco underline" onClick={onFine}>
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={onFine}
+        >
           {t('annulla')}
         </button>
       ) : null}
@@ -136,11 +141,12 @@ export function PaginaRiferimenti() {
   const livello = contesto.data?.permessi.piano.livello;
   const scrittura = livello === 'scrittura' || livello === 'gestione';
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.isSuccess && elenco.data.riferimenti.length === 0 ? <p>{t('nessuno')}</p> : null}
+      {elenco.isSuccess && elenco.data.riferimenti.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuno')}</p>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {elenco.data?.riferimenti.map((r) =>
           inModifica === r.id ? (
@@ -154,7 +160,10 @@ export function PaginaRiferimenti() {
               />
             </li>
           ) : (
-            <li key={r.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <li
+              key={r.id}
+              className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4"
+            >
               <span className="font-medium">{r.titolo}</span>
               {r.estremi || r.articolo ? (
                 <span className="text-sm">
@@ -162,16 +171,21 @@ export function PaginaRiferimenti() {
                 </span>
               ) : null}
               {r.url ? (
-                <a href={r.url} target="_blank" rel="noreferrer" className="text-sm underline">
+                <a
+                  href={r.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-medium text-accento underline"
+                >
                   {r.url}
                 </a>
               ) : null}
-              {r.note ? <span className="text-sm text-neutro-700">{r.note}</span> : null}
+              {r.note ? <span className="text-sm text-neutro-600">{r.note}</span> : null}
               {scrittura ? (
                 <span className="flex flex-wrap gap-3">
                   <button
                     type="button"
-                    className="min-h-tocco underline"
+                    className="min-h-tocco font-medium text-accento underline"
                     aria-label={t('modificaDi', { titolo: r.titolo })}
                     onClick={() => {
                       setInModifica(r.id);
@@ -182,7 +196,7 @@ export function PaginaRiferimenti() {
                   {daEliminare === r.id ? (
                     <button
                       type="button"
-                      className="min-h-tocco font-semibold text-stato-critico underline"
+                      className="min-h-tocco font-semibold text-tono-critico underline"
                       onClick={() => {
                         elimina.mutate(r.id);
                         setDaEliminare(null);
@@ -193,7 +207,7 @@ export function PaginaRiferimenti() {
                   ) : (
                     <button
                       type="button"
-                      className="min-h-tocco underline"
+                      className="min-h-tocco font-medium text-accento underline"
                       aria-label={t('eliminaDi', { titolo: r.titolo })}
                       onClick={() => {
                         setDaEliminare(r.id);
@@ -211,10 +225,10 @@ export function PaginaRiferimenti() {
       {elimina.error ? <AvvisoErrore errore={elimina.error} /> : null}
       {scrittura ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('nuovo')}</h2>
+          <h2 className="px-1 text-titolo-sezione">{t('nuovo')}</h2>
           <Modulo tenantId={tenantId} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

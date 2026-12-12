@@ -27,7 +27,7 @@ function AreaDisegno({ onCambia }: { onCambia: (vuota: boolean) => void }) {
         height={200}
         role="img"
         aria-label={t('areaDisegno')}
-        className="h-32 w-full touch-none rounded-md border border-neutro-300 bg-white"
+        className="h-32 w-full touch-none rounded-md border border-bordo-controllo bg-superficie"
         onPointerDown={(e) => {
           const c = e.currentTarget.getContext('2d');
           if (!c) return;
@@ -115,9 +115,9 @@ export function Firma({
     <form
       noValidate
       onSubmit={(e) => void invia(e)}
-      className="flex flex-col gap-3 rounded-lg border-2 border-primario bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg border-2 border-accento bg-superficie p-4 shadow-scheda"
     >
-      <h3 className="text-lg font-semibold">{t('titolo')}</h3>
+      <h3 className="text-titolo-sezione">{t('titolo')}</h3>
       <p className="whitespace-pre-line text-sm">{riepilogo}</p>
       <label htmlFor={idConferma} className="flex min-h-tocco items-center gap-3">
         <input
@@ -157,7 +157,7 @@ export function Firma({
           <AreaDisegno onCambia={setVuota} />
         </div>
       ) : null}
-      <p className="text-sm text-neutro-700">{t('nota')}</p>
+      <p className="text-sm text-neutro-600">{t('nota')}</p>
       {firma.error ? <AvvisoErrore errore={firma.error} /> : null}
       {confermo && password ? (
         <InviaModulo inCorso={firma.isPending} testo={t('firma')} testoInCorso={t('inCorso')} />

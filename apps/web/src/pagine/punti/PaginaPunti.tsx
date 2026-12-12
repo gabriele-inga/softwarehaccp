@@ -1,4 +1,13 @@
 import { schemaElencoPunti } from '@haccp/shared';
+import {
+  Avviso,
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { BASE_API } from '../../api/client.js';
@@ -19,7 +28,6 @@ import { InviaModulo } from '../accesso/comune.js';
 import { StatoPunto } from './StatoPunto.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/punti-controllo');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
 
 /** Aggiunta guidata: un punto per riga, dal template scelto, senza limiti né frequenza. */
 function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
@@ -63,8 +71,11 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
   }
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby={`${id}-titolo`}>
-      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      aria-labelledby={`${id}-titolo`}
+    >
+      <h2 id={`${id}-titolo`} className="text-titolo-sezione">
         {t('aggiungi')}
       </h2>
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
@@ -73,7 +84,7 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
           <label htmlFor={`${id}-template`} className="font-medium">
             {t('template')}
           </label>
-          <select id={`${id}-template`} name="template" className={classeCampo}>
+          <select id={`${id}-template`} name="template" className={classiControllo()}>
             {template.data?.template.map((x) => (
               <option key={x.codice} value={x.codice}>
                 {x.nome}
@@ -93,9 +104,9 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
               setRighe(e.currentTarget.value);
             }}
             aria-describedby={`${id}-aiuto`}
-            className="w-full rounded-md border border-neutro-300 bg-white px-3 py-2"
+            className={`${classiControllo()} py-2`}
           />
-          <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+          <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
             {t('aiutoApparecchi')}
           </p>
         </div>
@@ -103,7 +114,7 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
           <label htmlFor={`${id}-locale`} className="font-medium">
             {t('locale')}
           </label>
-          <select id={`${id}-locale`} name="localeId" className={classeCampo}>
+          <select id={`${id}-locale`} name="localeId" className={classiControllo()}>
             <option value="">{t('nessunLocale')}</option>
             {locali.data?.locali.map((l) => (
               <option key={l.id} value={l.id}>
@@ -134,42 +145,46 @@ export function PaginaPunti() {
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      {sede ? <p className="text-neutro-700">{t('sede', { nome: sede.nome })}</p> : null}
-      <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-        {t('avviso')}
-      </p>
-      {caricate && !sede ? <p>{t('nessunaSede')}</p> : null}
+    <ContenitorePagina>
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={sede ? t('sede', { nome: sede.nome }) : undefined}
+      />
+      <Avviso tono="attenzione">{t('avviso')}</Avviso>
+      {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
-      {punti.data?.punti.length === 0 ? <p>{t('nessuno')}</p> : null}
+      {punti.data?.punti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
       {sede && (punti.data?.punti.length ?? 0) > 0 ? (
         <a
           href={`${BASE_API}/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sede.id)}/punti-controllo/etichette.pdf`}
           download
-          className="min-h-tocco content-center self-start font-semibold underline"
+          className="min-h-tocco content-center self-start font-semibold text-accento underline"
         >
           {tQr('etichette')}
         </a>
       ) : null}
-      <ul className="flex flex-col gap-2">
-        {punti.data?.punti.map((p) => (
-          <li key={p.id}>
-            <Link
-              to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
-              params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
-              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
-            >
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">{p.nome}</span>
-                <StatoPunto punto={p} />
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {(punti.data?.punti.length ?? 0) > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {punti.data?.punti.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
+                  params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
+                  className={classiRigaElenco}
+                >
+                  <span className="flex flex-col gap-1">
+                    <span className="font-medium">{p.nome}</span>
+                    <StatoPunto punto={p} />
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {gestione && sede ? <AggiuntaGuidata tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

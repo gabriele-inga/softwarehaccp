@@ -47,7 +47,7 @@ export function IntestazionePagina({
   className,
 }: ProprietaIntestazionePagina) {
   return (
-    <header className={classi('flex flex-wrap items-start justify-between gap-3', className)}>
+    <div className={classi('flex flex-wrap items-start justify-between gap-3', className)}>
       <div className="flex min-w-0 items-start gap-2">
         {indietro ? <div className="shrink-0">{indietro}</div> : null}
         <div className="flex min-w-0 flex-col gap-1">
@@ -59,6 +59,6 @@ export function IntestazionePagina({
         </div>
       </div>
       {azioni ? <div className="flex flex-wrap items-center gap-2">{azioni}</div> : null}
-    </header>
+    </div>
   );
 }

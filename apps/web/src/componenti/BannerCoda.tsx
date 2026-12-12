@@ -90,7 +90,7 @@ export function BannerCoda({ tenantId }: { tenantId: string }) {
       {mie.length + altrui > 0 ? (
         <div
           role="status"
-          className="mb-4 flex flex-col gap-2 rounded-md bg-stato-attenzione-sfondo px-3 py-3 text-stato-attenzione sm:flex-row sm:items-center sm:justify-between"
+          className="mb-4 flex flex-col gap-2 rounded-lg bg-tono-attenzione-sfondo px-4 py-3 text-tono-attenzione sm:flex-row sm:items-center sm:justify-between"
         >
           <span className="flex flex-col">
             {inAttesa > 0 ? (

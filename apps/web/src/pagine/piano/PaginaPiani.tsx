@@ -1,3 +1,11 @@
+import {
+  classiControllo,
+  classiRigaElenco,
+  ContenitorePagina,
+  ElencoRighe,
+  IntestazionePagina,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -10,7 +18,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 function NuovoPiano({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation('piano');
@@ -43,7 +51,7 @@ function NuovoPiano({ tenantId }: { tenantId: string }) {
       noValidate
       onSubmit={invia}
       aria-label={t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
     >
       <Campo
         etichetta={t('titoloPiano')}
@@ -74,7 +82,7 @@ function NuovoPiano({ tenantId }: { tenantId: string }) {
           ))}
         </select>
       </div>
-      <p className="text-sm text-neutro-700">{t('spiegazioneNuovo')}</p>
+      <p className="text-sm text-neutro-600">{t('spiegazioneNuovo')}</p>
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
       <InviaModulo inCorso={crea.isPending} testo={t('crea')} testoInCorso={t('salvataggio')} />
     </form>
@@ -91,41 +99,46 @@ export function PaginaPiani() {
   const livello = contesto.data?.permessi.piano.livello;
   const scrittura = livello === 'scrittura' || livello === 'gestione';
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('avviso')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('avviso')} />
       {piani.error ? <AvvisoErrore errore={piani.error} /> : null}
-      {piani.isSuccess && piani.data.piani.length === 0 ? <p>{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {piani.data?.piani.map((p) => (
-          <li key={p.id}>
-            <Link
-              to="/t/$tenantId/piano/$pianoId"
-              params={{ tenantId, pianoId: p.id }}
-              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-white px-4 py-2 hover:bg-neutro-100"
-            >
-              <span className="flex flex-col">
-                <span className="font-medium">{p.titolo}</span>
-                <span className="text-sm text-neutro-700">
-                  {p.sedeId
-                    ? (sedi.data?.sedi.find((s) => s.id === p.sedeId)?.nome ?? '')
-                    : t('aziendale')}
-                  {p.versione
-                    ? ` · ${t('versione', { n: p.versione.numero, stato: t(`stati.${p.versione.stato}`) })}`
-                    : ''}
-                </span>
-              </span>
-              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {piani.isSuccess && piani.data.piani.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuno')}</p>
+      ) : null}
+      {piani.data && piani.data.piani.length > 0 ? (
+        <Scheda spaziatura="nessuno" className="overflow-hidden">
+          <ElencoRighe>
+            {piani.data?.piani.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to="/t/$tenantId/piano/$pianoId"
+                  params={{ tenantId, pianoId: p.id }}
+                  className={classiRigaElenco}
+                >
+                  <span className="flex flex-col">
+                    <span className="font-medium">{p.titolo}</span>
+                    <span className="text-sm text-neutro-600">
+                      {p.sedeId
+                        ? (sedi.data?.sedi.find((s) => s.id === p.sedeId)?.nome ?? '')
+                        : t('aziendale')}
+                      {p.versione
+                        ? ` · ${t('versione', { n: p.versione.numero, stato: t(`stati.${p.versione.stato}`) })}`
+                        : ''}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </Link>
+              </li>
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      ) : null}
       {scrittura ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('nuovo')}</h2>
+          <h2 className="px-1 text-titolo-sezione">{t('nuovo')}</h2>
           <NuovoPiano tenantId={tenantId} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

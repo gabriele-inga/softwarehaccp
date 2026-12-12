@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Avviso, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
@@ -83,19 +84,19 @@ export function PaginaQr() {
   }, [trovato, navigate]);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
       {risolto.error ? <AvvisoErrore errore={risolto.error} /> : null}
       {risolto.isSuccess && trovato === null ? (
         <>
-          <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('nonValido')}</p>
-          <Link to="/" className="min-h-tocco content-center underline">
+          <Avviso tono="attenzione">{t('nonValido')}</Avviso>
+          <Link to="/" className="min-h-tocco content-center font-medium text-accento underline">
             {t('home')}
           </Link>
         </>
       ) : (
         <p role="status">{t('apertura')}</p>
       )}
-    </div>
+    </ContenitorePagina>
   );
 }

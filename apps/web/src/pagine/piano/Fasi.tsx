@@ -9,7 +9,7 @@ import { InviaModulo } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 
 const bottoneIcona =
-  'flex size-12 items-center justify-center rounded-lg border border-neutro-300 bg-white disabled:opacity-40';
+  'flex size-12 items-center justify-center rounded-lg bg-superficie shadow-pulsante hover:bg-superficie-tenue disabled:opacity-40';
 
 function ModuloFase({
   fase,
@@ -104,7 +104,11 @@ function ModuloFase({
         testoInCorso={t('salvataggio')}
       />
       {fase ? (
-        <button type="button" className="min-h-tocco underline" onClick={onFine}>
+        <button
+          type="button"
+          className="min-h-tocco font-medium text-accento underline"
+          onClick={onFine}
+        >
           {t('annulla')}
         </button>
       ) : null}
@@ -144,15 +148,15 @@ export function Fasi({
   };
   return (
     <section className="flex flex-col gap-3" aria-labelledby="titolo-fasi">
-      <h2 id="titolo-fasi" className="text-xl font-bold">
+      <h2 id="titolo-fasi" className="text-titolo-sezione">
         {t('fasi')}
       </h2>
-      {fasi.length === 0 ? <p className="text-neutro-700">{t('nessunaFase')}</p> : null}
+      {fasi.length === 0 ? <p className="text-neutro-600">{t('nessunaFase')}</p> : null}
       <ol className="flex flex-col items-stretch gap-1">
         {fasi.map((f, i) => (
           <li key={f.id} className="flex flex-col items-center gap-1">
             {i > 0 ? <ArrowDown aria-hidden="true" className="size-5 text-neutro-500" /> : null}
-            <div className="flex w-full flex-col gap-1 rounded-lg bg-white p-4">
+            <div className="flex w-full flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4">
               {inModifica === f.id ? (
                 <ModuloFase
                   fase={f}
@@ -169,7 +173,7 @@ export function Fasi({
                   </span>
                   {f.descrizione ? <span className="text-sm">{f.descrizione}</span> : null}
                   {f.precedenti.length > 0 ? (
-                    <span className="text-sm text-neutro-700">
+                    <span className="text-sm text-neutro-600">
                       {t('dopo', { fasi: f.precedenti.map(nome).join(', ') })}
                     </span>
                   ) : null}
@@ -177,7 +181,7 @@ export function Fasi({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        className="min-h-tocco underline"
+                        className="min-h-tocco font-medium text-accento underline"
                         aria-label={t('modificaFase', { nome: f.nome })}
                         onClick={() => {
                           setInModifica(f.id);
@@ -210,7 +214,7 @@ export function Fasi({
                       {daEliminare === f.id ? (
                         <button
                           type="button"
-                          className="min-h-tocco font-semibold text-stato-critico underline"
+                          className="min-h-tocco font-semibold text-tono-critico underline"
                           onClick={() => {
                             operazioni.elimina.mutate(f.id);
                             setDaEliminare(null);
@@ -221,7 +225,7 @@ export function Fasi({
                       ) : (
                         <button
                           type="button"
-                          className="min-h-tocco underline"
+                          className="min-h-tocco font-medium text-accento underline"
                           aria-label={t('eliminaFase', { nome: f.nome })}
                           onClick={() => {
                             setDaEliminare(f.id);
@@ -242,16 +246,16 @@ export function Fasi({
         (e, i) => (e ? <AvvisoErrore key={i} errore={e} /> : null),
       )}
       {modificabile ? (
-        <div className="rounded-lg bg-white p-4">
+        <div className="rounded-lg bg-superficie shadow-scheda p-4">
           <ModuloFase fasi={fasi} operazioni={operazioni} />
         </div>
       ) : null}
-      <div className="flex flex-col gap-2 rounded-lg bg-white p-4">
+      <div className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
         <h3 className="font-semibold">{t('diagramma')}</h3>
         {diagrammaFileId ? (
           <LinkAllegato tenantId={tenantId} fileId={diagrammaFileId} testo={t('apriDiagramma')} />
         ) : (
-          <p className="text-neutro-700">{t('nessunDiagramma')}</p>
+          <p className="text-neutro-600">{t('nessunDiagramma')}</p>
         )}
         {modificabile ? (
           <>
@@ -269,7 +273,7 @@ export function Fasi({
             {diagrammaFileId ? (
               <button
                 type="button"
-                className="min-h-tocco self-start underline"
+                className="min-h-tocco self-start font-medium text-accento underline"
                 onClick={() => {
                   operazioni.diagramma.mutate(null);
                 }}
