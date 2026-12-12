@@ -1,4 +1,4 @@
-import { classi } from '@haccp/ui';
+import { CampoTesto, classi } from '@haccp/ui';
 import { useId, type InputHTMLAttributes } from 'react';
 
 export interface ProprietaCampo extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
@@ -18,26 +18,22 @@ export function Campo({ etichetta, aiuto, errori, className, ...input }: Proprie
     .join(' ');
   return (
     <div className={classi('flex flex-col gap-1', className)}>
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {etichetta}
       </label>
-      <input
+      <CampoTesto
         id={id}
-        className={classi(
-          'min-h-tocco w-full rounded-md border bg-white px-3 text-base',
-          errore ? 'border-stato-critico' : 'border-neutro-300',
-        )}
-        aria-invalid={errore ? true : undefined}
+        errore={Boolean(errore)}
         aria-describedby={descrizioni || undefined}
         {...input}
       />
       {aiuto ? (
-        <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+        <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
           {aiuto}
         </p>
       ) : null}
       {errore ? (
-        <p id={`${id}-errore`} className="text-sm text-stato-critico">
+        <p id={`${id}-errore`} className="text-sm font-medium text-tono-critico">
           {errore}
         </p>
       ) : null}

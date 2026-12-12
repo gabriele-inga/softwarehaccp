@@ -56,6 +56,9 @@ export * from './modelli-documento.js';
 export * from './report.js';
 export * from './diagramma.js';
 // ── corsia A ──
+export * from './manuali.js';
+export * from './dati-legali.js';
+export * from './accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -83,4 +86,5 @@ export * from './organigramma.js';
 export * from './regioni.js';
 export * from './regionale.js';
 export * from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──

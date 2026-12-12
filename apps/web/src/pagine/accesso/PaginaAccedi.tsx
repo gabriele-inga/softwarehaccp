@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PERCORSO_ACCESSO, PERCORSO_DUE_FATTORI } from '../../accesso.js';
+import { PERCORSO_ACCESSO } from '../../accesso.js';
 import { api } from '../../api/client.js';
 import { ErroreApi } from '../../api/errori.js';
 import { chiaviQuery } from '../../api/query.js';
@@ -45,8 +45,7 @@ export function PaginaAccedi() {
     // F-095: i dati di riferimento salvati sul dispositivo erano della sessione precedente.
     await riferimenti.svuota();
     await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
-    // Attivazione forzata della 2FA per Amministratore e Consulente.
-    router.history.push(esito.attivaDueFattori ? PERCORSO_DUE_FATTORI : (ritorno ?? '/'));
+    router.history.push(ritorno ?? '/');
   }
 
   const accedi = useMutation({
@@ -134,12 +133,19 @@ export function PaginaAccedi() {
         />
         <InviaModulo inCorso={accedi.isPending} testo={t('entra')} testoInCorso={t('inCorso')} />
       </form>
-      <Link to="/recupero-password" className="min-h-tocco content-center underline">
+      <Link
+        to="/recupero-password"
+        className="min-h-tocco content-center font-medium text-accento underline"
+      >
         {t('passwordDimenticata')}
       </Link>
       <p>
         {t('nessunAccount')}{' '}
-        <Link to="/registrati" search={{ ritorno, email: undefined }} className="underline">
+        <Link
+          to="/registrati"
+          search={{ ritorno, email: undefined }}
+          className="font-medium text-accento underline"
+        >
           {t('vaiRegistrazione')}
         </Link>
       </p>

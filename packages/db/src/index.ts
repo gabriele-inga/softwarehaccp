@@ -469,6 +469,16 @@ export {
   type RigaCompilazione,
 } from './compilazioni.js';
 // ── corsia A ──
+export * from './manuali.js';
+// F-173: storico delle pulizie e sanificazioni per addetto.
+export {
+  addettiPulizie,
+  contaStoricoPulizie,
+  storicoPulizie,
+  type FiltriStoricoPulizie,
+} from './piano-pulizie.js';
+export * from './dati-legali.js';
+export * from './accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -606,4 +616,5 @@ export {
   salvaConservazioneIgiene,
   type RigaNonDisponibilita,
 } from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──

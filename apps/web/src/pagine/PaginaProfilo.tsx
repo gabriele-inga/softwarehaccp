@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina, Scheda } from '@haccp/ui';
 import { schemaCodiciBackup, type DatiCodiceDueFattori } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -8,15 +9,15 @@ import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { AvvisoOk, RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
-import { ModuloCodice } from './PaginaDueFattori.js';
+import { ModuloCodice } from './ModuloCodice.js';
 // ── corsia B ──
 import { NotifichePush } from './push/NotifichePush.js';
 // ── fine corsia B ──
 
 /**
- * F-130 (docs/07 `/profilo`): dati dell'account e gestione della verifica in due passaggi:
- * nuovi codici di backup (i precedenti smettono di valere) e, per chi non è obbligato,
- * disattivazione. Chi ha perso telefono e codici chiede il reset al supporto.
+ * F-130 (docs/07 `/profilo`): dati dell'account e, solo per chi l'aveva già attiva (F-235),
+ * gestione della verifica in due passaggi: nuovi codici di backup e disattivazione.
+ * Chi ha perso telefono e codici chiede il reset al supporto.
  */
 export function PaginaProfilo() {
   const { t } = useTranslation('profilo');
@@ -40,7 +41,7 @@ export function PaginaProfilo() {
         <Link
           to="/accedi"
           search={{ ritorno: '/profilo' }}
-          className="min-h-tocco content-center underline"
+          className="min-h-tocco content-center font-medium text-accento underline"
         >
           {tDf('vaiAccesso')}
         </Link>
@@ -50,24 +51,25 @@ export function PaginaProfilo() {
   const { utente, dueFattori } = sessione.data;
 
   return (
-    <RiquadroAccesso titolo={t('titolo')}>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-        <dt className="text-neutro-700">{t('nome')}</dt>
-        <dd>{[utente.nome, utente.cognome].filter(Boolean).join(' ')}</dd>
-        <dt className="text-neutro-700">{t('email')}</dt>
-        <dd className="break-all">{utente.email}</dd>
-      </dl>
-      <section className="flex flex-col gap-3" aria-label={tDf('titolo')}>
-        <h2 className="text-lg font-semibold">{tDf('titolo')}</h2>
-        {disattiva.isSuccess ? <AvvisoOk>{tDf('disattivata')}</AvvisoOk> : null}
-        {!dueFattori.attiva ? (
-          <>
-            <p>{dueFattori.richiesta ? tDf('obbligatoria') : t('nonAttiva')}</p>
-            <Link to="/due-fattori" className="min-h-tocco content-center underline">
-              {t('attiva')}
-            </Link>
-          </>
-        ) : (
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} />
+      <Scheda>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dt className="text-neutro-600">{t('nome')}</dt>
+          <dd>{[utente.nome, utente.cognome].filter(Boolean).join(' ')}</dd>
+          <dt className="text-neutro-600">{t('email')}</dt>
+          <dd className="break-all">{utente.email}</dd>
+        </dl>
+      </Scheda>
+      {/* F-235: la 2FA con l'app di autenticazione non si attiva più; chi l'aveva già attiva
+          continua a gestirla (nuovi codici, disattivazione) finché non arriva quella via email. */}
+      {disattiva.isSuccess ? <AvvisoOk>{tDf('disattivata')}</AvvisoOk> : null}
+      {dueFattori.attiva ? (
+        <section
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+          aria-label={tDf('titolo')}
+        >
+          <h2 className="text-titolo-sezione">{tDf('titolo')}</h2>
           <>
             <AvvisoOk>{tDf('attiva')}</AvvisoOk>
             <h3 className="font-semibold">{t('nuoviCodiciTitolo')}</h3>
@@ -79,7 +81,7 @@ export function PaginaProfilo() {
                   aria-label={t('nuoviCodiciTitolo')}
                 >
                   {codici.data.codiciBackup.map((c) => (
-                    <li key={c} className="rounded-md bg-neutro-100 px-3 py-2 text-center">
+                    <li key={c} className="rounded-md bg-superficie-tenue px-3 py-2 text-center">
                       {c}
                     </li>
                   ))}
@@ -118,28 +120,37 @@ export function PaginaProfilo() {
                 />
               </>
             )}
-            <p className="text-sm text-neutro-700">{t('persoTutto')}</p>
+            <p className="text-sm text-neutro-600">{t('persoTutto')}</p>
           </>
-        )}
-      </section>
-      <PreferenzeNotifiche />
+        </section>
+      ) : null}
+      <Scheda>
+        <PreferenzeNotifiche />
+      </Scheda>
       {/* ── corsia B ── */}
-      <NotifichePush />
+      <Scheda>
+        <NotifichePush />
+      </Scheda>
       {/* ── fine corsia B ── */}
-      <MieiAccessi />
-      <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
-        <h2 id="titolo-dati-personali" className="text-lg font-semibold">
+      <Scheda>
+        <MieiAccessi />
+      </Scheda>
+      <section
+        className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
+        aria-labelledby="titolo-dati-personali"
+      >
+        <h2 id="titolo-dati-personali" className="text-titolo-sezione">
           {t('datiPersonali')}
         </h2>
-        <p className="text-sm text-neutro-700">{t('spiegazioneDatiPersonali')}</p>
+        <p className="text-sm text-neutro-600">{t('spiegazioneDatiPersonali')}</p>
         <a
           href="/api/v1/me/dati-personali"
           download
-          className="min-h-tocco content-center underline"
+          className="min-h-tocco content-center font-medium text-accento underline"
         >
           {t('scaricaDatiPersonali')}
         </a>
       </section>
-    </RiquadroAccesso>
+    </ContenitorePagina>
   );
 }

@@ -1,5 +1,5 @@
 import type { CategoriaDocumento } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -63,7 +63,11 @@ function Modulo({
     </label>
   );
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <form
+      noValidate
+      onSubmit={invia}
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+    >
       <Campo
         etichetta={t('nomeCategoria')}
         value={nome}
@@ -104,17 +108,17 @@ export function PaginaCategorie() {
   const gestione = contesto.data?.permessi.documenti.livello === 'gestione';
   const [aperta, setAperta] = useState<string | null>(null);
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titoloCategorie')}</h1>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titoloCategorie')} />
       {categorie.error ? <AvvisoErrore errore={categorie.error} /> : null}
       <ul className="flex flex-col gap-2">
         {categorie.data?.categorie.map((c) => (
-          <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+          <li key={c.id} className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
             <span className="font-medium">
               {c.nome}
               {c.attiva ? '' : ` · ${t('disattivata')}`}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {c.preavvisoScadenzaGiorni
                 ? t('conPreavviso', { giorni: c.preavvisoScadenzaGiorni })
                 : t('senzaPreavviso')}
@@ -147,10 +151,10 @@ export function PaginaCategorie() {
       </ul>
       {gestione ? (
         <section className="flex flex-col gap-2" aria-label={t('nuovaCategoria')}>
-          <h2 className="text-lg font-semibold">{t('nuovaCategoria')}</h2>
+          <h2 className="text-titolo-sezione">{t('nuovaCategoria')}</h2>
           <Modulo key={categorie.dataUpdatedAt} tenantId={tenantId} onFatto={() => undefined} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

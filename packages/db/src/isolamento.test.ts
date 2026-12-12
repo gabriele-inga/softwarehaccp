@@ -152,7 +152,10 @@ const MAI_CANCELLATI = [
   'lotto',
   'attestato_formazione',
   // ── corsia A ──
-
+  'manuale_haccp',
+  'dati_legali_azienda',
+  'scia_sede',
+  'accesso_ispettore',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -172,6 +175,7 @@ const MAI_CANCELLATI = [
   'profilo_regionale',
   'adempimento_regionale',
   'impostazioni_igiene_personale',
+  'prodotto_pulizia',
   // ── fine corsia B ──
 ];
 
@@ -244,7 +248,10 @@ const GRANT_ATTESI: Record<string, string> = {
   verifica_interna: 'SIU',
   voce_piano_pulizie: 'SIU',
   // ── corsia A ──
-
+  manuale_haccp: 'SIU',
+  dati_legali_azienda: 'SIU',
+  scia_sede: 'SIU',
+  accesso_ispettore: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
@@ -275,5 +282,7 @@ const GRANT_ATTESI: Record<string, string> = {
   // F-220: periodi di non disponibilità cancellati a fine conservazione (GDPR).
   idoneita_manipolazione: 'SIUD',
   impostazioni_igiene_personale: 'SIU',
+  // F-225: prodotti di pulizia; si disattivano.
+  prodotto_pulizia: 'SIU',
   // ── fine corsia B ──
 };

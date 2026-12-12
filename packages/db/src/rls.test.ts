@@ -92,6 +92,7 @@ describe('ruoli e configurazione RLS', () => {
             and col.column_name = 'tenant_id'))
       order by 1`;
     expect(tabelle.map((t) => t.nome)).toEqual([
+      'accesso_ispettore',
       'addetto',
       'addetto_sede',
       'adempimento_regionale',
@@ -106,6 +107,7 @@ describe('ruoli e configurazione RLS', () => {
       'contaminazione_crociata',
       'contenitore_rifiuti',
       'controllo_atteso',
+      'dati_legali_azienda',
       'ddt',
       'dispositivo',
       'documento',
@@ -129,6 +131,7 @@ describe('ruoli e configurazione RLS', () => {
       'layout_etichetta',
       'locale',
       'lotto',
+      'manuale_haccp',
       'manutenzione_intervento',
       'manutenzione_piano',
       'materia_prima',
@@ -154,6 +157,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano_versione',
       'preparazione',
       'preparazione_ingrediente',
+      'prodotto_pulizia',
       'profilo_regionale',
       'proposta_piano',
       'punto_controllo',
@@ -167,6 +171,7 @@ describe('ruoli e configurazione RLS', () => {
       'riferimento_normativo',
       'scadenza_avvisata',
       'scheda_prodotto',
+      'scia_sede',
       'sede',
       'stampa_etichetta_prodotto',
       'tenant',

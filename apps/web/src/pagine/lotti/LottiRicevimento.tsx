@@ -1,4 +1,5 @@
 import type { Lotto, RigaLotto } from '@haccp/shared';
+import { classiControllo } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +25,7 @@ const vuota = (chiave: number): RigaModulo => ({
   quantita: '',
 });
 
-const classeSelect = 'min-h-tocco rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect = classiControllo();
 
 /**
  * F-139: righe della consegna dopo una registrazione di ricevimento merci: materia prima, lotto,
@@ -71,10 +72,10 @@ export function LottiRicevimento({
   if (salvati)
     return (
       <section
-        className="flex flex-col gap-2 rounded-lg bg-white p-4"
+        className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4"
         aria-labelledby="lotti-salvati"
       >
-        <h2 id="lotti-salvati" className="text-lg font-semibold">
+        <h2 id="lotti-salvati" className="text-titolo-sezione">
           {t('salvati')}
         </h2>
         <ul className="flex flex-col gap-1">
@@ -85,19 +86,19 @@ export function LottiRicevimento({
       </section>
     );
   if (materie.data?.materie.length === 0)
-    return <p className="text-sm text-neutro-700">{t('nessunaMateria')}</p>;
+    return <p className="text-sm text-neutro-600">{t('nessunaMateria')}</p>;
   return (
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
       aria-labelledby="titolo-lotti-ricevuti"
     >
-      <h2 id="titolo-lotti-ricevuti" className="text-lg font-semibold">
+      <h2 id="titolo-lotti-ricevuti" className="text-titolo-sezione">
         {t('titoloRicevimento')}
       </h2>
       {righe.map((r, i) => (
-        <fieldset key={r.chiave} className="flex flex-col gap-2 border-t border-neutro-200 pt-2">
+        <fieldset key={r.chiave} className="flex flex-col gap-2 border-t border-bordo pt-2">
           <legend className="font-medium">{t('riga', { n: i + 1 })}</legend>
           <label className="flex flex-col gap-1">
             <span>{t('materia')}</span>
@@ -154,7 +155,7 @@ export function LottiRicevimento({
       ))}
       <button
         type="button"
-        className="min-h-tocco self-start underline"
+        className="min-h-tocco self-start font-medium text-accento underline"
         onClick={() => {
           setRighe((rr) => [...rr, vuota((rr.at(-1)?.chiave ?? 0) + 1)]);
         }}

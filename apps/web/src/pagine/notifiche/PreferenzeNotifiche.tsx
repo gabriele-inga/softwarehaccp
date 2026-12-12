@@ -4,6 +4,7 @@ import {
   schemaPreferenzeNotifiche,
   type PreferenzeNotifiche as Preferenze,
 } from '@haccp/shared';
+import { classiControllo } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -55,7 +56,7 @@ function Modulo({ iniziali }: { iniziali: Preferenze }) {
       <label className="flex flex-col gap-1">
         <span className="font-medium">{t('oraDigest')}</span>
         <select
-          className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+          className={classiControllo()}
           value={digest.ora}
           disabled={!digest.attivo}
           onChange={(e) => {
@@ -69,10 +70,10 @@ function Modulo({ iniziali }: { iniziali: Preferenze }) {
           ))}
         </select>
       </label>
-      <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+      <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
       <ul className="flex flex-col gap-2">
         {EVENTI_NOTIFICA.map((ev) => (
-          <li key={ev.evento} className="flex flex-col gap-1 rounded-lg bg-neutro-100 p-3">
+          <li key={ev.evento} className="flex flex-col gap-1 rounded-lg bg-superficie-tenue p-3">
             <span className="font-medium">{tR(`eventi.${ev.evento}`)}</span>
             <span className="flex flex-wrap gap-x-4">
               {CANALI_PREFERENZA.map((c) => {
@@ -116,7 +117,7 @@ export function PreferenzeNotifiche() {
   });
   return (
     <section className="flex flex-col gap-3" aria-label={t('titolo')}>
-      <h2 className="text-lg font-semibold">{t('titolo')}</h2>
+      <h2 className="text-titolo-sezione">{t('titolo')}</h2>
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
       {q.data ? <Modulo iniziali={q.data} /> : null}
     </section>

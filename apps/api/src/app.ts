@@ -60,6 +60,12 @@ import { rotteSedi } from './sedi/rotte.js';
 import { registraDocumentazione, usaSchemiZod } from './schemi.js';
 import { ambitoTenant } from './tenant/ambito.js';
 // ── corsia A ──
+import { rotteManuali } from './manuali/rotte.js';
+import { rotteDatiLegali } from './dati-legali/rotte.js';
+import {
+  rotteAccessoIspettorePubbliche,
+  rotteAccessoIspettoreTenant,
+} from './accesso-ispettore/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -82,6 +88,7 @@ import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
 import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
 import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
+import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -193,6 +200,8 @@ export function buildApp({
       rottePreferenzeNotifiche(api, dipendenze);
       rotteDatiPersonali(api, dipendenze);
       rotteDispositivo(api, dipendenze);
+      // F-172 (corsia A): vista dell'organo di controllo senza account, token nell'header.
+      rotteAccessoIspettorePubbliche(api, { db: dipendenze.db, archivio, limiti: limitiAccesso });
       if (archivioConRotte(archivio)) archivio.rotte(api);
       // Rotte dei moduli aziendali: si aggiungono qui dentro, mai fuori da `/t/:tenantId`.
       rotteCreazioneAzienda(api, dipendenze);
@@ -245,6 +254,9 @@ export function buildApp({
         rotteModelliDocumento(t, dipendenze);
         rotteCompilazioni(t, { db: dipendenze.db, accodaExport });
         // ── corsia A ──
+        rotteManuali(t, dipendenze);
+        rotteDatiLegali(t, dipendenze);
+        rotteAccessoIspettoreTenant(t, { db: dipendenze.db, urlApp, accodaExport });
 
         // ── fine corsia A ──
         // ── corsia B ──
@@ -266,6 +278,7 @@ export function buildApp({
         rotteOrganigramma(t, dipendenze);
         rotteRegionale(t, dipendenze);
         rotteIgienePersonale(t, { db: dipendenze.db, smistaNotifiche });
+        rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

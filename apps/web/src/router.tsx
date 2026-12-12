@@ -3,14 +3,10 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import {
-  PERCORSO_ACCESSO,
-  PERCORSO_CREA_AZIENDA,
-  PERCORSO_DUE_FATTORI,
-  percorsoSicuro,
-} from './accesso.js';
+import { PERCORSO_ACCESSO, PERCORSO_CREA_AZIENDA, percorsoSicuro } from './accesso.js';
 import { Shell } from './componenti/Shell.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
@@ -81,11 +77,14 @@ import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
 import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
 import { PaginaSede } from './pagine/sedi/PaginaSede.js';
 import { PaginaSedi } from './pagine/sedi/PaginaSedi.js';
-import { PaginaDueFattori } from './pagine/PaginaDueFattori.js';
 import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
+import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
+import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
+import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
+import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -106,6 +105,7 @@ import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
+import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -188,12 +188,6 @@ const verificaEmail = createRoute({
   validateSearch: conToken,
 });
 
-const dueFattori = createRoute({
-  getParentRoute: () => radice,
-  path: PERCORSO_DUE_FATTORI,
-  component: PaginaDueFattori,
-});
-
 const creaAzienda = createRoute({
   getParentRoute: () => radice,
   path: PERCORSO_CREA_AZIENDA,
@@ -232,7 +226,16 @@ const disiscrizioneDigest = createRoute({
   }),
 });
 // F-036: link dei QR dei punti e scansione in-app.
-const qr = createRoute({ getParentRoute: () => radice, path: '/q/$token', component: PaginaQr });
+// F-170: `/qr/<token>` è l'indirizzo delle etichette, aperto anche dalla fotocamera del telefono;
+// le etichette già stampate con `/q/<token>` portano allo stesso punto.
+const qr = createRoute({ getParentRoute: () => radice, path: '/qr/$token', component: PaginaQr });
+const qrEtichetteVecchie = createRoute({
+  getParentRoute: () => radice,
+  path: '/q/$token',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/qr/$token', params, replace: true });
+  },
+});
 const tenant = createRoute({ getParentRoute: () => radice, path: '/t/$tenantId' });
 // F-066: centro notifiche.
 const notifiche = createRoute({
@@ -513,6 +516,30 @@ const pulizie = createRoute({
   component: PaginaPulizie,
 });
 // ── corsia A ──
+// F-174: manuale HACCP della sede corrente.
+const manualeHaccp = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/manuale',
+  component: PaginaManuale,
+});
+// F-173: storico di pulizie e sanificazioni per addetto.
+const storicoPulizie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/pulizie/storico',
+  component: PaginaStoricoPulizie,
+});
+// F-171: titolare, sede legale, REA, PEC e visura; SCIA della sede corrente.
+const datiLegali = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/dati-legali',
+  component: PaginaDatiLegali,
+});
+// F-172: vista senza account per l'organo di controllo (token nel frammento `#…`).
+const ispettore = createRoute({
+  getParentRoute: () => radice,
+  path: '/ispettore',
+  component: PaginaIspettore,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -625,6 +652,13 @@ const disponibilitaPersonale = createRoute({
   path: '/personale/disponibilita',
   component: PaginaDisponibilita,
 });
+
+// F-225: anagrafica dei prodotti di pulizia e sanificazione.
+const impostazioniProdottiPulizia = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/prodotti-pulizia',
+  component: PaginaProdottiPulizia,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -697,13 +731,14 @@ const alberoRotte = radice.addChildren([
   recuperoPassword,
   nuovaPassword,
   verificaEmail,
-  dueFattori,
   creaAzienda,
   qr,
+  qrEtichetteVecchie,
   profilo,
   disiscrizioneDigest,
   clienti,
   dispositivo,
+  ispettore, // F-172 (corsia A)
   // ── corsia B ──
   etichettaPubblica,
   // ── fine corsia B ──
@@ -766,6 +801,9 @@ const alberoRotte = radice.addChildren([
     impostazioniGravita,
     impostazioniPersone,
     // ── corsia A ──
+    manualeHaccp,
+    storicoPulizie,
+    datiLegali,
 
     // ── fine corsia A ──
     // ── corsia B ──
@@ -784,6 +822,7 @@ const alberoRotte = radice.addChildren([
     organigramma,
     impostazioniRegione,
     disponibilitaPersonale,
+    impostazioniProdottiPulizia,
     // ── fine corsia B ──
   ]),
 ]);

@@ -1,7 +1,8 @@
 /**
  * F-079: pacchetto per l'ispezione (ZIP) di una sede in un periodo: piano HACCP in vigore
  * (aziendale e della sede), registri e non conformità del periodo, elenco dei documenti validi
- * con i loro file, i DDT del periodo (F-140) e `manifest.json` con dimensione e SHA-256 di ogni file.
+ * con i loro file, i DDT del periodo (F-140), il manuale HACCP della sede in `manuale-haccp/`
+ * (F-174) e `manifest.json` con dimensione e SHA-256 di ogni file.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -10,6 +11,7 @@ import {
   elencoDocumenti,
   elencoPiani,
   leggiFile,
+  leggiManualeSede,
   leggiVersioneDocumento,
   versioniPiano,
   type Tx,
@@ -80,16 +82,23 @@ export async function pacchettoIspezione(
   const categorie = new Map((await elencoCategorie(tx)).map((c) => [c.id, c.nome]));
   const allegati: { percorso: string; contenuto: Uint8Array }[] = [];
   const elenco: DatiElencoDocumenti['documenti'] = [];
+  // F-174: il manuale HACCP della sede (versione in vigore) in evidenza, in una cartella sua.
+  const manuale = await leggiManualeSede(tx, o.sedeId);
+  let percorsoManuale: string | null = null;
   for (const d of await elencoDocumenti(tx, { sede: o.sedeId })) {
     if (d.scadenza !== null && d.scadenza < oggi) continue;
     const v = d.versioneCorrenteId ? await leggiVersioneDocumento(tx, d.versioneCorrenteId) : null;
+    const eManuale = manuale?.documentoId === d.id;
     let percorso: string | null = null;
     if (v) {
       const f = await leggiFile(tx, v.fileId);
       const contenuto = f?.stato === 'caricato' ? await o.archivio.leggi(f.chiaveStorage) : null;
       if (contenuto) {
-        percorso = `documenti/${String(allegati.length + 1).padStart(3, '0')}-${nomeSicuro(v.nomeFile)}`;
+        percorso = eManuale
+          ? `manuale-haccp/versione-${String(v.numero)}-${nomeSicuro(v.nomeFile)}`
+          : `documenti/${String(allegati.length + 1).padStart(3, '0')}-${nomeSicuro(v.nomeFile)}`;
         allegati.push({ percorso, contenuto });
+        if (eManuale) percorsoManuale = percorso;
       }
     }
     elenco.push({
@@ -129,6 +138,7 @@ export async function pacchettoIspezione(
       dal: o.dal,
       al: o.al,
       generatoIl: o.adesso.toISOString(),
+      manualeHaccp: percorsoManuale,
       file: Object.entries(file)
         .map(([percorso, b]) => ({ percorso, byte: b.length, sha256: sha256(b) }))
         .sort((a, b) => a.percorso.localeCompare(b.percorso)),

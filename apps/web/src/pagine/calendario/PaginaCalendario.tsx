@@ -4,7 +4,7 @@ import {
   type EventoCalendario,
   type TipoEventoCalendario,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { ContenitorePagina, ElencoRighe, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -54,7 +54,7 @@ const etichettaGiorno = (giorno: string) =>
 
 const COLORE: Record<EventoCalendario['stato'], string> = {
   atteso: 'text-neutro-900',
-  previsto: 'text-neutro-700',
+  previsto: 'text-neutro-600',
   eseguito: 'text-stato-ok',
   mancato: 'text-stato-critico',
   valido: 'text-neutro-900',
@@ -72,13 +72,15 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoCalendario }) {
       </span>
     </>
   );
-  const classe = 'flex min-h-tocco flex-col justify-center rounded-lg bg-white px-4 py-2';
+  const classe = 'flex min-h-tocco flex-col justify-center px-4 py-2.5';
+  const classeLink =
+    'font-medium text-accento hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento';
   if (e.tipo === 'controllo' && e.puntoId && e.stato === 'atteso')
     return (
       <Link
         to="/t/$tenantId/compila/$puntoId"
         params={{ tenantId, puntoId: e.puntoId }}
-        className={`${classe} underline`}
+        className={`${classe} ${classeLink}`}
       >
         {testo}
       </Link>
@@ -88,7 +90,7 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoCalendario }) {
       <Link
         to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
         params={{ tenantId, sedeId: e.sedeId, attrezzaturaId: e.attrezzaturaId }}
-        className={`${classe} underline`}
+        className={`${classe} ${classeLink}`}
       >
         {testo}
       </Link>
@@ -98,7 +100,7 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoCalendario }) {
       <Link
         to="/t/$tenantId/documenti/$documentoId"
         params={{ tenantId, documentoId: e.documentoId }}
-        className={`${classe} underline`}
+        className={`${classe} ${classeLink}`}
       >
         {testo}
       </Link>
@@ -108,14 +110,18 @@ function Evento({ tenantId, e }: { tenantId: string; e: EventoCalendario }) {
       <Link
         to="/t/$tenantId/verifiche/$verificaId"
         params={{ tenantId, verificaId: e.verificaId }}
-        className={`${classe} underline`}
+        className={`${classe} ${classeLink}`}
       >
         {testo}
       </Link>
     );
   if (e.tipo === 'formazione')
     return (
-      <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={`${classe} underline`}>
+      <Link
+        to="/t/$tenantId/formazione"
+        params={{ tenantId }}
+        className={`${classe} ${classeLink}`}
+      >
         {testo}
       </Link>
     );
@@ -133,18 +139,26 @@ function ElencoGiorno({
 }) {
   const { t } = useTranslation('calendario');
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={`giorno-${giorno}`}>
-      <h2 id={`giorno-${giorno}`} className="font-semibold first-letter:uppercase">
+    <section
+      className="flex flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda"
+      aria-labelledby={`giorno-${giorno}`}
+    >
+      <h2
+        id={`giorno-${giorno}`}
+        className="border-b border-bordo bg-superficie-tenue px-4 py-2 text-sm font-semibold first-letter:uppercase"
+      >
         {etichettaGiorno(giorno)}
       </h2>
-      {eventi.length === 0 ? <p className="text-sm text-neutro-700">{t('nessunEvento')}</p> : null}
-      <ul className="flex flex-col gap-1">
+      {eventi.length === 0 ? (
+        <p className="px-4 py-3 text-sm text-neutro-600">{t('nessunEvento')}</p>
+      ) : null}
+      <ElencoRighe className="empty:hidden">
         {eventi.map((e, i) => (
           <li key={`${e.tipo}-${e.id}-${e.puntoId ?? ''}-${String(i)}`}>
             <Evento tenantId={tenantId} e={e} />
           </li>
         ))}
-      </ul>
+      </ElencoRighe>
     </section>
   );
 }
@@ -200,7 +214,7 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           <button
             type="button"
             aria-label={t('precedente')}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
             onClick={() => {
               sposta(-1);
             }}
@@ -220,7 +234,7 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           <button
             type="button"
             aria-label={t('successivo')}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-100"
+            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
             onClick={() => {
               sposta(1);
             }}
@@ -229,8 +243,10 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           </button>
         </div>
       </div>
-      <fieldset className="flex flex-wrap gap-x-4 gap-y-1">
-        <legend className="mb-1 font-medium">{t('filtri')}</legend>
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-superficie px-4 pt-3 pb-2 shadow-scheda">
+        <legend className="float-left mb-1 w-full text-sm font-semibold text-neutro-600">
+          {t('filtri')}
+        </legend>
         {TIPI_EVENTO_CALENDARIO.map((x) => (
           <label key={x} className="flex min-h-tocco items-center gap-2">
             <input
@@ -247,10 +263,10 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
           </label>
         ))}
       </fieldset>
-      <h2 className="text-lg font-semibold first-letter:uppercase">{titoloPeriodo}</h2>
+      <h2 className="px-1 text-titolo-sezione first-letter:uppercase">{titoloPeriodo}</h2>
       {calendario.error ? <AvvisoErrore errore={calendario.error} /> : null}
       {vista === 'settimana' ? (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {giorniTra(dal, al).map((g) => (
             <ElencoGiorno key={g} tenantId={tenantId} giorno={g} eventi={perGiorno.get(g) ?? []} />
           ))}
@@ -261,7 +277,7 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
             {t('giorniSettimana')
               .split(',')
               .map((g) => (
-                <span key={g} className="font-medium text-neutro-700">
+                <span key={g} className="font-medium text-neutro-600">
                   {g}
                 </span>
               ))}
@@ -281,12 +297,14 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
                     }}
                     className={`flex min-h-tocco w-full flex-col items-center justify-center rounded-md border ${
                       scelto === g
-                        ? 'border-primario bg-primario-tenue'
-                        : 'border-neutro-200 bg-white'
+                        ? 'border-accento bg-accento-tenue'
+                        : 'border-bordo bg-superficie hover:bg-superficie-tenue'
                     } ${fuoriMese ? 'text-neutro-500' : ''} ${g === oggi ? 'font-bold' : ''}`}
                   >
                     <span>{Number(g.slice(8))}</span>
-                    {n > 0 ? <span className="text-xs text-primario-scuro">{n}</span> : null}
+                    {n > 0 ? (
+                      <span className="text-xs font-semibold text-accento-scuro">{n}</span>
+                    ) : null}
                   </button>
                 </li>
               );
@@ -307,13 +325,10 @@ export function PaginaCalendario() {
   const { sede } = useSedeCorrente(tenantId);
   const incluso = contesto.data?.funzioni.includes('calendario_attivita');
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-      </header>
-      {contesto.data && !incluso ? <p>{t('nonIncluso')}</p> : null}
+    <ContenitorePagina>
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
       {incluso && sede ? <Calendario key={sede.id} tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    </ContenitorePagina>
   );
 }

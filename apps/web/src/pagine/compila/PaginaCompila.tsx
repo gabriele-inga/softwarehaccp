@@ -1,12 +1,18 @@
-import type { Compilazione, EsitoRegistrazione } from '@haccp/shared';
-import { classi, Pulsante } from '@haccp/ui';
+import { formattaData, type Compilazione, type EsitoRegistrazione } from '@haccp/shared';
+import {
+  Avviso,
+  classiControllo,
+  ContenitorePagina,
+  IntestazionePagina,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPlanimetria } from '../../api/infestanti.js';
-import { queryCompilazione, useRegistra, type InCoda } from '../../api/registrazioni.js';
+import { queryCompilazione, queryOggi, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { DdtRicevimento } from '../lotti/DdtRicevimento.js';
@@ -31,16 +37,13 @@ function Esito({
   const fuori = esito.esito === 'non_conforme';
   return (
     <div className="flex flex-col gap-4">
-      <div
+      <Avviso
+        tono={fuori ? 'critico' : 'successo'}
         role="status"
-        className={classi(
-          'flex items-start gap-2 rounded-md px-3 py-3 text-lg font-semibold',
-          fuori ? 'bg-stato-critico-sfondo text-stato-critico' : 'bg-stato-ok-sfondo text-stato-ok',
-        )}
+        className="py-3 text-base font-semibold"
       >
-        <span aria-hidden="true">{fuori ? '✕' : '✓'}</span>
         <p>{fuori ? t('salvataFuoriLimite') : t('salvataNelLimiti')}</p>
-      </div>
+      </Avviso>
       <Link
         to="/t/$tenantId/registri/$registrazioneId"
         params={{ tenantId, registrazioneId: esito.id }}
@@ -89,7 +92,7 @@ function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId:
   const url = planimetria.data?.url;
   if (!url) return null;
   return (
-    <details className="rounded-lg bg-white p-3">
+    <details className="rounded-lg bg-superficie px-4 py-1 shadow-scheda">
       <summary className="min-h-tocco cursor-pointer content-center font-medium">
         {t('planimetria')}
       </summary>
@@ -97,10 +100,60 @@ function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId:
         <img
           src={url}
           alt={t('planimetriaAlt')}
-          className="w-full rounded-md border border-neutro-300 object-contain"
+          className="mb-3 w-full rounded-md border border-bordo object-contain"
         />
       </a>
     </details>
+  );
+}
+
+const oraRoma = (iso: string) =>
+  new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+
+/**
+ * F-170: controlli mancati di questo punto (gli stessi di "Mancati" in Oggi), con l'ora in cui
+ * dovevano essere fatti: da qui (es. aprendo il QR del frigorifero) si passa all'inserimento
+ * tardivo (F-169) nella finestra del controllo.
+ */
+function MancatiDelPunto({
+  tenantId,
+  sedeId,
+  puntoId,
+}: {
+  tenantId: string;
+  sedeId: string;
+  puntoId: string;
+}) {
+  const { t } = useTranslation('compila');
+  const oggi = useQuery(queryOggi(tenantId, sedeId));
+  const mancati = (oggi.data?.mancati ?? []).filter((c) => c.puntoId === puntoId);
+  if (mancati.length === 0) return null;
+  return (
+    <Avviso tono="attenzione">
+      <p>{t('mancatiDelPunto', { count: mancati.length })}</p>
+      <ul className="mt-1 flex flex-col">
+        {mancati.map((c) => (
+          <li key={c.controlloId}>
+            <Link
+              to="/t/$tenantId/compila/$puntoId"
+              params={{ tenantId, puntoId }}
+              search={{ inizio: c.finestraInizio, fine: c.finestraFine }}
+              className="flex min-h-tocco items-center font-semibold underline"
+            >
+              {t('registraMancatoDel', {
+                giorno: formattaData(new Date(c.finestraInizio)),
+                inizio: oraRoma(c.finestraInizio),
+                fine: oraRoma(c.finestraFine),
+              })}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Avviso>
   );
 }
 
@@ -143,9 +196,9 @@ function DatiTardivi({
   return (
     <section
       aria-labelledby={`${idOra}-titolo`}
-      className="flex flex-col gap-3 rounded-lg bg-stato-attenzione-sfondo p-3"
+      className="flex flex-col gap-3 rounded-lg border-l-4 border-tono-attenzione bg-tono-attenzione-sfondo p-4"
     >
-      <h2 id={`${idOra}-titolo`} className="font-semibold text-stato-attenzione">
+      <h2 id={`${idOra}-titolo`} className="text-titolo-sezione text-tono-attenzione">
         {t('tardivoTitolo')}
       </h2>
       <p className="text-sm">{t('tardivoSpiegazione')}</p>
@@ -155,7 +208,7 @@ function DatiTardivi({
       <input
         id={idOra}
         type="datetime-local"
-        className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+        className={classiControllo(tentato && !v.oraValida)}
         value={ora}
         min={perInputLocale(finestra.inizio)}
         max={perInputLocale(new Date(Math.min(Date.parse(finestra.fine), adesso)).toISOString())}
@@ -165,7 +218,7 @@ function DatiTardivi({
         aria-invalid={tentato && !v.oraValida}
       />
       {tentato && !v.oraValida ? (
-        <p role="alert" className="text-sm text-stato-critico">
+        <p role="alert" className="text-sm font-medium text-tono-critico">
           {t('oraFuoriFinestra', {
             inizio: oraBreve(new Date(finestra.inizio)),
             fine: oraBreve(new Date(finestra.fine)),
@@ -181,7 +234,7 @@ function DatiTardivi({
             id={idMotivo}
             rows={2}
             maxLength={500}
-            className="rounded-md border border-neutro-300 bg-white p-2"
+            className={`${classiControllo(tentato && !v.motivoValido)} py-2`}
             value={motivo}
             onChange={(e) => {
               onMotivo(e.target.value);
@@ -189,7 +242,7 @@ function DatiTardivi({
             aria-invalid={tentato && !v.motivoValido}
           />
           {tentato && !v.motivoValido ? (
-            <p role="alert" className="text-sm text-stato-critico">
+            <p role="alert" className="text-sm font-medium text-tono-critico">
               {t('motivoRitardoMancante')}
             </p>
           ) : null}
@@ -300,31 +353,28 @@ export function PaginaCompila() {
   const d = dati.data;
 
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId"
-          params={{ tenantId }}
-          aria-label={t('indietro')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex min-w-0 flex-col">
-          <h1 className="text-2xl font-bold">{d?.nome ?? '…'}</h1>
-          {d?.locale ? <p className="text-neutro-700">{d.locale}</p> : null}
-        </div>
-      </header>
+    <ContenitorePagina larghezza="stretta" className="max-w-md">
+      <IntestazionePagina
+        titolo={d?.nome ?? '…'}
+        sottotitolo={d?.locale ?? undefined}
+        indietro={
+          <Link
+            to="/t/$tenantId"
+            params={{ tenantId }}
+            aria-label={t('indietro')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {d ? (
         salvata && 'inCoda' in salvata ? (
           <div className="flex flex-col gap-3">
-            <p
-              role="status"
-              className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione"
-            >
-              {t('salvataSulDispositivo')}
-            </p>
+            <Avviso tono="attenzione" role="status">
+              <p>{t('salvataSulDispositivo')}</p>
+            </Avviso>
             <Pulsante
               type="button"
               variante="secondario"
@@ -347,17 +397,25 @@ export function PaginaCompila() {
             }}
           />
         ) : !d.attivo ? (
-          <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('disattivato')}</p>
+          <Avviso tono="attenzione">
+            <p>{t('disattivato')}</p>
+          </Avviso>
         ) : !d.configurato ? (
-          <p className="rounded-md bg-stato-attenzione-sfondo p-3">{t('nonConfigurato')}</p>
+          <Avviso tono="attenzione">
+            <p>{t('nonConfigurato')}</p>
+          </Avviso>
         ) : (
           <>
+            {finestra ? null : (
+              <MancatiDelPunto tenantId={tenantId} sedeId={d.sedeId} puntoId={d.puntoId} />
+            )}
             <RiepilogoLimiti dati={d} />
             {d.template === 'infestanti' ? (
               <PlanimetriaPostazioni tenantId={tenantId} sedeId={d.sedeId} />
             ) : null}
             <Modulo
-              key={giro}
+              // F-170: dal riquadro dei mancati cambia la finestra sulla stessa pagina.
+              key={`${String(giro)}-${inizio ?? ''}`}
               tenantId={tenantId}
               dati={d}
               finestra={giro === 0 ? finestra : null}
@@ -366,6 +424,6 @@ export function PaginaCompila() {
           </>
         )
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

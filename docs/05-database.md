@@ -59,7 +59,8 @@ Convenzioni:
 | `controllo_atteso` | 📍 | tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato (`atteso`/`eseguito`/`mancato`/`annullato`), registrazione_id, avvisato_in_scadenza (F-161, 0086) | Generati dal job; unique(punto_controllo_id, finestra_inizio). F-029: `finestre()` in `@haccp/shared` (Europe/Rome, ora legale), orizzonte 7 giorni; l'api riallinea alla modifica del punto, il job `pianificazione` (ogni ora, tutti i tenant) estende l'orizzonte e segna i `mancato` (audit `segna_mancati` di sistema); si rigenerano solo le finestre future, le cambiate diventano `annullato`; F-068: anche il job `controlli-mancati` (ogni 5 min) segna i mancati e avvisa; RLS tenant + sede, nessun DELETE |
 | `registrazione` | 📍🔒 | tenant_id, sede_id, punto_controllo_id, modello_versione, controllo_atteso_id, eseguita_il (dispositivo), ricevuta_il (server), eseguita_da, dispositivo_id, valori jsonb, esito (`conforme`/`non_conforme`/`non_applicabile`), campi_fuori_limite text[], azione_correttiva, note, tardiva bool, motivo_ritardo, offline bool, versione int, sostituisce_id, motivo_correzione, firma_id, hash | Correzione = nuova riga con `sostituisce_id` (Q-006). F-030: `id` generato dal client (idempotenza), `modello_id` + `modello_versione` compilata; immutabile (solo INSERT/SELECT per `app_user` + trigger che rifiuta UPDATE/DELETE); `hash` SHA-256 calcolato dal trigger sui campi del contenuto; `tardiva` se `ricevuta_il − eseguita_il` supera `sede.soglia_tardiva_minuti` (nessun default: senza soglia non si marca). F-031: correzione = nuova riga con `versione` + 1, `sostituisce_id` (UNIQUE: catena lineare) e `motivo_correzione` (CHECK: obbligatorio); finestra in `sede.finestra_correzione_minuti` (nessun default: vuota ⇒ ogni correzione richiede il flag `A`) |
 | `postazione_infestanti` | 📍 | tenant_id, sede_id, locale_id, codice, tipo, descrizione, attiva | Usata dal modello `infestanti` |
-| `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, attivita (`pulizia`/`sanificazione`, F-168, 0109: registri distinti), superficie_attrezzatura, prodotto, metodo, punto_controllo_id | |
+| `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, attivita (`pulizia`/`sanificazione`, F-168, 0109: registri distinti), superficie_attrezzatura, prodotto (testo libero), prodotto_id → `prodotto_pulizia` (F-225), verifica (F-225: come si controlla l'efficacia), metodo, punto_controllo_id | |
+| `prodotto_pulizia` | 🏢 | tenant_id, nome (unico), tipo (`detergente`/`sanificante`/`detergente_sanificante`), dosaggio (testo), tempo_contatto_minuti (0–1440), risciacquo (bool, nullo = non indicato), scheda_file_id → `file`, note, attivo | F-225 (corsia B, 0157–0158): valori dalla scheda tecnica del prodotto, nessun default; si disattiva, non si cancella |
 | `contenitore_rifiuti` | 📍 | tenant_id, sede_id, locale_id, nome, tipo_rifiuto (testo), deposito (testo), chiudibile (bool, nullo = non indicato), note, punto_controllo_id (unico, template `rifiuti`) | F-224 (corsia B, 0145–0146): frequenza di svuotamento sul punto, nessun default (Reg. CE 852/2004 all. II cap. VI, `docs/ricerche/F-224-rifiuti.md`); RLS tenant + sede; si disattiva il punto, non si cancella |
 | `profilo_regionale` | 🏢 | tenant_id (PK), regione (codice di `packages/shared/src/regioni.ts`, es. `emilia_romagna`, `pa_trento`), aggiornato_il | F-230 (corsia B, 0147–0148): Regione dell'azienda; RLS tenant; GRANT SIU |
 | `adempimento_regionale` | 🏢 | tenant_id, tipo (`formazione`\|`adempimento`), titolo, descrizione, link, fonte (atto), file_id, scade_il, preavviso_giorni (1–365), attivo | F-230 (corsia B, 0147–0148): requisiti formativi e adempimenti regionali inseriti dall'azienda o dal consulente, nessun contenuto precaricato (esempi da `docs/ricerche/F-230-profilo-regionale.md`); RLS tenant; si disattiva, non si cancella |
@@ -163,3 +164,71 @@ qualsiasi entità 1─N allegato N─1 file ; 1─N firma ; 1─N audit_log
 3. Le FK verso altre tabelle tenant-scoped sono **composte** `(tenant_id, x_id)` → non si può collegare una riga di un altro tenant.
 4. `GRANT` minimi ad `app_user` (niente UPDATE/DELETE sulle 🔒).
 5. Test: il test generico F-085 la rileva in automatico, più un test specifico cross-tenant nel modulo. `packages/db/src/isolamento.test.ts` enumera le tabelle con `tenant_id` dallo schema Drizzle e le confronta con il catalogo (RLS + FORCE + `tenant_isolation`; `sede_scope` restrittiva dove c'è `sede_id`, salvo le eccezioni motivate in `SENZA_SEDE_SCOPE`) e confronta i GRANT di `app_user` con la mappa `GRANT_ATTESI` (niente PUBLIC, niente TRUNCATE/REFERENCES/TRIGGER, tabelle in sola aggiunta senza UPDATE/DELETE): una nuova tabella o un GRANT nuovo si aggiunge lì, con il motivo nella migrazione. `apps/api/src/tenant/isolamento.test.ts` prova ogni rotta `/t/:tenantId/...` registrata (altra azienda ⇒ 404, sede fuori ambito ⇒ mai 2xx, nessun dato marcato di altre sedi o aziende nelle letture).
+
+## Corsia A (Percorso 6)
+
+### `manuale_haccp` (F-174)
+Manuale HACCP della sede: collega la sede al `documento` dell'archivio che fa da manuale, **uno solo per sede** (unique `(tenant_id, sede_id)`). Versioni, approvazione con firma e storico restano quelli del documento (F-056/F-058); la categoria "Manuale HACCP" (con approvazione) si crea alla prima necessità. Se il documento collegato viene archiviato, la sede ne crea uno nuovo e il collegamento si aggiorna (il precedente resta nell'archivio).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `documento_id` | uuid not null | FK composta `(tenant_id, documento_id)` → `documento` |
+| `creato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (mai cancellata). Migrazioni `0151_manuale_haccp.sql`, `0152_manuale_haccp_rls.sql` (erano 0112–0113, rigenerate dopo il merge di master).
+
+### `dati_legali_azienda` e `scia_sede` (F-171)
+Dati legali dell'azienda e SCIA della sede. **Tutte le colonne di contenuto sono facoltative**: il software non decide quali siano dovute. Due tabelle piccole nel blocco della corsia A invece di colonne su `tenant`/`sede` (file e tabelle condivisi, e i dati personali del titolare restano separati dall'anagrafica). Una riga per azienda e una per sede, create al primo salvataggio (upsert) e poi aggiornate; mai cancellate da `app_user`: la cancellazione dei dati personali del titolare svuota le colonne `titolare_*` (docs/10).
+
+`dati_legali_azienda` (unique `tenant_id`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `titolare_nome`, `titolare_cognome`, `titolare_codice_fiscale`, `titolare_qualifica`, `titolare_telefono`, `titolare_email` | text | titolare o legale rappresentante: **dati personali** (export e cancellazione, docs/10); qualifica testo libero |
+| `sede_legale_indirizzo`, `sede_legale_comune`, `sede_legale_provincia`, `sede_legale_cap` | text | |
+| `numero_rea`, `camera_commercio`, `pec` | text | |
+| `visura_documento_id` | uuid | FK composta `(tenant_id, visura_documento_id)` → `documento` (aziendale, categoria "Visura camerale") |
+| `visura_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`scia_sede` (unique `(tenant_id, sede_id)`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` |
+| `numero_protocollo`, `data_presentazione`, `comune_suap`, `attivita_dichiarate` | text / date | SCIA o notifica sanitaria |
+| `riconoscimento_numero`, `riconoscimento_data` | text / date | eventuale riconoscimento (resta anche `sede.numero_registrazione` di F-018, campo generico dell'anagrafica sede) |
+| `ricevuta_documento_id` | uuid | FK composta → `documento` (della sede, categoria "SCIA e notifica sanitaria") |
+| `ricevuta_data` | date | data del documento |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` su entrambe e `sede_scope` su `scia_sede`; GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Migrazioni `0153_titolare_scia.sql`, `0154_titolare_scia_rls.sql` (erano 0114–0115, rigenerate dopo il merge di master). Le categorie dell'archivio "Visura camerale" e "SCIA e notifica sanitaria" si creano alla prima necessità, senza approvazione e non visibili ai dipendenti (modificabili dalle categorie).
+
+### `accesso_ispettore` (F-172)
+Link in sola lettura per l'organo di controllo (QR). **Nel DB solo l'hash SHA-256 del token** (32 byte casuali, base64url), mai il token. Al più **un link non revocato per sede** (indice unico parziale `accesso_ispettore_attivo_key (tenant_id, sede_id) WHERE revocato_il IS NULL`): generarne uno nuovo revoca i precedenti nella stessa transazione. Si revoca, mai cancellata.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `token_hash` | text not null | unique; SHA-256 esadecimale del token |
+| `sezioni` | text[] not null | sezioni incluse scelte dall'azienda (`anagrafica`, `manuale`, `piano`, `registri`, `nc`, `documenti`, `attestati`, `ddt`, `pacchetto`) |
+| `dal`, `al` | date not null | periodo dei registri, fisso (check `dal <= al`) |
+| `export_id` | uuid | FK composta → `export_job`: pacchetto PDF generato con il link (sezione `pacchetto`) |
+| `creato_da` | uuid not null | FK `utente` |
+| `creato_il` | timestamptz | |
+| `scade_il` | timestamptz not null | durata scelta alla generazione (parametro tecnico) |
+| `revocato_il`, `revocato_da` | timestamptz, uuid | revoca esplicita o sostituzione con un nuovo link |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope` (restrittiva per `app_user`); GRANT `SELECT, INSERT, UPDATE` ad `app_user`. Chi apre il link non ha sessione né contesto aziendale: la funzione **`accesso_ispettore_per_token(p_hash text)`** (SECURITY DEFINER, `search_path` fissato, EXECUTE solo ad `app_user`; policy `accesso_ispettore_per_token_sistema` FOR SELECT TO `app_owner`) restituisce solo `id, tenant_id, sede_id` di un link non revocato, non scaduto e di un'azienda non disdetta. Tutto il resto si legge con `withTenant` (utente di sistema, sedi = la sola sede del link) in una transazione `READ ONLY`. Migrazioni `0155_accesso_ispettore.sql`, `0156_accesso_ispettore_rls.sql` (erano 0116–0117, rigenerate dopo il merge di master).

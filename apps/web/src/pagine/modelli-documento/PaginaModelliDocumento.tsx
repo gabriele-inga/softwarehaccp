@@ -1,4 +1,5 @@
 import type { ModelloDocumento } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -26,23 +27,23 @@ function Voce({
 }) {
   const { t } = useTranslation('modelliDocumento');
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <li className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda">
       <span className="font-medium">{m.titolo}</span>
-      {m.descrizione ? <span className="text-sm text-neutro-700">{m.descrizione}</span> : null}
-      {m.attivo ? null : <span className="text-sm text-neutro-700">{t('disattivato')}</span>}
+      {m.descrizione ? <span className="text-sm text-neutro-600">{m.descrizione}</span> : null}
+      {m.attivo ? null : <span className="text-sm text-neutro-600">{t('disattivato')}</span>}
       <span className="flex flex-wrap gap-4">
         <Link
           to="/t/$tenantId/documenti/modelli/$modelloId"
           params={{ tenantId, modelloId: m.id }}
           aria-label={t('apriDi', { titolo: m.titolo })}
-          className="flex min-h-tocco items-center underline"
+          className="flex min-h-tocco items-center font-medium text-accento underline"
         >
           {t('apri')}
         </Link>
         {scrive && m.origine === 'piattaforma' ? (
           <button
             type="button"
-            className="min-h-tocco underline"
+            className="min-h-tocco font-medium text-accento underline"
             disabled={inCorso}
             aria-label={t('usaComeBaseDi', { titolo: m.titolo })}
             onClick={onCopia}
@@ -84,13 +85,12 @@ export function PaginaModelliDocumento() {
   const piattaforma = modelli.data?.modelli.filter((m) => m.origine === 'piattaforma') ?? [];
   const azienda = modelli.data?.modelli.filter((m) => m.origine === 'azienda') ?? [];
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina>
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       {modelli.error ? <AvvisoErrore errore={modelli.error} /> : null}
       {op.copia.error ? <AvvisoErrore errore={op.copia.error} /> : null}
       <section className="flex flex-col gap-2" aria-labelledby="modelli-azienda">
-        <h2 id="modelli-azienda" className="text-lg font-semibold">
+        <h2 id="modelli-azienda" className="px-1 text-titolo-sezione">
           {t('azienda')}
         </h2>
         <label className="flex min-h-tocco items-center gap-3">
@@ -104,7 +104,9 @@ export function PaginaModelliDocumento() {
           />
           <span>{t('mostraDisattivati')}</span>
         </label>
-        {modelli.data && azienda.length === 0 ? <p>{t('nessuno')}</p> : null}
+        {modelli.data && azienda.length === 0 ? (
+          <p className="text-neutro-600">{t('nessuno')}</p>
+        ) : null}
         <ul className="flex flex-col gap-2">
           {azienda.map((m) => (
             <Voce
@@ -121,10 +123,10 @@ export function PaginaModelliDocumento() {
           <form
             noValidate
             onSubmit={crea}
-            className="flex flex-col gap-3 rounded-lg bg-white p-4"
+            className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
             aria-labelledby="titolo-nuovo-modello"
           >
-            <h3 id="titolo-nuovo-modello" className="font-semibold">
+            <h3 id="titolo-nuovo-modello" className="text-titolo-sezione">
               {t('nuovo')}
             </h3>
             <Campo
@@ -145,7 +147,7 @@ export function PaginaModelliDocumento() {
         ) : null}
       </section>
       <section className="flex flex-col gap-2" aria-labelledby="modelli-piattaforma">
-        <h2 id="modelli-piattaforma" className="text-lg font-semibold">
+        <h2 id="modelli-piattaforma" className="px-1 text-titolo-sezione">
           {t('piattaforma')}
         </h2>
         <ul className="flex flex-col gap-2">
@@ -163,6 +165,6 @@ export function PaginaModelliDocumento() {
           ))}
         </ul>
       </section>
-    </div>
+    </ContenitorePagina>
   );
 }

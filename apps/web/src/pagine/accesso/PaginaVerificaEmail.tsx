@@ -31,7 +31,7 @@ export function PaginaVerificaEmail() {
       {verifica.isPending ? <p role="status">{t('inCorso')}</p> : null}
       {verifica.isSuccess ? <AvvisoOk>{t('completata')}</AvvisoOk> : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
-      <Link to="/" className="min-h-tocco content-center underline">
+      <Link to="/" className="min-h-tocco content-center font-medium text-accento underline">
         {t('vaiInizio')}
       </Link>
     </RiquadroAccesso>

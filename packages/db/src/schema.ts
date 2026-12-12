@@ -1161,6 +1161,10 @@ export const vocePianoPulizie = pgTable(
     superficie: text('superficie').notNull(),
     prodotto: text('prodotto'),
     metodo: text('metodo'),
+    /** F-225 (corsia B): prodotto dell'anagrafica (`prodotto` resta il testo libero storico). */
+    prodottoId: uuid('prodotto_id'),
+    /** F-225: come si verifica l'efficacia (es. controllo visivo), deciso dall'azienda. */
+    verifica: text('verifica'),
     puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
@@ -1183,6 +1187,12 @@ export const vocePianoPulizie = pgTable(
       foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
     }),
     check('voce_piano_pulizie_attivita', sql`${t.attivita} IN ('pulizia', 'sanificazione')`),
+    foreignKey({
+      name: 'voce_piano_pulizie_prodotto_fk',
+      columns: [t.tenantId, t.prodottoId],
+      foreignColumns: [prodottoPulizia.tenantId, prodottoPulizia.id],
+    }),
+    index('voce_piano_pulizie_prodotto_idx').on(t.tenantId, t.prodottoId),
   ],
 );
 
@@ -2487,6 +2497,179 @@ export const compilazioneDocumento = pgTable(
 
 // ── corsia A ──
 
+/**
+ * F-174: manuale HACCP della sede. Collega la sede al documento dell'archivio che fa da manuale
+ * (versioni, approvazione con firma e storico restano quelli del documento, F-056/F-058): uno
+ * solo per sede.
+ */
+export const manualeHaccp = pgTable(
+  'manuale_haccp',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    documentoId: uuid('documento_id').notNull(),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('manuale_haccp_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('manuale_haccp_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'manuale_haccp_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manuale_haccp_documento_fk',
+      columns: [t.tenantId, t.documentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
+/**
+ * F-171: dati legali dell'azienda (una riga per azienda): titolare o legale rappresentante
+ * (dati personali: export e cancellazione come da docs/10), sede legale, REA, Camera di
+ * commercio, PEC e visura camerale nell'archivio documenti. Tutti facoltativi. Si aggiorna,
+ * mai cancellata da app_user: la cancellazione dei dati del titolare svuota i campi.
+ */
+export const datiLegaliAzienda = pgTable(
+  'dati_legali_azienda',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    titolareNome: text('titolare_nome'),
+    titolareCognome: text('titolare_cognome'),
+    titolareCodiceFiscale: text('titolare_codice_fiscale'),
+    /** Testo libero: "Titolare", "Legale rappresentante"… */
+    titolareQualifica: text('titolare_qualifica'),
+    titolareTelefono: text('titolare_telefono'),
+    titolareEmail: text('titolare_email'),
+    sedeLegaleIndirizzo: text('sede_legale_indirizzo'),
+    sedeLegaleComune: text('sede_legale_comune'),
+    sedeLegaleProvincia: text('sede_legale_provincia'),
+    sedeLegaleCap: text('sede_legale_cap'),
+    numeroRea: text('numero_rea'),
+    cameraCommercio: text('camera_commercio'),
+    pec: text('pec'),
+    /** Visura camerale: documento dell'archivio (aziendale) e data del documento. */
+    visuraDocumentoId: uuid('visura_documento_id'),
+    visuraData: date('visura_data'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('dati_legali_azienda_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('dati_legali_azienda_tenant_key').on(t.tenantId),
+    foreignKey({
+      name: 'dati_legali_azienda_visura_fk',
+      columns: [t.tenantId, t.visuraDocumentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
+/**
+ * F-171: SCIA / notifica sanitaria della sede (una riga per sede) ed eventuale riconoscimento;
+ * la ricevuta è un documento dell'archivio della sede con la data del documento. Tutti
+ * facoltativi; si aggiorna, mai cancellata da app_user.
+ */
+export const sciaSede = pgTable(
+  'scia_sede',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    /** Numero o protocollo della SCIA/notifica, come riportato sulla ricevuta. */
+    numeroProtocollo: text('numero_protocollo'),
+    dataPresentazione: date('data_presentazione'),
+    /** Comune o SUAP a cui è stata presentata. */
+    comuneSuap: text('comune_suap'),
+    attivitaDichiarate: text('attivita_dichiarate'),
+    riconoscimentoNumero: text('riconoscimento_numero'),
+    riconoscimentoData: date('riconoscimento_data'),
+    ricevutaDocumentoId: uuid('ricevuta_documento_id'),
+    ricevutaData: date('ricevuta_data'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('scia_sede_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('scia_sede_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'scia_sede_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'scia_sede_ricevuta_fk',
+      columns: [t.tenantId, t.ricevutaDocumentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+  ],
+);
+
+/**
+ * F-172: link in sola lettura per l'organo di controllo (QR). Nel DB solo l'hash SHA-256 del
+ * token; sezioni incluse scelte dall'azienda, periodo dei registri fisso, scadenza scelta alla
+ * generazione, revoca. Al più un link non revocato per sede (indice unico parziale nella
+ * migrazione custom 0117). Il pacchetto PDF, se incluso, è una richiesta di export generata con
+ * il link. Si revoca, mai cancellato.
+ */
+export const accessoIspettore = pgTable(
+  'accesso_ispettore',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    sezioni: text('sezioni').array().notNull(),
+    dal: date('dal').notNull(),
+    al: date('al').notNull(),
+    exportId: uuid('export_id'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
+    revocatoIl: timestamp('revocato_il', { withTimezone: true }),
+    revocatoDa: uuid('revocato_da').references(() => utente.id),
+  },
+  (t) => [
+    unique('accesso_ispettore_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('accesso_ispettore_token_hash_key').on(t.tokenHash),
+    check('accesso_ispettore_periodo', sql`${t.dal} <= ${t.al}`),
+    foreignKey({
+      name: 'accesso_ispettore_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'accesso_ispettore_export_fk',
+      columns: [t.tenantId, t.exportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
@@ -3390,6 +3573,51 @@ export const impostazioniIgienePersonale = pgTable(
     check(
       'impostazioni_igiene_personale_conservazione',
       sql`${t.conservazioneGiorni} IS NULL OR ${t.conservazioneGiorni} BETWEEN 1 AND 3650`,
+    ),
+  ],
+);
+
+/**
+ * F-225: anagrafica aziendale di detergenti e sanificanti. Dosaggio, tempo di contatto e
+ * risciacquo li indica l'azienda dalla scheda tecnica del prodotto: nessun valore predefinito.
+ * Non si cancellano: si disattivano.
+ */
+export const prodottoPulizia = pgTable(
+  'prodotto_pulizia',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    tipo: text('tipo').notNull(),
+    /** Testo libero come in etichetta (es. «20 ml per litro d'acqua»). */
+    dosaggio: text('dosaggio'),
+    tempoContattoMinuti: integer('tempo_contatto_minuti'),
+    /** `null` = non indicato. */
+    risciacquo: boolean('risciacquo'),
+    /** Scheda tecnica o di sicurezza (file della funzionalità `registri`). */
+    schedaFileId: uuid('scheda_file_id'),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('prodotto_pulizia_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('prodotto_pulizia_nome_key').on(t.tenantId, t.nome),
+    foreignKey({
+      name: 'prodotto_pulizia_scheda_fk',
+      columns: [t.tenantId, t.schedaFileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check(
+      'prodotto_pulizia_tipo',
+      sql`${t.tipo} IN ('detergente', 'sanificante', 'detergente_sanificante')`,
+    ),
+    check(
+      'prodotto_pulizia_tempo_contatto',
+      sql`${t.tempoContattoMinuti} IS NULL OR ${t.tempoContattoMinuti} BETWEEN 0 AND 1440`,
     ),
   ],
 );

@@ -1,3 +1,4 @@
+import { ContenitorePagina, IntestazionePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -75,22 +76,26 @@ export function PaginaNuovaNc() {
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/nc"
-          params={{ tenantId }}
-          aria-label={t('tornaElenco')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex flex-col">
-          <h1 className="text-2xl font-bold">{t('nuova')}</h1>
-          {sede ? <p className="text-neutro-700">{sede.nome}</p> : null}
-        </div>
-      </header>
-      {sede ? <Modulo tenantId={tenantId} sedeId={sede.id} /> : null}
-    </div>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('nuova')}
+        sottotitolo={sede?.nome}
+        indietro={
+          <Link
+            to="/t/$tenantId/nc"
+            params={{ tenantId }}
+            aria-label={t('tornaElenco')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
+      {sede ? (
+        <Scheda>
+          <Modulo tenantId={tenantId} sedeId={sede.id} />
+        </Scheda>
+      ) : null}
+    </ContenitorePagina>
   );
 }

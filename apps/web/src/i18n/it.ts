@@ -23,6 +23,9 @@ import { testiPiano } from './it/piano.js';
 import { testiPulizie } from './it/pulizie.js';
 import { testiRegistri } from './it/registri.js';
 // ── corsia A ──
+import { testiManuale } from './it/manuale.js';
+import { testiDatiLegali } from './it/dati-legali.js';
+import { testiAccessoIspettore } from './it/accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -40,6 +43,7 @@ import { testiRifiuti } from './it/rifiuti.js';
 import { testiOrganigramma } from './it/organigramma.js';
 import { testiRegionale } from './it/regionale.js';
 import { testiIgiene } from './it/igiene.js';
+import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -62,6 +66,9 @@ export const it = {
   ...testiIspezione,
   ...testiLegale,
   // ── corsia A ──
+  ...testiManuale,
+  ...testiDatiLegali,
+  ...testiAccessoIspettore,
 
   // ── fine corsia A ──
   // ── corsia B ──
@@ -79,5 +86,6 @@ export const it = {
   ...testiOrganigramma,
   ...testiRegionale,
   ...testiIgiene,
+  ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;

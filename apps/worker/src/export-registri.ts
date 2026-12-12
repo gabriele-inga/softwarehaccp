@@ -2,8 +2,8 @@
  * F-077: dati del PDF dei registri di una sede in un periodo. Le versioni di ogni controllo
  * (originale e correzioni) restano insieme, nell'ordine.
  */
-import { registrazioniPeriodo, type Tx } from '@haccp/db';
-import type { DatiRegistri, VersioneRegistro } from '@haccp/pdf-templates';
+import { registrazioniPeriodo, storicoPulizie, type Tx } from '@haccp/db';
+import type { DatiRegistri, EsecuzionePuliziaPdf, VersioneRegistro } from '@haccp/pdf-templates';
 import { giornoLocale, schemaCampo, type CampoModello } from '@haccp/shared';
 import { z } from 'zod';
 
@@ -93,9 +93,31 @@ export async function datiRegistri(
     const k = radice(r.riga.id);
     p.catene.set(k, [...(p.catene.get(k) ?? []), v]);
   }
+  // F-173: pulizie e sanificazioni del piano per addetto, in ordine di esecuzione.
+  const perAddetto = new Map<string, { addetto: string; esecuzioni: EsecuzionePuliziaPdf[] }>();
+  const pulizie = await storicoPulizie(tx, {
+    sedeId,
+    da: giornoLocale(dal).inizio,
+    a: giornoLocale(al).fine,
+  });
+  for (const p of pulizie.reverse()) {
+    const addetto = [p.addettoNome, p.addettoCognome].filter(Boolean).join(' ') || p.addettoEmail;
+    const g = perAddetto.get(p.addettoId) ?? { addetto, esecuzioni: [] };
+    perAddetto.set(p.addettoId, g);
+    g.esecuzioni.push({
+      eseguitaIl: p.eseguitaIl.toISOString(),
+      attivita: p.attivita === 'sanificazione' ? 'sanificazione' : 'pulizia',
+      superficie: p.superficie,
+      locale: p.locale,
+      tardiva: p.tardiva,
+      motivoRitardo: p.motivoRitardo,
+      corretta: p.versione > 1,
+    });
+  }
   return {
     dal,
     al,
+    pulizie: [...perAddetto.values()].sort((x, y) => x.addetto.localeCompare(y.addetto, 'it')),
     registri: [...registri].map(([nome, punti]) => ({
       nome,
       punti: [...punti].map(([nomePunto, p]) => ({

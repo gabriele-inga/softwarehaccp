@@ -34,21 +34,21 @@ export function MieiAccessi() {
   });
   return (
     <section className="flex flex-col gap-2" aria-labelledby="titolo-miei-accessi">
-      <h2 id="titolo-miei-accessi" className="text-lg font-semibold">
+      <h2 id="titolo-miei-accessi" className="text-titolo-sezione">
         {t('accessi.titolo')}
       </h2>
-      <p className="text-sm text-neutro-700">{t('accessi.spiegazione')}</p>
+      <p className="text-sm text-neutro-600">{t('accessi.spiegazione')}</p>
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
       <ul className="flex flex-col gap-1">
         {q.data?.accessi.map((a) => (
           <li
             key={`${a.il}-${a.azione}`}
-            className="flex flex-col rounded-md bg-neutro-100 px-3 py-2"
+            className="flex flex-col rounded-md bg-superficie-tenue px-3 py-2"
           >
             <span className="font-medium">
               {nota(a.azione) ? t(`accessi.azioni.${a.azione}`) : a.azione}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {[dataOra(a.il), a.dispositivo, a.ip].filter(Boolean).join(' · ')}
             </span>
           </li>

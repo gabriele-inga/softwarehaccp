@@ -1,4 +1,4 @@
-import { classi } from '@haccp/ui';
+import { Avviso } from '@haccp/ui';
 import { useTranslation } from 'react-i18next';
 import { mappaErrore } from '../api/errori.js';
 
@@ -8,15 +8,8 @@ export function AvvisoErrore({ errore, className }: { errore: unknown; className
   const { chiave } = mappaErrore(errore);
 
   return (
-    <div
-      role="alert"
-      className={classi(
-        'flex items-start gap-2 rounded-md bg-stato-critico-sfondo px-3 py-2 text-stato-critico',
-        className,
-      )}
-    >
-      <span aria-hidden="true">✕</span>
+    <Avviso tono="critico" role="alert" {...(className ? { className } : {})}>
       <p>{t(chiave)}</p>
-    </div>
+    </Avviso>
   );
 }

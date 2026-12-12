@@ -28,11 +28,11 @@ export function EsportaRegistri({
     richiedi.mutate({ tipo: 'registri', sedeId, dal: periodo.dal, al: periodo.al });
   }
   return (
-    <details className="rounded-lg bg-white p-4">
+    <details className="rounded-lg bg-superficie px-4 py-1 shadow-scheda">
       <summary className="min-h-tocco cursor-pointer content-center font-medium">
         {t('esporta.titolo')}
       </summary>
-      <form noValidate onSubmit={invia} className="mt-2 flex flex-col gap-3">
+      <form noValidate onSubmit={invia} className="mb-3 mt-2 flex flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo
             etichetta={t('esporta.dal')}

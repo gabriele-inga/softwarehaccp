@@ -1,3 +1,4 @@
+import { classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -13,7 +14,7 @@ import { dataIt, StatoScadenzaDoc } from '../documenti/comune.js';
 import { RequisitiRegionali } from '../regionale/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/formazione');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo = classiControllo();
 
 function NuovoAttestato({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation('formazione');
@@ -62,7 +63,7 @@ function NuovoAttestato({ tenantId }: { tenantId: string }) {
       noValidate
       onSubmit={invia}
       aria-label={t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={id} className="font-medium">
@@ -135,7 +136,7 @@ function NuovoAttestato({ tenantId }: { tenantId: string }) {
         }}
         funzionalita="formazione"
       />
-      {tentato && !valido ? <p className="text-stato-critico">{t('incompleto')}</p> : null}
+      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
       <InviaModulo inCorso={crea.isPending} testo={t('aggiungi')} testoInCorso={t('salvataggio')} />
     </form>
@@ -153,13 +154,11 @@ export function PaginaFormazione() {
   const scrittura = livello === 'scrittura' || livello === 'gestione';
   const leggeAnagrafica = contesto.data?.permessi.anagrafica.livello !== 'nessuno';
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        <p className="text-neutro-700">
-          {contesto.data && !leggeAnagrafica ? t('soloPropri') : t('spiegazione')}
-        </p>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={contesto.data && !leggeAnagrafica ? t('soloPropri') : t('spiegazione')}
+      />
       {/* ── corsia B ── F-230: requisiti formativi della Regione */}
       <RequisitiRegionali
         tenantId={tenantId}
@@ -167,14 +166,16 @@ export function PaginaFormazione() {
       />
       {/* ── fine corsia B ── */}
       {attestati.error ? <AvvisoErrore errore={attestati.error} /> : null}
-      {attestati.isSuccess && attestati.data.attestati.length === 0 ? <p>{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      {attestati.isSuccess && attestati.data.attestati.length === 0 ? (
+        <p className="text-neutro-600">{t('nessuno')}</p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
         {attestati.data?.attestati.map((a) => (
-          <li key={a.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={a.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {a.addetto} · {a.tipo}
             </span>
-            <span className="text-sm text-neutro-700">
+            <span className="text-sm text-neutro-600">
               {[a.ente, t('rilasciato', { data: dataIt(a.rilasciatoIl) })]
                 .filter(Boolean)
                 .join(' · ')}
@@ -192,7 +193,7 @@ export function PaginaFormazione() {
             {scrittura ? (
               <button
                 type="button"
-                className="min-h-tocco self-start underline"
+                className="min-h-tocco self-start font-medium text-accento underline"
                 aria-label={t('archiviaDi', { tipo: a.tipo, addetto: a.addetto })}
                 onClick={() => {
                   archivia.mutate(a.id);
@@ -207,10 +208,10 @@ export function PaginaFormazione() {
       {archivia.error ? <AvvisoErrore errore={archivia.error} /> : null}
       {scrittura && leggeAnagrafica ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">{t('nuovo')}</h2>
+          <h2 className="px-1 text-titolo-sezione">{t('nuovo')}</h2>
           <NuovoAttestato tenantId={tenantId} />
         </section>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

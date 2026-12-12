@@ -1,5 +1,5 @@
 import { ESITI_VOCE_VERIFICA, type EsitoVoceVerifica, type VerificaInterna } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -69,8 +69,10 @@ function Compilazione({
           const salvato = v.esiti[x.id];
           return (
             <li key={x.id} className="flex flex-col gap-2">
-              {titoloSezione ? <h2 className="text-lg font-semibold">{titoloSezione}</h2> : null}
-              <fieldset className="flex flex-col gap-2 rounded-lg bg-white p-4">
+              {titoloSezione ? (
+                <h2 className="mt-2 px-1 text-titolo-sezione">{titoloSezione}</h2>
+              ) : null}
+              <fieldset className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda">
                 <legend className="sr-only">{t('esitoDi', { voce: x.testo })}</legend>
                 <span className="font-medium" aria-hidden="true">
                   {x.testo}
@@ -94,10 +96,10 @@ function Compilazione({
                       ))}
                     </div>
                     <label className="flex flex-col gap-1">
-                      <span className="text-sm">{t('note')}</span>
+                      <span className="text-sm font-medium">{t('note')}</span>
                       <input
                         aria-label={t('noteDi', { voce: x.testo })}
-                        className="min-h-tocco rounded-md border border-neutro-300 bg-white px-3"
+                        className={classiControllo()}
                         value={e.note}
                         maxLength={1000}
                         onChange={(ev) => {
@@ -108,7 +110,7 @@ function Compilazione({
                     </label>
                   </>
                 ) : (
-                  <span className="text-sm text-neutro-700">
+                  <span className="text-sm text-neutro-600">
                     {[
                       salvato ? t(`esiti.${salvato.esito}`) : t('nonCompilata'),
                       salvato?.note ?? null,
@@ -121,7 +123,7 @@ function Compilazione({
                   <Link
                     to="/t/$tenantId/nc/$ncId"
                     params={{ tenantId, ncId: salvato.ncId }}
-                    className="flex min-h-tocco items-center self-start underline"
+                    className="flex min-h-tocco items-center self-start font-medium text-accento underline"
                   >
                     {t('apriNc')}
                   </Link>
@@ -132,12 +134,12 @@ function Compilazione({
         })}
       </ol>
       {modificabile ? (
-        <div className="flex flex-col gap-3 rounded-lg bg-white p-4">
+        <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
           <label className="flex flex-col gap-1">
             <span className="font-medium">{t('noteFinali')}</span>
             <textarea
               rows={3}
-              className="rounded-md border border-neutro-300 bg-white px-3 py-2"
+              className={`${classiControllo()} py-2`}
               value={note}
               maxLength={2000}
               onChange={(ev) => {
@@ -149,9 +151,9 @@ function Compilazione({
             <AvvisoOk>{t('salvato')}</AvvisoOk>
           ) : null}
           {op.compila.error ? <AvvisoErrore errore={op.compila.error} /> : null}
-          <p className="text-sm text-neutro-700">{t('spiegazioneCompleta')}</p>
+          <p className="text-sm text-neutro-600">{t('spiegazioneCompleta')}</p>
           {mancanti > 0 ? (
-            <p className="text-sm text-neutro-700">{t('daCompilare', { count: mancanti })}</p>
+            <p className="text-sm text-neutro-600">{t('daCompilare', { count: mancanti })}</p>
           ) : null}
           <div className="flex flex-wrap gap-3">
             <Pulsante
@@ -203,7 +205,11 @@ function Compilazione({
           {report.isSuccess ? (
             <AvvisoOk>
               {t('reportRichiesto')}{' '}
-              <Link to="/t/$tenantId/esportazioni" params={{ tenantId }} className="underline">
+              <Link
+                to="/t/$tenantId/esportazioni"
+                params={{ tenantId }}
+                className="font-semibold underline"
+              >
                 {t('vaiEsportazioni')}
               </Link>
             </AvvisoOk>
@@ -229,32 +235,39 @@ export function PaginaVerifica() {
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.piano.livello ?? 'nessuno',
   );
+  const indietro = (
+    <Link
+      to="/t/$tenantId/verifiche"
+      params={{ tenantId }}
+      aria-label={t('torna')}
+      className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+    >
+      <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+    </Link>
+  );
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/verifiche"
-          params={{ tenantId }}
-          aria-label={t('torna')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        {v ? (
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-bold">{t('dettaglio', { titolo: v.titolo })}</h1>
-            <p className="text-neutro-700">
-              {t('sottotitolo', { data: data(v.pianificataIl), stato: t(`stati.${v.stato}`) })}
-            </p>
-            {v.eseguitaIl ? (
-              <p className="text-neutro-700">
-                {t('eseguito', { data: dataOra(v.eseguitaIl), chi: v.completataDa ?? '' })}
-              </p>
-            ) : null}
-            {v.auditore ? <p className="text-neutro-700">{v.auditore}</p> : null}
-          </div>
-        ) : null}
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      {v ? (
+        <IntestazionePagina
+          indietro={indietro}
+          titolo={t('dettaglio', { titolo: v.titolo })}
+          sottotitolo={
+            <>
+              <span className="block">
+                {t('sottotitolo', { data: data(v.pianificataIl), stato: t(`stati.${v.stato}`) })}
+              </span>
+              {v.eseguitaIl ? (
+                <span className="block">
+                  {t('eseguito', { data: dataOra(v.eseguitaIl), chi: v.completataDa ?? '' })}
+                </span>
+              ) : null}
+              {v.auditore ? <span className="block">{v.auditore}</span> : null}
+            </>
+          }
+        />
+      ) : (
+        <div>{indietro}</div>
+      )}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
       {v && sede ? (
         <Compilazione
@@ -265,6 +278,6 @@ export function PaginaVerifica() {
           scrive={scrive}
         />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

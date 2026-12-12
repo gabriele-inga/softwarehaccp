@@ -1,5 +1,5 @@
 import type { Versioni, VersioneRegistrazione } from '@haccp/shared';
-import { classi, Pulsante } from '@haccp/ui';
+import { classi, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
@@ -30,12 +30,13 @@ function Versione({
   return (
     <li
       className={classi(
-        'flex flex-col gap-2 rounded-lg bg-white p-4',
-        v.sostituita && 'border border-dashed border-neutro-300 bg-neutro-50',
+        'flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda',
+        v.sostituita &&
+          'border border-dashed border-bordo-controllo bg-superficie-tenue shadow-none',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">
+        <h2 className="text-titolo-sezione">
           {t('versione', { n: v.versione })}
           {v.sostituita ? ` · ${t('sostituita')}` : ` · ${t('corrente')}`}
         </h2>
@@ -85,35 +86,35 @@ function Versione({
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {v.azioneCorrettiva ? (
           <>
-            <dt className="text-neutro-700">{t('azioneCorrettiva')}:</dt>
+            <dt className="text-neutro-600">{t('azioneCorrettiva')}:</dt>
             <dd>{v.azioneCorrettiva}</dd>
           </>
         ) : null}
         {v.motivoCorrezione ? (
           <>
-            <dt className="text-neutro-700">{t('motivoCorrezione')}:</dt>
+            <dt className="text-neutro-600">{t('motivoCorrezione')}:</dt>
             <dd>{v.motivoCorrezione}</dd>
           </>
         ) : null}
-        <dt className="text-neutro-700">{v.versione > 1 ? t('correttaDa') : t('eseguitaDa')}:</dt>
+        <dt className="text-neutro-600">{v.versione > 1 ? t('correttaDa') : t('eseguitaDa')}:</dt>
         <dd>{v.eseguitaDa.nome}</dd>
-        <dt className="text-neutro-700">{t('eseguitaIl')}:</dt>
+        <dt className="text-neutro-600">{t('eseguitaIl')}:</dt>
         <dd>{dataOra(v.eseguitaIl)}</dd>
-        <dt className="text-neutro-700">{t('ricevutaIl')}:</dt>
+        <dt className="text-neutro-600">{t('ricevutaIl')}:</dt>
         <dd>{dataOra(v.ricevutaIl)}</dd>
         {v.tardiva ? (
           <>
-            <dt className="text-neutro-700">{t('tardiva')}:</dt>
+            <dt className="text-neutro-600">{t('tardiva')}:</dt>
             <dd>{v.motivoRitardo ?? ''}</dd>
           </>
         ) : null}
         {v.offline ? (
           <>
-            <dt className="text-neutro-700">{t('offline')}</dt>
+            <dt className="text-neutro-600">{t('offline')}</dt>
             <dd />
           </>
         ) : null}
-        <dt className="text-neutro-700">{t('impronta')}:</dt>
+        <dt className="text-neutro-600">{t('impronta')}:</dt>
         <dd className="font-mono text-xs break-all">{v.hash}</dd>
       </dl>
     </li>
@@ -172,21 +173,21 @@ export function PaginaRegistrazione() {
   const ultima = d?.versioni.at(-1);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex items-start gap-2">
-        <Link
-          to="/t/$tenantId/registri"
-          params={{ tenantId }}
-          aria-label={t('tornaStorico')}
-          className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-100"
-        >
-          <ArrowLeft aria-hidden="true" className="size-6" />
-        </Link>
-        <div className="flex min-w-0 flex-col">
-          <h1 className="text-2xl font-bold">{d?.puntoNome ?? t('registrazione')}</h1>
-          {ultima ? <p className="text-neutro-700">{dataOra(ultima.eseguitaIl)}</p> : null}
-        </div>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={d?.puntoNome ?? t('registrazione')}
+        sottotitolo={ultima ? dataOra(ultima.eseguitaIl) : undefined}
+        indietro={
+          <Link
+            to="/t/$tenantId/registri"
+            params={{ tenantId }}
+            aria-label={t('tornaStorico')}
+            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+          >
+            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
+          </Link>
+        }
+      />
       {versioni.error ? <AvvisoErrore errore={versioni.error} /> : null}
       {corretta ? <AvvisoOk>{t('correzioneSalvata')}</AvvisoOk> : null}
       {d?.nc ? (
@@ -201,9 +202,9 @@ export function PaginaRegistrazione() {
       {d && ultima ? (
         <>
           {correggendo ? (
-            <section className="flex flex-col gap-3 rounded-lg border-2 border-primario bg-white p-4">
-              <h2 className="text-lg font-semibold">{t('correggi')}</h2>
-              <p className="text-sm text-neutro-700">{t('spiegazioneCorrezione')}</p>
+            <section className="flex flex-col gap-3 rounded-lg border-2 border-accento bg-superficie p-4 shadow-scheda">
+              <h2 className="text-titolo-sezione">{t('correggi')}</h2>
+              <p className="text-sm text-neutro-600">{t('spiegazioneCorrezione')}</p>
               <Correzione
                 tenantId={tenantId}
                 dati={d}
@@ -241,6 +242,6 @@ export function PaginaRegistrazione() {
           </ol>
         </>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }

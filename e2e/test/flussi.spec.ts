@@ -19,7 +19,7 @@ test('UF-03 → UF-04: dal QR fuori limite alla NC chiusa con la firma', async (
   const token = await dati.qrToken('Frigo carni', demo.tenantId);
 
   // UF-03: il QR apre il punto; senza sessione si passa dall'accesso e si torna al form.
-  await page.goto(`/q/${token}`);
+  await page.goto(`/qr/${token}`);
   await page.waitForURL(/\/accedi/);
   await accedi(page, 'ahmed@esempio.it', demo.password);
   await expect(page.getByRole('heading', { level: 1, name: 'Frigo carni' })).toBeVisible();

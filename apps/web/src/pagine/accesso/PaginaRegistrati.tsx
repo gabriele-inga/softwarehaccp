@@ -95,7 +95,11 @@ export function PaginaRegistrati() {
       </form>
       <p>
         {t('haiGiaAccount')}{' '}
-        <Link to="/accedi" search={{ ritorno: undefined }} className="underline">
+        <Link
+          to="/accedi"
+          search={{ ritorno: undefined }}
+          className="font-medium text-accento underline"
+        >
           {t('vaiAccesso')}
         </Link>
       </p>

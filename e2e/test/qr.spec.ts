@@ -19,7 +19,7 @@ test('QR: etichette PDF e link del QR che apre il punto', async ({ page, dati })
   // Il Dipendente apre il link del QR (come dalla fotocamera del telefono).
   const token = await dati.qrToken('Frigo carni', demo.tenantId);
   await page.context().clearCookies();
-  await page.goto(`/q/${token}`);
+  await page.goto(`/qr/${token}`);
   await page.waitForURL(/\/accedi/);
   await page.getByLabel('Email').fill('ahmed@esempio.it');
   await page.getByLabel('Password').fill(demo.password);

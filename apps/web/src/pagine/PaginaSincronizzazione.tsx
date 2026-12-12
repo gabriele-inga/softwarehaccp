@@ -1,4 +1,4 @@
-import { Pulsante } from '@haccp/ui';
+import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useSyncExternalStore } from 'react';
@@ -31,8 +31,11 @@ function DatiSulDispositivo({ tenantId }: { tenantId: string }) {
   if (!registra || !sede) return null;
   const p = pacchetto.data;
   return (
-    <section className="flex flex-col gap-2 rounded-lg bg-white p-4" aria-labelledby="dispositivo">
-      <h2 id="dispositivo" className="text-lg font-semibold">
+    <section
+      className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4"
+      aria-labelledby="dispositivo"
+    >
+      <h2 id="dispositivo" className="text-titolo-sezione">
         {t('datiDispositivo')}
       </h2>
       {p ? (
@@ -49,7 +52,7 @@ function DatiSulDispositivo({ tenantId }: { tenantId: string }) {
       ) : (
         <p>{t('caricamento')}</p>
       )}
-      {p?.daCopia ? <p className="text-sm text-neutro-700">{t('pacchettoCopia')}</p> : null}
+      {p?.daCopia ? <p className="text-sm text-neutro-600">{t('pacchettoCopia')}</p> : null}
       <Pulsante
         type="button"
         variante="secondario"
@@ -68,14 +71,14 @@ function DatiSulDispositivo({ tenantId }: { tenantId: string }) {
 function Voce({ v, onRiprova }: { v: VoceCoda; onRiprova: () => void }) {
   const { t } = useTranslation('coda');
   return (
-    <li className="flex flex-col gap-1 rounded-lg bg-white p-4">
+    <li className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4">
       <span className="font-medium">{v.nome || t('senzaNome')}</span>
-      <span className="text-sm text-neutro-700">
+      <span className="text-sm text-neutro-600">
         {t('registrataIl', { quando: quando(v.corpo.eseguitaIl) })}
       </span>
       {v.errore ? (
         <>
-          <span className="text-stato-critico">
+          <span className="text-tono-critico">
             {t('rifiutata', { messaggio: v.errore.messaggio })}
           </span>
           <span className="flex flex-wrap gap-3">
@@ -94,7 +97,7 @@ function Voce({ v, onRiprova }: { v: VoceCoda; onRiprova: () => void }) {
           </span>
         </>
       ) : (
-        <span className="text-stato-attenzione">{t('inAttesaVoce')}</span>
+        <span className="text-tono-attenzione">{t('inAttesaVoce')}</span>
       )}
     </li>
   );
@@ -113,14 +116,11 @@ export function PaginaSincronizzazione() {
   const altrui = utenteId ? tutte.length - mie.length : 0;
   const inAttesa = mie.some((v) => v.errore === null);
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        <p className="text-neutro-700">{t('spiegazione')}</p>
-      </header>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
       <DatiSulDispositivo tenantId={tenantId} />
       <section className="flex flex-col gap-2" aria-labelledby="in-coda">
-        <h2 id="in-coda" className="text-lg font-semibold">
+        <h2 id="in-coda" className="text-titolo-sezione">
           {t('registrazioni')}
         </h2>
         {mie.length === 0 ? <p>{t('nessuna')}</p> : null}
@@ -148,11 +148,11 @@ export function PaginaSincronizzazione() {
           ))}
         </ul>
         {altrui > 0 ? (
-          <p className="rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-            {t('altruiSpiegazione', { count: altrui })}
-          </p>
+          <Avviso tono="attenzione">
+            <p>{t('altruiSpiegazione', { count: altrui })}</p>
+          </Avviso>
         ) : null}
       </section>
-    </div>
+    </ContenitorePagina>
   );
 }

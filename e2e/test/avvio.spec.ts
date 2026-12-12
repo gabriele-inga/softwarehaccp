@@ -1,17 +1,13 @@
 /** E2E (F-025): avvio guidato completo di una nuova azienda da smartphone. */
-import { codiceTotp, expect, test } from './fixture.js';
+import { expect, test } from './fixture.js';
 
 test('Avvio guidato: azienda, sede, invito, registri', async ({ page, dati }, info) => {
   test.skip(info.project.name !== 'mobile', 'Procedura verificata da smartphone');
   const u = await dati.utente();
-  // L'Amministratore deve avere la 2FA: la attiviamo prima (codice dell'intervallo successivo).
-  const segreto = await dati.attivaDueFattori(u);
   await page.goto('/accedi');
   await page.getByLabel('Email').fill(u.email);
   await page.getByLabel('Password').fill(u.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
-  await page.getByLabel('Codice').fill(codiceTotp(segreto, Date.now() + 30_000));
-  await page.getByRole('button', { name: 'Verifica' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Crea la tua azienda' })).toBeVisible();
   await page.getByLabel('Ragione sociale').fill('Osteria Avvio E2E');

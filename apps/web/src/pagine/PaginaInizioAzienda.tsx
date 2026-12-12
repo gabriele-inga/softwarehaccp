@@ -1,4 +1,5 @@
 import { formattaData } from '@haccp/shared';
+import { Avviso, ContenitorePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -43,39 +44,46 @@ export function PaginaInizioAzienda() {
   if (registra && sede) return <PaginaOggi tenantId={tenantId} sedeId={sede.id} />;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{azienda?.ragioneSociale ?? t('titolo')}</h1>
-      <p className="text-neutro-700">
-        {t('saluto', { nome: data?.utente.nome ?? '' })} · {formattaData(new Date())}
-      </p>
+    <ContenitorePagina>
+      {/* Senza <header>: nei test l'unico "banner" è la barra superiore della shell. */}
+      <div className="flex flex-col gap-1">
+        <h1 className="text-titolo-pagina">{azienda?.ragioneSociale ?? t('titolo')}</h1>
+        <p className="text-sm text-neutro-600">
+          {t('saluto', { nome: data?.utente.nome ?? '' })} · {formattaData(new Date())}
+        </p>
+      </div>
       {caricate && sedi.length === 0 && puoCreareSedi ? (
-        <div className="flex flex-col gap-2 rounded-md bg-stato-attenzione-sfondo p-3 text-stato-attenzione">
-          <p>{t('primaSede')}</p>
-          <Link
-            to="/t/$tenantId/avvio"
-            params={{ tenantId }}
-            className="min-h-tocco content-center font-semibold underline"
-          >
-            {tAvvio('completa')}
-          </Link>
-          <Link
-            to="/t/$tenantId/impostazioni/sedi"
-            params={{ tenantId }}
-            className="min-h-tocco content-center font-semibold underline"
-          >
-            {t('aggiungiPrima')}
-          </Link>
-        </div>
+        <Avviso tono="attenzione">
+          <div className="flex flex-col gap-1">
+            <p>{t('primaSede')}</p>
+            <Link
+              to="/t/$tenantId/avvio"
+              params={{ tenantId }}
+              className="min-h-tocco content-center font-semibold underline"
+            >
+              {tAvvio('completa')}
+            </Link>
+            <Link
+              to="/t/$tenantId/impostazioni/sedi"
+              params={{ tenantId }}
+              className="min-h-tocco content-center font-semibold underline"
+            >
+              {t('aggiungiPrima')}
+            </Link>
+          </div>
+        </Avviso>
       ) : null}
-      <p className="text-neutro-700">{t('introduzione')}</p>
-      <Link
-        to="/t/$tenantId/altro"
-        params={{ tenantId }}
-        className="min-h-tocco content-center underline"
-      >
-        {t('vaiAltro')}
-      </Link>
-      <p className="text-sm text-neutro-600">{t('nota')}</p>
-    </div>
+      <Scheda>
+        <p className="text-neutro-600">{t('introduzione')}</p>
+        <Link
+          to="/t/$tenantId/altro"
+          params={{ tenantId }}
+          className="min-h-tocco content-center self-start font-medium text-accento underline"
+        >
+          {t('vaiAltro')}
+        </Link>
+        <p className="text-sm text-neutro-600">{t('nota')}</p>
+      </Scheda>
+    </ContenitorePagina>
   );
 }
