@@ -78,4 +78,5 @@ export * from './menu-allergeni.js';
 export * from './nutrizione.js';
 export * from './ricette.js';
 export * from './scheda-prodotto.js';
+export * from './rifiuti.js';
 // ── fine corsia B ──

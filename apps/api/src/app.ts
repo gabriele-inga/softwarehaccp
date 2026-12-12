@@ -71,6 +71,7 @@ import { rotteBancaDati } from './banca-dati/ciqual.js';
 import { rotteFormatiStampa } from './etichette/formati.js';
 import { rotteGiacenze } from './giacenze/rotte.js';
 import { rottePush } from './push/rotte.js';
+import { rotteRifiuti } from './rifiuti/rotte.js';
 import { rotteStampeEtichette } from './etichette/stampe.js';
 import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
@@ -258,6 +259,7 @@ export function buildApp({
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
         rotteCsvRicette(t, dipendenze);
+        rotteRifiuti(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

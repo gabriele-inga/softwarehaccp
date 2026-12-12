@@ -65,6 +65,7 @@ export const testiModelli = {
       acqua: 'Controlli acqua',
       abbattimento: 'Abbattimento e bonifica',
       manutenzione: 'Manutenzioni',
+      rifiuti: 'Rifiuti',
       personalizzato: 'Altri controlli',
     },
   },

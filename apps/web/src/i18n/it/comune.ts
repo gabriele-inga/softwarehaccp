@@ -61,6 +61,7 @@ export const testiComune = {
     contaminazione: 'Contaminazione crociata',
     etichetteInterne: 'Etichette interne',
     giacenze: 'Giacenze etichettate',
+    rifiuti: 'Gestione rifiuti',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
     titolo: 'Altro',
