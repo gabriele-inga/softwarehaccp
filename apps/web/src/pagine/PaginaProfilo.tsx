@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
+import { SceltaTema } from '../componenti/SceltaTema.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
@@ -45,6 +46,10 @@ export function PaginaProfilo() {
           <dt className="text-neutro-600">{t('email')}</dt>
           <dd className="break-all">{utente.email}</dd>
         </dl>
+      </Scheda>
+      {/* F-247 (corsia A): tema chiaro o scuro. */}
+      <Scheda>
+        <SceltaTema />
       </Scheda>
       <Scheda>
         <PreferenzeNotifiche />

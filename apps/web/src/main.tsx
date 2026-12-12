@@ -6,6 +6,10 @@ import { vaiAllAccesso } from './accesso.js';
 import { creaQueryClient } from './api/query.js';
 import { App } from './App.js';
 import { creaRouter } from './router.js';
+import { avviaTema } from './tema.js';
+
+// F-247: tema chiaro/scuro (preferenza del dispositivo o del sistema).
+avviaTema();
 
 const radice = document.getElementById('root');
 if (!radice) throw new Error('Elemento #root mancante in index.html');

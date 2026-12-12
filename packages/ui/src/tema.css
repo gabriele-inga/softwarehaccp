@@ -56,6 +56,8 @@
   --color-tono-neutro: #303030;
   --color-tono-neutro-sfondo: #e3e3e3;
   --color-tono-critico-forte: #c41230;
+  /* F-247: testo sul rosso pieno (pulsante critico, contatore delle notifiche). */
+  --color-tono-critico-forte-testo: #ffffff;
 
   /* Stati HACCP: verde = ok/eseguito, giallo = attenzione/da fare, rosso = fuori limite/mancato */
   --color-stato-ok: #0c5132;
@@ -92,4 +94,75 @@
   --spacing-tocco: 3rem;
   --spacing-controllo: 2.25rem;
   --spacing-barra: 3.5rem;
+}
+
+/*
+ * F-247: tema scuro. Stessi nomi dei token, valori ridefiniti quando la radice ha
+ * `data-tema="scuro"` (impostato da `public/tema.js` prima del primo disegno e da `src/tema.ts`).
+ * Solo a schermo: la stampa resta chiara. `--color-white` diventa la superficie, così i riquadri
+ * con `bg-white` seguono il tema e il loro testo (neutro) resta leggibile.
+ * Coppie testo/sfondo con contrasto AA (verificate in tema.test.ts, e con axe negli E2E).
+ */
+@media screen {
+  :root[data-tema='scuro'] {
+    color-scheme: dark;
+
+    --color-white: #1f1f1f;
+
+    --color-neutro-50: #262626;
+    --color-neutro-100: #2e2e2e;
+    --color-neutro-200: #3a3a3a;
+    --color-neutro-300: #4d4d4d;
+    --color-neutro-500: #a3a3a3;
+    --color-neutro-600: #b8b8b8;
+    --color-neutro-700: #d1d1d1;
+    --color-neutro-900: #f2f2f2;
+
+    --color-sfondo: #141414;
+    --color-superficie: #1f1f1f;
+    --color-superficie-tenue: #262626;
+    --color-laterale: #181818;
+    --color-bordo: #333333;
+    --color-bordo-controllo: #8a8a8a;
+
+    --color-barra: #0a0a0a;
+    --color-barra-tenue: #262626;
+    --color-barra-bordo: #737373;
+    --color-barra-testo: #ffffff;
+    --color-barra-testo-tenue: #d4d4d4;
+
+    /* Il pulsante primario diventa chiaro su fondo scuro. */
+    --color-primario: #e3e3e3;
+    --color-primario-scuro: #ffffff;
+    --color-primario-testo: #1a1a1a;
+    --color-primario-tenue: #333333;
+    --color-accento: #2dd4bf;
+    --color-accento-scuro: #5eead4;
+    --color-accento-tenue: #134e4a;
+
+    --color-tono-successo: #a7f3c0;
+    --color-tono-successo-sfondo: #0f3d26;
+    --color-tono-attenzione: #ffe680;
+    --color-tono-attenzione-sfondo: #3d3300;
+    --color-tono-critico: #fecdd3;
+    --color-tono-critico-sfondo: #5c0f1c;
+    --color-tono-info: #c6e6ff;
+    --color-tono-info-sfondo: #0b3550;
+    --color-tono-neutro: #e3e3e3;
+    --color-tono-neutro-sfondo: #333333;
+    --color-tono-critico-forte: #ff7a85;
+    --color-tono-critico-forte-testo: #1a1a1a;
+
+    --color-stato-ok: #a7f3c0;
+    --color-stato-ok-sfondo: #0f3d26;
+    --color-stato-attenzione: #ffe680;
+    --color-stato-attenzione-sfondo: #3d3300;
+    --color-stato-critico: #fecdd3;
+    --color-stato-critico-sfondo: #5c0f1c;
+
+    --shadow-scheda: 0 0 0 1px rgb(255 255 255 / 0.08);
+    --shadow-pulsante: inset 0 0 0 1px #4d4d4d;
+    --shadow-pulsante-scuro: inset 0 0 0 1px rgb(0 0 0 / 0.4);
+    --shadow-voce-attiva: 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
 }

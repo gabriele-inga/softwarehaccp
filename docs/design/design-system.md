@@ -22,7 +22,7 @@ Gestionale chiaro e denso, nello stile dei pannelli di amministrazione moderni (
 | Neutri | `neutro-50…900` | Testi (`neutro-900` principale, `neutro-600/700` secondario) |
 | Primario | `primario` #303030 · `primario-scuro` · `primario-testo` · `primario-tenue` | Pulsante primario, selezioni |
 | Accento | `accento` #0f766e · `accento-scuro` · `accento-tenue` | Marchio, focus, voce attiva, link |
-| Toni badge | `tono-{successo,attenzione,critico,info,neutro}` + `-sfondo`; `tono-critico-forte` | `Badge`, pulsante `critico` |
+| Toni badge | `tono-{successo,attenzione,critico,info,neutro}` + `-sfondo`; `tono-critico-forte` + `tono-critico-forte-testo` | `Badge`, pulsante `critico` |
 | Stati HACCP | `stato-{ok,attenzione,critico}` + `-sfondo` | `IndicatoreStato` (= toni successo/attenzione/critico) |
 | Raggi | `--radius-sm` 6 · `md` 8 · `lg` 12 · `xl` 16 px | Controlli `rounded-md`, schede e pulsanti `rounded-lg` |
 | Ombre | `--shadow-scheda` · `--shadow-pulsante` · `--shadow-pulsante-scuro` · `--shadow-voce-attiva` | Schede, pulsanti, voce di menu attiva |
@@ -30,6 +30,13 @@ Gestionale chiaro e denso, nello stile dei pannelli di amministrazione moderni (
 | Altezze | `--spacing-tocco` 48 px · `--spacing-controllo` 36 px · `--spacing-barra` 56 px | `min-h-tocco` (mobile), `md:min-h-controllo`, barra |
 
 Tutte le coppie testo/sfondo hanno contrasto AA ≥ 4,5:1 e i bordi/focus ≥ 3:1: lo verifica `packages/ui/src/tema.test.ts`. Un token nuovo va aggiunto lì.
+
+### Tema scuro (F-247)
+
+- Stessi nomi dei token, valori ridefiniti in `tema.css` sotto `:root[data-tema='scuro']` (solo `@media screen`: la stampa resta chiara). Un token nuovo va ridefinito anche lì (`tema.test.ts` lo controlla e verifica le stesse coppie di contrasto nei due temi; gli E2E misurano il contrasto con axe in tema scuro).
+- Il primario diventa chiaro (pulsante chiaro con testo scuro); l'accento è il verde acqua chiaro `#2dd4bf`; i toni hanno sfondo scuro e testo chiaro dello stesso colore.
+- `--color-white` è ridefinito come superficie: i riquadri `bg-white` seguono il tema. Niente `text-white` né colori esadecimali nelle classi: usare i token (`barra-testo`, `primario-testo`, `tono-critico-forte-testo`…).
+- Preferenza del dispositivo in «Profilo» (Automatico, Chiaro, Scuro; chiave `haccp.tema` in `localStorage`): `public/tema.js` la applica prima del primo disegno, `src/tema.ts` la mantiene e segue i cambi dell'impostazione di sistema.
 
 ## Primitive (`@haccp/ui`)
 

@@ -33,6 +33,7 @@ import { testiVerificaAccesso } from './it/verifica-accesso.js';
 import { testiAnalisi } from './it/analisi.js';
 import { testiProcedure } from './it/procedure.js';
 import { testiRicerca } from './it/ricerca.js';
+import { testiTema } from './it/tema.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -82,6 +83,7 @@ export const it = {
   ...testiAnalisi,
   ...testiProcedure,
   ...testiRicerca,
+  ...testiTema,
 
   // ── fine corsia A ──
   // ── corsia B ──

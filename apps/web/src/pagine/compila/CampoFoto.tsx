@@ -114,7 +114,7 @@ export function CampoFoto({
                 onClick={() => {
                   onValore(valore.filter((x) => x !== id));
                 }}
-                className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full bg-neutro-900 text-white"
+                className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full bg-barra text-barra-testo"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>
