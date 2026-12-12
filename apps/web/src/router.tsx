@@ -53,7 +53,6 @@ import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
 import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
 import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
 import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
-import { PaginaRicette } from './pagine/lotti/PaginaRicette.js';
 import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
 import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
 import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
@@ -88,7 +87,23 @@ import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
-
+import { PaginaMatriceAllergeni } from './pagine/allergeni/PaginaMatriceAllergeni.js';
+import { PaginaContaminazione } from './pagine/contaminazione/PaginaContaminazione.js';
+import { PaginaEtichetteInterne } from './pagine/etichette-interne/PaginaEtichetteInterne.js';
+import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
+import { PaginaGiacenze } from './pagine/giacenze/PaginaGiacenze.js';
+import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
+import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
+import { PaginaImpaginazioneEtichetta } from './pagine/etichette/PaginaImpaginazioneEtichetta.js';
+import { PaginaEtichettaExport } from './pagine/etichette/PaginaEtichettaExport.js';
+import { PaginaTraduzioniEtichetta } from './pagine/etichette/PaginaTraduzioniEtichetta.js';
+import { PaginaEtichettaPubblica } from './pagine/etichette/PaginaEtichettaPubblica.js';
+import { PaginaSchedeMaterie } from './pagine/materie-prime/PaginaSchedeMaterie.js';
+import { PaginaRicette } from './pagine/ricette/PaginaRicette.js';
+import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
+import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
+import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
+import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -520,7 +535,115 @@ const ispettore = createRoute({
 
 // ── fine corsia A ──
 // ── corsia B ──
+// F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
+const etichettaPubblica = createRoute({
+  getParentRoute: () => radice,
+  path: '/e',
+  component: PaginaEtichettaPubblica,
+  validateSearch: (search: Record<string, unknown>): { t: string | undefined } => ({
+    t:
+      typeof search['t'] === 'string' && /^[0-9a-f]{64}$/.test(search['t'])
+        ? search['t']
+        : undefined,
+  }),
+});
+// F-301: allergeni, nutrienti e costi delle materie prime.
+const schedeMaterie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/schede-materie',
+  component: PaginaSchedeMaterie,
+});
+// F-303: matrice degli allergeni delle ricette.
+const matriceAllergeni = createRoute({
+  getParentRoute: () => tenant,
+  path: '/allergeni',
+  component: PaginaMatriceAllergeni,
+});
+// F-321: matrice della contaminazione crociata della sede.
+const contaminazione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/contaminazione',
+  component: PaginaContaminazione,
+});
+// F-322: scheda del prodotto finito per il piano e il manuale.
+const schedaProdotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/scheda',
+  component: PaginaSchedaProdotto,
+});
+// F-304: etichetta UE del prodotto.
+const etichettaProdotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta',
+  component: PaginaEtichetta,
+});
+// F-103: etichette interne delle preparazioni e durata interna per ricetta.
+const etichetteInterne = createRoute({
+  getParentRoute: () => tenant,
+  path: '/etichette-interne',
+  component: PaginaEtichetteInterne,
+  validateSearch: (search: Record<string, unknown>): { preparazione?: string } => {
+    const preparazione = idOpzionale(search['preparazione']);
+    return preparazione ? { preparazione } : {};
+  },
+});
+// F-308: impaginazione delle etichette di prodotto.
+const impaginazioneEtichetta = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/etichette/impaginazione',
+  component: PaginaImpaginazioneEtichetta,
+});
+// F-311: traduzioni dei testi dell'etichetta.
+const traduzioniEtichetta = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/traduzioni',
+  component: PaginaTraduzioniEtichetta,
+});
+// F-310: bozza di etichetta per l'esportazione.
+const etichettaExport = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta-export',
+  component: PaginaEtichettaExport,
+});
+const durataInterna = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/ricette/$ricettaId/etichetta-interna',
+  component: PaginaDurataInterna,
+});
+// F-146: alimenti etichettati in giacenza nella sede.
+const giacenze = createRoute({
+  getParentRoute: () => tenant,
+  path: '/giacenze',
+  component: PaginaGiacenze,
+});
 
+// F-224: contenitori dei rifiuti e registro degli svuotamenti.
+const impostazioniRifiuti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/rifiuti',
+  component: PaginaRifiuti,
+});
+
+// F-227: organigramma e responsabilità (generato dall'anagrafica).
+const organigramma = createRoute({
+  getParentRoute: () => tenant,
+  path: '/organigramma',
+  component: PaginaOrganigramma,
+});
+
+// F-230: Regione dell'azienda e adempimenti regionali.
+const impostazioniRegione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/regione',
+  component: PaginaRegionale,
+});
+
+// F-220: igiene del personale e disponibilità alla manipolazione.
+const disponibilitaPersonale = createRoute({
+  getParentRoute: () => tenant,
+  path: '/personale/disponibilita',
+  component: PaginaDisponibilita,
+});
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
 // F-033: compilazione rapida di un punto di controllo (docs/07 W-02). F-169: dal controllo
@@ -601,6 +724,9 @@ const alberoRotte = radice.addChildren([
   clienti,
   dispositivo,
   ispettore, // F-172 (corsia A)
+  // ── corsia B ──
+  etichettaPubblica,
+  // ── fine corsia B ──
   tenant.addChildren([
     inizioAzienda,
     registri,
@@ -665,7 +791,21 @@ const alberoRotte = radice.addChildren([
 
     // ── fine corsia A ──
     // ── corsia B ──
-
+    schedeMaterie,
+    matriceAllergeni,
+    contaminazione,
+    etichettaProdotto,
+    schedaProdotto,
+    etichetteInterne,
+    durataInterna,
+    impaginazioneEtichetta,
+    etichettaExport,
+    traduzioniEtichetta,
+    giacenze,
+    impostazioniRifiuti,
+    organigramma,
+    impostazioniRegione,
+    disponibilitaPersonale,
     // ── fine corsia B ──
   ]),
 ]);
