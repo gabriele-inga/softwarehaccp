@@ -90,6 +90,19 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     titolo: `Procedura ${marca}`,
     sedeId,
   });
+  // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
+  const ricetta = (
+    await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })
+  ).json<{ id: string }>();
+  const lottoProduzione = await chiama('POST', `${t}/sedi/${sedeId}/lotti-produzione`, admin, {
+    ricettaId: ricetta.id,
+    prodottoIl: '2026-12-12',
+    quantita: 10,
+    unita: 'kg',
+    codice: marca,
+    linea: `Linea ${marca}`,
+  });
+  expect(lottoProduzione.statusCode).toBe(201);
 }
 
 beforeAll(async () => {
