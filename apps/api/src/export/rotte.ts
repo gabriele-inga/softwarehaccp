@@ -85,6 +85,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   allergeni_menu: [],
   // F-321: matrice della contaminazione crociata della sede.
   contaminazione_crociata: ['piano'],
+  // F-322: dato aziendale, come la lettura delle ricette (verificata a parte).
+  scheda_prodotto: [],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -222,6 +224,12 @@ export function rotteExport(
           richiediLetturaRicette(ctx);
           const v = await versioneDaStampare(tx, ctx, b.menuId ?? '');
           parametri = { ...v, formato: b.formatoAllergeni ?? 'cartello' };
+        }
+        if (b.tipo === 'scheda_prodotto') {
+          if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'La scheda è dell’azienda');
+          richiediLetturaRicette(ctx);
+          const r = b.ricettaId ? await prodottoDaEtichettare(tx, b.ricettaId) : null;
+          parametri = { ricettaId: r?.id ?? null };
         }
         if (b.tipo === 'modulo_vuoto') {
           const m = await trovaModelloDocumento(tx, b.modelloId ?? '');

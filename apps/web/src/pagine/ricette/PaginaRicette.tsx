@@ -19,6 +19,7 @@ import { queryContesto } from '../../api/query.js';
 import { queryRicetta, queryRicette, useRicette } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { ImportaCsv } from './ImportaCsv.js';
 import { PannelloAllergeni } from './Allergeni.js';
@@ -281,6 +282,15 @@ function ModuloRicetta({
           {t('etichetta')}
         </Link>
       ) : null}
+      {dettaglio.tipo === 'prodotto' ? (
+        <Link
+          to="/t/$tenantId/impostazioni/ricette/$ricettaId/scheda"
+          params={{ tenantId, ricettaId: dettaglio.id }}
+          className="min-h-tocco self-start underline"
+        >
+          {t('schedaProdotto')}
+        </Link>
+      ) : null}
       {incompleta ? (
         <p role="alert" className="text-stato-critico">
           {t('rigaIncompleta')}
@@ -344,6 +354,13 @@ export function PaginaRicette() {
       <h1 className="text-2xl font-bold">{t('titolo')}</h1>
       <p className="text-neutro-700">{t('spiegazione')}</p>
       <ImportaCsv tenantId={tenantId} oggetto="ricette" scrive={scrive} />
+      {(contesto.data?.permessi.export.livello ?? 'nessuno') !== 'nessuno' ? (
+        <ScaricaPdf
+          tenantId={tenantId}
+          richiesta={{ tipo: 'scheda_prodotto' }}
+          etichetta={t('schedeTuttePdf')}
+        />
+      ) : null}
       {scrive ? (
         <form
           noValidate
