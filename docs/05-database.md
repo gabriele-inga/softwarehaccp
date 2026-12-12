@@ -367,3 +367,56 @@ preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
 `scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
 `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
 `0163_analisi_laboratorio.sql`, `0164_analisi_laboratorio_rls.sql` (erano 0124–0125, rigenerate dopo il merge di master).
+
+### Lotti di produzione e formato del codice lotto (F-204)
+Lotto di produzione di un prodotto (ricetta, F-142/F-300) nella sede, con codice **unico
+nell'azienda** inserito a mano o generato dal formato scelto dall'azienda (nessun formato
+predefinito: nessuna norma ne fissa uno). Il residuo non si memorizza: quantità − consumi, così
+l'eliminazione di un lotto ripristina le giacenze dei lotti consumati.
+
+`formato_codice_lotto` (aziendale, uno per `tipo`; `materia_prima` è per F-240):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | unique (`tenant_id`, `tipo`) |
+| `tipo` | text | check `produzione`, `materia_prima` |
+| `formato` | text | 1–60 caratteri, segnaposto `{AAAA}` `{AA}` `{MM}` `{GG}` `{GGG}` `{PROD}` `{N}`…`{NNNNNN}` (validazione in `packages/shared/src/lotti-produzione.ts`) |
+| `azzeramento` | text | check `giorno`, `anno`, `mai` (quando il progressivo riparte da 1) |
+| `per_prodotto` | boolean | progressivo separato per prodotto (il formato deve contenere `{PROD}`) |
+| `aggiornato_da`, `creato_il`, `aggiornato_il` | | |
+
+`contatore_codice_lotto` (aziendale): (`tenant_id`, `tipo`, `chiave`) unique, `valore` int > 0.
+`chiave` = periodo (`AAAA-MM-GG`, `AAAA` o vuoto) più `|<ricettaId>` se per prodotto. Incremento
+atomico `INSERT … ON CONFLICT DO UPDATE SET valore = valore + 1 RETURNING`: la riga resta bloccata
+fino alla fine della transazione, quindi due lotti in parallelo non prendono lo stesso numero. Se
+il codice generato è già stato inserito a mano, si prende il numero successivo (fino a 20
+tentativi).
+
+`codice_prodotto` (aziendale): `ricetta_id` (FK composta → `ricetta`, unique per tenant) e
+`codice` (`^[A-Za-z0-9._-]{1,20}$`, unique per tenant) per il segnaposto `{PROD}`. Tabella propria
+per non toccare `ricetta` (corsia B).
+
+`lotto_produzione`:
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede` |
+| `ricetta_id` | uuid | FK composta → `ricetta` |
+| `codice` | text | 1–60 caratteri, **unique (`tenant_id`, `codice`)** |
+| `prodotto_il` | date | |
+| `scadenza`, `tipo_scadenza` | date, text null | `scadenza` o `tmc`; vuota ⇒ dalla durata dei dati di etichetta (`etichetta_prodotto.giorni_durata`, F-304), se indicata |
+| `quantita`, `unita` | numeric(12,3) > 0, text | unità `kg`, `g`, `l`, `ml`, `pz`, `cartoni` |
+| `confezioni` | int null | > 0 |
+| `linea`, `note` | text null | |
+| `stato` | text | check `aperto`, `rilasciato`, `bloccato`, `richiamato`, `esaurito`; «esaurito» si mostra anche quando il residuo è 0 |
+| `creato_da`, `creato_il`, `aggiornato_il` | | |
+
+`lotto_produzione_consumo`: `lotto_produzione_id` (FK composta `ON DELETE CASCADE`), `lotto_id`
+(lotto ricevuto, F-139) **oppure** `da_lotto_produzione_id` (semilavorato; FK senza cascade: un
+lotto consumato altrove non si cancella), `quantita` > 0 nell'unità del lotto consumato. I lotti da
+consumare si bloccano `FOR UPDATE` (in ordine di id) prima di leggere il residuo.
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
+`lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
+e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
+`0177_lotti_produzione.sql`, `0178_lotti_produzione_rls.sql`.
