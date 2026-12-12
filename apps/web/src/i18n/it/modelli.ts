@@ -70,6 +70,8 @@ export const testiModelli = {
       mantenimento: 'Mantenimento a caldo ed esposizione',
       trasporto: 'Trasporto di alimenti',
       manutenzione: 'Manutenzioni',
+      rifiuti: 'Rifiuti',
+      igiene_personale: 'Igiene del personale',
       personalizzato: 'Altri controlli',
     },
   },

@@ -22,6 +22,10 @@ export const TIPI_MODELLO = [
   'mantenimento',
   'trasporto',
   'manutenzione',
+  /** F-224: svuotamento dei contenitori dei rifiuti. */
+  'rifiuti',
+  /** F-220: controlli sull'igiene del personale. */
+  'igiene_personale',
   'personalizzato',
 ] as const;
 export type TipoModello = (typeof TIPI_MODELLO)[number];
@@ -373,6 +377,63 @@ export const TEMPLATE_REGISTRO: readonly TemplateRegistro[] = [
         chiave: 'prodotto',
         etichetta: 'Prodotto sanificante usato',
         tipo: 'testo',
+        obbligatorio: false,
+      },
+      { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
+    ],
+  },
+  {
+    // F-220: controllo dell'igiene del personale in servizio, dal Reg. CE 852/2004, All. II,
+    // cap. VIII, punti 1 e 2 (docs/ricerche/F-220-igiene-personale.md). Nessun dato sanitario:
+    // chi non può manipolare alimenti si segna nella disponibilità alla manipolazione.
+    codice: 'igiene_personale',
+    tipo: 'igiene_personale',
+    nome: 'Igiene del personale',
+    campi: [
+      {
+        chiave: 'pulizia_personale',
+        etichetta: 'Pulizia personale adeguata',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'indumenti',
+        etichetta: 'Indumenti adeguati, puliti e, dove serve, protettivi',
+        tipo: 'si_no',
+        obbligatorio: true,
+      },
+      {
+        chiave: 'ferite_protette',
+        etichetta: 'Eventuali ferite o lesioni protette',
+        tipo: 'si_no',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'note',
+        etichetta: 'Note (niente nomi né sintomi)',
+        tipo: 'testo',
+        obbligatorio: false,
+      },
+    ],
+  },
+  {
+    // F-224: un punto per contenitore dei rifiuti; campi dal Reg. CE 852/2004, all. II, cap. VI
+    // (docs/ricerche/F-224-rifiuti.md). La frequenza la decide l'azienda sul punto.
+    codice: 'rifiuti',
+    tipo: 'rifiuti',
+    nome: 'Svuotamento rifiuti',
+    campi: [
+      { chiave: 'svuotato', etichetta: 'Contenitore svuotato', tipo: 'si_no', obbligatorio: true },
+      {
+        chiave: 'contenitore_pulito',
+        etichetta: 'Contenitore pulito',
+        tipo: 'si_no',
+        obbligatorio: false,
+      },
+      {
+        chiave: 'deposito_pulito',
+        etichetta: 'Deposito dei rifiuti pulito e protetto da animali e infestanti',
+        tipo: 'si_no',
         obbligatorio: false,
       },
       { chiave: 'note', etichetta: 'Note', tipo: 'testo', obbligatorio: false },
