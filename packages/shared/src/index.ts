@@ -66,6 +66,7 @@ export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
 export * from './manuale-autocontrollo.js';
+export * from './lotti-produzione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -93,4 +94,5 @@ export * from './organigramma.js';
 export * from './regioni.js';
 export * from './regionale.js';
 export * from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──
