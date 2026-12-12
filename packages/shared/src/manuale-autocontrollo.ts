@@ -793,6 +793,27 @@ export function componiCapitoli(
   });
 }
 
+/**
+ * Contenuto del PDF del manuale (stessa forma di `DatiManualeAutocontrolloPdf` di
+ * `@haccp/pdf-templates`). Unica composizione usata dal worker (PDF) e dall'api (anteprima prima
+ * di generare): stessi dati e stessi testi ⇒ stesso documento.
+ */
+export function contenutoManualeAutocontrollo(
+  tipologia: TipologiaAttivita,
+  testi: Readonly<Record<string, string>>,
+  dati: DatiManuale,
+) {
+  return {
+    titolo: TITOLO_MANUALE_AUTOCONTROLLO,
+    tipologia: ETICHETTE_TIPOLOGIA_MANUALE[tipologia],
+    parti: PARTI_MANUALE,
+    capitoli: componiCapitoli(tipologia, testi, dati),
+    dati,
+    fonte: FONTE_MODELLO_MANUALE,
+    versioneModello: VERSIONE_MODELLO_MANUALE,
+  };
+}
+
 // ── Schemi dell'api ──
 
 /** Limiti tecnici. */

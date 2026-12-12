@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DISCLAIMER_EXPORT,
+  escapa,
   pdfManualeAutocontrollo,
   type DatiManualeAutocontrolloPdf,
   type DatiManualePdf,
@@ -120,5 +121,26 @@ describe('pdf del manuale di autocontrollo (F-210)', () => {
     );
     expect(a.impronta).toBe(b.impronta);
     expect(c.impronta).not.toBe(a.impronta);
+  });
+
+  it('anteprima: stesso corpo del PDF con intestazione, avvertenza e nessuno script', () => {
+    const d = pdfManualeAutocontrollo(
+      { azienda: 'Trattoria <b>', sede: 'Centro', riferimenti: 'P.IVA 01234567890' },
+      manuale,
+      new Date(0),
+    );
+    const a = d.anteprima();
+    const corpo = /<body>([\s\S]*)<\/body>/.exec(d.html)?.[1] ?? '';
+    expect(corpo.length).toBeGreaterThan(100);
+    expect(a).toContain(`<div class="foglio-corpo">${corpo}</div>`);
+    expect(a).toContain(d.intestazione);
+    expect(a).toContain('Trattoria &lt;b&gt; · Centro');
+    expect(a).toContain(escapa(DISCLAIMER_EXPORT));
+    expect(a).toContain('Anteprima del');
+    expect(a).toContain(d.impronta);
+    expect(a).not.toContain('pageNumber');
+    expect(a.toLowerCase()).not.toContain('<script');
+    expect(a).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(d.html).not.toContain('foglio');
   });
 });

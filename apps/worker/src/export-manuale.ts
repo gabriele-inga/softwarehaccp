@@ -20,32 +20,20 @@ import {
 } from '@haccp/db';
 import type { DatiManualeAutocontrolloPdf } from '@haccp/pdf-templates';
 import {
-  componiCapitoli,
+  contenutoManualeAutocontrollo,
   dataLocale,
-  ETICHETTE_TIPOLOGIA_MANUALE,
-  FONTE_MODELLO_MANUALE,
-  PARTI_MANUALE,
-  TITOLO_MANUALE_AUTOCONTROLLO,
-  VERSIONE_MODELLO_MANUALE,
   type ParametriManualeAutocontrollo,
 } from '@haccp/shared';
 import { contestoSistema } from './coda.js';
 import type { ArchivioWorker } from './storage.js';
 
+/** Dati del momento + testi copiati alla richiesta, con la stessa composizione dell'anteprima. */
 export async function datiManuale(
   tx: Tx,
   o: { tenantId: string; sedeId: string; p: ParametriManualeAutocontrollo; adesso: Date },
 ): Promise<DatiManualeAutocontrolloPdf> {
   const dati = await datiManualeAutocontrollo(tx, o.tenantId, o.sedeId, dataLocale(o.adesso));
-  return {
-    titolo: TITOLO_MANUALE_AUTOCONTROLLO,
-    tipologia: ETICHETTE_TIPOLOGIA_MANUALE[o.p.tipologia],
-    parti: PARTI_MANUALE,
-    capitoli: componiCapitoli(o.p.tipologia, o.p.capitoli, dati),
-    dati,
-    fonte: FONTE_MODELLO_MANUALE,
-    versioneModello: VERSIONE_MODELLO_MANUALE,
-  };
+  return contenutoManualeAutocontrollo(o.p.tipologia, o.p.capitoli, dati);
 }
 
 export type EsitoManuale =

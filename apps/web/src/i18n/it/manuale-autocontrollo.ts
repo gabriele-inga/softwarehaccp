@@ -47,6 +47,15 @@ export const testiManualeAutocontrollo = {
       'La versione {{n}} del manuale HACCP è in attesa di approvazione: approvala o rifiutala prima di generarne un’altra.',
     vaiAlManuale: 'Apri il manuale HACCP',
     noGenera: 'Per generare il PDF serve il permesso di esportazione.',
+    anteprima: 'Anteprima',
+    anteprimaTitolo: 'Anteprima del manuale di autocontrollo',
+    anteprimaNota:
+      'Il PDF avrà questo contenuto: dati del software di questo momento e testi dei capitoli salvati. La numerazione delle pagine si aggiunge nel PDF.',
+    anteprimaNonSalvati:
+      'Alcuni capitoli hanno modifiche non salvate: l’anteprima e il PDF riportano solo i testi salvati. Salvali prima di generare.',
+    anteprimaCaricamento: 'Preparazione dell’anteprima…',
+    anteprimaContenuto: 'Contenuto del manuale di autocontrollo',
+    chiudi: 'Chiudi',
     capitoli: 'Capitoli',
     parti: {
       inquadramento: 'Inquadramento dell’impresa',

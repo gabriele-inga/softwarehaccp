@@ -3,6 +3,7 @@ import {
   CAPITOLI_MANUALE,
   capitoliPerTipologia,
   componiCapitoli,
+  contenutoManualeAutocontrollo,
   PARTI_MANUALE,
   procedureDelCapitolo,
   schemaSalvaManualeAutocontrollo,
@@ -171,5 +172,19 @@ describe('composizione dei capitoli', () => {
     expect(schemaSalvaManualeAutocontrollo.safeParse({ tipologia: 'pizzeria' }).success).toBe(
       false,
     );
+  });
+
+  it('contenuto del PDF e dell’anteprima: una sola composizione', () => {
+    const testi = { descrizione_attivita: 'Cucina tradizionale' };
+    const c = contenutoManualeAutocontrollo('bar', testi, vuoti);
+    expect(c.titolo).toBe('Manuale di autocontrollo');
+    expect(c.tipologia).toBe('Bar');
+    expect(c.parti).toBe(PARTI_MANUALE);
+    expect(c.capitoli).toEqual(componiCapitoli('bar', testi, vuoti));
+    expect(c.dati).toBe(vuoti);
+    expect(c.capitoli.find((x) => x.chiave === 'descrizione_attivita')?.testo).toBe(
+      'Cucina tradizionale',
+    );
+    expect(contenutoManualeAutocontrollo('bar', testi, vuoti)).toEqual(c);
   });
 });

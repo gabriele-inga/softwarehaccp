@@ -242,7 +242,7 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
-        rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport }); // F-210
+        rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
 
         // ── fine corsia A ──
         // ── corsia B ──

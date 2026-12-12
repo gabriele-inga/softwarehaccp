@@ -12,6 +12,7 @@ import {
   aggiornaManualeAutocontrollo,
   creaExport,
   creaManualeAutocontrollo,
+  datiIntestazioneExport,
   datiManualeAutocontrollo,
   leggiAzienda,
   leggiExport,
@@ -30,7 +31,10 @@ import {
   can,
   CHIAVI_CAPITOLI_MANUALE,
   componiCapitoli,
+  contenutoManualeAutocontrollo,
   dataLocale,
+  intestazioneExport,
+  LOGO_MAX_BYTE_EXPORT,
   schemaErrore,
   schemaManualeAutocontrollo,
   schemaManualeGenerato,
@@ -44,11 +48,14 @@ import {
   type ManualeGenerato,
   type TipologiaAttivita,
 } from '@haccp/shared';
+import { pdfManualeAutocontrollo } from '@haccp/pdf-templates';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import type { AccodaExport } from '../export/rotte.js';
+import type { ArchivioFile } from '../file/archivio.js';
+import type { ArchivioLocale } from '../file/archivio-locale.js';
 import {
   contesto,
   contestoAudit,
@@ -71,6 +78,14 @@ const tipologiaDi = (t: string): TipologiaAttivita =>
   (TIPOLOGIE_ATTIVITA as readonly string[]).includes(t) ? (t as TipologiaAttivita) : 'ristorante';
 const testiDi = (r: RigaManualeAutocontrollo): Record<string, string> =>
   z.record(z.string(), z.string()).parse(r.capitoli);
+
+/**
+ * Anteprima: pagina HTML senza script (dati passati da `escapa`), mostrata dal client in un
+ * iframe `sandbox=""` via `srcdoc`. Questa CSP vale solo per la sua risposta: niente script né
+ * richieste, stili in linea del modello e logo come `data:`; non incorniciabile da altre pagine.
+ */
+export const CSP_ANTEPRIMA =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 /** Versione del manuale (F-174) in attesa di approvazione, se c'è. */
 async function versioneInAttesa(tx: Tx, sedeId: string) {
@@ -125,7 +140,11 @@ async function pubblico(
 
 export function rotteManualeAutocontrollo(
   istanza: FastifyInstance,
-  { db, accodaExport }: { db: Db; accodaExport: AccodaExport },
+  {
+    db,
+    accodaExport,
+    archivio,
+  }: { db: Db; accodaExport: AccodaExport; archivio: ArchivioFile | ArchivioLocale },
 ): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
   const url = '/sedi/:sedeId/manuale-autocontrollo';
@@ -150,6 +169,56 @@ export function rotteManualeAutocontrollo(
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         return pubblico(tx, ctx, sedeId, await leggiManualeAutocontrollo(tx, sedeId));
       });
+    },
+  );
+
+  // Anteprima prima di generare: la stessa composizione del worker (dati di questo momento e
+  // testi salvati nella bozza), con intestazione e avvertenza, come pagina HTML. Lettura: nessuna
+  // voce di audit (la generazione resta tracciata).
+  app.get(
+    `${url}/anteprima`,
+    {
+      schema: {
+        tags: ['documenti'],
+        summary:
+          'Anteprima HTML del manuale di autocontrollo della sede (stesso contenuto del PDF), senza generarlo',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        response: { 200: z.string(), ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'documenti', 'scrittura', sedeId);
+      const adesso = new Date();
+      const { contenuto, intestazione } = await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
+        const r = await leggiManualeAutocontrollo(tx, sedeId);
+        if (!r) throw nonTrovato();
+        const dati = await datiManualeAutocontrollo(tx, ctx.tenantId, sedeId, dataLocale(adesso));
+        return {
+          contenuto: contenutoManualeAutocontrollo(tipologiaDi(r.tipologia), testiDi(r), dati),
+          intestazione: await datiIntestazioneExport(tx, ctx.tenantId, sedeId),
+        };
+      });
+      const b = intestazione.logo
+        ? await archivio.leggi(intestazione.logo.chiaveStorage, LOGO_MAX_BYTE_EXPORT)
+        : null;
+      const logo =
+        intestazione.logo && b && b.length <= LOGO_MAX_BYTE_EXPORT
+          ? `data:${intestazione.logo.mime};base64,${b.toString('base64')}`
+          : null;
+      const html = pdfManualeAutocontrollo(
+        intestazioneExport(intestazione, logo),
+        contenuto,
+        adesso,
+      ).anteprima();
+      return reply
+        .header('content-type', 'text/html; charset=utf-8')
+        .header('content-security-policy', CSP_ANTEPRIMA)
+        .header('cache-control', 'no-store')
+        .send(html);
     },
   );
 

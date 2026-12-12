@@ -62,6 +62,9 @@ importers:
       '@haccp/db':
         specifier: workspace:^
         version: link:../../packages/db
+      '@haccp/pdf-templates':
+        specifier: workspace:^
+        version: link:../../packages/pdf-templates
       '@haccp/shared':
         specifier: workspace:^
         version: link:../../packages/shared

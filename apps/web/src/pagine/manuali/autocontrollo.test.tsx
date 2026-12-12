@@ -127,6 +127,9 @@ const conBozza = (
   ...extra,
 });
 
+const ANTEPRIMA =
+  '<!doctype html><html lang="it"><body><h1>Manuale di autocontrollo</h1><h3>1. Dati dell’impresa</h3></body></html>';
+
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi() {
   fetchFinto.mockImplementation((url, init) => {
@@ -147,6 +150,11 @@ function rispondi() {
         stato = conBozza(b.tipologia, { ...prima, ...testi, ...b.capitoli });
         return json(stato);
       },
+      [`GET /sedi/${S}/manuale-autocontrollo/anteprima`]: () =>
+        new Response(ANTEPRIMA, {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        }),
       [`POST /sedi/${S}/manuale-autocontrollo/genera`]: () => {
         stato = { ...stato, ultimaGenerazione: { exportId: E, stato: 'in_coda' } };
         return json({ exportId: E, documentoId: D }, 202);
@@ -171,7 +179,9 @@ beforeEach(() => {
 });
 
 const accessibile = async () => {
+  // Il contenuto dell'iframe dell'anteprima (sandbox, origine opaca) non si ispeziona qui.
   const esito = await axe.run(document.documentElement, {
+    iframes: false,
     rules: { 'color-contrast': { enabled: false } },
   });
   expect(esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
@@ -236,5 +246,66 @@ describe('manuale di autocontrollo', () => {
     ).toBeDefined();
     expect(screen.getByRole('link', { name: 'Apri il manuale HACCP' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Genera il PDF' })).toBeNull();
+  });
+
+  it('anteprima: dialogo a tutto schermo con iframe senza permessi, genera e chiudi', async () => {
+    stato = conBozza('ristorante', testiDiPartenza('ristorante'));
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/manuale/autocontrollo`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anteprima' }));
+    const dialogo = await screen.findByRole('dialog', {
+      name: 'Anteprima del manuale di autocontrollo',
+    });
+    expect(dialogo.getAttribute('aria-modal')).toBe('true');
+    const iframe = await within(dialogo).findByTitle('Contenuto del manuale di autocontrollo');
+    expect(iframe.tagName).toBe('IFRAME');
+    expect(iframe.getAttribute('sandbox')).toBe('');
+    expect(iframe.getAttribute('srcdoc')).toBe(ANTEPRIMA);
+    expect(document.activeElement).toBe(within(dialogo).getByRole('button', { name: 'Chiudi' }));
+    await accessibile();
+
+    // Esc (o "Chiudi") chiude il dialogo.
+    fireEvent.keyDown(dialogo, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    // Una modifica non salvata è segnalata: l'anteprima riporta i testi salvati.
+    const capitoli = screen.getByRole('region', { name: 'Capitoli' });
+    const prodotti = within(capitoli).getByText('5. Descrizione dei prodotti').closest('details');
+    if (!prodotti) throw new Error('capitolo mancante');
+    fireEvent.click(within(prodotti).getByText('5. Descrizione dei prodotti'));
+    fireEvent.change(within(prodotti).getByLabelText('Testo del capitolo'), {
+      target: { value: 'Non ancora salvato' },
+    });
+    expect(await screen.findByText(/hanno modifiche non salvate/)).toBeDefined();
+
+    // "Genera il PDF" dal dialogo: stessa richiesta di prima, poi il dialogo si chiude.
+    fireEvent.click(screen.getByRole('button', { name: 'Anteprima' }));
+    const d2 = await screen.findByRole('dialog');
+    expect(within(d2).getByText(/hanno modifiche non salvate/)).toBeDefined();
+    fireEvent.click(within(d2).getByRole('button', { name: 'Genera il PDF' }));
+    expect(await screen.findByText('PDF in preparazione…')).toBeDefined();
+    expect(corpi.some((c) => c.k === `POST /sedi/${S}/manuale-autocontrollo/genera`)).toBe(true);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+  });
+
+  it('anteprima con una versione in attesa: "Genera il PDF" disattivato', async () => {
+    stato = conBozza('ristorante', testiDiPartenza('ristorante'), {
+      manuale: { documentoId: D, versioneInAttesa: 2 },
+    });
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/manuale/autocontrollo`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Anteprima' }));
+    const dialogo = await screen.findByRole('dialog');
+    const genera = within(dialogo).getByRole('button', { name: 'Genera il PDF' });
+    expect((genera as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialogo).getByText(/La versione 2 del manuale HACCP/)).toBeDefined();
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Chiudi' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });

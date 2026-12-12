@@ -51,6 +51,12 @@ export interface DocumentoPdf {
   intestazione: string;
   piede: string;
   impronta: string;
+  /**
+   * F-210: la stessa pagina per lo schermo (anteprima prima di generare): stesso corpo, con
+   * intestazione e piè di pagina (avvertenza compresa) in linea su un foglio A4. Niente script;
+   * i dati sono già passati da `escapa`. Calcolata solo se serve.
+   */
+  anteprima: () => string;
 }
 
 const STILE = `
@@ -65,6 +71,22 @@ const STILE = `
   th { background: #f1ede6; }
   tr { break-inside: avoid; }
   .nota { color: #5c574f; font-size: 9pt; }
+`;
+
+/** Solo schermo: foglio A4 centrato, intestazione e piede in linea, stretto sullo smartphone. */
+const STILE_ANTEPRIMA = `
+  @media screen {
+    html { background: #e7e3dc; }
+    body { padding: 4mm 0; }
+    .foglio { background: #fff; width: 210mm; max-width: 100%; margin: 0 auto; padding: 8mm 0; box-shadow: 0 0.5mm 2mm rgba(0, 0, 0, 0.2); overflow-x: auto; }
+    .foglio-corpo { padding: 6mm 14mm; }
+    @media (max-width: 600px) {
+      body { padding: 0; }
+      .foglio { padding: 4mm 0; box-shadow: none; }
+      .foglio-corpo { padding: 4mm; }
+      .foglio-testa > div, .foglio-piede > div { margin: 0 4mm !important; width: auto !important; }
+    }
+  }
 `;
 
 const LOGO_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -94,11 +116,22 @@ export function documentoPdf(o: {
       : '';
   // I modelli di Chromium non ereditano gli stili della pagina: tutto in linea, font piccolo.
   const intestazione = `<div style="width:100%;margin:0 14mm;font-size:8pt;font-family:Arial,sans-serif;color:#1f1d1a;display:flex;align-items:center;gap:4mm;border-bottom:0.3mm solid #c9c3b8;padding-bottom:2mm">${logo}<div style="flex:1"><div style="font-weight:bold">${escapa(i.azienda)}${i.sede ? ` · ${escapa(i.sede)}` : ''}</div>${i.riferimenti ? `<div style="font-size:7pt;color:#5c574f">${escapa(i.riferimenti)}</div>` : ''}<div>${escapa(i.titolo)}</div></div></div>`;
-  const piede = `<div style="width:100%;margin:0 14mm;font-size:6.5pt;font-family:Arial,sans-serif;color:#5c574f;border-top:0.3mm solid #c9c3b8;padding-top:1.5mm"><div style="display:flex;justify-content:space-between;gap:4mm"><span>Generato il ${escapa(quando)} · Impronta SHA-256 dei dati: ${impronta}</span><span style="white-space:nowrap">Pagina <span class="pageNumber"></span> di <span class="totalPages"></span></span></div><div style="margin-top:1mm">${escapa(DISCLAIMER_EXPORT)}</div></div>`;
-  const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${escapa(i.titolo)}</title><style>${STILE}${o.orizzontale ? '@page { size: A4 landscape; }' : ''}</style></head><body>${o.corpo}</body></html>`;
-  return { html, intestazione, piede, impronta };
+  const piede = (anteprima: boolean) =>
+    `<div style="width:100%;margin:0 14mm;font-size:6.5pt;font-family:Arial,sans-serif;color:#5c574f;border-top:0.3mm solid #c9c3b8;padding-top:1.5mm"><div style="display:flex;justify-content:space-between;gap:4mm"><span>${anteprima ? 'Anteprima del' : 'Generato il'} ${escapa(quando)} · Impronta SHA-256 dei dati: ${impronta}</span>${anteprima ? '' : '<span style="white-space:nowrap">Pagina <span class="pageNumber"></span> di <span class="totalPages"></span></span>'}</div><div style="margin-top:1mm">${escapa(DISCLAIMER_EXPORT)}</div></div>`;
+  const pagina = (stile: string, corpo: string) =>
+    `<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${escapa(i.titolo)}</title><style>${STILE}${o.orizzontale ? '@page { size: A4 landscape; }' : ''}${stile}</style></head><body>${corpo}</body></html>`;
+  return {
+    html: pagina('', o.corpo),
+    intestazione,
+    piede: piede(false),
+    impronta,
+    anteprima: () =>
+      pagina(
+        STILE_ANTEPRIMA,
+        `<div class="foglio"><div class="foglio-testa">${intestazione}</div><div class="foglio-corpo">${o.corpo}</div><div class="foglio-piede">${piede(true)}</div></div>`,
+      ),
+  };
 }
-
 /** Documento di prova dell'infrastruttura (F-076): verifica intestazione, piede e più pagine. */
 export function pdfDiProva(intestazione: Omit<Intestazione, 'titolo'>, generatoIl: Date) {
   const righe = Array.from({ length: 60 }, (_, n) => n + 1);

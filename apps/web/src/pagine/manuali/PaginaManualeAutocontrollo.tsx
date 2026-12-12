@@ -2,7 +2,9 @@
  * F-210: manuale di autocontrollo della sede corrente. Si sceglie la tipologia di attività
  * (indicazione di partenza), si leggono i capitoli composti con i dati del software, si
  * modificano i testi e si genera il PDF, che diventa una nuova versione del manuale HACCP (F-174)
- * da approvare con la firma. Le voci mancanti restano «da completare», mai inventate.
+ * da approvare con la firma. Le voci mancanti restano «da completare», mai inventate. Prima di
+ * generare si può aprire l'anteprima: la stessa pagina del PDF (composta dall'api con il modello
+ * del worker) in un iframe `sandbox=""` dentro un dialogo a tutto schermo.
  */
 import {
   PARTI_MANUALE,
@@ -17,6 +19,7 @@ import {
   Avviso,
   Badge,
   ContenitorePagina,
+  Dialogo,
   IntestazionePagina,
   IntestazioneScheda,
   Pulsante,
@@ -26,9 +29,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  queryAnteprimaManuale,
   queryManualeAutocontrollo,
   useManualeAutocontrollo,
 } from '../../api/manuale-autocontrollo.js';
@@ -296,6 +300,7 @@ function Capitolo({
   numero,
   c,
   d,
+  onModificato,
 }: {
   tenantId: string;
   sedeId: string;
@@ -303,12 +308,21 @@ function Capitolo({
   numero: number;
   c: CapitoloComposto;
   d: DatiManuale;
+  /** Il testo differisce da quello salvato (l'anteprima e il PDF riportano solo i salvati). */
+  onModificato: (chiave: string, modificato: boolean) => void;
 }) {
   const { t } = useTranslation('manualeAutocontrollo');
   const { salva } = useManualeAutocontrollo(tenantId, sedeId);
   const id = useId();
   const [testo, setTesto] = useState(c.testo);
   const [salvato, setSalvato] = useState(false);
+  const modificato = testo !== c.testo;
+  useEffect(() => {
+    onModificato(c.chiave, modificato);
+    return () => {
+      onModificato(c.chiave, false);
+    };
+  }, [onModificato, c.chiave, modificato]);
   const righe = righeDati(c.dati, d, t as (k: string, o?: Record<string, unknown>) => string);
 
   function invia(e: FormEvent) {
@@ -431,17 +445,61 @@ function Capitolo({
   );
 }
 
-function Riepilogo({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo }) {
+/** Pagina del PDF in un iframe senza permessi (niente script, origine opaca). */
+function ContenutoAnteprima({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('manualeAutocontrollo');
+  const anteprima = useQuery(queryAnteprimaManuale(tenantId, sedeId));
+  if (anteprima.error)
+    return (
+      <div className="p-4">
+        <AvvisoErrore errore={anteprima.error} />
+      </div>
+    );
+  if (anteprima.data === undefined)
+    return (
+      <p role="status" className="p-4">
+        {t('anteprimaCaricamento')}
+      </p>
+    );
+  return (
+    <iframe
+      title={t('anteprimaContenuto')}
+      sandbox=""
+      referrerPolicy="no-referrer"
+      srcDoc={anteprima.data}
+      className="min-h-0 w-full flex-1 border-0 bg-neutro-200"
+    />
+  );
+}
+
+function Riepilogo({
+  tenantId,
+  m,
+  nonSalvati,
+}: {
+  tenantId: string;
+  m: ManualeAutocontrollo;
+  nonSalvati: boolean;
+}) {
   const { t } = useTranslation('manualeAutocontrollo');
   const { salva, genera } = useManualeAutocontrollo(tenantId, m.sedeId);
   const bozza = m.bozza;
   const [tipologia, setTipologia] = useState<TipologiaAttivita | ''>(bozza?.tipologia ?? '');
   const [richiesta, setRichiesta] = useState(false);
+  const [anteprima, setAnteprima] = useState(false);
   if (!bozza) return null;
   const voci = m.capitoli.reduce((n, c) => n + c.daCompletare.length, 0);
   const capitoli = m.capitoli.filter((c) => c.daCompletare.length > 0).length;
   const inAttesa = m.manuale?.versioneInAttesa ?? null;
   const stato = m.ultimaGenerazione?.stato;
+  function richiediPdf() {
+    genera.mutate(undefined, {
+      onSuccess: () => {
+        setRichiesta(true);
+        setAnteprima(false);
+      },
+    });
+  }
 
   return (
     <Scheda className="flex flex-col gap-3">
@@ -501,30 +559,79 @@ function Riepilogo({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo 
       ) : richiesta ? (
         <p role="status">{t('richiesta')}</p>
       ) : null}
-      {m.puoGenerare ? (
-        inAttesa === null ? (
+      {nonSalvati ? (
+        <Avviso tono="attenzione">
+          <p>{t('anteprimaNonSalvati')}</p>
+        </Avviso>
+      ) : null}
+      {m.puoGenerare && inAttesa === null ? (
+        <p className="text-sm text-neutro-600">{t('generaNota')}</p>
+      ) : null}
+      {genera.error && !anteprima ? <AvvisoErrore errore={genera.error} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <Pulsante
+          variante="secondario"
+          onClick={() => {
+            setAnteprima(true);
+          }}
+        >
+          {t('anteprima')}
+        </Pulsante>
+        {m.puoGenerare && inAttesa === null ? (
+          <Pulsante disabled={genera.isPending} aria-busy={genera.isPending} onClick={richiediPdf}>
+            {genera.isPending ? t('generazione') : t('genera')}
+          </Pulsante>
+        ) : null}
+      </div>
+      {m.puoGenerare ? null : <p className="text-sm text-neutro-600">{t('noGenera')}</p>}
+      <Dialogo
+        aperto={anteprima}
+        onChiudi={() => {
+          setAnteprima(false);
+        }}
+        titolo={t('anteprimaTitolo')}
+        descrizione={t('anteprimaNota')}
+        azioni={
           <>
-            <p className="text-sm text-neutro-600">{t('generaNota')}</p>
-            {genera.error ? <AvvisoErrore errore={genera.error} /> : null}
+            {m.puoGenerare ? (
+              <Pulsante
+                disabled={genera.isPending || inAttesa !== null}
+                aria-busy={genera.isPending}
+                onClick={richiediPdf}
+              >
+                {genera.isPending ? t('generazione') : t('genera')}
+              </Pulsante>
+            ) : null}
             <Pulsante
-              className="self-start"
-              disabled={genera.isPending}
-              aria-busy={genera.isPending}
+              variante="secondario"
+              data-autofocus
               onClick={() => {
-                genera.mutate(undefined, {
-                  onSuccess: () => {
-                    setRichiesta(true);
-                  },
-                });
+                setAnteprima(false);
               }}
             >
-              {genera.isPending ? t('generazione') : t('genera')}
+              {t('chiudi')}
             </Pulsante>
           </>
-        ) : null
-      ) : (
-        <p className="text-sm text-neutro-600">{t('noGenera')}</p>
-      )}
+        }
+      >
+        {nonSalvati || inAttesa !== null || genera.error || !m.puoGenerare ? (
+          <div className="flex flex-col gap-2 px-4 pt-3">
+            {nonSalvati ? (
+              <Avviso tono="attenzione">
+                <p>{t('anteprimaNonSalvati')}</p>
+              </Avviso>
+            ) : null}
+            {inAttesa !== null ? (
+              <Avviso tono="attenzione">
+                <p>{t('inAttesa', { n: inAttesa })}</p>
+              </Avviso>
+            ) : null}
+            {m.puoGenerare ? null : <p className="text-sm text-neutro-600">{t('noGenera')}</p>}
+            {genera.error ? <AvvisoErrore errore={genera.error} /> : null}
+          </div>
+        ) : null}
+        <ContenutoAnteprima tenantId={tenantId} sedeId={m.sedeId} />
+      </Dialogo>
     </Scheda>
   );
 }
@@ -558,12 +665,27 @@ function Prepara({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo })
 
 function Manuale({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo }) {
   const { t } = useTranslation('manualeAutocontrollo');
+  const [nonSalvati, setNonSalvati] = useState<ReadonlySet<string>>(new Set());
+  const segnaModifica = useCallback((chiave: string, modificato: boolean) => {
+    setNonSalvati((prima) => {
+      if (prima.has(chiave) === modificato) return prima;
+      const dopo = new Set(prima);
+      if (modificato) dopo.add(chiave);
+      else dopo.delete(chiave);
+      return dopo;
+    });
+  }, []);
   if (!m.bozza || !m.dati) return <Prepara tenantId={tenantId} m={m} />;
   const { tipologia } = m.bozza;
   const dati = m.dati;
   return (
     <>
-      <Riepilogo key={m.bozza.tipologia} tenantId={tenantId} m={m} />
+      <Riepilogo
+        key={m.bozza.tipologia}
+        tenantId={tenantId}
+        m={m}
+        nonSalvati={nonSalvati.size > 0}
+      />
       <section aria-label={t('capitoli')} className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t('capitoli')}</h2>
         {PARTI_MANUALE.map((p) => {
@@ -581,6 +703,7 @@ function Manuale({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo })
                   numero={m.capitoli.indexOf(c) + 1}
                   c={c}
                   d={dati}
+                  onModificato={segnaModifica}
                 />
               ))}
             </div>

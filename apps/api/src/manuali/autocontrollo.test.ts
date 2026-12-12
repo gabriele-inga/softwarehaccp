@@ -4,6 +4,7 @@
  * manuale HACCP (F-174) con una sola bozza alla volta, permessi, ambito di sede, tenant e audit.
  */
 import { randomUUID } from 'node:crypto';
+import { DISCLAIMER_EXPORT, escapa } from '@haccp/pdf-templates';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -184,6 +185,77 @@ describe('manuale di autocontrollo per tipologia di attività', () => {
     expect(
       codiceErrore(
         await chiama('GET', `${altra.t}/sedi/${s1}/manuale-autocontrollo`, altra.amministratore),
+      ),
+    ).toBe('NON_TROVATO');
+  });
+
+  it('anteprima HTML prima di generare: stesso contenuto, escape, CSP, permessi e ambito', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    const url = (s: string) => `${t}/sedi/${s}/manuale-autocontrollo`;
+    const anteprima = (u = amministratore, s = s1) => chiama('GET', `${url(s)}/anteprima`, u);
+
+    // Senza bozza non c'è anteprima.
+    expect(codiceErrore(await anteprima())).toBe('NON_TROVATO');
+    const ostile = '<script>alert(1)</script><img src=x onerror="alert(2)">';
+    await chiama('PUT', url(s1), amministratore, {
+      tipologia: 'ristorante',
+      capitoli: { prodotti: `Primi piatti ${ostile}` },
+    });
+
+    const res = await anteprima();
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(res.headers['content-security-policy']).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    );
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['cache-control']).toBe('no-store');
+    const html = res.body;
+    expect(html).toMatch(/^<!doctype html>/);
+    expect(html).toContain('<h1>Manuale di autocontrollo</h1>');
+    expect(html).toContain('Tipologia di attività: Ristorante');
+    expect(html).toContain('Descrizione dei prodotti');
+    expect(html).toContain('Primi piatti &lt;script&gt;alert(1)&lt;/script&gt;&lt;img');
+    expect(html.toLowerCase()).not.toContain('<script');
+    expect(html).not.toContain('<img src=x');
+    expect(html).toContain(escapa(DISCLAIMER_EXPORT));
+    expect(html).toContain('Anteprima del');
+    // Solo la sede chiesta: il testo salvato per un'altra sede non compare.
+    await chiama('PUT', url(s2), amministratore, {
+      tipologia: 'bar',
+      capitoli: { prodotti: 'Solo nella sede S2' },
+    });
+    expect((await anteprima()).body).not.toContain('Solo nella sede S2');
+    // Le altre risposte dell'api mantengono la CSP generale.
+    expect((await chiama('GET', url(s1), amministratore)).headers['content-security-policy']).toBe(
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    );
+    // Una lettura: nessuna esportazione accodata.
+    expect(
+      (await chiama('GET', url(s1), amministratore)).json<Manuale>().ultimaGenerazione,
+    ).toBeNull();
+
+    // Permessi: come la bozza (documenti in scrittura).
+    expect((await anteprima(await membro('consulente', '*'))).statusCode).toBe(200);
+    for (const ruolo of ['dipendente', 'auditor']) {
+      expect(codiceErrore(await anteprima(await membro(ruolo, '*'))), ruolo).toBe(
+        'PERMESSO_NEGATO',
+      );
+    }
+    // Ambito di sede e altra azienda.
+    const limitato = await membro('responsabile_haccp', [s1]);
+    expect((await anteprima(limitato)).statusCode).toBe(200);
+    expect(codiceErrore(await anteprima(limitato, s2))).toBe('NON_TROVATO');
+    const altra = await azienda();
+    expect(codiceErrore(await anteprima(altra.amministratore))).toBe('NON_TROVATO');
+    expect(
+      codiceErrore(
+        await chiama(
+          'GET',
+          `${altra.t}/sedi/${s1}/manuale-autocontrollo/anteprima`,
+          altra.amministratore,
+        ),
       ),
     ).toBe('NON_TROVATO');
   });

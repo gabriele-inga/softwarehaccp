@@ -10,12 +10,8 @@ import {
   avviaExport,
   completaExport,
   erroreExport,
+  datiIntestazioneExport,
   inserisciFileGenerato,
-  leggiAzienda,
-  leggiDatiLegali,
-  leggiFile,
-  leggiSciaSede,
-  leggiSede,
   withTenant,
   type RigaExport,
   type Tx,
@@ -44,7 +40,8 @@ import {
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
   schemaParametriManualeAutocontrollo,
-  riferimentiIntestazione,
+  intestazioneExport,
+  LOGO_MAX_BYTE_EXPORT,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
@@ -62,7 +59,6 @@ import type { ArchivioWorker } from './storage.js';
 
 /** Tentativi del job (parametro tecnico). */
 export const TENTATIVI_EXPORT = 3;
-const LOGO_MAX_BYTE = 2 * 1024 * 1024;
 
 /** File prodotto da un'esportazione. */
 export interface Prodotto {
@@ -218,33 +214,14 @@ async function intestazioneDi(
   e: RigaExport,
   archivio: ArchivioWorker,
 ): Promise<Omit<Intestazione, 'titolo'>> {
-  const azienda = await leggiAzienda(tx, e.tenantId);
-  const sede = e.sedeId ? await leggiSede(tx, e.sedeId) : null;
-  let logo: string | null = null;
-  if (azienda?.logoFileId) {
-    const f = await leggiFile(tx, azienda.logoFileId);
-    if (f?.stato === 'caricato' && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
-      const b = await archivio.leggi(f.chiaveStorage);
-      if (b && b.length <= LOGO_MAX_BYTE) logo = `data:${f.mime};base64,${b.toString('base64')}`;
-    }
-  }
   // F-171: P.IVA, REA e SCIA della sede nell'intestazione (nessun dato personale del titolare).
-  const legali = await leggiDatiLegali(tx);
-  const scia = e.sedeId ? await leggiSciaSede(tx, e.sedeId) : null;
-  const riferimenti = riferimentiIntestazione({
-    piva: azienda?.piva ?? null,
-    numeroRea: legali?.numeroRea ?? null,
-    cameraCommercio: legali?.cameraCommercio ?? null,
-    numeroProtocollo: scia?.numeroProtocollo ?? null,
-    dataPresentazione: scia?.dataPresentazione ?? null,
-    riconoscimentoNumero: scia?.riconoscimentoNumero ?? null,
-  });
-  return {
-    azienda: azienda?.ragioneSociale ?? '',
-    sede: sede?.nome ?? null,
-    logo,
-    riferimenti: riferimenti || null,
-  };
+  const d = await datiIntestazioneExport(tx, e.tenantId, e.sedeId);
+  const b = d.logo ? await archivio.leggi(d.logo.chiaveStorage) : null;
+  const logo =
+    d.logo && b && b.length <= LOGO_MAX_BYTE_EXPORT
+      ? `data:${d.logo.mime};base64,${b.toString('base64')}`
+      : null;
+  return intestazioneExport(d, logo);
 }
 
 export function jobExport(o: {
