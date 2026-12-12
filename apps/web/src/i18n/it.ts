@@ -33,6 +33,7 @@ import { testiVerificaAccesso } from './it/verifica-accesso.js';
 import { testiAnalisi } from './it/analisi.js';
 import { testiProcedure } from './it/procedure.js';
 import { testiRicerca } from './it/ricerca.js';
+import { testiLottiProduzione } from './it/lotti-produzione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -50,6 +51,7 @@ import { testiRifiuti } from './it/rifiuti.js';
 import { testiOrganigramma } from './it/organigramma.js';
 import { testiRegionale } from './it/regionale.js';
 import { testiIgiene } from './it/igiene.js';
+import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -82,6 +84,7 @@ export const it = {
   ...testiAnalisi,
   ...testiProcedure,
   ...testiRicerca,
+  ...testiLottiProduzione,
 
   // ── fine corsia A ──
   // ── corsia B ──
@@ -99,5 +102,6 @@ export const it = {
   ...testiOrganigramma,
   ...testiRegionale,
   ...testiIgiene,
+  ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;

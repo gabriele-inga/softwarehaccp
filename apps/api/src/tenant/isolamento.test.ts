@@ -96,6 +96,19 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   await appTest.admin`insert into preparazione
     (tenant_id, sede_id, nome, lotto_interno, preparata_il, creato_da)
     values (${t.slice(3)}, ${sedeId}, ${`Sugo ${marca}`}, ${`P-${marca}`}, now(), ${m?.id ?? ''})`;
+  // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
+  const ricetta = (
+    await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })
+  ).json<{ id: string }>();
+  const lottoProduzione = await chiama('POST', `${t}/sedi/${sedeId}/lotti-produzione`, admin, {
+    ricettaId: ricetta.id,
+    prodottoIl: '2026-12-12',
+    quantita: 10,
+    unita: 'kg',
+    codice: marca,
+    linea: `Linea ${marca}`,
+  });
+  expect(lottoProduzione.statusCode).toBe(201);
 }
 
 beforeAll(async () => {

@@ -238,7 +238,9 @@ export function PaginaStoricoPulizie() {
                       <span className="flex min-w-0 flex-col gap-1">
                         <span className="font-medium">{v.superficie}</span>
                         <span className="text-sm text-neutro-600">
-                          {[dataOra(v.eseguitaIl), v.locale].filter(Boolean).join(' · ')}
+                          {[dataOra(v.eseguitaIl), v.locale, v.prodotto]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                         <span className="text-sm">{t('registrataDa', { addetto: v.addetto })}</span>
                         <Segni v={v} />
@@ -274,6 +276,9 @@ export function PaginaStoricoPulizie() {
                     <td className={classiTabella.cella}>
                       <span className="font-medium">{v.superficie}</span>
                       {v.locale ? <span className="block text-neutro-600">{v.locale}</span> : null}
+                      {v.prodotto ? (
+                        <span className="block text-neutro-600">{v.prodotto}</span>
+                      ) : null}
                     </td>
                     <td className={classiTabella.cella}>{v.addetto}</td>
                     <td className={classiTabella.cella}>

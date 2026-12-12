@@ -487,6 +487,8 @@ export {
   type SfidaCodiceEmail,
   type SfidaCodiceLetta,
 } from './codice-email.js';
+// F-204: lotti di produzione con codice da formato configurabile.
+export * from './lotti-produzione.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {
@@ -623,4 +625,5 @@ export {
   salvaConservazioneIgiene,
   type RigaNonDisponibilita,
 } from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──
