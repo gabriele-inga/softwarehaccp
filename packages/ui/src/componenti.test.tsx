@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { Badge } from './Badge.js';
+import { AreaTesto, CampoTesto, Selezione } from './Controlli.js';
 import { IndicatoreStato } from './IndicatoreStato.js';
+import { ContenitorePagina, IntestazionePagina } from './Pagina.js';
 import { Pulsante } from './Pulsante.js';
+import { IntestazioneScheda, Scheda } from './Scheda.js';
 
 afterEach(cleanup);
 
@@ -32,6 +36,13 @@ describe('Pulsante', () => {
     expect(pulsante.className).toContain('min-h-tocco');
   });
 
+  it('su desktop è compatto, su mobile resta alto 48 px', () => {
+    render(<Pulsante>Salva</Pulsante>);
+    const classiPulsante = screen.getByRole('button', { name: 'Salva' }).className.split(' ');
+    expect(classiPulsante).toContain('min-h-tocco');
+    expect(classiPulsante).toContain('md:min-h-controllo');
+  });
+
   it('con asChild applica lo stile al figlio senza creare un button', () => {
     render(
       <Pulsante asChild variante="secondario">
@@ -39,8 +50,139 @@ describe('Pulsante', () => {
       </Pulsante>,
     );
     const link = screen.getByRole('link', { name: 'Registri' });
-    expect(link.className).toContain('border');
+    expect(link.className).toContain('shadow-pulsante');
     expect(link.hasAttribute('type')).toBe(false);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['primario', 'bg-primario'],
+    ['secondario', 'bg-superficie'],
+    ['fantasma', 'text-neutro-700'],
+    ['critico', 'bg-tono-critico-forte'],
+  ] as const)('variante %s usa i token %s', (variante, classe) => {
+    render(<Pulsante variante={variante}>Azione</Pulsante>);
+    expect(screen.getByRole('button', { name: 'Azione' }).className).toContain(classe);
+  });
+
+  it('la dimensione compatto riduce solo su desktop; grande occupa tutta la larghezza', () => {
+    render(
+      <>
+        <Pulsante dimensione="compatto">Piccolo</Pulsante>
+        <Pulsante dimensione="grande">Grande</Pulsante>
+      </>,
+    );
+    const piccolo = screen.getByRole('button', { name: 'Piccolo' }).className;
+    expect(piccolo).toContain('min-h-tocco');
+    expect(piccolo).toContain('md:min-h-8');
+    expect(piccolo).not.toContain('md:min-h-controllo');
+    expect(screen.getByRole('button', { name: 'Grande' }).className).toContain('w-full');
+  });
+});
+
+describe('Badge', () => {
+  it.each(['successo', 'attenzione', 'critico', 'info', 'neutro'] as const)(
+    'tono %s: colori del tono e testo visibile',
+    (tono) => {
+      const { container } = render(<Badge tono={tono}>Etichetta</Badge>);
+      const radice = container.firstElementChild;
+      expect(radice?.getAttribute('data-tono')).toBe(tono);
+      expect(radice?.className).toContain(`bg-tono-${tono}-sfondo`);
+      expect(radice?.className).toContain(`text-tono-${tono}`);
+      expect(screen.getByText('Etichetta')).toBeDefined();
+    },
+  );
+
+  it('senza tono è neutro; l’icona è decorativa', () => {
+    const { container } = render(<Badge icona={<svg data-testid="icona" />}>Bozza</Badge>);
+    expect(container.firstElementChild?.getAttribute('data-tono')).toBe('neutro');
+    expect(screen.getByTestId('icona').parentElement?.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('Scheda', () => {
+  it('ha superficie, ombra e spaziatura; senza spaziatura il contenuto va a filo', () => {
+    const { container, rerender } = render(<Scheda>Contenuto</Scheda>);
+    const scheda = container.firstElementChild;
+    expect(scheda?.className).toContain('bg-superficie');
+    expect(scheda?.className).toContain('shadow-scheda');
+    expect(scheda?.className).toContain('p-4');
+    rerender(<Scheda spaziatura="nessuno">Contenuto</Scheda>);
+    expect(container.firstElementChild?.className).not.toContain('p-4');
+  });
+
+  it('l’intestazione ha un titolo h2 (o h3) e le azioni', () => {
+    render(
+      <IntestazioneScheda
+        titolo="Frigoriferi"
+        descrizione="3 punti"
+        azioni={<button type="button">Aggiungi</button>}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 2, name: 'Frigoriferi' })).toBeDefined();
+    expect(screen.getByText('3 punti')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Aggiungi' })).toBeDefined();
+    cleanup();
+    render(<IntestazioneScheda titolo="Dettaglio" livello={3} />);
+    expect(screen.getByRole('heading', { level: 3, name: 'Dettaglio' })).toBeDefined();
+  });
+});
+
+describe('Pagina', () => {
+  it('IntestazionePagina: un solo h1 con sottotitolo, azioni, indietro e accessori', () => {
+    render(
+      <IntestazionePagina
+        titolo="Non conformità"
+        sottotitolo="Via Roma 1"
+        azioni={<button type="button">Nuova</button>}
+        indietro={<a href="/indietro">Indietro</a>}
+        accessori={<Badge tono="critico">4 aperte</Badge>}
+      />,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Non conformità' })).toBeDefined();
+    expect(screen.getByText('Via Roma 1')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Nuova' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Indietro' })).toBeDefined();
+    expect(screen.getByText('4 aperte')).toBeDefined();
+  });
+
+  it.each([
+    ['stretta', 'max-w-2xl'],
+    ['normale', 'max-w-4xl'],
+    ['larga', 'max-w-6xl'],
+  ] as const)('ContenitorePagina %s → %s', (larghezza, classe) => {
+    const { container } = render(<ContenitorePagina larghezza={larghezza}>x</ContenitorePagina>);
+    expect(container.firstElementChild?.className).toContain(classe);
+  });
+});
+
+describe('Controlli dei moduli', () => {
+  it('senza errore: bordo normale e nessun aria-invalid', () => {
+    render(<CampoTesto aria-label="Prodotto" />);
+    const campo = screen.getByRole('textbox', { name: 'Prodotto' });
+    expect(campo.hasAttribute('aria-invalid')).toBe(false);
+    expect(campo.className).toContain('border-bordo-controllo');
+    expect(campo.className).toContain('min-h-tocco');
+  });
+
+  it('con errore: aria-invalid e bordo rosso, su input, select e textarea', () => {
+    render(
+      <>
+        <CampoTesto aria-label="Prodotto" errore />
+        <Selezione aria-label="Fornitore" errore>
+          <option>Uno</option>
+        </Selezione>
+        <AreaTesto aria-label="Note" errore />
+      </>,
+    );
+    for (const el of [
+      screen.getByRole('textbox', { name: 'Prodotto' }),
+      screen.getByRole('combobox', { name: 'Fornitore' }),
+      screen.getByRole('textbox', { name: 'Note' }),
+    ]) {
+      expect(el.getAttribute('aria-invalid')).toBe('true');
+      expect(el.className).toContain('border-tono-critico-forte');
+    }
   });
 });

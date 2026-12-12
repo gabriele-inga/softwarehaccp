@@ -37,6 +37,27 @@ describe('token del tema', () => {
     ['neutro-600', 'neutro-50'],
     ['neutro-700', 'neutro-100'],
     ['neutro-900', 'neutro-50'],
+    // F-200: superfici, barra scura, accento e toni dei badge
+    ['neutro-900', 'sfondo'],
+    ['neutro-700', 'sfondo'],
+    ['neutro-600', 'superficie'],
+    ['neutro-500', 'superficie'],
+    ['neutro-700', 'laterale'],
+    ['neutro-900', 'laterale'],
+    ['barra-testo', 'barra'],
+    ['barra-testo-tenue', 'barra'],
+    ['barra-testo', 'barra-tenue'],
+    ['barra-testo-tenue', 'barra-tenue'],
+    ['accento', 'superficie'],
+    ['accento', 'sfondo'],
+    ['accento-scuro', 'accento-tenue'],
+    ['primario-scuro', 'primario-tenue'],
+    ['tono-successo', 'tono-successo-sfondo'],
+    ['tono-attenzione', 'tono-attenzione-sfondo'],
+    ['tono-critico', 'tono-critico-sfondo'],
+    ['tono-info', 'tono-info-sfondo'],
+    ['tono-neutro', 'tono-neutro-sfondo'],
+    ['superficie', 'tono-critico-forte'],
   ])('%s su %s ha contrasto AA (≥ 4,5:1)', (testo, sfondo) => {
     expect(contrasto(colore(testo), colore(sfondo))).toBeGreaterThanOrEqual(4.5);
   });
@@ -45,8 +66,25 @@ describe('token del tema', () => {
     expect(contrasto(colore('primario'), BIANCO)).toBeGreaterThanOrEqual(4.5);
   });
 
+  // WCAG 1.4.11: bordi dei controlli e anello di focus ≥ 3:1 con ciò che li circonda.
+  it.each([
+    ['bordo-controllo', 'superficie'],
+    ['accento', 'superficie'],
+    ['accento', 'sfondo'],
+    ['barra-bordo', 'barra'],
+  ])('%s su %s è distinguibile come elemento grafico (≥ 3:1)', (a, b) => {
+    expect(contrasto(colore(a), colore(b))).toBeGreaterThanOrEqual(3);
+  });
+
   it('i tre stati hanno colori distinti', () => {
     const stati = ['stato-ok', 'stato-attenzione', 'stato-critico'].map(colore);
     expect(new Set(stati).size).toBe(3);
+  });
+
+  it('i cinque toni dei badge hanno sfondi distinti', () => {
+    const toni = ['successo', 'attenzione', 'critico', 'info', 'neutro'].map((t) =>
+      colore(`tono-${t}-sfondo`),
+    );
+    expect(new Set(toni).size).toBe(5);
   });
 });

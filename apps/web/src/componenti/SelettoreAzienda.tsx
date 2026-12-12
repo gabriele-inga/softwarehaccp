@@ -17,7 +17,11 @@ export function SelettoreAzienda({ tenantId }: { tenantId: string }) {
   const corrente = aziende.find((m) => m.tenantId === tenantId);
 
   if (aziende.length <= 1) {
-    return <p className="truncate font-semibold">{corrente?.ragioneSociale ?? t('nomeApp')}</p>;
+    return (
+      <p className="truncate text-sm font-semibold md:text-base">
+        {corrente?.ragioneSociale ?? t('nomeApp')}
+      </p>
+    );
   }
   return (
     <div className="flex min-w-0 items-center gap-2">
@@ -30,7 +34,7 @@ export function SelettoreAzienda({ tenantId }: { tenantId: string }) {
         onChange={(e) => {
           void navigate({ to: '/t/$tenantId', params: { tenantId: e.currentTarget.value } });
         }}
-        className="min-h-tocco w-full min-w-0 truncate rounded-md border border-neutro-300 bg-white px-2 font-semibold"
+        className="min-h-tocco w-full min-w-0 truncate rounded-md border border-barra-bordo bg-barra-tenue px-2 font-semibold text-barra-testo md:min-h-controllo md:text-sm"
       >
         {aziende.map((m) => (
           <option key={m.tenantId} value={m.tenantId}>

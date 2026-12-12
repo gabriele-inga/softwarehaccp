@@ -1,35 +1,95 @@
 /*
- * Design token dell'interfaccia (Tailwind v4, docs/07 "Linee guida UI").
- * Neutri caldi + tre stati. Ogni stato va sempre mostrato con icona e testo
- * (IndicatoreStato), mai con il solo colore. Coppie testo/sfondo con contrasto AA.
+ * Design token dell'interfaccia (Tailwind v4, F-200; documentazione: docs/design/design-system.md).
+ * Direzione: gestionale chiaro e denso — sfondo grigio, schede bianche con ombra leggera,
+ * barra superiore scura, pulsante primario scuro, badge colorati che staccano.
+ * Ogni stato va sempre mostrato con icona e testo (IndicatoreStato), mai con il solo colore.
+ * Coppie testo/sfondo con contrasto AA (verificate in tema.test.ts).
  */
 @theme {
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
 
-  /* Neutri (grigi caldi) */
-  --color-neutro-50: #fafaf9;
-  --color-neutro-100: #f5f5f4;
-  --color-neutro-200: #e7e5e4;
-  --color-neutro-300: #d6d3d1;
-  --color-neutro-500: #78716c;
-  --color-neutro-600: #57534e;
-  --color-neutro-700: #44403c;
-  --color-neutro-900: #1c1917;
+  /* Neutri (grigi) */
+  --color-neutro-50: #f7f7f7;
+  --color-neutro-100: #f1f1f1;
+  --color-neutro-200: #e3e3e3;
+  --color-neutro-300: #cccccc;
+  --color-neutro-500: #707070;
+  --color-neutro-600: #5c5c5c;
+  --color-neutro-700: #474747;
+  --color-neutro-900: #1a1a1a;
 
-  /* Azione primaria */
-  --color-primario: #0f766e;
-  --color-primario-scuro: #115e59;
+  /* Superfici */
+  --color-sfondo: #f1f1f1;
+  --color-superficie: #ffffff;
+  --color-superficie-tenue: #f7f7f7;
+  --color-laterale: #ebebeb;
+  --color-bordo: #e3e3e3;
+  --color-bordo-controllo: #8a8a8a;
+
+  /* Barra superiore scura */
+  --color-barra: #1a1a1a;
+  --color-barra-tenue: #303030;
+  --color-barra-bordo: #737373;
+  --color-barra-testo: #ffffff;
+  --color-barra-testo-tenue: #d4d4d4;
+
+  /* Azione primaria: pulsante scuro. L'accento (marchio, link, focus) resta il verde petrolio. */
+  --color-primario: #303030;
+  --color-primario-scuro: #1a1a1a;
   --color-primario-testo: #ffffff;
-  --color-primario-tenue: #ccfbf1;
+  --color-primario-tenue: #e3e3e3;
+  --color-accento: #0f766e;
+  --color-accento-scuro: #115e59;
+  --color-accento-tenue: #ccfbf1;
 
-  /* Stati: verde = ok/eseguito, giallo = attenzione/da fare, rosso = fuori limite/mancato */
-  --color-stato-ok: #166534;
-  --color-stato-ok-sfondo: #dcfce7;
-  --color-stato-attenzione: #854d0e;
-  --color-stato-attenzione-sfondo: #fef9c3;
-  --color-stato-critico: #991b1b;
-  --color-stato-critico-sfondo: #fee2e2;
+  /* Toni dei badge: sfondo saturo-tenue e testo scuro dello stesso colore. */
+  --color-tono-successo: #0c5132;
+  --color-tono-successo-sfondo: #b4f3c8;
+  --color-tono-attenzione: #4f4200;
+  --color-tono-attenzione-sfondo: #ffe680;
+  --color-tono-critico: #8e1022;
+  --color-tono-critico-sfondo: #fecdd3;
+  --color-tono-info: #00466e;
+  --color-tono-info-sfondo: #c6e6ff;
+  --color-tono-neutro: #303030;
+  --color-tono-neutro-sfondo: #e3e3e3;
+  --color-tono-critico-forte: #c41230;
 
-  /* Target touch minimo (docs/07: ≥ 48 px) */
+  /* Stati HACCP: verde = ok/eseguito, giallo = attenzione/da fare, rosso = fuori limite/mancato */
+  --color-stato-ok: #0c5132;
+  --color-stato-ok-sfondo: #b4f3c8;
+  --color-stato-attenzione: #4f4200;
+  --color-stato-attenzione-sfondo: #ffe680;
+  --color-stato-critico: #8e1022;
+  --color-stato-critico-sfondo: #fecdd3;
+
+  /* Raggi (rounded-lg = schede e pulsanti) */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Ombre */
+  --shadow-scheda: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.05);
+  --shadow-pulsante:
+    inset 0 -1px 0 0 #b5b5b5, inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 0.5px 0 1.5px #ffffff;
+  --shadow-pulsante-scuro:
+    inset 0 -1px 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px #303030,
+    inset 0 0.5px 0 1.5px rgb(255 255 255 / 0.25);
+  --shadow-voce-attiva: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.06);
+
+  /* Tipografia (scala ridotta, densità da gestionale) */
+  --text-titolo-pagina: 1.5rem;
+  --text-titolo-pagina--line-height: 2rem;
+  --text-titolo-pagina--font-weight: 700;
+  --text-titolo-sezione: 1.0625rem;
+  --text-titolo-sezione--line-height: 1.5rem;
+  --text-titolo-sezione--font-weight: 650;
+
+  /* Altezze: target touch minimo su mobile (docs/07: ≥ 48 px), controlli compatti su desktop */
   --spacing-tocco: 3rem;
+  --spacing-controllo: 2.25rem;
+  --spacing-barra: 3.5rem;
 }

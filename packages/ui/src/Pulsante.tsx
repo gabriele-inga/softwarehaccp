@@ -4,17 +4,23 @@ import type { ComponentProps } from 'react';
 import { classi } from './classi.js';
 
 export const variantiPulsante = cva(
-  'inline-flex min-h-tocco items-center justify-center gap-2 rounded-lg px-4 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primario disabled:pointer-events-none disabled:opacity-50',
+  // F-200: compatto su desktop (h 36 px, testo 14 px), sempre ≥ 48 px su mobile (docs/07).
+  'inline-flex min-h-tocco items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variante: {
-        primario: 'bg-primario text-primario-testo hover:bg-primario-scuro',
-        secondario: 'border border-neutro-300 bg-white text-neutro-900 hover:bg-neutro-100',
-        fantasma: 'text-neutro-700 hover:bg-neutro-100',
+        primario:
+          'bg-primario text-primario-testo shadow-pulsante-scuro hover:bg-primario-scuro active:shadow-none',
+        secondario:
+          'bg-superficie text-neutro-900 shadow-pulsante hover:bg-superficie-tenue active:bg-neutro-200 active:shadow-none',
+        fantasma: 'text-neutro-700 hover:bg-neutro-200',
+        critico:
+          'bg-tono-critico-forte text-white shadow-pulsante-scuro hover:bg-tono-critico active:shadow-none',
       },
       dimensione: {
-        normale: '',
+        normale: 'md:min-h-controllo md:px-3 md:text-sm',
         grande: 'w-full text-lg',
+        compatto: 'md:min-h-8 md:px-2 md:text-xs',
       },
     },
     defaultVariants: { variante: 'primario', dimensione: 'normale' },
