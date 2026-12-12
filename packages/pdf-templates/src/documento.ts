@@ -57,6 +57,8 @@ export interface DocumentoPdf {
    * i dati sono già passati da `escapa`. Calcolata solo se serve.
    */
   anteprima: () => string;
+  /** F-307: fogli di etichette, senza intestazione né piè di pagina (pagina tutta utile). */
+  senzaIntestazione?: boolean;
 }
 
 const STILE = `

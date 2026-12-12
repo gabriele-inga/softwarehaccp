@@ -54,6 +54,7 @@ const app = buildApp({
   accodaEmail,
   urlApp: config.auth.baseUrl,
   subResponsabili: config.subResponsabili,
+  ...(config.chiavePubblicaPush ? { chiavePubblicaPush: config.chiavePubblicaPush } : {}),
   // F-076: la richiesta è già salvata; se l'accodamento fallisce l'errore torna all'utente.
   accodaExport: async (job) => {
     await coda.accoda(CODA_EXPORT, schemaJobExport.parse(job));
