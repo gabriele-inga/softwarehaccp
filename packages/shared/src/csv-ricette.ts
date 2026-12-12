@@ -18,15 +18,25 @@ import {
 } from './materie-prime.js';
 import { RIGHE_MAX_COMPOSIZIONE, TIPI_RICETTA, UNITA_INGREDIENTE } from './ricette.js';
 
+/**
+ * F-314: un file salvato in una codifica diversa da UTF-8 (es. Windows-1252 da Excel) arriva
+ * con il carattere di sostituzione al posto delle lettere accentate: si rifiuta invece di
+ * importare nomi storpiati.
+ */
+export const ERRORE_CODIFICA_CSV =
+  'Il file non è in UTF-8: salvalo come «CSV UTF-8» e riprova (le lettere accentate risultano illeggibili)';
+const codificaErrata = (testo: string) => testo.includes('\uFFFD');
+
 /** Limiti tecnici dell'import (non normativi): dimensione del testo e righe. */
-export const LIMITI_IMPORT_CSV = { caratteri: 2_000_000, righe: 5000 } as const;
+export const LIMITI_IMPORT_CSV = { caratteri: 1_000_000, righe: 5000 } as const;
 
 const BOM = '﻿';
 
 /** Testo della cella reso innocuo per i fogli di calcolo. */
 export function cellaSicura(v: string | number | null | undefined): string {
   const t = v === null || v === undefined ? '' : String(v);
-  const sicura = /^[=+\-@\t\r]/.test(t) ? `'${t}` : t;
+  // Anche «'=…» riceve l'apostrofo: in lettura se ne toglie sempre uno solo.
+  const sicura = /^'*[=+\-@\t\r]/.test(t) ? `'${t}` : t;
   return /[;"\n\r]/.test(sicura) ? `"${sicura.replaceAll('"', '""')}"` : sicura;
 }
 
@@ -72,7 +82,7 @@ export function leggiCsv(testo: string): string[][] {
   }
   // Apostrofo di difesa tolto; righe del tutto vuote ignorate.
   return righe
-    .map((r) => r.map((x) => (/^'[=+\-@\t\r]/.test(x) ? x.slice(1) : x).trim()))
+    .map((r) => r.map((x) => (/^'+[=+\-@\t\r]/.test(x) ? x.slice(1) : x).trim()))
     .filter((r) => r.some((x) => x !== ''));
 }
 
@@ -210,6 +220,7 @@ export function analizzaCsvSchede(
   testo: string,
   nomiEsistenti: ReadonlySet<string>,
 ): AnalisiSchede {
+  if (codificaErrata(testo)) return { errori: [ERRORE_CODIFICA_CSV], righe: [] };
   const tabella = leggiCsv(testo);
   const [intestazione, ...corpo] = tabella;
   if (!intestazione) return { errori: ['File vuoto'], righe: [] };
@@ -357,6 +368,7 @@ export function analizzaCsvRicette(
   materie: ReadonlySet<string>,
   ricetteEsistenti: ReadonlySet<string>,
 ): { errori: string[]; ricette: RicettaAnalizzata[] } {
+  if (codificaErrata(testo)) return { errori: [ERRORE_CODIFICA_CSV], ricette: [] };
   const tabella = leggiCsv(testo);
   const [intestazione, ...corpo] = tabella;
   if (!intestazione) return { errori: ['File vuoto'], ricette: [] };

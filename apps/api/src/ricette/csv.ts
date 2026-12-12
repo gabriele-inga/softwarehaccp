@@ -30,6 +30,7 @@ import {
   chiaveNome,
   csvRicette,
   csvSchede,
+  LIMITI_IMPORT_CSV,
   LIVELLI_MAX_RICETTA,
   livelliCatena,
   ordinaAllergeni,
@@ -50,6 +51,13 @@ import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.
 import { richiediLetturaRicette } from './rotte.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 422: schemaErrore };
+
+/**
+ * Byte massimi del corpo dell'import (parametro tecnico): i caratteri ammessi per 4 byte
+ * (UTF-8 ed escape JSON), così il limite che scatta è quello sui caratteri, con errore
+ * leggibile, e non il 413 del server.
+ */
+const LIMITE_CORPO_IMPORT = LIMITI_IMPORT_CSV.caratteri * 4 + 1024;
 
 function inviaCsv(reply: FastifyReply, nome: string, testo: string) {
   return reply
@@ -90,6 +98,8 @@ export function rotteCsvRicette(istanza: FastifyInstance, { db }: { db: Db }): v
   app.post(
     '/materie-prime/importa',
     {
+      // F-314: corpo fino a LIMITI_IMPORT_CSV.caratteri anche con caratteri accentati.
+      bodyLimit: LIMITE_CORPO_IMPORT,
       schema: {
         tags: ['materie-prime'],
         summary: 'Import CSV delle schede: anteprima, poi conferma (tutto o niente)',
@@ -212,6 +222,7 @@ export function rotteCsvRicette(istanza: FastifyInstance, { db }: { db: Db }): v
   app.post(
     '/ricette/importa',
     {
+      bodyLimit: LIMITE_CORPO_IMPORT,
       schema: {
         tags: ['ricette'],
         summary: 'Import CSV delle ricette: anteprima, poi conferma (tutto o niente)',

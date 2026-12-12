@@ -4,7 +4,7 @@
  * date, lotto, dichiarazione nutrizionale). Lettura come le ricette; scrittura con
  * `config_registri` in scrittura, come la composizione delle ricette. Ogni modifica va
  * nell'audit log. Il PDF è l'export `etichetta_prodotto`.
- * F-309: pagina pubblica (e-label) attivabile per prodotto, letta senza sessione da `/e/:token`
+ * F-309: pagina pubblica (e-label) attivabile per prodotto, letta senza sessione da `/e?t=`
  * con i soli campi già in etichetta; nessun cookie né statistica delle visite.
  * Fonti: docs/ricerche/F-304-etichetta-ue.md, docs/ricerche/F-309-e-label.md
  */
@@ -268,13 +268,14 @@ export function rotteEtichettePubbliche(
   { db, limitatore = new Limitatore() }: { db: Db; limitatore?: Limitatore },
 ): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
+  // F-314: token nella query, non nel percorso: i log tengono il percorso e tolgono la query.
   app.get(
-    '/e/:token',
+    '/e',
     {
       schema: {
         tags: ['etichette'],
         summary: 'Pagina pubblica del prodotto (e-label): solo le informazioni dell’etichetta',
-        params: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }),
+        querystring: z.object({ t: z.string().regex(/^[0-9a-f]{64}$/) }),
         response: { 200: schemaEtichettaPubblica, 404: schemaErrore, 429: schemaErrore },
       },
     },
@@ -284,7 +285,7 @@ export function rotteEtichettePubbliche(
         void reply.header('retry-after', String(attesa));
         throw new ErroreApi(429, 'TROPPE_RICHIESTE', 'Troppe richieste, riprova più tardi');
       }
-      const trovata = await etichettaPerToken(db, req.params.token);
+      const trovata = await etichettaPerToken(db, req.query.t);
       if (!trovata) throw new ErroreApi(404, 'NON_TROVATO', 'Pagina non disponibile');
       const ctx = { tenantId: trovata.tenantId, userId: UTENTE_SISTEMA, sedi: '*' as const };
       const pubblica = await withTenant(db, ctx, async (tx) => {

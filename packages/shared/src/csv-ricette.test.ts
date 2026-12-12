@@ -7,6 +7,7 @@ import {
   chiaveNome,
   csvRicette,
   csvSchede,
+  ERRORE_CODIFICA_CSV,
   leggiCsv,
   numeroCsv,
   scriviCsv,
@@ -16,6 +17,9 @@ describe('CSV: lettura, scrittura e difesa dalle formule (F-312)', () => {
   it('virgolette, separatori, BOM, CRLF e celle formula', () => {
     expect(cellaSicura('=SOMMA(A1)')).toBe("'=SOMMA(A1)");
     expect(cellaSicura('@x')).toBe("'@x");
+    // Testo che inizia già con l'apostrofo: se ne aggiunge un altro, la rilettura lo toglie.
+    expect(cellaSicura("'=x")).toBe("''=x");
+    expect(leggiCsv(scriviCsv(['a'], [["'=x"], ["'\tx"]])).slice(1)).toEqual([["'=x"], ["'\tx"]]);
     expect(cellaSicura('a;b "c"')).toBe('"a;b ""c"""');
     expect(cellaSicura(12.5)).toBe('12.5');
     const t = scriviCsv(['a', 'b'], [['=1+1', 'x;y']]);
@@ -170,6 +174,17 @@ describe('ricette in CSV', () => {
       'riga 2: quantità non valida',
       'riga 2: unità (usare g, kg, ml, l, pz)',
       '«Torta» usa sé stessa',
+    ]);
+  });
+
+  it('F-314: file non UTF-8 rifiutato con un messaggio chiaro', () => {
+    // «Città» in Windows-1252 letto come UTF-8.
+    const testo = new TextDecoder('utf-8').decode(
+      new Uint8Array([0x6e, 0x6f, 0x6d, 0x65, 0x0a, 0x43, 0x69, 0x74, 0x74, 0xe0]),
+    );
+    expect(analizzaCsvSchede(testo, new Set()).errori).toEqual([ERRORE_CODIFICA_CSV]);
+    expect(analizzaCsvRicette(`ricetta\n${testo}`, new Set(), new Set()).errori).toEqual([
+      ERRORE_CODIFICA_CSV,
     ]);
   });
 });
