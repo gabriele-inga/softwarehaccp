@@ -271,4 +271,4 @@ Strumenti di misura della sede (termometri, sonde, registratori, bilance…) con
 
 Colonne nuove: `punto_controllo.strumento_obbligatorio boolean default false` (la compilazione chiede lo strumento usato); `registrazione.strumento_id uuid` (FK composta `registrazione_strumento_fk` → `strumento_misura`), incluso nell'hash della versione solo se valorizzato (`registrazione_contenuto` aggiornata: gli hash esistenti non cambiano). `scadenza_avvisata.entita_tipo` ammette `strumento_misura`.
 
-RLS + FORCE, `tenant_isolation` e `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE` su `strumento_misura`, `SELECT, INSERT` su `verifica_strumento`. Migrazioni `0157_strumenti_misura.sql`, `0158_strumenti_misura_rls.sql` (erano 0118–0119, rigenerate dopo il merge di master).
+RLS + FORCE, `tenant_isolation` e `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE` su `strumento_misura`, `SELECT, INSERT` su `verifica_strumento`. Migrazioni `0160_strumenti_misura.sql`, `0161_strumenti_misura_rls.sql` (erano 0118–0119, poi 0157–0158; rigenerate dopo i merge di master).
