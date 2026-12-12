@@ -471,6 +471,7 @@ export {
 // ── corsia A ──
 export * from './manuali.js';
 export * from './dati-legali.js';
+export * from './accesso-ispettore.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

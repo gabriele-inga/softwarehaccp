@@ -1086,6 +1086,20 @@
       "when": 1797090452411,
       "tag": "0154_titolare_scia_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1797090617683,
+      "tag": "0155_accesso_ispettore",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1797090631778,
+      "tag": "0156_accesso_ispettore_rls",
+      "breakpoints": true
     }
   ]
 }
