@@ -14,7 +14,6 @@ PORTA_HTTPS=$((PORTA + 1))
 POSTGRES_PASSWORD=$(casuale)
 APP_DB_PASSWORD=$(casuale)
 AUTH_SECRET=$(casuale)$(casuale)
-DUE_FATTORI_CHIAVE=$(head -c 32 /dev/urandom | base64)
 STORAGE_ACCESS_KEY=smoke-storage
 STORAGE_SECRET_KEY=$(casuale)
 SMTP_URL=smtp://localhost:25
@@ -56,16 +55,6 @@ chiama() { # metodo percorso [corpo]
 }
 chiama POST /auth/registrazione '{"email":"smoke@esempio.it","password":"una-password-di-prova-lunga","nome":"Smoke"}' >/dev/null
 T=$(chiama POST /tenant '{"ragioneSociale":"Prova smoke"}' | json .id)
-# L'amministratore deve attivare la verifica in due passaggi (F-011): codice TOTP calcolato qui.
-SEGRETO=$(chiama POST /auth/2fa/attiva | json .segreto)
-CODICE=$(node -e "
-const b32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bit='';
-for(const c of process.argv[1].replace(/[\s=]/g,'').toUpperCase())bit+=b32.indexOf(c).toString(2).padStart(5,'0');
-const k=Buffer.from(bit.match(/.{8}/g).map(x=>parseInt(x,2)));
-const t=Buffer.alloc(8);t.writeBigUInt64BE(BigInt(Math.floor(Date.now()/30000)));
-const h=require('crypto').createHmac('sha1',k).update(t).digest();const o=h[19]&15;
-console.log(String((h.readUInt32BE(o)&0x7fffffff)%1e6).padStart(6,'0'));" "$SEGRETO")
-chiama POST /auth/2fa/conferma "{\"codice\":\"$CODICE\"}" >/dev/null
 CONTENUTO='%PDF-1.7 prova smoke'
 SHA=$(printf '%s' "$CONTENUTO" | sha256sum | cut -d' ' -f1)
 RISPOSTA=$(chiama POST "/t/$T/file/upload-url" "{\"nome\":\"prova.pdf\",\"mime\":\"application/pdf\",\"dimensione\":${#CONTENUTO},\"sha256\":\"$SHA\",\"funzionalita\":\"documenti\",\"sedeId\":null}")

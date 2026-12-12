@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { passwordCompromessa } from './password-comuni.js';
-import type { Ruolo } from './permessi.js';
+import { RUOLI, type Ruolo } from './permessi.js';
 
 /** Lunghezza minima della password (docs/10). La massima limita il costo di argon2id. */
 export const PASSWORD_MIN = 12;
@@ -72,22 +72,50 @@ export const ATTESA_REINVIO_VERIFICA_SECONDI = 60;
 export const RUOLI_DUE_FATTORI: readonly Ruolo[] = ['admin', 'consulente'];
 
 /**
- * F-235: ruoli per cui la verifica in due passaggi è obbligatoria. Vuoto: la 2FA con l'app di
- * autenticazione (TOTP) non si attiva più dall'interfaccia; tornerà obbligatoria con il codice
- * via email (F-236).
+ * F-236: verifica in due passaggi con un codice monouso inviato per email al login (sostituisce
+ * la TOTP di F-011). Parametri tecnici di sicurezza, non valori HACCP: unico punto usato da api,
+ * testo dell'email e interfaccia. // ESEMPIO – valore dimostrativo (modificabile qui)
  */
-export const RUOLI_DUE_FATTORI_OBBLIGATORIA: readonly Ruolo[] = [];
+export const CODICE_EMAIL = {
+  /** Cifre del codice. */
+  cifre: 6,
+  /** Validità di un codice dall'invio. */
+  validitaMinuti: 10,
+  /** Durata massima della sfida (password corretta, sessione non ancora aperta). */
+  durataSfidaMinuti: 15,
+  /** Codici errati ammessi in una sfida (anche dopo un reinvio) prima di ripartire dalla password. */
+  tentativiPerSfida: 5,
+  /** Invii in una sfida (il primo compreso). */
+  inviiPerSfida: 3,
+  /** Attesa minima tra due invii nella stessa sfida. */
+  attesaReinvioSecondi: 60,
+  /** Codici errati per account (tutte le sfide) che bloccano la verifica fino a fine finestra. */
+  fallitiPerAccount: 10,
+  finestraBloccoMinuti: 15,
+} as const;
 
-/**
- * F-011: codice dell'app di autenticazione (6 cifre) o codice di backup (lettere e cifre, il
- * trattino è facoltativo). Spazi ignorati.
- */
-export const schemaCodiceDueFattori = z.object({
+/** F-236: codice ricevuto via email (solo cifre; spazi ignorati). */
+export const schemaCodiceEmail = z.object({
   codice: z
     .string()
     .transform((v) => v.replace(/\s+/g, ''))
     .pipe(
-      z.string().regex(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { error: 'Codice non valido' }),
+      z.string().regex(new RegExp(`^\\d{${String(CODICE_EMAIL.cifre)}}$`), {
+        error: `Il codice è di ${String(CODICE_EMAIL.cifre)} cifre`,
+      }),
     ),
 });
-export type DatiCodiceDueFattori = z.input<typeof schemaCodiceDueFattori>;
+export type DatiCodiceEmail = z.input<typeof schemaCodiceEmail>;
+
+/**
+ * F-236: ruoli dell'azienda per cui l'accesso richiede il codice via email (scelta
+ * dell'Amministratore; vuoto = nessuno). Senza ripetizioni.
+ */
+export const schemaVerificaAccesso = z.object({
+  ruoli: z
+    .array(z.enum(RUOLI))
+    .max(RUOLI.length)
+    .transform((r) => RUOLI.filter((x) => r.includes(x))),
+});
+export type DatiVerificaAccesso = z.input<typeof schemaVerificaAccesso>;
+export type VerificaAccesso = z.output<typeof schemaVerificaAccesso>;

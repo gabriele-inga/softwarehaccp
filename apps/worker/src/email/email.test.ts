@@ -49,6 +49,20 @@ describe('modelli email', () => {
     }
   });
 
+  it('F-236: codice di accesso nel corpo, mai nell’oggetto, senza link', () => {
+    const e = componiEmail('codice_accesso', { codice: '048213' }, URL_BASE);
+    expect(e.oggetto).toBe(`Codice di accesso a ${NOME_PRODOTTO}`);
+    expect(e.oggetto).not.toContain('048213');
+    expect(e.testo).toContain('Codice: 048213');
+    expect(e.html).toContain('048213');
+    expect(e.testo).toContain('10 minuti');
+    expect(e.html).not.toContain('<a href');
+    for (const codice of ['12345', '1234567', 'abcdef', '12345<']) {
+      expect(() => componiEmail('codice_accesso', { codice }, URL_BASE), codice).toThrow();
+    }
+    expect(() => componiEmail('codice_accesso', {}, URL_BASE)).toThrow();
+  });
+
   it('i link restano sempre dentro l’app', () => {
     expect(collegamento(URL_BASE, '/t/123/registri?x=1')).toBe(`${URL_BASE}/t/123/registri?x=1`);
     for (const p of [

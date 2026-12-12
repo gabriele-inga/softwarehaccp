@@ -19,9 +19,6 @@ import { avviaPgEmbedded } from '@haccp/db/pg-embedded';
 
 export const RADICE = fileURLToPath(new URL('..', import.meta.url));
 
-/** Chiave 2FA di sviluppo (la stessa di `.env.example`): l'api la rifiuta in produzione. */
-const CHIAVE_DUE_FATTORI_SVILUPPO = 'c3ZpbHVwcG8tc29sby1ub24tdXNhcmUtaW4tcHJvZC0=';
-
 export interface OpzioniAmbiente {
   /** Cartella di lavoro: dati di PostgreSQL, file caricati, ancore dell'audit. */
   cartella: string;
@@ -147,7 +144,6 @@ export async function avviaAmbiente(o: OpzioniAmbiente): Promise<Ambiente> {
       DATABASE_URL: `postgres://app_user:${passwordApp}@127.0.0.1:${String(portaPg)}/${nomeDb}`,
       AUTH_SECRET: 'segreto-di-sviluppo-locale-non-usare-in-produzione',
       AUTH_BASE_URL: urlWeb,
-      DUE_FATTORI_CHIAVE: CHIAVE_DUE_FATTORI_SVILUPPO,
       FILE_CARTELLA: join(o.cartella, 'file'),
       SMTP_URL: 'console://',
       EMAIL_MITTENTE: 'Registri HACCP <noreply@localhost>',

@@ -22,6 +22,7 @@ import {
   type ErroriCampi,
 } from '../accesso/comune.js';
 import { CampiAzienda } from './campi.js';
+import { VerificaAccesso } from './VerificaAccesso.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/azienda');
 
@@ -171,6 +172,12 @@ export function PaginaAzienda() {
           {t('aiutoLogo')}
         </p>
       </section>
+      {contesto.data.permessi.utenti.livello === 'nessuno' ? null : (
+        <VerificaAccesso
+          tenantId={tenantId}
+          modificabile={contesto.data.permessi.utenti.livello === 'gestione'}
+        />
+      )}
     </ContenitorePagina>
   );
 }

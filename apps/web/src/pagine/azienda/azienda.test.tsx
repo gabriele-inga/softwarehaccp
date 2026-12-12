@@ -27,7 +27,6 @@ const utente = {
 const me = (membership: unknown[]) => ({
   utente,
   membership,
-  dueFattori: { richiesta: false, attiva: false },
 });
 const azienda = (logoFileId: string | null = null) => ({
   id: TENANT,

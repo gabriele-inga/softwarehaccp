@@ -106,9 +106,9 @@ export const testiComune = {
     limitiNonValidi: 'I limiti non sono adatti ai campi del registro.',
     limitePiano:
       'Il piano dell’azienda non consente di aggiungerne altre. Archivia un elemento o contatta l’assistenza per cambiare piano.',
-    codiceNonValido: 'Codice non valido o già usato. Controlla l’ora del telefono e riprova.',
+    codiceNonValido: 'Codice non valido o già usato: controlla l’ultima email ricevuta e riprova.',
+    codiceScaduto: 'Il codice è scaduto: chiedine uno nuovo.',
     sfidaNonValida: 'La verifica è scaduta o ci sono stati troppi tentativi: accedi di nuovo.',
-    dueFattoriDaAttivare: 'Attiva la verifica in due passaggi per continuare.',
     collegamentoNonValido:
       'Il collegamento non è valido, è scaduto o è già stato usato. Richiedine uno nuovo.',
     troppeRichieste: 'Troppi tentativi ravvicinati: attendi qualche istante e riprova.',

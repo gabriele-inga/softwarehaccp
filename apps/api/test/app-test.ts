@@ -12,7 +12,7 @@ import { archivioMemoria, type ArchivioMemoria } from './archivio-memoria.js';
 export interface AppTest {
   app: FastifyInstance;
   /** Dipendenze reali dell'app, per montare rotte di prova (es. l'ambito tenant). */
-  dipendenze: { db: Db; auth: Auth; chiaveDueFattori: Buffer };
+  dipendenze: { db: Db; auth: Auth };
   /** Storage dei file in memoria (F-012). */
   archivio: ArchivioMemoria;
   /** Email accodate dall'api (al posto della coda pg-boss), già validate. */
@@ -47,7 +47,6 @@ export function creaAppTest(
     segreto: 'segreto-dei-test-lungo-almeno-32-caratteri',
     baseUrl: 'http://localhost:5173',
   });
-  const chiaveDueFattori = Buffer.alloc(32, 42);
   const archivio = archivioMemoria();
   const app = buildApp({
     // Molti accessi dallo stesso indirizzo nei test: i limiti si provano in `sicurezza.test.ts`.
@@ -56,7 +55,6 @@ export function creaAppTest(
     db: conn.db,
     auth,
     accodaEmail,
-    chiaveDueFattori,
     archivio,
     dimensioneMaxFile: 1024 * 1024,
     accodaExport: (job) => {
@@ -73,7 +71,7 @@ export function creaAppTest(
   const admin = postgres(urlAdminDb.toString(), { max: 1, onnotice: () => undefined });
   return {
     app,
-    dipendenze: { db: conn.db, auth, chiaveDueFattori },
+    dipendenze: { db: conn.db, auth },
     email,
     smistati,
     exportAccodati,
@@ -98,13 +96,4 @@ export function cookieDi(res: LightMyRequestResponse): string {
     .map((c) => c.split(';')[0] ?? '')
     .filter((c) => !c.endsWith('='))
     .join('; ');
-}
-
-/**
- * Segna la 2FA come già attiva (segreto fittizio): per i test in cui un Admin/Consulente deve
- * usare le rotte aziendali senza ripetere l'attivazione (F-011).
- */
-export async function dueFattoriGiaAttiva(admin: postgres.Sql, utenteId: string): Promise<void> {
-  await admin`insert into due_fattori (utente_id, segreto_cifrato, attivata_il)
-    values (${utenteId}, 'v1.fittizio', now())`;
 }

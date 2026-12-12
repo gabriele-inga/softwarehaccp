@@ -31,7 +31,7 @@ al suo posto va bene qualsiasi S3 compatibile (anche uno S3 UE su VPS): basta ca
 git clone <repository> haccp && cd haccp/infra
 cp .env.prod.example .env
 # Compila .env: URL_PUBBLICO, DOMINIO, le password (openssl rand -base64 32),
-# AUTH_SECRET, DUE_FATTORI_CHIAVE (openssl rand -base64 32), SMTP_*, OPERATORE_EMAIL.
+# AUTH_SECRET (openssl rand -base64 32), SMTP_*, OPERATORE_EMAIL.
 docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps        # tutti "healthy" o "exited (0)" per i job
 curl -fsS http://localhost/ready                     # {"stato":"pronto",...}

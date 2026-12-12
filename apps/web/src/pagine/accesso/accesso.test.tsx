@@ -47,7 +47,7 @@ describe('accedi', () => {
     fetchFinto.mockImplementation((url) =>
       Promise.resolve(
         String(url).endsWith('/auth/login')
-          ? json({ esito: 'accesso', attivaDueFattori: false, ...UTENTE })
+          ? json({ esito: 'accesso', ...UTENTE })
           : errore(401, 'NON_AUTENTICATO'),
       ),
     );
@@ -103,7 +103,7 @@ describe('registrati', () => {
         String(url).endsWith('/auth/registrazione')
           ? json(UTENTE, 201)
           : String(url).endsWith('/me')
-            ? json({ ...UTENTE, membership: [], dueFattori: { richiesta: false, attiva: false } })
+            ? json({ ...UTENTE, membership: [] })
             : errore(401, 'NON_AUTENTICATO'),
       ),
     );

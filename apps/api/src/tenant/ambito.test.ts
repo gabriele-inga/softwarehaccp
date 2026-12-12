@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 import { gestoreErrori } from '../errori.js';
 import { usaSchemiZod } from '../schemi.js';
 import { ambitoTenant, contesto, richiedi, richiediFunzione } from './ambito.js';
@@ -51,8 +51,6 @@ async function nuovoUtente(): Promise<{ id: string; cookie: string }> {
   });
   expect(res.statusCode).toBe(201);
   const id = res.json<{ utente: { id: string } }>().utente.id;
-  // Qui si provano ruoli e ambito: l'obbligo di 2FA (F-011) ha i suoi test.
-  await dueFattoriGiaAttiva(admin, id);
   return { id, cookie: cookieDi(res) };
 }
 

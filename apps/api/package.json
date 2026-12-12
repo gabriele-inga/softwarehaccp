@@ -8,7 +8,7 @@
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "ops:reset-2fa": "tsx src/ops/reset-due-fattori.ts",
+    "ops:sblocca-codice": "tsx src/ops/sblocca-codice-email.ts",
     "ops:accessi": "tsx src/ops/accessi.ts",
     "ops:prepara-storage": "tsx src/ops/prepara-storage.ts"
   },
