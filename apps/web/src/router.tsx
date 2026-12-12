@@ -104,6 +104,7 @@ import {
   PaginaRegistroRichiami,
 } from './pagine/lotti/PaginaRegistroRichiami.js';
 import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
+import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -665,6 +666,13 @@ const foodCost = createRoute({
   component: PaginaFoodCost,
 });
 
+// F-208: statistiche della sede su un periodo.
+const statistiche = createRoute({
+  getParentRoute: () => tenant,
+  path: '/statistiche',
+  component: PaginaStatistiche,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -945,6 +953,7 @@ const alberoRotte = radice.addChildren([
     registroRichiami,
     dettaglioRichiamo,
     foodCost,
+    statistiche,
 
     // ── fine corsia A ──
     // ── corsia B ──

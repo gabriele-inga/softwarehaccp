@@ -378,6 +378,14 @@ Calcolo in `packages/shared/src/food-cost.ts` (`decimal.js`): costo delle materi
 
 Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta `costoEffettivo` (euro per unità del lotto: consumi × costo dei lotti consumati, anche dei semilavorati fino a 10 livelli, diviso la quantità prodotta; `null` se un costo manca) solo a chi ha `anagrafica` in lettura.
 
+### Statistiche della sede (F-208)
+Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `testo|numero|euro|data|durata`, `righe`, `totali` delle colonne sommabili o `null` senza righe, `valoriIncompleti`), definita in `packages/shared/src/statistiche.ts`. Periodo `dal`–`al` (date, fuso Europe/Rome, al massimo 366 giorni; rovesciato o più lungo ⇒ 400). Statistiche: `produzione` (lotti prodotti per prodotto e unità, bloccati o richiamati), `consumi` (lotti ricevuti consumati nei lotti prodotti nel periodo, quantità e valore al costo d'acquisto del lotto), `fornitori` (consegne con lotti, lotti ricevuti, lotti con ricevimento non conforme, non conformità collegate alle consegne, acquistato), `clienti` (spedizioni, lotti e quantità spedite per unità), `scadenze` (lotti ricevuti e prodotti aperti o rilasciati con scadenza nel periodo e giacenza), `richiami` (aperti nel periodo, con durata), `costi` (lotti prodotti nel periodo con il costo effettivo di F-207). Le colonne in euro si tolgono a chi non ha `anagrafica` in lettura; `costi` la richiede (altrimenti 403).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | registri:lettura (+ anagrafica:lettura per i valori e per `costi`) | — |
+| GET | `/t/:t/sedi/:s/statistiche.csv` | Stessi parametri; CSV con le etichette delle colonne e la riga «Totale» | come sopra | ✓ `statistica` export (tipo, periodo, righe) |
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

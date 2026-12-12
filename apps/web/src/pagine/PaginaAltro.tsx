@@ -522,6 +522,14 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-208 (corsia A): statistiche della sede su un periodo. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/statistiche" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('statistiche')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link

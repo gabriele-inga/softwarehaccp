@@ -72,6 +72,7 @@ export * from './tracciabilita.js';
 export * from './fabbisogno.js';
 export * from './richiami.js';
 export * from './food-cost.js';
+export * from './statistiche.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

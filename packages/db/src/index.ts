@@ -502,6 +502,8 @@ export * from './codici-lotto-materie.js';
 export * from './richiami.js';
 // F-207: parametri del food cost e costo d'acquisto dei lotti.
 export * from './food-cost.js';
+// F-208: statistiche della sede su un periodo.
+export * from './statistiche.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

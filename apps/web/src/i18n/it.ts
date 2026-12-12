@@ -39,6 +39,7 @@ import { testiSpedizioni } from './it/spedizioni.js';
 import { testiRichiamo } from './it/richiamo.js';
 import { testiRichiami } from './it/richiami.js';
 import { testiFoodCost } from './it/food-cost.js';
+import { testiStatistiche } from './it/statistiche.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -95,6 +96,7 @@ export const it = {
   ...testiRichiamo,
   ...testiRichiami,
   ...testiFoodCost,
+  ...testiStatistiche,
 
   // ── fine corsia A ──
   // ── corsia B ──

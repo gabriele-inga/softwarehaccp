@@ -78,6 +78,7 @@ import { rotteSpedizioni } from './spedizioni/rotte.js';
 import { rotteTracciabilita } from './lotti/tracciabilita.js';
 import { rotteRichiami } from './lotti/richiami.js';
 import { rotteFoodCost } from './lotti/food-cost.js';
+import { rotteStatistiche } from './lotti/statistiche.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -281,6 +282,7 @@ export function buildApp({
         rotteTracciabilita(t, dipendenze); // F-206
         rotteRichiami(t, dipendenze); // F-244
         rotteFoodCost(t, dipendenze); // F-207
+        rotteStatistiche(t, dipendenze); // F-208
 
         // ── fine corsia A ──
         // ── corsia B ──
