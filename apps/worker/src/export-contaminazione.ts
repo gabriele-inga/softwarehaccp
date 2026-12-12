@@ -32,7 +32,7 @@ export async function datiContaminazione(tx: Tx, sedeId: string): Promise<DatiCo
   return {
     righe: righe
       .filter((r) => r.riga.attiva)
-      .map(({ riga: r, superficie }) => ({
+      .map(({ riga: r, superficie, prodotto }) => ({
         sorgente: r.sorgente,
         destinazione: r.destinazione,
         tipo: TIPI[r.tipo] ?? r.tipo,
@@ -42,6 +42,9 @@ export async function datiContaminazione(tx: Tx, sedeId: string): Promise<DatiCo
         descrizioneMisure: r.descrizioneMisure,
         responsabile: r.responsabile,
         pulizia: superficie,
+        prodotto: prodotto
+          ? [prodotto.nome, prodotto.dosaggio].filter((x): x is string => !!x).join(', ')
+          : null,
       })),
   };
 }

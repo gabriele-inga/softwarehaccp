@@ -73,6 +73,7 @@ import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
 import { rotteQuestionarioPiano } from './piano/questionario.js';
+import { rotteLottiProduzione } from './lotti/produzione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -95,6 +96,7 @@ import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
 import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
 import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
+import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -270,6 +272,7 @@ export function buildApp({
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
         rotteQuestionarioPiano(t, dipendenze); // F-153
+        rotteLottiProduzione(t, dipendenze); // F-204
 
         // ── fine corsia A ──
         // ── corsia B ──
@@ -291,6 +294,7 @@ export function buildApp({
         rotteOrganigramma(t, dipendenze);
         rotteRegionale(t, dipendenze);
         rotteIgienePersonale(t, { db: dipendenze.db, smistaNotifiche });
+        rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

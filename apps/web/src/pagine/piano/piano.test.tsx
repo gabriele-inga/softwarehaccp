@@ -195,6 +195,19 @@ const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let proposteAperte: unknown[] = [];
 /** F-153: bozza senza fasi (il questionario si propone solo lì). */
 let senzaFasi = false;
+const riesameVuoto = {
+  piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
+  configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
+  stato: 'non_programmato',
+  puoScrivere: false,
+  puoConfigurare: false,
+  puoFirmare: false,
+  riesami: [],
+  proposteAperte: [],
+  versioniPiano: [],
+  manuali: [],
+};
+
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
@@ -215,6 +228,9 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       'GET /sedi?archiviate=false': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /piani': () => json({ piani: [piano] }),
+      // Richieste secondarie della pagina (riesame F-228, pacchetto offline F-095).
+      [`GET /piani/${P1}/riesame`]: () => json(riesameVuoto),
+      [`GET /sedi/${S}/compilazioni`]: () => json({ versione: 'v0', compilazioni: [] }),
       'POST /export': () =>
         json(
           {
@@ -247,21 +263,6 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           puntiCritici: [puntoCritico],
         }),
       [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
-      // F-228: riquadro del riesame nella pagina del piano (non programmato). Senza risposta la
-      // query fallisce e viene ritentata: dopo un salvataggio la pagina si aggiorna in ritardo.
-      [`GET /piani/${P1}/riesame`]: () =>
-        json({
-          piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
-          configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
-          stato: 'non_programmato',
-          puoScrivere: true,
-          puoConfigurare: true,
-          puoFirmare: true,
-          riesami: [],
-          proposteAperte: [],
-          versioniPiano: [],
-          manuali: [],
-        }),
       [`POST /piani/${P1}/proposte/prepara`]: () =>
         json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
       [`POST /proposte/${PR1}/ignora`]: () => json(proposteAperte[0]),
