@@ -1289,6 +1289,20 @@
       "when": 1797110031783,
       "tag": "0183_food_cost_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1797112347911,
+      "tag": "0184_emergenze",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1797112353477,
+      "tag": "0185_emergenze_rls",
+      "breakpoints": true
     }
   ]
 }

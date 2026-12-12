@@ -133,6 +133,7 @@ const SOLO_AGGIUNTE = [
   'procedura_versione',
   'lotto_produzione_consumo',
   'spedizione_riga',
+  'emergenza_evento',
   'lotto_interno',
   // ── fine corsia A ──
   // ── corsia B ──
@@ -286,6 +287,9 @@ const GRANT_ATTESI: Record<string, string> = {
   richiamo: 'SIU',
   food_cost_prodotto: 'SIU',
   lotto_costo: 'SIU',
+  emergenza_tipo: 'SIU',
+  emergenza: 'SIU',
+  emergenza_evento: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
