@@ -261,5 +261,7 @@ const GRANT_ATTESI: Record<string, string> = {
   // F-146: lo stato cambia (consumata/eliminata, avvisi), mai cancellate.
   giacenza_etichettata: 'SIU',
   impostazioni_giacenze: 'SIU',
+  // F-094: iscrizioni push dell'utente; si cancellano (disiscrizione, scadute).
+  sottoscrizione_push: 'SIUD',
   // ── fine corsia B ──
 };

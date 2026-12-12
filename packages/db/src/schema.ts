@@ -1986,7 +1986,8 @@ export const notificaInvio = pgTable(
     index('notifica_invio_da_inviare_idx')
       .on(t.tenantId, t.prossimoTentativo)
       .where(sql`stato = 'in_coda'`),
-    check('notifica_invio_canale', sql`${t.canale} IN ('email')`),
+    // F-094: canale `push` (Web Push) oltre all'email.
+    check('notifica_invio_canale', sql`${t.canale} IN ('email', 'push')`),
     check(
       'notifica_invio_stato',
       sql`${t.stato} IN ('in_coda', 'inviata', 'fallita', 'annullata')`,
@@ -2011,7 +2012,8 @@ export const preferenzaNotifica = pgTable(
   },
   (t) => [
     primaryKey({ name: 'preferenza_notifica_pkey', columns: [t.utenteId, t.evento, t.canale] }),
-    check('preferenza_notifica_canale', sql`${t.canale} IN ('email', 'digest')`),
+    // F-094: `push` spegne le notifiche push di un evento.
+    check('preferenza_notifica_canale', sql`${t.canale} IN ('email', 'digest', 'push')`),
   ],
 );
 
@@ -3205,6 +3207,32 @@ export const impostazioniGiacenze = pgTable(
       sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 0 AND 365`,
     ),
   ],
+);
+
+/**
+ * F-094: iscrizioni Web Push dell'utente, una per browser/dispositivo (globale, come le
+ * preferenze: vale per tutte le aziende). `p256dh` e `auth` sono le chiavi del browser per la
+ * cifratura del messaggio (RFC 8291). Si cancellano quando l'utente si disiscrive o quando il
+ * servizio push risponde che non esiste più (404/410).
+ */
+export const sottoscrizionePush = pgTable(
+  'sottoscrizione_push',
+  {
+    id: id(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    /** Descrizione breve del dispositivo (dal browser), per riconoscerla nel profilo. */
+    dispositivo: text('dispositivo'),
+    errori: integer('errori').notNull().default(0),
+    ultimoInvioIl: timestamp('ultimo_invio_il', { withTimezone: true }),
+    creataIl: creatoIl(),
+    aggiornataIl: aggiornatoIl(),
+  },
+  (t) => [unique('sottoscrizione_push_utente_endpoint_key').on(t.utenteId, t.endpoint)],
 );
 
 // ── fine corsia B ──
