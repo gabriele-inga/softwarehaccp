@@ -104,6 +104,27 @@ const dati: DatiManuale = {
   procedure: [],
   registri: { modelli: [], punti: [] },
   riesame: null,
+  prodotti: [
+    {
+      nome: 'Cornetto',
+      campi: {
+        origineMaterie: null,
+        caratteristiche: null,
+        trasformazione: null,
+        confezionamento: null,
+        distribuzione: null,
+        criteri: null,
+        usoPrevisto: 'Consumo immediato',
+        consumatori: null,
+      },
+      ingredienti: ['Farina'],
+      contiene: ['Cereali contenenti glutine'],
+      tracce: [],
+      completo: true,
+      etichetta: null,
+      aggiornatoIl: '2026-12-01T10:00:00.000Z',
+    },
+  ],
 };
 
 let stato: ManualeAutocontrollo;
@@ -219,6 +240,10 @@ describe('manuale di autocontrollo', () => {
     const prodotti = within(capitoli).getByText('5. Descrizione dei prodotti').closest('details');
     if (!prodotti) throw new Error('capitolo mancante');
     fireEvent.click(within(prodotti).getByText('5. Descrizione dei prodotti'));
+    expect(
+      within(prodotti).getByText('Prodotti finiti attivi: 1 · schede compilate: 1'),
+    ).toBeDefined();
+    expect(within(prodotti).getByText('Prodotti: Cornetto')).toBeDefined();
     fireEvent.change(within(prodotti).getByLabelText('Testo del capitolo'), {
       target: { value: 'Caffetteria, panini e dolci.' },
     });

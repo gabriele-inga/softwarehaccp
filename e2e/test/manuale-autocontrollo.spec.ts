@@ -66,6 +66,8 @@ test('Manuale di autocontrollo: capitoli composti, testo modificato e richiesta 
   // Testo nuovo a ogni tentativo: salvataggio del capitolo.
   const prodotti = capitoli.locator('details', { hasText: '5. Descrizione dei prodotti' });
   await prodotti.getByText('5. Descrizione dei prodotti').click();
+  // F-322 → F-210: le schede dei prodotti finiti dei dati demo.
+  await expect(prodotti.getByText(/^Prodotti finiti attivi: [1-9]/)).toBeVisible();
   const testo = `Primi, secondi e dolci della casa (E2E ${randomUUID().slice(0, 8)}).`;
   await prodotti.getByLabel('Testo del capitolo').fill(testo);
   await prodotti.getByRole('button', { name: 'Salva il capitolo' }).click();

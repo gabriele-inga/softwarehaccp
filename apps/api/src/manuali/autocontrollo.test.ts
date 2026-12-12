@@ -259,4 +259,61 @@ describe('manuale di autocontrollo per tipologia di attività', () => {
       ),
     ).toBe('NON_TROVATO');
   });
+
+  it('capitolo dei prodotti con le schede prodotto (F-322); altre aziende escluse', async () => {
+    const a = await azienda();
+    const b = await azienda();
+    const url = `${a.t}/sedi/${a.s1}/manuale-autocontrollo`;
+    await chiama('PUT', url, a.amministratore, { tipologia: 'ristorante' });
+    const leggi = async () =>
+      (await chiama('GET', url, a.amministratore)).json<{
+        capitoli: Capitolo[];
+        dati: { prodotti: { nome: string; contiene: string[]; campi: object }[] };
+      }>();
+    let m = await leggi();
+    expect(m.dati.prodotti).toEqual([]);
+    expect(m.capitoli.find((c) => c.chiave === 'prodotti')?.daCompletare).toContain(
+      'Prodotti finiti (ricette di tipo «prodotto»)',
+    );
+
+    const farina = (
+      await chiama('POST', `${a.t}/materie-prime`, a.amministratore, { nome: 'Farina' })
+    ).json<{ id: string }>().id;
+    await chiama('PUT', `${a.t}/materie-prime/${farina}/scheda`, a.amministratore, {
+      allergeni: ['glutine'],
+      tracce: [],
+    });
+    const pane = (await chiama('POST', `${a.t}/ricette`, a.amministratore, { nome: 'Pane' })).json<{
+      id: string;
+    }>().id;
+    await chiama('PUT', `${a.t}/ricette/${pane}/composizione`, a.amministratore, {
+      righe: [{ materiaPrimaId: farina, quantita: 1, unita: 'kg' }],
+    });
+    await chiama('POST', `${a.t}/ricette`, a.amministratore, {
+      nome: 'Impasto',
+      tipo: 'semilavorato',
+    });
+    await chiama('POST', `${b.t}/ricette`, b.amministratore, { nome: 'Pane di B' });
+
+    m = await leggi();
+    expect(m.dati.prodotti).toHaveLength(1);
+    expect(m.dati.prodotti[0]).toMatchObject({
+      nome: 'Pane',
+      contiene: ['Cereali contenenti glutine'],
+      campi: { usoPrevisto: null },
+    });
+    expect(m.capitoli.find((c) => c.chiave === 'prodotti')?.daCompletare).toContain(
+      'Schede prodotto da compilare (1)',
+    );
+
+    const scheda = await chiama('PUT', `${a.t}/ricette/${pane}/scheda-prodotto`, a.amministratore, {
+      usoPrevisto: 'Consumo dopo la cottura',
+    });
+    expect(scheda.statusCode, scheda.body).toBe(200);
+    m = await leggi();
+    expect(m.dati.prodotti[0]?.campi).toMatchObject({ usoPrevisto: 'Consumo dopo la cottura' });
+    expect(m.capitoli.find((c) => c.chiave === 'prodotti')?.daCompletare).not.toContain(
+      'Schede prodotto da compilare (1)',
+    );
+  });
 });

@@ -18,8 +18,10 @@ import { vociPianoPulizie } from './piano-pulizie.js';
 import { snapshotVersione } from './piano-snapshot.js';
 import { elencoProcedure, versioniInVigore } from './procedure.js';
 import { elencoPunti } from './punti.js';
+import { datiGrafoRicette } from './ricette.js';
 import { ultimoRiesameFirmato } from './riesame.js';
-import { manualeAutocontrollo } from './schema.js';
+import { elencoSchedeProdotto } from './scheda-prodotto.js';
+import { etichettaProdotto, manualeAutocontrollo } from './schema.js';
 import { elencoLocali, leggiSede } from './sedi.js';
 import { elencoStrumenti } from './strumenti.js';
 
@@ -380,4 +382,18 @@ export async function datiManualeAutocontrollo(
         }
       : null,
   };
+}
+
+/**
+ * Righe per le schede prodotto del capitolo «Descrizione dei prodotti» (F-322 → F-210): grafo
+ * delle ricette, testi delle schede ed etichette. Dati aziendali (le ricette non hanno sede); la
+ * composizione è `prodottiDelManuale` di `@haccp/shared`.
+ */
+export async function fontiProdottiManuale(tx: Tx) {
+  const grafo = await datiGrafoRicette(tx);
+  const schede = await elencoSchedeProdotto(tx);
+  const etichette = new Map(
+    (await tx.select().from(etichettaProdotto)).map((e) => [e.ricettaId, e]),
+  );
+  return { grafo, schede, etichette };
 }
