@@ -37,6 +37,9 @@ export const testiNotifiche = {
       'piano.riesame_scaduto': 'Riesame periodico del piano in scadenza o scaduto',
       'analisi.campionamento_scaduto':
         'Campionamento per le analisi di laboratorio in scadenza o scaduto',
+      'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
+      'giacenza.scaduta': 'Alimento etichettato scaduto',
+      'personale.non_disponibile': 'Addetto non disponibile alla manipolazione',
     },
     regola: 'Regola',
     predefinita: 'Predefinita (esempio)',
@@ -57,7 +60,7 @@ export const testiNotifiche = {
       auditor: 'Auditor',
     },
     canali: 'Canali',
-    canaliNomi: { in_app: 'Nell’app', email: 'Email' },
+    canaliNomi: { in_app: 'Nell’app', email: 'Email', push: 'Notifica push' },
     anticipo: 'Anticipo in giorni (facoltativo)',
     anticipoMinuti: 'Anticipo in minuti',
     anticipoMinutiN_one: '{{count}} minuto di anticipo',

@@ -212,6 +212,12 @@ export const testiDocumenti = {
       registro_vuoto: 'Foglio vuoto di un registro (PDF)',
       documento_compilato: 'Documento compilato (PDF)',
       report_confronto: 'Confronto tra sedi (PDF)',
+      matrice_allergeni: 'Matrice degli allergeni (PDF)',
+      etichetta_prodotto: 'Etichetta di prodotto (PDF)',
+      allergeni_menu: 'Cartello o scheda allergeni (PDF)',
+      contaminazione_crociata: 'Matrice della contaminazione crociata (PDF)',
+      scheda_prodotto: 'Schede prodotto (PDF)',
+      organigramma: 'Organigramma e responsabilità (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',
