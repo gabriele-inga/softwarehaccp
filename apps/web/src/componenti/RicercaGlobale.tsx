@@ -403,7 +403,7 @@ function Palette({
                     onClick={() => void scegli(o)}
                     className={classi(
                       'flex min-h-tocco cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 md:min-h-controllo',
-                      i === indice ? 'bg-accento-tenue text-neutro-900' : 'text-neutro-800',
+                      i === indice ? 'bg-accento-tenue text-neutro-900' : 'text-neutro-900',
                     )}
                   >
                     <Icona aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
