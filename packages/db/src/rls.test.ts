@@ -115,6 +115,7 @@ describe('ruoli e configurazione RLS', () => {
       'ddt',
       'dispositivo',
       'documento',
+      'documento_testo',
       'documento_versione',
       'durata_interna',
       'emergenza',

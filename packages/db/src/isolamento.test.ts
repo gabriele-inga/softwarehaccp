@@ -170,6 +170,7 @@ const MAI_CANCELLATI = [
   'formato_codice_lotto',
   'contatore_codice_lotto',
   'cliente',
+  'documento_testo',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -290,6 +291,7 @@ const GRANT_ATTESI: Record<string, string> = {
   emergenza_tipo: 'SIU',
   emergenza: 'SIU',
   emergenza_evento: 'SI',
+  documento_testo: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

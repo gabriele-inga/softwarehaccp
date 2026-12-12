@@ -3821,6 +3821,51 @@ export const emergenzaEvento = pgTable(
   ],
 );
 
+
+/**
+ * F-238 (corsia A): testo scritto nel software di un documento dell'archivio (F-055). Il
+ * contenuto è JSON a blocchi validato dall'api (mai HTML); ogni salvataggio diventa una versione
+ * con il file Word generato (`versione_id`). `bozza` è il salvataggio automatico non ancora
+ * versionato. Sede come il documento (nulla = aziendale).
+ */
+export const documentoTesto = pgTable(
+  'documento_testo',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    documentoId: uuid('documento_id').notNull(),
+    contenuto: jsonb('contenuto').notNull(),
+    versioneId: uuid('versione_id'),
+    bozza: jsonb('bozza'),
+    bozzaIl: timestamp('bozza_il', { withTimezone: true }),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    primaryKey({ name: 'documento_testo_pkey', columns: [t.tenantId, t.documentoId] }),
+    foreignKey({
+      name: 'documento_testo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'documento_testo_documento_fk',
+      columns: [t.tenantId, t.documentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+    foreignKey({
+      name: 'documento_testo_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [documentoVersione.tenantId, documentoVersione.id],
+    }),
+    check('documento_testo_bozza', sql`(${t.bozza} IS NULL) = (${t.bozzaIl} IS NULL)`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

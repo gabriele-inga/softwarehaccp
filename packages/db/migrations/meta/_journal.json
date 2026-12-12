@@ -1303,6 +1303,20 @@
       "when": 1797112353477,
       "tag": "0185_emergenze_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1797115394165,
+      "tag": "0186_documenti_testo",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1797115399490,
+      "tag": "0187_documenti_testo_rls",
+      "breakpoints": true
     }
   ]
 }
