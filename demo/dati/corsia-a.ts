@@ -6,6 +6,7 @@
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
+import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
@@ -29,4 +30,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaAnalisi(ctx);
   // F-231: procedure operative dal catalogo (una approvata con firma, una aziendale in bozza).
   await seminaProcedure(ctx);
+  // F-210: manuale di autocontrollo composto dai dati demo, PDF richiesto (versione in bozza).
+  await seminaManualeAutocontrollo(ctx);
 }

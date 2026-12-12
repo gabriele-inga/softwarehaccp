@@ -21,6 +21,8 @@ export const TIPI_EXPORT = [
   'documento_compilato',
   /** F-099: confronto tra sedi e periodi (funzione Pro `report_avanzati`). */
   'report_confronto',
+  /** F-210: manuale di autocontrollo (si richiede da `POST /sedi/:s/manuale-autocontrollo/genera`). */
+  'manuale_autocontrollo',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */

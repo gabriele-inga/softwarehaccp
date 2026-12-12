@@ -27,3 +27,9 @@ export {
   type DatiRegistroVuotoPdf,
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
+export {
+  pdfManualeAutocontrollo,
+  type CapitoloManualePdf,
+  type DatiManualeAutocontrolloPdf,
+  type DatiManualePdf,
+} from './manuale-autocontrollo.js';

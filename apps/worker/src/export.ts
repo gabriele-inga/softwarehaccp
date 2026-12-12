@@ -29,6 +29,7 @@ import {
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
+  pdfManualeAutocontrollo,
   type DocumentoPdf,
   type Intestazione,
 } from '@haccp/pdf-templates';
@@ -42,11 +43,13 @@ import {
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
+  schemaParametriManualeAutocontrollo,
   riferimentiIntestazione,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
+import { archiviaManuale, datiManuale } from './export-manuale.js';
 import { datiNc } from './export-nc.js';
 import { datiConfronto } from './export-report.js';
 import { pacchettoIspezione } from './export-pacchetto.js';
@@ -166,6 +169,34 @@ const MODELLI: Record<string, Componi> = {
   // F-099: confronto tra le sedi decise alla richiesta.
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
+  // F-210: sede, permessi e documento del manuale verificati alla richiesta.
+  manuale_autocontrollo: async (tx, e, intestazione, adesso, archivio) => {
+    const p = schemaParametriManualeAutocontrollo.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    const { sedeId } = e;
+    const genera = comePdf(
+      pdfManualeAutocontrollo(
+        intestazione,
+        await datiManuale(tx, { tenantId: e.tenantId, sedeId, p, adesso }),
+        adesso,
+      ),
+    );
+    return async (stampa) => ({
+      ...(await genera(stampa)),
+      dopo: async (txFinale, contenuto) => {
+        await archiviaManuale(txFinale, {
+          tenantId: e.tenantId,
+          sedeId,
+          documentoId: p.documentoId,
+          richiestoDa: e.richiestoDa,
+          exportId: e.id,
+          pdf: contenuto,
+          archivio,
+          adesso,
+        });
+      },
+    });
+  },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriPiano.parse(e.parametri);

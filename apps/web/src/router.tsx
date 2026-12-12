@@ -94,6 +94,7 @@ import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
 import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
 import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
 import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
+import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -577,6 +578,12 @@ const schedaProcedura = createRoute({
   path: '/procedure/$proceduraId',
   component: PaginaProcedura,
 });
+// F-210: manuale di autocontrollo per tipologia di attività della sede corrente.
+const manualeAutocontrollo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/manuale/autocontrollo',
+  component: PaginaManualeAutocontrollo,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -731,6 +738,7 @@ const alberoRotte = radice.addChildren([
     voceAnalisi,
     procedure,
     schedaProcedura,
+    manualeAutocontrollo,
 
     // ── fine corsia A ──
     // ── corsia B ──

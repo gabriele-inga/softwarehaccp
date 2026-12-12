@@ -75,6 +75,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   documento_compilato: ['documenti'],
   // F-099: le sedi del report sono quelle con `dashboard` in lettura.
   report_confronto: [],
+  // F-210: si richiede solo da `POST /sedi/:s/manuale-autocontrollo/genera`.
+  manuale_autocontrollo: ['documenti'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;
@@ -148,6 +150,8 @@ export function rotteExport(
       const b = req.body;
       if (b.tipo === 'documento_compilato')
         throw new ErroreApi(400, 'TIPO_NON_RICHIEDIBILE', 'Si genera compilando il modello');
+      if (b.tipo === 'manuale_autocontrollo')
+        throw new ErroreApi(400, 'TIPO_NON_RICHIEDIBILE', 'Si genera dal manuale di autocontrollo');
       if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
       if (b.tipo === 'completo' && (sedeId || !haCapacita(ctx, 'export_completo'))) {
         throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');

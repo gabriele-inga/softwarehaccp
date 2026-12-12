@@ -212,6 +212,7 @@ export const testiDocumenti = {
       registro_vuoto: 'Foglio vuoto di un registro (PDF)',
       documento_compilato: 'Documento compilato (PDF)',
       report_confronto: 'Confronto tra sedi (PDF)',
+      manuale_autocontrollo: 'Manuale di autocontrollo (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',
