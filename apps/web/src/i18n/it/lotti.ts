@@ -47,6 +47,8 @@ export const testiLotti = {
       altraRicerca: 'Nuova ricerca',
       apri: 'Tracciabilità',
       apriDi: 'Tracciabilità di {{nome}}',
+      clienti: 'Fino ai clienti',
+      clientiDi: 'Tracciabilità fino ai clienti di {{nome}}',
     },
     ddt: {
       titolo: 'Archivio DDT',
@@ -91,6 +93,7 @@ export const testiLotti = {
       senzaScadenza: 'senza scadenza indicata',
       ricevuto: 'ricevuto il {{data}}',
       esaurito: 'esaurito',
+      bloccato: 'BLOCCATO ({{motivo}})',
       segnaEsaurito: 'Segna esaurito',
       rimetti: 'Rimetti in giacenza',
       segnaEsauritoDi: 'Segna esaurito il lotto {{codice}} di {{materia}}',

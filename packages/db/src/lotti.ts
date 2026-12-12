@@ -106,6 +106,24 @@ export async function segnaLottoEsaurito(
   return r ?? null;
 }
 
+/** F-206: blocca (con motivo e autore) o sblocca un lotto ricevuto. */
+export async function impostaBloccoLotto(
+  tx: Tx,
+  id: string,
+  blocco: { utenteId: string; motivo: string } | null,
+): Promise<RigaLotto | null> {
+  const [r] = await tx
+    .update(lotto)
+    .set(
+      blocco
+        ? { bloccatoIl: sql`now()`, bloccatoDa: blocco.utenteId, motivoBlocco: blocco.motivo }
+        : { bloccatoIl: null, bloccatoDa: null, motivoBlocco: null },
+    )
+    .where(eq(lotto.id, id))
+    .returning();
+  return r ?? null;
+}
+
 export type RigaDdt = typeof ddt.$inferSelect;
 
 export async function creaDdt(tx: Tx, d: typeof ddt.$inferInsert): Promise<RigaDdt> {

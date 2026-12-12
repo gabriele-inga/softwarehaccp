@@ -494,6 +494,18 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-206 (corsia A): albero dei lotti fino ai clienti e richiamo. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/tracciabilita/clienti"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('richiamo')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link

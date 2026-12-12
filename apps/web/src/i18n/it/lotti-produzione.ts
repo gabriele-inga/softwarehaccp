@@ -78,6 +78,7 @@ export const testiLottiProduzione = {
     nessunaSpedizione: 'Nessuna spedizione registrata.',
     spedizione: '{{data}} · {{cliente}} · {{quantita}} {{unita}}',
     documentoSpedizione: 'documento {{documento}}',
+    alberoClienti: 'Tracciabilità fino ai clienti e richiamo',
     impostaCodici: 'Formato dei codici lotto',
     errori: {
       FORMATO_ASSENTE:
@@ -88,6 +89,7 @@ export const testiLottiProduzione = {
       CODICE_TROPPO_LUNGO: 'Il codice generato supera i 60 caratteri: accorcia il formato.',
       GIACENZA_INSUFFICIENTE: 'La quantità prelevata supera la giacenza residua del lotto.',
       LOTTO_NON_VALIDO: 'Un lotto ricevuto non è più in giacenza in questa sede.',
+      LOTTO_BLOCCATO: 'Un lotto ricevuto scelto è bloccato: non si può usare.',
       LOTTO_NON_UTILIZZABILE:
         'Un lotto di produzione scelto è bloccato, richiamato o esaurito: non si può usare.',
       CONSUMO_RIPETUTO: 'Lo stesso lotto è indicato due volte: unisci le quantità.',

@@ -471,6 +471,15 @@ function DettaglioLotto({
           </li>
         ))}
       </ul>
+      {/* F-206: albero completo fino ai clienti, simulazione di richiamo e blocco. */}
+      <Link
+        to="/t/$tenantId/tracciabilita/clienti"
+        params={{ tenantId }}
+        search={{ produzione: lotto.id }}
+        className="flex min-h-tocco items-center self-start font-medium text-accento underline"
+      >
+        {t('alberoClienti')}
+      </Link>
       {lotto.note ? <p className="text-sm">{lotto.note}</p> : null}
       <p className="text-sm text-neutro-600">{t('operatore', { nome: lotto.operatore })}</p>
       {approva ? (

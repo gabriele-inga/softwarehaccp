@@ -340,6 +340,19 @@ Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulen
 
 Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta anche `spedizioni` (a valle: cliente, città, data, documento, quantità) e la voce `numeroSpedizioni`; un lotto spedito non si elimina (409 `LOTTO_SPEDITO`).
 
+### Tracciabilità fino ai clienti, simulazione di richiamo e blocco (F-206)
+Origine: un lotto ricevuto (`lottoId`, F-139) o un lotto di produzione (`lottoProduzioneId`, F-204) della sede. A monte (solo da un lotto prodotto): lotti consumati, con i semilavorati espansi su più livelli e il fornitore dei lotti ricevuti. A valle: lotti di produzione che lo contengono (anche attraverso semilavorati; un lotto raggiunto da più strade compare una volta, al livello più vicino), preparazioni (F-143, da un lotto ricevuto) e spedizioni ai clienti con email e telefono. Il riepilogo elenca i lotti coinvolti (origine + a valle, con `bloccabile`), i clienti con numero di spedizioni e quantità per unità, i fornitori e la quantità spedita. La simulazione è solo un report marcato come tale.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/tracciabilita/cerca` | `?q` (1–100) → `{lottiMateria, lottiProduzione}` (al più 30 + 30): lotti ricevuti per codice (lotto del fornitore), materia prima o fornitore; lotti prodotti per codice o prodotto | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/tracciabilita` | `?lottoId|lottoProduzioneId&direzione=auto|monte|valle` → `AlberoTracciabilita` `{origine, direzione, monte, valle, preparazioni, spedizioni, riepilogo}`. Nessuna o entrambe le origini ⇒ 400 `ORIGINE_NON_VALIDA`; lotto di altra sede ⇒ 404 | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/tracciabilita.csv` | Stessi parametri + `simulazione=true` (intestazione «SIMULAZIONE DI RICHIAMO», file `simulazione-richiamo-<lotto>.csv`) | registri:lettura | ✓ export (`lotto` o `lotto_produzione`, con `simulazione`, lotti e clienti) |
+| POST | `/t/:t/sedi/:s/tracciabilita/blocco` | `{lotti: [{lottoId}|{lottoProduzioneId}] (1–500), motivo (1–500)}` → `{modificati}`. Blocca i lotti ricevuti non ancora bloccati e porta allo stato `bloccato` i lotti prodotti aperti o rilasciati della sede (gli altri restano come sono) | registri:approvazione | ✓ `blocca` per lotto, con il motivo |
+| POST | `/t/:t/sedi/:s/lotti/:id/blocco` | `{bloccato: true, motivo}` o `{bloccato: false}` → 204 (lotto ricevuto) | registri:approvazione | ✓ `blocca` / `sblocca` (prima → dopo) |
+
+Un lotto ricevuto bloccato: 422 `LOTTO_BLOCCATO` in produzione (`POST …/lotti-produzione`) e nelle preparazioni; esce dai lotti consumabili; `Lotto` riporta `bloccato` e `motivoBlocco`. I lotti prodotti bloccati non si spediscono (`LOTTO_NON_SPEDIBILE`, F-205) né si consumano (`LOTTO_NON_UTILIZZABILE`, F-204).
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

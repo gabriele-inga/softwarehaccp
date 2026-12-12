@@ -60,6 +60,9 @@ export const schemaLotto = z
     registrazioneId: z.uuid().nullable(),
     ricevutoIl: z.iso.datetime({ offset: true }),
     esaurito: z.boolean(),
+    /** F-206: lotto bloccato (richiamo o sospetto): non si usa in produzione né in preparazioni. */
+    bloccato: z.boolean(),
+    motivoBlocco: z.string().nullable(),
   })
   .meta({ id: 'Lotto' });
 export type Lotto = z.infer<typeof schemaLotto>;

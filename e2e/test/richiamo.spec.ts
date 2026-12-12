@@ -1,0 +1,47 @@
+/**
+ * E2E (F-206): tracciabilità fino ai clienti nella "Trattoria da Esempio". Dai dati demo la
+ * mozzarella MZ-0915 è consumata dal lotto di ravioli di oggi, spedito alla Gastronomia Rossi.
+ * Ricerca per lotto del fornitore, albero a valle con il cliente e i suoi recapiti, simulazione
+ * di richiamo marcata come tale. Il blocco non si prova qui (i due progetti girano in parallelo
+ * sugli stessi dati e il lotto serve ad altre spec): è coperto dai test api e web.
+ */
+import { datiDemo, expect, test } from './fixture.js';
+
+test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo', async ({
+  page,
+}) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('marco@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page.getByRole('link', { name: 'Tracciabilità fino ai clienti' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tracciabilità fino ai clienti' }),
+  ).toBeVisible();
+  await page.getByLabel(/Lotto, materia prima/).fill('MZ-0915');
+  await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+  await page
+    .getByRole('link', { name: /lotto MZ-0915/ })
+    .first()
+    .click();
+
+  await expect(page.getByRole('heading', { name: 'A valle: dove è finito' })).toBeVisible();
+  await expect(page.getByText(/Gastronomia Rossi \(demo\) · \d+ spedizion/)).toBeVisible();
+  await expect(page.getByText(/info@gastronomia-rossi\.example/).first()).toBeVisible();
+  await expect(page.getByText('DDT 2/2026 (demo)', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Firme' })).toBeVisible();
+
+  await page.getByLabel('Simulazione di richiamo').check();
+  await expect(page.getByRole('note')).toContainText('SIMULAZIONE DI RICHIAMO');
+  await expect(page.getByRole('button', { name: 'Scarica l’elenco (CSV)' })).toBeVisible();
+
+  const larghezze = await page.evaluate(() => ({
+    documento: document.documentElement.scrollWidth,
+    finestra: window.innerWidth,
+  }));
+  expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
+});

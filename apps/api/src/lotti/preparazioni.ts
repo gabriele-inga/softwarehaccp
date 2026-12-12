@@ -263,6 +263,10 @@ export function rottePreparazioni(istanza: FastifyInstance, { db }: { db: Db }):
             const l = await leggiLotto(tx, i.lottoId);
             if (l?.sedeId !== sedeId || l.esauritoIl !== null)
               throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
+            if (l.bloccatoIl !== null)
+              throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
+                lottoId: l.id,
+              });
             ingredienti.push({ lottoId: l.id, daPreparazioneId: null });
           } else {
             const o = await leggiPreparazione(tx, i.preparazioneId);

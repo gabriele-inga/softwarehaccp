@@ -109,6 +109,8 @@ const lotto = () => ({
   registrazioneId: null,
   ricevutoIl: '2026-10-02T08:00:00.000Z',
   esaurito,
+  bloccato: false,
+  motivoBlocco: null,
 });
 function rispondi(livello = 'scrittura') {
   const ctx = {

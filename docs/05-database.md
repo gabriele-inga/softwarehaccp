@@ -448,6 +448,15 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `spedizione` e `spedi
 l'approvazione); righe `SELECT, INSERT`. Migrazioni provvisorie `0174_clienti_spedizioni.sql`,
 `0175_clienti_spedizioni_rls.sql`.
 
+### Blocco dei lotti ricevuti (F-206)
+`lotto` riceve `bloccato_il` timestamptz null, `bloccato_da` uuid null (FK → `utente`) e
+`motivo_blocco` text null: un lotto ricevuto bloccato (richiamo o sospetto) non si usa in
+produzione (F-204) né nelle preparazioni (F-142) e non compare tra i lotti consumabili. I lotti di
+produzione si bloccano con lo stato già esistente (`bloccato`). L'albero di tracciabilità non ha
+tabelle: si calcola con CTE ricorsive su `lotto_produzione_consumo` (a monte e a valle, al più 20
+livelli), `spedizione_riga` (clienti) e `preparazione_ingrediente` (F-143). GRANT invariati
+(`lotto` già `SELECT, INSERT, UPDATE`). Migrazione provvisoria `0176_blocco_lotti.sql`.
+
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`

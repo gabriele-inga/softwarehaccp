@@ -9,6 +9,7 @@ import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaSpedizioni } from './spedizioni.js';
+import { seminaTracciabilita } from './tracciabilita.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
@@ -38,4 +39,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaLottiProduzione(ctx);
   // F-205: clienti delle spedizioni e una spedizione del lotto di ravioli rilasciato.
   await seminaSpedizioni(ctx);
+  // F-206: spedizione del lotto che consuma la mozzarella MZ-0915 (albero fino ai clienti).
+  await seminaTracciabilita(ctx);
 }

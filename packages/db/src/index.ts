@@ -407,6 +407,7 @@ export {
   leggiMateriaPrima,
   modificaMateriaPrima,
   segnaLottoEsaurito,
+  impostaBloccoLotto,
   type RigaLotto,
   type RigaMateriaPrima,
 } from './lotti.js';
@@ -493,6 +494,8 @@ export {
 export * from './lotti-produzione.js';
 // F-205: clienti delle spedizioni e spedizioni dei lotti.
 export * from './spedizioni.js';
+// F-206: albero di tracciabilità e blocco dei lotti coinvolti.
+export * from './tracciabilita.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

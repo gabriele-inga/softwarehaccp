@@ -57,6 +57,7 @@ export const testiComune = {
     codiciLotto: 'Formato dei codici lotto',
     spedizioni: 'Spedizioni',
     clientiSpedizioni: 'Clienti delle spedizioni',
+    richiamo: 'Tracciabilità fino ai clienti',
     verifiche: 'Audit interni',
     checklistVerifica: 'Checklist degli audit interni',
     moduli: 'Moduli da stampare',
