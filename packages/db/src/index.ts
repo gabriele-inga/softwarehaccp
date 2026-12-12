@@ -496,6 +496,8 @@ export * from './spedizioni.js';
 // F-206: albero di tracciabilità e blocco dei lotti coinvolti.
 export * from './tracciabilita.js';
 export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
+// F-240: codici lotto interni dei lotti ricevuti e codici delle materie prime.
+export * from './codici-lotto-materie.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

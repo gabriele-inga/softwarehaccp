@@ -461,6 +461,21 @@ valle, al più 20 livelli), `spedizione_riga` (clienti) e `preparazione_ingredie
 RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, DELETE`. Migrazioni
 provvisorie `0176_blocco_lotti.sql`, `0177_blocco_lotti_rls.sql`.
 
+### `codice_materia_prima`, `lotto_interno` (F-240)
+Codice lotto **interno** dei lotti ricevuti. Il formato sta in `formato_codice_lotto` con tipo
+`materia_prima` (stessi segnaposto, azzeramento e contatore atomico di F-204; `{PROD}` = codice
+della materia prima, progressivo per materia se `perProdotto`). `codice_materia_prima`
+(aziendale): `materia_prima_id` (FK composta → `materia_prima`, unique per tenant) e `codice`
+(`^[A-Za-z0-9._-]{1,20}$`, unique per tenant), tabella propria per non toccare `materia_prima`.
+`lotto_interno` (per sede): `lotto_id` (FK composta → `lotto`, unique per tenant) e `codice`
+(1–60, **unique per tenant**); il lotto del fornitore (`lotto.codice`) resta libero e ripetibile.
+Il codice si scrive a mano all'arrivo o si genera dal formato (data di Roma della registrazione);
+se il formato usa `{PROD}` e la materia non ha codice, il lotto resta senza codice interno.
+
+RLS + FORCE e `tenant_isolation` su entrambe, `sede_scope` su `lotto_interno`. GRANT:
+`codice_materia_prima` `SELECT, INSERT, UPDATE, DELETE`; `lotto_interno` `SELECT, INSERT`.
+Migrazioni provvisorie `0178_codici_lotto_materie.sql`, `0179_codici_lotto_materie_rls.sql`.
+
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`

@@ -12,7 +12,7 @@ const PROFONDITA = 20;
 
 const comeLike = (q: string) => `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
 
-/** Ricerca dei lotti della sede per codice, materia prima, fornitore o prodotto. */
+/** Ricerca dei lotti della sede per codice (anche interno, F-240), materia prima, fornitore o prodotto. */
 export async function cercaLottiTracciabili(tx: Tx, sedeId: string, q: string) {
   const like = comeLike(q);
   const materia = await tx.execute<{
@@ -31,8 +31,10 @@ export async function cercaLottiTracciabili(tx: Tx, sedeId: string, q: string) {
       join materia_prima mp on mp.id = l.materia_prima_id
       left join fornitore f on f.id = l.fornitore_id
       left join lotto_blocco b on b.lotto_id = l.id
+      left join lotto_interno li on li.lotto_id = l.id
      where l.sede_id = ${sedeId}
-       and (l.codice ilike ${like} or mp.nome ilike ${like} or f.ragione_sociale ilike ${like})
+       and (l.codice ilike ${like} or li.codice ilike ${like} or mp.nome ilike ${like}
+            or f.ragione_sociale ilike ${like})
      order by l.ricevuto_il desc
      limit 30`);
   const produzione = await tx.execute<{

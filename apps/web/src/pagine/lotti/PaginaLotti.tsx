@@ -51,6 +51,7 @@ export function PaginaLotti() {
           <li key={l.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {t('voce', { materia: l.materia, codice: l.codice })}
+              {l.codiceInterno ? ` · ${t('interno', { codice: l.codiceInterno })}` : null}
             </span>
             <span className="text-sm text-neutro-600">
               {[

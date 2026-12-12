@@ -121,15 +121,18 @@ export function componiCodiceLotto(
   });
 }
 
-/** Chiave del contatore: periodo di azzeramento più, se richiesto, il prodotto. */
+/**
+ * Chiave del contatore: periodo di azzeramento più, se richiesto, il prodotto (la ricetta per i
+ * lotti di produzione, la materia prima per i lotti ricevuti, F-240).
+ */
 export function chiaveProgressivo(
   c: Pick<ConfigFormatoCodiceLotto, 'azzeramento' | 'perProdotto'>,
   data: string,
-  ricettaId: string,
+  prodottoId: string,
 ): string {
   const periodo =
     c.azzeramento === 'giorno' ? data : c.azzeramento === 'anno' ? data.slice(0, 4) : '';
-  return c.perProdotto ? `${periodo}|${ricettaId}` : periodo;
+  return c.perProdotto ? `${periodo}|${prodottoId}` : periodo;
 }
 
 export const formatoUsaProdotto = (formato: string) => segnapostoDi(formato).includes('PROD');
@@ -180,6 +183,22 @@ export const schemaConfigCodiceLotto = z
   })
   .meta({ id: 'ConfigCodiceLotto' });
 export type ConfigCodiceLotto = z.infer<typeof schemaConfigCodiceLotto>;
+
+/** F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime. */
+export const schemaCodiceMateriaLotto = z.object({
+  materiaPrimaId: z.uuid(),
+  nome: z.string(),
+  codice: z.string().nullable(),
+});
+export type CodiceMateriaLotto = z.infer<typeof schemaCodiceMateriaLotto>;
+
+export const schemaConfigCodiceLottoMateria = z
+  .object({
+    formato: schemaFormatoCodiceLotto.nullable(),
+    materie: z.array(schemaCodiceMateriaLotto),
+  })
+  .meta({ id: 'ConfigCodiceLottoMateria' });
+export type ConfigCodiceLottoMateria = z.infer<typeof schemaConfigCodiceLottoMateria>;
 
 export const schemaDatiCodiceProdotto = z.object({
   codice: z

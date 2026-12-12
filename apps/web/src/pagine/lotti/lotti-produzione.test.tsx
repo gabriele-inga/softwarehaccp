@@ -103,6 +103,9 @@ let corpi: { k: string; corpo: unknown }[] = [];
 let lotti: Record<string, unknown>[] = [];
 let formato: Record<string, unknown> | null = null;
 
+const MP_FARINA = 'c9000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let formatoMaterie: Record<string, unknown> | null = null;
+
 function rispondi(approvazione = true, configLivello = 'scrittura') {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
@@ -126,6 +129,20 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
         return json(formato);
       },
       [`PUT /codici-lotto/prodotti/${RIC}`]: () => new Response(null, { status: 204 }),
+      'GET /codici-lotto/materie': () =>
+        json({
+          formato: formatoMaterie,
+          materie: [{ materiaPrimaId: MP_FARINA, nome: 'Farina', codice: null }],
+        }),
+      'PUT /codici-lotto/materie/formato': () => {
+        formatoMaterie = {
+          ...(corpi.at(-1)?.corpo as object),
+          aggiornatoIl: '2026-12-12T10:00:00.000Z',
+        };
+        return json(formatoMaterie);
+      },
+      [`PUT /codici-lotto/materie/${MP_FARINA}`]: () =>
+        json({ errore: { codice: 'CODICE_MATERIA_OCCUPATO', messaggio: 'x' } }, 409),
       [`GET /sedi/${S}/lotti-produzione`]: () => json({ lotti }),
       [`GET /sedi/${S}/lotti-produzione?stato=bloccato`]: () =>
         json({ lotti: lotti.filter((l) => l['statoEffettivo'] === 'bloccato') }),
@@ -212,6 +229,7 @@ beforeEach(() => {
   corpi = [];
   lotti = [];
   formato = null;
+  formatoMaterie = null;
 });
 
 describe('lotti di produzione', () => {
@@ -294,28 +312,55 @@ describe('formato dei codici lotto', () => {
   it('segnaposto, errori, anteprima e salvataggio', async () => {
     rispondi();
     await apriPagina(`/t/${T}/codici-lotto`);
-    const campo = await screen.findByLabelText('Formato');
+    const modulo = await screen.findByRole('form', { name: 'Lotti di produzione' });
+    const campo = within(modulo).getByLabelText('Formato');
     fireEvent.change(campo, { target: { value: '{AA}-' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Inserisci {N}' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
-    expect(await screen.findByText(/servono il giorno dell’anno/)).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Inserisci {GGG}' }));
-    expect(screen.getByRole('status').textContent).toMatch(/^Anteprima: \d{2}-1\d{3}/);
-    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
-    expect(await screen.findByText('Formato salvato.')).toBeDefined();
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Inserisci {N}' }));
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il formato' }));
+    expect(await within(modulo).findByText(/servono il giorno dell’anno/)).toBeDefined();
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Inserisci {GGG}' }));
+    expect(within(modulo).getByRole('status').textContent).toMatch(/^Anteprima: \d{2}-1\d{3}/);
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il formato' }));
+    expect(await within(modulo).findByText('Formato salvato.')).toBeDefined();
     expect(corpi.find((c) => c.k === 'PUT /codici-lotto/formato')?.corpo).toEqual({
       formato: '{AA}-{N}{GGG}',
       azzeramento: 'giorno',
       perProdotto: false,
     });
     fireEvent.change(screen.getByLabelText('Codice di Sugo'), { target: { value: 'SUGO2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Salva' })[0] as HTMLElement);
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
         k: `PUT /codici-lotto/prodotti/${RIC}`,
         corpo: { codice: 'SUGO2' },
       });
     });
+  });
+
+  it('F-240: formato del codice interno dei lotti ricevuti e codici delle materie prime', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/codici-lotto`);
+    const modulo = await screen.findByRole('form', { name: 'Lotti ricevuti (codice interno)' });
+    expect(within(modulo).getByText(/hanno solo il lotto del fornitore/)).toBeDefined();
+    expect(within(modulo).getByText('codice della materia prima')).toBeDefined();
+    fireEvent.change(within(modulo).getByLabelText('Formato'), {
+      target: { value: 'MP{AAAA}{GGG}-{PROD}-{NN}' },
+    });
+    fireEvent.click(within(modulo).getByLabelText('Progressivo separato per ogni materia prima'));
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il formato' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'PUT /codici-lotto/materie/formato')?.corpo).toEqual({
+        formato: 'MP{AAAA}{GGG}-{PROD}-{NN}',
+        azzeramento: 'giorno',
+        perProdotto: true,
+      });
+    });
+    fireEvent.change(screen.getByLabelText('Codice di Farina'), { target: { value: 'FAR' } });
+    const riga = screen.getByLabelText('Codice di Farina').closest('li') as HTMLElement;
+    fireEvent.click(within(riga).getByRole('button', { name: 'Salva' }));
+    expect(
+      await within(riga).findByText('Codice già assegnato a un’altra materia prima.'),
+    ).toBeDefined();
   });
 
   it('sola lettura senza configurazione: nessun comando', async () => {

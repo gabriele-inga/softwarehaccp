@@ -22,8 +22,18 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await expect(
     page.getByRole('heading', { level: 1, name: 'Formato dei codici lotto' }),
   ).toBeVisible();
-  await expect(page.getByLabel('Formato', { exact: true })).toHaveValue('{PROD}{AA}{GGG}-{NN}');
-  await expect(page.getByText(/^Anteprima: PROD\d{5}-01$/)).toBeVisible();
+  const produzione = page.getByRole('form', { name: 'Lotti di produzione' });
+  await expect(produzione.getByLabel('Formato', { exact: true })).toHaveValue(
+    '{PROD}{AA}{GGG}-{NN}',
+  );
+  await expect(produzione.getByText(/^Anteprima: PROD\d{5}-01$/)).toBeVisible();
+  // F-240: formato del codice interno dei lotti ricevuti e codice della mozzarella.
+  await expect(
+    page
+      .getByRole('form', { name: 'Lotti ricevuti (codice interno)' })
+      .getByLabel('Formato', { exact: true }),
+  ).toHaveValue('MP{AA}{MM}{GG}-{PROD}-{NN}');
+  await expect(page.getByLabel('Codice di Mozzarella (demo)')).toHaveValue('MOZ');
   await expect(page.getByLabel('Codice di Ravioli ricotta e mozzarella (demo)')).toHaveValue('RAV');
 
   // Elenco dei lotti di produzione.

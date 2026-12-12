@@ -8,17 +8,21 @@ import {
   audit,
   creaDdt,
   creaLotti,
+  creaLottoInterno,
   elencoDdt,
   leggiFile,
   creaMateriaPrima,
   elencoLotti,
   elencoMateriePrime,
+  leggiCodiceMateria,
+  leggiFormatoCodiceLotto,
   leggiFornitore,
   leggiLotto,
   leggiMateriaPrima,
   leggiModello,
   leggiRegistrazione,
   modificaMateriaPrima,
+  prossimoProgressivo,
   segnaLottoEsaurito,
   withTenant,
   type Db,
@@ -27,6 +31,11 @@ import {
 } from '@haccp/db';
 import {
   can,
+  chiaveProgressivo,
+  componiCodiceLotto,
+  formatoUsaProdotto,
+  LUNGHEZZA_MASSIMA_CODICE_LOTTO,
+  type AzzeramentoProgressivo,
   schemaDatiDdt,
   schemaDatiMateriaPrima,
   schemaDdt,
@@ -90,6 +99,7 @@ export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]
   registrazioneId: r.lotto.registrazioneId,
   ricevutoIl: r.lotto.ricevutoIl.toISOString(),
   esaurito: r.lotto.esauritoIl !== null,
+  codiceInterno: r.codiceInterno,
   bloccato: r.motivoBlocco !== null,
   motivoBlocco: r.motivoBlocco,
 });
@@ -119,6 +129,62 @@ const ddtPubblico = (r: Awaited<ReturnType<typeof elencoDdt>>[number]): Ddt => (
 function fornitoreDi(valori: unknown): string | null {
   const f = (valori as Record<string, unknown>)['fornitore'];
   return f && typeof f === 'object' && 'id' in f ? String(f.id) : null;
+}
+
+const TENTATIVI_CODICE = 20;
+
+/** Giorno `AAAA-MM-GG` di un istante nel fuso Europe/Rome. */
+const giornoRoma = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+
+/**
+ * F-240: codice lotto interno di un lotto appena ricevuto. Indicato a mano: deve essere libero
+ * nell'azienda (409). Vuoto: generato dal formato `materia_prima`, se l'azienda l'ha impostato;
+ * se il formato usa `{PROD}` e la materia prima non ha un codice, il lotto resta senza codice
+ * interno (si riconosce comunque dal lotto del fornitore).
+ */
+async function assegnaCodiceInterno(
+  tx: Tx,
+  v: {
+    tenantId: string;
+    sedeId: string;
+    lottoId: string;
+    materiaPrimaId: string;
+    ricevutoIl: Date;
+    codice: string | null | undefined;
+  },
+): Promise<string | null> {
+  const base = { tenantId: v.tenantId, sedeId: v.sedeId, lottoId: v.lottoId };
+  if (v.codice) {
+    if (!(await creaLottoInterno(tx, { ...base, codice: v.codice })))
+      throw new ErroreApi(409, 'CODICE_INTERNO_OCCUPATO', 'Codice lotto interno già usato', {
+        codice: v.codice,
+      });
+    return v.codice;
+  }
+  const f = await leggiFormatoCodiceLotto(tx, 'materia_prima');
+  if (!f) return null;
+  const codiceMateria = formatoUsaProdotto(f.formato)
+    ? await leggiCodiceMateria(tx, v.materiaPrimaId)
+    : null;
+  if (formatoUsaProdotto(f.formato) && !codiceMateria) return null;
+  const data = giornoRoma(v.ricevutoIl);
+  const chiave = chiaveProgressivo(
+    { azzeramento: f.azzeramento as AzzeramentoProgressivo, perProdotto: f.perProdotto },
+    data,
+    v.materiaPrimaId,
+  );
+  for (let i = 0; i < TENTATIVI_CODICE; i++) {
+    const progressivo = await prossimoProgressivo(tx, v.tenantId, 'materia_prima', chiave);
+    const codice = componiCodiceLotto(f.formato, {
+      data,
+      progressivo,
+      codiceProdotto: codiceMateria,
+    });
+    if (codice.length > LUNGHEZZA_MASSIMA_CODICE_LOTTO)
+      throw new ErroreApi(422, 'CODICE_TROPPO_LUNGO', 'Il codice generato è troppo lungo');
+    if (await creaLottoInterno(tx, { ...base, codice })) return codice;
+  }
+  throw new ErroreApi(409, 'CODICE_INTERNO_OCCUPATO', 'Riprova: codici interni già usati');
 }
 
 async function lottiDiRegistrazione(tx: Tx, sedeId: string, registrazioneId: string) {
@@ -351,7 +417,18 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
             creatoDa: ctx.userId,
           });
         }
-        for (const l of await creaLotti(tx, righe)) {
+        for (const [i, riga] of righe.entries()) {
+          // Un lotto alla volta: il codice interno va al lotto della sua riga.
+          const [l] = await creaLotti(tx, [riga]);
+          if (!l) throw new Error('lotto non creato');
+          const codiceInterno = await assegnaCodiceInterno(tx, {
+            tenantId: ctx.tenantId,
+            sedeId,
+            lottoId: l.id,
+            materiaPrimaId: l.materiaPrimaId,
+            ricevutoIl: l.ricevutoIl,
+            codice: req.body.righe[i]?.codiceInterno,
+          });
           await audit(tx, contestoAudit(ctx), {
             azione: 'crea',
             entitaTipo: 'lotto',
@@ -360,6 +437,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
             dopo: {
               materiaPrimaId: l.materiaPrimaId,
               codice: l.codice,
+              codiceInterno,
               scadenza: l.scadenza,
               tipoScadenza: l.tipoScadenza,
               quantita: l.quantita,

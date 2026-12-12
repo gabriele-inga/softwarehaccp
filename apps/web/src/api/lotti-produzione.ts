@@ -1,6 +1,7 @@
 /** F-204: lotti di produzione e formato del codice lotto. */
 import {
   schemaConfigCodiceLotto,
+  schemaConfigCodiceLottoMateria,
   schemaElencoLottiProduzione,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
@@ -39,6 +40,37 @@ export function useConfigCodiceLotto(tenantId: string) {
     codiceProdotto: useMutation({
       mutationFn: ({ ricettaId, codice }: { ricettaId: string; codice: string | null }) =>
         api.put(`${t(tenantId)}/codici-lotto/prodotti/${encodeURIComponent(ricettaId)}`, {
+          codice,
+        }),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
+/** F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime. */
+const chiaveConfigMaterie = (tenantId: string) =>
+  ['t', tenantId, 'codici-lotto', 'materie'] as const;
+
+export function queryConfigCodiceLottoMaterie(tenantId: string) {
+  return queryOptions({
+    queryKey: chiaveConfigMaterie(tenantId),
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/codici-lotto/materie`, schemaConfigCodiceLottoMateria, signal),
+  });
+}
+
+export function useConfigCodiceLottoMaterie(tenantId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveConfigMaterie(tenantId) });
+  return {
+    formato: useMutation({
+      mutationFn: (d: DatiFormatoCodiceLotto) =>
+        api.put(`${t(tenantId)}/codici-lotto/materie/formato`, d, schemaFormatoCodiceLotto),
+      onSuccess: aggiorna,
+    }),
+    codiceMateria: useMutation({
+      mutationFn: ({ materiaPrimaId, codice }: { materiaPrimaId: string; codice: string | null }) =>
+        api.put(`${t(tenantId)}/codici-lotto/materie/${encodeURIComponent(materiaPrimaId)}`, {
           codice,
         }),
       onSuccess: aggiorna,
