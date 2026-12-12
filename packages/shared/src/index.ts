@@ -66,6 +66,7 @@ export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
 export * from './dati-normativi/pacchetti-tipologia.js';
+export * from './questionario-piano.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

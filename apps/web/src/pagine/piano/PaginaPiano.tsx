@@ -18,6 +18,7 @@ import { PuntiCritici } from './PuntiCritici.js';
 import { Proposte } from './Proposte.js';
 import { EsportaPiano } from './EsportaPiano.js';
 import { Revisioni } from './Revisioni.js';
+import { QuestionarioPiano } from './QuestionarioPiano.js';
 import { queryContesto } from '../../api/query.js';
 import { RiquadroRiesame } from '../riesame/PaginaRiesame.js';
 
@@ -362,6 +363,15 @@ export function PaginaPiano() {
           tenantId={tenantId}
           versioneId={d.piano.versione.id}
           numero={d.piano.versione.numero}
+        />
+      ) : null}
+      {/* F-153: struttura della bozza dalle risposte al questionario. */}
+      {d && d.modificabile && d.piano.versione ? (
+        <QuestionarioPiano
+          key={d.piano.versione.id}
+          tenantId={tenantId}
+          versioneId={d.piano.versione.id}
+          fasiPresenti={(d.fasi ?? []).length > 0}
         />
       ) : null}
       {d && d.modificabile && d.piano.versione ? (

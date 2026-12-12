@@ -72,6 +72,7 @@ import { rotteRiesame } from './riesame/rotte.js';
 import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
+import { rotteQuestionarioPiano } from './piano/questionario.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -268,6 +269,7 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
+        rotteQuestionarioPiano(t, dipendenze); // F-153
 
         // ── fine corsia A ──
         // ── corsia B ──
