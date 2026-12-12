@@ -2605,4 +2605,60 @@ export const materiaPrimaScheda = pgTable(
   ],
 );
 
+/**
+ * F-304: dati di etichetta di una ricetta di tipo prodotto (Reg. UE 1169/2011 art. 9). Tutti
+ * facoltativi e vuoti finché l'operatore non li compila: nessuna durata o dicitura predefinita.
+ * Fonte: docs/ricerche/F-304-etichetta-ue.md
+ */
+export const etichettaProdotto = pgTable(
+  'etichetta_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    denominazione: text('denominazione'),
+    quantitaNetta: numeric('quantita_netta', { precision: 12, scale: 3, mode: 'number' }),
+    unitaQuantita: text('unita_quantita'),
+    /** `scadenza` | `tmc` (giorno) | `tmc_mese` (fine mese), All. X. */
+    tipoData: text('tipo_data'),
+    giorniDurata: integer('giorni_durata'),
+    conservazione: text('conservazione'),
+    istruzioniUso: text('istruzioni_uso'),
+    operatore: text('operatore'),
+    origine: text('origine'),
+    /** Materie prime o semilavorati (righe dirette) con indicazione quantitativa (art. 22). */
+    quid: uuid('quid')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    mostraNutrizione: boolean('mostra_nutrizione').notNull().default(true),
+    mostraTracce: boolean('mostra_tracce').notNull().default(false),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('etichetta_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'etichetta_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check(
+      'etichetta_prodotto_unita',
+      sql`${t.unitaQuantita} IS NULL OR ${t.unitaQuantita} IN ('g', 'ml')`,
+    ),
+    check(
+      'etichetta_prodotto_tipo_data',
+      sql`${t.tipoData} IS NULL OR ${t.tipoData} IN ('scadenza', 'tmc', 'tmc_mese')`,
+    ),
+    check(
+      'etichetta_prodotto_valori',
+      sql`(${t.quantitaNetta} IS NULL OR ${t.quantitaNetta} > 0) AND (${t.giorniDurata} IS NULL OR (${t.giorniDurata} >= 0 AND ${t.giorniDurata} <= 3650))`,
+    ),
+  ],
+);
+
 // ── fine corsia B ──
