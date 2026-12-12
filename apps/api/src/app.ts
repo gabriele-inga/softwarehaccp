@@ -73,6 +73,7 @@ import { rotteGiacenze } from './giacenze/rotte.js';
 import { rottePush } from './push/rotte.js';
 import { rotteRifiuti } from './rifiuti/rotte.js';
 import { rotteOrganigramma } from './organigramma/rotte.js';
+import { rotteRegionale } from './regionale/rotte.js';
 import { rotteStampeEtichette } from './etichette/stampe.js';
 import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
@@ -262,6 +263,7 @@ export function buildApp({
         rotteCsvRicette(t, dipendenze);
         rotteRifiuti(t, dipendenze);
         rotteOrganigramma(t, dipendenze);
+        rotteRegionale(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

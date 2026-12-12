@@ -1,0 +1,46 @@
+// Profilo regionale: Regione dell'azienda, requisiti formativi e adempimenti regionali (F-230, corsia B).
+export const testiRegionale = {
+  regionale: {
+    titolo: 'Regione e adempimenti regionali',
+    spiegazione:
+      'La formazione degli alimentaristi e alcuni adempimenti cambiano da Regione a Regione. Indica la Regione dell’azienda e inserisci i requisiti che valgono per te: compaiono in Formazione. Gli esempi vengono da una ricerca sugli atti regionali e vanno verificati sull’atto in vigore prima di usarli.',
+    regione: 'Regione o Provincia autonoma',
+    sceltaRegione: 'Scegli la Regione',
+    nessunaRegione: 'Regione non indicata',
+    salvaRegione: 'Salva la Regione',
+    regioneSalvata: 'Regione salvata.',
+    requisiti: 'Requisiti della tua Regione',
+    nessunRequisito: 'Nessun requisito regionale inserito.',
+    gestisci: 'Gestisci Regione e adempimenti',
+    tipi: { formazione: 'Formazione', adempimento: 'Adempimento' },
+    tipo: 'Tipo',
+    titoloCampo: 'Titolo',
+    descrizione: 'Descrizione (facoltativa)',
+    link: 'Collegamento all’atto o alla pagina ufficiale (facoltativo)',
+    fonte: 'Atto di riferimento (es. numero e data della delibera, facoltativo)',
+    allegato: 'Allegato (facoltativo)',
+    scadenza: 'Scadenza (facoltativa)',
+    preavviso: 'Giorni di preavviso (facoltativo)',
+    nuovo: 'Nuovo requisito o adempimento',
+    aggiungi: 'Aggiungi',
+    incompleto: 'Indica almeno il titolo.',
+    apriLink: 'Apri l’atto',
+    apriAllegato: 'Apri l’allegato',
+    fonteDi: 'Fonte: {{fonte}}',
+    disattivato: 'Disattivato',
+    disattiva: 'Disattiva',
+    riattiva: 'Riattiva',
+    disattivaDi: 'Disattiva «{{titolo}}»',
+    riattivaDi: 'Riattiva «{{titolo}}»',
+    mostraDisattivati: 'Mostra anche i disattivati',
+    esempi: 'Esempi per {{regione}}',
+    esempiSpiegazione:
+      'Dalla ricerca sugli atti regionali: aggiungili solo dopo averli verificati sull’atto in vigore.',
+    nessunEsempio:
+      'Per questa Regione la ricerca non ha trovato un atto verificato: inserisci tu i requisiti.',
+    aggiungiEsempio: 'Aggiungi «{{titolo}}»',
+    giaAggiunto: 'Già aggiunto',
+    avvioRegione:
+      'Indica la Regione dell’azienda: la formazione degli alimentaristi dipende dalle regole regionali.',
+  },
+};
