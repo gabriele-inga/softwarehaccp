@@ -1170,6 +1170,20 @@
       "when": 1797091530272,
       "tag": "0166_rimozione_due_fattori",
       "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1797095502010,
+      "tag": "0167_manuale_autocontrollo",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1797095508970,
+      "tag": "0168_manuale_autocontrollo_rls",
+      "breakpoints": true
     }
   ]
 }
