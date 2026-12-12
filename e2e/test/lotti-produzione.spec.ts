@@ -1,0 +1,78 @@
+/**
+ * E2E (F-204): lotti di produzione della "Trattoria da Esempio". Dai dati demo: formato dei
+ * codici lotto, un lotto generato dal formato (con i lotti ricevuti consumati) e uno rilasciato.
+ * Poi, su ogni progetto, un lotto nuovo con codice generato e un consumo, il dettaglio a monte e il
+ * blocco del lotto (con l'approvazione di Marco). Nessuno scorrimento orizzontale su smartphone.
+ */
+import { datiDemo, expect, test } from './fixture.js';
+
+test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco', async ({
+  page,
+}, info) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('marco@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+  // Formato dei codici lotto dai dati demo, con l'anteprima.
+  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page.getByRole('link', { name: 'Formato dei codici lotto' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Formato dei codici lotto' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Formato', { exact: true })).toHaveValue('{PROD}{AA}{GGG}-{NN}');
+  await expect(page.getByText(/^Anteprima: PROD\d{5}-01$/)).toBeVisible();
+  await expect(page.getByLabel('Codice di Ravioli ricotta e mozzarella (demo)')).toHaveValue('RAV');
+
+  // Elenco dei lotti di produzione.
+  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page.getByRole('link', { name: 'Lotti di produzione' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Lotti di produzione' })).toBeVisible();
+  const elenco = page.getByTestId('lotto-produzione');
+  await expect(elenco.filter({ hasText: 'RAV-PROVA-1' })).toContainText('Rilasciato');
+  await expect(elenco.filter({ hasText: /RAV\d{5}-01/ }).first()).toContainText('Aperto');
+
+  // Nuovo lotto con codice generato dal formato e un consumo di mozzarella.
+  const modulo = page.getByRole('form', { name: 'Nuovo lotto di produzione' });
+  await modulo
+    .getByLabel('Prodotto', { exact: true })
+    .selectOption({ label: 'Ravioli ricotta e mozzarella (demo) (RAV)' });
+  await modulo.getByLabel('Quantità prodotta').fill('1,5');
+  await modulo.getByLabel('Linea / reparto').fill(`E2E ${info.project.name}`);
+  // Con la composizione della ricetta c'è una riga per ingrediente: quella della mozzarella.
+  const riga = modulo
+    .getByTestId('riga-consumo')
+    .filter({ has: page.locator('option', { hasText: 'MZ-0915' }) })
+    .first();
+  const scelta = riga.getByRole('combobox');
+  const opzione = await scelta
+    .locator('option', { hasText: 'MZ-0915' })
+    .first()
+    .getAttribute('value');
+  await scelta.selectOption(opzione ?? '');
+  await riga.getByLabel('Quantità prelevata').fill('0,1');
+  await modulo.getByRole('button', { name: 'Registra il lotto' }).click();
+  const salvato = modulo.getByText(/^Lotto registrato: RAV\d{5}-\d{2}\.$/);
+  await expect(salvato).toBeVisible();
+  const codice = ((await salvato.textContent()) ?? '')
+    .replace('Lotto registrato: ', '')
+    .slice(0, -1);
+
+  const nuovo = elenco.filter({ hasText: codice });
+  await expect(nuovo).toContainText('Aperto');
+  await expect(nuovo).toContainText(`Linea E2E ${info.project.name}`);
+  const larghezze = await page.evaluate(() => ({
+    documento: document.documentElement.scrollWidth,
+    finestra: window.innerWidth,
+  }));
+  expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
+
+  // Dettaglio: il lotto di mozzarella consumato (a monte); poi il blocco.
+  await nuovo.getByRole('button', { name: 'Dettagli' }).click();
+  await expect(nuovo.getByText(/Mozzarella \(demo\) · MZ-0915 · 0,1 kg/)).toBeVisible();
+  await nuovo.getByLabel('Cambia stato').selectOption('bloccato');
+  await nuovo.getByRole('button', { name: 'Applica' }).click();
+  await expect(elenco.filter({ hasText: codice })).toContainText('Bloccato');
+});

@@ -456,6 +456,25 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-204 (corsia A): lotti di produzione e formato dei codici lotto. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/lotti-produzione"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('lottiProduzione')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.config_registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/codici-lotto" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('codiciLotto')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link
