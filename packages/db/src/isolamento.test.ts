@@ -181,6 +181,7 @@ const MAI_CANCELLATI = [
   'profilo_regionale',
   'adempimento_regionale',
   'impostazioni_igiene_personale',
+  'prodotto_pulizia',
   // ── fine corsia B ──
 ];
 
@@ -293,5 +294,7 @@ const GRANT_ATTESI: Record<string, string> = {
   // F-220: periodi di non disponibilità cancellati a fine conservazione (GDPR).
   idoneita_manipolazione: 'SIUD',
   impostazioni_igiene_personale: 'SIU',
+  // F-225: prodotti di pulizia; si disattivano.
+  prodotto_pulizia: 'SIU',
   // ── fine corsia B ──
 };

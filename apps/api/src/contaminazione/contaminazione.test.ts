@@ -169,4 +169,81 @@ describe('contaminazione crociata (F-321)', () => {
     ).toBe(201);
     expect((await chiama('GET', `${a.t}/sedi/${a.s2}/contaminazioni`, resp)).statusCode).toBe(404);
   });
+  it("F-323: prodotto di pulizia della riga, solo attivo e dell'azienda, nel PDF e nell'audit", async () => {
+    const { t, tenantId, s1, amministratore } = await azienda();
+    const altra = await azienda();
+    const prodotto = (nome: string, a = { t, amministratore }) =>
+      chiama('POST', `${a.t}/prodotti-pulizia`, a.amministratore, {
+        nome,
+        tipo: 'detergente_sanificante',
+        dosaggio: '20 ml per litro', // ESEMPIO – valore dimostrativo
+        tempoContattoMinuti: 5, // ESEMPIO – valore dimostrativo
+        risciacquo: true,
+      }).then((r) => r.json<{ id: string }>().id);
+    const p1 = await prodotto('Sanificante A');
+    const p2 = await prodotto('Sanificante B');
+    const pAltra = await prodotto("Di un'altra azienda", altra);
+    const url = `${t}/sedi/${s1}/contaminazioni`;
+
+    const r = await chiama('POST', url, amministratore, {
+      ...base,
+      misure: ['pulizia'],
+      prodottoPuliziaId: p1,
+    });
+    expect(r.statusCode, r.body).toBe(201);
+    const riga = r.json<Riga & { prodottoPulizia: unknown }>();
+    expect(riga.prodottoPulizia).toEqual({
+      id: p1,
+      nome: 'Sanificante A',
+      dosaggio: '20 ml per litro',
+      tempoContattoMinuti: 5,
+      risciacquo: true,
+      attivo: true,
+    });
+    // Prodotto di un'altra azienda: non si vede (RLS), quindi non valido.
+    expect(
+      codiceErrore(
+        await chiama('POST', url, amministratore, {
+          ...base,
+          misure: ['pulizia'],
+          prodottoPuliziaId: pAltra,
+        }),
+      ),
+    ).toBe('VALIDAZIONE');
+
+    // Disattivato: resta sulla riga che lo usa, ma non si collega a una riga nuova o diversa.
+    expect(
+      (await chiama('PATCH', `${t}/prodotti-pulizia/${p1}`, amministratore, { attivo: false }))
+        .statusCode,
+    ).toBe(200);
+    const stessa = await chiama('PATCH', `${url}/${riga.id}`, amministratore, {
+      responsabile: 'Capo cuoco',
+    });
+    expect(stessa.statusCode, stessa.body).toBe(200);
+    expect(stessa.json<{ prodottoPulizia: { attivo: boolean } }>().prodottoPulizia.attivo).toBe(
+      false,
+    );
+    expect(
+      codiceErrore(
+        await chiama('POST', url, amministratore, {
+          ...base,
+          misure: ['pulizia'],
+          prodottoPuliziaId: p1,
+        }),
+      ),
+    ).toBe('VALIDAZIONE');
+    const cambio = await chiama('PATCH', `${url}/${riga.id}`, amministratore, {
+      prodottoPuliziaId: p2,
+    });
+    expect(cambio.json<{ prodottoPulizia: { id: string } }>().prodottoPulizia.id).toBe(p2);
+    const tolto = await chiama('PATCH', `${url}/${riga.id}`, amministratore, {
+      prodottoPuliziaId: null,
+    });
+    expect(tolto.json<{ prodottoPulizia: unknown }>().prodottoPulizia).toBeNull();
+
+    const audit = await admin<{ dopo: { prodottoPuliziaId?: string | null } }[]>`
+      select dopo from audit_log
+       where tenant_id = ${tenantId} and entita_tipo = 'contaminazione_crociata' order by id`;
+    expect(audit.map((a) => a.dopo.prodottoPuliziaId)).toEqual([p1, undefined, p2, null]); // l'audit tiene solo i campi cambiati
+  });
 });

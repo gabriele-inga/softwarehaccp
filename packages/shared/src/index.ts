@@ -91,4 +91,5 @@ export * from './organigramma.js';
 export * from './regioni.js';
 export * from './regionale.js';
 export * from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──
