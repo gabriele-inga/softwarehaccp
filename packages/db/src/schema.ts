@@ -21,6 +21,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -3326,6 +3327,69 @@ export const adempimentoRegionale = pgTable(
     check(
       'adempimento_regionale_preavviso',
       sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+  ],
+);
+/**
+ * F-220 (corsia B): periodi in cui un addetto non è disponibile alla manipolazione degli alimenti
+ * (Reg. CE 852/2004, All. II, cap. VIII, punto 2). Dato relativo alla salute (GDPR art. 4 n. 15):
+ * motivo solo da un elenco chiuso e non clinico, niente diagnosi né testo libero; `al` nullo =
+ * periodo in corso. Si cancellano a mano alla fine della conservazione decisa dall'azienda.
+ */
+export const idoneitaManipolazione = pgTable(
+  'idoneita_manipolazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    addettoId: uuid('addetto_id').notNull(),
+    /** `sintomi_segnalati` | `ferita_non_protetta` | `abbigliamento` | `altro`. */
+    motivo: text('motivo').notNull(),
+    /** Segnalazione fatta dall'addetto stesso (cap. VIII, punto 2). */
+    segnalataDaAddetto: boolean('segnalata_da_addetto').notNull().default(false),
+    dal: date('dal', { mode: 'string' }).notNull(),
+    al: date('al', { mode: 'string' }),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    chiusoDa: uuid('chiuso_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('idoneita_manipolazione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'idoneita_manipolazione_addetto_fk',
+      columns: [t.tenantId, t.addettoId],
+      foreignColumns: [addetto.tenantId, addetto.id],
+    }),
+    uniqueIndex('idoneita_manipolazione_aperta_key')
+      .on(t.tenantId, t.addettoId)
+      .where(sql`${t.al} IS NULL`),
+    check(
+      'idoneita_manipolazione_motivo',
+      sql`${t.motivo} IN ('sintomi_segnalati', 'ferita_non_protetta', 'abbigliamento', 'altro')`,
+    ),
+    check('idoneita_manipolazione_periodo', sql`${t.al} IS NULL OR ${t.al} >= ${t.dal}`),
+  ],
+);
+
+/** F-220 (corsia B): conservazione dei periodi di non disponibilità, decisa dall'azienda. */
+export const impostazioniIgienePersonale = pgTable(
+  'impostazioni_igiene_personale',
+  {
+    tenantId: uuid('tenant_id')
+      .primaryKey()
+      .references(() => tenant.id),
+    /** Giorni dopo la fine del periodo; nullo = non impostata (nessun valore predefinito). */
+    conservazioneGiorni: integer('conservazione_giorni'),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    check(
+      'impostazioni_igiene_personale_conservazione',
+      sql`${t.conservazioneGiorni} IS NULL OR ${t.conservazioneGiorni} BETWEEN 1 AND 3650`,
     ),
   ],
 );
