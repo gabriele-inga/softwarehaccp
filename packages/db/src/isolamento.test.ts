@@ -279,6 +279,7 @@ const GRANT_ATTESI: Record<string, string> = {
   cliente: 'SIU',
   spedizione: 'SIUD',
   spedizione_riga: 'SI',
+  lotto_blocco: 'SID',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

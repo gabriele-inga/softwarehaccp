@@ -1,5 +1,5 @@
 {
-  "id": "182b757a-4f5e-4ece-bb5f-4015dd1822f3",
+  "id": "eae9b043-12be-45a1-a568-2444a525a47d",
   "prevId": "8bb396f9-9363-4308-b544-bf68498c7a20",
   "version": "7",
   "dialect": "postgresql",
@@ -6556,24 +6556,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "bloccato_il": {
-          "name": "bloccato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bloccato_da": {
-          "name": "bloccato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo_blocco": {
-          "name": "motivo_blocco",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_da": {
           "name": "creato_da",
           "type": "uuid",
@@ -6648,15 +6630,6 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "lotto_bloccato_da_utente_id_fk": {
-          "name": "lotto_bloccato_da_utente_id_fk",
-          "tableFrom": "lotto",
-          "tableTo": "utente",
-          "columnsFrom": ["bloccato_da"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "lotto_creato_da_utente_id_fk": {
           "name": "lotto_creato_da_utente_id_fk",
           "tableFrom": "lotto",
@@ -6720,6 +6693,111 @@
         "lotto_quantita": {
           "name": "lotto_quantita",
           "value": "\"lotto\".\"quantita\" IS NULL OR \"lotto\".\"quantita\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_blocco": {
+      "name": "lotto_blocco",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bloccato_da": {
+          "name": "bloccato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bloccato_il": {
+          "name": "bloccato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lotto_blocco_tenant_id_tenant_id_fk": {
+          "name": "lotto_blocco_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_bloccato_da_utente_id_fk": {
+          "name": "lotto_blocco_bloccato_da_utente_id_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "utente",
+          "columnsFrom": ["bloccato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_sede_fk": {
+          "name": "lotto_blocco_sede_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_lotto_fk": {
+          "name": "lotto_blocco_lotto_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotto_blocco_lotto_key": {
+          "name": "lotto_blocco_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "lotto_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lotto_blocco_motivo": {
+          "name": "lotto_blocco_motivo",
+          "value": "char_length(\"lotto_blocco\".\"motivo\") BETWEEN 1 AND 500"
         }
       },
       "isRLSEnabled": false

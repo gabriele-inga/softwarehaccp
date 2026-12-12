@@ -2162,10 +2162,6 @@ export const lotto = pgTable(
     registrazioneId: uuid('registrazione_id'),
     ricevutoIl: timestamp('ricevuto_il', { withTimezone: true }).notNull(),
     esauritoIl: timestamp('esaurito_il', { withTimezone: true }),
-    /** F-206: lotto bloccato (richiamo o sospetto): non si usa in produzione né in preparazioni. */
-    bloccatoIl: timestamp('bloccato_il', { withTimezone: true }),
-    bloccatoDa: uuid('bloccato_da').references(() => utente.id),
-    motivoBlocco: text('motivo_blocco'),
     creatoDa: uuid('creato_da')
       .notNull()
       .references(() => utente.id),
@@ -3460,6 +3456,41 @@ export const spedizioneRiga = pgTable(
     }),
     index('spedizione_riga_lotto_idx').on(t.lottoProduzioneId),
     check('spedizione_riga_quantita', sql`${t.quantita} > 0`),
+  ],
+);
+
+/**
+ * F-206: blocco di un lotto ricevuto (richiamo o sospetto): finché la riga esiste il lotto non si
+ * usa in produzione né nelle preparazioni. Lo sblocco cancella la riga (resta nell'audit).
+ */
+export const lottoBlocco = pgTable(
+  'lotto_blocco',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    motivo: text('motivo').notNull(),
+    bloccatoDa: uuid('bloccato_da')
+      .notNull()
+      .references(() => utente.id),
+    bloccatoIl: timestamp('bloccato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('lotto_blocco_lotto_key').on(t.tenantId, t.lottoId),
+    foreignKey({
+      name: 'lotto_blocco_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_blocco_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_blocco_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
   ],
 );
 
