@@ -245,6 +245,21 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           puntiCritici: [puntoCritico],
         }),
       [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
+      // F-228: riquadro del riesame nella pagina del piano (non programmato). Senza risposta la
+      // query fallisce e viene ritentata: dopo un salvataggio la pagina si aggiorna in ritardo.
+      [`GET /piani/${P1}/riesame`]: () =>
+        json({
+          piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
+          configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
+          stato: 'non_programmato',
+          puoScrivere: true,
+          puoConfigurare: true,
+          puoFirmare: true,
+          riesami: [],
+          proposteAperte: [],
+          versioniPiano: [],
+          manuali: [],
+        }),
       [`POST /piani/${P1}/proposte/prepara`]: () =>
         json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
       [`POST /proposte/${PR1}/ignora`]: () => json(proposteAperte[0]),

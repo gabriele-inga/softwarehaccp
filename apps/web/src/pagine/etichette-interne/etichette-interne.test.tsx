@@ -267,14 +267,19 @@ describe('etichette interne (F-103)', () => {
       ]);
     });
     await screen.findByText(/Registrate 3 etichette/);
-    expect(stampa).toHaveBeenCalledTimes(1);
+    // window.print() parte in un effetto, dopo il disegno del messaggio: si aspetta la chiamata.
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(1);
+    });
     expect(document.querySelectorAll('[data-foglio-etichette] > div')).toHaveLength(3);
     expect(document.body.classList.contains('print:invisible')).toBe(true);
     // F-145: «Stampa di nuovo» registra una ristampa con le stesse copie e lo stesso formato.
     fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
     await screen.findByText('Ristampa registrata (etichette: 3).');
     expect(corpi.at(-1)).toEqual({ copie: 3, formatoId: null });
-    expect(stampa).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(2);
+    });
     expect(await screen.findByText(/20261211-1 Ragù · 3 etichette/)).toBeDefined();
   });
 
