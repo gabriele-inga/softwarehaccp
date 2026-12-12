@@ -94,3 +94,9 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Configurare la scadenza (intervallo, prossimo riesame, preavviso): `piano` in **gestione** (Admin, Consulente; il Responsabile HACCP no, salvo override).
 - Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
 - Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
+
+## Qualifica fornitori (F-232, corsia A)
+- Vedere impostazioni, criteri, scheda del fornitore con stato, valutazioni e storico NC: `anagrafica` in lettura (Admin, Responsabile HACCP, Consulente, Auditor; il Dipendente no).
+- Configurare la qualifica, i criteri e registrare una valutazione (cambio di stato con motivazione obbligatoria): `anagrafica` in scrittura (Admin, Consulente; il Responsabile HACCP no, salvo override).
+- Documenti del fornitore nella scheda: solo con `documenti` in lettura e per le categorie visibili; caricarli segue `documenti` in scrittura.
+- Al ricevimento lo stato del fornitore scelto lo vede chi compila (permesso dei registri); la motivazione richiesta con l'azione `blocco` non chiede permessi aggiuntivi.

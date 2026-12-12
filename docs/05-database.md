@@ -277,3 +277,18 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0120_riesame_piano.sql`, `0121_riesame_piano_rls.sql`. `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+
+### Qualifica fornitori: `qualifica_fornitori_config`, `criterio_qualifica`, `valutazione_fornitore` (F-232, sblocca F-101)
+Qualifica **facoltativa e configurata dall'azienda** (fonte: `docs/ricerche/F-232-qualifica-fornitori.md`): nessuna frequenza, soglia, punteggio o scadenza predefiniti. A livello di azienda (i fornitori sono aziendali): niente `sede_id`, quindi solo `tenant_isolation`.
+
+Colonne nuove di `fornitore` (tutte facoltative): `tipo` (testo dal catalogo dei tipi in configurazione), `indirizzo`, `stabilimento`, `numero_registrazione`, `numero_riconoscimento`, `numero_verificato_il date`, `numero_verificato_dove`, `origine_animale boolean default false`, `trasporto` (check `proprio`, `vettore`), `temperatura_controllata boolean`, `acquisto_occasionale boolean default false`; stato corrente denormalizzato `stato_qualifica` (check `da_valutare`, `qualificato`, `qualificato_con_riserva`, `sospeso`, `non_qualificato`; nullo = mai valutato), `stato_qualifica_il`, `prossima_rivalutazione_il date`. Lo stato cambia solo con una valutazione (l'api rifiuta il PATCH diretto).
+
+`documento.fornitore_id uuid` (FK composta `documento_fornitore_fk` → `fornitore`, indice `documento_fornitore_idx`): i documenti del fornitore sono documenti dell'archivio (F-055) con tipo = `categoria_documento` (catalogo configurabile) e scadenza/preavviso della categoria. `scadenza_avvisata.entita_tipo` ammette `fornitore_rivalutazione` (con `entita_id` = fornitore).
+
+`qualifica_fornitori_config` (PK `tenant_id`, upsert): `attiva boolean default false`, `tipi_fornitore text[]`, `con_riserva boolean default true`, `azione_ricevimento` (check `avviso`, `blocco`; default `avviso`), `soglia_nc_riesame int` (1–1000, nullo = nessuna proposta), `rivalutazione_intervallo jsonb` (`{ogni, unita}`, nullo = nessuna rivalutazione periodica), `preavviso_rivalutazione_giorni int` (1–365).
+
+`criterio_qualifica` (mai cancellato: si disattiva): `nome`, `descrizione`, `tipo_risposta` (check `si_no`, `punteggio`, `documento`), `punteggio_max` (1–100, obbligatorio solo per `punteggio`), `categoria_documento_id` (FK composta, obbligatoria solo per `documento`), `obbligatorio`, `tipi_fornitore text[]` (vuoto = tutti), `fonte`, `esempio boolean` (dal modello di esempio "prassi, non obbligo"), `attivo`, `ordine`.
+
+`valutazione_fornitore` (solo aggiunte): `fornitore_id` (FK composta), `stato_precedente`, `stato` (check come sopra), `motivazione` (check non vuota dopo trim), `esiti jsonb` (`[{criterioId, nome, tipoRisposta, punteggioMax, obbligatorio, valore, nota}]`, fotografia dei criteri), `nc_periodo int`, `prossima_rivalutazione_il date`, `valutato_da` (FK `utente`), `valutato_il`.
+
+RLS + FORCE e `tenant_isolation` su tutte e tre; GRANT `SELECT, INSERT, UPDATE` su config e criteri, `SELECT, INSERT` su `valutazione_fornitore`. Migrazioni `0134_qualifica_fornitori.sql`, `0135_qualifica_fornitori_rls.sql`. Lo storico NC del fornitore si calcola dalle registrazioni collegate alle NC (valore di un campo `fornitore` con quell'id): nessuna colonna nuova su `non_conformita`.

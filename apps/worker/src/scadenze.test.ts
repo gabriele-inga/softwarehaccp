@@ -189,6 +189,49 @@ describe('scadenze', () => {
     ]);
   });
 
+  it('F-232: rivalutazione dei fornitori solo con la qualifica attiva; preavviso configurato', async () => {
+    const tenantId = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    const fornitore = async (nome: string, prossima: string | null, attivo = true) => {
+      const id = randomUUID();
+      await admin`insert into fornitore (id, tenant_id, ragione_sociale, prossima_rivalutazione_il,
+          attivo, stato_qualifica)
+        values (${id}, ${tenantId}, ${nome}, ${prossima}, ${attivo}, 'qualificato')`;
+      return id;
+    };
+    const scaduto = await fornitore('Caseificio', '2026-09-30');
+    const vicino = await fornitore('Panificio', '2026-10-20');
+    await fornitore('Lontano', '2027-06-01');
+    await fornitore('Senza data', null);
+    await fornitore('Disattivato', '2026-09-01', false);
+    const righe = () =>
+      admin<{ chiave: string; titolo: string; link: string; evento: string }[]>`
+        select chiave, titolo, link, evento from notifica_outbox where tenant_id = ${tenantId}
+        order by titolo`;
+    // Senza configurazione (qualifica spenta) nessun avviso.
+    await esegui(tenantId, new Date('2026-10-02T10:00:00Z'));
+    expect(await righe()).toEqual([]);
+    // ESEMPIO – preavviso di 30 giorni solo per la prova.
+    await admin`insert into qualifica_fornitori_config (tenant_id, attiva, preavviso_rivalutazione_giorni)
+      values (${tenantId}, true, 30)`;
+    await esegui(tenantId, new Date('2026-10-02T10:00:00Z'));
+    await esegui(tenantId, new Date('2026-10-02T11:00:00Z'));
+    expect(await righe()).toEqual([
+      {
+        chiave: `fornitore:${vicino}:2026-10-20:in_scadenza`,
+        titolo: 'Rivalutazione del fornitore in scadenza: Panificio',
+        link: `/t/${tenantId}/fornitori/${vicino}`,
+        evento: 'fornitore.rivalutazione_scaduta',
+      },
+      {
+        chiave: `fornitore:${scaduto}:2026-09-30:scaduto`,
+        titolo: 'Rivalutazione del fornitore scaduta: Caseificio',
+        link: `/t/${tenantId}/fornitori/${scaduto}`,
+        evento: 'fornitore.rivalutazione_scaduta',
+      },
+    ]);
+  });
+
   it('F-070: documenti e attestati, in scadenza e poi scaduti, una volta per soglia', async () => {
     const tenantId = randomUUID();
     const sedeId = randomUUID();

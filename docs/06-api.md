@@ -237,6 +237,23 @@ Scadenza configurata sul piano, nessun default (senza data nulla scade). Stato d
 - Modalità ispezione: `piani[].riesame = {ultimoIl, esito, prossimoIl, stato}` (ultimo riesame firmato).
 - Proposte (F-152): `evento` può essere `riesame` (sezioni vuote).
 
+### Qualifica fornitori (F-232, sblocca F-101)
+Qualifica facoltativa: senza `attiva` lo stato non si mostra (né in elenco né al ricevimento). Nessuna frequenza, soglia o punteggio predefiniti; il modello di esempio si carica a richiesta (criteri inattivi, `esempio: true`, "prassi, non obbligo"). Mai "conforme/certificato/a norma".
+
+| Metodo | Percorso | Corpo / risposta | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/qualifica-fornitori` | `{configurazione, criteri[]}` (configurazione vuota se mai salvata) | anagrafica:lettura | — |
+| PATCH | `/t/:t/qualifica-fornitori` | `{attiva?, tipiFornitore?, conRiserva?, azioneRicevimento? (avviso/blocco), sogliaNcRiesame?, rivalutazioneIntervallo?, preavvisoRivalutazioneGiorni?}` (null-abili) | anagrafica:scrittura | ✓ `qualifica_fornitori_config` configura (prima → dopo) |
+| POST · PATCH | `/t/:t/qualifica-fornitori/criteri` · `…/criteri/:criterioId` | `{nome, descrizione?, tipoRisposta, punteggioMax? (solo punteggio), categoriaDocumentoId? (solo documento, categoria attiva), obbligatorio, tipiFornitore[], fonte?, attivo?, ordine?}`; 422 `CRITERIO_NON_VALIDO`, `CATEGORIA_NON_VALIDA` | anagrafica:scrittura | ✓ `criterio_qualifica` |
+| POST | `/t/:t/qualifica-fornitori/criteri/esempio` | Aggiunge i criteri di esempio mancanti (inattivi) → `{creati}` | anagrafica:scrittura | ✓ |
+| GET | `/t/:t/fornitori/:id/qualifica` | `SchedaQualifica`: `configurazione`, `stato` (null se qualifica spenta; `da_valutare` se mai valutato), `statoIl`, `prossimaRivalutazioneIl`, `criteri` applicabili al tipo, `documentiRichiesti [{criterioId, categoria, stato: presente/in_scadenza/scaduto/mancante}]`, `documenti` (solo con documenti:lettura e categorie visibili; si aprono e scaricano dalla pagina del documento, F-055), `valutazioni`, `nc` (storico), `ncDallUltimaValutazione`, `riesameConsigliato` (solo con soglia configurata), `modificabile` | anagrafica:lettura | — |
+| POST | `/t/:t/fornitori/:id/valutazioni` | `{stato, motivazione (obbligatoria), esiti[{criterioId, valore: si/no/na/numero/null, nota?}], prossimaRivalutazioneIl?}` → 201. Qualifica spenta ⇒ 409 `QUALIFICA_NON_ATTIVA`; criterio sconosciuto, punteggio fuori scala, `con_riserva` disattivato ⇒ 422 `VALUTAZIONE_NON_VALIDA`; `qualificato` con criteri obbligatori non soddisfatti ⇒ 422 `CRITERI_OBBLIGATORI`. Gli esiti dei criteri `documento` li calcola il server. Prossima rivalutazione: la data data, altrimenti valutazione + intervallo (solo qualificato e con riserva) | anagrafica:scrittura | ✓ `fornitore` `valuta` (stato prima → dopo, motivo = motivazione) |
+
+- Fornitori (`GET/POST/PATCH /t/:t/fornitori`): anagrafica ampliata (tipo, indirizzo, stabilimento, numeri di registrazione/riconoscimento con data e fonte della verifica, origine animale, trasporto, temperatura controllata, acquisto occasionale) e `statoQualifica`/`prossimaRivalutazioneIl` in lettura (null con qualifica spenta).
+- Documenti (`GET/POST /t/:t/documenti`): `fornitoreId` facoltativo in creazione (422 `FORNITORE_NON_VALIDO`), filtro `?fornitore=`, `fornitore {id, nome}` in lettura.
+- Compilazione: `fornitori[]` riporta `statoQualifica`, `azioneQualifica` (`avviso`/`blocco` solo per sospeso o non qualificato) e `documentiDaVerificare`. Registrazione: con `blocco` il valore del campo fornitore vuole `motivoQualifica` (422 `FORNITORE_DA_MOTIVARE`); stato e motivo restano fotografati nel valore.
+- Notifiche: evento `fornitore.rivalutazione_scaduta` (job scadenze, preavviso della configurazione).
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

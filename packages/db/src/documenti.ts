@@ -50,6 +50,8 @@ export interface FiltriDocumentiDb {
   sede?: string | undefined;
   archiviati?: boolean | undefined;
   soloCategorie?: readonly string[] | undefined;
+  /** F-232: solo i documenti di questo fornitore. */
+  fornitoreId?: string | undefined;
 }
 
 export function elencoDocumenti(tx: Tx, f: FiltriDocumentiDb): Promise<RigaDocumento[]> {
@@ -57,6 +59,8 @@ export function elencoDocumenti(tx: Tx, f: FiltriDocumentiDb): Promise<RigaDocum
     f.archiviati ? undefined : eq(documento.stato, 'attivo'),
     f.q ? ilike(documento.titolo, `%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`) : undefined,
     f.categoriaId ? eq(documento.categoriaId, f.categoriaId) : undefined,
+    // F-232: documenti di un fornitore.
+    f.fornitoreId ? eq(documento.fornitoreId, f.fornitoreId) : undefined,
     f.sede === 'aziendali'
       ? isNull(documento.sedeId)
       : f.sede

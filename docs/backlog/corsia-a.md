@@ -53,7 +53,7 @@ Vincolo comune: valori normativi solo dopo la **ricerca documentata** della feat
 | [x] | F-229 | Preparazione al controllo (autovalutazione) (2026-12-11, branch `feat/F-229-autovalutazione`; `packages/shared/src/preparazione-controllo.ts`, `apps/api/src/preparazione/rotte.ts`, `apps/web/src/pagine/preparazione/*`; 27 voci, collegate a F-221 e F-228) | M | M | Voci della checklist §26 del Word calcolate dai dati (piano approvato e aggiornato, registri eseguiti, attestati e strumenti in corso, NC aperte, documenti in scadenza…); dove non automatizzabile "da verificare a mano"; **mai** etichette come "conforme" (regola di F-073) |
 | [ ] | F-230 | Profilo regionale | S | C | Regione dell'azienda; requisiti formativi e adempimenti regionali configurabili (testo, link, allegato, scadenza), con esempi dalla ricerca sulle normative regionali; mostrati in formazione e onboarding |
 | [ ] | F-231 | Catalogo delle procedure operative | M | M | Le 26 procedure del §22 del Word come modelli strutturali marcati "esempio", collegati a registri e sezioni del piano; base di F-210; applicabili per tipologia di attività (alimenta F-104) |
-| [ ] | F-232 | Qualifica fornitori (sblocca F-101) | M | S | Criteri di qualifica **configurabili** (identificazione, autorizzazioni e documenti con scadenza, tipologia prodotti, trasporto, valutazione, storico NC); stato del fornitore; il ricevimento (F-040) mostra lo stato |
+| [x] | F-232 | Qualifica fornitori (sblocca F-101) (2026-12-12, branch `feat/F-232-qualifica-fornitori`; migrazioni 0134–0135, `packages/shared/src/qualifica-fornitori.ts`, `apps/api/src/qualifica-fornitori/rotte.ts`, `apps/web/src/pagine/qualifica-fornitori/*`) | M | S | Criteri di qualifica **configurabili** (identificazione, autorizzazioni e documenti con scadenza, tipologia prodotti, trasporto, valutazione, storico NC); stato del fornitore; il ricevimento (F-040) mostra lo stato |
 | [ ] | F-233 | Cultura della sicurezza alimentare (sblocca F-107) | S | C | Sezione del piano con evidenze, comunicazioni e verifiche strutturali; esempi dalla ricerca sul Reg. (UE) 2021/382; inclusa nell'export del piano |
 
 ## 3. Feature bloccate in `FEATURES.md`, da sbloccare con ricerca (§8 ter)
@@ -62,7 +62,7 @@ Si prendono **solo quando arriva il loro turno** in questo file: prima la ricerc
 
 | Stato | ID | Feature (in `FEATURES.md`) | Era bloccata da | Dipende da | Oggetto della ricerca |
 |---|---|---|---|---|---|
-| [ ] | F-101 | Qualifica e valutazione fornitori | Q-012 | F-232 | Criteri di qualifica fornitori usati nei manuali di autocontrollo e nelle linee guida di settore (Reg. 852/2004, Reg. 178/2002 art. 18) |
+| [x] | F-101 | Qualifica e valutazione fornitori (2026-12-12, branch `feat/F-232-qualifica-fornitori`, realizzata con F-232: criteri configurabili, valutazioni motivate, `PaginaFornitore.tsx`) | Q-012 | F-232 | Criteri di qualifica fornitori usati nei manuali di autocontrollo e nelle linee guida di settore (Reg. 852/2004, Reg. 178/2002 art. 18) |
 | [ ] | F-107 | Cultura della sicurezza alimentare | Q-023 | F-233 | Evidenze e verifiche richieste dal Reg. (UE) 2021/382 e dalle linee guida applicative |
 | [ ] | F-105 | Catalogo riferimenti normativi precaricato | Q-001 | F-065 | Elenco dei riferimenti (UE, nazionali, Ministero della Salute) con link ufficiale e data di verifica |
 | [ ] | F-104 | Template per tipologia di attività | Q-205 | F-231 | Prerequisiti e registri tipici per ristorante, bar, gastronomia, laboratorio, negozio (linee guida di settore validate dal Ministero) |

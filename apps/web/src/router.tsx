@@ -90,6 +90,8 @@ import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPrepara
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
+import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -551,6 +553,17 @@ const riesamePiano = createRoute({
   path: '/piano/$pianoId/riesame',
   component: PaginaRiesame,
 });
+// F-232: scheda del fornitore (qualifica, documenti, storico) e impostazioni della qualifica.
+const schedaFornitore = createRoute({
+  getParentRoute: () => tenant,
+  path: '/fornitori/$fornitoreId',
+  component: PaginaFornitore,
+});
+const impostazioniQualificaFornitori = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/qualifica-fornitori',
+  component: PaginaQualificaFornitori,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -701,6 +714,8 @@ const alberoRotte = radice.addChildren([
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
+    schedaFornitore,
+    impostazioniQualificaFornitori,
 
     // ── fine corsia A ──
     // ── corsia B ──
