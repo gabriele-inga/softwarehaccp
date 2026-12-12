@@ -368,4 +368,4 @@ preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
 
 `scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
 `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
-`0163_analisi_laboratorio.sql`, `0164_analisi_laboratorio_rls.sql` (erano 0124–0125, rigenerate dopo il merge di master).
+`0166_analisi_laboratorio.sql`, `0167_analisi_laboratorio_rls.sql` (erano 0124–0125, poi 0163–0164; rigenerate dopo i merge di master).
