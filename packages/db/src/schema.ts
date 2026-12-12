@@ -2162,6 +2162,10 @@ export const lotto = pgTable(
     registrazioneId: uuid('registrazione_id'),
     ricevutoIl: timestamp('ricevuto_il', { withTimezone: true }).notNull(),
     esauritoIl: timestamp('esaurito_il', { withTimezone: true }),
+    /** F-206: lotto bloccato (richiamo o sospetto): non si usa in produzione né in preparazioni. */
+    bloccatoIl: timestamp('bloccato_il', { withTimezone: true }),
+    bloccatoDa: uuid('bloccato_da').references(() => utente.id),
+    motivoBlocco: text('motivo_blocco'),
     creatoDa: uuid('creato_da')
       .notNull()
       .references(() => utente.id),
