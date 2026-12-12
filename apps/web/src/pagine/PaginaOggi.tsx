@@ -19,6 +19,9 @@ import { queryPianoPulizie } from '../api/pulizie.js';
 import { queryOggi } from '../api/registrazioni.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+// ── corsia B ──
+import { GiacenzeDaControllare } from './giacenze/PaginaGiacenze.js';
+// ── fine corsia B ──
 
 const rottaOggi = getRouteApi('/t/$tenantId/oggi');
 
@@ -147,6 +150,9 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
           <p className="text-neutro-600">{t('nessunaConfigurazione')}</p>
         </Scheda>
       ) : null}
+      {/* ── corsia B ── F-146: alimenti etichettati scaduti o in scadenza. */}
+      <GiacenzeDaControllare tenantId={tenantId} sedeId={sedeId} />
+      {/* ── fine corsia B ── */}
       {pulizieOra > 0 ? (
         <Link
           to="/t/$tenantId/pulizie"
