@@ -529,6 +529,9 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `emergenza` ed `emerg
 GRANT: `emergenza_tipo` e `emergenza` `SELECT, INSERT, UPDATE`; `emergenza_evento` `SELECT,
 INSERT`. Migrazioni provvisorie `0184_emergenze.sql`, `0185_emergenze_rls.sql`.
 
+
+### `documento_testo` (F-238)
+Testo scritto nel software di un documento dell'archivio (F-055): chiave (`tenant_id`, `documento_id`); `sede_id` come il documento (nullo = aziendale); `contenuto` jsonb a blocchi (`packages/shared/src/testi-documento.ts`: titolo, paragrafo con `**grassetto**`, elenco, tabella, immagine con `file_id`), validato dall'api, **mai HTML**; `versione_id` = versione (F-056) con il file Word generato da quel contenuto; `bozza` jsonb + `bozza_il` (salvataggio automatico non versionato; vincolo: entrambi nulli o entrambi valorizzati); `aggiornato_da`, `aggiornato_il`. FK composite a `sede`, `documento`, `documento_versione`. RLS + FORCE, `tenant_isolation` e `sede_scope` (`sede_id IS NULL OR app_sede_consentita`), GRANT `SELECT, INSERT, UPDATE` (nessun DELETE). Migrazioni provvisorie 0186–0187.
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`
