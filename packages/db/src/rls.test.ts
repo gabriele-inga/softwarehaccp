@@ -129,6 +129,7 @@ describe('ruoli e configurazione RLS', () => {
       'layout_etichetta',
       'locale',
       'lotto',
+      'manuale_haccp',
       'manutenzione_intervento',
       'manutenzione_piano',
       'materia_prima',

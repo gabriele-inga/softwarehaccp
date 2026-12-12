@@ -54,23 +54,33 @@ async function azienda() {
   // Documento valido con file e documento scaduto.
   const categoria = randomUUID();
   await admin`insert into categoria_documento (id, tenant_id, nome) values (${categoria}, ${tenantId}, 'Contratti')`;
-  const documento = async (titolo: string, scadenza: string | null, nomeFile: string) => {
+  const documento = async (
+    titolo: string,
+    scadenza: string | null,
+    nomeFile: string,
+    sedeId: string | null = null,
+  ) => {
     const id = randomUUID();
     const fileId = randomUUID();
     const versione = randomUUID();
     const chiave = `t/${tenantId}/${fileId}`;
     mkdirSync(dirname(join(cartella, chiave)), { recursive: true });
     writeFileSync(join(cartella, chiave), `%PDF-1.7 ${titolo}`);
-    await admin`insert into file (id, tenant_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
-      values (${fileId}, ${tenantId}, 'documenti', ${chiave}, ${nomeFile}, 'application/pdf', 10, ${'a'.repeat(64)}, 'caricato', ${utente})`;
-    await admin`insert into documento (id, tenant_id, categoria_id, titolo, scadenza, creato_da)
-      values (${id}, ${tenantId}, ${categoria}, ${titolo}, ${scadenza}, ${utente})`;
-    await admin`insert into documento_versione (id, tenant_id, documento_id, numero, file_id, caricata_da, stato)
-      values (${versione}, ${tenantId}, ${id}, 1, ${fileId}, ${utente}, 'approvata')`;
+    await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
+      values (${fileId}, ${tenantId}, ${sedeId}, 'documenti', ${chiave}, ${nomeFile}, 'application/pdf', 10, ${'a'.repeat(64)}, 'caricato', ${utente})`;
+    await admin`insert into documento (id, tenant_id, sede_id, categoria_id, titolo, scadenza, creato_da)
+      values (${id}, ${tenantId}, ${sedeId}, ${categoria}, ${titolo}, ${scadenza}, ${utente})`;
+    await admin`insert into documento_versione (id, tenant_id, sede_id, documento_id, numero, file_id, caricata_da, stato)
+      values (${versione}, ${tenantId}, ${sedeId}, ${id}, 1, ${fileId}, ${utente}, 'approvata')`;
     await admin`update documento set versione_corrente_id = ${versione} where id = ${id}`;
+    return id;
   };
   await documento('Contratto disinfestazione', '2999-01-01', 'Contratto Disinfestazione è.pdf');
   await documento('Autorizzazione scaduta', '2020-01-01', 'vecchia.pdf');
+  // F-174: manuale HACCP della sede.
+  const manuale = await documento('Manuale HACCP', null, 'Manuale HACCP.pdf', sede);
+  await admin`insert into manuale_haccp (tenant_id, sede_id, documento_id, creato_da)
+    values (${tenantId}, ${sede}, ${manuale}, ${utente})`;
   // F-140: DDT del periodo con una pagina.
   const pagina = randomUUID();
   const chiavePagina = `t/${tenantId}/${pagina}`;
@@ -128,7 +138,7 @@ describe('pacchetto ispezione e NC', () => {
   });
 
   it.skipIf(!chromiumPresente)(
-    'ZIP con piano in vigore, registri, NC, documenti validi e manifest con gli hash',
+    'ZIP con piano in vigore, registri, NC, documenti validi, manuale HACCP e manifest con gli hash',
     async () => {
       const { tenantId, sede, utente } = await azienda();
       const exportId = randomUUID();
@@ -149,6 +159,7 @@ describe('pacchetto ispezione e NC', () => {
         'documenti/001-Contratto-Disinfestazione-e.pdf',
         'documenti/elenco-documenti.pdf',
         'manifest.json',
+        'manuale-haccp/versione-1-Manuale-HACCP.pdf',
         'non-conformita.pdf',
         'piano/Piano-HACCP-versione-1.pdf',
         'registri.pdf',
@@ -157,8 +168,10 @@ describe('pacchetto ispezione e NC', () => {
       expect(createHash('sha256').update(manifestBytes).digest('hex')).toBe(e?.impronta);
       const manifest = JSON.parse(Buffer.from(manifestBytes).toString('utf8')) as {
         file: { percorso: string; sha256: string; byte: number }[];
+        manualeHaccp: string | null;
       };
-      expect(manifest.file).toHaveLength(6);
+      expect(manifest.file).toHaveLength(7);
+      expect(manifest.manualeHaccp).toBe('manuale-haccp/versione-1-Manuale-HACCP.pdf');
       for (const voce of manifest.file) {
         const b = zip[voce.percorso] ?? new Uint8Array();
         expect(createHash('sha256').update(b).digest('hex')).toBe(voce.sha256);

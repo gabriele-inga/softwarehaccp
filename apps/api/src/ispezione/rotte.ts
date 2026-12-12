@@ -35,6 +35,7 @@ import { z } from 'zod';
 import { documentiValidi } from '../documenti/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { attestatiValidi } from '../formazione/rotte.js';
+import { manualeIspezione } from '../manuali/rotte.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
@@ -121,6 +122,8 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
           })),
           nc,
           documenti: vede('documenti') ? await documentiValidi(tx, ctx, sedeId) : null,
+          // F-174: manuale HACCP della sede in evidenza.
+          manuale: vede('documenti') ? await manualeIspezione(tx, ctx, sedeId) : null,
           attestati: vede('formazione') ? await attestatiValidi(tx, ctx, sedeId) : null,
           ddt: (await elencoDdt(tx, sedeId, { dal, al })).map((d) => ({
             id: d.ddt.id,

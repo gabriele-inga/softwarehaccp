@@ -81,6 +81,25 @@ export const schemaIspezione = z
       )
       .nullable(),
     lottiInGiacenza: z.number().int().nullable(),
+    /**
+     * F-174: manuale HACCP della sede in evidenza (versione in vigore). Assente o `null` senza
+     * `documenti` in lettura; `versione` nulla se nessuna versione è ancora approvata.
+     */
+    manuale: z
+      .object({
+        documentoId: z.uuid(),
+        titolo: z.string(),
+        versione: z
+          .object({
+            numero: z.number().int(),
+            fileId: z.uuid(),
+            nomeFile: z.string(),
+            approvataIl: z.iso.datetime({ offset: true }).nullable(),
+          })
+          .nullable(),
+      })
+      .nullable()
+      .optional(),
     /** F-163: audit interni del periodo (pianificati o eseguiti), non annullati. */
     verifiche: z
       .array(

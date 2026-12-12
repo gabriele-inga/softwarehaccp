@@ -109,6 +109,17 @@ const vista = (dal: string, al: string) => ({
   attestati: null,
   ddt: [{ id: ID(5), numero: '145', data: '2026-09-30', fornitore: 'Latteria Rossi' }],
   lottiInGiacenza: 4,
+  // F-174: manuale HACCP della sede in evidenza.
+  manuale: {
+    documentoId: ID(8),
+    titolo: 'Manuale HACCP',
+    versione: {
+      numero: 3,
+      fileId: ID(9),
+      nomeFile: 'manuale.pdf',
+      approvataIl: '2026-09-15T10:00:00.000Z',
+    },
+  },
   verifiche: [
     {
       id: ID(7),
@@ -137,6 +148,8 @@ function rispondi() {
       [`GET /sedi/${S}/ispezione?dal=2026-09-01&al=2026-10-02`]: () =>
         json(vista('2026-09-01', '2026-10-02')),
       [`POST /sedi/${S}/ispezione/avvio`]: () => new Response(null, { status: 204 }),
+      [`GET /file/${ID(9)}/download`]: () =>
+        json({ url: 'http://storage.test/manuale.pdf', scadeIl: new Date().toISOString() }),
       'POST /export': () =>
         json(
           {
@@ -172,6 +185,10 @@ describe('modalità ispezione', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Ispezione in corso' }));
     expect(await screen.findByText('Piano HACCP · versione 2')).toBeDefined();
     expect(screen.getByText('Temperature · Frigo 1')).toBeDefined();
+    // F-174: il manuale della sede in evidenza, scaricabile.
+    expect(screen.getByRole('heading', { name: 'Manuale HACCP della sede' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: 'Scarica Manuale HACCP' })).toBeDefined();
+    expect(screen.getByText(/^Versione 3 in vigore · approvata il 0?15\/0?9\/2026$/)).toBeDefined();
     expect(
       screen.getByText(/^3 registrazioni · non conformi: 1 · ultima il 0?1\/10\/2026$/),
     ).toBeDefined();

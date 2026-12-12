@@ -41,6 +41,7 @@ export const testiComune = {
     attrezzature: 'Attrezzature',
     formazione: 'Formazione del personale',
     pianoHaccp: 'Piano HACCP',
+    manualeHaccp: 'Manuale HACCP',
     riferimenti: 'Riferimenti normativi',
     matrice: 'Matrice del rischio',
     regoleNotifica: 'Regole di notifica',

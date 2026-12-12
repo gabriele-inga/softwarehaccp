@@ -469,6 +469,7 @@ export {
   type RigaCompilazione,
 } from './compilazioni.js';
 // ── corsia A ──
+export * from './manuali.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

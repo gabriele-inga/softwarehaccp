@@ -93,7 +93,7 @@ const categoriaPubblica = (c: RigaCategoria) => ({
 });
 
 /** Categorie che chi chiede può vedere (il Dipendente solo quelle visibili ai dipendenti). */
-const categorieVisibili = (ctx: ContestoRichiesta, categorie: RigaCategoria[]) =>
+export const categorieVisibili = (ctx: ContestoRichiesta, categorie: RigaCategoria[]) =>
   ctx.ruolo === 'dipendente' ? categorie.filter((c) => c.visibileDipendenti) : categorie;
 
 /** Scrittura sulla sede del documento, o aziendale per i documenti senza sede. */
@@ -177,63 +177,87 @@ export async function scadenzeUnificate(
   return tutte.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
 }
 
+export async function pubblici(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  righe: RigaDocumento[],
+  categorie: RigaCategoria[],
+): Promise<Documento[]> {
+  const oggi = dataLocale(new Date());
+  const correnti = new Map<string, RigaVersioneDocumento>();
+  for (const d of righe) {
+    if (!d.versioneCorrenteId) continue;
+    const v = (await versioniDocumento(tx, d.id)).find((x) => x.id === d.versioneCorrenteId);
+    if (v) correnti.set(d.id, v);
+  }
+  const nomi = await nomiUtenti(
+    tx,
+    [...correnti.values()].map((v) => v.caricataDa),
+  );
+  return righe.map((d) => {
+    const c = categorie.find((x) => x.id === d.categoriaId);
+    const v = correnti.get(d.id);
+    return {
+      id: d.id,
+      sedeId: d.sedeId,
+      categoria: { id: d.categoriaId, nome: c?.nome ?? '' },
+      titolo: d.titolo,
+      descrizione: d.descrizione,
+      scadenza: d.scadenza,
+      statoScadenza: statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi),
+      stato: d.stato as 'attivo' | 'archiviato',
+      versioneCorrente: v ? versionePubblica(v, nomi, d.versioneCorrenteId) : null,
+      modificabile: puoScrivere(ctx, d.sedeId),
+    };
+  });
+}
+
+export const versionePubblica = (
+  v: RigaVersioneDocumento,
+  nomi: Map<string, string>,
+  corrente: string | null,
+) => ({
+  id: v.id,
+  numero: v.numero,
+  fileId: v.fileId,
+  nomeFile: v.nomeFile,
+  note: v.note,
+  caricataDa: { id: v.caricataDa, nome: nomi.get(v.caricataDa) ?? '' },
+  caricataIl: v.caricataIl.toISOString(),
+  stato: v.stato as 'bozza' | 'approvata' | 'rifiutata',
+  corrente: v.id === corrente,
+  approvataDa: v.approvataDa ? { id: v.approvataDa, nome: nomi.get(v.approvataDa) ?? '' } : null,
+  approvataIl: v.approvataIl?.toISOString() ?? null,
+  notaRifiuto: v.notaRifiuto,
+  firmaId: v.firmaId,
+});
+
+/** Dettaglio del documento come in `GET /documenti/:id` (riusato dal manuale HACCP, F-174). */
+export async function dettaglioDocumento(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  d: RigaDocumento,
+  categorie: RigaCategoria[],
+) {
+  const [documento] = await pubblici(tx, ctx, [d], categorie);
+  if (!documento) throw nonTrovato();
+  // Chi non può scrivere vede solo le versioni approvate (non le bozze né le rifiutate).
+  const versioni = (await versioniDocumento(tx, d.id)).filter(
+    (v) => documento.modificabile || v.stato === 'approvata',
+  );
+  const nomi = await nomiUtenti(
+    tx,
+    versioni.flatMap((v) => [v.caricataDa, ...(v.approvataDa ? [v.approvataDa] : [])]),
+  );
+  return {
+    documento,
+    versioni: versioni.map((v) => versionePubblica(v, nomi, d.versioneCorrenteId)),
+    approvabile: can(ctx, 'documenti', 'approvazione', d.sedeId),
+  };
+}
+
 export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
-
-  async function pubblici(
-    tx: Tx,
-    ctx: ContestoRichiesta,
-    righe: RigaDocumento[],
-    categorie: RigaCategoria[],
-  ): Promise<Documento[]> {
-    const oggi = dataLocale(new Date());
-    const correnti = new Map<string, RigaVersioneDocumento>();
-    for (const d of righe) {
-      if (!d.versioneCorrenteId) continue;
-      const v = (await versioniDocumento(tx, d.id)).find((x) => x.id === d.versioneCorrenteId);
-      if (v) correnti.set(d.id, v);
-    }
-    const nomi = await nomiUtenti(
-      tx,
-      [...correnti.values()].map((v) => v.caricataDa),
-    );
-    return righe.map((d) => {
-      const c = categorie.find((x) => x.id === d.categoriaId);
-      const v = correnti.get(d.id);
-      return {
-        id: d.id,
-        sedeId: d.sedeId,
-        categoria: { id: d.categoriaId, nome: c?.nome ?? '' },
-        titolo: d.titolo,
-        descrizione: d.descrizione,
-        scadenza: d.scadenza,
-        statoScadenza: statoScadenza(d.scadenza, c?.preavvisoScadenzaGiorni ?? null, oggi),
-        stato: d.stato as 'attivo' | 'archiviato',
-        versioneCorrente: v ? versionePubblica(v, nomi, d.versioneCorrenteId) : null,
-        modificabile: puoScrivere(ctx, d.sedeId),
-      };
-    });
-  }
-
-  const versionePubblica = (
-    v: RigaVersioneDocumento,
-    nomi: Map<string, string>,
-    corrente: string | null,
-  ) => ({
-    id: v.id,
-    numero: v.numero,
-    fileId: v.fileId,
-    nomeFile: v.nomeFile,
-    note: v.note,
-    caricataDa: { id: v.caricataDa, nome: nomi.get(v.caricataDa) ?? '' },
-    caricataIl: v.caricataIl.toISOString(),
-    stato: v.stato as 'bozza' | 'approvata' | 'rifiutata',
-    corrente: v.id === corrente,
-    approvataDa: v.approvataDa ? { id: v.approvataDa, nome: nomi.get(v.approvataDa) ?? '' } : null,
-    approvataIl: v.approvataIl?.toISOString() ?? null,
-    notaRifiuto: v.notaRifiuto,
-    firmaId: v.firmaId,
-  });
 
   /** Documento visibile a chi chiede (RLS di sede + categorie del Dipendente), altrimenti 404. */
   async function documentoVisibile(tx: Tx, ctx: ContestoRichiesta, id: string) {
@@ -452,21 +476,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
       const ctx = contesto(req);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const { d, categorie } = await documentoVisibile(tx, ctx, req.params.documentoId);
-        const [documento] = await pubblici(tx, ctx, [d], categorie);
-        if (!documento) throw nonTrovato();
-        // Chi non può scrivere vede solo le versioni approvate (non le bozze né le rifiutate).
-        const versioni = (await versioniDocumento(tx, d.id)).filter(
-          (v) => documento.modificabile || v.stato === 'approvata',
-        );
-        const nomi = await nomiUtenti(
-          tx,
-          versioni.flatMap((v) => [v.caricataDa, ...(v.approvataDa ? [v.approvataDa] : [])]),
-        );
-        return {
-          documento,
-          versioni: versioni.map((v) => versionePubblica(v, nomi, d.versioneCorrenteId)),
-          approvabile: can(ctx, 'documenti', 'approvazione', d.sedeId),
-        };
+        return dettaglioDocumento(tx, ctx, d, categorie);
       });
     },
   );
