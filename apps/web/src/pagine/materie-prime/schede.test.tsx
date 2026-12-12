@@ -115,6 +115,22 @@ function rispondi() {
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /materie-prime/schede': () => json({ schede: [vuota] }),
+      'GET /banca-dati/alimenti?q=farine': () =>
+        json({
+          alimenti: [
+            {
+              codice: '9410',
+              nomeFr: 'Farine de blé tendre ou froment T110',
+              nomeEn: 'Wheat flour, type 110',
+              valori: {
+                energia_kj: { valore: 1450, nota: null },
+                proteine: { valore: 10.3, nota: null },
+                sale: { valore: 0.13, nota: 'minore' },
+              },
+            },
+          ],
+          altri: false,
+        }),
       [`PUT /materie-prime/${MP}/scheda`]: () =>
         errorePut
           ? json(errorePut, 422)
@@ -200,6 +216,37 @@ describe('schede delle materie prime (F-301)', () => {
     ).toBeDefined();
     await waitFor(() => {
       expect(corpi).toHaveLength(1);
+    });
+  });
+});
+
+describe('banca dati Ciqual nella scheda (F-313)', () => {
+  it('cerca, usa i valori (con le conversioni dichiarate) e salva con fonte e base', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica la scheda di Farina' }));
+    const cerca = screen.getByLabelText(/Cerca i valori nella banca dati Ciqual/);
+    fireEvent.change(cerca, { target: { value: 'farine' } });
+    // Invio cerca senza salvare la scheda.
+    fireEvent.keyDown(cerca, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: /Wheat flour, type 110/ }));
+    expect(screen.getByRole('status').textContent).toContain('codice Ciqual 9410');
+    expect(screen.getByRole('status').textContent).toContain('Sale (g)');
+    expect((screen.getByLabelText('Proteine (g)') as HTMLInputElement).value).toBe('10,3');
+    expect(corpi).toEqual([]);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la scheda' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PUT /materie-prime/${MP}/scheda`)?.corpo).toMatchObject({
+        nutrienti: { energia_kj: 1450, proteine: 10.3, sale: 0.13 },
+        baseNutrienti: 'dati_generali',
+        fonteNutrienti: expect.stringContaining('Ciqual 2025 (03/11/2025), codice 9410') as string,
+      });
     });
   });
 });

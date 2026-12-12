@@ -149,3 +149,7 @@
 /apps/web/src/pagine/etichette/PaginaImpaginazioneEtichetta.tsx @Roby2708
 /apps/web/src/pagine/etichette/impaginazione.test.tsx @Roby2708
 /packages/shared/src/dati-normativi/bonifica-parassiti.ts @Roby2708
+/apps/api/src/banca-dati/                      @Roby2708
+/apps/api/scripts/genera-ciqual.py             @Roby2708
+/packages/shared/src/banca-dati*               @Roby2708
+/apps/web/src/pagine/materie-prime/CercaBancaDati.tsx @Roby2708

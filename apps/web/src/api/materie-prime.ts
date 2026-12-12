@@ -1,6 +1,8 @@
 /** Schede delle materie prime (F-301, corsia B): nutrienti, allergeni, tracce, costo. */
 import {
+  RICERCA_BANCA_DATI,
   schemaElencoSchedeMaterie,
+  schemaRicercaBancaDati,
   schemaSchedaMateria,
   type DatiSchedaMateria,
 } from '@haccp/shared';
@@ -31,4 +33,19 @@ export function useSchedeMaterie(tenantId: string) {
       onSuccess: () => queryClient.invalidateQueries({ queryKey: chiave(tenantId) }),
     }),
   };
+}
+
+/** F-313: ricerca nella banca dati Ciqual 2025 (dati di riferimento, uguali per tutti). */
+export function queryBancaDati(tenantId: string, q: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'banca-dati', q] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/banca-dati/alimenti?q=${encodeURIComponent(q)}`,
+        schemaRicercaBancaDati,
+        signal,
+      ),
+    staleTime: Number.POSITIVE_INFINITY,
+    enabled: q.length >= RICERCA_BANCA_DATI.min,
+  });
 }
