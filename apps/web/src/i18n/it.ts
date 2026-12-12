@@ -27,6 +27,7 @@ import { testiRegistri } from './it/registri.js';
 // ── fine corsia A ──
 // ── corsia B ──
 import { testiAllergeni } from './it/allergeni.js';
+import { testiContaminazione } from './it/contaminazione.js';
 import { testiCsvRicette } from './it/csv-ricette.js';
 import { testiEtichette } from './it/etichette.js';
 import { testiMateriePrime } from './it/materie-prime.js';
@@ -57,6 +58,7 @@ export const it = {
   // ── fine corsia A ──
   // ── corsia B ──
   ...testiAllergeni,
+  ...testiContaminazione,
   ...testiCsvRicette,
   ...testiEtichette,
   ...testiMateriePrime,

@@ -211,6 +211,7 @@ export const testiDocumenti = {
       matrice_allergeni: 'Matrice degli allergeni (PDF)',
       etichetta_prodotto: 'Etichetta di prodotto (PDF)',
       allergeni_menu: 'Cartello o scheda allergeni (PDF)',
+      contaminazione_crociata: 'Matrice della contaminazione crociata (PDF)',
     },
     completo: {
       titolo: 'Tutti i dati dell’azienda',

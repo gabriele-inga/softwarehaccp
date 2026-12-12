@@ -83,6 +83,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   etichetta_prodotto: [],
   // F-320: cartello o scheda allergeni di un menu (lettura delle ricette verificata a parte).
   allergeni_menu: [],
+  // F-321: matrice della contaminazione crociata della sede.
+  contaminazione_crociata: ['piano'],
 };
 
 export type AccodaExport = (job: { tenantId: string; exportId: string }) => Promise<void>;

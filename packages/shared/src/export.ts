@@ -30,6 +30,8 @@ export const TIPI_EXPORT = [
   'etichetta_prodotto',
   /** F-320 (corsia B): cartello o scheda allergeni di un menu, con data e versione. */
   'allergeni_menu',
+  /** F-321 (corsia B): matrice della contaminazione crociata di una sede. */
+  'contaminazione_crociata',
 ] as const;
 export type TipoExport = (typeof TIPI_EXPORT)[number];
 /** Tipi con sede e periodo (dal–al). */
@@ -92,6 +94,8 @@ export const schemaRichiestaExport = z
       c.addIssue({ code: 'custom', path: ['ricettaId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'allergeni_menu' && !r.menuId)
       c.addIssue({ code: 'custom', path: ['menuId'], message: 'Campo obbligatorio' });
+    if (r.tipo === 'contaminazione_crociata' && !r.sedeId)
+      c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (r.puntoId && !r.sedeId)
       c.addIssue({ code: 'custom', path: ['sedeId'], message: 'Campo obbligatorio' });
     if (r.tipo === 'verifica_interna') {
