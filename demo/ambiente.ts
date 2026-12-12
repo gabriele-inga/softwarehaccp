@@ -4,7 +4,8 @@
  * Usato da `pnpm demo` e dagli E2E. Mai in produzione.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { createECDH } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { setTimeout as attendi } from 'node:timers/promises';
@@ -21,6 +22,25 @@ export const RADICE = fileURLToPath(new URL('..', import.meta.url));
 
 /** Chiave 2FA di sviluppo (la stessa di `.env.example`): l'api la rifiuta in produzione. */
 const CHIAVE_DUE_FATTORI_SVILUPPO = 'c3ZpbHVwcG8tc29sby1ub24tdXNhcmUtaW4tcHJvZC0=';
+
+/**
+ * F-094: chiavi VAPID della demo, generate una volta per cartella (`vapid.json`) così le
+ * iscrizioni push dei browser restano valide tra un avvio e l'altro.
+ */
+function chiaviVapidLocali(cartella: string): { pubblica: string; privata: string } {
+  const file = join(cartella, 'vapid.json');
+  if (existsSync(file))
+    return JSON.parse(readFileSync(file, 'utf8')) as { pubblica: string; privata: string };
+  const ecdh = createECDH('prime256v1');
+  ecdh.generateKeys();
+  const chiavi = {
+    pubblica: ecdh.getPublicKey().toString('base64url'),
+    privata: ecdh.getPrivateKey().toString('base64url'),
+  };
+  mkdirSync(cartella, { recursive: true });
+  writeFileSync(file, JSON.stringify(chiavi), { mode: 0o600 });
+  return chiavi;
+}
 
 export interface OpzioniAmbiente {
   /** Cartella di lavoro: dati di PostgreSQL, file caricati, ancore dell'audit. */
@@ -131,6 +151,7 @@ export async function avviaAmbiente(o: OpzioniAmbiente): Promise<Ambiente> {
     await o.dopoMigrazioni?.(urlAdminDb);
 
     const urlWeb = `http://localhost:${String(o.portaWeb)}`;
+    const vapid = chiaviVapidLocali(o.cartella);
     // Niente S3 ereditato dall'ambiente: i file vanno su disco.
     const ambienteBase = Object.fromEntries(
       Object.entries(process.env).filter(([k]) => !k.startsWith('S3_')),
@@ -153,6 +174,9 @@ export async function avviaAmbiente(o: OpzioniAmbiente): Promise<Ambiente> {
       EMAIL_MITTENTE: 'Registri HACCP <noreply@localhost>',
       ANCORAGGIO_AUDIT_DIR: join(o.cartella, 'ancore-audit'),
       API_PROXY_TARGET: `http://127.0.0.1:${String(o.portaApi)}`,
+      // F-094: notifiche push con chiavi di sviluppo (il browser le riceve dai servizi push).
+      VAPID_PUBLIC_KEY: vapid.pubblica,
+      VAPID_PRIVATE_KEY: vapid.privata,
     };
 
     const avvia = (cartella: string, argomenti: string[]) => {

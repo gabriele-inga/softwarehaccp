@@ -21,6 +21,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -1853,7 +1854,7 @@ export const puntoCritico = pgTable(
       name: 'punto_critico_pericolo_fk',
       columns: [t.tenantId, t.pericoloId],
       foreignColumns: [pericolo.tenantId, pericolo.id],
-    }).onDelete('set null'),
+    }),
     check('punto_critico_tipo', sql`${t.tipo} IN ('CCP', 'CP', 'altro')`),
   ],
 );
@@ -2005,7 +2006,8 @@ export const notificaInvio = pgTable(
     index('notifica_invio_da_inviare_idx')
       .on(t.tenantId, t.prossimoTentativo)
       .where(sql`stato = 'in_coda'`),
-    check('notifica_invio_canale', sql`${t.canale} IN ('email')`),
+    // F-094: canale `push` (Web Push) oltre all'email.
+    check('notifica_invio_canale', sql`${t.canale} IN ('email', 'push')`),
     check(
       'notifica_invio_stato',
       sql`${t.stato} IN ('in_coda', 'inviata', 'fallita', 'annullata')`,
@@ -2030,7 +2032,8 @@ export const preferenzaNotifica = pgTable(
   },
   (t) => [
     primaryKey({ name: 'preferenza_notifica_pkey', columns: [t.utenteId, t.evento, t.canale] }),
-    check('preferenza_notifica_canale', sql`${t.canale} IN ('email', 'digest')`),
+    // F-094: `push` spegne le notifiche push di un evento.
+    check('preferenza_notifica_canale', sql`${t.canale} IN ('email', 'digest', 'push')`),
   ],
 );
 
@@ -2236,7 +2239,7 @@ export const ddt = pgTable(
   ],
 );
 
-/** F-142: ricette dell'azienda con gli ingredienti (materie prime) per velocizzare la scelta. */
+/** F-142: ricette dell'azienda; gli ingredienti sono la composizione (F-300, F-315). */
 export const ricetta = pgTable(
   'ricetta',
   {
@@ -2245,19 +2248,30 @@ export const ricetta = pgTable(
       .notNull()
       .references(() => tenant.id),
     nome: text('nome').notNull(),
-    /** Materie prime in ordine. */
-    ingredienti: uuid('ingredienti')
-      .array()
-      .notNull()
-      .default(sql`'{}'::uuid[]`),
     note: text('note'),
     attiva: boolean('attiva').notNull().default(true),
+    /** F-300: `prodotto` (vendibile) o `semilavorato` (usabile in altre ricette). */
+    tipo: text('tipo').notNull().default('prodotto'),
+    /** F-300: peso finale / peso degli ingredienti × 100, inserita dall'utente (nessun default). */
+    resaPercentuale: numeric('resa_percentuale', { precision: 6, scale: 2, mode: 'number' }),
+    /** F-300: peso di una porzione in grammi. */
+    pesoPorzioneG: numeric('peso_porzione_g', { precision: 10, scale: 3, mode: 'number' }),
+    /** F-300: porzioni che si ottengono da una ricetta. */
+    porzioniPerRicetta: integer('porzioni_per_ricetta'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [
     unique('ricetta_tenant_id_id_key').on(t.tenantId, t.id),
     unique('ricetta_nome_key').on(t.tenantId, t.nome),
+    check('ricetta_tipo', sql`${t.tipo} IN ('prodotto', 'semilavorato')`),
+    check(
+      'ricetta_resa',
+      sql`${t.resaPercentuale} IS NULL OR (${t.resaPercentuale} > 0 AND ${t.resaPercentuale} <= 1000)`,
+    ),
+    check('ricetta_porzione', sql`${t.pesoPorzioneG} IS NULL OR ${t.pesoPorzioneG} > 0`),
+    check('ricetta_porzioni', sql`${t.porzioniPerRicetta} IS NULL OR ${t.porzioniPerRicetta} > 0`),
   ],
 );
 
@@ -2969,4 +2983,907 @@ export const proceduraVersione = pgTable(
 // ── fine corsia A ──
 // ── corsia B ──
 
+/**
+ * F-300: composizione di una ricetta. Ogni riga è una materia prima oppure un'altra ricetta
+ * (semilavorato), con quantità e unità. I cicli si impediscono nell'api (`trovaCiclo`).
+ */
+export const ricettaIngrediente = pgTable(
+  'ricetta_ingrediente',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    posizione: integer('posizione').notNull(),
+    materiaPrimaId: uuid('materia_prima_id'),
+    sottoRicettaId: uuid('sotto_ricetta_id'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+  },
+  (t) => [
+    unique('ricetta_ingrediente_posizione_key').on(t.ricettaId, t.posizione),
+    foreignKey({
+      name: 'ricetta_ingrediente_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'ricetta_ingrediente_materia_prima_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    foreignKey({
+      name: 'ricetta_ingrediente_sotto_ricetta_fk',
+      columns: [t.tenantId, t.sottoRicettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('ricetta_ingrediente_ricetta_idx').on(t.tenantId, t.ricettaId),
+    index('ricetta_ingrediente_sotto_idx').on(t.tenantId, t.sottoRicettaId),
+    check(
+      'ricetta_ingrediente_uno',
+      sql`(${t.materiaPrimaId} IS NULL) <> (${t.sottoRicettaId} IS NULL)`,
+    ),
+    check(
+      'ricetta_ingrediente_non_se_stessa',
+      sql`${t.sottoRicettaId} IS NULL OR ${t.sottoRicettaId} <> ${t.ricettaId}`,
+    ),
+    check('ricetta_ingrediente_quantita', sql`${t.quantita} > 0`),
+    check('ricetta_ingrediente_unita', sql`${t.unita} IN ('g', 'kg', 'ml', 'l', 'pz')`),
+    check('ricetta_ingrediente_posizione', sql`${t.posizione} >= 0`),
+  ],
+);
+
+/** F-301: codici dell'All. II Reg. 1169/2011 (stessi di `CODICI_ALLERGENI` in @haccp/shared). */
+const CODICI_ALLERGENI_SQL = sql.raw(
+  `ARRAY['glutine','crostacei','uova','pesce','arachidi','soia','latte','frutta_guscio','sedano','senape','sesamo','solfiti','lupini','molluschi']::text[]`,
+);
+
+/**
+ * F-301: scheda della materia prima (una per materia prima di F-139): nutrienti per 100 g/ml,
+ * allergeni e tracce (codici dell'All. II Reg. 1169/2011; `null` = non indicato), costo
+ * d'acquisto, peso unitario e densità. Nessun valore precaricato.
+ */
+export const materiaPrimaScheda = pgTable(
+  'materia_prima_scheda',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    /** Codice del nutriente → valore (per 100 g o 100 ml secondo `riferimento_nutrienti`). */
+    nutrienti: jsonb('nutrienti').notNull().default({}),
+    riferimentoNutrienti: text('riferimento_nutrienti').notNull().default('100g'),
+    baseNutrienti: text('base_nutrienti'),
+    fonteNutrienti: text('fonte_nutrienti'),
+    allergeni: text('allergeni').array(),
+    tracce: text('tracce').array(),
+    fonteAllergeni: text('fonte_allergeni'),
+    costoAcquisto: numeric('costo_acquisto', { precision: 12, scale: 4, mode: 'number' }),
+    costoUnita: text('costo_unita'),
+    costoAggiornatoIl: date('costo_aggiornato_il', { mode: 'string' }),
+    pesoUnitarioG: numeric('peso_unitario_g', { precision: 12, scale: 3, mode: 'number' }),
+    densitaGMl: numeric('densita_g_ml', { precision: 8, scale: 4, mode: 'number' }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('materia_prima_scheda_materia_key').on(t.tenantId, t.materiaPrimaId),
+    foreignKey({
+      name: 'materia_prima_scheda_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check('materia_prima_scheda_riferimento', sql`${t.riferimentoNutrienti} IN ('100g', '100ml')`),
+    check(
+      'materia_prima_scheda_base',
+      sql`${t.baseNutrienti} IS NULL OR ${t.baseNutrienti} IN ('analisi', 'calcolo_ingredienti', 'dati_generali')`,
+    ),
+    check(
+      'materia_prima_scheda_costo_unita',
+      sql`${t.costoUnita} IS NULL OR ${t.costoUnita} IN ('kg', 'l', 'pz')`,
+    ),
+    check(
+      'materia_prima_scheda_allergeni',
+      sql`(${t.allergeni} IS NULL OR ${t.allergeni} <@ ${CODICI_ALLERGENI_SQL}) AND (${t.tracce} IS NULL OR ${t.tracce} <@ ${CODICI_ALLERGENI_SQL})`,
+    ),
+    check(
+      'materia_prima_scheda_valori',
+      sql`(${t.costoAcquisto} IS NULL OR ${t.costoAcquisto} >= 0) AND (${t.pesoUnitarioG} IS NULL OR ${t.pesoUnitarioG} > 0) AND (${t.densitaGMl} IS NULL OR ${t.densitaGMl} > 0)`,
+    ),
+  ],
+);
+
+/**
+ * F-304: dati di etichetta di una ricetta di tipo prodotto (Reg. UE 1169/2011 art. 9). Tutti
+ * facoltativi e vuoti finché l'operatore non li compila: nessuna durata o dicitura predefinita.
+ * Fonte: docs/ricerche/F-304-etichetta-ue.md
+ */
+export const etichettaProdotto = pgTable(
+  'etichetta_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    denominazione: text('denominazione'),
+    quantitaNetta: numeric('quantita_netta', { precision: 12, scale: 3, mode: 'number' }),
+    unitaQuantita: text('unita_quantita'),
+    /** `scadenza` | `tmc` (giorno) | `tmc_mese` (fine mese), All. X. */
+    tipoData: text('tipo_data'),
+    giorniDurata: integer('giorni_durata'),
+    conservazione: text('conservazione'),
+    istruzioniUso: text('istruzioni_uso'),
+    operatore: text('operatore'),
+    origine: text('origine'),
+    /** Materie prime o semilavorati (righe dirette) con indicazione quantitativa (art. 22). */
+    quid: uuid('quid')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    mostraNutrizione: boolean('mostra_nutrizione').notNull().default(true),
+    mostraTracce: boolean('mostra_tracce').notNull().default(false),
+    /** F-306: GTIN assegnato dall'operatore (8, 12, 13 o 14 cifre; cifra di controllo nell'api). */
+    gtin: text('gtin'),
+    /**
+     * F-309: token opaco della pagina pubblica (e-label); `null` = pagina disattivata. La
+     * funzione SECURITY DEFINER `etichetta_per_token` lo risolve senza contesto aziendale.
+     */
+    tokenPubblico: text('token_pubblico').unique('etichetta_prodotto_token_pubblico_key'),
+    pubblicataIl: timestamp('pubblicata_il', { withTimezone: true }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('etichetta_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'etichetta_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check(
+      'etichetta_prodotto_unita',
+      sql`${t.unitaQuantita} IS NULL OR ${t.unitaQuantita} IN ('g', 'ml')`,
+    ),
+    check(
+      'etichetta_prodotto_tipo_data',
+      sql`${t.tipoData} IS NULL OR ${t.tipoData} IN ('scadenza', 'tmc', 'tmc_mese')`,
+    ),
+    check(
+      'etichetta_prodotto_gtin',
+      sql`${t.gtin} IS NULL OR ${t.gtin} ~ '^([0-9]{8}|[0-9]{12,14})$'`,
+    ),
+    check(
+      'etichetta_prodotto_valori',
+      sql`(${t.quantitaNetta} IS NULL OR ${t.quantitaNetta} > 0) AND (${t.giorniDurata} IS NULL OR (${t.giorniDurata} >= 0 AND ${t.giorniDurata} <= 3650))`,
+    ),
+  ],
+);
+
+/**
+ * F-320: menu, carta, banco o vetrina per il cartello e la scheda allergeni (D.Lgs. 231/2017
+ * art. 19). Gli allergeni vengono dalle ricette; qui solo l'elenco dei piatti e la versione
+ * dell'ultima stampa (impronta SHA-256 del contenuto). Mai cancellato: si disattiva.
+ * Fonte: docs/ricerche/F-320-allergeni-comunicazione.md
+ */
+export const menuAllergeni = pgTable(
+  'menu_allergeni',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    /** Numero dell'ultima versione stampata (0 = mai stampato). */
+    versione: integer('versione').notNull().default(0),
+    improntaStampata: text('impronta_stampata'),
+    stampatoIl: timestamp('stampato_il', { withTimezone: true }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('menu_allergeni_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('menu_allergeni_nome_key').on(t.tenantId, t.nome),
+    check('menu_allergeni_versione', sql`${t.versione} >= 0`),
+  ],
+);
+
+/** F-320: piatti di un menu, in ordine, con la nota di sostituzione dell'operatore. */
+export const menuAllergeniVoce = pgTable(
+  'menu_allergeni_voce',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    menuId: uuid('menu_id').notNull(),
+    ricettaId: uuid('ricetta_id').notNull(),
+    posizione: integer('posizione').notNull(),
+    sostituzioni: text('sostituzioni'),
+  },
+  (t) => [
+    unique('menu_allergeni_voce_posizione_key').on(t.menuId, t.posizione),
+    unique('menu_allergeni_voce_ricetta_key').on(t.menuId, t.ricettaId),
+    foreignKey({
+      name: 'menu_allergeni_voce_menu_fk',
+      columns: [t.tenantId, t.menuId],
+      foreignColumns: [menuAllergeni.tenantId, menuAllergeni.id],
+    }),
+    foreignKey({
+      name: 'menu_allergeni_voce_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('menu_allergeni_voce_menu_idx').on(t.tenantId, t.menuId),
+  ],
+);
+
+/**
+ * F-321: matrice della contaminazione crociata della sede (Reg. CE 852/2004 All. II cap. II
+ * punto 1, cap. IX punti 3 e 9). Coppie sorgente → destinazione con misure e responsabile scritti
+ * dall'azienda: nessuna riga o frequenza precaricata. Mai cancellata: si disattiva.
+ * Fonte: docs/ricerche/F-321-contaminazione-crociata.md
+ */
+export const contaminazioneCrociata = pgTable(
+  'contaminazione_crociata',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    sorgente: text('sorgente').notNull(),
+    destinazione: text('destinazione').notNull(),
+    /** `crudo_cotto` | `allergene` | `utensile` | `altro`. */
+    tipo: text('tipo').notNull(),
+    /** Codici dell'All. II Reg. UE 1169/2011 (solo per il tipo `allergene`). */
+    allergeni: text('allergeni')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Categoria del pericolo come in F-062. */
+    categoriaPericolo: text('categoria_pericolo').notNull(),
+    misure: text('misure')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    descrizioneMisure: text('descrizione_misure'),
+    responsabile: text('responsabile'),
+    vocePuliziaId: uuid('voce_pulizia_id'),
+    attiva: boolean('attiva').notNull().default(true),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'contaminazione_crociata_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'contaminazione_crociata_voce_pulizia_fk',
+      columns: [t.tenantId, t.vocePuliziaId],
+      foreignColumns: [vocePianoPulizie.tenantId, vocePianoPulizie.id],
+    }),
+    index('contaminazione_crociata_sede_idx').on(t.tenantId, t.sedeId),
+    check(
+      'contaminazione_crociata_tipo',
+      sql`${t.tipo} IN ('crudo_cotto', 'allergene', 'utensile', 'altro')`,
+    ),
+    check(
+      'contaminazione_crociata_categoria',
+      sql`${t.categoriaPericolo} IN ('biologico', 'chimico', 'fisico', 'allergene', 'altro')`,
+    ),
+    check(
+      'contaminazione_crociata_misure',
+      sql`${t.misure} <@ ARRAY['separazione_spaziale', 'separazione_temporale', 'utensili_dedicati', 'contenitori_dedicati', 'pulizia', 'altro']::text[]`,
+    ),
+  ],
+);
+
+/**
+ * F-322: scheda del prodotto finito per il piano e il manuale (Comunicazione 2022/C 355/01,
+ * All. II punti 4.2–4.3). Testi liberi dell'operatore, vuoti finché non li compila; composizione
+ * e allergeni dalle ricette, durata e conservazione dall'etichetta (F-304). Mai cancellata.
+ * Fonte: docs/ricerche/F-322-scheda-prodotto.md
+ */
+export const schedaProdotto = pgTable(
+  'scheda_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    origineMaterie: text('origine_materie'),
+    caratteristiche: text('caratteristiche'),
+    trasformazione: text('trasformazione'),
+    confezionamento: text('confezionamento'),
+    distribuzione: text('distribuzione'),
+    criteri: text('criteri'),
+    usoPrevisto: text('uso_previsto'),
+    consumatori: text('consumatori'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('scheda_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'scheda_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+  ],
+);
+
+/**
+ * F-103: durata interna e conservazione per l'etichetta interna delle preparazioni di una
+ * ricetta (le stabilisce l'operatore: docs/ricerche/F-103-etichette-interne.md). Entrambe
+ * facoltative, nessun valore precaricato.
+ */
+export const durataInterna = pgTable(
+  'durata_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    giorni: integer('giorni'),
+    conservazione: text('conservazione'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('durata_interna_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'durata_interna_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check('durata_interna_giorni', sql`${t.giorni} IS NULL OR ${t.giorni} BETWEEN 0 AND 3650`),
+  ],
+);
+
+/**
+ * F-145: formati di stampa delle etichette dell'azienda: foglio (A4 o altro) a più etichette o
+ * rotolo (una etichetta per pagina, per le stampanti di etichette). Misure in millimetri decise
+ * dall'azienda, nessun valore normativo. Mai cancellati: si disattivano.
+ */
+export const formatoStampaEtichetta = pgTable(
+  'formato_stampa_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    /** `foglio` (più etichette per pagina) o `rotolo` (pagina = etichetta). */
+    tipo: text('tipo').notNull(),
+    paginaLarghezzaMm: numeric('pagina_larghezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    paginaAltezzaMm: numeric('pagina_altezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    etichettaLarghezzaMm: numeric('etichetta_larghezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    etichettaAltezzaMm: numeric('etichetta_altezza_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    colonne: integer('colonne').notNull(),
+    righe: integer('righe').notNull(),
+    margineAltoMm: numeric('margine_alto_mm', { precision: 6, scale: 1, mode: 'number' }).notNull(),
+    margineSinistroMm: numeric('margine_sinistro_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    spazioColonneMm: numeric('spazio_colonne_mm', {
+      precision: 6,
+      scale: 1,
+      mode: 'number',
+    }).notNull(),
+    spazioRigheMm: numeric('spazio_righe_mm', { precision: 6, scale: 1, mode: 'number' }).notNull(),
+    attivo: boolean('attivo').notNull().default(true),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('formato_stampa_etichetta_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('formato_stampa_etichetta_nome_key').on(t.tenantId, t.nome),
+    check('formato_stampa_etichetta_tipo', sql`${t.tipo} IN ('foglio', 'rotolo')`),
+    check(
+      'formato_stampa_etichetta_griglia',
+      sql`${t.colonne} BETWEEN 1 AND 20 AND ${t.righe} BETWEEN 1 AND 40`,
+    ),
+    check(
+      'formato_stampa_etichetta_misure',
+      sql`${t.paginaLarghezzaMm} > 0 AND ${t.paginaAltezzaMm} > 0 AND ${t.etichettaLarghezzaMm} > 0 AND ${t.etichettaAltezzaMm} > 0 AND ${t.margineAltoMm} >= 0 AND ${t.margineSinistroMm} >= 0 AND ${t.spazioColonneMm} >= 0 AND ${t.spazioRigheMm} >= 0`,
+    ),
+  ],
+);
+
+/** F-103: registro delle etichette interne stampate per una preparazione della sede. */
+export const etichettaInterna = pgTable(
+  'etichetta_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    preparazioneId: uuid('preparazione_id').notNull(),
+    copie: integer('copie').notNull(),
+    /** Data di massimo consumo stampata; null = spazio da compilare a mano. */
+    scadenza: date('scadenza'),
+    conservazione: text('conservazione'),
+    /** F-144: registrazione di abbattimento o bonifica (F-147) riportata sull'etichetta. */
+    registrazioneId: uuid('registrazione_id'),
+    /** F-145: formato di stampa usato (null = foglio A4 a due colonne predefinito). */
+    formatoId: uuid('formato_id'),
+    /** F-145: stampa originale di cui questa è una ristampa (null = prima stampa). */
+    ristampaDi: uuid('ristampa_di'),
+    stampataDa: uuid('stampata_da')
+      .notNull()
+      .references(() => utente.id),
+    stampataIl: timestamp('stampata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'etichetta_interna_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'etichetta_interna_preparazione_fk',
+      columns: [t.tenantId, t.preparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    foreignKey({
+      name: 'etichetta_interna_registrazione_fk',
+      columns: [t.tenantId, t.registrazioneId],
+      foreignColumns: [registrazione.tenantId, registrazione.id],
+    }),
+    unique('etichetta_interna_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'etichetta_interna_formato_fk',
+      columns: [t.tenantId, t.formatoId],
+      foreignColumns: [formatoStampaEtichetta.tenantId, formatoStampaEtichetta.id],
+    }),
+    foreignKey({
+      name: 'etichetta_interna_ristampa_fk',
+      columns: [t.tenantId, t.ristampaDi],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    index('etichetta_interna_sede_idx').on(t.tenantId, t.sedeId, t.stampataIl),
+    index('etichetta_interna_preparazione_idx').on(t.tenantId, t.preparazioneId),
+    check('etichetta_interna_copie', sql`${t.copie} BETWEEN 1 AND 100`),
+  ],
+);
+
+/**
+ * F-144: campi facoltativi stampati sulle etichette interne dell'azienda (nome, lotto, data di
+ * preparazione e scadenza ci sono sempre). Senza riga: tutti.
+ */
+export const impostazioniEtichettaInterna = pgTable(
+  'impostazioni_etichetta_interna',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    campi: text('campi').array().notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [unique('impostazioni_etichetta_interna_tenant_key').on(t.tenantId)],
+);
+
+/**
+ * F-308: impaginazione delle etichette UE di prodotto dell'azienda: ordine dei blocchi e corpo
+ * del carattere (100–200% del formato). Senza riga: impaginazione standard.
+ */
+export const layoutEtichetta = pgTable(
+  'layout_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ordine: text('ordine').array().notNull(),
+    scala: integer('scala').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('layout_etichetta_tenant_key').on(t.tenantId),
+    check('layout_etichetta_scala', sql`${t.scala} BETWEEN 100 AND 200`),
+  ],
+);
+
+/**
+ * F-311: traduzioni dei testi di etichetta per lingua, di una ricetta (denominazione,
+ * conservazione, istruzioni per l'uso) o di una materia prima (nome nell'elenco ingredienti).
+ * L'italiano è il testo base delle schede; upsert, mai cancellata (storia nell'audit log).
+ */
+export const traduzioneEtichetta = pgTable(
+  'traduzione_etichetta',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    lingua: text('lingua').notNull(),
+    ricettaId: uuid('ricetta_id'),
+    materiaPrimaId: uuid('materia_prima_id'),
+    nome: text('nome'),
+    conservazione: text('conservazione'),
+    istruzioniUso: text('istruzioni_uso'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('traduzione_etichetta_ricetta_key').on(t.tenantId, t.lingua, t.ricettaId),
+    unique('traduzione_etichetta_materia_key').on(t.tenantId, t.lingua, t.materiaPrimaId),
+    foreignKey({
+      name: 'traduzione_etichetta_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'traduzione_etichetta_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check(
+      'traduzione_etichetta_un_riferimento',
+      sql`num_nonnulls(${t.ricettaId}, ${t.materiaPrimaId}) = 1`,
+    ),
+    check('traduzione_etichetta_lingua', sql`${t.lingua} IN ('en', 'de', 'fr', 'es')`),
+  ],
+);
+
+/**
+ * F-307: registro delle stampe delle etichette di prodotto (F-304) su fogli o rotoli (F-145).
+ * Ogni stampa e ristampa è una riga (mai modificata né cancellata) con i parametri usati e il
+ * PDF generato dal worker (`export_job`).
+ */
+export const stampaEtichettaProdotto = pgTable(
+  'stampa_etichetta_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    /** Formato di stampa (F-145); le misure usate sono anche in `parametri`. */
+    formatoId: uuid('formato_id').notNull(),
+    /** PDF generato dal worker (le esportazioni non si cancellano: il file scade). */
+    exportId: uuid('export_id'),
+    copie: integer('copie').notNull(),
+    /** Posti già usati sul primo foglio. */
+    salta: integer('salta').notNull().default(0),
+    lotto: text('lotto'),
+    /** Parametri dell'etichetta (formato F-305, lingua, codice, peso, prezzo, data) e misure. */
+    parametri: jsonb('parametri').notNull().default({}),
+    /** Prima stampa di cui questa è una ristampa (null = prima stampa). */
+    ristampaDi: uuid('ristampa_di'),
+    stampataDa: uuid('stampata_da')
+      .notNull()
+      .references(() => utente.id),
+    stampataIl: timestamp('stampata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('stampa_etichetta_prodotto_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_formato_fk',
+      columns: [t.tenantId, t.formatoId],
+      foreignColumns: [formatoStampaEtichetta.tenantId, formatoStampaEtichetta.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_export_fk',
+      columns: [t.tenantId, t.exportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+    foreignKey({
+      name: 'stampa_etichetta_prodotto_ristampa_fk',
+      columns: [t.tenantId, t.ristampaDi],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    index('stampa_etichetta_prodotto_ricetta_idx').on(t.tenantId, t.ricettaId, t.stampataIl),
+    check('stampa_etichetta_prodotto_copie', sql`${t.copie} BETWEEN 1 AND 500`),
+    check('stampa_etichetta_prodotto_salta', sql`${t.salta} BETWEEN 0 AND 799`),
+  ],
+);
+
+/**
+ * F-146: alimenti etichettati in giacenza nella sede, uno per preparazione: nasce (o si riapre)
+ * alla stampa dell'etichetta interna con la scadenza stampata, si chiude con «consumata» o
+ * «eliminata». `avvisata_*` = scadenza per cui l'avviso è già partito (una nuova data li
+ * riapre). Mai cancellata.
+ */
+export const giacenzaEtichettata = pgTable(
+  'giacenza_etichettata',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    preparazioneId: uuid('preparazione_id').notNull(),
+    /** Scadenza dell'ultima etichetta stampata; null = scritta a mano, nessun avviso. */
+    scadenza: date('scadenza'),
+    conservazione: text('conservazione'),
+    /** `in_giacenza`, `consumata` o `eliminata`. */
+    stato: text('stato').notNull().default('in_giacenza'),
+    nota: text('nota'),
+    chiusaDa: uuid('chiusa_da').references(() => utente.id),
+    chiusaIl: timestamp('chiusa_il', { withTimezone: true }),
+    avvisataInScadenza: date('avvisata_in_scadenza'),
+    avvisataScaduta: date('avvisata_scaduta'),
+    creataIl: creatoIl(),
+    aggiornataIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('giacenza_etichettata_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('giacenza_etichettata_preparazione_key').on(t.tenantId, t.preparazioneId),
+    foreignKey({
+      name: 'giacenza_etichettata_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'giacenza_etichettata_preparazione_fk',
+      columns: [t.tenantId, t.preparazioneId],
+      foreignColumns: [preparazione.tenantId, preparazione.id],
+    }),
+    index('giacenza_etichettata_sede_idx').on(t.tenantId, t.sedeId, t.stato, t.scadenza),
+    check(
+      'giacenza_etichettata_stato',
+      sql`${t.stato} IN ('in_giacenza', 'consumata', 'eliminata')`,
+    ),
+    check(
+      'giacenza_etichettata_chiusura',
+      sql`(${t.stato} = 'in_giacenza') = (${t.chiusaIl} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * F-146: anticipo dell'avviso «in scadenza» delle giacenze, deciso dall'azienda (nessun
+ * default: senza riga o con null si avvisa solo a scadenza superata).
+ */
+export const impostazioniGiacenze = pgTable(
+  'impostazioni_giacenze',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('impostazioni_giacenze_tenant_key').on(t.tenantId),
+    check(
+      'impostazioni_giacenze_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 0 AND 365`,
+    ),
+  ],
+);
+
+/**
+ * F-094: iscrizioni Web Push dell'utente, una per browser/dispositivo (globale, come le
+ * preferenze: vale per tutte le aziende). `p256dh` e `auth` sono le chiavi del browser per la
+ * cifratura del messaggio (RFC 8291). Si cancellano quando l'utente si disiscrive o quando il
+ * servizio push risponde che non esiste più (404/410).
+ */
+export const sottoscrizionePush = pgTable(
+  'sottoscrizione_push',
+  {
+    id: id(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    /** Descrizione breve del dispositivo (dal browser), per riconoscerla nel profilo. */
+    dispositivo: text('dispositivo'),
+    errori: integer('errori').notNull().default(0),
+    ultimoInvioIl: timestamp('ultimo_invio_il', { withTimezone: true }),
+    creataIl: creatoIl(),
+    aggiornataIl: aggiornatoIl(),
+  },
+  (t) => [unique('sottoscrizione_push_utente_endpoint_key').on(t.utenteId, t.endpoint)],
+);
+
+/**
+ * F-224: contenitori dei rifiuti della sede (Reg. CE 852/2004, all. II, cap. VI; ricerca in
+ * docs/ricerche/F-224-rifiuti.md). Ogni contenitore ha il suo punto di controllo dal template
+ * "rifiuti": la frequenza di svuotamento la decide l'azienda sul punto, nessun valore predefinito.
+ */
+export const contenitoreRifiuti = pgTable(
+  'contenitore_rifiuti',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id'),
+    nome: text('nome').notNull(),
+    /** Testo libero (es. organico, carta, oli esausti). */
+    tipoRifiuto: text('tipo_rifiuto'),
+    /** Dove si porta il contenitore o il rifiuto (deposito, punto di raccolta). */
+    deposito: text('deposito'),
+    /** Contenitore chiudibile (all. II, cap. VI, punto 2); `null` = non indicato. */
+    chiudibile: boolean('chiudibile'),
+    note: text('note'),
+    puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('contenitore_rifiuti_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'contenitore_rifiuti_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'contenitore_rifiuti_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'contenitore_rifiuti_punto_fk',
+      columns: [t.tenantId, t.puntoControlloId],
+      foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
+    }),
+    index('contenitore_rifiuti_sede_idx').on(t.tenantId, t.sedeId),
+  ],
+);
+/**
+ * F-230 (corsia B): Regione o Provincia autonoma dell'azienda (codice dell'elenco in
+ * `packages/shared/src/regioni.ts`). Una riga per azienda.
+ */
+export const profiloRegionale = pgTable('profilo_regionale', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenant.id),
+  regione: text('regione').notNull(),
+  aggiornatoIl: aggiornatoIl(),
+});
+
+/**
+ * F-230 (corsia B): requisiti formativi e adempimenti regionali inseriti dall'azienda o dal
+ * consulente (testo, link, allegato, scadenza), mostrati in formazione e nell'avvio. Nessun
+ * contenuto precaricato: gli esempi della ricerca si aggiungono a mano. Non si cancellano.
+ */
+export const adempimentoRegionale = pgTable(
+  'adempimento_regionale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    /** `formazione` | `adempimento`. */
+    tipo: text('tipo').notNull(),
+    titolo: text('titolo').notNull(),
+    descrizione: text('descrizione'),
+    link: text('link'),
+    /** Riferimento dell'atto (es. numero e data della delibera). */
+    fonte: text('fonte'),
+    fileId: uuid('file_id'),
+    scadeIl: date('scade_il', { mode: 'string' }),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('adempimento_regionale_tenant_id_id_key').on(t.tenantId, t.id),
+    index('adempimento_regionale_tenant_idx').on(t.tenantId, t.tipo),
+    check('adempimento_regionale_tipo', sql`${t.tipo} IN ('formazione', 'adempimento')`),
+    check(
+      'adempimento_regionale_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+  ],
+);
+/**
+ * F-220 (corsia B): periodi in cui un addetto non è disponibile alla manipolazione degli alimenti
+ * (Reg. CE 852/2004, All. II, cap. VIII, punto 2). Dato relativo alla salute (GDPR art. 4 n. 15):
+ * motivo solo da un elenco chiuso e non clinico, niente diagnosi né testo libero; `al` nullo =
+ * periodo in corso. Si cancellano a mano alla fine della conservazione decisa dall'azienda.
+ */
+export const idoneitaManipolazione = pgTable(
+  'idoneita_manipolazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    addettoId: uuid('addetto_id').notNull(),
+    /** `sintomi_segnalati` | `ferita_non_protetta` | `abbigliamento` | `altro`. */
+    motivo: text('motivo').notNull(),
+    /** Segnalazione fatta dall'addetto stesso (cap. VIII, punto 2). */
+    segnalataDaAddetto: boolean('segnalata_da_addetto').notNull().default(false),
+    dal: date('dal', { mode: 'string' }).notNull(),
+    al: date('al', { mode: 'string' }),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    chiusoDa: uuid('chiuso_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('idoneita_manipolazione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'idoneita_manipolazione_addetto_fk',
+      columns: [t.tenantId, t.addettoId],
+      foreignColumns: [addetto.tenantId, addetto.id],
+    }),
+    uniqueIndex('idoneita_manipolazione_aperta_key')
+      .on(t.tenantId, t.addettoId)
+      .where(sql`${t.al} IS NULL`),
+    check(
+      'idoneita_manipolazione_motivo',
+      sql`${t.motivo} IN ('sintomi_segnalati', 'ferita_non_protetta', 'abbigliamento', 'altro')`,
+    ),
+    check('idoneita_manipolazione_periodo', sql`${t.al} IS NULL OR ${t.al} >= ${t.dal}`),
+  ],
+);
+
+/** F-220 (corsia B): conservazione dei periodi di non disponibilità, decisa dall'azienda. */
+export const impostazioniIgienePersonale = pgTable(
+  'impostazioni_igiene_personale',
+  {
+    tenantId: uuid('tenant_id')
+      .primaryKey()
+      .references(() => tenant.id),
+    /** Giorni dopo la fine del periodo; nullo = non impostata (nessun valore predefinito). */
+    conservazioneGiorni: integer('conservazione_giorni'),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    check(
+      'impostazioni_igiene_personale_conservazione',
+      sql`${t.conservazioneGiorni} IS NULL OR ${t.conservazioneGiorni} BETWEEN 1 AND 3650`,
+    ),
+  ],
+);
 // ── fine corsia B ──
