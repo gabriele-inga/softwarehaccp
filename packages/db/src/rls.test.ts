@@ -94,6 +94,7 @@ describe('ruoli e configurazione RLS', () => {
     expect(tabelle.map((t) => t.nome)).toEqual([
       'addetto',
       'addetto_sede',
+      'adempimento_regionale',
       'allegato',
       'attestato_formazione',
       'attrezzatura',
@@ -151,6 +152,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano_versione',
       'preparazione',
       'preparazione_ingrediente',
+      'profilo_regionale',
       'proposta_piano',
       'punto_controllo',
       'punto_critico',

@@ -3281,4 +3281,52 @@ export const contenitoreRifiuti = pgTable(
     index('contenitore_rifiuti_sede_idx').on(t.tenantId, t.sedeId),
   ],
 );
+/**
+ * F-230 (corsia B): Regione o Provincia autonoma dell'azienda (codice dell'elenco in
+ * `packages/shared/src/regioni.ts`). Una riga per azienda.
+ */
+export const profiloRegionale = pgTable('profilo_regionale', {
+  tenantId: uuid('tenant_id')
+    .primaryKey()
+    .references(() => tenant.id),
+  regione: text('regione').notNull(),
+  aggiornatoIl: aggiornatoIl(),
+});
+
+/**
+ * F-230 (corsia B): requisiti formativi e adempimenti regionali inseriti dall'azienda o dal
+ * consulente (testo, link, allegato, scadenza), mostrati in formazione e nell'avvio. Nessun
+ * contenuto precaricato: gli esempi della ricerca si aggiungono a mano. Non si cancellano.
+ */
+export const adempimentoRegionale = pgTable(
+  'adempimento_regionale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    /** `formazione` | `adempimento`. */
+    tipo: text('tipo').notNull(),
+    titolo: text('titolo').notNull(),
+    descrizione: text('descrizione'),
+    link: text('link'),
+    /** Riferimento dell'atto (es. numero e data della delibera). */
+    fonte: text('fonte'),
+    fileId: uuid('file_id'),
+    scadeIl: date('scade_il', { mode: 'string' }),
+    preavvisoGiorni: integer('preavviso_giorni'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('adempimento_regionale_tenant_id_id_key').on(t.tenantId, t.id),
+    index('adempimento_regionale_tenant_idx').on(t.tenantId, t.tipo),
+    check('adempimento_regionale_tipo', sql`${t.tipo} IN ('formazione', 'adempimento')`),
+    check(
+      'adempimento_regionale_preavviso',
+      sql`${t.preavvisoGiorni} IS NULL OR ${t.preavvisoGiorni} BETWEEN 1 AND 365`,
+    ),
+  ],
+);
 // ── fine corsia B ──
