@@ -1,7 +1,7 @@
 /** Contaminazione crociata (F-321): elenco della sede, pulizia richiesta per gli allergeni, salvataggio, accessibilità. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -71,6 +71,20 @@ const sede = {
 };
 const RIGA = 'e5000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const VOCE = 'e6000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const P1 = 'e7000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const P2 = 'e8000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+// F-323: prodotti di pulizia (ESEMPIO – valore dimostrativo).
+const prodotto = {
+  id: P1,
+  nome: 'Sanificante A',
+  tipo: 'sanificante',
+  dosaggio: '20 ml per litro',
+  tempoContattoMinuti: 5,
+  risciacquo: true,
+  schedaFileId: null,
+  note: null,
+  attivo: true,
+};
 const riga = {
   id: RIGA,
   sedeId: S,
@@ -83,6 +97,14 @@ const riga = {
   descrizioneMisure: 'Taglieri rossi per la carne',
   responsabile: 'Capo cuoco',
   vocePulizia: { id: VOCE, superficie: 'Taglieri' },
+  prodottoPulizia: {
+    id: P1,
+    nome: 'Sanificante A',
+    dosaggio: '20 ml per litro',
+    tempoContattoMinuti: 5,
+    risciacquo: true,
+    attivo: true,
+  },
   attiva: true,
 };
 let corpi: unknown[] = [];
@@ -98,8 +120,15 @@ function rispondi() {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /sedi/${S}/contaminazioni`]: () => json({ righe: [riga] }),
       [`GET /sedi/${S}/piano-pulizie`]: () => json({ voci: [] }),
+      'GET /prodotti-pulizia': () =>
+        json({
+          prodotti: [prodotto, { ...prodotto, id: P2, nome: 'Vecchio detergente', attivo: false }],
+        }),
       [`POST /sedi/${S}/contaminazioni`]: () =>
-        json({ ...riga, id: VOCE, tipo: 'allergene', vocePulizia: null }, 201),
+        json(
+          { ...riga, id: VOCE, tipo: 'allergene', vocePulizia: null, prodottoPulizia: null },
+          201,
+        ),
     };
     const r = mappa[k];
     return Promise.resolve(r ? r() : json({ errore: { codice: 'X', messaggio: k } }, 404));
@@ -118,6 +147,11 @@ describe('contaminazione crociata (F-321)', () => {
       await screen.findByRole('heading', { name: 'Carne cruda → Verdure cotte' }),
     ).toBeDefined();
     expect(screen.getByText('Piano pulizie: Taglieri')).toBeDefined();
+    expect(
+      screen.getByText(
+        'Prodotto: Sanificante A — dosaggio 20 ml per litro, contatto 5 minuti, con risciacquo',
+      ),
+    ).toBeDefined();
     expect(screen.getByRole('button', { name: 'Scarica la matrice in PDF' })).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -139,6 +173,11 @@ describe('contaminazione crociata (F-321)', () => {
     expect(await screen.findByRole('alert')).toBeDefined();
     expect(corpi).toEqual([]);
     fireEvent.click(screen.getByLabelText('Pulizia e controllo dei residui'));
+    // Solo i prodotti attivi si possono scegliere.
+    const scelta = screen.getByLabelText('Prodotto di pulizia');
+    await within(scelta).findByRole('option', { name: 'Sanificante A' });
+    expect(within(scelta).queryByRole('option', { name: 'Vecchio detergente' })).toBeNull();
+    fireEvent.change(scelta, { target: { value: P1 } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
     await waitFor(() => {
       expect(corpi).toContainEqual({
@@ -151,6 +190,7 @@ describe('contaminazione crociata (F-321)', () => {
         descrizioneMisure: null,
         responsabile: null,
         vocePuliziaId: null,
+        prodottoPuliziaId: P1,
       });
     });
   });

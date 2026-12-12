@@ -10,10 +10,12 @@ import { queryOggi, useRegistra } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { DettaglioProdotto } from '../prodotti-pulizia/DettaglioProdotto.js';
 
 const rotta = getRouteApi('/t/$tenantId/pulizie');
 
 type Voce = VocePulizie;
+const nomeProdotto = (v: Voce) => v.prodottoAnagrafica?.nome ?? v.prodotto;
 
 /** Un gruppo (pulizie o sanificazioni) con la propria selezione e il proprio tasto. */
 function Gruppo({
@@ -52,7 +54,8 @@ function Gruppo({
           id: crypto.randomUUID(),
           puntoId: v.puntoId,
           eseguitaIl: new Date().toISOString(),
-          valori: { eseguita: true, ...(v.prodotto ? { prodotto: v.prodotto } : {}) },
+          // F-225: il prodotto dell'anagrafica, altrimenti il testo libero della voce.
+          valori: { eseguita: true, ...(nomeProdotto(v) ? { prodotto: nomeProdotto(v) } : {}) },
         });
         n++;
       }
@@ -106,8 +109,15 @@ function Gruppo({
               <span className="flex flex-col">
                 <span className="font-medium">{v.superficie}</span>
                 <span className="text-sm text-neutro-600">
-                  {[v.locale, v.prodotto].filter(Boolean).join(' · ')}
+                  {[v.locale, nomeProdotto(v)].filter(Boolean).join(' · ')}
                 </span>
+                {v.prodottoAnagrafica ? (
+                  <DettaglioProdotto
+                    tenantId={tenantId}
+                    prodotto={v.prodottoAnagrafica}
+                    senzaScheda
+                  />
+                ) : null}
               </span>
             </label>
           ))}

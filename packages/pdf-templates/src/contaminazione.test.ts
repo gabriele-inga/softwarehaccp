@@ -17,6 +17,7 @@ describe('pdf della matrice della contaminazione crociata (F-321)', () => {
             descrizioneMisure: 'Prima i piatti senza glutine',
             responsabile: 'Capo cuoco',
             pulizia: 'Tagliere',
+            prodotto: 'Sanificante, 20 ml per litro',
           },
         ],
       },
@@ -24,6 +25,7 @@ describe('pdf della matrice della contaminazione crociata (F-321)', () => {
     );
     expect(d.html).toContain('Farina &lt;00&gt;');
     expect(d.html).toContain('Piano pulizie: Tagliere');
+    expect(d.html).toContain('Prodotto: Sanificante, 20 ml per litro');
     expect(d.html).toContain('<td>Capo cuoco</td>');
     expect(d.html).not.toMatch(/conform[ei]|certificat/i);
   });

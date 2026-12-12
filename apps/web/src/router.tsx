@@ -94,6 +94,8 @@ import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
 import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
 import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
 import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
+import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
+import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -114,6 +116,7 @@ import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
+import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -599,6 +602,17 @@ const manualeAutocontrollo = createRoute({
   path: '/documenti/manuale/autocontrollo',
   component: PaginaManualeAutocontrollo,
 });
+// F-204: lotti di produzione della sede corrente e formato dei codici lotto dell'azienda.
+const lottiProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti-produzione',
+  component: PaginaLottiProduzione,
+});
+const codiciLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/codici-lotto',
+  component: PaginaCodiciLotto,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -710,6 +724,13 @@ const disponibilitaPersonale = createRoute({
   getParentRoute: () => tenant,
   path: '/personale/disponibilita',
   component: PaginaDisponibilita,
+});
+
+// F-225: anagrafica dei prodotti di pulizia e sanificazione.
+const impostazioniProdottiPulizia = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/prodotti-pulizia',
+  component: PaginaProdottiPulizia,
 });
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -865,6 +886,8 @@ const alberoRotte = radice.addChildren([
     procedure,
     schedaProcedura,
     manualeAutocontrollo,
+    lottiProduzione,
+    codiciLotto,
 
     // ── fine corsia A ──
     // ── corsia B ──
@@ -883,6 +906,7 @@ const alberoRotte = radice.addChildren([
     organigramma,
     impostazioniRegione,
     disponibilitaPersonale,
+    impostazioniProdottiPulizia,
     // ── fine corsia B ──
   ]),
 ]);
