@@ -12,7 +12,7 @@ import { scegliSede } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ultimaAzienda } from '../../navigazione.js';
 
-const rotta = getRouteApi('/q/$token');
+const rotta = getRouteApi('/qr/$token');
 const schemaQr = z.object({
   sedeId: z.uuid(),
   puntoId: z.uuid().nullable(),
@@ -22,8 +22,10 @@ const schemaQr = z.object({
 });
 
 /**
- * F-036: link del QR di un punto (o, F-047, di un'attrezzatura). Il token si cerca nelle aziende dell'utente (prima l'ultima
- * usata); trovato ⇒ si apre il form di compilazione sulla sede del punto, altrimenti un avviso.
+ * F-036: link del QR di un punto (o, F-047, di un'attrezzatura). F-170: `/qr/<token>`, aperto
+ * anche dalla fotocamera del telefono (senza sessione: accesso e poi ritorno qui). Il token si cerca
+ * nelle aziende dell'utente (prima l'ultima usata); trovato ⇒ si apre il form di compilazione sulla
+ * sede del punto, altrimenti un avviso.
  */
 export function PaginaQr() {
   const { t } = useTranslation('qr');
@@ -58,7 +60,7 @@ export function PaginaQr() {
   const senzaSessione = sessione.isSuccess && !sessione.isFetching && sessione.data === null;
   useEffect(() => {
     if (senzaSessione)
-      void navigate({ to: PERCORSO_ACCESSO, search: { ritorno: `/q/${token}` }, replace: true });
+      void navigate({ to: PERCORSO_ACCESSO, search: { ritorno: `/qr/${token}` }, replace: true });
   }, [senzaSessione, navigate, token]);
   useEffect(() => {
     if (!trovato) return;

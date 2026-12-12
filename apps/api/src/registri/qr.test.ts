@@ -3,6 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { scenario } from '../../test/scenario.js';
+import { urlQr } from './qr.js';
 
 const appTest = creaAppTest();
 afterAll(appTest.chiudi);
@@ -81,5 +82,14 @@ describe('QR dei punti di controllo', () => {
     expect(
       (await chiama('GET', `${t}/sedi/${s1}/punti-controllo/etichette.pdf`, dipendente)).statusCode,
     ).toBe(403);
+  });
+});
+
+describe('urlQr (F-170)', () => {
+  it('indirizzo pubblico /qr/<token>, letto anche dalla fotocamera del telefono', () => {
+    expect(urlQr('https://registri.esempio.it/', 'abc123')).toBe(
+      'https://registri.esempio.it/qr/abc123',
+    );
+    expect(urlQr('http://localhost:5173', 'abc123')).toBe('http://localhost:5173/qr/abc123');
   });
 });

@@ -1,7 +1,8 @@
 /**
  * QR dei punti di controllo (F-036): etichette A4 in PDF con il nome del punto e un QR che porta
- * a `/q/<token>` nell'app; il token è opaco (generato dal DB) e si risolve solo nel tenant e
- * nelle sedi di chi scansiona, con il permesso di compilare (altrimenti 404).
+ * a `/qr/<token>` nell'app (F-170: apribile anche dalla fotocamera del telefono); il token è opaco
+ * (generato dal DB) e si risolve solo nel tenant e nelle sedi di chi scansiona, con il permesso di
+ * compilare (altrimenti 404).
  */
 import {
   attrezzaturaDaQr,
@@ -33,8 +34,12 @@ const COLONNE = 2;
 const RIGHE = 5;
 const LATO_QR = 110;
 
+/**
+ * F-170: indirizzo `URL_PUBBLICO/qr/<token>` (AUTH_BASE_URL), apribile anche dalla fotocamera del
+ * telefono. Le etichette già stampate con `/q/<token>` restano valide (redirect nell'app).
+ */
 export const urlQr = (urlApp: string, token: string) =>
-  `${urlApp.replace(/\/$/, '')}/q/${encodeURIComponent(token)}`;
+  `${urlApp.replace(/\/$/, '')}/qr/${encodeURIComponent(token)}`;
 
 /** Testo stampabile con il font standard (i caratteri non codificabili diventano "?"). */
 function testoSicuro(font: PDFFont, testo: string): string {
@@ -126,7 +131,7 @@ export async function pdfEtichette(etichette: readonly Etichetta[], sede: string
       });
     }
     y -= 24;
-    for (const riga of e.istruzione ?? ['Inquadra il codice', 'con l’app per registrare']) {
+    for (const riga of e.istruzione ?? ['Inquadra il codice con la', 'fotocamera per registrare']) {
       pagina.drawText(taglia(normale, riga, 9, spazio), {
         x: xTesto,
         y,
