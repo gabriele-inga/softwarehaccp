@@ -15,7 +15,7 @@ export const variantiPulsante = cva(
           'bg-superficie text-neutro-900 shadow-pulsante hover:bg-superficie-tenue active:bg-neutro-200 active:shadow-none',
         fantasma: 'text-neutro-700 hover:bg-neutro-200',
         critico:
-          'bg-tono-critico-forte text-white shadow-pulsante-scuro hover:bg-tono-critico active:shadow-none',
+          'bg-tono-critico-forte text-tono-critico-forte-testo shadow-pulsante-scuro hover:bg-tono-critico-forte-hover active:shadow-none',
       },
       dimensione: {
         normale: 'md:min-h-controllo md:px-3 md:text-sm',

@@ -17,9 +17,10 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/etichette/impaginazione');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const classeFreccia =
-  'min-h-tocco min-w-tocco rounded-md border border-neutro-300 bg-white px-2 disabled:opacity-40';
+  'min-h-tocco min-w-tocco rounded-md border border-bordo-controllo bg-superficie px-2 disabled:opacity-40';
 
 /**
  * F-308: editor dell'impaginazione delle etichette di prodotto: ordine dei blocchi con «su» e
@@ -85,7 +86,7 @@ function Editor({
             {ordine.map((b, i) => (
               <li
                 key={b}
-                className="flex items-center gap-2 rounded-md border border-neutro-200 bg-white p-1 pl-3"
+                className="flex items-center gap-2 rounded-md border border-neutro-200 bg-superficie p-1 pl-3"
               >
                 <span className="flex-1">
                   {t('impaginazione.posizione', { n: i + 1, nome: nome(b) })}
@@ -125,7 +126,7 @@ function Editor({
             {t('impaginazione.anteprima')}
           </h2>
           <div
-            className="flex max-w-xs flex-col gap-0.5 rounded-md border border-dashed border-neutro-700 bg-white p-3"
+            className="flex max-w-xs flex-col gap-0.5 rounded-md border border-dashed border-neutro-700 bg-superficie p-3 tema-chiaro"
             style={{ fontSize: `${String((0.875 * scala) / 100)}rem` }}
           >
             {ordine.map((b) => (

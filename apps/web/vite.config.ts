@@ -4,7 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import { intestazioniSicurezzaWeb } from './src/sicurezza-web.js';
 
-const COLORE_TEMA = '#0f766e'; // = --color-primario in packages/ui/src/tema.css
+// = --color-accento (tema chiaro) in packages/ui/src/tema.css; il tema scuro (F-247) aggiorna il
+// meta theme-color da public/tema-iniziale.js e src/tema.ts (il manifest ha un solo colore).
+const COLORE_TEMA = '#0f766e';
 
 export default defineConfig({
   plugins: [

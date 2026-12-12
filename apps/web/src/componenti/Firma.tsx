@@ -27,7 +27,7 @@ function AreaDisegno({ onCambia }: { onCambia: (vuota: boolean) => void }) {
         height={200}
         role="img"
         aria-label={t('areaDisegno')}
-        className="h-32 w-full touch-none rounded-md border border-bordo-controllo bg-superficie"
+        className="tema-chiaro h-32 w-full touch-none rounded-md border border-bordo-controllo bg-superficie"
         onPointerDown={(e) => {
           const c = e.currentTarget.getContext('2d');
           if (!c) return;

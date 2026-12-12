@@ -56,6 +56,8 @@
   --color-tono-neutro: #303030;
   --color-tono-neutro-sfondo: #e3e3e3;
   --color-tono-critico-forte: #c41230;
+  --color-tono-critico-forte-hover: #8e1022;
+  --color-tono-critico-forte-testo: #ffffff;
 
   /* Stati HACCP: verde = ok/eseguito, giallo = attenzione/da fare, rosso = fuori limite/mancato */
   --color-stato-ok: #0c5132;
@@ -93,3 +95,148 @@
   --spacing-controllo: 2.25rem;
   --spacing-barra: 3.5rem;
 }
+
+/*
+ * F-247: tema scuro. Stessi nomi di token, valori scuri: le utility Tailwind leggono le variabili
+ * CSS, quindi basta l'attributo `data-tema="scuro"` su <html>, messo prima del primo disegno da
+ * `apps/web/public/tema-iniziale.js` (preferenza: chiaro, scuro, come il sistema). I toni
+ * restano riconoscibili (verde, giallo, rosso, blu) con testo chiaro su sfondo scuro tenue.
+ * Coppie testo/sfondo AA verificate in tema.test.ts.
+ */
+/* Solo a schermo: la stampa resta chiara, come i PDF. */
+@media screen {
+  :root[data-tema='scuro'] {
+    color-scheme: dark;
+
+    --color-neutro-50: #1c1c1c;
+    --color-neutro-100: #242424;
+    --color-neutro-200: #333333;
+    --color-neutro-300: #4d4d4d;
+    --color-neutro-500: #a3a3a3;
+    --color-neutro-600: #b8b8b8;
+    --color-neutro-700: #d1d1d1;
+    --color-neutro-900: #f0f0f0;
+
+    --color-sfondo: #121212;
+    --color-superficie: #1c1c1c;
+    --color-superficie-tenue: #242424;
+    --color-laterale: #171717;
+    --color-bordo: #333333;
+    --color-bordo-controllo: #8a8a8a;
+
+    --color-barra: #0a0a0a;
+    --color-barra-tenue: #262626;
+    --color-barra-bordo: #737373;
+    --color-barra-testo: #ffffff;
+    --color-barra-testo-tenue: #d4d4d4;
+
+    /* Nel tema scuro il pulsante primario è chiaro: resta il più evidente della pagina. */
+    --color-primario: #e3e3e3;
+    --color-primario-scuro: #ffffff;
+    --color-primario-testo: #1a1a1a;
+    --color-primario-tenue: #333333;
+    --color-accento: #2dd4bf;
+    --color-accento-scuro: #5eead4;
+    --color-accento-tenue: #134e4a;
+
+    --color-tono-successo: #86efac;
+    --color-tono-successo-sfondo: #14532d;
+    --color-tono-attenzione: #fde68a;
+    --color-tono-attenzione-sfondo: #4d3d00;
+    --color-tono-critico: #fecdd3;
+    --color-tono-critico-sfondo: #6b1020;
+    --color-tono-info: #bae6fd;
+    --color-tono-info-sfondo: #0c3d5e;
+    --color-tono-neutro: #e3e3e3;
+    --color-tono-neutro-sfondo: #3a3a3a;
+    --color-tono-critico-forte: #d42a3f;
+    --color-tono-critico-forte-hover: #a8172b;
+    --color-tono-critico-forte-testo: #ffffff;
+
+    --color-stato-ok: #86efac;
+    --color-stato-ok-sfondo: #14532d;
+    --color-stato-attenzione: #fde68a;
+    --color-stato-attenzione-sfondo: #4d3d00;
+    --color-stato-critico: #fecdd3;
+    --color-stato-critico-sfondo: #6b1020;
+
+    --shadow-scheda: 0 0 0 1px rgb(255 255 255 / 0.08);
+    --shadow-pulsante: inset 0 0 0 1px #4d4d4d, inset 0 1px 0 0 rgb(255 255 255 / 0.06);
+    --shadow-pulsante-scuro: inset 0 -1px 0 0 rgb(0 0 0 / 0.35), inset 0 0 0 1px #ffffff;
+    --shadow-voce-attiva: 0 0 0 1px rgb(255 255 255 / 0.1);
+  }
+}
+
+/*
+ * F-247: "carta". Ciò che riproduce un foglio stampato o va letto da un'altra macchina
+ * (anteprime di etichette, QR, firma disegnata) resta chiaro anche nel tema scuro: la classe
+ * `tema-chiaro` rimette i valori del tema chiaro sul sottoalbero (stessi valori di @theme,
+ * verificato in tema.test.ts).
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  .tema-chiaro {
+    color-scheme: light;
+    color: var(--color-neutro-900);
+
+    --color-neutro-50: #f7f7f7;
+    --color-neutro-100: #f1f1f1;
+    --color-neutro-200: #e3e3e3;
+    --color-neutro-300: #cccccc;
+    --color-neutro-500: #707070;
+    --color-neutro-600: #5c5c5c;
+    --color-neutro-700: #474747;
+    --color-neutro-900: #1a1a1a;
+    --color-sfondo: #f1f1f1;
+    --color-superficie: #ffffff;
+    --color-superficie-tenue: #f7f7f7;
+    --color-laterale: #ebebeb;
+    --color-bordo: #e3e3e3;
+    --color-bordo-controllo: #8a8a8a;
+    --color-barra: #1a1a1a;
+    --color-barra-tenue: #303030;
+    --color-barra-bordo: #737373;
+    --color-barra-testo: #ffffff;
+    --color-barra-testo-tenue: #d4d4d4;
+    --color-primario: #303030;
+    --color-primario-scuro: #1a1a1a;
+    --color-primario-testo: #ffffff;
+    --color-primario-tenue: #e3e3e3;
+    --color-accento: #0f766e;
+    --color-accento-scuro: #115e59;
+    --color-accento-tenue: #ccfbf1;
+    --color-tono-successo: #0c5132;
+    --color-tono-successo-sfondo: #b4f3c8;
+    --color-tono-attenzione: #4f4200;
+    --color-tono-attenzione-sfondo: #ffe680;
+    --color-tono-critico: #8e1022;
+    --color-tono-critico-sfondo: #fecdd3;
+    --color-tono-info: #00466e;
+    --color-tono-info-sfondo: #c6e6ff;
+    --color-tono-neutro: #303030;
+    --color-tono-neutro-sfondo: #e3e3e3;
+    --color-tono-critico-forte: #c41230;
+    --color-tono-critico-forte-hover: #8e1022;
+    --color-tono-critico-forte-testo: #ffffff;
+    --color-stato-ok: #0c5132;
+    --color-stato-ok-sfondo: #b4f3c8;
+    --color-stato-attenzione: #4f4200;
+    --color-stato-attenzione-sfondo: #ffe680;
+    --color-stato-critico: #8e1022;
+    --color-stato-critico-sfondo: #fecdd3;
+
+    --shadow-scheda: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.05);
+    --shadow-pulsante:
+      inset 0 -1px 0 0 #b5b5b5, inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 0.5px 0 1.5px #ffffff;
+    --shadow-pulsante-scuro:
+      inset 0 -1px 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px #303030,
+      inset 0 0.5px 0 1.5px rgb(255 255 255 / 0.25);
+    --shadow-voce-attiva: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.06);
+  }
+}
+
+/* Varianti `dark:` per i rari casi fuori dai token (es. immagini). */
+@custom-variant dark (&:where([data-tema='scuro'], [data-tema='scuro'] *));

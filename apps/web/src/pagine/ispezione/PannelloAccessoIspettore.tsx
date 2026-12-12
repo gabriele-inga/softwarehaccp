@@ -42,7 +42,7 @@ function LinkGenerato({ creato }: { creato: AccessoIspettoreCreato }) {
       <img
         src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(creato.qrSvg)}`}
         alt={t('qr')}
-        className="size-64 max-w-full bg-white"
+        className="tema-chiaro size-64 max-w-full bg-superficie"
         data-testid="qr-ispettore"
       />
       <label className="flex w-full flex-col gap-1">

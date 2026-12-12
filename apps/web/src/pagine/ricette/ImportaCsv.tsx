@@ -30,7 +30,7 @@ export function ImportaCsv({
   };
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-labelledby={`${id}-titolo`}
     >
       <h2 id={`${id}-titolo`} className="text-lg font-semibold">

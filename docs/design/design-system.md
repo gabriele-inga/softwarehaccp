@@ -29,7 +29,18 @@ Gestionale chiaro e denso, nello stile dei pannelli di amministrazione moderni (
 | Testo | `--text-titolo-pagina` 24/32 bold · `--text-titolo-sezione` 17/24 semibold | `text-titolo-pagina`, `text-titolo-sezione` |
 | Altezze | `--spacing-tocco` 48 px · `--spacing-controllo` 36 px · `--spacing-barra` 56 px | `min-h-tocco` (mobile), `md:min-h-controllo`, barra |
 
-Tutte le coppie testo/sfondo hanno contrasto AA ≥ 4,5:1 e i bordi/focus ≥ 3:1: lo verifica `packages/ui/src/tema.test.ts`. Un token nuovo va aggiunto lì.
+Tutte le coppie testo/sfondo hanno contrasto AA ≥ 4,5:1 e i bordi/focus ≥ 3:1, in entrambi i temi: lo verifica `packages/ui/src/tema.test.ts`. Un token nuovo va aggiunto lì e nel blocco del tema scuro.
+
+F-247: `tono-critico-forte-hover` e `tono-critico-forte-testo` (pulsante `critico`, contatore della campanella).
+
+## Tema scuro (F-247)
+
+- **Token:** in `tema.css` il blocco `:root[data-tema='scuro']` (solo `@media screen`: la stampa resta chiara, come i PDF) ridefinisce **ogni** token di colore e le ombre. Le utility Tailwind leggono le variabili, quindi le pagine non cambiano: niente `dark:` sparsi. Nel tema scuro il pulsante primario è chiaro; i toni restano verde/giallo/rosso/blu con testo chiaro su fondo scuro tenue.
+- **Preferenza:** Chiaro · Scuro · Come il sistema, nel profilo (`componenti/SceltaTema.tsx`), salvata **su questo dispositivo** (`localStorage`, chiave `haccp.tema`; "Come il sistema" = nessun valore). Logica in `apps/web/src/tema.ts`: segue i cambi del sistema e le altre schede.
+- **Niente lampo:** `apps/web/public/tema-iniziale.js`, script classico e sincrono nell'`<head>` (la CSP non ammette script inline), mette `data-tema` su `<html>` e aggiorna `<meta name="theme-color">` (chiaro `#0f766e`, scuro `#0a0a0a`) prima del primo disegno.
+- **Carta:** ciò che riproduce un foglio o va letto da una macchina (anteprime di etichette, QR, firma disegnata) usa la classe `tema-chiaro`, che rimette i valori chiari sul sottoalbero.
+- **Regola:** niente classi della tavolozza Tailwind (`bg-white`, `text-gray-600`…) né colori esadecimali nei componenti: lo vieta `apps/web/src/tema.test.tsx`. Per l'SVG usare `fill-*`/`stroke-*` con i token.
+- **Verifica:** `e2e/test/accessibilita.spec.ts` esegue axe (contrasto compreso) sulle pagine principali in entrambi i temi, desktop e mobile; `e2e/test/tema.spec.ts` prova preferenza, assenza di lampo e stampa.
 
 ## Primitive (`@haccp/ui`)
 
@@ -71,7 +82,7 @@ Esempio:
 
 ## Screenshot
 
-`docs/design/f-200/prima/` e `docs/design/f-200/dopo/` (F-200), `docs/design/f-201/dopo/` (F-201) (desktop e mobile 360×740), generati da `e2e/test/design-system.spec.ts`:
+`docs/design/f-200/prima/` e `docs/design/f-200/dopo/` (F-200), `docs/design/f-201/dopo/` (F-201), `docs/design/f-247/` (tema scuro, file `*-scuro-*`) (desktop e mobile 360×740), generati da `e2e/test/design-system.spec.ts` (gira con lo schema chiaro e scuro):
 
 ```
 HACCP_SCREENSHOT_DIR=docs/design/f-200/dopo pnpm --filter @haccp/e2e exec playwright test design-system
