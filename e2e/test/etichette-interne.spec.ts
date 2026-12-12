@@ -1,4 +1,7 @@
-/** E2E (F-103): il Dipendente stampa le etichette interne dei ravioli della demo. */
+/**
+ * E2E (F-103, F-144): il Dipendente stampa le etichette interne dei ravioli della demo, con la
+ * bonifica registrata collegata.
+ */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ page }) => {
@@ -31,6 +34,17 @@ test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ pa
   await expect(page.getByLabel('Da consumare entro')).not.toHaveValue('');
   await expect(
     page.getByRole('region', { name: 'Anteprima dell’etichetta' }).getByText(/Latte/),
+  ).toBeVisible();
+  // F-144: bonifica del salmone della demo (registrazione F-147) collegata all'etichetta.
+  const abbattimento = page.getByRole('combobox', { name: 'Abbattimento o bonifica' });
+  const bonifica = await abbattimento
+    .locator('option', { hasText: 'Salmone per tartare (demo)' })
+    .getAttribute('value');
+  await abbattimento.selectOption(bonifica ?? '');
+  await expect(
+    page
+      .getByRole('region', { name: 'Anteprima dell’etichetta' })
+      .getByText(/Abbattimento\/bonifica: .*-21 °C al cuore · Completato/),
   ).toBeVisible();
   await page.getByLabel('Numero di etichette').fill('3');
   await page.getByRole('button', { name: 'Registra e stampa' }).click();

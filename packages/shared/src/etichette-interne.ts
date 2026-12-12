@@ -1,13 +1,75 @@
 /**
  * Etichette interne delle preparazioni (F-103, corsia B): nome, lotto interno, data di
  * preparazione, data di massimo consumo, conservazione e allergeni. Durata e conservazione le
- * stabilisce l'operatore per ricetta: nessun valore predefinito.
- * Fonte: docs/ricerche/F-103-etichette-interne.md
+ * stabilisce l'operatore per ricetta: nessun valore predefinito. F-144: anche etichetta di
+ * produzione e di abbattimento (operatore, lotti di origine, registrazione F-147), con i campi
+ * facoltativi scelti dall'azienda.
+ * Fonti: docs/ricerche/F-103-etichette-interne.md, docs/ricerche/F-144-etichette-abbattimento.md
  */
 import { z } from 'zod';
 import { CODICI_ALLERGENI } from './dati-normativi/allergeni-ue.js';
 
+export * from './dati-normativi/bonifica-parassiti.js';
+
 const codici = z.array(z.enum(CODICI_ALLERGENI));
+
+/**
+ * F-144: campi facoltativi dell'etichetta interna, nell'ordine di stampa. Nome, lotto interno,
+ * data di preparazione e data di massimo consumo ci sono sempre.
+ */
+export const CAMPI_ETICHETTA_INTERNA = [
+  'conservazione',
+  'allergeni',
+  'operatore',
+  'lottiOrigine',
+  'abbattimento',
+] as const;
+export type CampoEtichettaInterna = (typeof CAMPI_ETICHETTA_INTERNA)[number];
+const campi = z.array(z.enum(CAMPI_ETICHETTA_INTERNA));
+
+export const schemaDatiImpostazioniEtichettaInterna = z.object({
+  campi: campi.max(CAMPI_ETICHETTA_INTERNA.length),
+});
+export const schemaImpostazioniEtichettaInterna = z
+  .object({ campi })
+  .meta({ id: 'ImpostazioniEtichettaInterna' });
+export type ImpostazioniEtichettaInterna = z.infer<typeof schemaImpostazioniEtichettaInterna>;
+
+/** Campi nell'ordine di stampa, senza doppioni; senza impostazioni: tutti. */
+export function campiEtichettaInterna(scelti: readonly string[] | null): CampoEtichettaInterna[] {
+  if (scelti === null) return [...CAMPI_ETICHETTA_INTERNA];
+  return CAMPI_ETICHETTA_INTERNA.filter((c) => scelti.includes(c));
+}
+
+/** F-144: dati di una registrazione «Abbattimento e bonifica» (F-147) per l'etichetta. */
+export const schemaAbbattimentoEtichetta = z.object({
+  registrazioneId: z.uuid(),
+  prodotto: z.string().nullable(),
+  lotto: z.string().nullable(),
+  inizio: z.string().nullable(),
+  fine: z.string().nullable(),
+  temperaturaFinale: z.number().nullable(),
+  esito: z.string().nullable(),
+});
+export type AbbattimentoEtichetta = z.infer<typeof schemaAbbattimentoEtichetta>;
+
+const testoODato = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+/** Estrae i campi del template F-147 dai valori di una registrazione (campi mancanti: `null`). */
+export function abbattimentoDaValori(
+  registrazioneId: string,
+  valori: Record<string, unknown>,
+): AbbattimentoEtichetta {
+  const t = valori['temperatura_finale'];
+  return {
+    registrazioneId,
+    prodotto: testoODato(valori['prodotto']),
+    lotto: testoODato(valori['lotto']),
+    inizio: testoODato(valori['inizio']),
+    fine: testoODato(valori['fine']),
+    temperaturaFinale: typeof t === 'number' && Number.isFinite(t) ? t : null,
+    esito: testoODato(valori['esito']),
+  };
+}
 const conservazione = z.string().trim().max(120);
 const data = z.iso.date();
 
@@ -39,6 +101,8 @@ export const schemaRichiestaEtichettaInterna = z.object({
   copie: z.number().int().min(1).max(COPIE_MAX_ETICHETTA_INTERNA),
   scadenza: data.nullable().optional(),
   conservazione: conservazione.nullable().optional(),
+  /** F-144: registrazione di abbattimento o bonifica della stessa sede. */
+  registrazioneId: z.uuid().nullable().optional(),
 });
 export type RichiestaEtichettaInterna = z.input<typeof schemaRichiestaEtichettaInterna>;
 
@@ -53,11 +117,22 @@ const datiStampa = {
   tracce: codici,
   /** Falso se la preparazione non ha ricetta o se qualche materia prima non ha gli allergeni. */
   completo: z.boolean(),
+  /** F-144: chi ha fatto la preparazione e lotti usati (codici dei lotti e lotti interni). */
+  preparataDa: z.string(),
+  lottiOrigine: z.array(z.string()),
+  abbattimento: schemaAbbattimentoEtichetta.nullable(),
+  /** Campi facoltativi da stampare (impostazioni dell'azienda). */
+  campi,
 };
 
 /** Proposta per la stampa: scadenza calcolata e conservazione dalla durata della ricetta. */
 export const schemaPropostaEtichettaInterna = z
-  .object({ ...datiStampa, giorni: z.number().int().nullable() })
+  .object({
+    ...datiStampa,
+    giorni: z.number().int().nullable(),
+    /** Registrazioni di abbattimento e bonifica recenti della sede, da collegare. */
+    abbattimenti: z.array(schemaAbbattimentoEtichetta),
+  })
   .meta({ id: 'PropostaEtichettaInterna' });
 export type PropostaEtichettaInterna = z.infer<typeof schemaPropostaEtichettaInterna>;
 
@@ -73,12 +148,18 @@ export const schemaEtichettaInterna = z
   .meta({ id: 'EtichettaInterna' });
 export type EtichettaInterna = z.infer<typeof schemaEtichettaInterna>;
 
-/** Voce del registro delle stampe (senza allergeni, ricalcolati solo alla stampa). */
-export const schemaVoceRegistroEtichette = schemaEtichettaInterna.omit({
-  contiene: true,
-  tracce: true,
-  completo: true,
-});
+/** Voce del registro delle stampe (senza i dati ricalcolati solo alla stampa). */
+export const schemaVoceRegistroEtichette = schemaEtichettaInterna
+  .omit({
+    contiene: true,
+    tracce: true,
+    completo: true,
+    preparataDa: true,
+    lottiOrigine: true,
+    abbattimento: true,
+    campi: true,
+  })
+  .extend({ registrazioneId: z.uuid().nullable() });
 export type VoceRegistroEtichette = z.infer<typeof schemaVoceRegistroEtichette>;
 export const schemaRegistroEtichetteInterne = z.object({
   etichette: z.array(schemaVoceRegistroEtichette),

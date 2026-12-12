@@ -1,12 +1,23 @@
-import { ALLERGENI_UE, type EtichettaInterna, type PropostaEtichettaInterna } from '@haccp/shared';
+import {
+  ALLERGENI_UE,
+  CAMPI_ETICHETTA_INTERNA,
+  FONTE_BONIFICA,
+  TRATTAMENTI_PARASSITI,
+  type AbbattimentoEtichetta,
+  type CampoEtichettaInterna,
+  type EtichettaInterna,
+  type PropostaEtichettaInterna,
+} from '@haccp/shared';
 import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  queryImpostazioniEtichette,
   queryPropostaEtichetta,
   queryRegistroEtichette,
+  useSalvaImpostazioniEtichette,
   useStampaEtichette,
 } from '../../api/etichette-interne.js';
 import { queryPreparazioni } from '../../api/lotti.js';
@@ -32,6 +43,9 @@ const dataOra = (iso: string) =>
   });
 /** `AAAA-MM-GG` → `GG/MM/AAAA` senza passare dal fuso del dispositivo. */
 const dataBreve = (d: string) => d.split('-').reverse().join('/');
+/** Data e ora locali dei registri (`AAAA-MM-GGTHH:mm`) → `GG/MM/AAAA HH:mm`. */
+const dataOraLocale = (d: string) => `${dataBreve(d.slice(0, 10))} ${d.slice(11, 16)}`.trim();
+const gradi = (n: number) => n.toLocaleString('it-IT');
 
 /**
  * F-103: etichette interne delle preparazioni della sede corrente, stampate dal browser e
@@ -46,6 +60,9 @@ export function PaginaEtichetteInterne() {
   const contesto = useQuery(queryContesto(tenantId));
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.registri.livello ?? 'nessuno',
+  );
+  const configura = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -66,6 +83,7 @@ export function PaginaEtichetteInterne() {
           <Registro tenantId={tenantId} sedeId={sede.id} />
         </>
       ) : null}
+      {configura ? <CampiEtichetta tenantId={tenantId} /> : null}
     </div>
   );
 }
@@ -135,6 +153,8 @@ function ModuloStampa({
   const [copie, setCopie] = useState('1');
   const [scadenza, setScadenza] = useState(p.scadenza ?? '');
   const [conservazione, setConservazione] = useState(p.conservazione ?? '');
+  const [registrazioneId, setRegistrazioneId] = useState('');
+  const abbattimento = p.abbattimenti.find((a) => a.registrazioneId === registrazioneId) ?? null;
   const numero = Number(copie);
   const copieValide = Number.isInteger(numero) && numero >= 1 && numero <= 100;
   function invia(e: FormEvent) {
@@ -144,6 +164,7 @@ function ModuloStampa({
       copie: numero,
       scadenza: scadenza || null,
       conservazione: conservazione.trim() || null,
+      registrazioneId: registrazioneId || null,
     });
   }
   const anteprima: Omit<EtichettaInterna, 'id' | 'sedeId' | 'copie' | 'operatore' | 'stampataIl'> =
@@ -151,6 +172,7 @@ function ModuloStampa({
       ...p,
       scadenza: scadenza || null,
       conservazione: conservazione.trim() || null,
+      abbattimento,
     };
   return (
     <>
@@ -184,6 +206,13 @@ function ModuloStampa({
             setConservazione(e.target.value);
           }}
         />
+        {p.campi.includes('abbattimento') ? (
+          <SceltaAbbattimento
+            abbattimenti={p.abbattimenti}
+            valore={registrazioneId}
+            onCambia={setRegistrazioneId}
+          />
+        ) : null}
         <section aria-label={t('anteprima')} className="max-w-sm">
           <Etichetta e={anteprima} />
         </section>
@@ -253,10 +282,16 @@ function Etichetta({
     | 'contiene'
     | 'tracce'
     | 'completo'
+    | 'preparataDa'
+    | 'lottiOrigine'
+    | 'abbattimento'
+    | 'campi'
   >;
 }) {
   const { t } = useTranslation('etichetteInterne');
   const vuoto = t('etichetta.vuoto');
+  const c = new Set<CampoEtichettaInterna>(e.campi);
+  const a = e.abbattimento;
   const nomi = (c: readonly string[]) => c.map((a) => nomiAllergeni.get(a) ?? a).join(', ');
   return (
     <div className="flex break-inside-avoid flex-col gap-0.5 rounded-md border border-neutro-900 bg-white p-2 text-sm text-neutro-900">
@@ -266,18 +301,31 @@ function Etichetta({
       <p className="font-semibold">
         {t('etichetta.scadenza', { data: e.scadenza ? dataBreve(e.scadenza) : vuoto })}
       </p>
-      <p>{t('etichetta.conservazione', { testo: e.conservazione ?? vuoto })}</p>
-      <p>
-        {t('allergeni')}{' '}
-        <strong>
-          {e.contiene.length > 0
-            ? nomi(e.contiene)
-            : e.completo
-              ? t('nessunAllergene')
-              : t('allergeniIncompleti')}
-        </strong>
-      </p>
-      {e.tracce.length > 0 ? <p>{t('tracce', { elenco: nomi(e.tracce) })}</p> : null}
+      {c.has('conservazione') ? (
+        <p>{t('etichetta.conservazione', { testo: e.conservazione ?? vuoto })}</p>
+      ) : null}
+      {c.has('allergeni') ? (
+        <>
+          <p>
+            {t('allergeni')}{' '}
+            <strong>
+              {e.contiene.length > 0
+                ? nomi(e.contiene)
+                : e.completo
+                  ? t('nessunAllergene')
+                  : t('allergeniIncompleti')}
+            </strong>
+          </p>
+          {e.tracce.length > 0 ? <p>{t('tracce', { elenco: nomi(e.tracce) })}</p> : null}
+        </>
+      ) : null}
+      {c.has('operatore') && e.preparataDa ? (
+        <p>{t('etichetta.operatore', { nome: e.preparataDa })}</p>
+      ) : null}
+      {c.has('lottiOrigine') && e.lottiOrigine.length > 0 ? (
+        <p>{t('etichetta.lottiOrigine', { elenco: e.lottiOrigine.join(', ') })}</p>
+      ) : null}
+      {c.has('abbattimento') && a ? <p>{testoAbbattimento(t, a)}</p> : null}
     </div>
   );
 }
@@ -307,5 +355,123 @@ function Registro({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+type Traduci = ReturnType<typeof useTranslation<'etichetteInterne'>>['t'];
+
+/** Riga dell'etichetta con i dati della registrazione F-147 (solo quelli compilati). */
+function testoAbbattimento(t: Traduci, a: AbbattimentoEtichetta): string {
+  const parti = [
+    a.fine ? t('etichetta.abbattimentoFine', { data: dataOraLocale(a.fine) }) : null,
+    a.temperaturaFinale !== null
+      ? t('etichetta.abbattimentoCuore', { gradi: gradi(a.temperaturaFinale) })
+      : null,
+    a.esito,
+  ].filter((x): x is string => x !== null);
+  return t('etichetta.abbattimento', { dettagli: parti.join(' · ') });
+}
+
+function SceltaAbbattimento({
+  abbattimenti,
+  valore,
+  onCambia,
+}: {
+  abbattimenti: readonly AbbattimentoEtichetta[];
+  valore: string;
+  onCambia: (v: string) => void;
+}) {
+  const { t } = useTranslation('etichetteInterne');
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium">
+        {t('abbattimento')}
+      </label>
+      <select
+        id={id}
+        className={classeSelect}
+        value={valore}
+        aria-describedby={`${id}-aiuto`}
+        onChange={(e) => {
+          onCambia(e.target.value);
+        }}
+      >
+        <option value="">{t('nessunAbbattimento')}</option>
+        {abbattimenti.map((a) => (
+          <option key={a.registrazioneId} value={a.registrazioneId}>
+            {[a.prodotto, a.lotto, a.fine ? dataOraLocale(a.fine) : null, a.esito]
+              .filter(Boolean)
+              .join(' · ')}
+          </option>
+        ))}
+      </select>
+      <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+        {abbattimenti.length === 0 ? t('aiutoNessunAbbattimento') : t('aiutoAbbattimento')}{' '}
+        {t('riferimentoBonifica', {
+          fonte: FONTE_BONIFICA,
+          elenco: TRATTAMENTI_PARASSITI.map((x) =>
+            t(`trattamenti.${x.codice}`, {
+              gradi: gradi(x.temperaturaC),
+              ore: x.durataMinuti / 60,
+              minuti: x.durataMinuti,
+            }),
+          ).join('; '),
+        })}
+      </p>
+    </div>
+  );
+}
+
+/** F-144: campi facoltativi delle etichette interne dell'azienda (`config_registri`). */
+function CampiEtichetta({ tenantId }: { tenantId: string }) {
+  const q = useQuery(queryImpostazioniEtichette(tenantId));
+  if (q.error) return <AvvisoErrore errore={q.error} />;
+  if (!q.data) return null;
+  return <ModuloCampi tenantId={tenantId} iniziali={q.data.campi} />;
+}
+
+function ModuloCampi({
+  tenantId,
+  iniziali,
+}: {
+  tenantId: string;
+  iniziali: readonly CampoEtichettaInterna[];
+}) {
+  const { t } = useTranslation('etichetteInterne');
+  const salva = useSalvaImpostazioniEtichette(tenantId);
+  const [scelti, setScelti] = useState<CampoEtichettaInterna[]>([...iniziali]);
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    salva.mutate({ campi: scelti });
+  }
+  return (
+    <form noValidate onSubmit={invia} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-lg font-semibold">{t('campi.titolo')}</legend>
+        <p className="text-sm text-neutro-700">{t('campi.spiegazione')}</p>
+        {CAMPI_ETICHETTA_INTERNA.map((c) => (
+          <label key={c} className="flex min-h-tocco items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={scelti.includes(c)}
+              onChange={(e) => {
+                const attivo = e.target.checked;
+                setScelti((v) => (attivo ? [...v, c] : v.filter((x) => x !== c)));
+              }}
+            />
+            {t(`campi.voci.${c}`)}
+          </label>
+        ))}
+      </fieldset>
+      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+      {salva.isSuccess ? <AvvisoOk>{t('campi.salvati')}</AvvisoOk> : null}
+      <InviaModulo
+        inCorso={salva.isPending}
+        testo={t('campi.salva')}
+        testoInCorso={t('campi.salvataggio')}
+      />
+    </form>
   );
 }

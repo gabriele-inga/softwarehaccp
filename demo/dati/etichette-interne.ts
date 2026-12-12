@@ -1,7 +1,9 @@
 /**
  * Dati demo delle etichette interne (F-103, corsia B): durata e conservazione di fantasia per i
  * ravioli della demo e una stampa di Ahmed. Durate e temperature reali le stabilisce l'azienda.
+ * F-144: una bonifica del salmone (registrazione F-147) da collegare all'etichetta.
  */
+import { randomUUID } from 'node:crypto';
 import type { ContestoDemo } from './base.js';
 
 export async function seminaEtichetteInterne(ctx: ContestoDemo): Promise<void> {
@@ -43,6 +45,41 @@ export async function seminaEtichetteInterne(ctx: ContestoDemo): Promise<void> {
     'POST',
     `${t}/sedi/${sedeId}/preparazioni/${p.id}/etichette-interne`,
     { copie: 2 },
+    ahmed,
+  );
+
+  // F-144: bonifica del salmone sul punto «Bonifica prodotti ittici» della demo (F-147).
+  const punti = await api.chiama<{ punti: { id: string; nome: string }[] }>(
+    'GET',
+    `${t}/sedi/${sedeId}/punti-controllo`,
+    undefined,
+    marco,
+  );
+  const bonifica = punti.corpo.punti.find((x) => x.nome.includes('Bonifica prodotti ittici'));
+  if (!bonifica) return;
+  const ora = (oreFa: number) => {
+    const d = new Date(Date.now() - oreFa * 3_600_000);
+    // Data e ora locali come le scrive il modulo (fuso della demo: Europe/Rome).
+    return d.toLocaleString('sv-SE', { timeZone: 'Europe/Rome' }).slice(0, 16).replace(' ', 'T');
+  };
+  // ESEMPIO – valore dimostrativo (temperature e tempi del trattamento).
+  await api.chiama(
+    'POST',
+    `${t}/sedi/${sedeId}/registrazioni`,
+    {
+      id: randomUUID(),
+      puntoId: bonifica.id,
+      eseguitaIl: new Date().toISOString(),
+      valori: {
+        prodotto: 'Salmone per tartare (demo)',
+        lotto: 'SA-1211',
+        inizio: ora(26),
+        temperatura_iniziale: 3,
+        fine: ora(1),
+        temperatura_finale: -21,
+        esito: 'Completato',
+      },
+    },
     ahmed,
   );
 }

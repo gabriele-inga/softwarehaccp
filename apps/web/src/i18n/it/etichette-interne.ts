@@ -33,6 +33,41 @@ export const testiEtichetteInterne = {
       scadenza: 'Da consumare entro: {{data}}',
       conservazione: 'Conservazione: {{testo}}',
       vuoto: '____________',
+      operatore: 'Preparato da: {{nome}}',
+      lottiOrigine: 'Lotti di origine: {{elenco}}',
+      abbattimento: 'Abbattimento/bonifica: {{dettagli}}',
+      abbattimentoFine: 'fine {{data}}',
+      abbattimentoCuore: '{{gradi}} °C al cuore',
+    },
+    // F-144: registrazione di abbattimento o bonifica (F-147) e campi dell'etichetta.
+    abbattimento: 'Abbattimento o bonifica',
+    nessunAbbattimento: 'Nessuno',
+    aiutoAbbattimento:
+      'Registrazioni «Abbattimento e bonifica» della sede degli ultimi 30 giorni: sull’etichetta vanno fine, temperatura al cuore ed esito registrati.',
+    aiutoNessunAbbattimento:
+      'Nessuna registrazione «Abbattimento e bonifica» negli ultimi 30 giorni in questa sede.',
+    riferimentoBonifica:
+      'Per i prodotti della pesca da consumare crudi, {{fonte}}: {{elenco}}. Tempi e temperature dell’abbattimento li stabilisce l’azienda.',
+    trattamenti: {
+      congelamento_20: '{{gradi}} °C in ogni parte del prodotto per almeno {{ore}} ore',
+      congelamento_35: '{{gradi}} °C in ogni parte del prodotto per almeno {{ore}} ore',
+      cottura_60:
+        'oppure, se cotto prima del consumo, almeno {{gradi}} °C al centro per {{minuti}} minuto',
+    },
+    campi: {
+      titolo: 'Campi dell’etichetta',
+      spiegazione:
+        'Scegli cosa stampare sulle etichette interne dell’azienda. Nome, lotto interno, data di preparazione e data di massimo consumo ci sono sempre.',
+      voci: {
+        conservazione: 'Modalità di conservazione',
+        allergeni: 'Allergeni e tracce',
+        operatore: 'Chi ha fatto la preparazione',
+        lottiOrigine: 'Lotti di origine',
+        abbattimento: 'Dati dell’abbattimento o della bonifica',
+      },
+      salva: 'Salva i campi',
+      salvataggio: 'Salvataggio…',
+      salvati: 'Campi salvati.',
     },
     registro: 'Etichette stampate',
     nessunaStampa: 'Nessuna etichetta stampata in questa sede.',
