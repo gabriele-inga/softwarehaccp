@@ -558,4 +558,10 @@ export {
   modificaFormatoStampa,
   type RigaFormatoStampa,
 } from './formati-stampa.js';
+export {
+  creaStampaEtichette,
+  elencoStampeEtichette,
+  leggiStampaEtichette,
+  type RigaStampaEtichette,
+} from './stampe-etichetta.js';
 // ── fine corsia B ──

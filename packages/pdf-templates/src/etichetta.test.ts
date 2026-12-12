@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { svgCodice } from './etichetta.js';
-import { pdfEtichetta } from './index.js';
+import { pdfEtichetta, pdfFoglioEtichette } from './index.js';
 
 describe('pdf dell’etichetta di prodotto (F-304)', () => {
   const base = {
@@ -166,5 +166,37 @@ describe('formati dell’etichetta (F-305)', () => {
       '<strong>Codice non generato:</strong> 9520123456789',
     );
     expect(pdfEtichetta({ azienda: 'C' }, base, new Date()).html).not.toContain('<svg');
+  });
+
+  it('F-307: copie sul foglio nella misura del formato, senza intestazione', () => {
+    const d = pdfFoglioEtichette(
+      { azienda: 'Forno' },
+      base,
+      {
+        paginaLarghezzaMm: 210,
+        paginaAltezzaMm: 297,
+        etichettaLarghezzaMm: 105,
+        etichettaAltezzaMm: 148.5,
+        pagine: [
+          [
+            { xMm: 105, yMm: 0 },
+            { xMm: 0, yMm: 148.5 },
+          ],
+          [{ xMm: 0, yMm: 0 }],
+        ],
+      },
+      new Date(),
+    );
+    expect(d.senzaIntestazione).toBe(true);
+    expect(d.html).toContain('@page { size: 210mm 297mm; margin: 0; }');
+    expect(d.html.match(/<section class="pagina">/g)).toHaveLength(2);
+    expect(d.html.match(/class="posto"/g)).toHaveLength(3);
+    expect(d.html).toContain('style="left:105mm;top:0mm"');
+    // Stessa etichetta in ogni posto, con il corpo del carattere del formato completo.
+    expect(d.html.match(/<h1>[^<]*<\/h1>/g)).toHaveLength(3);
+    expect(d.html).toContain('font-size: 8pt');
+    // Le note di controllo stanno nel PDF della singola etichetta, non sul foglio adesivo.
+    expect(d.html).not.toContain('Calcolo automatico, da verificare');
+    expect(pdfEtichetta({ azienda: 'Forno' }, base, new Date()).senzaIntestazione).toBeUndefined();
   });
 });

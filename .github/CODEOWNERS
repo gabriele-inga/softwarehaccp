@@ -136,6 +136,10 @@
 /packages/db/src/formati-stampa.ts             @Roby2708
 /apps/web/src/i18n/it/formati-stampa.ts        @Roby2708
 /e2e/test/etichette-formati.spec.ts            @Roby2708
+/packages/shared/src/stampe-etichetta*         @Roby2708
+/packages/db/src/stampe-etichetta.ts           @Roby2708
+/apps/web/src/api/stampe-etichetta.ts          @Roby2708
+/e2e/test/etichette-stampa.spec.ts             @Roby2708
 /apps/api/src/etichette/layout*                @Roby2708
 /packages/db/src/layout-etichetta.ts           @Roby2708
 /packages/shared/src/layout-etichetta*         @Roby2708

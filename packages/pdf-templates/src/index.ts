@@ -33,6 +33,8 @@ export { pdfSchedeProdotto, type DatiSchedeProdottoPdf } from './scheda-prodotto
 export {
   FORMATI as FORMATI_ETICHETTA_PDF,
   pdfEtichetta,
+  pdfFoglioEtichette,
+  type FoglioEtichettePdf,
   type DatiEtichettaPdf,
   type FormatoEtichettaPdf,
 } from './etichetta.js';

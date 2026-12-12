@@ -4,7 +4,9 @@ import { creaDb, withTenant, type ConnessioneDb } from '@haccp/db';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { contestoSistema } from './coda.js';
-import { datiEtichetta } from './export-etichetta.js';
+import { FORMATI_ETICHETTA_PDF } from '@haccp/pdf-templates';
+import { MISURE_FORMATO_ETICHETTA } from '@haccp/shared';
+import { datiEtichetta, documentoEtichetta } from './export-etichetta.js';
 
 const { url, urlAdmin } = inject('dbTest');
 let conn: ConnessioneDb;
@@ -121,5 +123,45 @@ describe('etichetta di prodotto', () => {
     expect(fr.mancanze).toContain(
       'traduzioni mancanti (denominazione, ingredienti, conservazione, istruzioni o origine): resta il testo italiano',
     );
+  });
+
+  it('F-307: copie sul foglio del registro; misure dei formati uguali nei modelli PDF', async () => {
+    for (const [formato, m] of Object.entries(MISURE_FORMATO_ETICHETTA)) {
+      const pdf = FORMATI_ETICHETTA_PDF[formato as keyof typeof FORMATI_ETICHETTA_PDF];
+      expect([pdf.larghezza, pdf.altezza], formato).toEqual([m.larghezzaMm, m.altezzaMm]);
+    }
+    const tenantId = randomUUID();
+    const pane = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'Forno')`;
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${pane}, ${tenantId}, 'Pane', 'prodotto')`;
+    const base = { ricettaId: pane, lotto: 'P1', dataProduzione: null, formato: 'minima' as const };
+    const foglio = {
+      id: randomUUID(),
+      nome: 'Rotolo',
+      tipo: 'rotolo' as const,
+      paginaLarghezzaMm: 62,
+      paginaAltezzaMm: 30,
+      etichettaLarghezzaMm: 62,
+      etichettaAltezzaMm: 30,
+      colonne: 1,
+      righe: 1,
+      margineAltoMm: 0,
+      margineSinistroMm: 0,
+      spazioColonneMm: 0,
+      spazioRigheMm: 0,
+      copie: 3,
+      salta: 0,
+    };
+    const [singola, rotolo] = await withTenant(conn.db, contestoSistema(tenantId), async (tx) => [
+      await documentoEtichetta(tx, base, { azienda: 'Forno' }, new Date()),
+      await documentoEtichetta(tx, { ...base, foglio }, { azienda: 'Forno' }, new Date()),
+    ]);
+    expect(singola.senzaIntestazione).toBeUndefined();
+    expect(singola.html).toContain('Calcolo automatico, da verificare');
+    expect(rotolo.senzaIntestazione).toBe(true);
+    expect(rotolo.html).toContain('@page { size: 62mm 30mm; margin: 0; }');
+    // Rotolo: una etichetta per pagina.
+    expect(rotolo.html.match(/<section class="pagina">/g)).toHaveLength(3);
+    expect(rotolo.html.match(/class="posto"/g)).toHaveLength(3);
   });
 });

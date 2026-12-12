@@ -9,15 +9,23 @@ import {
   traduzioniInLingua,
   type Tx,
 } from '@haccp/db';
-import type { DatiEtichettaPdf } from '@haccp/pdf-templates';
+import {
+  pdfEtichetta,
+  pdfFoglioEtichette,
+  type DatiEtichettaPdf,
+  type DocumentoPdf,
+  type Intestazione,
+} from '@haccp/pdf-templates';
 import {
   componiEtichetta,
   costruisciGrafo,
   datiEtichettaDaRiga,
   DESCRIZIONI_MANCANZE_ETICHETTA,
+  impaginaEtichette,
   ordineCompleto,
   scalaValida,
   schemaParametriEtichetta,
+  schemaParametriStampaEtichette,
   traduzioniDaRighe,
 } from '@haccp/shared';
 
@@ -52,4 +60,32 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
     mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]),
     layout: { ordine: ordineCompleto(l?.ordine ?? null), scala: scalaValida(l?.scala) },
   };
+}
+
+/**
+ * F-307: con il foglio (stampa dal registro) le copie sul formato di stampa scelto, altrimenti
+ * il PDF della singola etichetta con le note di controllo (F-304).
+ */
+export async function documentoEtichetta(
+  tx: Tx,
+  parametri: unknown,
+  intestazione: Omit<Intestazione, 'titolo'>,
+  adesso: Date,
+): Promise<DocumentoPdf> {
+  const dati = await datiEtichetta(tx, parametri);
+  const stampa = schemaParametriStampaEtichette.safeParse(parametri);
+  if (!stampa.success) return pdfEtichetta(intestazione, dati, adesso);
+  const f = stampa.data.foglio;
+  return pdfFoglioEtichette(
+    intestazione,
+    dati,
+    {
+      paginaLarghezzaMm: f.paginaLarghezzaMm,
+      paginaAltezzaMm: f.paginaAltezzaMm,
+      etichettaLarghezzaMm: f.etichettaLarghezzaMm,
+      etichettaAltezzaMm: f.etichettaAltezzaMm,
+      pagine: impaginaEtichette(f, f.copie, f.salta),
+    },
+    adesso,
+  );
 }

@@ -69,6 +69,7 @@ import { rotteContaminazione } from './contaminazione/rotte.js';
 import { rotteLayoutEtichetta } from './etichette/layout.js';
 import { rotteBancaDati } from './banca-dati/ciqual.js';
 import { rotteFormatiStampa } from './etichette/formati.js';
+import { rotteStampeEtichette } from './etichette/stampe.js';
 import { rotteEtichette, rotteEtichettePubbliche } from './etichette/rotte.js';
 import { rotteMateriePrime } from './materie-prime/rotte.js';
 import { rotteCsvRicette } from './ricette/csv.js';
@@ -244,6 +245,7 @@ export function buildApp({
         rotteLayoutEtichetta(t, dipendenze);
         rotteBancaDati(t);
         rotteFormatiStampa(t, dipendenze);
+        rotteStampeEtichette(t, { db: dipendenze.db, archivio, accodaExport });
         rotteEtichette(t, { db: dipendenze.db, urlApp });
         rotteMateriePrime(t, dipendenze);
         rotteRicette(t, dipendenze);
