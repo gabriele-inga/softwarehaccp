@@ -1,0 +1,37 @@
+// Gestione dei rifiuti: contenitori e registro degli svuotamenti (F-224, corsia B).
+export const testiRifiuti = {
+  rifiuti: {
+    titolo: 'Gestione rifiuti',
+    spiegazione:
+      'Un contenitore per riga, ognuno con il suo registro degli svuotamenti. Il regolamento chiede di rimuovere i rifiuti al più presto e di tenerli in contenitori chiudibili e puliti, ma non fissa una frequenza: impostala tu sul punto di controllo.',
+    nessuno: 'Nessun contenitore: aggiungi il primo.',
+    nuovo: 'Nuovo contenitore',
+    nome: 'Contenitore (es. bidone organico cucina)',
+    locale: 'Locale',
+    nessunLocale: 'Nessun locale',
+    tipoRifiuto: 'Tipo di rifiuto (facoltativo)',
+    deposito: 'Deposito o punto di raccolta (facoltativo)',
+    chiudibile: 'Contenitore chiudibile',
+    chiudibileNomi: { nd: 'Non indicato', si: 'Sì', no: 'No' },
+    note: 'Note (facoltativo)',
+    obbligatorio: 'Campo obbligatorio',
+    aggiungi: 'Aggiungi il contenitore',
+    salvaModifiche: 'Salva le modifiche',
+    salvataggio: 'Salvataggio…',
+    salvato: 'Contenitore salvato.',
+    annulla: 'Annulla',
+    modifica: 'Modifica {{nome}}',
+    modificaBreve: 'Modifica',
+    modificaContenitore: 'Modifica di {{nome}}',
+    conTipo: 'Rifiuto: {{tipo}}',
+    conDeposito: 'Deposito: {{deposito}}',
+    chiudibileSi: 'Chiudibile',
+    chiudibileNo: 'Non chiudibile',
+    configurato: 'Configurato',
+    daConfigurare: 'Frequenza da impostare',
+    frequenza: 'Frequenza di svuotamento di {{nome}}',
+    disattivato: 'Punto disattivato',
+    spiegazioneFrequenza:
+      'Dopo averlo aggiunto, imposta la frequenza di svuotamento dal suo punto di controllo. Gli svuotamenti si registrano da «Oggi» come gli altri controlli.',
+  },
+} as const;
