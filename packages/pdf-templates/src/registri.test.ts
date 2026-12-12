@@ -77,4 +77,44 @@ describe('pdf dei registri', () => {
     );
     expect(d.html).toContain('Nessuna registrazione nel periodo.');
   });
+  it('F-173: sezione delle pulizie e sanificazioni per addetto, con escape e segnalazioni', () => {
+    const d = pdfRegistri(
+      { azienda: 'Trattoria' },
+      {
+        dal: '2026-10-01',
+        al: '2026-10-02',
+        registri: [],
+        pulizie: [
+          {
+            addetto: 'Ahmed <K>',
+            esecuzioni: [
+              {
+                eseguitaIl: '2026-10-01T18:00:00.000Z',
+                attivita: 'sanificazione',
+                superficie: 'Taglieri',
+                locale: 'Cucina',
+                tardiva: true,
+                motivoRitardo: 'Rete assente',
+                corretta: true,
+              },
+            ],
+          },
+        ],
+      },
+      new Date('2026-10-02T10:00:00Z'),
+    );
+    expect(d.html).toContain('Pulizie e sanificazioni per addetto');
+    expect(d.html).toContain('<h3>Ahmed &lt;K&gt;</h3>');
+    expect(d.html).toContain('Sanificazione');
+    expect(d.html).toContain('Taglieri · Cucina');
+    expect(d.html).toContain('Inserita in ritardo: Rete assente');
+    expect(d.html).toContain('Corretta');
+    // Senza pulizie la sezione non c'è.
+    const vuoto = pdfRegistri(
+      { azienda: 'T' },
+      { dal: '2026-10-01', al: '2026-10-01', registri: [] },
+      new Date(),
+    );
+    expect(vuoto.html).not.toContain('per addetto');
+  });
 });

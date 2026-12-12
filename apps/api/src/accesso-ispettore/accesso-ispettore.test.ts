@@ -247,6 +247,60 @@ describe('accesso dell’organo di controllo', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it('pulizie (F-173): con chi e quando, solo se incluse, del periodo e della sede del link', async () => {
+    const { t, s1, s2, amministratore, membro } = await azienda();
+    // ESEMPIO – da definire dal consulente HACCP: frequenza usata solo per provare il meccanismo.
+    const voce = async (sede: string, superficie: string) =>
+      (
+        await chiama('POST', `${t}/sedi/${sede}/piano-pulizie`, amministratore, {
+          frequenza: { tipo: 'a_evento' },
+          superficie,
+        })
+      ).json<{ puntoId: string }>().puntoId;
+    const banco = await voce(s1, 'Banco');
+    const bar = await voce(s2, 'Banco bar');
+    const ahmed = await membro('dipendente', [s1], 'Ahmed');
+    const registra = async (u: Utente, sede: string, puntoId: string, il: string) => {
+      const res = await chiama('POST', `${t}/sedi/${sede}/registrazioni`, u, {
+        id: randomUUID(),
+        puntoId,
+        eseguitaIl: il,
+        valori: { eseguita: true },
+      });
+      expect(res.statusCode).toBe(201);
+    };
+    await registra(ahmed, s1, banco, '2026-10-02T18:00:00Z');
+    await registra(amministratore, s1, banco, '2026-10-05T18:00:00Z');
+    // Fuori periodo e di un'altra sede: non compaiono.
+    await registra(amministratore, s1, banco, '2026-11-05T18:00:00Z');
+    await registra(amministratore, s2, bar, '2026-10-03T18:00:00Z');
+    const periodo = { durataOre: 8, dal: '2026-10-01', al: '2026-10-31' };
+
+    let c = (
+      await genera(t, s1, amministratore, { sezioni: ['pulizie'], ...periodo })
+    ).json<Creato>();
+    let res = await ispettore(tokenDi(c));
+    expect(res.statusCode).toBe(200);
+    const v = res.json<{
+      pulizie: {
+        totale: number;
+        voci: { superficie: string; addetto: string; eseguitaIl: string }[];
+      };
+    }>();
+    expect(v.pulizie.totale).toBe(2);
+    expect(v.pulizie.voci.map((x) => [x.superficie, x.eseguitaIl])).toEqual([
+      ['Banco', '2026-10-05T18:00:00.000Z'],
+      ['Banco', '2026-10-02T18:00:00.000Z'],
+    ]);
+    expect(v.pulizie.voci[1]?.addetto).toBe('Ahmed');
+    expect(res.body).not.toContain('Banco bar');
+
+    // Non inclusa ⇒ null (anche se i registri lo sono).
+    c = (await genera(t, s1, amministratore, { sezioni: ['registri'], ...periodo })).json<Creato>();
+    res = await ispettore(tokenDi(c));
+    expect(res.json<{ pulizie: unknown }>().pulizie).toBeNull();
+  });
+
   it('file: solo quelli delle sezioni incluse e della sede del link', async () => {
     const { t, s1, s2, amministratore } = await azienda();
     const categoriaId = (

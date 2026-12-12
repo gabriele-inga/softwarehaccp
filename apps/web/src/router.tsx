@@ -82,6 +82,7 @@ import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 // ── corsia A ──
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
+import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 
@@ -520,6 +521,12 @@ const manualeHaccp = createRoute({
   path: '/documenti/manuale',
   component: PaginaManuale,
 });
+// F-173: storico di pulizie e sanificazioni per addetto.
+const storicoPulizie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/pulizie/storico',
+  component: PaginaStoricoPulizie,
+});
 // F-171: titolare, sede legale, REA, PEC e visura; SCIA della sede corrente.
 const datiLegali = createRoute({
   getParentRoute: () => tenant,
@@ -787,6 +794,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPersone,
     // ── corsia A ──
     manualeHaccp,
+    storicoPulizie,
     datiLegali,
 
     // ── fine corsia A ──

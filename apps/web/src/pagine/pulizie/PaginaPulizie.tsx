@@ -162,6 +162,14 @@ export function PaginaPulizie() {
             <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
           </Link>
         }
+        azioni={
+          // F-173: storico delle esecuzioni per addetto.
+          <Pulsante asChild variante="secondario">
+            <Link to="/t/$tenantId/pulizie/storico" params={{ tenantId }}>
+              {t('vediStorico')}
+            </Link>
+          </Pulsante>
+        }
       />
       {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
       {piano.isSuccess && oggi.isSuccess && daFare.length === 0 ? (

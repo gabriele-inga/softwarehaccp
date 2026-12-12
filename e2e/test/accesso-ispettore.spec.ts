@@ -1,7 +1,7 @@
 /**
  * E2E (F-172): il Responsabile HACCP genera dalla modalità ispezione il link con QR per l'organo
  * di controllo; il link si apre senza account (contesto nuovo, anche a misura di smartphone) in
- * sola lettura con le sole sezioni scelte, scarica un file con il token; revocato non si apre
+ * sola lettura con le sole sezioni scelte (anche le pulizie di F-173), scarica un file con il token; revocato non si apre
  * più. Un link per volta per sede: il desktop usa la sede demo, il mobile un'azienda tutta sua.
  */
 import type { Browser, Page } from '@playwright/test';
@@ -49,6 +49,9 @@ test('Link per l’organo di controllo: generazione, vista senza account, revoca
   // Selezione minima proposta: niente dati personali.
   await expect(page.getByRole('checkbox', { name: /Impresa, titolare e SCIA/ })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: /Registri del periodo/ })).toBeChecked();
+  // F-173: le pulizie riportano i nomi degli addetti ⇒ non proposte, si scelgono a mano.
+  await expect(page.getByRole('checkbox', { name: /Pulizie e sanificazioni/ })).not.toBeChecked();
+  await page.getByRole('checkbox', { name: /Pulizie e sanificazioni/ }).check();
   await page.getByRole('checkbox', { name: /Documenti validi/ }).check();
   await page.getByRole('checkbox', { name: /Pacchetto PDF/ }).check();
   await page.getByRole('button', { name: /Genera/ }).click();
@@ -69,6 +72,7 @@ test('Link per l’organo di controllo: generazione, vista senza account, revoca
     await expect(pagina.getByText(/Vista in sola lettura messa a disposizione/)).toBeVisible();
     await expect(pagina.getByRole('heading', { name: 'Registri del periodo' })).toBeVisible();
     await expect(pagina.getByRole('heading', { name: 'Documenti validi' })).toBeVisible();
+    await expect(pagina.getByRole('heading', { name: 'Pulizie e sanificazioni' })).toBeVisible();
     await expect(pagina.getByRole('heading', { name: 'Impresa e sede' })).toHaveCount(0);
     await expect(
       pagina.getByRole('heading', { name: 'Pacchetto PDF per l’ispezione' }),

@@ -21,6 +21,17 @@ export interface VersioneRegistro {
   motivoCorrezione: string | null;
 }
 
+/** F-173: un'esecuzione del piano pulizie (versione corrente della registrazione). */
+export interface EsecuzionePuliziaPdf {
+  eseguitaIl: string;
+  attivita: 'pulizia' | 'sanificazione';
+  superficie: string;
+  locale: string | null;
+  tardiva: boolean;
+  motivoRitardo: string | null;
+  corretta: boolean;
+}
+
 export interface DatiRegistri {
   dal: string;
   al: string;
@@ -28,7 +39,11 @@ export interface DatiRegistri {
     nome: string;
     punti: { nome: string; locale: string | null; controlli: VersioneRegistro[][] }[];
   }[];
+  /** F-173: pulizie e sanificazioni del piano per addetto, in ordine di esecuzione. */
+  pulizie?: { addetto: string; esecuzioni: EsecuzionePuliziaPdf[] }[];
 }
+
+const ATTIVITA = { pulizia: 'Pulizia', sanificazione: 'Sanificazione' };
 
 const ESITI = {
   conforme: 'Conforme',
@@ -91,9 +106,30 @@ ${p.controlli.flatMap((versioni) => versioni.map((v) => riga(v, versioni.length 
   )
   .join('\n')}`,
   );
+  const pulizie = d.pulizie?.length
+    ? `<h2>Pulizie e sanificazioni per addetto</h2>
+<p class="nota">Esecuzioni delle voci del piano pulizie nel periodo, raggruppate per addetto che le ha registrate (versione in vigore).</p>
+${d.pulizie
+  .map(
+    (g) => `<h3>${escapa(g.addetto)}</h3>
+<table><thead><tr><th style="width:18%">Eseguita il</th><th style="width:15%">Attività</th><th>Voce del piano</th><th style="width:25%">Segnalazioni</th></tr></thead><tbody>
+${g.esecuzioni
+  .map((e) => {
+    const segnalazioni = [
+      e.tardiva ? `Inserita in ritardo${e.motivoRitardo ? `: ${e.motivoRitardo}` : ''}` : null,
+      e.corretta ? 'Corretta' : null,
+    ].filter((x): x is string => x !== null);
+    return `<tr><td>${escapa(dataOra(e.eseguitaIl))}</td><td>${ATTIVITA[e.attivita]}</td><td>${escapa(e.superficie)}${e.locale ? ` · ${escapa(e.locale)}` : ''}</td><td>${segnalazioni.map(escapa).join('<br>')}</td></tr>`;
+  })
+  .join('\n')}
+</tbody></table>`,
+  )
+  .join('\n')}`
+    : '';
   const corpo = `<style>h3 { font-size: 10.5pt; margin: 4mm 0 1mm; } tr.sostituita td { color: #5c574f; text-decoration: line-through; text-decoration-thickness: 0.2mm; } tr.sostituita td:last-child { text-decoration: none; }</style>
 <h1>${escapa(titolo)}</h1>
 <p class="nota">Ogni controllo corretto è riportato con tutte le versioni: quella sostituita è barrata, accanto a quella in vigore.</p>
-${sezioni.length ? sezioni.join('\n') : '<p>Nessuna registrazione nel periodo.</p>'}`;
+${sezioni.length ? sezioni.join('\n') : '<p>Nessuna registrazione nel periodo.</p>'}
+${pulizie}`;
   return documentoPdf({ intestazione: { ...intestazione, titolo }, corpo, dati: d, generatoIl });
 }

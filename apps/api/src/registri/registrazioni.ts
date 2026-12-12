@@ -154,9 +154,9 @@ function versionePubblica(
 }
 
 /** Cursore opaco dello storico: ultima voce restituita (orario del controllo e id). */
-const codificaCursore = (r: { eseguitaIl: Date; id: string }) =>
+export const codificaCursore = (r: { eseguitaIl: Date; id: string }) =>
   Buffer.from(JSON.stringify([r.eseguitaIl.toISOString(), r.id])).toString('base64url');
-function decodificaCursore(c: string): { eseguitaIl: Date; id: string } {
+export function decodificaCursore(c: string): { eseguitaIl: Date; id: string } {
   try {
     const [t, id] = z
       .tuple([z.iso.datetime(), z.uuid()])

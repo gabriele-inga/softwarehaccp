@@ -7,6 +7,7 @@ import type { AnagraficaIspezione, Ispezione } from '@haccp/shared';
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { dataOra } from '../registri/PaginaRegistri.js';
 
 export const data = (giorno: string) => giorno.split('-').reverse().join('/');
 export const giornoDi = (iso: string) =>
@@ -147,6 +148,8 @@ export interface DatiSezioni {
   manuale?: Ispezione['manuale'];
   piani: Ispezione['piani'];
   registri: Ispezione['registri'];
+  /** F-173: pulizie e sanificazioni del periodo con addetto. */
+  pulizie?: Ispezione['pulizie'] | null;
   nc: Ispezione['nc'];
   documenti: Documento[] | null;
   attestati: Ispezione['attestati'];
@@ -157,13 +160,17 @@ export function SezioniIspezione({
   v,
   scarica,
   conManuale,
+  storicoPulizie,
 }: {
   v: DatiSezioni;
   scarica: ScaricaFile;
   /** Mostra la sezione del manuale (anche vuota). */
   conManuale: boolean;
+  /** F-173: collegamento allo storico completo, se le pulizie del periodo sono più di quelle mostrate. */
+  storicoPulizie?: ReactNode;
 }) {
   const { t } = useTranslation('ispezione');
+  const { t: tp } = useTranslation('pulizie');
   return (
     <>
       {v.anagrafica ? (
@@ -235,6 +242,35 @@ export function SezioniIspezione({
             }),
           }))}
         />
+      ) : null}
+      {v.pulizie ? (
+        // F-173: pulizie e sanificazioni del periodo, con addetto e inserimenti tardivi.
+        <Sezione
+          id="ispezione-pulizie"
+          titolo={t('pulizie')}
+          vuoto={t('nessunaPulizia')}
+          voci={v.pulizie.voci.map((p) => ({
+            chiave: p.id,
+            testo: t('vocePulizia', {
+              attivita: tp(`attivitaNomi.${p.attivita}`),
+              superficie: p.locale ? `${p.superficie} · ${p.locale}` : p.superficie,
+            }),
+            dettaglio: [
+              t('dettaglioPulizia', { quando: dataOra(p.eseguitaIl), addetto: p.addetto }),
+              p.tardiva ? t('tardivaPulizia') : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
+      ) : null}
+      {v.pulizie && v.pulizie.totale > v.pulizie.voci.length ? (
+        <p className="flex flex-wrap items-center gap-3">
+          <span>
+            {t('pulizieMostrate', { mostrate: v.pulizie.voci.length, totale: v.pulizie.totale })}
+          </span>
+          {storicoPulizie}
+        </p>
       ) : null}
       {v.nc ? (
         <Sezione

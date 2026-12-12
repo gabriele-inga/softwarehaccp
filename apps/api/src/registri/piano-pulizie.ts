@@ -4,7 +4,9 @@
  * sul punto. L'elenco serve anche al Dipendente per segnare più pulizie insieme.
  */
 import {
+  addettiPulizie,
   audit,
+  contaStoricoPulizie,
   creaPunto,
   creaVocePulizie,
   leggiPunto,
@@ -12,20 +14,25 @@ import {
   leggiVocePulizie,
   modificaPunto,
   modificaVocePulizie,
+  storicoPulizie,
   vociPianoPulizie,
   withTenant,
   type Db,
 } from '@haccp/db';
 import {
   configurazioneCompleta,
+  giornoLocale,
   schemaErrore,
+  schemaFiltriStoricoPulizie,
   schemaModificaVocePulizie,
   schemaNuovaVocePulizie,
   schemaParametriSede,
   schemaParametriVocePulizie,
   schemaPianoPulizie,
+  schemaStoricoPulizie,
   schemaVocePulizie,
   TEMPLATE_REGISTRO,
+  type EsecuzionePulizia,
   type Frequenza,
   type VocePulizie,
 } from '@haccp/shared';
@@ -34,6 +41,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { ErroreApi } from '../errori.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 import { pianificaPunto } from './pianifica.js';
+import { codificaCursore, decodificaCursore } from './registrazioni.js';
 import {
   campiModello,
   CONFRONTATI,
@@ -41,6 +49,30 @@ import {
   modelloPerTemplate,
   puntoPubblico,
 } from './punti.js';
+
+/** Nome leggibile di un addetto (nome e cognome, altrimenti l'email). */
+export const nomeAddetto = (u: { nome: string | null; cognome: string | null; email: string }) =>
+  [u.nome, u.cognome].filter(Boolean).join(' ') || u.email;
+
+/** F-173: riga di `storicoPulizie` nella forma pubblica (storico e modalità ispezione). */
+export function esecuzionePubblica(
+  r: Awaited<ReturnType<typeof storicoPulizie>>[number],
+): EsecuzionePulizia {
+  return {
+    id: r.id,
+    voceId: r.voceId,
+    attivita: r.attivita as EsecuzionePulizia['attivita'],
+    superficie: r.superficie,
+    localeId: r.localeId,
+    locale: r.locale,
+    eseguitaIl: r.eseguitaIl.toISOString(),
+    addettoId: r.addettoId,
+    addetto: nomeAddetto({ nome: r.addettoNome, cognome: r.addettoCognome, email: r.addettoEmail }),
+    tardiva: r.tardiva,
+    motivoRitardo: r.motivoRitardo,
+    versione: r.versione,
+  };
+}
 
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
@@ -81,6 +113,58 @@ export function rottePianoPulizie(istanza: FastifyInstance, { db }: { db: Db }):
           configurato: r.punto.configurato,
         })),
       };
+    },
+  );
+
+  // F-173: storico delle esecuzioni per addetto, filtri e paginazione a cursore.
+  app.get(
+    '/sedi/:sedeId/piano-pulizie/storico',
+    {
+      schema: {
+        tags: ['registri'],
+        summary: 'Storico di pulizie e sanificazioni della sede: quando, cosa e chi ha registrato',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: schemaFiltriStoricoPulizie,
+        response: { 200: schemaStoricoPulizie, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      const q = req.query;
+      richiedi(ctx, 'registri', 'lettura', sedeId);
+      const limite = q.limite ?? 50;
+      const filtri = {
+        sedeId,
+        da: q.dal ? giornoLocale(q.dal).inizio : undefined,
+        a: q.al ? giornoLocale(q.al).fine : undefined,
+        localeId: q.locale,
+        addettoId: q.addetto,
+        attivita: q.attivita,
+      };
+      const dopo = q.cursore ? decodificaCursore(q.cursore) : undefined;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
+        const trovate = await storicoPulizie(tx, { ...filtri, dopo, limite });
+        const pagina = trovate.slice(0, limite);
+        const ultima = pagina.at(-1);
+        const locali = new Map<string, string>();
+        for (const r of await vociPianoPulizie(tx, sedeId))
+          if (r.voce.localeId && r.locale) locali.set(r.voce.localeId, r.locale);
+        return {
+          voci: pagina.map(esecuzionePubblica),
+          totale: await contaStoricoPulizie(tx, filtri),
+          cursore: trovate.length > limite && ultima ? codificaCursore(ultima) : null,
+          addetti: (await addettiPulizie(tx, sedeId)).map((u) => ({
+            id: u.id,
+            nome: nomeAddetto(u),
+          })),
+          locali: [...locali]
+            .map(([id, nome]) => ({ id, nome }))
+            .sort((x, y) => x.nome.localeCompare(y.nome, 'it')),
+        };
+      });
     },
   );
 

@@ -46,6 +46,7 @@ const vistaPubblica = {
     },
   ],
   nc: null,
+  pulizie: null,
   documenti: [
     {
       id: ID(4),
@@ -177,6 +178,7 @@ describe('vista senza account dell’organo di controllo', () => {
     expect(
       screen.queryByRole('heading', { name: 'Non conformità aperte o del periodo' }),
     ).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Pulizie e sanificazioni' })).toBeNull();
     expect(screen.getByText(/Il pacchetto è in preparazione/)).toBeDefined();
     // Nessuna navigazione dell'app, nessuna richiesta di sessione o dell'azienda.
     expect(screen.queryByTestId('barra-inferiore')).toBeNull();
@@ -194,6 +196,46 @@ describe('vista senza account dell’organo di controllo', () => {
     await waitFor(() => {
       expect(chiamate.find((c) => c.k === `GET /ispettore/file/${ID(5)}`)?.token).toBe(TOKEN);
     });
+  });
+
+  it('pulizie (F-173) incluse: con chi e quando, senza collegamenti all’app', async () => {
+    rispondi({
+      'GET /ispettore': () =>
+        json({
+          ...vistaPubblica,
+          sezioni: ['pulizie'],
+          registri: null,
+          documenti: null,
+          pacchetto: null,
+          pulizie: {
+            totale: 3,
+            voci: [
+              {
+                id: ID(10),
+                voceId: ID(11),
+                attivita: 'sanificazione',
+                superficie: 'Taglieri',
+                localeId: ID(12),
+                locale: 'Cucina',
+                eseguitaIl: '2026-10-01T18:30:00.000Z',
+                addettoId: ID(13),
+                addetto: 'Ahmed Karim',
+                tardiva: true,
+                motivoRitardo: 'Rete assente',
+                versione: 1,
+              },
+            ],
+          },
+        }),
+    });
+    await apriPagina(`/ispettore#${TOKEN}`);
+    expect(await screen.findByRole('heading', { name: 'Pulizie e sanificazioni' })).toBeDefined();
+    expect(screen.getByText('Sanificazione · Taglieri · Cucina')).toBeDefined();
+    expect(screen.getByText('01/10/2026, 20:30 · Ahmed Karim · inserita in ritardo')).toBeDefined();
+    expect(screen.getByText('Mostrate le 1 più recenti di 3.')).toBeDefined();
+    // Nessun collegamento allo storico dell'app (l'ispettore non ha un account).
+    expect(screen.queryByRole('link', { name: 'Apri lo storico completo' })).toBeNull();
+    expect(chiamate.filter((c) => c.k !== 'GET /ispettore')).toEqual([]);
   });
 
   it('link non valido, scaduto o revocato: messaggio neutro', async () => {
@@ -240,6 +282,11 @@ describe('generazione del link nella modalità ispezione', () => {
     expect((casella('Registri del periodo') as HTMLInputElement).checked).toBe(true);
     expect((casella('Impresa, titolare e SCIA') as HTMLInputElement).checked).toBe(false);
     expect((casella('Attestati di formazione') as HTMLInputElement).checked).toBe(false);
+    // F-173: le pulizie riportano i nomi degli addetti ⇒ non proposte e segnalate.
+    expect((casella('Pulizie e sanificazioni') as HTMLInputElement).checked).toBe(false);
+    expect(casella('Pulizie e sanificazioni').closest('label')?.textContent).toContain(
+      'dati personali',
+    );
     expect((screen.getByLabelText('Validità del link') as HTMLSelectElement).value).toBe('8');
     fireEvent.click(casella('DDT del periodo'));
     fireEvent.change(screen.getByLabelText('Validità del link'), { target: { value: '24' } });

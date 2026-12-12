@@ -108,6 +108,15 @@ function VistaIspezione({ tenantId, sedeId }: { tenantId: string; sedeId: string
             v={v}
             conManuale={v.manuale !== undefined && v.documenti !== null}
             scarica={(fileId, nome) => <Scarica tenantId={tenantId} fileId={fileId} nome={nome} />}
+            storicoPulizie={
+              <Link
+                to="/t/$tenantId/pulizie/storico"
+                params={{ tenantId }}
+                className="flex min-h-tocco items-center font-medium text-accento underline"
+              >
+                {t('storicoPulizie')}
+              </Link>
+            }
           />
           {v.verifiche ? (
             <Sezione
