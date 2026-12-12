@@ -3,15 +3,11 @@ import { datiDemo, expect, test } from './fixture.js';
 
 test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ page }, info) => {
   const demo = datiDemo();
-  const marco = demo.utenti.find((u) => u.email === 'marco@esempio.it');
-  // Codici di backup 6 e 7 (0–5 li usano gli altri test).
-  const codice = marco?.dueFattori?.codiciBackup[info.project.name === 'mobile' ? 7 : 6] ?? '';
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
   await page.getByLabel('Password').fill(demo.password);
+  // F-235: gli utenti demo entrano con la sola password.
   await page.getByRole('button', { name: 'Accedi' }).click();
-  await page.getByLabel('Codice').fill(codice);
-  await page.getByRole('button', { name: 'Verifica' }).click();
   await expect(page).toHaveURL(`/t/${demo.tenantId}`);
 
   await page.goto(`/t/${demo.tenantId}/altro`);
