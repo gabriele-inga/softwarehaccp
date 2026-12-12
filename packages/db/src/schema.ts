@@ -3557,6 +3557,59 @@ export const lottoInterno = pgTable(
   ],
 );
 
+/**
+ * F-244: registro di simulazioni di richiamo, ritiri (B2B) e richiami al consumatore della sede.
+ * L'albero di tracciabilità (F-206) è salvato all'apertura: il report resta quello del momento.
+ * Ritiro e richiamo bloccano i lotti coinvolti; la simulazione misura il tempo fino alla chiusura.
+ */
+export const richiamo = pgTable(
+  'richiamo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipo: text('tipo').notNull(),
+    lottoId: uuid('lotto_id'),
+    lottoProduzioneId: uuid('lotto_produzione_id'),
+    origineCodice: text('origine_codice').notNull(),
+    motivo: text('motivo').notNull(),
+    albero: jsonb('albero').notNull(),
+    lottiBloccati: integer('lotti_bloccati').notNull().default(0),
+    apertoDa: uuid('aperto_da')
+      .notNull()
+      .references(() => utente.id),
+    apertoIl: timestamp('aperto_il', { withTimezone: true }).notNull().defaultNow(),
+    chiusoDa: uuid('chiuso_da').references(() => utente.id),
+    chiusoIl: timestamp('chiuso_il', { withTimezone: true }),
+    esito: text('esito'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'richiamo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'richiamo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    foreignKey({
+      name: 'richiamo_lotto_produzione_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    check('richiamo_tipo', sql`${t.tipo} IN ('simulazione', 'ritiro', 'richiamo')`),
+    check('richiamo_origine', sql`(${t.lottoId} IS NULL) <> (${t.lottoProduzioneId} IS NULL)`),
+    check('richiamo_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+    check('richiamo_esito', sql`${t.esito} IS NULL OR char_length(${t.esito}) <= 2000`),
+    check('richiamo_chiusura', sql`(${t.chiusoIl} IS NULL) = (${t.chiusoDa} IS NULL)`),
+    index('richiamo_sede_idx').on(t.tenantId, t.sedeId, t.apertoIl),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

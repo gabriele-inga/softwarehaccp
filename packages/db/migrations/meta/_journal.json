@@ -1261,6 +1261,20 @@
       "when": 1797106774805,
       "tag": "0179_codici_lotto_materie_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1797109228131,
+      "tag": "0180_registro_richiami",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1797109237521,
+      "tag": "0181_registro_richiami_rls",
+      "breakpoints": true
     }
   ]
 }
