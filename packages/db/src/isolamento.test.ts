@@ -157,7 +157,7 @@ const MAI_CANCELLATI = [
   // ── corsia B ──
   'materia_prima_scheda',
   'etichetta_prodotto',
-
+  'menu_allergeni',
   // ── fine corsia B ──
 ];
 
@@ -236,5 +236,7 @@ const GRANT_ATTESI: Record<string, string> = {
   materia_prima_scheda: 'SIU',
   etichetta_prodotto: 'SIU',
   ricetta_ingrediente: 'SID',
+  menu_allergeni: 'SIU',
+  menu_allergeni_voce: 'SID',
   // ── fine corsia B ──
 };

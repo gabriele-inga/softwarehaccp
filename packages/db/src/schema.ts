@@ -2673,4 +2673,65 @@ export const etichettaProdotto = pgTable(
   ],
 );
 
+/**
+ * F-320: menu, carta, banco o vetrina per il cartello e la scheda allergeni (D.Lgs. 231/2017
+ * art. 19). Gli allergeni vengono dalle ricette; qui solo l'elenco dei piatti e la versione
+ * dell'ultima stampa (impronta SHA-256 del contenuto). Mai cancellato: si disattiva.
+ * Fonte: docs/ricerche/F-320-allergeni-comunicazione.md
+ */
+export const menuAllergeni = pgTable(
+  'menu_allergeni',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    /** Numero dell'ultima versione stampata (0 = mai stampato). */
+    versione: integer('versione').notNull().default(0),
+    improntaStampata: text('impronta_stampata'),
+    stampatoIl: timestamp('stampato_il', { withTimezone: true }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('menu_allergeni_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('menu_allergeni_nome_key').on(t.tenantId, t.nome),
+    check('menu_allergeni_versione', sql`${t.versione} >= 0`),
+  ],
+);
+
+/** F-320: piatti di un menu, in ordine, con la nota di sostituzione dell'operatore. */
+export const menuAllergeniVoce = pgTable(
+  'menu_allergeni_voce',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    menuId: uuid('menu_id').notNull(),
+    ricettaId: uuid('ricetta_id').notNull(),
+    posizione: integer('posizione').notNull(),
+    sostituzioni: text('sostituzioni'),
+  },
+  (t) => [
+    unique('menu_allergeni_voce_posizione_key').on(t.menuId, t.posizione),
+    unique('menu_allergeni_voce_ricetta_key').on(t.menuId, t.ricettaId),
+    foreignKey({
+      name: 'menu_allergeni_voce_menu_fk',
+      columns: [t.tenantId, t.menuId],
+      foreignColumns: [menuAllergeni.tenantId, menuAllergeni.id],
+    }),
+    foreignKey({
+      name: 'menu_allergeni_voce_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('menu_allergeni_voce_menu_idx').on(t.tenantId, t.menuId),
+  ],
+);
+
 // ── fine corsia B ──
