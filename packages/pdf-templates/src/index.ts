@@ -33,6 +33,7 @@ export {
   type DatiManualeAutocontrolloPdf,
   type DatiManualePdf,
 } from './manuale-autocontrollo.js';
+export {
   pdfAllergeniMenu,
   pdfMatriceAllergeni,
   type DatiAllergeniMenuPdf,
