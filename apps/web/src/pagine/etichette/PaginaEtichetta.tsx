@@ -1,5 +1,8 @@
 import {
   FORMATI_ETICHETTA,
+  LAYOUT_STANDARD,
+  type BloccoEtichetta,
+  type LayoutEtichetta,
   gtinValido,
   TIPI_CODICE_ETICHETTA,
   TIPI_DATA_ETICHETTA,
@@ -14,10 +17,11 @@ import {
 import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryEtichetta,
+  queryLayoutEtichetta,
   urlQrPaginaPubblica,
   usePaginaPubblica,
   useSalvaEtichetta,
@@ -80,6 +84,10 @@ export function PaginaEtichetta() {
   const ricetta = useQuery(queryRicetta(tenantId, ricettaId));
   const etichetta = useQuery(queryEtichetta(tenantId, ricettaId, parametri));
   const contesto = useQuery(queryContesto(tenantId));
+  const layout = useQuery(queryLayoutEtichetta(tenantId));
+  const puoConfigurare = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.config_registri.livello ?? 'nessuno',
+  );
   const nonProdotto =
     etichetta.error instanceof ErroreApi && etichetta.error.codice === 'NON_PRODOTTO';
   return (
@@ -199,7 +207,16 @@ export function PaginaEtichetta() {
                 {t('errori.numero')}
               </p>
             ) : null}
-            <Anteprima e={etichetta.data.anteprima} />
+            <Anteprima e={etichetta.data.anteprima} layout={layout.data ?? LAYOUT_STANDARD} />
+            {puoConfigurare ? (
+              <Link
+                to="/t/$tenantId/impostazioni/etichette/impaginazione"
+                params={{ tenantId }}
+                className="min-h-tocco self-start underline"
+              >
+                {t('impaginazione.apri')}
+              </Link>
+            ) : null}
             <ScaricaPdf
               tenantId={tenantId}
               richiesta={{ tipo: 'etichetta_prodotto', ricettaId, ...parametri }}
@@ -212,74 +229,81 @@ export function PaginaEtichetta() {
   );
 }
 
-function Anteprima({ e }: { e: EtichettaComposta }) {
+function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichetta }) {
   const { t } = useTranslation('etichette');
+  const riga = (x: string | null) => (x ? <p>{x}</p> : null);
+  // F-308: stessi blocchi del PDF, nell'ordine dell'azienda.
+  const blocchi: Record<BloccoEtichetta, ReactNode> = {
+    denominazione: e.denominazione ? (
+      <p className="text-[1.15em] font-semibold">{e.denominazione}</p>
+    ) : null,
+    ingredienti:
+      e.ingredienti.length > 0 ? (
+        <p>
+          <strong>{t('ingredienti')}</strong>{' '}
+          {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
+        </p>
+      ) : null,
+    contiene: e.contiene ? (
+      <p>
+        <strong>{e.contiene}</strong>
+      </p>
+    ) : null,
+    tracce: riga(e.tracce),
+    nutrizione: e.nutrizione ? (
+      <table className="my-1 border-collapse text-left">
+        <caption className="text-left font-medium">
+          {t('nutrizione', { riferimento: e.nutrizione.riferimento })}
+        </caption>
+        <tbody>
+          {e.nutrizione.righe.map((r) => (
+            <tr key={r.nome}>
+              <th scope="row" className={`border px-1 font-normal ${r.diCui ? 'pl-4' : ''}`}>
+                {r.diCui ? t('diCui', { nome: r.nome }) : r.nome}
+              </th>
+              <td className="border px-1">{r.valore}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    ) : null,
+    quantitaNetta: riga(e.quantitaNetta),
+    prezzo: riga(
+      e.prezzo
+        ? [
+            t('prezzoAlKg', { prezzo: e.prezzo.perKg }),
+            e.prezzo.totale ? t('prezzoTotale', { prezzo: e.prezzo.totale }) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : null,
+    ),
+    data: riga(e.data ? `${e.data.dicitura} ${e.data.valore}` : null),
+    conservazione: riga(e.conservazione),
+    istruzioniUso: riga(e.istruzioniUso),
+    lotto: riga(e.lotto),
+    origine: riga(e.origine),
+    operatore: riga(e.operatore),
+    codice: e.codice ? (
+      <p className="mt-1 break-all font-mono text-[0.85em]">
+        <span className="font-sans font-medium">{t(`codici.${e.codice.tipo}`)}:</span>{' '}
+        {e.codice.testo}
+        <span className="block font-sans text-neutro-700">{t('codiceNelPdf')}</span>
+      </p>
+    ) : null,
+  };
   return (
     <section
-      className="flex max-w-md flex-col gap-1 rounded-md border border-dashed border-neutro-700 bg-white p-3 text-sm"
+      className="flex max-w-md flex-col gap-1 rounded-md border border-dashed border-neutro-700 bg-white p-3"
+      style={{ fontSize: `${String((0.875 * layout.scala) / 100)}rem` }}
       aria-labelledby="anteprima-etichetta"
     >
       <h3 id="anteprima-etichetta" className="sr-only">
         {t('anteprima')}
       </h3>
-      {e.denominazione ? <p className="text-base font-semibold">{e.denominazione}</p> : null}
-      {e.ingredienti.length > 0 ? (
-        <p>
-          <strong>{t('ingredienti')}</strong>{' '}
-          {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
-        </p>
-      ) : null}
-      {e.contiene ? (
-        <p>
-          <strong>{e.contiene}</strong>
-        </p>
-      ) : null}
-      {e.tracce ? <p>{e.tracce}</p> : null}
-      {e.nutrizione ? (
-        <table className="my-1 border-collapse text-left">
-          <caption className="text-left font-medium">
-            {t('nutrizione', { riferimento: e.nutrizione.riferimento })}
-          </caption>
-          <tbody>
-            {e.nutrizione.righe.map((r) => (
-              <tr key={r.nome}>
-                <th scope="row" className={`border px-1 font-normal ${r.diCui ? 'pl-4' : ''}`}>
-                  {r.diCui ? t('diCui', { nome: r.nome }) : r.nome}
-                </th>
-                <td className="border px-1">{r.valore}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
-      {[
-        e.quantitaNetta,
-        e.prezzo
-          ? [
-              t('prezzoAlKg', { prezzo: e.prezzo.perKg }),
-              e.prezzo.totale ? t('prezzoTotale', { prezzo: e.prezzo.totale }) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')
-          : null,
-        e.data ? `${e.data.dicitura} ${e.data.valore}` : null,
-        e.conservazione,
-        e.istruzioniUso,
-        e.lotto,
-        e.origine,
-        e.operatore,
-      ]
-        .filter((x): x is string => !!x)
-        .map((x) => (
-          <p key={x}>{x}</p>
-        ))}
-      {e.codice ? (
-        <p className="mt-1 break-all font-mono text-xs">
-          <span className="font-sans font-medium">{t(`codici.${e.codice.tipo}`)}:</span>{' '}
-          {e.codice.testo}
-          <span className="block font-sans text-neutro-700">{t('codiceNelPdf')}</span>
-        </p>
-      ) : null}
+      {layout.ordine.map((b) => (
+        <Fragment key={b}>{blocchi[b]}</Fragment>
+      ))}
       {e.mancanze.length > 0 ? (
         <p className="mt-2 font-medium text-stato-attenzione">
           {t('mancano')} {e.mancanze.map((m) => t(`mancanze.${m}`)).join('; ')}

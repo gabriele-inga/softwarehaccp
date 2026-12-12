@@ -86,7 +86,31 @@ export interface DatiEtichettaPdf {
   codice?: CodiceEtichettaPdf | null;
   /** Indicazioni mancanti, già in italiano, da elencare fuori dall'etichetta. */
   mancanze: string[];
+  /**
+   * F-308: impaginazione dell'azienda: ordine dei blocchi (quelli non elencati vanno in coda
+   * nell'ordine standard) e corpo del carattere in % di quello del formato (mai sotto 100).
+   */
+  layout?: { ordine: readonly string[]; scala: number } | null;
 }
+
+/** Ordine standard dei blocchi (lo stesso di `BLOCCHI_ETICHETTA` in `@haccp/shared`). */
+const ORDINE_STANDARD = [
+  'denominazione',
+  'ingredienti',
+  'contiene',
+  'tracce',
+  'nutrizione',
+  'quantitaNetta',
+  'prezzo',
+  'data',
+  'conservazione',
+  'istruzioniUso',
+  'lotto',
+  'origine',
+  'operatore',
+  'codice',
+] as const;
+type Blocco = (typeof ORDINE_STANDARD)[number];
 
 const riga = (etichetta: string | null, valore: string | null | undefined) =>
   valore
@@ -99,7 +123,10 @@ export function pdfEtichetta(
   generatoIl: Date,
 ) {
   const formato = d.formato ?? 'completo';
-  const f = FORMATI[formato];
+  const base = FORMATI[formato];
+  // F-308: si può solo ingrandire (art. 13 par. 2–3 Reg. UE 1169/2011).
+  const scala = Math.min(200, Math.max(100, d.layout?.scala ?? 100));
+  const f = { ...base, pt: Math.round(base.pt * scala) / 100 };
   const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
   const ingredienti =
     d.ingredienti.length > 0
@@ -139,6 +166,29 @@ export function pdfEtichetta(
         }</div>`
       : `<p><strong>Codice non generato:</strong> ${escapa(d.codice.testo)}</p>`
     : '';
+  const blocchi: Record<Blocco, string> = {
+    denominazione: d.denominazione ? `<h1>${escapa(d.denominazione)}</h1>` : '',
+    ingredienti,
+    contiene,
+    tracce: riga(null, d.tracce),
+    nutrizione,
+    quantitaNetta: riga(null, d.quantitaNetta),
+    prezzo,
+    data,
+    conservazione: riga(null, d.conservazione),
+    istruzioniUso: riga(null, d.istruzioniUso),
+    lotto: riga(null, d.lotto),
+    origine: riga('Origine:', d.origine),
+    operatore: riga(null, d.operatore),
+    codice,
+  };
+  const noti = new Set<string>(ORDINE_STANDARD);
+  const ordine = [
+    ...new Set([
+      ...(d.layout?.ordine ?? []).filter((b): b is Blocco => noti.has(b)),
+      ...ORDINE_STANDARD,
+    ]),
+  ];
   const corpo = `<style>
   .etichetta { width: ${String(f.larghezza)}mm; min-height: ${String(f.altezza)}mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: ${formato === 'minima' ? '1.5' : '3'}mm; font-family: Arial, sans-serif; font-size: ${String(f.pt)}pt; line-height: 1.25; color: #000; overflow-wrap: anywhere; }
   .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; }
@@ -154,20 +204,7 @@ export function pdfEtichetta(
   .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }
 </style>
 <div class="etichetta formato-${formato}">
-${d.denominazione ? `<h1>${escapa(d.denominazione)}</h1>` : ''}
-${ingredienti}
-${contiene}
-${riga(null, d.tracce)}
-${nutrizione}
-${riga(null, d.quantitaNetta)}
-${prezzo}
-${data}
-${riga(null, d.conservazione)}
-${riga(null, d.istruzioniUso)}
-${riga(null, d.lotto)}
-${riga('Origine:', d.origine)}
-${riga(null, d.operatore)}
-${codice}
+${ordine.map((b) => blocchi[b]).join('\n')}
 </div>
 <div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>

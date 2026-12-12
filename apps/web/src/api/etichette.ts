@@ -2,7 +2,9 @@
 import {
   schemaEtichettaProdotto,
   schemaEtichettaPubblica,
+  schemaLayoutEtichetta,
   type DatiEtichettaInput,
+  type DatiLayoutEtichetta,
   type StampaEtichetta,
 } from '@haccp/shared';
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -69,5 +71,25 @@ export function queryEtichettaPubblica(token: string) {
     retry: false,
     queryFn: ({ signal }) =>
       api.get(`/e?t=${encodeURIComponent(token)}`, schemaEtichettaPubblica, signal),
+  });
+}
+
+/** F-308: impaginazione delle etichette di prodotto dell'azienda. */
+export function queryLayoutEtichetta(tenantId: string) {
+  return queryOptions({
+    queryKey: ['t', tenantId, 'etichette', 'layout'] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/etichette/layout`, schemaLayoutEtichetta, signal),
+  });
+}
+
+export function useSalvaLayoutEtichetta(tenantId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (d: DatiLayoutEtichetta) =>
+      api.put(`${t(tenantId)}/etichette/layout`, d, schemaLayoutEtichetta),
+    onSuccess: (d) => {
+      queryClient.setQueryData(queryLayoutEtichetta(tenantId).queryKey, d);
+    },
   });
 }

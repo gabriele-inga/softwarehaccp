@@ -1,11 +1,13 @@
 /** F-304 (corsia B): dati del PDF dell'etichetta di un prodotto (composta come l'anteprima). */
-import { datiGrafoRicette, leggiEtichettaProdotto, type Tx } from '@haccp/db';
+import { datiGrafoRicette, leggiEtichettaProdotto, leggiLayoutEtichetta, type Tx } from '@haccp/db';
 import type { DatiEtichettaPdf } from '@haccp/pdf-templates';
 import {
   componiEtichetta,
   costruisciGrafo,
   datiEtichettaDaRiga,
   DESCRIZIONI_MANCANZE_ETICHETTA,
+  ordineCompleto,
+  scalaValida,
   schemaParametriEtichetta,
 } from '@haccp/shared';
 
@@ -22,5 +24,11 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
     ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
     ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
   });
-  return { ...e, mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]) };
+  // F-308: impaginazione dell'azienda (standard se non salvata).
+  const l = await leggiLayoutEtichetta(tx);
+  return {
+    ...e,
+    mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]),
+    layout: { ordine: ordineCompleto(l?.ordine ?? null), scala: scalaValida(l?.scala) },
+  };
 }

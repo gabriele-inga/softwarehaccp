@@ -51,3 +51,32 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, 
   expect(await ospite.cookies()).toEqual([]);
   await ospite.close();
 });
+
+test('Etichetta: impaginazione dell’azienda con ordine e carattere (F-308)', async ({ page }) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/t/${demo.tenantId}/impostazioni/etichette/impaginazione`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Impaginazione delle etichette' }),
+  ).toBeVisible();
+  await expect(page.getByText('1. Denominazione')).toBeVisible();
+  // Quantità netta subito dopo la denominazione: stesso campo visivo (art. 13 par. 5).
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Sposta su Quantità netta' }).click();
+  }
+  await expect(page.getByText('2. Quantità netta')).toBeVisible();
+  await page.getByLabel('Dimensione del carattere').selectOption('125');
+  await page.getByRole('button', { name: 'Salva l’impaginazione' }).click();
+  await expect(page.getByText('Impaginazione salvata.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('2. Quantità netta')).toBeVisible();
+  await expect(page.getByLabel('Dimensione del carattere')).toHaveValue('125');
+  // Ripristino dello standard, così gli altri test vedono l'ordine di partenza.
+  await page.getByRole('button', { name: 'Ripristina l’ordine standard' }).click();
+  await page.getByRole('button', { name: 'Salva l’impaginazione' }).click();
+  await expect(page.getByText('Impaginazione salvata.')).toBeVisible();
+});
