@@ -1151,16 +1151,16 @@
       "breakpoints": true
     },
     {
-      "idx": 173,
+      "idx": 164,
       "version": "7",
-      "when": 1797095985580,
+      "when": 1797100984465,
       "tag": "0173_qualifica_fornitori",
       "breakpoints": true
     },
     {
-      "idx": 174,
+      "idx": 165,
       "version": "7",
-      "when": 1797095997113,
+      "when": 1797100985973,
       "tag": "0174_qualifica_fornitori_rls",
       "breakpoints": true
     }
