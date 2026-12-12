@@ -127,7 +127,27 @@ const stampata = {
   copie: 3,
   operatore: 'Giulia',
   stampataIl: '2026-12-11T10:00:00.000Z',
+  formato: null,
+  ristampaDi: null,
 };
+// F-145: foglio 2 × 2 su una pagina di 100 × 60 mm.
+const formato = {
+  id: 'aa0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+  nome: 'Foglio prova',
+  tipo: 'foglio',
+  paginaLarghezzaMm: 100,
+  paginaAltezzaMm: 60,
+  etichettaLarghezzaMm: 50,
+  etichettaAltezzaMm: 30,
+  colonne: 2,
+  righe: 2,
+  margineAltoMm: 0,
+  margineSinistroMm: 0,
+  spazioColonneMm: 0,
+  spazioRigheMm: 0,
+  attivo: true,
+};
+const RISTAMPA = 'ba0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let corpi: unknown[] = [];
 
 function rispondi(livello = 'scrittura') {
@@ -141,12 +161,39 @@ function rispondi(livello = 'scrittura') {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /sedi/${S}/preparazioni`]: () => json({ preparazioni: [preparazione] }),
       [`GET /sedi/${S}/preparazioni/${P}/etichetta-interna`]: () => json(proposta),
-      [`POST /sedi/${S}/preparazioni/${P}/etichette-interne`]: () => json(stampata, 201),
+      [`POST /sedi/${S}/preparazioni/${P}/etichette-interne`]: () => {
+        const c = corpi.at(-1) as { formatoId?: string | null; copie: number };
+        return json({ ...stampata, copie: c.copie, formato: c.formatoId ? formato : null }, 201);
+      },
+      [`POST /sedi/${S}/etichette-interne/${stampata.id}/ristampa`]: () => {
+        const c = corpi.at(-1) as { formatoId?: string | null; copie: number };
+        return json(
+          {
+            ...stampata,
+            id: RISTAMPA,
+            copie: c.copie,
+            formato: c.formatoId ? formato : null,
+            ristampaDi: stampata.id,
+          },
+          201,
+        );
+      },
+      'GET /etichette/formati': () => json({ formati: [formato] }),
+      'GET /etichette/formati?tutti=true': () => json({ formati: [formato] }),
+      'POST /etichette/formati': () =>
+        json({ ...formato, id: RISTAMPA, ...(corpi.at(-1) as object), attivo: true }, 201),
       [`GET /sedi/${S}/etichette-interne`]: () =>
         json({
           etichette:
             corpi.length > 0
-              ? [{ ...stampata, registrazioneId: proposta.abbattimenti[0]?.registrazioneId }]
+              ? [
+                  {
+                    ...stampata,
+                    formato: undefined,
+                    formatoId: null,
+                    registrazioneId: proposta.abbattimenti[0]?.registrazioneId,
+                  },
+                ]
               : [],
         }),
       'GET /etichette-interne/impostazioni': () => json({ campi: proposta.campi }),
@@ -215,6 +262,7 @@ describe('etichette interne (F-103)', () => {
           scadenza: null,
           conservazione: 'Da 0 a 4 °C',
           registrazioneId: proposta.abbattimenti[0]?.registrazioneId,
+          formatoId: null,
         },
       ]);
     });
@@ -222,9 +270,78 @@ describe('etichette interne (F-103)', () => {
     expect(stampa).toHaveBeenCalledTimes(1);
     expect(document.querySelectorAll('[data-foglio-etichette] > div')).toHaveLength(3);
     expect(document.body.classList.contains('print:invisible')).toBe(true);
+    // F-145: «Stampa di nuovo» registra una ristampa con le stesse copie e lo stesso formato.
     fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
+    await screen.findByText('Ristampa registrata (etichette: 3).');
+    expect(corpi.at(-1)).toEqual({ copie: 3, formatoId: null });
     expect(stampa).toHaveBeenCalledTimes(2);
     expect(await screen.findByText(/20261211-1 Ragù · 3 etichette/)).toBeDefined();
+  });
+
+  it('F-145: stampa nel formato scelto, saltando i posti già usati', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/etichette-interne?preparazione=${P}`);
+    const scelta = await screen.findByLabelText<HTMLSelectElement>('Formato di stampa');
+    await screen.findByRole('option', { name: 'Foglio prova' });
+    fireEvent.change(scelta, { target: { value: formato.id } });
+    expect(localStorage.getItem(`haccp:formato-etichette:${T}`)).toBe(formato.id);
+    fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Posti già usati sul primo foglio'), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
+    await screen.findByText(/Registrate 4 etichette/);
+    expect(corpi.at(-1)).toMatchObject({ copie: 4, formatoId: formato.id });
+    // 1 posto libero sul primo foglio, 3 sul secondo.
+    const pagine = document.querySelectorAll('[data-formato] > section');
+    expect(pagine).toHaveLength(2);
+    expect(pagine[0]?.querySelectorAll('[data-etichetta]')).toHaveLength(1);
+    expect(pagine[1]?.querySelectorAll('[data-etichetta]')).toHaveLength(3);
+    expect(document.querySelector('[data-formato] style')?.textContent).toContain(
+      'size: 100mm 60mm',
+    );
+  });
+
+  it('F-145: ristampa dal registro con copie e formato', async () => {
+    rispondi();
+    corpi.push({ copie: 3 }); // il registro ha già una stampa
+    await apriPagina(`/t/${T}/etichette-interne`);
+    fireEvent.click(await screen.findByRole('button', { name: /^Ristampa le etichette di Ragù/ }));
+    fireEvent.change(screen.getByLabelText('Etichette da ristampare'), { target: { value: '2' } });
+    await screen.findByRole('option', { name: 'Foglio prova' });
+    const scelte = screen.getAllByLabelText<HTMLSelectElement>('Formato di stampa');
+    fireEvent.change(scelte.at(-1) as HTMLSelectElement, { target: { value: formato.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra la ristampa e stampa' }));
+    await screen.findByText('Ristampa registrata (etichette: 2).');
+    expect(corpi.at(-1)).toEqual({ copie: 2, formatoId: formato.id });
+    expect(stampa).toHaveBeenCalledTimes(1);
+    expect(document.querySelectorAll('[data-formato] [data-etichetta]')).toHaveLength(2);
+  });
+
+  it('F-145: nuovo formato da un modello, con il controllo delle misure', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/etichette-interne`);
+    await screen.findByRole('heading', { name: 'Formati di stampa delle etichette' });
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo formato' }));
+    fireEvent.change(screen.getByLabelText('Parti da un modello (da adattare)'), {
+      target: { value: 'a4_3x8' },
+    });
+    fireEvent.change(screen.getByLabelText('Colonne'), { target: { value: '5' } });
+    expect(
+      await screen.findByText('Le colonne non stanno nella larghezza della pagina.'),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
+    expect(corpi).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Colonne'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Fogli cucina' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
+    await screen.findByText('Formato salvato.');
+    expect(corpi.at(-1)).toMatchObject({
+      nome: 'Fogli cucina',
+      tipo: 'foglio',
+      colonne: 3,
+      righe: 8,
+    });
   });
 
   it('in sola lettura non si stampa', async () => {

@@ -17,6 +17,7 @@ import {
   queryImpostazioniEtichette,
   queryPropostaEtichetta,
   queryRegistroEtichette,
+  useRistampaEtichette,
   useSalvaImpostazioniEtichette,
   useStampaEtichette,
 } from '../../api/etichette-interne.js';
@@ -26,6 +27,13 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import {
+  FoglioStampa,
+  GestioneFormati,
+  SceltaFormato,
+  useFormatiAttivi,
+  useFormatoScelto,
+} from './formati.js';
 
 const rotta = getRouteApi('/t/$tenantId/etichette-interne');
 const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
@@ -64,6 +72,8 @@ export function PaginaEtichetteInterne() {
   const configura = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
+  // F-145: un solo foglio da stampare alla volta (stampa nuova o ristampa dal registro).
+  const [foglio, setFoglio] = useState<Stampata | null>(null);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <header className="flex flex-col gap-1">
@@ -79,16 +89,39 @@ export function PaginaEtichetteInterne() {
             sedeId={sede.id}
             iniziale={preparazione ?? ''}
             scrive={scrive}
+            onStampata={setFoglio}
           />
-          <Registro tenantId={tenantId} sedeId={sede.id} />
+          {foglio && foglio.e.sedeId === sede.id ? (
+            <Foglio
+              key={foglio.e.id}
+              tenantId={tenantId}
+              {...foglio}
+              scrive={scrive}
+              onStampata={setFoglio}
+            />
+          ) : null}
+          <Registro tenantId={tenantId} sedeId={sede.id} scrive={scrive} onStampata={setFoglio} />
         </>
       ) : null}
       {configura ? <CampiEtichetta tenantId={tenantId} /> : null}
+      {configura ? <GestioneFormati tenantId={tenantId} /> : null}
     </div>
   );
 }
 
-function Stampa(props: { tenantId: string; sedeId: string; iniziale: string; scrive: boolean }) {
+/** Stampa registrata da mandare alla stampante, con i posti da saltare sul primo foglio. */
+interface Stampata {
+  e: EtichettaInterna;
+  salta: number;
+}
+
+function Stampa(props: {
+  tenantId: string;
+  sedeId: string;
+  iniziale: string;
+  scrive: boolean;
+  onStampata: (s: Stampata) => void;
+}) {
   const { t } = useTranslation('etichetteInterne');
   const id = useId();
   const preparazioni = useQuery(queryPreparazioni(props.tenantId, props.sedeId));
@@ -128,6 +161,7 @@ function Proposta(props: {
   sedeId: string;
   preparazioneId: string;
   scrive: boolean;
+  onStampata: (s: Stampata) => void;
 }) {
   const q = useQuery(queryPropostaEtichetta(props.tenantId, props.sedeId, props.preparazioneId));
   if (q.error) return <AvvisoErrore errore={q.error} />;
@@ -141,15 +175,27 @@ function ModuloStampa({
   preparazioneId,
   scrive,
   p,
+  onStampata,
 }: {
   tenantId: string;
   sedeId: string;
   preparazioneId: string;
   scrive: boolean;
   p: PropostaEtichettaInterna;
+  onStampata: (s: Stampata) => void;
 }) {
   const { t } = useTranslation('etichetteInterne');
+  const tf = useTranslation('formatiStampa').t;
   const stampa = useStampaEtichette(tenantId, sedeId, preparazioneId);
+  const { formati, errore: erroreFormati } = useFormatiAttivi(tenantId);
+  const [formatoId, setFormatoId] = useFormatoScelto(tenantId);
+  const formato = formati.find((f) => f.id === formatoId) ?? null;
+  const [salta, setSalta] = useState('0');
+  const postiFoglio = formato?.tipo === 'foglio' ? formato.colonne * formato.righe : 0;
+  const saltaNumero = Number(salta);
+  const saltaValido =
+    postiFoglio === 0 ||
+    (Number.isInteger(saltaNumero) && saltaNumero >= 0 && saltaNumero < postiFoglio);
   const [copie, setCopie] = useState('1');
   const [scadenza, setScadenza] = useState(p.scadenza ?? '');
   const [conservazione, setConservazione] = useState(p.conservazione ?? '');
@@ -159,21 +205,31 @@ function ModuloStampa({
   const copieValide = Number.isInteger(numero) && numero >= 1 && numero <= 100;
   function invia(e: FormEvent) {
     e.preventDefault();
-    if (!copieValide) return;
-    stampa.mutate({
-      copie: numero,
-      scadenza: scadenza || null,
-      conservazione: conservazione.trim() || null,
-      registrazioneId: registrazioneId || null,
-    });
+    if (!copieValide || !saltaValido) return;
+    stampa.mutate(
+      {
+        copie: numero,
+        scadenza: scadenza || null,
+        conservazione: conservazione.trim() || null,
+        registrazioneId: registrazioneId || null,
+        formatoId: formato?.id ?? null,
+      },
+      {
+        onSuccess: (e) => {
+          onStampata({ e, salta: postiFoglio > 0 ? saltaNumero : 0 });
+        },
+      },
+    );
   }
-  const anteprima: Omit<EtichettaInterna, 'id' | 'sedeId' | 'copie' | 'operatore' | 'stampataIl'> =
-    {
-      ...p,
-      scadenza: scadenza || null,
-      conservazione: conservazione.trim() || null,
-      abbattimento,
-    };
+  const anteprima: Omit<
+    EtichettaInterna,
+    'id' | 'sedeId' | 'copie' | 'operatore' | 'stampataIl' | 'formato' | 'ristampaDi'
+  > = {
+    ...p,
+    scadenza: scadenza || null,
+    conservazione: conservazione.trim() || null,
+    abbattimento,
+  };
   return (
     <>
       <form noValidate onSubmit={invia} className="flex flex-col gap-3">
@@ -213,6 +269,22 @@ function ModuloStampa({
             onCambia={setRegistrazioneId}
           />
         ) : null}
+        {erroreFormati ? <AvvisoErrore errore={erroreFormati} /> : null}
+        <SceltaFormato formati={formati} valore={formatoId} onCambia={setFormatoId} />
+        {postiFoglio > 0 ? (
+          <Campo
+            etichetta={tf('saltaPosti')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={postiFoglio - 1}
+            value={salta}
+            aiuto={tf('aiutoSaltaPosti')}
+            onChange={(e) => {
+              setSalta(e.target.value);
+            }}
+          />
+        ) : null}
         <section aria-label={t('anteprima')} className="max-w-sm">
           <Etichetta e={anteprima} />
         </section>
@@ -225,14 +297,28 @@ function ModuloStampa({
           />
         ) : null}
       </form>
-      {stampa.data ? <Foglio key={stampa.data.id} e={stampa.data} /> : null}
     </>
   );
 }
 
-/** Foglio da stampare: tutte le copie; a schermo solo l'avviso e il pulsante per ristampare. */
-function Foglio({ e }: { e: EtichettaInterna }) {
+/**
+ * Foglio da stampare: tutte le copie nel formato scelto; a schermo l'avviso e il pulsante per
+ * stampare di nuovo, che registra una ristampa (F-145: ogni stampa lascia traccia).
+ */
+function Foglio({
+  tenantId,
+  e,
+  salta,
+  scrive,
+  onStampata,
+}: Stampata & {
+  tenantId: string;
+  scrive: boolean;
+  onStampata: (s: Stampata) => void;
+}) {
   const { t } = useTranslation('etichetteInterne');
+  const tf = useTranslation('formatiStampa').t;
+  const ristampa = useRistampaEtichette(tenantId, e.sedeId);
   // Una sola finestra di stampa anche con il doppio montaggio di StrictMode in sviluppo.
   const stampato = useRef(false);
   useEffect(() => {
@@ -246,31 +332,43 @@ function Foglio({ e }: { e: EtichettaInterna }) {
     };
   }, []);
   return (
-    <>
-      <AvvisoOk>{t('registrate', { n: e.copie })}</AvvisoOk>
-      <Pulsante
-        type="button"
-        className="self-start"
-        onClick={() => {
-          window.print();
-        }}
-      >
-        {t('ristampa')}
-      </Pulsante>
-      <div
-        data-foglio-etichette
-        className="hidden print:visible print:absolute print:inset-x-0 print:top-0 print:grid print:grid-cols-2 print:gap-2 print:bg-white print:p-2"
-      >
-        {Array.from({ length: e.copie }, (_, i) => (
-          <Etichetta key={i} e={e} />
-        ))}
-      </div>
-    </>
+    <section className="flex flex-col gap-2">
+      <AvvisoOk>
+        {e.ristampaDi ? tf('ristampa.fatta', { n: e.copie }) : t('registrate', { n: e.copie })}
+      </AvvisoOk>
+      {ristampa.error ? <AvvisoErrore errore={ristampa.error} /> : null}
+      {scrive ? (
+        <Pulsante
+          type="button"
+          className="self-start"
+          disabled={ristampa.isPending}
+          onClick={() => {
+            ristampa.mutate(
+              { etichettaId: e.id, copie: e.copie, formatoId: e.formato?.id ?? null },
+              {
+                onSuccess: (nuova) => {
+                  onStampata({ e: nuova, salta });
+                },
+              },
+            );
+          }}
+        >
+          {t('ristampa')}
+        </Pulsante>
+      ) : null}
+      <FoglioStampa
+        formato={e.formato}
+        copie={e.copie}
+        salta={salta}
+        etichetta={(compatta) => <Etichetta e={e} compatta={compatta} />}
+      />
+    </section>
   );
 }
 
 function Etichetta({
   e,
+  compatta = false,
 }: {
   e: Pick<
     EtichettaInterna,
@@ -287,6 +385,8 @@ function Etichetta({
     | 'abbattimento'
     | 'campi'
   >;
+  /** F-145: nel formato scelto il testo segue il corpo del formato e non c'è il bordo. */
+  compatta?: boolean;
 }) {
   const { t } = useTranslation('etichetteInterne');
   const vuoto = t('etichetta.vuoto');
@@ -294,8 +394,14 @@ function Etichetta({
   const a = e.abbattimento;
   const nomi = (c: readonly string[]) => c.map((a) => nomiAllergeni.get(a) ?? a).join(', ');
   return (
-    <div className="flex break-inside-avoid flex-col gap-0.5 rounded-md border border-neutro-900 bg-white p-2 text-sm text-neutro-900">
-      <p className="text-base font-bold">{e.nome}</p>
+    <div
+      className={
+        compatta
+          ? 'flex h-full flex-col bg-white p-[1.5mm] leading-tight text-neutro-900'
+          : 'flex break-inside-avoid flex-col gap-0.5 rounded-md border border-neutro-900 bg-white p-2 text-sm text-neutro-900'
+      }
+    >
+      <p className={compatta ? 'text-[1.15em] font-bold' : 'text-base font-bold'}>{e.nome}</p>
       <p>{t('etichetta.lotto', { lotto: e.lottoInterno })}</p>
       <p>{t('etichetta.preparata', { data: giorno(e.preparataIl) })}</p>
       <p className="font-semibold">
@@ -330,9 +436,21 @@ function Etichetta({
   );
 }
 
-function Registro({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+function Registro({
+  tenantId,
+  sedeId,
+  scrive,
+  onStampata,
+}: {
+  tenantId: string;
+  sedeId: string;
+  scrive: boolean;
+  onStampata: (s: Stampata) => void;
+}) {
   const { t } = useTranslation('etichetteInterne');
+  const tf = useTranslation('formatiStampa').t;
   const q = useQuery(queryRegistroEtichette(tenantId, sedeId));
+  const [aperta, setAperta] = useState<string | null>(null);
   return (
     <section className="flex flex-col gap-2" aria-labelledby="registro-etichette">
       <h2 id="registro-etichette" className="text-lg font-semibold">
@@ -342,19 +460,112 @@ function Registro({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
       {q.data && q.data.etichette.length === 0 ? <p>{t('nessunaStampa')}</p> : null}
       <ul className="flex flex-col gap-1 text-sm">
         {q.data?.etichette.map((e) => (
-          <li key={e.id} className="rounded-md bg-white p-2">
-            {t('voceRegistro', {
-              quando: dataOra(e.stampataIl),
-              lotto: e.lottoInterno,
-              nome: e.nome,
-              copie: e.copie,
-              scadenza: e.scadenza ? dataBreve(e.scadenza) : t('aMano'),
-              operatore: e.operatore,
-            })}
+          <li key={e.id} className="flex flex-col gap-2 rounded-md bg-white p-2">
+            <span>
+              {t('voceRegistro', {
+                quando: dataOra(e.stampataIl),
+                lotto: e.lottoInterno,
+                nome: e.nome,
+                copie: e.copie,
+                scadenza: e.scadenza ? dataBreve(e.scadenza) : t('aMano'),
+                operatore: e.operatore,
+              })}
+              {e.ristampaDi ? ` ${tf('ristampa.voce')}` : null}
+            </span>
+            {scrive && aperta !== e.id ? (
+              <Pulsante
+                type="button"
+                variante="secondario"
+                className="self-start"
+                aria-label={tf('ristampa.apriDi', { nome: e.nome, quando: dataOra(e.stampataIl) })}
+                onClick={() => {
+                  setAperta(e.id);
+                }}
+              >
+                {tf('ristampa.apri')}
+              </Pulsante>
+            ) : null}
+            {scrive && aperta === e.id ? (
+              <ModuloRistampa
+                tenantId={tenantId}
+                sedeId={sedeId}
+                etichettaId={e.id}
+                copieIniziali={e.copie}
+                formatoIniziale={e.formatoId}
+                onChiudi={() => {
+                  setAperta(null);
+                }}
+                onStampata={(s) => {
+                  setAperta(null);
+                  onStampata(s);
+                }}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** F-145: ristampa dal registro con copie e formato; ogni ristampa è registrata (audit). */
+function ModuloRistampa(props: {
+  tenantId: string;
+  sedeId: string;
+  etichettaId: string;
+  copieIniziali: number;
+  formatoIniziale: string | null;
+  onChiudi: () => void;
+  onStampata: (s: Stampata) => void;
+}) {
+  const tf = useTranslation('formatiStampa').t;
+  const ristampa = useRistampaEtichette(props.tenantId, props.sedeId);
+  const { formati, errore } = useFormatiAttivi(props.tenantId);
+  const [copie, setCopie] = useState(String(props.copieIniziali));
+  // Proposto il formato della stampa originale finché è attivo (i formati arrivano dopo).
+  const [scelto, setFormatoId] = useState<string | null>(null);
+  const formatoId =
+    scelto ??
+    (formati.some((f) => f.id === props.formatoIniziale) ? (props.formatoIniziale ?? '') : '');
+  const numero = Number(copie);
+  const valide = Number.isInteger(numero) && numero >= 1 && numero <= 100;
+  function invia(ev: FormEvent) {
+    ev.preventDefault();
+    if (!valide) return;
+    ristampa.mutate(
+      { etichettaId: props.etichettaId, copie: numero, formatoId: formatoId || null },
+      {
+        onSuccess: (e) => {
+          props.onStampata({ e, salta: 0 });
+        },
+      },
+    );
+  }
+  return (
+    <form className="flex flex-col gap-2" onSubmit={invia} noValidate>
+      {errore ? <AvvisoErrore errore={errore} /> : null}
+      <Campo
+        etichetta={tf('ristampa.copie')}
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={100}
+        value={copie}
+        onChange={(e) => {
+          setCopie(e.target.value);
+        }}
+      />
+      <SceltaFormato formati={formati} valore={formatoId} onCambia={setFormatoId} />
+      {ristampa.error ? <AvvisoErrore errore={ristampa.error} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <Pulsante type="submit" disabled={ristampa.isPending || !valide}>
+          {ristampa.isPending ? tf('ristampa.inCorso') : tf('ristampa.conferma')}
+        </Pulsante>
+        <Pulsante type="button" variante="secondario" onClick={props.onChiudi}>
+          {tf('ristampa.annulla')}
+        </Pulsante>
+      </div>
+    </form>
   );
 }
 

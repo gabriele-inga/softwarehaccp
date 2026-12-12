@@ -55,11 +55,25 @@ export async function creaEtichettaInterna(
     | 'conservazione'
     | 'registrazioneId'
     | 'stampataDa'
-  >,
+  > &
+    Partial<Pick<RigaEtichettaInterna, 'formatoId' | 'ristampaDi'>>,
 ): Promise<RigaEtichettaInterna> {
   const [r] = await tx.insert(etichettaInterna).values(v).returning();
   if (!r) throw new Error('etichetta non registrata');
   return r;
+}
+
+/** F-145: una stampa del registro della sede (per la ristampa). */
+export async function leggiEtichettaInterna(
+  tx: Tx,
+  sedeId: string,
+  id: string,
+): Promise<RigaEtichettaInterna | null> {
+  const [r] = await tx
+    .select()
+    .from(etichettaInterna)
+    .where(and(eq(etichettaInterna.sedeId, sedeId), eq(etichettaInterna.id, id)));
+  return r ?? null;
 }
 
 /** Registro delle stampe della sede (più recenti prima), con la preparazione. */

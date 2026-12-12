@@ -16,6 +16,8 @@ import {
   ingredientiDi,
   leggiCampiEtichettaInterna,
   leggiDurataInterna,
+  leggiEtichettaInterna,
+  leggiFormatoStampa,
   leggiPreparazione,
   leggiRicetta,
   nomiUtenti,
@@ -46,14 +48,17 @@ import {
   schemaPropostaEtichettaInterna,
   schemaRegistroEtichetteInterne,
   schemaRichiestaEtichettaInterna,
+  schemaRichiestaRistampaEtichetta,
   type AbbattimentoEtichetta,
   type DurataInterna,
+  type FormatoStampa,
   type PropostaEtichettaInterna,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
+import { formatoPerStampa, formatoPubblico } from '../etichette/formati.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 import { richiediLetturaRicette } from './rotte.js';
 
@@ -294,6 +299,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             );
           abbattimento = abbattimentoDi(r);
         }
+        const formato = b.formatoId ? await formatoPerStampa(tx, b.formatoId) : null;
         const riga = await creaEtichettaInterna(tx, {
           tenantId: ctx.tenantId,
           sedeId,
@@ -303,6 +309,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
           conservazione:
             b.conservazione === undefined ? base.conservazione : b.conservazione || null,
           registrazioneId: abbattimento?.registrazioneId ?? null,
+          formatoId: formato?.id ?? null,
           stampataDa: ctx.userId,
         });
         await audit(tx, contestoAudit(ctx), {
@@ -318,6 +325,7 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             conservazione: riga.conservazione,
             giorniRicetta: giorni,
             registrazioneId: riga.registrazioneId,
+            formatoId: riga.formatoId,
           },
         });
         const nomi = await nomiUtenti(tx, [ctx.userId]);
@@ -331,6 +339,86 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
           abbattimento,
           operatore: nomi.get(ctx.userId) ?? '',
           stampataIl: riga.stampataIl.toISOString(),
+          formato,
+          ristampaDi: null,
+        };
+      });
+      return reply.code(201).send(etichetta);
+    },
+  );
+
+  app.post(
+    '/sedi/:sedeId/etichette-interne/:etichettaId/ristampa',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Ristampa una stampa del registro (stessi dati, nuova riga nel registro e audit)',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede.extend({ etichettaId: z.uuid() }),
+        body: schemaRichiestaRistampaEtichetta,
+        response: { 201: schemaEtichettaInterna, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId, etichettaId } = req.params;
+      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      const b = req.body;
+      const etichetta = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const originale = await leggiEtichettaInterna(tx, sedeId, etichettaId);
+        if (!originale) throw nonTrovato();
+        const p = await preparazioneDellaSede(tx, sedeId, originale.preparazioneId);
+        const base = await proposta(tx, p);
+        // Formato: quello scelto ora, altrimenti quello della stampa originale se ancora c'è.
+        let formato: FormatoStampa | null = null;
+        if (b.formatoId) formato = await formatoPerStampa(tx, b.formatoId);
+        else if (b.formatoId === undefined && originale.formatoId) {
+          const f = await leggiFormatoStampa(tx, originale.formatoId, { soloAttivo: true });
+          formato = f ? formatoPubblico(f) : null;
+        }
+        // L'abbattimento resta quello registrato, se non è stato sostituito da una correzione.
+        const [r] = originale.registrazioneId
+          ? await registrazioniAbbattimento(tx, sedeId, { id: originale.registrazioneId })
+          : [];
+        const riga = await creaEtichettaInterna(tx, {
+          tenantId: ctx.tenantId,
+          sedeId,
+          preparazioneId: p.id,
+          copie: b.copie,
+          scadenza: originale.scadenza,
+          conservazione: originale.conservazione,
+          registrazioneId: originale.registrazioneId,
+          formatoId: formato?.id ?? null,
+          ristampaDi: originale.ristampaDi ?? originale.id,
+          stampataDa: ctx.userId,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'ristampa',
+          entitaTipo: 'etichetta_interna',
+          entitaId: riga.id,
+          sedeId,
+          dopo: {
+            ristampaDi: riga.ristampaDi,
+            preparazioneId: p.id,
+            lottoInterno: p.lottoInterno,
+            copie: riga.copie,
+            scadenza: riga.scadenza,
+            formatoId: riga.formatoId,
+          },
+        });
+        const nomi = await nomiUtenti(tx, [ctx.userId]);
+        return {
+          ...base,
+          id: riga.id,
+          sedeId,
+          copie: riga.copie,
+          scadenza: riga.scadenza,
+          conservazione: riga.conservazione,
+          abbattimento: r ? abbattimentoDi(r) : null,
+          operatore: nomi.get(ctx.userId) ?? '',
+          stampataIl: riga.stampataIl.toISOString(),
+          formato,
+          ristampaDi: riga.ristampaDi,
         };
       });
       return reply.code(201).send(etichetta);
@@ -372,6 +460,8 @@ export function rotteEtichetteInterne(istanza: FastifyInstance, { db }: { db: Db
             scadenza: r.etichetta.scadenza,
             conservazione: r.etichetta.conservazione,
             registrazioneId: r.etichetta.registrazioneId,
+            formatoId: r.etichetta.formatoId,
+            ristampaDi: r.etichetta.ristampaDi,
             operatore: nomi.get(r.etichetta.stampataDa) ?? '',
             stampataIl: r.etichetta.stampataIl.toISOString(),
           })),

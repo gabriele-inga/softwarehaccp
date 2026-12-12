@@ -532,6 +532,7 @@ export {
   elencoEtichetteInterne,
   leggiCampiEtichettaInterna,
   leggiDurataInterna,
+  leggiEtichettaInterna,
   registrazioniAbbattimento,
   salvaCampiEtichettaInterna,
   salvaDurataInterna,
@@ -550,4 +551,11 @@ export {
   type RigaTraduzioneEtichetta,
   type TestiTraduzione,
 } from './traduzioni-etichetta.js';
+export {
+  creaFormatoStampa,
+  elencoFormatiStampa,
+  leggiFormatoStampa,
+  modificaFormatoStampa,
+  type RigaFormatoStampa,
+} from './formati-stampa.js';
 // ── fine corsia B ──
