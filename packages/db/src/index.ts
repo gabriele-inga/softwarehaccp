@@ -620,4 +620,5 @@ export {
   salvaConservazioneIgiene,
   type RigaNonDisponibilita,
 } from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──
