@@ -109,6 +109,20 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     linea: `Linea ${marca}`,
   });
   expect(lottoProduzione.statusCode).toBe(201);
+  // F-205 (corsia A): spedizione della sede con documento marcato (il cliente è aziendale,
+  // quindi senza marca).
+  const cliente = (
+    await chiama('POST', `${t}/clienti-spedizioni`, admin, {
+      ragioneSociale: `Cliente ${randomUUID()}`,
+    })
+  ).json<{ id: string }>();
+  const spedizione = await chiama('POST', `${t}/sedi/${sedeId}/spedizioni`, admin, {
+    clienteId: cliente.id,
+    speditaIl: '2026-12-13',
+    documento: `DDT ${marca}`,
+    righe: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id, quantita: 1 }],
+  });
+  expect(spedizione.statusCode).toBe(201);
 }
 
 beforeAll(async () => {

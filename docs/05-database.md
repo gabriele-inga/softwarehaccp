@@ -422,6 +422,32 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
 
+### Clienti delle spedizioni e spedizioni (F-205)
+`cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
+(F-023). Email e telefono servono ai richiami (F-206, F-244). Mai cancellato (si disattiva).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | unique (`tenant_id`, `id`) |
+| `ragione_sociale` | text | 1–200 caratteri |
+| `partita_iva` | text null | P. IVA o codice fiscale, anche esteri (nessun controllo di formato) |
+| `indirizzo`, `cap`, `citta`, `provincia`, `nazione` | text null | |
+| `email`, `telefono`, `referente`, `note` | text null | |
+| `attivo` | boolean | default true |
+| `creato_da`, `creato_il`, `aggiornato_il` | | |
+
+`spedizione` (per sede): `cliente_id` (FK composta → `cliente`), `spedita_il` date, `documento`
+(DDT o fattura accompagnatoria) e `note` facoltativi, `creato_da`. `spedizione_riga`:
+`spedizione_id` (FK composta, `ON DELETE CASCADE`), `lotto_produzione_id` (FK composta, blocca
+l'eliminazione del lotto spedito), `quantita` numeric(12,3) > 0 nell'unità del lotto, unique
+(`spedizione_id`, `lotto_produzione_id`). Il residuo del lotto di produzione diventa quantità −
+consumi − spedito (sempre calcolato).
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `spedizione` e `spedizione_riga`. GRANT:
+`cliente` `SELECT, INSERT, UPDATE`; `spedizione` anche `DELETE` (errore di registrazione, con
+l'approvazione); righe `SELECT, INSERT`. Migrazioni provvisorie `0174_clienti_spedizioni.sql`,
+`0175_clienti_spedizioni_rls.sql`.
+
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`

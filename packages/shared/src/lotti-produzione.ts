@@ -279,11 +279,28 @@ export const schemaVoceLottoProduzione = z.object({
   operatore: z.string(),
   /** Altri lotti di produzione che lo hanno consumato (impedisce l'eliminazione). */
   riusi: z.number(),
+  /** F-205: spedizioni che contengono il lotto (impediscono l'eliminazione). */
+  numeroSpedizioni: z.number(),
 });
 export type VoceLottoProduzione = z.infer<typeof schemaVoceLottoProduzione>;
 
+/** F-205: spedizione di un lotto di produzione (a valle), nel dettaglio del lotto. */
+export const schemaSpedizioneDelLotto = z.object({
+  spedizioneId: z.uuid(),
+  clienteId: z.uuid(),
+  cliente: z.string(),
+  citta: z.string().nullable(),
+  speditaIl: z.iso.date(),
+  documento: z.string().nullable(),
+  quantita: z.number(),
+});
+export type SpedizioneDelLotto = z.infer<typeof schemaSpedizioneDelLotto>;
+
 export const schemaLottoProduzione = schemaVoceLottoProduzione
-  .extend({ consumi: z.array(schemaConsumoLottoProduzione) })
+  .extend({
+    consumi: z.array(schemaConsumoLottoProduzione),
+    spedizioni: z.array(schemaSpedizioneDelLotto),
+  })
   .meta({ id: 'LottoProduzione' });
 export type LottoProduzione = z.infer<typeof schemaLottoProduzione>;
 

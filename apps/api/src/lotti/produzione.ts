@@ -26,6 +26,7 @@ import {
   registraConsumi,
   salvaCodiceProdotto,
   salvaFormatoCodiceLotto,
+  spedizioniDiLotto,
   withTenant,
   type Db,
   type RigaElencoLottiProduzione,
@@ -123,6 +124,7 @@ function voceLotto(r: RigaElencoLottiProduzione, nomi: Map<string, string>): Voc
     note: l.note,
     operatore: nomi.get(l.creatoDa) ?? '',
     riusi: r.riusi,
+    numeroSpedizioni: r.numeroSpedizioni,
   };
 }
 
@@ -130,7 +132,11 @@ async function dettaglio(tx: Tx, sedeId: string, id: string): Promise<LottoProdu
   const [r] = await elencoLottiProduzione(tx, sedeId, { id });
   if (!r) return null;
   const nomi = await nomiUtenti(tx, [r.lotto.creatoDa]);
-  return { ...voceLotto(r, nomi), consumi: await consumiDi(tx, id) };
+  return {
+    ...voceLotto(r, nomi),
+    consumi: await consumiDi(tx, id),
+    spedizioni: await spedizioniDiLotto(tx, id),
+  };
 }
 
 const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '');
@@ -616,7 +622,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     {
       schema: {
         tags: ['lotti'],
-        summary: 'Elimina un lotto non riusato e ripristina le giacenze consumate',
+        summary: 'Elimina un lotto non riusato né spedito e ripristina le giacenze consumate',
         security: [{ sessione: [] }],
         params: parametriLotto,
         response: { 204: z.null(), ...errori },
@@ -634,6 +640,12 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
             409,
             'LOTTO_RIUSATO',
             'Il lotto è stato usato in un’altra produzione: non si può eliminare',
+          );
+        if (l.numeroSpedizioni > 0)
+          throw new ErroreApi(
+            409,
+            'LOTTO_SPEDITO',
+            'Il lotto è stato spedito: non si può eliminare',
           );
         await eliminaLottoProduzione(tx, lottoId);
         await audit(tx, contestoAudit(ctx), {

@@ -74,6 +74,7 @@ import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
 import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
+import { rotteSpedizioni } from './spedizioni/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -273,6 +274,7 @@ export function buildApp({
         rotteProcedure(t, dipendenze); // F-231
         rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
         rotteLottiProduzione(t, dipendenze); // F-204
+        rotteSpedizioni(t, dipendenze); // F-205
 
         // ── fine corsia A ──
         // ── corsia B ──

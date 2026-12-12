@@ -73,6 +73,11 @@ export const testiLottiProduzione = {
     confermaElimina:
       'Eliminare il lotto {{codice}}? Le quantità consumate tornano disponibili nei lotti di origine.',
     nonEliminabile: 'Usato in un’altra produzione: non si può eliminare.',
+    nonEliminabileSpedito: 'Spedito a un cliente: non si può eliminare.',
+    spedizioniDi: 'Spedizioni (a valle)',
+    nessunaSpedizione: 'Nessuna spedizione registrata.',
+    spedizione: '{{data}} · {{cliente}} · {{quantita}} {{unita}}',
+    documentoSpedizione: 'documento {{documento}}',
     impostaCodici: 'Formato dei codici lotto',
     errori: {
       FORMATO_ASSENTE:
@@ -88,6 +93,7 @@ export const testiLottiProduzione = {
       CONSUMO_RIPETUTO: 'Lo stesso lotto è indicato due volte: unisci le quantità.',
       RICETTA_NON_VALIDA: 'Il prodotto non esiste più o è stato disattivato.',
       LOTTO_RIUSATO: 'Il lotto è stato usato in un’altra produzione: non si può eliminare.',
+      LOTTO_SPEDITO: 'Il lotto è stato spedito a un cliente: non si può eliminare.',
       CODICE_PRODOTTO_OCCUPATO: 'Codice già assegnato a un altro prodotto.',
     },
   },

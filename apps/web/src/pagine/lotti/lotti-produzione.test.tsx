@@ -96,6 +96,7 @@ const voce = {
   note: null,
   operatore: 'Ahmed',
   riusi: 0,
+  numeroSpedizioni: 1,
 };
 
 let corpi: { k: string; corpo: unknown }[] = [];
@@ -167,7 +168,7 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
         }),
       [`POST /sedi/${S}/lotti-produzione`]: () => {
         lotti = [voce];
-        return json({ ...voce, consumi: [] }, 201);
+        return json({ ...voce, consumi: [], spedizioni: [] }, 201);
       },
       [`GET /sedi/${S}/lotti-produzione/${LP}`]: () =>
         json({
@@ -184,11 +185,23 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
               unita: 'kg',
             },
           ],
+          // F-205: spedizione del lotto (a valle).
+          spedizioni: [
+            {
+              spedizioneId: 'b1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              clienteId: 'b2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              cliente: 'Bar Centrale',
+              citta: 'Torino',
+              speditaIl: '2026-12-13',
+              documento: 'DDT 15',
+              quantita: 1.5,
+            },
+          ],
         }),
       [`PUT /sedi/${S}/lotti-produzione/${LP}/stato`]: () => {
         const stato = (corpi.at(-1)?.corpo as { stato: string }).stato;
         lotti = [{ ...voce, stato, statoEffettivo: stato }];
-        return json({ ...lotti[0], consumi: [] });
+        return json({ ...lotti[0], consumi: [], spedizioni: [] });
       },
     };
     const g = mappa[k];
@@ -245,6 +258,12 @@ describe('lotti di produzione', () => {
     await apriPagina(`/t/${T}/lotti-produzione`);
     fireEvent.click(await screen.findByRole('button', { name: 'Dettagli' }));
     expect(await screen.findByText(/Pomodoro · POM-1 · 4 kg/)).toBeDefined();
+    // F-205: spedizioni a valle; un lotto spedito non si elimina.
+    expect(
+      screen.getByText('13/12/2026 · Bar Centrale (Torino) · 1,5 kg · documento DDT 15'),
+    ).toBeDefined();
+    expect(screen.getByText('Spedito a un cliente: non si può eliminare.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Elimina il lotto' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Cambia stato'), { target: { value: 'bloccato' } });
     fireEvent.click(screen.getByRole('button', { name: 'Applica' }));
     await waitFor(() => {
