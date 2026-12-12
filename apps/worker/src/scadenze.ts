@@ -1,6 +1,8 @@
 /**
  * Scadenze (F-157, F-070): ogni ora, per ogni tenant, documenti, attestati di formazione, piani
- * di manutenzione, verifiche degli strumenti di misura (F-221) e riesami del piano (F-228) generano un avviso quando entrano nel preavviso ("in scadenza") e uno quando
+ * di manutenzione, verifiche degli strumenti di misura (F-221), riesami del piano (F-228) e
+ * campionamenti del piano delle analisi (F-222) generano un avviso quando entrano nel preavviso
+ * ("in scadenza") e uno quando
  * scadono, una sola volta per soglia e per data di scadenza (`scadenza_avvisata`): una nuova
  * data (rinnovo, intervento) riapre gli avvisi. Il preavviso è quello dell'elemento (categoria
  * del documento, attestato, piano), altrimenti l'anticipo della regola di notifica (F-067);
@@ -15,6 +17,7 @@ import {
   riesamiInScadenza,
   segnaSogliaAvvisata,
   strumentiInScadenza,
+  vociCampionamentoInScadenza,
   type ScadenzaDaValutare,
   type Tx,
 } from '@haccp/db';
@@ -36,7 +39,8 @@ interface Tipo {
     | 'attestato_formazione'
     | 'manutenzione_piano'
     | 'strumento_misura'
-    | 'riesame_piano';
+    | 'riesame_piano'
+    | 'voce_campionamento';
   chiave: string;
   /** Evento per soglia e quello che porta l'anticipo nelle regole. */
   eventi: { in_scadenza: string; scaduto: string };
@@ -109,6 +113,23 @@ const TIPI: readonly Tipo[] = [
     elenco: riesamiInScadenza,
     link: (t, s) => `/t/${t}/piano/${s.id}/riesame`,
     corpo: (s) => `Riesame previsto entro il ${dataIt(s.scadenza)}`,
+  },
+  {
+    // F-222: prossimo campionamento di una voce del piano delle analisi di laboratorio.
+    entitaTipo: 'voce_campionamento',
+    chiave: 'camp',
+    eventi: {
+      in_scadenza: 'analisi.campionamento_scaduto',
+      scaduto: 'analisi.campionamento_scaduto',
+    },
+    eventoAnticipo: 'analisi.campionamento_scaduto',
+    titoli: {
+      in_scadenza: 'Campionamento in scadenza',
+      scaduto: 'Campionamento scaduto',
+    },
+    elenco: vociCampionamentoInScadenza,
+    link: (t, s) => `/t/${t}/analisi/${s.sedeId ?? ''}/${s.id}`,
+    corpo: (s) => `Campionamento previsto entro il ${dataIt(s.scadenza)}`,
   },
 ];
 

@@ -23,6 +23,7 @@ export const testiDocumenti = {
     manutenzione: 'Manutenzione · {{titolo}}',
     strumento: 'Verifica dello strumento · {{titolo}}',
     riesame: 'Riesame del piano · {{titolo}}',
+    analisi: 'Campionamento · {{titolo}}',
     nessuno: 'Nessun documento con questi filtri.',
     apri: 'Apri {{titolo}}',
     aziendale: 'aziendale',

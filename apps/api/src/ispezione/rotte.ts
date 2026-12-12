@@ -42,6 +42,7 @@ import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
 import { procedureInVigore } from '../procedure/rotte.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
+import { analisiIspezione } from '../analisi/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
@@ -139,6 +140,8 @@ export function rotteIspezione(istanza: FastifyInstance, { db }: { db: Db }): vo
               .map(esecuzionePubblica),
             totale: await contaStoricoPulizie(tx, { sedeId, da, a }),
           },
+          // F-222: esiti delle analisi di laboratorio campionate nel periodo (registri).
+          analisi: await analisiIspezione(tx, sedeId, dal, al),
           documenti: vede('documenti') ? await documentiValidi(tx, ctx, sedeId) : null,
           // F-174: manuale HACCP della sede in evidenza.
           manuale: vede('documenti') ? await manualeIspezione(tx, ctx, sedeId) : null,

@@ -302,3 +302,48 @@ Procedure operative dell'azienda. Il **catalogo dei modelli** (26 voci del §22 
 `procedura_versione` (in sola aggiunta; la più recente è **quella in vigore**): `procedura_id` (FK composta), `sede_id` (copiato per la `sede_scope`), `numero` (unico per procedura, > 0), `contenuto jsonb` (testo firmato: titolo, tipologie, sezioni, collegamenti in ordine stabile), `firma_id` not null (FK composta → `firma`, entità `procedura`, azione `approva`), `approvata_da`, `approvata_il`.
 
 RLS + FORCE, `tenant_isolation` e `sede_scope` restrittiva `sede_id IS NULL OR app_sede_consentita(sede_id)` (come `documento`) su entrambe; GRANT `SELECT, INSERT, UPDATE` su `procedura`, `SELECT, INSERT` su `procedura_versione`. Indice `(tenant_id, sede_id)`. Migrazioni `0122_procedure_operative.sql`, `0123_procedure_operative_rls.sql` (RLS e GRANT in un file a parte, da rigenerare insieme se i numeri cambiano).
+
+### `voce_campionamento` ed `esito_analisi` (F-222)
+Piano di campionamento della sede e registro degli esiti di laboratorio. Ricerca:
+`docs/ricerche/F-222-analisi-laboratorio.md`. **Nessun valore predefinito**: criteri, frequenza e
+preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
+`packages/shared/src/analisi-esempi.ts` e si copiano solo su richiesta).
+
+`voce_campionamento` (mai cancellata: si disattiva):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede` |
+| `nome` | text | |
+| `matrice` | text | check `alimento`, `superficie`, `acqua`, `ambiente` |
+| `oggetto` | text | prodotto, punto o area |
+| `pericolo_id` | uuid null | FK composta → `pericolo` `ON DELETE SET NULL (pericolo_id)`: il pericolo che motiva il campionamento (obbligatorio alla creazione, nella versione in uso di un piano della sede o aziendale) |
+| `pericolo_testo` | text | "descrizione · fase" com'era quando è stato scelto (resta se il pericolo sparisce dalla bozza) |
+| `motivazione`, `laboratorio` | text null | |
+| `parametri` | jsonb | `[{id, nome, metodo, criterio, fonte}]`, criterio `{tipo:'limite', limite, limiteMassimo?, unita}` o `{tipo:'assenza', quantita?}` o null |
+| `intervallo` | jsonb null | `{ogni, unita}` come le frequenze di manutenzione |
+| `prossimo_il` | date null | ricalcolata dall'intervallo dopo l'esito più recente |
+| `preavviso_giorni` | int null | check 1–365; vuoto ⇒ anticipo della regola di notifica |
+| `ultimo_campionamento_il`, `ultimo_esito` | date, text null | riepilogo dell'esito più recente |
+| `attiva` | boolean | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+`esito_analisi` (un campionamento; si aggiorna solo per completare la valutazione o collegare la NC):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id`, `voce_id` | uuid | FK composta → `voce_campionamento` |
+| `campionato_il` | date | non futura |
+| `laboratorio`, `numero_referto` | text | |
+| `referto_il` | date null | ≥ `campionato_il` |
+| `referti` | uuid[] | file `registri` della stessa sede, caricati |
+| `risultati` | jsonb | per parametro: nome e criterio in vigore, valore, `minoreDi`, rilevato, testo, esito, `manuale` |
+| `esito` | text | check `soddisfacente`, `accettabile`, `non_soddisfacente`, `da_valutare` (il peggiore dei parametri) |
+| `note` | text null | |
+| `nc_id` | uuid null | FK composta → `non_conformita` |
+| `registrato_da`, `valutato_da` | uuid | |
+| `valutato_il`, `creato_il` | timestamptz | |
+
+`scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
+`sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+`0124_analisi_laboratorio.sql`, `0125_analisi_laboratorio_rls.sql` (rigenerate dopo F-231).

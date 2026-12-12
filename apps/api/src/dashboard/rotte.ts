@@ -67,8 +67,9 @@ export function rotteDashboard(istanza: FastifyInstance, { db }: { db: Db }): vo
           can(ctx, 'documenti', 'lettura', sedeId) ||
           puoLeggereAttrezzature(ctx, sedeId) ||
           can(ctx, 'formazione', 'lettura') ||
-          // F-228: riesame periodico dei piani.
-          can(ctx, 'piano', 'lettura', sedeId)
+          // F-228: riesame periodico dei piani; F-222: campionamenti (anche con i soli registri).
+          can(ctx, 'piano', 'lettura', sedeId) ||
+          can(ctx, 'registri', 'lettura', sedeId)
             ? (await scadenzeUnificate(tx, ctx, sedeId)).length
             : null;
         return {

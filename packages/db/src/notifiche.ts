@@ -280,7 +280,8 @@ export async function segnaSogliaAvvisata(
       | 'attestato_formazione'
       | 'manutenzione_piano'
       | 'strumento_misura'
-      | 'riesame_piano';
+      | 'riesame_piano'
+      | 'voce_campionamento';
     entitaId: string;
     scadenza: string;
     soglia: 'in_scadenza' | 'scaduto';

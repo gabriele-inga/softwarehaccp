@@ -165,6 +165,23 @@ export const testiAutovalutazione = {
       azioni_mancanti_one: '{{count}} non conformità aperta senza azione correttiva scritta.',
       azioni_mancanti_other: '{{count}} non conformità aperte senza azione correttiva scritta.',
       azioni_presenti: 'Le non conformità aperte hanno un’azione correttiva scritta.',
+      // F-222: piano di campionamento ed esiti di laboratorio.
+      analisi_assenti:
+        'Nessun piano di campionamento per questa sede: verifica con l’analisi dei pericoli se sono previste analisi.',
+      analisi_da_guardare:
+        'Ultimi esiti non soddisfacenti: {{nonSoddisfacenti}} · da valutare: {{daValutare}} · campionamenti scaduti: {{scaduti}}.',
+      analisi_in_scadenza_one:
+        '{{count}} campionamento in scadenza (secondo il preavviso della voce).',
+      analisi_in_scadenza_other:
+        '{{count}} campionamenti in scadenza (secondo il preavviso della voce).',
+      analisi_senza_esiti_one:
+        '{{count}} voce nel piano di campionamento, nessun esito registrato: verifica a mano i referti disponibili.',
+      analisi_senza_esiti_other:
+        '{{count}} voci nel piano di campionamento, nessun esito registrato: verifica a mano i referti disponibili.',
+      analisi_presenti_one:
+        '{{count}} voce nel piano di campionamento, nessun esito da gestire; ultimo campionamento il {{data}}.',
+      analisi_presenti_other:
+        '{{count}} voci nel piano di campionamento, nessun esito da gestire; ultimo campionamento il {{data}}.',
       manuale_assente: 'Nessun manuale HACCP per questa sede.',
       manuale_non_approvato: 'Il manuale HACCP non ha ancora una versione approvata.',
       manuale_presente:

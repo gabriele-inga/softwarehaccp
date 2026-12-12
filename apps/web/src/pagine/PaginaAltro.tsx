@@ -208,6 +208,15 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {/* F-222: piano di campionamento ed esiti (piano o registri in lettura). */}
+              {permessi.piano.livello === 'nessuno' &&
+              permessi.registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/analisi" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('analisi')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.formazione.livello === 'nessuno' ? null : (
                 <li>
                   <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
