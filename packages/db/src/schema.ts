@@ -2233,12 +2233,28 @@ export const ricetta = pgTable(
       .default(sql`'{}'::uuid[]`),
     note: text('note'),
     attiva: boolean('attiva').notNull().default(true),
+    /** F-300: `prodotto` (vendibile) o `semilavorato` (usabile in altre ricette). */
+    tipo: text('tipo').notNull().default('prodotto'),
+    /** F-300: peso finale / peso degli ingredienti × 100, inserita dall'utente (nessun default). */
+    resaPercentuale: numeric('resa_percentuale', { precision: 6, scale: 2, mode: 'number' }),
+    /** F-300: peso di una porzione in grammi. */
+    pesoPorzioneG: numeric('peso_porzione_g', { precision: 10, scale: 3, mode: 'number' }),
+    /** F-300: porzioni che si ottengono da una ricetta. */
+    porzioniPerRicetta: integer('porzioni_per_ricetta'),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [
     unique('ricetta_tenant_id_id_key').on(t.tenantId, t.id),
     unique('ricetta_nome_key').on(t.tenantId, t.nome),
+    check('ricetta_tipo', sql`${t.tipo} IN ('prodotto', 'semilavorato')`),
+    check(
+      'ricetta_resa',
+      sql`${t.resaPercentuale} IS NULL OR (${t.resaPercentuale} > 0 AND ${t.resaPercentuale} <= 1000)`,
+    ),
+    check('ricetta_porzione', sql`${t.pesoPorzioneG} IS NULL OR ${t.pesoPorzioneG} > 0`),
+    check('ricetta_porzioni', sql`${t.porzioniPerRicetta} IS NULL OR ${t.porzioniPerRicetta} > 0`),
   ],
 );
 
@@ -2475,5 +2491,56 @@ export const compilazioneDocumento = pgTable(
 
 // ── fine corsia A ──
 // ── corsia B ──
+
+/**
+ * F-300: composizione di una ricetta. Ogni riga è una materia prima oppure un'altra ricetta
+ * (semilavorato), con quantità e unità. I cicli si impediscono nell'api (`trovaCiclo`).
+ */
+export const ricettaIngrediente = pgTable(
+  'ricetta_ingrediente',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    posizione: integer('posizione').notNull(),
+    materiaPrimaId: uuid('materia_prima_id'),
+    sottoRicettaId: uuid('sotto_ricetta_id'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+  },
+  (t) => [
+    unique('ricetta_ingrediente_posizione_key').on(t.ricettaId, t.posizione),
+    foreignKey({
+      name: 'ricetta_ingrediente_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    foreignKey({
+      name: 'ricetta_ingrediente_materia_prima_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    foreignKey({
+      name: 'ricetta_ingrediente_sotto_ricetta_fk',
+      columns: [t.tenantId, t.sottoRicettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('ricetta_ingrediente_ricetta_idx').on(t.tenantId, t.ricettaId),
+    index('ricetta_ingrediente_sotto_idx').on(t.tenantId, t.sottoRicettaId),
+    check(
+      'ricetta_ingrediente_uno',
+      sql`(${t.materiaPrimaId} IS NULL) <> (${t.sottoRicettaId} IS NULL)`,
+    ),
+    check(
+      'ricetta_ingrediente_non_se_stessa',
+      sql`${t.sottoRicettaId} IS NULL OR ${t.sottoRicettaId} <> ${t.ricettaId}`,
+    ),
+    check('ricetta_ingrediente_quantita', sql`${t.quantita} > 0`),
+    check('ricetta_ingrediente_unita', sql`${t.unita} IN ('g', 'kg', 'ml', 'l', 'pz')`),
+    check('ricetta_ingrediente_posizione', sql`${t.posizione} >= 0`),
+  ],
+);
 
 // ── fine corsia B ──

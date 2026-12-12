@@ -231,6 +231,6 @@ const GRANT_ATTESI: Record<string, string> = {
 
   // ── fine corsia A ──
   // ── corsia B ──
-
+  ricetta_ingrediente: 'SID',
   // ── fine corsia B ──
 };
