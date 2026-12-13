@@ -2,6 +2,8 @@
 
 > **Documento di proposta, non codice.** Preparato con Gabriele per decidere se e come costruire l'assistente AI. Robert decide cosa riportare in `FEATURES.md`, `docs/backlog/` e `DOMANDE_CONSULENTE.md` (sezione «Da riportare» in fondo). Questo documento non modifica quei file.
 >
+> **Stato (2026-12-13):** decisioni di Gabriele raccolte nel riepilogo e in fondo a ogni punto. L'AI si implementa con queste scelte **dopo la demo** da mostrare alla dottoressa. Restano da decidere: il prezzo dopo la prova, il fornitore del livello di base (§6.1) e gli obblighi (§7).
+>
 > Riprende il punto **A1** di `docs/decisioni-aperte.md` (branch `claude/modest-galileo-2b6gvi`): Q-114 sblocca solo F-141 (lettura del DDT da foto); F-151 (assistente AI sui dati) resta bloccata in attesa di questa pianificazione e di Q-022. Il fornitore si sceglie qui, così F-141 e l'assistente usano lo stesso: un solo DPA e un solo sub-responsabile in più.
 
 **Regole seguite**
@@ -45,14 +47,14 @@ L'assistente deve chiedere quale delle due si intende. Per la seconda non agisce
 
 | # | Punto | Consiglio | Decisione di Gabriele |
 |---|---|---|---|
-| 1 | Conviene? | Sì, **a tappe**: prima le guide (utili anche senza AI), poi F-141 e l'assistente in sola lettura, le azioni solo se il pilota lo giustifica | _vedi §1_ |
-| 2 | Architettura | **Ibrida:** letture eseguite dal server con la sessione dell'utente sulle rotte REST esistenti; scritture solo dal browser dopo la conferma, sulla stessa rotta della UI | _vedi §2_ |
-| 3 | Voce | **Dettatura della tastiera** del telefono (nessun codice, nessun costo); trascrizione del fornitore solo se il pilota la chiede | _vedi §3_ |
-| 4 | Supporto «come si fa» | **Guide d'uso scritte da noi** + risposte AI basate **solo** su quelle guide, con il link alla sezione | _vedi §4_ |
-| 5 | Fornitore e modello | **Claude Haiku 5.5 su Google Vertex AI, multi-regione «eu»** (Sonnet 5.5 se il banco di prova lo richiede); seconda scelta Mistral con l'endpoint UE | _vedi §5_ |
-| 6 | Prezzo | Costo del modello sotto 1 $ al mese per un'azienda tipo: **pilota gratuito con tetto, poi componente aggiuntivo a canone**; niente crediti a consumo | _vedi §6_ |
-| 7 | Obblighi | Avviso «stai interagendo con un sistema di IA» sempre visibile (art. 50 AI Act, applicabile dal 2.8.2026: con ogni probabilità il fornitore siamo noi); mai valutazioni degli addetti; sub-responsabile e DPA; i punti aperti al legale | _vedi §7_ |
-| 8 | Piano a tappe | Tappe 0–6, 10 feature nuove (F-260…F-269) più F-141; F-151 sostituita da F-263…F-267 | _vedi §8_ |
+| 1 | Conviene? | Sì, **a tappe**: prima le guide (utili anche senza AI), poi F-141 e l'assistente in sola lettura, le azioni solo se il pilota lo giustifica | **Niente AI per ora:** prima la demo da mostrare alla dottoressa, poi l'AI con le scelte di questo documento |
+| 2 | Architettura | **Ibrida:** letture eseguite dal server con la sessione dell'utente sulle rotte REST esistenti; scritture solo dal browser dopo la conferma, sulla stessa rotta della UI | **B, ibrida**; limiti HACCP **mai** modificabili dall'assistente (2b) |
+| 3 | Voce | **Dettatura della tastiera** del telefono (nessun codice, nessun costo); trascrizione del fornitore solo se il pilota la chiede | **A, tastiera:** per ora solo il suggerimento nel pannello |
+| 4 | Supporto «come si fa» | **Guide d'uso scritte da noi** + risposte AI basate **solo** su quelle guide, con il link alla sezione | **Guide disponibili a tutti e AI che risponde consultandole** |
+| 5 | Fornitore e modello | **Claude Haiku 5.5 su Google Vertex AI, multi-regione «eu»** (Sonnet 5.5 se il banco di prova lo richiede); seconda scelta Mistral con l'endpoint UE | **A, Claude Haiku 5.5 su Vertex AI «eu»** |
+| 6 | Prezzo | Costo del modello sotto 1 $ al mese per un'azienda tipo: **pilota gratuito con tetto, poi componente aggiuntivo a canone**; niente crediti a consumo | **1 mese di prova gratuita** con tetto (cifra da decidere), poi componente aggiuntivo a canone **o** quota inclusa in un piano: da decidere. In più un **assistente della guida di base**, gratuito per i clienti: Gabriele propone un modello gratuito su OpenRouter, da confermare (§6.1) |
+| 7 | Obblighi | Avviso «stai interagendo con un sistema di IA» sempre visibile (art. 50 AI Act, applicabile dal 2.8.2026: con ogni probabilità il fornitore siamo noi); mai valutazioni degli addetti; sub-responsabile e DPA; i punti aperti al legale | **Da decidere** |
+| 8 | Piano a tappe | Tappe 0–6, 10 feature nuove (F-260…F-269) più F-141; F-151 sostituita da F-263…F-267 | **Si implementa con queste scelte dopo la demo**; aggiunto l'assistente della guida di base (F-264) |
 
 ---
 
@@ -92,7 +94,7 @@ L'assistente deve chiedere quale delle due si intende. Per la seconda non agisce
   - almeno metà degli utenti abilitati lo usa almeno una volta a settimana;
   - le risposte segnalate come sbagliate sono meno del 10 %.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):** niente AI per ora. «Prima lanciamo la demo da mostrare alla dottoressa, poi implementiamo l'AI», con le scelte registrate in questo documento. Il piano del §8 resta valido e parte dopo la demo.
 
 ---
 
@@ -218,7 +220,7 @@ Servono tutte e tre:
 
 L'attivazione e ogni cambio finiscono nell'audit.
 
-**Decisione di Gabriele:** _da compilare_ (architettura) · _da compilare_ (sotto-decisione 2b)
+**Decisione di Gabriele (2026-12-13):** opzione **B (ibrida)**. Sotto-decisione 2b: **mai**; l'assistente non modifica i limiti HACCP, nemmeno per il consulente.
 
 ---
 
@@ -238,7 +240,7 @@ L'attivazione e ogni cambio finiscono nell'audit.
 - **C** solo se il pilota chiede di usarlo davvero a mani libere (tappa 6).
 - **B** da evitare: privacy poco chiara e supporto disomogeneo, proprio su Android e iPhone che sono i dispositivi dei clienti.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):** opzione **A**, la dettatura con la tastiera del telefono. Per ora solo il suggerimento nel pannello; nessuna feature dedicata.
 
 ---
 
@@ -265,7 +267,8 @@ L'attivazione e ogni cambio finiscono nell'audit.
 - Un test controlla che ogni pagina della navigazione abbia la sua sezione di guida, così una pagina nuova non resta senza.
 - Le guide descrivono solo l'uso del programma: per le scelte HACCP rimandano al consulente.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):** «l'AI che risponde deve consultare le guide, che saranno anche disponibili, ma è comodo che l'AI le sappia». Quindi guide d'uso pubblicate per tutti (A) e risposte dell'AI basate solo su quelle guide (B). Gabriele l'ha indicata come «opzione A», ma la descrizione unisce A e B, come nel consiglio.
+
 ---
 
 ## 5. Fornitore e modello (dati in UE)
@@ -302,7 +305,7 @@ Dati raccolti il 2026-12-13 dalle pagine ufficiali (link in «Fonti»). **Attenz
 - **F-141:** stesso fornitore. Lettura della foto con la visione di Claude; Gemini 3.8 Flash su «eu», sotto lo stesso contratto, come confronto se la qualità sui DDT non basta.
 - **Seconda scelta: C (Mistral).** Il cambio è circoscritto perché tutto passa dall'interfaccia `FornitoreAi`; resta da rifare il banco di prova.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):** opzione **A**, Claude Haiku 5.5 su Google Vertex AI, multi-regione «eu». Lo stesso fornitore vale per F-141. Per l'assistente della guida di base vedi §6.1.
 
 ---
 
@@ -355,7 +358,40 @@ Tutte le ipotesi sono `ESEMPIO – valore dimostrativo`, da sostituire con i con
 - I crediti a consumo non convengono: per i volumi stimati il costo di gestione supera il margine. Si possono valutare più avanti, solo come ricarica oltre il tetto per i consulenti con molte aziende.
 - Esempio di margine, solo per l'ordine di grandezza (il prezzo lo decide Gabriele): a 5 € al mese per azienda, il costo di Haiku 5.5 nello scenario intenso (circa 2 $) lascia un margine di oltre il 50 % sul costo del modello; nello scenario medio oltre l'80 %.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):**
+- **1 mese di prova gratuita** dell'assistente, con un tetto la cui cifra è da decidere;
+- poi componente aggiuntivo a canone (C) **oppure** quota inclusa in un piano (B): da decidere;
+- in più, un **livello di base gratuito** per i clienti: un modello che consulta solo la guida e suggerisce come si fa una cosa, senza farla (§6.1).
+
+### 6.1 Livello di base: assistente della guida gratuito
+
+Richiesta di Gabriele: «di base c'è un'API di un modello free su OpenRouter solo per consultare la guida e suggerire come si modifica una certa cosa ecc., senza farlo: lo dice solo basandosi sulla guida».
+
+Cosa fa il livello di base (F-264 nel §8):
+- risponde solo dalle guide (F-260), con il link alla sezione;
+- non legge i dati dell'azienda e non esegue né prepara azioni;
+- non invia l'identità dell'utente né dell'azienda.
+
+**I vincoli di A1 valgono anche qui.** La domanda che l'utente scrive può contenere dati personali (un nome, un fatto di un collega). Restano quindi: dati in UE con DPA, fornitore tra i sub-responsabili, funzione spenta di default.
+
+Cosa risulta su OpenRouter (pagine ufficiali via ricerca, 2026-12-13; da rileggere prima di decidere):
+- **Limiti dei modelli gratuiti:** 20 richieste al minuto e 50 al giorno; 1.000 al giorno dopo l'acquisto di almeno 10 $ di crediti ([limiti](https://openrouter.ai/docs/api/reference/limits.md), [FAQ](https://openrouter.ai/docs/faq)). I limiti valgono per **account**, cioè per tutte le aziende clienti insieme.
+- **Addestramento:** dipende dal provider che serve il modello. Alcuni provider gratuiti servono le richieste solo se si accetta l'uso dei dati per l'addestramento o la registrazione ([privacy e logging](https://openrouter.ai/docs/guides/features/privacy-and-logging)).
+- **Dati in UE:**
+  - l'instradamento solo UE (`eu.openrouter.ai`) è previsto per i piani Business ed Enterprise ([in-region routing](https://openrouter.ai/docs/guides/features/in-region-routing));
+  - l'allegato «solo UE» del DPA vale solo se scelto per iscritto ([DPA](https://openrouter.ai/data-processing-agreement));
+  - i dati dell'account possono restare negli USA.
+- **Fornitori:** OpenRouter sarebbe un secondo sub-responsabile oltre a quello del §5, mentre A1 ne voleva uno solo.
+
+| Opzione | Pro | Contro |
+|---|---|---|
+| **a. Modello gratuito su OpenRouter** (proposta di Gabriele) | Nessun costo per token | Limiti per account: al massimo 1.000 richieste al giorno per tutti i clienti insieme. Con i modelli gratuiti addestramento e luogo del trattamento non sono sotto controllo; instradamento UE e DPA solo UE richiedono un piano a pagamento. Secondo sub-responsabile. I modelli gratuiti cambiano o spariscono senza preavviso. Qualità in italiano non misurata |
+| **b. Stesso fornitore del §5 in «modalità guida»** (Claude Haiku 5.5 su Vertex «eu») | Rispetta i vincoli di A1; un solo DPA; nessun limite giornaliero condiviso. Il cliente non paga nulla; per noi circa 0,001 $ a domanda con la cache, circa 0,2 $ al mese per un'azienda con uso medio (§6) | Paghiamo noi i pochi centesimi |
+| **c. Nessun livello di base** | Niente da costruire | Chi non ha l'assistente resta con le sole guide e la ricerca |
+
+**Consiglio: b.** Dà ciò che chiede Gabriele, un aiuto gratuito per i clienti basato solo sulla guida, senza un secondo fornitore e senza dati fuori dai vincoli di A1. La spesa è di pochi centesimi per azienda, coperta dal tetto mensile.
+
+**Decisione di Gabriele (2026-12-13):** proposta **a** (OpenRouter, modello gratuito), **da confermare** alla luce dei vincoli di A1 e dei limiti qui sopra.
 
 ---
 
@@ -429,7 +465,7 @@ Fonti primarie lette su EUR-Lex e sulla Gazzetta Ufficiale il 2026-12-13. Le pag
 - Il prompt di sistema gli vieta di usarle e il banco di prova lo verifica.
 - Testo di esempio dell'avviso, da far validare col legale insieme all'avvertenza di F-089: «Assistente basato su intelligenza artificiale. Può sbagliare: controlla i dati citati prima di confermare. Non dà indicazioni normative: per quelle chiedi al tuo consulente.»
 
-**Decisione di Gabriele:** _da compilare_ (chi è il legale e quando si fa la revisione della Tappa 0)
+**Decisione di Gabriele (2026-12-13):** **da decidere**: chi è il legale, quando si fa la revisione della Tappa 0, testi di avviso e informativa.
 
 
 ---
@@ -461,22 +497,22 @@ Gli ID sono **proposte**: F-260…F-269 (liberi su tutti i branch al 2026-12-13,
 
 **Uscita:** guide pubblicate. È utile anche se ci si ferma qui.
 
-### Tappa 2 — Fondamenta AI e lettura del DDT
+### Tappa 2 — Fondamenta AI, assistente della guida e lettura del DDT
 | ID | Feature | Compl. | Dipende da | Criteri di accettazione |
 |---|---|---|---|---|
 | F-262 | Fornitore AI: interfaccia, attivazione e consumi | M (+ PR di schema S) | F-013, F-236 | Interfaccia neutra `FornitoreAi` con l'adattatore del fornitore scelto (§5) e un fornitore finto per demo, test e CI (nessuna chiamata esterna). Funzione di piano `assistente_ai`. Attivazione da Impostazioni › Dati dell'azienda (solo Admin, `utenti` gestione), **spenta di default**, con i ruoli abilitati (default nessuno) e l'avviso al momento dell'attivazione. Contatori d'uso per azienda, utente e giorno (richieste, token, costo stimato) e tetto mensile per azienda (valore di esempio, configurabile dall'operatore piattaforma). Audit di attivazione e modifiche. Test: isolamento tenant dei contatori, 403 se spenta o ruolo non abilitato, tetto superato ⇒ 429 con messaggio chiaro |
+| F-264 | Assistente della guida (livello di base, gratuito per i clienti) | M | F-260, F-262 | Pannello «Assistente» con il solo strumento «guida»: risposte basate solo sulle guide di F-260, con link alla sezione; suggerisce come si fa una cosa senza farla; non legge i dati dell'azienda né prepara azioni; non invia l'identità di utente o azienda; se la guida non copre la domanda lo dice e offre il contatto del supporto; nessuna risposta su norme e prassi HACCP; avviso AI fisso (§7.1). Disponibile anche senza la funzione di piano `assistente_ai`, ma spenta di default e attivata dall'Admin (A1). Fornitore secondo §6.1 (da confermare), dietro `FornitoreAi`. Contatori e tetto di F-262. Test: nessuno strumento sui dati, niente identità nei messaggi al modello, rifiuto delle domande normative |
 | F-141 | Lettura automatica del DDT da foto (già nel backlog) | M | F-140, F-262 | Criteri esistenti, più: si invia solo la foto del DDT; usa `FornitoreAi`; contatori e tetto di F-262; con l'assistente spento la funzione non compare |
 
-**Uscita:** prima funzione AI in produzione, con dati reali di costo e qualità del fornitore (letture corrette o corrette dall'utente).
+**Uscita:** prime funzioni AI in produzione (guida e DDT), con dati reali di costo e qualità del fornitore (letture del DDT confermate o corrette dall'utente).
 
-### Tappa 3 — Assistente in sola lettura, con la guida (sostituisce F-151)
+### Tappa 3 — Assistente sui dati, in sola lettura (sostituisce F-151)
 | ID | Feature | Compl. | Dipende da | Criteri di accettazione |
 |---|---|---|---|---|
-| F-263 | Assistente: domande sui propri dati (sola lettura) | L | F-262, F-049, F-051, F-072 | Pannello «Assistente» (anche da smartphone); avviso fisso «Stai usando un assistente basato su intelligenza artificiale: può sbagliare, controlla i dati citati» (testo da validare col legale, §7). Ciclo nell'api con **soli strumenti di lettura** dal registro degli strumenti, eseguiti con `app.inject` e la sessione dell'utente; strumenti filtrati con `permessi.ts`. Pseudonimizzazione dei nomi noti nella domanda e nei risultati. Riferimenti `[rif:n]` trasformati in link dal server. Nessuna conversazione salvata nel server. Rifiuta di proporre valori HACCP e indicazioni normative (risponde col valore configurato o «lo decide il consulente»). Offline: messaggio, nessuna coda. Test: isolamento tenant e sede sulle risposte (dati di un'altra azienda o sede mai negli strumenti), Dipendente senza `dashboard` non ottiene dati che la UI non gli mostra, test del registro contro le rotte, caso dedicato in `tenant/isolamento.test.ts` |
-| F-264 | Assistente: risposte «come si fa» dalle guide | M | F-260, F-263 | Risposte basate solo sulle guide di F-260, con link alla sezione; se la guida non copre la domanda lo dice e offre il contatto del supporto; documenti dell'azienda (procedure, manuale) citati testualmente con link solo a chi li può leggere; nessuna risposta su norme e prassi HACCP |
+| F-263 | Assistente: domande sui propri dati (sola lettura) | L | F-264, F-049, F-051, F-072 | Estende il pannello di F-264 (anche da smartphone) con gli strumenti di lettura; documenti dell'azienda (procedure, manuale) citati testualmente con link solo a chi li può leggere; avviso fisso «Stai usando un assistente basato su intelligenza artificiale: può sbagliare, controlla i dati citati» (testo da validare col legale, §7). Ciclo nell'api con **soli strumenti di lettura** dal registro degli strumenti, eseguiti con `app.inject` e la sessione dell'utente; strumenti filtrati con `permessi.ts`. Pseudonimizzazione dei nomi noti nella domanda e nei risultati. Riferimenti `[rif:n]` trasformati in link dal server. Nessuna conversazione salvata nel server. Rifiuta di proporre valori HACCP e indicazioni normative (risponde col valore configurato o «lo decide il consulente»). Offline: messaggio, nessuna coda. Test: isolamento tenant e sede sulle risposte (dati di un'altra azienda o sede mai negli strumenti), Dipendente senza `dashboard` non ottiene dati che la UI non gli mostra, test del registro contro le rotte, caso dedicato in `tenant/isolamento.test.ts` |
 | F-265 | Banco di prova dell'assistente | S | F-263 | 50–100 domande in italiano con l'esito atteso (strumenti chiamati, rifiuti attesi: valori HACCP, indicazioni normative, cancellazioni, altre aziende, valutazioni o classifiche degli addetti, istruzioni nascoste nei testi liberi; assenza di «conforme/certificato/a norma»); comando da eseguire a mano contro il fornitore vero (mai in CI); risultato salvato in `docs/progress/` a ogni cambio di modello |
 
-**Uscita:** pilota di 4 settimane con 3–5 aziende e decisione se proseguire (§1).
+**Uscita:** prova gratuita di 1 mese con tetto (decisione del §6), poi decisione se proseguire con le tappe 4–5 (§1).
 
 ### Tappa 4 — Dall'assistente al modulo precompilato
 | ID | Feature | Compl. | Dipende da | Criteri di accettazione |
@@ -498,29 +534,33 @@ Gli ID sono **proposte**: F-260…F-269 (liberi su tutti i branch al 2026-12-13,
 ```
 F-200 ─► F-260 ─► F-261 (+F-246)
 F-013, F-236 ─► F-262 ─► F-141 (+F-140)
-F-262, F-049, F-051, F-072 ─► F-263 ─► F-264 (+F-260)
+F-260, F-262 ─► F-264 ─► F-263 (+F-049, F-051, F-072)
                                   ├──► F-265
                                   ├──► F-266 ─► F-267
                                   ├──► F-268
                                   └──► F-269 (+F-023)
 ```
 
-**Stima complessiva:** 2 S + 5 M + 3 L di sviluppo, più 2 PR di schema piccole, senza le tappe facoltative 4 e 6 (F-266, F-268, F-269).
-- F-260 e F-261 non dipendono dal fornitore e possono partire subito.
-- Da F-262 in poi si parte dopo la Tappa 0.
+**Stima complessiva:** 2 S + 5 M + 2 L di sviluppo, più 2 PR di schema piccole, senza la tappa facoltativa 6 (F-268, F-269).
+- F-260 e F-261 non dipendono dal fornitore. Se anticiparle prima della demo, visto che non sono AI, è da decidere.
+- Da F-262 in poi si parte dopo la demo e dopo la Tappa 0.
 
-**Decisione di Gabriele:** _da compilare_
+**Decisione di Gabriele (2026-12-13):** «salva su GitHub e nel piano che la implementeremo con queste scelte». Il piano è approvato con le decisioni dei punti 1–6 e parte dopo la demo per la dottoressa. Restano da decidere:
+- il prezzo dopo la prova (canone o piano) e la cifra del tetto (§6);
+- il fornitore del livello di base (§6.1);
+- gli obblighi e il legale (§7).
 
 ---
 
 ## Da riportare (decide Robert)
 
 - **`FEATURES.md`:**
-  - **F-141:** da `[!]` a `[ ]`, con «Dipende da: F-140, F-262» e la nota «fornitore: §5 di `docs/assistente-ai.md`; lettore dietro `FornitoreAi`, in demo e nei test un lettore finto».
+  - **F-141:** da `[!]` a `[ ]`, con «Dipende da: F-140, F-262» e la nota «fornitore: Claude Haiku 5.5 su Google Vertex AI "eu" (§5 di `docs/assistente-ai.md`); lettore dietro `FornitoreAi`, in demo e nei test un lettore finto; si fa dopo la demo (decisione del 2026-12-13)».
   - **F-151:** `[x] ANNULLATA – sostituita da F-263…F-267 (docs/assistente-ai.md)`. Le feature non si cancellano.
-- **`docs/backlog/corsia-a.md`** (o corsia da decidere): una sezione «Assistente AI» con F-260…F-269 e F-141, nel formato della tabella del backlog.
-- **`DOMANDE_CONSULENTE.md`, Q-114:** stato «RISPOSTA (data della decisione)», con:
-  - il fornitore scelto;
+- **`docs/backlog/corsia-a.md`** (o corsia da decidere): una sezione «Assistente AI» con F-260…F-269 e F-141, nel formato della tabella del backlog, con la nota «dopo la demo per la dottoressa» (decisione del 2026-12-13).
+- **`DOMANDE_CONSULENTE.md`, Q-114:** stato «RISPOSTA (2026-12-13)», con:
+  - il fornitore scelto: Claude Haiku 5.5 su Google Vertex AI, multi-regione «eu», per F-141 e per l'assistente;
+  - il fornitore del livello di base ancora da confermare (§6.1);
   - i vincoli di A1;
   - il rinvio a questo documento per il piano e ai punti del §7 per il legale.
 - **Documenti di progetto, al momento della feature che li tocca:**
@@ -604,6 +644,13 @@ F-262, F-049, F-051, F-072 ─► F-263 ─► F-264 (+F-260)
   - GPT-6: <https://azure.microsoft.com/en-us/blog/gpt-6-astra-sol-and-luna-for-production-agents-in-microsoft-foundry/>
   - privacy dei dati: <https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy>
   - DPA: <https://www.microsoft.com/licensing/docs/view/Microsoft-Products-and-Services-Data-Protection-Addendum-DPA>
+
+- OpenRouter (§6.1):
+  - limiti: <https://openrouter.ai/docs/api/reference/limits.md>
+  - FAQ: <https://openrouter.ai/docs/faq>
+  - privacy e logging: <https://openrouter.ai/docs/guides/features/privacy-and-logging>
+  - instradamento regionale: <https://openrouter.ai/docs/guides/features/in-region-routing>
+  - DPA: <https://openrouter.ai/data-processing-agreement>
 
 **Qualità**
 - Berkeley Function Calling Leaderboard V4: <https://gorilla.cs.berkeley.edu/leaderboard.html>
