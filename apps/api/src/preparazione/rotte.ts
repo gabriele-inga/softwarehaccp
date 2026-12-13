@@ -51,6 +51,7 @@ import { ErroreApi } from '../errori.js';
 import { riepilogoFormazione } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
+import { puoLeggereAnalisi, riepilogoAnalisi } from '../analisi/rotte.js';
 import { contesto, contestoDb, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
@@ -274,6 +275,8 @@ async function raccogli(
         ? await riepilogoFormazione(tx, ctx, sedeId)
         : null,
     nc,
+    // F-222: piano di campionamento e esiti di laboratorio (piano o registri in lettura).
+    analisi: puoLeggereAnalisi(ctx, sedeId) ? await riepilogoAnalisi(tx, sedeId) : null,
     manuale,
     verifiche,
     riesame: vede('piano') ? await datiRiesame(tx, sedeId) : null,

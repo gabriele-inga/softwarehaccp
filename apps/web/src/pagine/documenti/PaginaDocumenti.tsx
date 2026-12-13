@@ -168,6 +168,18 @@ export function PaginaDocumenti() {
                     </span>
                     <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
                   </Link>
+                ) : s.tipo === 'analisi' && s.sedeId ? (
+                  // F-222: prossimo campionamento del piano delle analisi.
+                  <Link
+                    to="/t/$tenantId/analisi/$sedeId/$voceId"
+                    params={{ tenantId, sedeId: s.sedeId, voceId: s.id }}
+                    className="flex min-h-tocco flex-wrap items-center gap-2"
+                  >
+                    <span className="font-medium text-accento underline">
+                      {t('analisi', { titolo: s.titolo })}
+                    </span>
+                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
+                  </Link>
                 ) : s.tipo === 'riesame' ? (
                   // F-228: prossimo riesame periodico del piano.
                   <Link

@@ -1,7 +1,7 @@
 /** Persone e inviti (F-020) su PostgreSQL reale: invito, accettazione, regole di docs/08, audit. */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 import { codiceErrore, scenario, type Utente } from '../../test/scenario.js';
 
 const appTest = creaAppTest();
@@ -17,7 +17,6 @@ async function registra(indirizzo: string): Promise<Utente> {
     payload: { email: indirizzo, password: 'una-password-lunga-1', nome: 'Luca' },
   });
   const id = res.json<{ utente: { id: string } }>().utente.id;
-  await dueFattoriGiaAttiva(admin, id);
   return { id, cookie: cookieDi(res) };
 }
 

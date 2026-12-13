@@ -11,7 +11,7 @@
 
 ## Mappa pagine (route)
 ```
-/accedi, /registrati, /recupero-password, /invito/:token
+/accedi (con il passo "Inserisci il codice che ti abbiamo inviato via email" se il ruolo lo richiede, F-236), /registrati, /recupero-password, /invito/:token
 /dispositivo                      → scelta utente + PIN (tablet condiviso)
 /clienti                          → [Consulente] I miei clienti
 /t/:t/                            → Dashboard (per ruolo)
@@ -28,7 +28,7 @@
 /t/:t/notifiche
 /t/:t/impostazioni/{azienda,sedi,persone,permessi,dispositivi,registri,punti-controllo,gravita,notifiche,categorie-documenti,riferimenti-normativi}
 /t/:t/audit                       → Registro attività
-/profilo                          → Dati personali, 2FA, preferenze notifiche
+/profilo                          → Dati personali, preferenze notifiche, ultimi accessi
 /privacy, /termini
 ```
 

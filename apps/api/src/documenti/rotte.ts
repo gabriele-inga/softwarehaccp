@@ -58,6 +58,7 @@ import { z } from 'zod';
 import { scadenzeManutenzioni } from '../attrezzature/manutenzioni.js';
 import { scadenzeStrumenti } from '../strumenti/rotte.js';
 import { scadenzeRiesami } from '../riesame/rotte.js';
+import { scadenzeAnalisi } from '../analisi/rotte.js';
 import { scadenzeFormazione } from '../formazione/rotte.js';
 import { ErroreApi } from '../errori.js';
 import { contenutoFirmabile, hashCanonico } from '../firme/servizio.js';
@@ -160,7 +161,7 @@ function puoVedereManutenzioni(ctx: ContestoRichiesta, sede?: string): boolean {
 /**
  * F-057/F-157/F-059: scadenze unificate dalla più vicina: documenti (con `documenti` in
  * lettura), piani di manutenzione e strumenti di misura (F-221, per chi vede le attrezzature
- * della sede), attestati e riesami periodici dei piani (F-228).
+ * della sede), attestati, riesami periodici dei piani (F-228) e campionamenti (F-222).
  */
 export async function scadenzeUnificate(
   tx: Tx,
@@ -180,6 +181,8 @@ export async function scadenzeUnificate(
     ...(await scadenzeFormazione(tx, ctx, sede, ancheValide)),
     // F-228: prossimo riesame periodico dei piani (con `piano` in lettura).
     ...(await scadenzeRiesami(tx, ctx, sede, ancheValide)),
+    // F-222: prossimo campionamento del piano delle analisi (con `piano` o `registri` in lettura).
+    ...(await scadenzeAnalisi(tx, ctx, sede, ancheValide)),
   ];
   return tutte.sort((a, b) => (a.scadenza < b.scadenza ? -1 : a.scadenza > b.scadenza ? 1 : 0));
 }
