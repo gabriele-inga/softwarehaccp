@@ -225,9 +225,7 @@ Blocca F-089, che serve per pubblicare.
   - autovalutazione: «non è una valutazione di conformità e non sostituisce le verifiche…»;
   - creazione dell'azienda: «limiti e frequenze devono essere definiti dal tuo consulente»;
   - etichette: «la responsabilità delle informazioni resta dell'operatore».
-- **Test automatici** vietano nei testi:
-  - «certificat…», «garantit…/garantisc…», «a norma», «conformità garantita», «conforme alla legge/normativa», «firma digitale/qualificata»;
-  - in `apps/web/src/i18n/it.test.ts`, nelle email, nella vista dell'ispettore e nei PDF delle verifiche.
+- **Test automatici** vietano nei testi le diciture di certificazione, di garanzia e di conformità alla legge, oltre a «firma digitale/qualificata». L'elenco esatto è nelle espressioni regolari di `apps/web/src/i18n/it.test.ts` (righe 33–44); controlli simili ci sono per le email, la vista dell'ispettore e i PDF delle verifiche.
 
 **Riferimenti da far valutare al legale:**
 - [Reg. (CE) 852/2004, art. 1, par. 1, lett. a)](https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:02004R0852-20210324): «la responsabilità principale per la sicurezza degli alimenti incombe all'operatore del settore alimentare».
