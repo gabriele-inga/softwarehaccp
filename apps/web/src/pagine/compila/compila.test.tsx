@@ -519,7 +519,7 @@ describe('compilazione rapida', () => {
       type: 'application/pdf',
     });
     fireEvent.change(screen.getByLabelText('Allega PDF o foto'), { target: { files: [pdf] } });
-    expect(await screen.findByRole('link', { name: 'referto.pdf' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'referto.pdf' })).toBeDefined();
     tasto('Conferma');
     await waitFor(() => {
       expect(inviate).toEqual([

@@ -246,10 +246,9 @@ describe('documenti', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
     fireEvent.click(await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' }));
-    const scarica = await screen.findByRole('link', { name: 'Scarica contratto.pdf' });
-    await waitFor(() => {
-      expect(scarica.getAttribute('href')).toBe('http://storage.test/contratto.pdf');
-    });
+    // F-237: il file si apre nel visualizzatore; nessun URL firmato chiesto prima.
+    expect(await screen.findByRole('button', { name: 'Apri contratto.pdf' })).toBeDefined();
+    expect(richieste.some((r) => r.includes('/download'))).toBe(false);
   });
 
   it('nuovo documento aziendale con file; categorie gestite in "Altro"', async () => {
@@ -334,7 +333,7 @@ describe('documenti', () => {
   it('solo lettura: nel dettaglio nessuna nuova versione', async () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/documenti/${D1}`);
-    await screen.findByRole('link', { name: 'Scarica contratto.pdf' });
+    await screen.findByRole('button', { name: 'Apri contratto.pdf' });
     expect(screen.queryByRole('button', { name: 'Carica una nuova versione' })).toBeNull();
   });
 

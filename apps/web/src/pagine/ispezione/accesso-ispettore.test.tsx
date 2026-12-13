@@ -160,7 +160,7 @@ describe('vista senza account dell’organo di controllo', () => {
   it('mostra solo le sezioni incluse, con nota di sola lettura e scaricamenti con il token', async () => {
     rispondi({
       'GET /ispettore': () => json(vistaPubblica),
-      [`GET /ispettore/file/${ID(5)}`]: () =>
+      [`GET /ispettore/file/${ID(5)}?scopo=anteprima`]: () =>
         json({ url: 'http://storage.test/analisi.pdf', scadeIl: new Date().toISOString() }),
     });
     await apriPagina(`/ispettore#${TOKEN}`);
@@ -191,9 +191,13 @@ describe('vista senza account dell’organo di controllo', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Scarica Analisi acqua' }));
+    // F-237: il file si apre nel visualizzatore con il token (scopo `anteprima`).
+    fireEvent.click(screen.getByRole('button', { name: 'Apri Analisi acqua' }));
+    expect(await screen.findByRole('dialog', { name: 'Analisi acqua' })).toBeDefined();
     await waitFor(() => {
-      expect(chiamate.find((c) => c.k === `GET /ispettore/file/${ID(5)}`)?.token).toBe(TOKEN);
+      expect(
+        chiamate.find((c) => c.k === `GET /ispettore/file/${ID(5)}?scopo=anteprima`)?.token,
+      ).toBe(TOKEN);
     });
   });
 

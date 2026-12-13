@@ -343,6 +343,18 @@ describe('accesso dell’organo di controllo', () => {
     expect((await ispettore(token, `/file/${randomUUID()}`)).statusCode).toBe(404);
     expect((await ispettore('B'.repeat(43), `/file/${fileS1}`)).statusCode).toBe(404);
 
+    // F-237: anteprima nel visualizzatore con lo stesso perimetro, evento `anteprima`.
+    expect((await ispettore(token, `/file/${fileS1}?scopo=anteprima`)).statusCode).toBe(200);
+    expect((await ispettore(token, `/file/${fileS2}?scopo=anteprima`)).statusCode).toBe(404);
+    await admin`update file set stato_scansione = 'in_attesa' where id = ${fileAziendale}`;
+    res = await ispettore(token, `/file/${fileAziendale}?scopo=anteprima`);
+    expect(res.statusCode).toBe(409);
+    expect(codiceErrore(res)).toBe('FILE_NON_VERIFICATO');
+    const azioni = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_tipo = 'file' and entita_id = ${fileS1}
+        and azione in ('scarica', 'anteprima') order by progressivo`;
+    expect(azioni.map((a) => a.azione)).toEqual(['scarica', 'anteprima']);
+
     // Sezione documenti non inclusa ⇒ lo stesso file non si scarica più.
     const senza = (
       await genera(t, s1, amministratore, { sezioni: ['registri'], durataOre: 8 })
@@ -372,6 +384,12 @@ describe('accesso dell’organo di controllo', () => {
     const res = await ispettore(tokenDi(c), '/pacchetto');
     expect(res.statusCode).toBe(200);
     expect(res.json<{ url: string }>().url).toBeTruthy();
+    // F-237: anteprima del pacchetto, nell'audit come `anteprima`.
+    expect((await ispettore(tokenDi(c), '/pacchetto?scopo=anteprima')).statusCode).toBe(200);
+    const azioni = await admin<{ azione: string }[]>`
+      select azione from audit_log where entita_tipo = 'export_job'
+        and entita_id = ${riga?.export_id ?? ''} order by progressivo`;
+    expect(azioni.map((a) => a.azione).slice(-2)).toEqual(['scarica', 'anteprima']);
   });
 
   it('generazione, aperture, scaricamenti e revoche nell’audit log', async () => {
