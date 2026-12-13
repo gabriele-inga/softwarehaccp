@@ -18,6 +18,7 @@ import { PuntiCritici } from './PuntiCritici.js';
 import { Proposte } from './Proposte.js';
 import { EsportaPiano } from './EsportaPiano.js';
 import { Revisioni } from './Revisioni.js';
+import { ProdottiPiano } from './ProdottiPiano.js';
 import { queryContesto } from '../../api/query.js';
 import { RiquadroRiesame } from '../riesame/PaginaRiesame.js';
 
@@ -384,6 +385,10 @@ export function PaginaPiano() {
           ))}
         </ol>
       )}
+      {/* F-330: descrizione dei prodotti, prima del diagramma di flusso. */}
+      {d?.piano.versione ? (
+        <ProdottiPiano tenantId={tenantId} versioneId={d.piano.versione.id} />
+      ) : null}
       {d?.piano.versione ? (
         <Fasi
           tenantId={tenantId}

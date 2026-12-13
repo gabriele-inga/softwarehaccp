@@ -19,7 +19,6 @@ import {
   type Db,
   type RigaPianoVersione,
   type Tx,
-  snapshotVersione,
 } from '@haccp/db';
 import {
   can,
@@ -28,6 +27,7 @@ import {
   schemaEsitoPiano,
   schemaErrore,
   schemaNuovaRevisione,
+  schemaProdottiVersionePiano,
   schemaSnapshotPiano,
   schemaVersioniPiano,
   schemaVoceVersionePiano,
@@ -40,6 +40,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { hashCanonico } from '../firme/servizio.js';
+import { snapshotPiano } from './snapshot.js';
 import {
   contesto,
   contestoAudit,
@@ -93,7 +94,7 @@ const statoErrato = (msg: string) => new ErroreApi(409, 'STATO_NON_VALIDO', msg)
 /** Contenuto per il confronto: lo snapshot congelato se c'è, altrimenti quello attuale. */
 async function contenuto(tx: Tx, v: RigaPianoVersione): Promise<SnapshotPiano> {
   if (v.snapshot) return schemaSnapshotPiano.parse(v.snapshot);
-  const s = await snapshotVersione(tx, v.id);
+  const s = await snapshotPiano(tx, v.id);
   if (!s) throw nonTrovato();
   return s;
 }
@@ -231,7 +232,7 @@ export function rotteRevisioni(istanza: FastifyInstance, { db }: { db: Db }): vo
         const { v, p } = await versioneVisibile(tx, ctx, req.params.versioneId);
         richiedi(ctx, 'piano', 'approvazione', p.sedeId ?? undefined);
         if (v.stato !== 'in_approvazione') throw statoErrato('La versione non è in approvazione');
-        const snapshot = await snapshotVersione(tx, v.id);
+        const snapshot = await snapshotPiano(tx, v.id);
         const f = await leggiFirma(tx, firmaId);
         const azione = esito === 'approvata' ? 'approva' : 'rifiuta';
         if (
@@ -315,6 +316,28 @@ export function rotteRevisioni(istanza: FastifyInstance, { db }: { db: Db }): vo
           a: { id: a.id, numero: a.numero },
           ...confrontaSnapshot(await contenuto(tx, da), await contenuto(tx, a)),
         };
+      });
+    },
+  );
+  app.get(
+    '/versioni/:versioneId/prodotti',
+    {
+      schema: {
+        tags: ['piano'],
+        summary:
+          'Schede dei prodotti finiti della versione: congelate se approvata, altrimenti attuali',
+        security: [{ sessione: [] }],
+        params: parametriVersione,
+        response: { 200: schemaProdottiVersionePiano, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const { v } = await versioneVisibile(tx, ctx, req.params.versioneId);
+        const s = await contenuto(tx, v);
+        // F-330: le versioni approvate prima di F-330 non hanno i prodotti nello snapshot.
+        return { congelati: v.snapshot !== null, prodotti: s.prodotti ?? null };
       });
     },
   );

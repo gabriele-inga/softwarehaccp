@@ -93,6 +93,10 @@
 /packages/shared/src/scheda-prodotto*          @Roby2708
 /apps/worker/src/export-scheda-prodotto*       @Roby2708
 /demo/dati/scheda-prodotto.ts                  @Roby2708
+# F-330: schede prodotto nel piano (lo snapshot del piano, apps/api/src/piano/snapshot.ts, resta comune).
+/apps/web/src/pagine/piano/ProdottiPiano.tsx   @Roby2708
+/apps/web/src/api/prodotti-piano.ts            @Roby2708
+/e2e/test/piano-prodotti.spec.ts               @Roby2708
 /packages/shared/src/contaminazione*           @Roby2708
 /demo/dati/contaminazione.ts                   @Roby2708
 /apps/worker/src/export-etichetta*             @Roby2708
