@@ -8,6 +8,9 @@ import { randomUUID } from 'node:crypto';
 import type postgres from 'postgres';
 import {
   Api,
+  dataDemo,
+  giornoDemo,
+  oreFaOggi,
   PASSWORD_DEMO,
   pdfDemo,
   planimetriaDemo,
@@ -359,7 +362,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
         puntoId: p.id,
         eseguitaIl: new Date(Date.now() - 48 * 3_600_000).toISOString(),
         valori: {
-          data_prelievo: new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10),
+          data_prelievo: giornoDemo(-7),
           laboratorio: 'Laboratorio di esempio',
           esito: 'Conforme',
           referto: [referto],
@@ -399,7 +402,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
         {
           descrizione: 'Pulizia del condensatore (esempio)',
           frequenza: { ogni: 3, unita: 'mesi' },
-          prossimaIl: new Date().toISOString().slice(0, 10),
+          prossimaIl: giornoDemo(),
           preavvisoGiorni: 15,
         },
         rossi,
@@ -410,7 +413,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
         {
           tipo: 'programmata',
           pianoId: piano.corpo.id,
-          eseguitoIl: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+          eseguitoIl: giornoDemo(-1),
           eseguitoDaTesto: 'Ditta di esempio',
           esito: 'positivo',
         },
@@ -423,7 +426,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
         {
           descrizione: 'Controllo guarnizioni (esempio)',
           frequenza: { ogni: 6, unita: 'mesi' },
-          prossimaIl: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10),
+          prossimaIl: giornoDemo(-3),
         },
         rossi,
       );
@@ -488,15 +491,14 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
             denominazione: 'Ragù della casa (demo)',
             ingredienti: 'Ingredienti di esempio da completare',
             redatta_da: 'Anna Rossi',
-            data: new Date().toISOString().slice(0, 10),
+            data: giornoDemo(),
           },
         },
         rossi,
       );
     }
   }
-  const dataTra = (giorni: number) =>
-    new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+  const dataTra = giornoDemo;
   for (const d of [
     {
       titolo: 'Contratto di disinfestazione',
@@ -603,7 +605,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
 
   // F-059: attestati di formazione con scadenza inserita a mano (date di esempio): uno in
   // scadenza, uno scaduto, uno senza scadenza; quello di Ahmed con il PDF dell'attestato.
-  const giorni = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const giorni = giornoDemo;
   const attestatoAhmed = await api.carica(t, marco, {
     nome: 'attestato-ahmed.pdf',
     mime: 'application/pdf',
@@ -954,8 +956,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       },
       ahmed,
     );
-    const tra = (giorni: number) =>
-      new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+    const tra = giornoDemo;
     const lottiRicevuti = await api.chiama<{ lotti: { id: string; codice: string }[] }>(
       'POST',
       `${t}/sedi/${sedeId}/registrazioni/${ricevimentoId}/lotti`,
@@ -993,7 +994,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       {
         ricettaId: ricetta.corpo.id,
         nome: 'Ravioli ricotta e mozzarella (demo)',
-        preparataIl: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+        preparataIl: oreFaOggi(2),
         ingredienti: [{ lottoId: lottoDi('RC-0912') }, { lottoId: lottoDi('MZ-0915') }],
         quantita: 3,
         unita: 'kg',
@@ -1006,7 +1007,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       `${t}/sedi/${sedeId}/preparazioni`,
       {
         nome: 'Teglia di ravioli gratinati (demo)',
-        preparataIl: new Date(Date.now() - 3_600_000).toISOString(),
+        preparataIl: oreFaOggi(1),
         ingredienti: [{ preparazioneId: ravioli.corpo.id }, { lottoId: lottoDi('MZ-0915') }],
       },
       ahmed,
@@ -1024,7 +1025,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       `${t}/sedi/${sedeId}/ddt`,
       {
         numero: 'DDT 145/2026 (demo)',
-        data: new Date(Date.now() - 26 * 3_600_000).toISOString().slice(0, 10),
+        data: dataDemo(new Date(Date.now() - 26 * 3_600_000)),
         registrazioneId: ricevimentoId,
         pagine: [paginaDdt],
       },
@@ -1048,8 +1049,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       },
       rossi,
     );
-    const tra = (giorni: number) =>
-      new Date(Date.now() + giorni * 86_400_000).toISOString().slice(0, 10);
+    const tra = giornoDemo;
     const audit = await api.chiama<{ id: string; voci: { id: string }[] }>(
       'POST',
       `${t}/sedi/${sedeId}/verifiche`,

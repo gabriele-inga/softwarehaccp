@@ -3,6 +3,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { urlEsportaCsv, useImportaCsv, type OggettoCsv } from '../../api/csv-ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 
 /**
  * F-312: export CSV e import in due passi (controllo del file, poi conferma). Le righe già
@@ -18,6 +20,7 @@ export function ImportaCsv({
   scrive: boolean;
 }) {
   const { t } = useTranslation('csvRicette');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const id = useId();
   const [testo, setTesto] = useState<string | null>(null);
   const [sovrascrivi, setSovrascrivi] = useState(false);
@@ -30,19 +33,22 @@ export function ImportaCsv({
   };
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-labelledby={`${id}-titolo`}
     >
       <h2 id={`${id}-titolo`} className="text-lg font-semibold">
         {t('titolo')}
       </h2>
-      <a
-        href={urlEsportaCsv(tenantId, oggetto)}
-        download
-        className="min-h-tocco content-center self-start underline"
+      {/* F-237: il CSV si apre nel visualizzatore, da cui si scarica per modificarlo. */}
+      <ApriFile
+        sorgente={sorgenteUrl(
+          tAnteprima(oggetto === 'materie' ? 'nomi.schedeMaterie' : 'nomi.ricette'),
+          urlEsportaCsv(tenantId, oggetto),
+        )}
+        className="min-h-tocco content-center self-start text-left underline"
       >
         {oggetto === 'materie' ? t('esportaMaterie') : t('esportaRicette')}
-      </a>
+      </ApriFile>
       {scrive ? (
         <>
           <p className="text-sm text-neutro-700">

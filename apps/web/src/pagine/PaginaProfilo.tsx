@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
+import { SceltaTema } from '../componenti/SceltaTema.js';
+import { ApriFile } from '../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl, urlApi } from '../componenti/anteprima/sorgenti.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
@@ -12,11 +15,13 @@ import { NotifichePush } from './push/NotifichePush.js';
 
 /**
  * F-130 (docs/07 `/profilo`): dati dell'account, notifiche, ultimi accessi e dati personali.
+ * F-247: aspetto (tema chiaro, scuro o come il sistema), salvato su questo dispositivo.
  * F-236: la verifica in due passaggi è il codice via email chiesto al login (scelta per ruolo
  * dall'Amministratore dell'azienda): non c'è nulla da attivare o gestire qui.
  */
 export function PaginaProfilo() {
   const { t } = useTranslation('profilo');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const sessione = useQuery(querySessione);
 
   if (sessione.isPending) return null;
@@ -47,6 +52,9 @@ export function PaginaProfilo() {
         </dl>
       </Scheda>
       <Scheda>
+        <SceltaTema />
+      </Scheda>
+      <Scheda>
         <PreferenzeNotifiche />
       </Scheda>
       {/* ── corsia B ── */}
@@ -65,13 +73,12 @@ export function PaginaProfilo() {
           {t('datiPersonali')}
         </h2>
         <p className="text-sm text-neutro-600">{t('spiegazioneDatiPersonali')}</p>
-        <a
-          href="/api/v1/me/dati-personali"
-          download
-          className="min-h-tocco content-center font-medium text-accento underline"
+        <ApriFile
+          sorgente={sorgenteUrl(tAnteprima('nomi.datiPersonali'), urlApi('/me/dati-personali'))}
+          className="min-h-tocco self-start content-center text-left font-medium text-accento underline"
         >
           {t('scaricaDatiPersonali')}
-        </a>
+        </ApriFile>
       </section>
     </ContenitorePagina>
   );

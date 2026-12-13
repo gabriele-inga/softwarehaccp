@@ -126,9 +126,10 @@ describe('confronto tra sedi', () => {
     expect(
       screen.getByRole('rowheader', { name: 'Via Po 2' }).closest('tr')?.textContent,
     ).toContain('——');
-    expect(screen.getByRole('link', { name: 'Scarica CSV' }).getAttribute('href')).toBe(
-      `/api/v1/t/${T}/report/confronto.csv?dal=2026-09-07&al=2026-10-06`,
-    );
+    // F-237: il CSV si apre nel visualizzatore; la richiesta parte solo all'apertura.
+    const csv = `/api/v1/t/${T}/report/confronto.csv?dal=2026-09-07&al=2026-10-06`;
+    expect(fetchFinto.mock.calls.some(([u]) => String(u) === csv)).toBe(false);
+    expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
