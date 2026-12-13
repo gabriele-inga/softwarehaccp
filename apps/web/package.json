@@ -20,6 +20,8 @@
     "@zxing/browser": "^0.1",
     "i18next": "^26.4.2",
     "lucide-react": "^1.48.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-i18next": "^17.0.15",

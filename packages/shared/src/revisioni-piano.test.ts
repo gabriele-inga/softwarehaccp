@@ -58,6 +58,7 @@ describe('confronto tra versioni del piano (F-064)', () => {
       fasi: { aggiunte: ['Servizio'], modificate: [], rimosse: [] },
       pericoli: { aggiunte: ['Cottura: P'], modificate: [], rimosse: [] },
       puntiCritici: { aggiunte: [], modificate: [], rimosse: ['CCP1'] },
+      prodotti: { aggiunte: [], modificate: [], rimosse: [] },
     });
     const nulla = confrontaSnapshot(base, { ...base, numero: 3 });
     expect(
@@ -65,5 +66,47 @@ describe('confronto tra versioni del piano (F-064)', () => {
         (d) => d.aggiunte.length + d.modificate.length + d.rimosse.length === 0,
       ),
     ).toBe(true);
+  });
+
+  it('F-330: prodotti confrontati per nome; la data della scheda non conta; assenti = vuoti', () => {
+    const prodotto = {
+      nome: 'Pane',
+      campi: {
+        origineMaterie: null,
+        caratteristiche: null,
+        trasformazione: null,
+        confezionamento: null,
+        distribuzione: null,
+        criteri: null,
+        usoPrevisto: 'Consumo tal quale',
+        consumatori: null,
+      },
+      ingredienti: ['Farina'],
+      contiene: ['Cereali contenenti glutine'],
+      tracce: [],
+      completo: true,
+      etichetta: null,
+      aggiornatoIl: '2026-12-01T10:00:00.000Z',
+    };
+    const conPane = { ...base, prodotti: [prodotto] };
+    // Snapshot congelato prima di F-330 (senza prodotti): tutto «aggiunto».
+    expect(confrontaSnapshot(base, conPane).prodotti).toEqual({
+      aggiunte: ['Pane'],
+      modificate: [],
+      rimosse: [],
+    });
+    const toccata = { ...prodotto, aggiornatoIl: '2026-12-02T10:00:00.000Z' };
+    expect(
+      confrontaSnapshot(conPane, { ...base, prodotti: [toccata] }).prodotti.modificate,
+    ).toEqual([]);
+    const cambiata = { ...toccata, campi: { ...prodotto.campi, usoPrevisto: 'Da cuocere' } };
+    expect(confrontaSnapshot(conPane, { ...base, prodotti: [cambiata] }).prodotti).toEqual({
+      aggiunte: [],
+      modificate: ['Pane'],
+      rimosse: [],
+    });
+    expect(confrontaSnapshot(conPane, { ...base, prodotti: [] }).prodotti.rimosse).toEqual([
+      'Pane',
+    ]);
   });
 });

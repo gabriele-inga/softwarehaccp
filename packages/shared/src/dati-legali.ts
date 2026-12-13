@@ -212,3 +212,22 @@ export function riferimentiIntestazione(o: {
   if (o.riconoscimentoNumero) parti.push(`Riconoscimento ${o.riconoscimentoNumero}`);
   return parti.join(' · ');
 }
+
+/** Dimensione massima del logo aziendale riportato nell'intestazione dei PDF (parametro tecnico). */
+export const LOGO_MAX_BYTE_EXPORT = 2 * 1024 * 1024;
+
+/**
+ * Intestazione dei PDF dai dati letti con `datiIntestazioneExport` di `@haccp/db` e dal logo già
+ * letto dallo storage (data URL o `null`). La usano il worker (PDF) e l'api (anteprime, F-210).
+ */
+export function intestazioneExport(
+  d: {
+    azienda: string;
+    sede: string | null;
+    riferimenti: Parameters<typeof riferimentiIntestazione>[0];
+  },
+  logo: string | null,
+): { azienda: string; sede: string | null; logo: string | null; riferimenti: string | null } {
+  const riferimenti = riferimentiIntestazione(d.riferimenti);
+  return { azienda: d.azienda, sede: d.sede, logo, riferimenti: riferimenti || null };
+}

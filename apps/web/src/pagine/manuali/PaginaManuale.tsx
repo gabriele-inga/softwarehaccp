@@ -1,4 +1,4 @@
-import type { ManualeSede, VersioneDocumento } from '@haccp/shared';
+import { MODELLO_MANUALE_HACCP, type ManualeSede, type VersioneDocumento } from '@haccp/shared';
 import {
   Avviso,
   Badge,
@@ -212,6 +212,88 @@ function CompilaManuale({ tenantId, sedeId }: { tenantId: string; sedeId: string
   );
 }
 
+/**
+ * F-251: il manuale scritto con l'editor di F-238. Prepara il documento del manuale (se manca) e
+ * apre l'editor; un manuale ancora senza testo può partire da un modello di documento.
+ */
+function ScriviManuale({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+  const { t } = useTranslation('manuale');
+  const navigate = useNavigate();
+  const modelli = useQuery(queryModelliDocumento(tenantId));
+  const prepara = useSalvaManuale(tenantId, sedeId);
+  const idModello = useId();
+  const attivi = modelli.data?.modelli.filter((m) => m.attivo) ?? [];
+  const [scelto, setScelto] = useState<string | null>(null);
+  // Proposto il modello del manuale della piattaforma, se c'è; si può scegliere la pagina vuota.
+  const modelloId =
+    scelto ?? (attivi.some((m) => m.id === MODELLO_MANUALE_HACCP) ? MODELLO_MANUALE_HACCP : '');
+
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    prepara.mutate(
+      {},
+      {
+        onSuccess: (r) => {
+          void navigate({
+            to: '/t/$tenantId/documenti/$documentoId/testo',
+            params: { tenantId, documentoId: r.documentoId },
+            search: modelloId ? { modello: modelloId } : {},
+          });
+        },
+      },
+    );
+  }
+
+  return (
+    <Scheda className="flex flex-col gap-3">
+      <IntestazioneScheda titolo={t('scrivi')} descrizione={t('scriviSpiegazione')} />
+      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={idModello} className="font-medium">
+            {t('modelloPartenza')}
+          </label>
+          <select
+            id={idModello}
+            className={classiControllo()}
+            value={modelloId}
+            onChange={(ev) => {
+              setScelto(ev.target.value);
+            }}
+          >
+            <option value="">{t('nessunModello')}</option>
+            {attivi.map((m) => (
+              <option key={m.id} value={m.id}>
+                {`${m.titolo} (${m.origine === 'piattaforma' ? t('piattaforma') : t('azienda')})`}
+              </option>
+            ))}
+          </select>
+        </div>
+        {prepara.error ? <AvvisoErrore errore={prepara.error} /> : null}
+        <InviaModulo
+          inCorso={prepara.isPending}
+          testo={t('apriEditor')}
+          testoInCorso={t('preparazione')}
+        />
+      </form>
+    </Scheda>
+  );
+}
+
+/** F-210: il manuale di autocontrollo generato dai dati diventa una versione di questo manuale. */
+function LinkAutocontrollo({ tenantId }: { tenantId: string }) {
+  const { t } = useTranslation('manualeAutocontrollo');
+  return (
+    <Scheda className="flex flex-col gap-2">
+      <IntestazioneScheda titolo={t('titolo')} descrizione={t('apriNota')} />
+      <Pulsante asChild variante="secondario" className="self-start">
+        <Link to="/t/$tenantId/documenti/manuale/autocontrollo" params={{ tenantId }}>
+          {t('apri')}
+        </Link>
+      </Pulsante>
+    </Scheda>
+  );
+}
+
 function Manuale({ tenantId, m }: { tenantId: string; m: ManualeSede }) {
   const { t } = useTranslation('manuale');
   const [salvato, setSalvato] = useState<string | null>(null);
@@ -300,6 +382,7 @@ function Manuale({ tenantId, m }: { tenantId: string; m: ManualeSede }) {
           </ElencoRighe>
         </Scheda>
       ) : null}
+      {m.puoScrivere ? <LinkAutocontrollo tenantId={tenantId} /> : null}
       {m.puoScrivere && inBozza ? (
         <Avviso tono="attenzione">
           <p>{t('inBozzaNoNuove')}</p>
@@ -324,6 +407,7 @@ function Manuale({ tenantId, m }: { tenantId: string; m: ManualeSede }) {
               </Link>
             </Pulsante>
           ) : null}
+          <ScriviManuale tenantId={tenantId} sedeId={m.sedeId} />
           <CompilaManuale tenantId={tenantId} sedeId={m.sedeId} />
         </>
       ) : null}

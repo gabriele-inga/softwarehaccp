@@ -20,7 +20,6 @@ import {
   type RigaProcedura,
   type RigaRiesame,
   type Tx,
-  snapshotVersione,
 } from '@haccp/db';
 import {
   jsonCanonico,
@@ -31,6 +30,7 @@ import {
 } from '@haccp/shared';
 import { verificaPassword } from '../auth/password.js';
 import { ErroreApi } from '../errori.js';
+import { snapshotPiano } from '../piano/snapshot.js';
 import { contestoAudit, richiedi, type ContestoRichiesta } from '../tenant/ambito.js';
 
 export const hashCanonico = (v: unknown) =>
@@ -68,8 +68,8 @@ export async function contenutoFirmabile(
       };
     }
     case 'piano_versione': {
-      // F-064: si firma lo snapshot del contenuto della versione del piano.
-      const snapshot = await snapshotVersione(tx, id);
+      // F-064: si firma lo snapshot del contenuto della versione del piano (F-330: con i prodotti).
+      const snapshot = await snapshotPiano(tx, id);
       if (!snapshot) return null;
       return { sedeId: snapshot.sedeId, funzionalita: 'piano', contenuto: snapshot };
     }

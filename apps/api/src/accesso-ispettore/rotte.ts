@@ -57,6 +57,7 @@ import {
   schemaNuovoAccessoIspettore,
   schemaParametriSede,
   schemaScaricamento,
+  schemaScopoScaricamento,
   schemaStatoAccessoIspettore,
   schemaVistaIspettore,
   SEZIONI_ACCESSO_ISPETTORE,
@@ -75,13 +76,18 @@ import { documentiValidi } from '../documenti/rotte.js';
 import { ErroreApi, inviaErrore } from '../errori.js';
 import type { AccodaExport } from '../export/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
-import { SCADENZA_URL_SECONDI, verificaNonInfetto } from '../file/rotte.js';
+import {
+  SCADENZA_URL_SECONDI,
+  verificaAnteprimaConsentita,
+  verificaNonInfetto,
+} from '../file/rotte.js';
 import { attestatiValidi } from '../formazione/rotte.js';
 import { manualeIspezione } from '../manuali/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
 import { analisiIspezione } from '../analisi/rotte.js';
+import { procedureIspezione, strumentiIspezione } from './autocontrollo.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import {
   contesto,
@@ -109,11 +115,16 @@ const LETTURA_SEZIONE: Record<SezioneAccessoIspettore, readonly Funzionalita[]> 
   pulizie: ['registri'],
   // F-222: esiti di laboratorio del periodo con i referti (registri della sede).
   analisi: ['registri'],
+  // F-253: procedure in vigore (permesso `piano`, come le loro rotte) e strumenti di misura
+  // con le verifiche (permesso `manutenzioni`, F-221).
+  procedure: ['piano'],
+  strumenti: ['manutenzioni'],
   documenti: ['documenti'],
   attestati: ['formazione'],
   ddt: ['registri'],
-  // Il pacchetto PDF (F-079) contiene piano, registri, NC, documenti e manuale.
-  pacchetto: ['piano', 'registri', 'nc', 'documenti'],
+  // Il pacchetto PDF (F-079) contiene piano, registri, NC, documenti e manuale; F-252 aggiunge
+  // procedure, analisi, riesami e gli strumenti di misura (manutenzioni).
+  pacchetto: ['piano', 'registri', 'nc', 'documenti', 'manutenzioni'],
 };
 
 // Parametri tecnici di sicurezza (non HACCP): richieste per indirizzo IP sulle rotte pubbliche.
@@ -429,6 +440,11 @@ async function costruisciVista(
   // F-222: esiti di laboratorio del periodo; i referti si scaricano con il link.
   const analisi = incl('analisi') ? await analisiIspezione(tx, sedeId, r.dal, r.al) : null;
   for (const e of analisi ?? []) for (const f of e.referti) file.add(f);
+  // F-253: procedure in vigore e strumenti con le verifiche del periodo (rapporti scaricabili).
+  const procedure = incl('procedure') ? await procedureIspezione(tx, sedeId) : null;
+  const strumenti = incl('strumenti')
+    ? await strumentiIspezione(tx, { sedeId, dal: r.dal, al: r.al }, file)
+    : null;
 
   return {
     file,
@@ -458,6 +474,8 @@ async function costruisciVista(
           }
         : null,
       analisi,
+      procedure,
+      strumenti,
       documenti,
       attestati: incl('attestati') ? await attestatiValidi(tx, ctx, sedeId) : null,
       ddt: incl('ddt')
@@ -576,9 +594,11 @@ export function rotteAccessoIspettorePubbliche(
             tags: ['ispezione'],
             summary: 'URL firmato (5 minuti) di un file di una sezione inclusa nel link',
             params: z.object({ fileId: z.uuid() }),
+            querystring: schemaScopoScaricamento,
             response: {
               200: schemaScaricamento,
               404: schemaErrore,
+              409: schemaErrore,
               422: schemaErrore,
               429: schemaErrore,
             },
@@ -594,14 +614,17 @@ export function rotteAccessoIspettorePubbliche(
             return { f, id: r.id, sedeId: r.sedeId };
           });
           const { f } = valore;
-          verificaNonInfetto(f);
+          // F-237: anteprima nel visualizzatore (evento `anteprima`), solo file verificati.
+          const anteprima = req.query.scopo === 'anteprima';
+          if (anteprima) verificaAnteprimaConsentita(f);
+          else verificaNonInfetto(f);
           const url = await archivio.urlScaricamento(f.chiaveStorage, {
             nome: f.nomeOriginale,
             mime: f.mime,
             scadenzaSecondi: SCADENZA_URL_SECONDI,
           });
           await registra(ctx, {
-            azione: 'scarica',
+            azione: anteprima ? 'anteprima' : 'scarica',
             entitaTipo: 'file',
             entitaId: f.id,
             sedeId: valore.sedeId,
@@ -620,6 +643,7 @@ export function rotteAccessoIspettorePubbliche(
           schema: {
             tags: ['ispezione'],
             summary: 'URL firmato (5 minuti) del pacchetto PDF, se incluso e pronto',
+            querystring: schemaScopoScaricamento,
             response: { 200: schemaScaricamento, 404: schemaErrore, 429: schemaErrore },
           },
         },
@@ -644,7 +668,7 @@ export function rotteAccessoIspettorePubbliche(
             scadenzaSecondi: SCADENZA_URL_SECONDI,
           });
           await registra(ctx, {
-            azione: 'scarica',
+            azione: req.query.scopo === 'anteprima' ? 'anteprima' : 'scarica',
             entitaTipo: 'export_job',
             entitaId: valore.e.id,
             sedeId: valore.sedeId,

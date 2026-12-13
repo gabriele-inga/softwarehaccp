@@ -4,6 +4,7 @@ import {
   STATI_LOTTO_PRODUZIONE,
   UNITA_LOTTO_PRODUZIONE,
   type DatiLottoProduzione,
+  type Fabbisogno,
   type LottiUtilizzabili,
   type StatoLottoProduzione,
   type UnitaLottoProduzione,
@@ -26,6 +27,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryConfigCodiceLotto,
+  queryFabbisogno,
   queryLottiProduzione,
   queryLottiUtilizzabili,
   queryLottoProduzione,
@@ -36,6 +38,8 @@ import { queryContesto } from '../../api/query.js';
 // F-300 (corsia B): composizione della ricetta, per proporre una riga per ingrediente.
 import { queryRicetta } from '../../api/ricette.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
@@ -64,6 +68,154 @@ interface RigaConsumo {
   nome?: string | undefined;
 }
 const rigaVuota = (): RigaConsumo => ({ scelta: '', quantita: '' });
+/** Numero da rimettere in un campo (virgola decimale, senza separatore delle migliaia). */
+const numCampo = (n: number) =>
+  n.toLocaleString('it-IT', { maximumFractionDigits: 3, useGrouping: false });
+
+/** F-243: righe di consumo dalla proposta FEFO (una per lotto proposto, una vuota se nessuno). */
+function righeDaFabbisogno(f: Fabbisogno): RigaConsumo[] {
+  return f.righe.flatMap((r) => {
+    const meta = {
+      materiaPrimaId: r.materiaPrimaId ?? undefined,
+      sottoRicettaId: r.sottoRicettaId ?? undefined,
+      nome: r.nome,
+    };
+    if (r.prelievi.length === 0) return [{ ...rigaVuota(), ...meta }];
+    return r.prelievi.map((p) => ({
+      ...meta,
+      scelta: `${p.tipo === 'materia' ? 'l' : 'p'}:${p.lottoId}`,
+      quantita: numCampo(p.quantita),
+    }));
+  });
+}
+
+/** F-243: dosi, calcolo del fabbisogno e riepilogo per ingrediente con la mancanza. */
+function ProposteFefo({
+  tenantId,
+  sedeId,
+  ricettaId,
+  quantita,
+  unita,
+  onProposta,
+}: {
+  tenantId: string;
+  sedeId: string;
+  ricettaId: string;
+  quantita: number | null;
+  unita: string;
+  onProposta: (righe: RigaConsumo[]) => void;
+}) {
+  const { t } = useTranslation('lottiProduzione');
+  const qc = useQueryClient();
+  const [dosi, setDosi] = useState('');
+  const [esito, setEsito] = useState<Fabbisogno | null>(null);
+  const [errore, setErrore] = useState<unknown>(null);
+  const [inCorso, setInCorso] = useState(false);
+  const titolo = useId();
+
+  function calcola() {
+    const d = numero(dosi);
+    setInCorso(true);
+    setErrore(null);
+    qc.fetchQuery(
+      queryFabbisogno(tenantId, sedeId, {
+        ricettaId,
+        ...(d ? { dosi: d } : quantita ? { quantita, unita } : {}),
+      }),
+    ).then(
+      (f) => {
+        setInCorso(false);
+        setEsito(f);
+        if (f.dosi !== null && f.righe.length > 0) onProposta(righeDaFabbisogno(f));
+      },
+      (e: unknown) => {
+        setInCorso(false);
+        setEsito(null);
+        setErrore(e);
+      },
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby={titolo}
+      className="flex flex-col gap-2 rounded-md border border-bordo p-3"
+    >
+      <h3 id={titolo} className="font-medium">
+        {t('fabbisogno')}
+      </h3>
+      <p className="text-sm text-neutro-600">{t('spiegazioneFabbisogno')}</p>
+      <Campo
+        etichetta={t('dosi')}
+        aiuto={t('aiutoDosi')}
+        inputMode="decimal"
+        value={dosi}
+        onChange={(e) => {
+          setDosi(e.target.value.replace(/[^\d,.]/g, ''));
+        }}
+      />
+      <Pulsante
+        type="button"
+        variante="secondario"
+        className="self-start"
+        disabled={!ricettaId || inCorso}
+        onClick={calcola}
+      >
+        {inCorso ? t('calcoloInCorso') : t('proponi')}
+      </Pulsante>
+      {errore ? <AvvisoErrore errore={errore} /> : null}
+      {esito ? (
+        <div aria-live="polite" className="flex flex-col gap-1 text-sm">
+          {esito.righe.length === 0 ? <p>{t('nessunaComposizione')}</p> : null}
+          {esito.righe.length > 0 && esito.dosi === null ? (
+            <p role="note">{t('dosiNonCalcolabili')}</p>
+          ) : null}
+          {esito.dosi !== null ? (
+            <>
+              <p>{t('dosiUsate', { dosi: num(esito.dosi) })}</p>
+              {esito.dosiCalcolate && !esito.resaIndicata ? <p>{t('resaNonIndicata')}</p> : null}
+              <ul className="flex flex-col gap-1" data-testid="fabbisogno">
+                {esito.righe.map((r) => (
+                  <li key={r.posizione} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {t('riepilogoIngrediente', {
+                        nome: r.nome,
+                        quantita: num(r.quantita ?? 0),
+                        unita: r.unita,
+                      })}
+                    </span>
+                    {r.mancante > 0 ? (
+                      <Badge tono="critico">
+                        {t('mancante', { quantita: num(r.mancante), unita: r.unita })}
+                      </Badge>
+                    ) : (
+                      <Badge tono="successo">{t('coperto')}</Badge>
+                    )}
+                    {r.esclusi.scaduti > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiScaduti', { count: r.esclusi.scaduti })}
+                      </span>
+                    ) : null}
+                    {r.esclusi.respinti > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiRespinti', { count: r.esclusi.respinti })}
+                      </span>
+                    ) : null}
+                    {r.esclusi.unitaDiverse > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiUnita', { count: r.esclusi.unitaDiverse })}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
 
 function CampoSelezione({
   etichetta,
@@ -145,7 +297,16 @@ function OpzioniLotti({
   );
 }
 
-function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+function NuovoLotto({
+  tenantId,
+  sedeId,
+  approva,
+}: {
+  tenantId: string;
+  sedeId: string;
+  /** Senza approvazione un lotto non nasce «rilasciato» (F-211, verificato dall'api). */
+  approva: boolean;
+}) {
   const { t } = useTranslation('lottiProduzione');
   const config = useQuery(queryConfigCodiceLotto(tenantId));
   const disponibili = useQuery(queryLottiUtilizzabili(tenantId, sedeId));
@@ -348,7 +509,7 @@ function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
             setStato(v as (typeof STATI_INIZIALI_LOTTO)[number]);
           }}
         >
-          {STATI_INIZIALI_LOTTO.map((s) => (
+          {STATI_INIZIALI_LOTTO.filter((s) => approva || s !== 'rilasciato').map((s) => (
             <option key={s} value={s}>
               {t(`stati.${s}`)}
             </option>
@@ -357,6 +518,17 @@ function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-medium">{t('consumi')}</legend>
           <p className="text-sm text-neutro-600">{t('spiegazioneConsumi')}</p>
+          {ricettaId ? (
+            <ProposteFefo
+              key={ricettaId}
+              tenantId={tenantId}
+              sedeId={sedeId}
+              ricettaId={ricettaId}
+              quantita={numero(quantita)}
+              unita={unita}
+              onProposta={setRighe}
+            />
+          ) : null}
           {righe.map((r, i) => (
             <div
               key={i}
@@ -453,6 +625,45 @@ function DettaglioLotto({
           </li>
         ))}
       </ul>
+      {/* F-207: costo effettivo dai lotti consumati (solo a chi vede i costi). */}
+      {dettaglio.data?.costoEffettivo !== undefined ? (
+        <p className="text-sm">
+          {dettaglio.data.costoEffettivo === null
+            ? t('costoEffettivoIncompleto')
+            : t('costoEffettivo', {
+                costo: dettaglio.data.costoEffettivo.toLocaleString('it-IT', {
+                  style: 'currency',
+                  currency: 'EUR',
+                }),
+                unita: lotto.unita,
+              })}
+        </p>
+      ) : null}
+      {/* F-205: spedizioni del lotto ai clienti (a valle). */}
+      <h3 className="font-medium">{t('spedizioniDi')}</h3>
+      {dettaglio.data?.spedizioni.length === 0 ? <p>{t('nessunaSpedizione')}</p> : null}
+      <ul className="flex flex-col gap-1 text-sm empty:hidden">
+        {dettaglio.data?.spedizioni.map((s) => (
+          <li key={s.spedizioneId}>
+            {t('spedizione', {
+              data: dataIt(s.speditaIl),
+              cliente: s.citta ? `${s.cliente} (${s.citta})` : s.cliente,
+              quantita: num(s.quantita),
+              unita: t(`unitaValori.${lotto.unita}`),
+            })}
+            {s.documento ? ` · ${t('documentoSpedizione', { documento: s.documento })}` : null}
+          </li>
+        ))}
+      </ul>
+      {/* F-206: albero completo fino ai clienti, simulazione di richiamo e blocco. */}
+      <Link
+        to="/t/$tenantId/tracciabilita/clienti"
+        params={{ tenantId }}
+        search={{ produzione: lotto.id }}
+        className="flex min-h-tocco items-center self-start font-medium text-accento underline"
+      >
+        {t('alberoClienti')}
+      </Link>
       {lotto.note ? <p className="text-sm">{lotto.note}</p> : null}
       <p className="text-sm text-neutro-600">{t('operatore', { nome: lotto.operatore })}</p>
       {approva ? (
@@ -485,8 +696,10 @@ function DettaglioLotto({
             </Pulsante>
           </div>
           {stato.error ? <ErroreLottoProduzione errore={stato.error} /> : null}
-          {lotto.riusi > 0 ? (
-            <p className="text-sm text-neutro-600">{t('nonEliminabile')}</p>
+          {lotto.riusi > 0 || lotto.numeroSpedizioni > 0 ? (
+            <p className="text-sm text-neutro-600">
+              {lotto.riusi > 0 ? t('nonEliminabile') : t('nonEliminabileSpedito')}
+            </p>
           ) : (
             <Pulsante
               type="button"
@@ -579,8 +792,8 @@ export function PaginaLottiProduzione() {
     enabled: sede !== undefined,
   });
   const permessi = contesto.data?.permessi;
-  const scrive = ['scrittura', 'gestione'].includes(permessi?.registri.livello ?? 'nessuno');
-  const approva = permessi?.registri.approvazione ?? false;
+  const scrive = ['scrittura', 'gestione'].includes(permessi?.produzione.livello ?? 'nessuno');
+  const approva = permessi?.produzione.approvazione ?? false;
   const filtrato = Boolean(filtroStato || cerca.trim());
   return (
     <ContenitorePagina larghezza="stretta">
@@ -594,7 +807,9 @@ export function PaginaLottiProduzione() {
           {t('impostaCodici')}
         </Link>
       ) : null}
-      {scrive && sede ? <NuovoLotto tenantId={tenantId} sedeId={sede.id} /> : null}
+      {scrive && sede ? (
+        <NuovoLotto tenantId={tenantId} sedeId={sede.id} approva={approva} />
+      ) : null}
       <Scheda spaziatura="nessuno" className="overflow-hidden">
         <div className="flex flex-col gap-3 p-4">
           <IntestazioneScheda titolo={t('titolo')} />
@@ -623,12 +838,13 @@ export function PaginaLottiProduzione() {
             />
           </div>
           {sede ? (
-            <a
-              href={urlCsvLottiProduzione(tenantId, sede.id)}
+            // F-237: il CSV si apre nel visualizzatore, da cui si scarica.
+            <ApriFile
+              sorgente={sorgenteUrl(t('titolo'), urlCsvLottiProduzione(tenantId, sede.id))}
               className="flex min-h-tocco items-center self-start font-medium text-accento underline"
             >
               {t('scaricaCsv')}
-            </a>
+            </ApriFile>
           ) : null}
         </div>
         {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
