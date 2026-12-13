@@ -41,8 +41,8 @@ export interface EsempioRegionale {
 
 /**
  * Esempi per Regione, solo dove l'atto (o una pagina ufficiale della Regione, dell'ASL o del
- * bollettino) è stato letto; altrove nessun esempio (Molise).
- * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md, F-326-esempi-regionali.md, F-327-esempi-regionali.md, F-328-esempi-regionali.md
+ * bollettino) è stato letto (ora tutte le 21).
+ * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md, F-326-esempi-regionali.md, F-327-esempi-regionali.md, F-328-esempi-regionali.md, F-329-esempio-molise.md
  */
 export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioRegionale[]>> = {
   abruzzo: [
@@ -151,6 +151,17 @@ export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioReg
       link: 'https://static.regione.marche.it/portals/0/Turismo%20Sport%20Tempo%20Libero/Turismo/Strutture%20Ricettive/Altre%20strutture/Allegato%20B.pdf',
       fonte:
         'L.R. Marche n. 9/2006, art. 34 c. 6 (mod. L.R. 28/2020); Regione Marche, Allegato B sul corso per B&B (2022), punti 4 e 6',
+    },
+  ],
+  molise: [
+    {
+      tipo: 'formazione',
+      titolo: 'Attestato alimentaristi (base e specifico)',
+      descrizione:
+        'Corso di base di almeno 6 ore (3 di igiene generale e 3 specifiche per l’attività) con test finale; chi ha mansioni a contatto diretto con gli alimenti (elenco B) consegue anche l’attestato specifico. L’attestato vale 5 anni; prima della scadenza serve un aggiornamento di 3 ore, che vale 3 anni. Ammessa la formazione a distanza.',
+      link: 'https://www.regione.molise.it/flex/cm/pages/ServeBLOB.php/L/IT/IDPagina/15639',
+      fonte:
+        'DGR Molise n. 372 dell’08/04/2008, All. B, punti 6, 8 e 10 (BURM n. 11 del 16/05/2008); Circolari regionali n. 3 del 14/02/2013 e n. 4 del 29/04/2013',
     },
   ],
   pa_bolzano: [
