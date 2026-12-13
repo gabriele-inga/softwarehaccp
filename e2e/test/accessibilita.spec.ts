@@ -120,6 +120,7 @@ test('Accessibilità: axe e bersagli toccabili sulle pagine principali', async (
     '/impostazioni/punti-controllo',
     '/preparazione-controllo', // F-229
     '/procedure', // F-231
+    '/documenti/manuale/autocontrollo', // F-210
   ]) {
     await pronta(page, `${t}${p}`);
     await controlla(p || '/oggi');

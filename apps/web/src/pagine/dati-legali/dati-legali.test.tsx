@@ -260,9 +260,10 @@ describe('titolare, SCIA e visura', () => {
     });
 
     // Dati personali: scaricabili e cancellabili dopo conferma.
+    // F-237: si aprono nel visualizzatore, la richiesta parte solo all'apertura.
     expect(
-      screen.getByRole('link', { name: 'Scarica i dati del titolare (JSON)' }).getAttribute('href'),
-    ).toBe(`/api/v1/t/${T}/azienda/dati-legali/titolare/export`);
+      screen.getByRole('button', { name: 'Scarica i dati del titolare (JSON)' }),
+    ).toBeDefined();
     vi.stubGlobal('confirm', () => true);
     fireEvent.click(screen.getByRole('button', { name: 'Cancella i dati del titolare' }));
     expect(await screen.findByText('Dati personali del titolare cancellati.')).toBeDefined();

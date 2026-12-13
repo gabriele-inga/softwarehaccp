@@ -25,6 +25,11 @@
 | `dashboard` | Dashboard, scadenze, andamento |
 | `export` | PDF, pacchetto ispezione, export completo (quest'ultimo solo Admin) |
 | `audit` | Consultazione dell'audit log |
+| `produzione` | Lotti di produzione, consumi, fabbisogno e proposta FEFO (F-204, F-243, F-248) |
+| `spedizioni` | Spedizioni della sede (F-205, F-248) |
+| `richiami` | Albero di tracciabilità fino ai clienti, blocco dei lotti, registro di simulazioni, ritiri e richiami (F-206, F-244, F-248) |
+| `food_cost` | Food cost dei prodotti e costo effettivo dei lotti (F-207, F-248) |
+| `report` | Statistiche e cruscotto di produzione (F-208, F-245, F-248) |
 
 ## Matrice default ruolo × funzionalità
 | Funzionalità | Amministratore | Responsabile HACCP | Dipendente | Consulente esterno | Auditor |
@@ -42,6 +47,13 @@
 | dashboard | L | L | — (vede solo "Oggi") | L | L |
 | export | S (+ export completo) | S | — | S | S (solo pacchetto ispezione, se concesso) |
 | audit | L | L (proprie sedi) | — | L | — |
+| produzione | G + A | S + A | S | L | L |
+| spedizioni | G + A | S + A | S | L | L |
+| richiami | G + A | S + A | S | L | L |
+| food_cost | G | L | — | S | L |
+| report | L | L | L | L | L |
+
+F-248: le ultime cinque righe replicano i permessi che quei moduli usavano prima (`registri` per produzione, spedizioni e richiami; `anagrafica` per il food cost; `registri` in lettura per statistiche e cruscotto), così il passaggio non cambia nulla a chi non ha override. Gli override su `registri` o `anagrafica` non valgono più per questi moduli.
 
 ## Tetti per ruolo (un override non può superarli)
 | Ruolo | Tetto |
@@ -91,11 +103,55 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
 
 ## Lotti di produzione (F-204, corsia A)
-- Vedere lotti, consumi e CSV: `registri` in lettura sulla sede.
-- Registrare un lotto con i consumi: `registri` in scrittura (anche il Dipendente).
-- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `registri` (Admin, Responsabile HACCP).
-- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
-- I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
+- Vedere lotti, consumi e CSV: `produzione` in lettura sulla sede (F-248; prima `registri`).
+- Registrare un lotto con i consumi: `produzione` in scrittura (anche il Dipendente).
+- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `produzione` (Admin, Responsabile HACCP).
+- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `produzione` o `registri` in scrittura (per sapere se il codice si genera).
+- Fabbisogno dalla ricetta e lotti proposti (F-243): `produzione` in lettura sulla sede; lo scarico resta la registrazione del lotto (`produzione` in scrittura).
+- Il costo effettivo nel dettaglio del lotto: in più `food_cost` in lettura.
+
+## Clienti delle spedizioni e spedizioni (F-205, corsia A)
+- Vedere i clienti delle spedizioni: `anagrafica` in lettura, oppure `spedizioni` in scrittura in una sede (chi spedisce sceglie il cliente). CSV: `anagrafica` in lettura.
+- Aggiungere, modificare, disattivare un cliente: `anagrafica` in scrittura (Admin, Consulente).
+- Vedere le spedizioni della sede e il CSV: `spedizioni` in lettura (F-248; prima `registri`); registrarle: `spedizioni` in scrittura (anche il Dipendente); eliminarle: approvazione su `spedizioni`.
+
+## Codici lotto interni delle materie prime (F-240, corsia A)
+- Formato del codice interno dei lotti ricevuti e codici delle materie prime: `config_registri` in scrittura; lettura anche con `registri` in scrittura.
+- Scrivere a mano il codice interno all'arrivo (o lasciarlo generare): `registri` in scrittura sulla sede, come gli altri dati del lotto ricevuto.
+
+## Tracciabilità fino ai clienti e richiamo (F-206, corsia A)
+- Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `richiami` in lettura sulla sede (F-248; prima `registri`).
+- Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `richiami` (Admin, Responsabile HACCP; il Dipendente no).
+- Registro dei richiami (F-244): vederlo con `richiami` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `richiami` (ritiro e richiamo bloccano i lotti).
+- Avviso al consumatore e di revoca di un richiamo (F-249): leggerlo con `richiami` in lettura; compilarlo, caricare le foto e stamparlo con l'approvazione su `richiami`. Le foto si caricano con `richiami` in scrittura sulla sede.
+
+## Food cost (F-207, corsia A)
+- Vedere il food cost dei prodotti e il costo effettivo nel dettaglio dei lotti di produzione: `food_cost` in lettura (F-248; prima `anagrafica`; i costi sono dati aziendali, non di sede).
+- Modificare i parametri (manodopera, energia, spese generali, imballo, etichetta, margine obiettivo, IVA, prezzo attuale): `food_cost` in scrittura o gestione.
+- Scrivere il costo d'acquisto di un lotto ricevuto: `registri` in scrittura sulla sede, come gli altri dati del lotto.
+
+## Statistiche (F-208, corsia A)
+- Vedere le statistiche della sede e scaricarne il CSV: `report` in lettura sulla sede (F-248; prima `registri`).
+- Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `food_cost` in lettura.
+
+## Cruscotto di produzione (F-245, corsia A)
+- Vedere il cruscotto della sede: `report` in lettura sulla sede (F-248). Sola lettura: le azioni rapide portano alle pagine dei moduli, ognuna con i suoi permessi.
+
+## Profili "Produzione" e "Magazzino" (F-248, corsia A)
+- Nell'editor dei permessi di un membro (F-021) si può **partire da un profilo**: compila gli override dell'ambito scelto (tutte le sedi o una sede), ridotti al tetto del ruolo; ogni voce si cambia prima di salvare. Non sono ruoli nuovi: il ruolo resta (di solito Dipendente) e il salvataggio segue le regole di sicurezza (chi concede non supera quanto possiede, audit prima/dopo).
+- **Produzione**: `registri` S, `produzione` S, `spedizioni` L, `richiami` L, `report` L, `food_cost` —.
+- **Magazzino**: `registri` S (ricevimento merci), `produzione` L, `spedizioni` S, `richiami` L, `report` L, `food_cost` —.
+- Sono valori dimostrativi (`packages/shared/src/permessi.ts`, `VOCI_PROFILI_PERMESSI`): l'organizzazione del lavoro è dell'azienda, nessun obbligo normativo.
+
+## Documenti scritti nel software (F-238, corsia A)
+- Leggere il testo di un documento: `documenti` in lettura, con le regole dell'archivio (sede e categorie visibili ai dipendenti). La bozza non salvata la vede solo chi può scrivere.
+- Scrivere, salvare la bozza e salvare il testo come nuova versione: `documenti` in scrittura sulla sede del documento (o aziendale), come il caricamento di una versione; l'approvazione delle versioni resta quella di F-058.
+
+## Pulsante di emergenza (F-209, corsia A)
+- Vedere il pulsante, le emergenze della sede e i tipi: `registri` in lettura.
+- Attivare un'emergenza (due passaggi), segnare i passi, aggiungere note e foto: `registri` in scrittura sulla sede (anche il Dipendente e il dispositivo condiviso).
+- Chiudere l'emergenza con l'esito: approvazione su `registri`. La verifica firmata è quella della NC aperta dall'emergenza (permessi `nc`, F-053).
+- Scrivere e modificare i tipi di emergenza (passi, contatti, gravità, chi avvisare): `config_registri` in scrittura (es. Consulente, Amministratore).
 
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
@@ -113,3 +169,8 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Area `piano`. Vedere: `piano` in lettura sulla sede della procedura (aziendale: in almeno una sede). Il **Dipendente** vede solo le procedure con una versione approvata, e solo il testo approvato (come "solo versione in vigore" del piano); l'Auditor vede anche le bozze.
 - Adottare un modello, modificare, archiviare e ripristinare: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Per le procedure aziendali vale il permesso aziendale (docs/08 "Ambito sede").
 - Approvare con la firma (nuova versione in vigore): approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
+
+## Manuale di autocontrollo (F-210, corsia A)
+- Area `documenti`. Comporre la bozza (vedere i capitoli composti, scegliere la tipologia, modificare i testi): `documenti` in **scrittura** sulla sede (Admin, Responsabile HACCP, Consulente). Chi ha solo la lettura (Dipendente, Auditor) non vede la bozza: vede il manuale approvato dalla pagina del manuale HACCP (F-174), che è il documento in vigore.
+- Generare il PDF: `documenti` in scrittura **e** `export` in scrittura sulla sede.
+- Approvare la versione generata con la firma: approvazione `A` su `documenti` (come ogni versione del manuale HACCP, F-058).

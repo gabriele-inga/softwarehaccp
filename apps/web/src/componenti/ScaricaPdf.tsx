@@ -1,25 +1,31 @@
 import type { RichiestaExport } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { queryEsportazione, useRichiediExport } from '../api/export.js';
+import { queryEsportazione, urlEsportazione, useRichiediExport } from '../api/export.js';
 import { AvvisoErrore } from './AvvisoErrore.js';
+import { ApriFile } from './anteprima/ApriFile.js';
+import { sorgenteUrl } from './anteprima/sorgenti.js';
 
 /**
- * F-165: chiede un PDF al worker e, appena pronto, mostra il collegamento per aprirlo (resta
- * comunque tra le esportazioni).
+ * F-165: chiede un PDF al worker e, appena pronto, mostra il pulsante per aprirlo nel
+ * visualizzatore (F-237; resta comunque tra le esportazioni).
  */
 export function ScaricaPdf({
   tenantId,
   richiesta,
   etichetta,
   etichettaAccessibile,
+  nome,
 }: {
   tenantId: string;
   richiesta: RichiestaExport;
   etichetta: string;
   etichettaAccessibile?: string;
+  /** Titolo del visualizzatore (default: "PDF generato"). */
+  nome?: string;
 }) {
   const { t } = useTranslation('moduli');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const richiedi = useRichiediExport(tenantId);
   const id = richiedi.data?.id;
   const stato = useQuery({ ...queryEsportazione(tenantId, id ?? ''), enabled: id !== undefined });
@@ -46,14 +52,14 @@ export function ScaricaPdf({
         </span>
       ) : null}
       {e?.stato === 'completato' && e.url ? (
-        <a
-          href={e.url}
-          target="_blank"
-          rel="noopener"
+        <ApriFile
+          sorgente={sorgenteUrl(nome ?? tAnteprima('pdfGenerato'), () =>
+            urlEsportazione(tenantId, e.id),
+          )}
           className="flex min-h-tocco items-center self-start font-medium text-accento underline hover:text-accento-scuro"
         >
           {t('apriPdf')}
-        </a>
+        </ApriFile>
       ) : null}
       {e?.stato === 'errore' ? (
         <span className="text-sm text-tono-critico">{t('errore')}</span>

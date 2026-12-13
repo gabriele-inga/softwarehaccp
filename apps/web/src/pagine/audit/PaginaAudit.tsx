@@ -12,6 +12,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parametriAudit, queryAudit, verificaAudit, type FiltriAuditWeb } from '../../api/audit.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk } from '../accesso/comune.js';
 
@@ -31,6 +33,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2);
  */
 export function PaginaAudit() {
   const { t } = useTranslation('audit');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const { tenantId } = rotta.useParams();
   const [filtri, setFiltri] = useState<FiltriAuditWeb>({});
   const voci = useInfiniteQuery(queryAudit(tenantId, filtri));
@@ -75,12 +78,14 @@ export function PaginaAudit() {
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
         <Pulsante asChild variante="secondario">
-          <a
-            href={`/api/v1/t/${encodeURIComponent(tenantId)}/audit.csv${parametriAudit(filtri)}`}
-            download
+          <ApriFile
+            sorgente={sorgenteUrl(
+              tAnteprima('nomi.registroAudit'),
+              `/api/v1/t/${encodeURIComponent(tenantId)}/audit.csv${parametriAudit(filtri)}`,
+            )}
           >
             {t('csv')}
-          </a>
+          </ApriFile>
         </Pulsante>
         <Pulsante
           variante="secondario"

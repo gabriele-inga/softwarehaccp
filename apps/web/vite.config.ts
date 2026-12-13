@@ -42,6 +42,9 @@ export default defineConfig({
         // Solo la shell statica: le API non vanno mai servite dalla cache (offline in F-037).
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // F-237: i motori dell'anteprima (pdf.js, conversione Word) si scaricano solo quando
+        // si apre un file: fuori dalla precache (~1,9 MB in meno a ogni installazione).
+        globIgnores: ['**/pdf.worker*.js', '**/motore-pdf-*.js', '**/motore-word-*.js'],
         // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
         importScripts: ['push-sw.js'],
       },
@@ -54,6 +57,9 @@ export default defineConfig({
       origineStorage: process.env.S3_ENDPOINT_PUBBLICO ?? process.env.S3_ENDPOINT,
     }),
   },
+  // F-237: i motori dell'anteprima, importati solo a richiesta, pre-ottimizzati all'avvio del
+  // server di sviluppo (altrimenti la prima apertura di un file ricaricherebbe la pagina).
+  optimizeDeps: { include: ['pdfjs-dist/legacy/build/pdf.mjs', 'mammoth'] },
   server: {
     port: 5173,
     proxy: {

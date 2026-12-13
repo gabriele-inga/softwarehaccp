@@ -1,10 +1,10 @@
 import type { StatoScadenza } from '@haccp/shared';
 import { formattaData } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
-import { useQuery } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { queryUrlFile } from '../../api/file.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 
 /** Data `YYYY-MM-DD` in formato italiano senza passare dal fuso orario. */
 export const dataIt = (d: string) => d.split('-').reverse().join('/');
@@ -25,7 +25,10 @@ export function StatoScadenzaDoc({
   return <IndicatoreStato stato="ok">{testo}</IndicatoreStato>;
 }
 
-/** Collegamento di download (URL firmato; lo scaricamento finisce nell'audit). */
+/**
+ * Apertura di un file nel visualizzatore (F-237): l'URL firmato si chiede solo all'apertura
+ * (`anteprima` nell'audit) o al clic su "Scarica" (`scarica`).
+ */
 export function Scarica({
   tenantId,
   fileId,
@@ -35,19 +38,16 @@ export function Scarica({
   fileId: string;
   nome: string;
 }) {
-  const { t } = useTranslation('documenti');
-  const url = useQuery(queryUrlFile(tenantId, fileId));
+  const { t } = useTranslation('anteprima');
   return (
-    <a
-      href={url.data?.url}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={t('scarica', { nome })}
-      className="inline-flex min-h-tocco items-center gap-2 font-medium text-accento underline"
+    <ApriFile
+      sorgente={sorgenteFile(tenantId, fileId, nome)}
+      aria-label={t('apri', { nome })}
+      className="inline-flex min-h-tocco items-center gap-2 text-left font-medium text-accento underline"
     >
-      <Download aria-hidden="true" className="size-5" />
+      <FileText aria-hidden="true" className="size-5 shrink-0" />
       {nome}
-    </a>
+    </ApriFile>
   );
 }
 
