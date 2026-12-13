@@ -16,7 +16,7 @@ Contesto già deciso, da non riaprire qui:
 | # | Punto | Esito | Feature toccate |
 |---|---|---|---|
 | A1 | Q-114 Servizi AI esterni | **Deciso in parte (2026-12-13):** si sblocca solo F-141; fornitore e assistente AI da una pianificazione dedicata | F-141, F-151 |
-| A2 | Q-108 Notifiche SMS/WhatsApp | da trattare | F-115 |
+| A2 | Q-108 Notifiche SMS/WhatsApp | **Deciso (2026-12-13):** niente SMS né WhatsApp; bastano notifiche in-app, email e push | F-115 |
 | A3 | Q-107 Sensori di temperatura | da trattare | F-113, F-149, F-150 |
 | A4 | Q-109 Lingue aggiuntive | da trattare | F-109 |
 | A5 | Q-112 Docker nei test | da trattare | — |
@@ -69,3 +69,33 @@ Contesto già deciso, da non riaprire qui:
   - F-141 da `[!]` a `[ ]`, con questa nota: «fornitore da scegliere nella pianificazione dell'assistente AI (Q-114); lettore dietro un'interfaccia neutra, in demo e nei test un lettore finto, nessuna chiamata esterna finché il fornitore non è scelto».
   - F-151 resta `[!]`, con «Bloccata da: pianificazione dell'assistente AI (Q-114), Q-022».
 - Pianificazione dell'assistente: sessione separata (proposta di prompt preparata in questa sessione). Il risultato atteso è un documento di proposta da discutere, non codice.
+
+### A2. Q-108 — Canali di notifica: SMS e WhatsApp
+
+**Decisione (2026-12-13, Gabriele):** **niente SMS né WhatsApp.** Bastano i canali già fatti:
+- notifiche nell'app;
+- email immediate e riepilogo giornaliero (F-071);
+- push web (F-094).
+
+**Motivazione:**
+- I canali attuali coprono i controlli mancati, i valori fuori limite, le NC e le scadenze.
+- Un SMS servirebbe solo per avvisare subito qualcuno che non guarda né l'app né la posta, per esempio un allarme notturno dei sensori. Questo caso si potrà riaprire se un cliente lo chiede.
+- In più, SMS e WhatsApp portano:
+  - un sub-responsabile in più;
+  - la gestione dei numeri di telefono degli utenti;
+  - per WhatsApp, la verifica Business di Meta, i template approvati e il consenso dei destinatari.
+
+**Opzioni valutate:**
+
+| Opzione | Costo indicativo |
+|---|---|
+| SMS solo per gli allarmi critici, dopo i sensori | circa 0,05–0,07 € + IVA a SMS con [OVHcloud](https://www.ovhcloud.com/it/sms/prices/); circa 0,09 $ con [Twilio](https://www.twilio.com/sms/pricing/it) |
+| SMS + WhatsApp nell'Enterprise (default precedente) | WhatsApp «utility» circa 0,025–0,03 a messaggio ([listino Meta](https://developers.facebook.com/docs/whatsapp/pricing); cifre per l'Italia da fonti terze) |
+| Solo WhatsApp | come sopra |
+| Telegram | gratuito, ma nessun DPA praticabile |
+
+**Nota per iPhone.** Le push web arrivano solo con iOS/iPadOS 16.4 o successivo e con la PWA aggiunta alla schermata Home (già spiegato nel profilo da F-094). Per chi non la installa resta l'email.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-108: stato «RISPOSTA (2026-12-13)», niente SMS/WhatsApp.
+- `FEATURES.md`: F-115 → `[x] ANNULLATA – Q-108 (2026-12-13): bastano in-app, email e push; si riapre con una feature nuova se un cliente chiede gli SMS per gli allarmi critici`.
