@@ -1,4 +1,5 @@
 import { Avviso, classiControllo, ContenitorePagina, Pulsante, Scheda } from '@haccp/ui';
+import type { TipologiaAttivita } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -15,6 +16,11 @@ import {
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import {
+  ProcedureDaAdottare,
+  SelettoreTipologia,
+  useProcedureAdottate,
+} from '../procedure/PacchettoAvvio.js';
 import { RegioneAvvio } from '../regionale/avvio.js';
 
 const rotta = getRouteApi('/t/$tenantId/avvio');
@@ -216,6 +222,10 @@ function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => v
   const template = useQuery(queryTemplate(tenantId));
   const modelli = useQuery(queryModelli(tenantId));
   const [scelti, setScelti] = useState<string[]>([]);
+  // F-104: tipologia di attività e procedure del pacchetto di partenza (proposta modificabile).
+  const [tipologia, setTipologia] = useState<TipologiaAttivita | null>(null);
+  const [procedure, setProcedure] = useState<string[]>([]);
+  const { puoScrivere, adottate } = useProcedureAdottate(tenantId);
   const attivi = new Set((modelli.data?.modelli ?? []).map((m) => m.template));
   const attiva = useMutation({
     mutationFn: async () => {
@@ -224,9 +234,18 @@ function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => v
           codice,
         });
       }
+      // Dopo i registri, così la procedura adottata li trova già attivi e li collega.
+      if (puoScrivere && tipologia) {
+        for (const modelloCodice of procedure.filter((c) => !adottate.has(c))) {
+          await api.post(`/t/${encodeURIComponent(tenantId)}/procedure`, {
+            modelloCodice,
+            sedeId: null,
+          });
+        }
+      }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: chiaviQuery.modelli(tenantId) });
+      await queryClient.invalidateQueries({ queryKey: ['t', tenantId] });
       onFine();
     },
   });
@@ -237,6 +256,14 @@ function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => v
           <p>{t('avvisoConsulente')}</p>
         </Avviso>
       </div>
+      <SelettoreTipologia
+        valore={tipologia}
+        onCambia={(p) => {
+          setTipologia(p?.tipologia ?? null);
+          setScelti(p ? [...p.templateRegistro] : []);
+          setProcedure(p ? [...p.procedure] : []);
+        }}
+      />
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 font-medium">{t('registriDaAttivare')}</legend>
         {(template.data?.template ?? []).map((x) => (
@@ -259,6 +286,9 @@ function PassoRegistri({ tenantId, onFine }: { tenantId: string; onFine: () => v
           </label>
         ))}
       </fieldset>
+      {tipologia ? (
+        <ProcedureDaAdottare tenantId={tenantId} scelte={procedure} onCambia={setProcedure} />
+      ) : null}
       {attiva.error ? <AvvisoErrore errore={attiva.error} /> : null}
       <Pulsante
         dimensione="grande"

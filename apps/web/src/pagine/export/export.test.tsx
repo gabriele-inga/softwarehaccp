@@ -144,8 +144,9 @@ describe('esportazioni', () => {
       },
     ]);
     stato = 'completato';
-    const link = await screen.findByRole('link', { name: 'Scarica' }, { timeout: 5000 });
-    expect(link.getAttribute('href')).toBe('http://storage.test/prova.pdf');
+    // F-237: si apre nel visualizzatore (nessun collegamento diretto allo storage).
+    expect(await screen.findByRole('button', { name: 'Apri' }, { timeout: 5000 })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Scarica' })).toBeNull();
     expect(screen.getByText(/Pronto · scaricabile fino al 09\/10\/26/)).toBeDefined();
   });
 

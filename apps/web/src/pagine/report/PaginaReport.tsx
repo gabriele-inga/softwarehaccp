@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
 import { parametriConfronto, queryConfronto } from '../../api/report.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 
@@ -48,6 +50,7 @@ function Celle({ p, c }: { p: ValoriPeriodo; c: ValoriPeriodo }) {
 /** F-099: confronto tra sedi e periodi (funzione Pro), con CSV e PDF. */
 export function PaginaReport() {
   const { t } = useTranslation('report');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const { tenantId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const oggi = dataLocale(new Date());
@@ -202,13 +205,15 @@ export function PaginaReport() {
                 </table>
               </div>
               <div className="flex flex-wrap gap-4">
-                <a
-                  href={`/api/v1/t/${encodeURIComponent(tenantId)}/report/confronto.csv?${parametriConfronto(filtri)}`}
-                  className="flex min-h-tocco items-center font-medium text-accento underline"
-                  download
+                <ApriFile
+                  sorgente={sorgenteUrl(
+                    tAnteprima('nomi.confrontoSedi'),
+                    `/api/v1/t/${encodeURIComponent(tenantId)}/report/confronto.csv?${parametriConfronto(filtri)}`,
+                  )}
+                  className="flex min-h-tocco items-center text-left font-medium text-accento underline"
                 >
                   {t('scaricaCsv')}
-                </a>
+                </ApriFile>
                 {esporta ? (
                   <ScaricaPdf
                     tenantId={tenantId}

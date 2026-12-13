@@ -72,7 +72,19 @@ import { rotteRiesame } from './riesame/rotte.js';
 import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
+import { rotteRicerca } from './ricerca/rotte.js';
+import { rotteQuestionarioPiano } from './piano/questionario.js';
+import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
+import { rotteSpedizioni } from './spedizioni/rotte.js';
+import { rotteTracciabilita } from './lotti/tracciabilita.js';
+import { rotteRichiami } from './lotti/richiami.js';
+import { rotteAvvisiRichiamo } from './lotti/avvisi-richiamo.js';
+import { rotteFoodCost } from './lotti/food-cost.js';
+import { rotteStatistiche } from './lotti/statistiche.js';
+import { rotteEmergenze } from './emergenze/rotte.js';
+import { rotteCruscottoProduzione } from './lotti/cruscotto.js';
+import { rotteTestiDocumento } from './testi/rotte.js';
 import { rottePlanimetrie } from './planimetrie/rotte.js';
 
 // ── fine corsia A ──
@@ -271,7 +283,19 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
+        rotteRicerca(t, dipendenze); // F-246
+        rotteQuestionarioPiano(t, dipendenze); // F-153
+        rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
         rotteLottiProduzione(t, dipendenze); // F-204
+        rotteSpedizioni(t, dipendenze); // F-205
+        rotteTracciabilita(t, dipendenze); // F-206
+        rotteRichiami(t, dipendenze); // F-244
+        rotteAvvisiRichiamo(t, dipendenze); // F-249
+        rotteFoodCost(t, dipendenze); // F-207
+        rotteStatistiche(t, dipendenze); // F-208
+        rotteEmergenze(t, dipendenze); // F-209
+        rotteCruscottoProduzione(t, dipendenze); // F-245
+        rotteTestiDocumento(t, { db: dipendenze.db, archivio }); // F-238, F-251
         rottePlanimetrie(t, { db: dipendenze.db, archivio }); // F-226
 
         // ── fine corsia A ──

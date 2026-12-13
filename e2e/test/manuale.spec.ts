@@ -21,7 +21,7 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
   await expect(page.getByRole('heading', { name: 'Versione in vigore' })).toBeVisible();
   const versioni = page.getByRole('region', { name: 'Tutte le versioni' });
   await expect(
-    versioni.getByRole('link', { name: 'Scarica Manuale HACCP - Trattoria da Esempio.pdf' }),
+    versioni.getByRole('button', { name: 'Apri Manuale HACCP - Trattoria da Esempio.pdf' }),
   ).toBeVisible();
 
   // Nuova versione: resta in attesa finché non si approva, poi è l'unica in vigore. I due
@@ -47,7 +47,7 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
     await page.getByLabel('La tua password').fill(demo.password);
     await page.getByRole('button', { name: 'Firma', exact: true }).click();
     await expect(versioni.getByText('In attesa di approvazione')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: `Scarica ${nome}` }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: `Apri ${nome}` }).first()).toBeVisible();
     await expect(page.getByLabel('File del manuale')).toBeVisible();
   }
 
@@ -55,6 +55,6 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
   await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
   const sezione = page.getByRole('region', { name: 'Manuale HACCP della sede' });
   await expect(sezione).toBeVisible();
-  await expect(sezione.getByRole('link', { name: 'Scarica Manuale HACCP' })).toBeVisible();
+  await expect(sezione.getByRole('button', { name: 'Apri Manuale HACCP' })).toBeVisible();
   await expect(sezione.getByText(/in vigore · approvata il/)).toBeVisible();
 });

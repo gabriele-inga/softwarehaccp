@@ -65,7 +65,21 @@ export * from './riesame.js';
 export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
+export * from './ricerca.js';
+export * from './dati-normativi/pacchetti-tipologia.js';
+export * from './questionario-piano.js';
+export * from './manuale-autocontrollo.js';
 export * from './lotti-produzione.js';
+export * from './spedizioni.js';
+export * from './tracciabilita.js';
+export * from './fabbisogno.js';
+export * from './richiami.js';
+export * from './food-cost.js';
+export * from './statistiche.js';
+export * from './emergenze.js';
+export * from './cruscotto-produzione.js';
+export * from './testi-documento.js';
+export * from './avviso-richiamo.js';
 export * from './planimetrie.js';
 
 // ── fine corsia A ──

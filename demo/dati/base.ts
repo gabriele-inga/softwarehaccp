@@ -9,6 +9,64 @@ import type postgres from 'postgres';
 /** Password di tutti gli utenti demo (solo in locale). */
 export const PASSWORD_DEMO = 'demo-haccp-2026';
 
+/**
+ * F-257: fuso della demo, lo stesso dell'app (`FUSO_ORARIO` di `@haccp/shared`) e del browser
+ * degli E2E. Ogni «oggi», «ieri» o «tra n giorni» dei dati demo si calcola qui, mai in UTC
+ * (`toISOString().slice(0, 10)`): tra le 23 e mezzanotte UTC a Roma è già il giorno dopo.
+ */
+export const FUSO_DEMO = 'Europe/Rome';
+
+/** Data `YYYY-MM-DD` di un istante nel fuso della demo. */
+export function dataDemo(istante: Date = new Date()): string {
+  return istante.toLocaleDateString('sv-SE', { timeZone: FUSO_DEMO });
+}
+
+/** Giorno di calendario nel fuso della demo, `delta` giorni dopo oggi (prima se negativo). */
+export function giornoDemo(delta = 0, adesso: Date = new Date()): string {
+  const [anno, mese, giorno] = dataDemo(adesso).split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(anno, mese - 1, giorno + delta)).toISOString().slice(0, 10);
+}
+
+/** Minuti di cui il fuso della demo è avanti rispetto a UTC in un istante (60 o 120 a Roma). */
+function scartoMinuti(istante: Date): number {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: FUSO_DEMO,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+      .formatToParts(istante)
+      .map((x) => [x.type, Number(x.value)]),
+  ) as Record<'year' | 'month' | 'day' | 'hour' | 'minute', number>;
+  const locale = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  return Math.round((locale - Math.floor(istante.getTime() / 60_000) * 60_000) / 60_000);
+}
+
+/** Mezzanotte nel fuso della demo del giorno `delta` rispetto a oggi, come istante. */
+export function mezzanotteDemo(delta = 0, adesso: Date = new Date()): Date {
+  const [anno, mese, giorno] = giornoDemo(delta, adesso).split('-').map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const utc = Date.UTC(anno, mese - 1, giorno);
+  // Il cambio d'ora a Roma avviene alle 2–3: a mezzanotte lo scarto è quello del giorno.
+  return new Date(utc - scartoMinuti(new Date(utc)) * 60_000);
+}
+
+/**
+ * Istante `ore` ore fa, ma non prima della mezzanotte di oggi nel fuso della demo: per i dati
+ * che devono cadere «oggi» (es. una preparazione di poco fa) anche subito dopo mezzanotte.
+ */
+export function oreFaOggi(ore: number, adesso: Date = new Date()): string {
+  const istante = Math.max(adesso.getTime() - ore * 3_600_000, mezzanotteDemo(0, adesso).getTime());
+  return new Date(istante).toISOString();
+}
+
 export interface UtenteDemo {
   nome: string;
   cognome: string;

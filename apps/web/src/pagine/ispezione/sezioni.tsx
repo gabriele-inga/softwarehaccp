@@ -3,7 +3,7 @@
  * vista senza account dell'organo di controllo (F-172). Lo scaricamento dei file è passato da
  * fuori: con la sessione (`Scarica`) oppure con il token del link.
  */
-import type { AnagraficaIspezione, Ispezione } from '@haccp/shared';
+import type { AnagraficaIspezione, Ispezione, VistaIspettore } from '@haccp/shared';
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,8 @@ export interface Voce {
   chiave: string;
   testo: ReactNode;
   dettaglio?: ReactNode;
+  /** F-253: contenuto aggiuntivo sotto il dettaglio (testo di una procedura, rapporti). */
+  altro?: ReactNode;
 }
 
 /** Collegamento di scaricamento di un file della vista. */
@@ -48,6 +50,7 @@ export function Sezione({
             <li key={v.chiave} className="flex flex-col gap-1 px-4 py-3">
               <span className="font-medium break-words">{v.testo}</span>
               {v.dettaglio ? <span className="text-sm text-neutro-600">{v.dettaglio}</span> : null}
+              {v.altro}
             </li>
           ))}
         </ul>
@@ -147,8 +150,17 @@ export interface DatiSezioni {
   anagrafica?: Ispezione['anagrafica'];
   manuale?: Ispezione['manuale'];
   piani: Ispezione['piani'];
-  /** F-231: procedure operative in vigore (solo nella modalità ispezione con account). */
-  procedure?: Ispezione['procedure'];
+  /**
+   * F-231: procedure operative in vigore (modalità ispezione con account). F-253: nella vista
+   * dell'organo di controllo anche con il testo delle sezioni.
+   */
+  procedure?:
+    | (NonNullable<Ispezione['procedure']>[number] & {
+        sezioni?: { titolo: string; testo: string }[];
+      })[]
+    | null;
+  /** F-253: strumenti di misura e verifiche del periodo (vista dell'organo di controllo). */
+  strumenti?: VistaIspettore['strumenti'];
   registri: Ispezione['registri'];
   /** F-173: pulizie e sanificazioni del periodo con addetto. */
   pulizie?: Ispezione['pulizie'] | null;
@@ -254,9 +266,25 @@ export function SezioniIspezione({
               p.aziendale ? t('pianoAziendale') : t('sede'),
               t('approvatoIl', { data: giornoDi(p.approvataIl) }),
             ].join(' · '),
+            altro: p.sezioni?.length ? (
+              <details className="text-sm">
+                <summary className="flex min-h-tocco cursor-pointer items-center font-medium text-accento">
+                  {t('testoProcedura')}
+                </summary>
+                <div className="flex flex-col gap-3 pt-2">
+                  {p.sezioni.map((x) => (
+                    <div key={x.titolo}>
+                      <h3 className="font-semibold">{x.titolo}</h3>
+                      <p className="break-words whitespace-pre-line">{x.testo}</p>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            ) : undefined,
           }))}
         />
       ) : null}
+      {v.strumenti ? <SezioniStrumenti s={v.strumenti} scarica={scarica} /> : null}
       {v.registri ? (
         <Sezione
           id="ispezione-registri"
@@ -381,6 +409,73 @@ export function SezioniIspezione({
           }))}
         />
       ) : null}
+    </>
+  );
+}
+
+/** F-253: strumenti di misura attivi e tarature o verifiche del periodo, con i rapporti. */
+function SezioniStrumenti({
+  s,
+  scarica,
+}: {
+  s: NonNullable<VistaIspettore['strumenti']>;
+  scarica: ScaricaFile;
+}) {
+  const { t } = useTranslation('ispezione');
+  const numero = (n: number | null) => (n === null ? '—' : n.toLocaleString('it-IT'));
+  return (
+    <>
+      <Sezione
+        id="ispezione-strumenti"
+        titolo={t('strumenti')}
+        vuoto={t('nessunoStrumento')}
+        voci={s.strumenti.map((x) => ({
+          chiave: x.id,
+          testo: t('voceStrumento', { nome: x.nome, tipo: t(`tipiStrumento.${x.tipo}`) }),
+          dettaglio: insieme([
+            x.codice && t('codiceStrumento', { codice: x.codice }),
+            x.attrezzatura,
+            x.ultimaVerificaIl &&
+              x.ultimoEsito &&
+              t('ultimaVerifica', {
+                data: data(x.ultimaVerificaIl),
+                esito: t(`esitiVerifica.${x.ultimoEsito}`),
+              }),
+            x.prossimaVerificaIl && t('prossimaVerifica', { data: data(x.prossimaVerificaIl) }),
+          ]),
+        }))}
+      />
+      <Sezione
+        id="ispezione-verifiche-strumenti"
+        titolo={t('verificheStrumenti')}
+        vuoto={t('nessunaVerificaStrumento')}
+        voci={s.verifiche.map((v, n) => ({
+          chiave: `${v.eseguitaIl}-${String(n)}`,
+          testo: t('voceVerificaStrumento', {
+            strumento: v.codice ? `${v.strumento} (${v.codice})` : v.strumento,
+            tipo: t(`tipiVerifica.${v.tipo}`),
+            data: data(v.eseguitaIl),
+          }),
+          dettaglio: insieme([
+            t(`esitiVerifica.${v.esito}`),
+            (v.valoreRiferimento !== null || v.valoreLetto !== null) &&
+              t('valoriVerifica', {
+                riferimento: `${numero(v.valoreRiferimento)}${v.unitaMisura ? ` ${v.unitaMisura}` : ''}`,
+                letto: `${numero(v.valoreLetto)}${v.unitaMisura ? ` ${v.unitaMisura}` : ''}`,
+                tolleranza: numero(v.tolleranza),
+              }),
+            v.note,
+          ]),
+          altro: v.rapporti.length ? (
+            <span className="flex flex-wrap items-center gap-x-3 text-sm">
+              <span>{t('rapporti')}</span>
+              {v.rapporti.map((r) => (
+                <span key={r.fileId}>{scarica(r.fileId, r.nome)}</span>
+              ))}
+            </span>
+          ) : undefined,
+        }))}
+      />
     </>
   );
 }

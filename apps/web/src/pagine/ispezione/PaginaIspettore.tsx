@@ -7,12 +7,13 @@ import { FORMATO_TOKEN_ISPETTORE, type VistaIspettore } from '@haccp/shared';
 import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
-import { Download } from 'lucide-react';
-import { useState } from 'react';
+import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { queryVistaIspettore, urlIspettore } from '../../api/accesso-ispettore.js';
+import { queryVistaIspettore } from '../../api/accesso-ispettore.js';
 import { ErroreApi } from '../../api/errori.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteIspettore } from '../../componenti/anteprima/sorgenti.js';
 import { SezionePlanimetrie } from '../planimetrie/VistaPlanimetria.js';
 import { data, SezioniIspezione } from './sezioni.js';
 
@@ -28,7 +29,10 @@ const tokenValido = (hash: string) => {
   return FORMATO_TOKEN_ISPETTORE.test(t) ? t : null;
 };
 
-/** Scaricamento su richiesta: l'URL firmato si chiede solo al clic (e finisce nell'audit). */
+/**
+ * File aperto nel visualizzatore (F-237) con il token: l'URL firmato si chiede solo all'apertura
+ * (`anteprima` nell'audit) o al clic su "Scarica" (`scarica`).
+ */
 function ScaricaConToken({
   token,
   cosa,
@@ -40,37 +44,16 @@ function ScaricaConToken({
   nome: string;
   etichetta?: string;
 }) {
-  const { t } = useTranslation('accessoIspettore');
-  const [stato, setStato] = useState<'pronto' | 'attesa' | 'errore'>('pronto');
+  const { t } = useTranslation('anteprima');
   return (
-    <span className="inline-flex flex-col gap-1">
-      <button
-        type="button"
-        disabled={stato === 'attesa'}
-        aria-label={t('pubblica.scarica', { nome })}
-        className="inline-flex min-h-tocco items-center gap-2 text-left font-medium text-accento underline disabled:opacity-50"
-        onClick={() => {
-          setStato('attesa');
-          void urlIspettore(token, cosa).then(
-            ({ url }) => {
-              setStato('pronto');
-              window.location.assign(url);
-            },
-            () => {
-              setStato('errore');
-            },
-          );
-        }}
-      >
-        <Download aria-hidden="true" className="size-5 shrink-0" />
-        {stato === 'attesa' ? t('pubblica.scaricamento') : (etichetta ?? nome)}
-      </button>
-      {stato === 'errore' ? (
-        <span role="alert" className="text-sm text-tono-critico">
-          {t('pubblica.erroreScaricamento')}
-        </span>
-      ) : null}
-    </span>
+    <ApriFile
+      sorgente={sorgenteIspettore(token, cosa, nome)}
+      aria-label={t('apri', { nome })}
+      className="inline-flex min-h-tocco items-center gap-2 text-left font-medium text-accento underline"
+    >
+      <FileText aria-hidden="true" className="size-5 shrink-0" />
+      {etichetta ?? nome}
+    </ApriFile>
   );
 }
 

@@ -10,12 +10,8 @@ import {
   avviaExport,
   completaExport,
   erroreExport,
+  datiIntestazioneExport,
   inserisciFileGenerato,
-  leggiAzienda,
-  leggiDatiLegali,
-  leggiFile,
-  leggiSciaSede,
-  leggiSede,
   withTenant,
   type RigaExport,
   type Tx,
@@ -34,6 +30,7 @@ import {
   pdfModulo,
   pdfRegistroVuoto,
   pdfVerificaInterna,
+  pdfManualeAutocontrollo,
   type DocumentoPdf,
   type Intestazione,
 } from '@haccp/pdf-templates';
@@ -48,11 +45,14 @@ import {
   schemaParametriModuloVuoto,
   schemaParametriRegistroVuoto,
   schemaParametriVerifica,
-  riferimentiIntestazione,
+  schemaParametriManualeAutocontrollo,
+  intestazioneExport,
+  LOGO_MAX_BYTE_EXPORT,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
 import { datiCompilazione, datiModuloVuoto, datiRegistroVuoto } from './export-moduli.js';
+import { archiviaManuale, datiManuale } from './export-manuale.js';
 import { datiNc } from './export-nc.js';
 import { datiAllergeniMenu, datiMatriceAllergeni } from './export-allergeni.js';
 import { datiContaminazione } from './export-contaminazione.js';
@@ -71,7 +71,6 @@ import type { ArchivioWorker } from './storage.js';
 
 /** Tentativi del job (parametro tecnico). */
 export const TENTATIVI_EXPORT = 3;
-const LOGO_MAX_BYTE = 2 * 1024 * 1024;
 
 /** File prodotto da un'esportazione. */
 export interface Prodotto {
@@ -198,6 +197,34 @@ const MODELLI: Record<string, Componi> = {
     comePdf(pdfOrganigramma(intestazione, await datiOrganigramma(tx, e.parametri, adesso), adesso)),
   report_confronto: async (tx, e, intestazione, adesso) =>
     comePdf(pdfConfrontoSedi(intestazione, await datiConfronto(tx, e.parametri, adesso), adesso)),
+  // F-210: sede, permessi e documento del manuale verificati alla richiesta.
+  manuale_autocontrollo: async (tx, e, intestazione, adesso, archivio) => {
+    const p = schemaParametriManualeAutocontrollo.parse(e.parametri);
+    if (!e.sedeId) throw new Error('sede mancante');
+    const { sedeId } = e;
+    const genera = comePdf(
+      pdfManualeAutocontrollo(
+        intestazione,
+        await datiManuale(tx, { tenantId: e.tenantId, sedeId, p, adesso }),
+        adesso,
+      ),
+    );
+    return async (stampa) => ({
+      ...(await genera(stampa)),
+      dopo: async (txFinale, contenuto) => {
+        await archiviaManuale(txFinale, {
+          tenantId: e.tenantId,
+          sedeId,
+          documentoId: p.documentoId,
+          richiestoDa: e.richiestoDa,
+          exportId: e.id,
+          pdf: contenuto,
+          archivio,
+          adesso,
+        });
+      },
+    });
+  },
   // F-078: versione e permessi verificati alla richiesta.
   piano: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriPiano.parse(e.parametri);
@@ -222,33 +249,14 @@ async function intestazioneDi(
   e: RigaExport,
   archivio: ArchivioWorker,
 ): Promise<Omit<Intestazione, 'titolo'>> {
-  const azienda = await leggiAzienda(tx, e.tenantId);
-  const sede = e.sedeId ? await leggiSede(tx, e.sedeId) : null;
-  let logo: string | null = null;
-  if (azienda?.logoFileId) {
-    const f = await leggiFile(tx, azienda.logoFileId);
-    if (f?.stato === 'caricato' && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
-      const b = await archivio.leggi(f.chiaveStorage);
-      if (b && b.length <= LOGO_MAX_BYTE) logo = `data:${f.mime};base64,${b.toString('base64')}`;
-    }
-  }
   // F-171: P.IVA, REA e SCIA della sede nell'intestazione (nessun dato personale del titolare).
-  const legali = await leggiDatiLegali(tx);
-  const scia = e.sedeId ? await leggiSciaSede(tx, e.sedeId) : null;
-  const riferimenti = riferimentiIntestazione({
-    piva: azienda?.piva ?? null,
-    numeroRea: legali?.numeroRea ?? null,
-    cameraCommercio: legali?.cameraCommercio ?? null,
-    numeroProtocollo: scia?.numeroProtocollo ?? null,
-    dataPresentazione: scia?.dataPresentazione ?? null,
-    riconoscimentoNumero: scia?.riconoscimentoNumero ?? null,
-  });
-  return {
-    azienda: azienda?.ragioneSociale ?? '',
-    sede: sede?.nome ?? null,
-    logo,
-    riferimenti: riferimenti || null,
-  };
+  const d = await datiIntestazioneExport(tx, e.tenantId, e.sedeId);
+  const b = d.logo ? await archivio.leggi(d.logo.chiaveStorage) : null;
+  const logo =
+    d.logo && b && b.length <= LOGO_MAX_BYTE_EXPORT
+      ? `data:${d.logo.mime};base64,${b.toString('base64')}`
+      : null;
+  return intestazioneExport(d, logo);
 }
 
 export function jobExport(o: {

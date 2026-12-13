@@ -12,17 +12,24 @@ interface RigaModulo {
   chiave: number;
   materiaPrimaId: string;
   codice: string;
+  codiceInterno: string;
   scadenza: string;
   tmc: boolean;
   quantita: string;
+  /** F-207: costo d'acquisto per unità. */
+  costo: string;
+  unitaCosto: 'kg' | 'l' | 'pz';
 }
 const vuota = (chiave: number): RigaModulo => ({
   chiave,
   materiaPrimaId: '',
   codice: '',
+  codiceInterno: '',
   scadenza: '',
   tmc: false,
   quantita: '',
+  costo: '',
+  unitaCosto: 'kg',
 });
 
 const classeSelect = classiControllo();
@@ -55,9 +62,13 @@ export function LottiRicevimento({
       .map((r) => ({
         materiaPrimaId: r.materiaPrimaId,
         codice: r.codice.trim(),
+        codiceInterno: r.codiceInterno.trim() || null,
         scadenza: r.scadenza || null,
         tipoScadenza: r.tmc ? 'tmc' : 'scadenza',
         quantita: r.quantita ? Number(r.quantita.replace(',', '.')) : null,
+        ...(r.costo
+          ? { costo: { costoUnitario: Number(r.costo.replace(',', '.')), unita: r.unitaCosto } }
+          : {}),
       }));
     if (pronte.length === 0) return;
     op.aggiungi.mutate(
@@ -80,7 +91,10 @@ export function LottiRicevimento({
         </h2>
         <ul className="flex flex-col gap-1">
           {salvati.map((l) => (
-            <li key={l.id}>{t('voce', { materia: l.materia, codice: l.codice })}</li>
+            <li key={l.id}>
+              {t('voce', { materia: l.materia, codice: l.codice })}
+              {l.codiceInterno ? ` · ${t('interno', { codice: l.codiceInterno })}` : null}
+            </li>
           ))}
         </ul>
       </section>
@@ -125,6 +139,15 @@ export function LottiRicevimento({
             }}
           />
           <Campo
+            etichetta={t('codiceInterno')}
+            aiuto={t('aiutoCodiceInterno')}
+            value={r.codiceInterno}
+            spellCheck={false}
+            onChange={(e) => {
+              cambia(r.chiave, { codiceInterno: e.target.value });
+            }}
+          />
+          <Campo
             etichetta={t('scadenza')}
             type="date"
             value={r.scadenza}
@@ -151,6 +174,31 @@ export function LottiRicevimento({
               cambia(r.chiave, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
             }}
           />
+          <div className="grid grid-cols-2 gap-3">
+            <Campo
+              etichetta={t('costo')}
+              aiuto={t('aiutoCosto')}
+              inputMode="decimal"
+              value={r.costo}
+              onChange={(e) => {
+                cambia(r.chiave, { costo: e.target.value.replace(/[^\d,.]/g, '') });
+              }}
+            />
+            <label className="flex flex-col gap-1">
+              <span>{t('unitaCosto')}</span>
+              <select
+                className={classeSelect}
+                value={r.unitaCosto}
+                onChange={(e) => {
+                  cambia(r.chiave, { unitaCosto: e.target.value as RigaModulo['unitaCosto'] });
+                }}
+              >
+                <option value="kg">{t('perKg')}</option>
+                <option value="l">{t('perL')}</option>
+                <option value="pz">{t('perPz')}</option>
+              </select>
+            </label>
+          </div>
         </fieldset>
       ))}
       <button
