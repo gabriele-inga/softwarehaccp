@@ -22,7 +22,7 @@ Contesto già deciso, da non riaprire qui:
 | A5 | Q-112 Docker nei test | **Deciso (2026-12-13):** Q-112 chiusa; **Docker eliminato ovunque, produzione compresa**; il modo di installare sul VPS lo decidono Gabriele e Robert | F-016, F-090, F-091, F-092, F-093 |
 | B6 | Q-022 Avvertenza legale | **Scheda pronta (2026-12-13):** impostazione «due livelli + avvisi sulle bozze» da proporre al legale | F-089 |
 | B7 | Privacy, termini, DPA | **Scheda pronta (2026-12-13):** elenco dei documenti e dati tecnici; sub-responsabili con autorizzazione generale e preavviso; modello di informativa per i dipendenti dei clienti | F-083 |
-| B8 | Q-021 Controllo dei lavoratori | da preparare | — |
+| B8 | Q-021 Controllo dei lavoratori | **Scheda pronta (2026-12-13):** posizione «più prudente» da proporre al legale | F-173 (modifica proposta) |
 | B9 | Q-208 Vista dell'ispettore dal QR | da preparare | F-172 (fatta col default) |
 | B10 | Contenuti HACCP Q-001…Q-026 | da preparare | F-084, F-101, F-106, F-107, F-114 |
 
@@ -357,3 +357,43 @@ Blocca F-089, che serve per pubblicare.
   - «Cancellazione dei dati del cliente dopo la disdetta, con periodo di sola lettura e export» (dipende da Q-204/Q-005);
   - «Pagina pubblica del DPA e avviso ai clienti dei cambi di sub-responsabile»;
   - «Modello di informativa per i dipendenti scaricabile dall'azienda» (testo del legale).
+
+### B8. Q-021 — Controllo dei lavoratori: foto, orari, geolocalizzazione (per il legale/DPO)
+
+**Domande per il legale:**
+1. Il programma con cui i dipendenti compilano i controlli HACCP è uno **strumento utilizzato dal lavoratore per rendere la prestazione** ([art. 4, comma 2, L. 300/1970](https://www.brocardi.it/statuto-lavoratori/titolo-i/art4.html), testo riscritto dal D.Lgs. 151/2015)? Oppure è uno strumento da cui deriva **anche un controllo a distanza** (comma 1), che richiede accordo sindacale o autorizzazione dell'Ispettorato del lavoro?
+2. Quali funzioni potrebbero spostarlo nel comma 1? Vedi l'elenco sotto: storici per persona, log degli accessi con IP, audit log.
+3. A quali condizioni il cliente può usare quei dati nel rapporto di lavoro, anche disciplinare (comma 3: informazione adeguata sulle modalità d'uso e sui controlli, rispetto del GDPR; il [Codice privacy, art. 114](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2003-06-30;196~art114), rinvia all'art. 4)? Cosa scrivere nel modello di informativa per i dipendenti (B7, documento 7)?
+4. Il consulente esterno, che vede i dati di più aziende clienti, ha bisogno di vedere i nomi completi degli addetti?
+
+**Cosa fa oggi il programma:**
+
+| Funzione | Cosa registra o mostra | Chi la vede |
+|---|---|---|
+| Registrazioni | Autore, ora del dispositivo («eseguito il»), ora del server («ricevuta il»), dispositivo | Chi ha i registri in lettura; la colonna «Autore» c'è anche nel PDF dei registri |
+| Storico delle registrazioni | Nessun filtro per persona | — |
+| **Storico pulizie per addetto (F-173)** | Data e ora, **nome completo**, esecuzione tardiva e motivo; **filtro per addetto** | Chi ha `registri` in lettura |
+| Audit log | Tutte le operazioni, con IP e user agent | Admin, Responsabile HACCP, Consulente |
+| Accessi | Ognuno vede i propri ultimi 30 accessi riusciti, con IP e dispositivo; quelli falliti solo l'operatore della piattaforma | L'interessato |
+| Dispositivo condiviso (PIN) | Ultimo accesso del dispositivo | Admin |
+| Foto sulle registrazioni (F-034) | Foto di prodotti e attrezzature; l'app avvisa «Fotografa solo prodotti, attrezzature e documenti: non fotografare persone» | Chi vede la registrazione |
+| Idoneità alla manipolazione (F-220) | Motivo da elenco chiuso, senza diagnosi | Solo Admin e Responsabile HACCP |
+| Geolocalizzazione | **Nessuna**: header `Permissions-Policy: geolocation=()` | — |
+| Statistiche per persona | **Nessuna**: le statistiche (F-208) riguardano produzione, consumi, fornitori, clienti e costi | — |
+| Vista dell'ispettore dal QR | Nomi completi nelle sezioni pulizie e attestati (vedi B9) | Chi ha il link |
+
+**Orientamento del Garante.** La geolocalizzazione dei dipendenti con app su smartphone ricade nell'art. 4 ed è stata sanzionata più volte, anche per mancanza dell'informativa (per esempio il [provvedimento del 16 gennaio 2025, doc. web 10112287](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/10112287)). Il default «nessuna geolocalizzazione» è coerente con questo orientamento; resta da far confermare al legale.
+
+**Posizione del prodotto proposta da Gabriele (2026-12-13): «più prudente»:**
+- autore e orari restano **solo per la tracciabilità HACCP**;
+- **nessuna geolocalizzazione** e **nessun report di produttività per persona**;
+- **togliere il filtro per addetto** dallo storico delle pulizie (F-173);
+- **nomi completi negli storici solo per Admin e Responsabile HACCP.** Gli altri ruoli (dipendenti, auditor, eventuali altri) vedono le iniziali. Da chiedere al legale se il Consulente è tra quelli che vedono i nomi completi.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-021: aggiungere la posizione proposta, con la nota «da validare con il legale».
+- Feature nuova suggerita, «Storici senza profilazione per persona», da fare dopo il parere del legale (S–M):
+  - togliere il filtro per addetto da F-173;
+  - iniziali al posto dei nomi completi negli storici e nelle liste per i ruoli diversi da Admin e Responsabile HACCP;
+  - il PDF dei registri tiene l'autore, perché è il documento di tracciabilità;
+  - test sui permessi.
