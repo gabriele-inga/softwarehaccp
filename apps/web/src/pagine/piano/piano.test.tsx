@@ -40,7 +40,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 const contesto = {
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
@@ -194,6 +193,19 @@ const voceV1 = {
 const V2 = 'b2b20000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let proposteAperte: unknown[] = [];
+const riesameVuoto = {
+  piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
+  configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
+  stato: 'non_programmato',
+  puoScrivere: false,
+  puoConfigurare: false,
+  puoFirmare: false,
+  riesami: [],
+  proposteAperte: [],
+  versioniPiano: [],
+  manuali: [],
+};
+
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
@@ -214,6 +226,9 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       'GET /sedi?archiviate=false': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /piani': () => json({ piani: [piano] }),
+      // Richieste secondarie della pagina (riesame F-228, pacchetto offline F-095).
+      [`GET /piani/${P1}/riesame`]: () => json(riesameVuoto),
+      [`GET /sedi/${S}/compilazioni`]: () => json({ versione: 'v0', compilazioni: [] }),
       'POST /export': () =>
         json(
           {
