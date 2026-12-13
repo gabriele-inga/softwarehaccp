@@ -52,7 +52,7 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
   - procedure, strumenti, analisi e riesami nel pacchetto per l'ispezione (F-252, #154);
   - manuale e modelli scritti nell'editor (F-251, #156);
   - ricerche su conservazione dei dati e avvertenze (#143);
-  - prima parte di F-106, solo la tabella (#159).
+  - tempi di conservazione dei dati e archiviazione (F-106, schema in #160 e codice in #161, controlli in corso; #159 era una prima versione della sola tabella).
 
 ### Accesso dell'organo di controllo
 - Su master: accesso in sola lettura con QR (F-172).
@@ -76,8 +76,7 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
 ### Corsia A
 - F-249: avviso di richiamo al consumatore. La ricerca è completa (#158): ci sono l'art. 19, i 14 campi del modello del Ministero e la nota del 2016 che Gabriele ha mandato il 13 dicembre. Restano da rileggere sui PDF originali, poi si può scrivere il codice.
 - F-250: «sotto scorta» nel cruscotto. Parte quando F-241 e F-245 sono su master.
-- F-106: tempi di conservazione dei dati. C'è la ricerca (#143) e la tabella (#159), manca il resto.
-- F-084: utente che lascia l'azienda e pseudonimizzazione. Attende F-106.
+- F-084: utente che lascia l'azienda e pseudonimizzazione. Si può fare quando F-106 (#160 e #161) è su master.
 - F-089: avvertenze definitive nell'onboarding e nelle stampe. La ricerca è in #143; il testo va fatto rileggere a un legale prima di pubblicare.
 
 ### Corsia B
@@ -108,12 +107,21 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
 - **F-141** Lettura del DDT da foto (Q-114, aperta) e **F-151** Assistente AI (Q-114 e Q-022, aperte): «Possiamo inviare a un servizio AI esterno le foto dei DDT e i dati aziendali? Con quale fornitore, regione, accordo sul trattamento dei dati e informativa?» e «Quali avvertenze vanno mostrate? Come si descrive correttamente il prodotto?»
 
 ### Note di esplorazione del programma di riferimento
-Il ramo `docs/esplorazione-programma-riferimento` non è su GitHub: le sue idee non sono in questo riepilogo.
+Le note sono nel file `docs/ricerche/esplorazione-programma-di-riferimento.md`, sul ramo `docs/esplorazione-programma-riferimento`. Tutte le funzioni mancanti trovate hanno già un numero (F-240…F-248, quasi tutte in PR). Due idee restano da valutare solo se le chiede un utente:
+- aggiornare in automatico il prezzo della materia prima dall'ultimo arrivo, dentro F-207;
+- avviso «lotto richiamato» sulla pagina pubblica dell'etichetta, cioè F-309 della corsia B, che legge lo stato del lotto.
+
+Domande aperte delle note, da decidere con Robert:
+1. **Stabilimento e bollo CE** nell'anagrafica: li aggiunge la corsia A (estensione di F-171) o la corsia B (F-304, servono in etichetta)?
+2. **Stato del lotto per la pagina pubblica dell'etichetta (F-309):** nomi degli stati e indirizzo da cui B li legge, decisi insieme.
+3. **Etichetta del lotto di materia prima:** il modello di stampa è di B (F-306), i dati e il QR sono di A (F-242, #140). Va confermato il punto di aggancio.
+4. **Modello ministeriale di richiamo e art. 19** per F-244 e F-249: risolta con la ricerca di #158, da rileggere sui PDF originali.
+5. **Valori normativi** visti nel programma di riferimento: non se ne riusa nessuno; ogni feature li prende dalla sua ricerca.
 
 ## c) Cosa deve fare Gabriele
 
-1. **PR #132:** è già chiusa, non serve fare nulla.
-2. **Sessioni cloud:** archiviare quelle chiuse, cioè F-204, F-246, F-247 e l'esplorazione dopo che ha consegnato le note.
+1. **PR #132:** è già chiusa e il suo ramo è cancellato, non serve fare nulla.
+2. **Sessioni cloud:** archiviare quelle chiuse: F-204, F-246, F-247 quando ha finito, e l'esplorazione, che ha già consegnato le note.
 3. **Domande al consulente** ancora aperte, da decidere:
    - Q-113: come esporre il server e dove tenere i backup;
    - Q-016: tipo di firma;
@@ -128,9 +136,10 @@ Il ramo `docs/esplorazione-programma-riferimento` non è su GitHub: le sue idee 
 5. **F-249:** rileggere sui PDF originali i testi mandati il 13 dicembre (art. 19, modello e nota del Ministero) e dire alla sessione se può implementare l'avviso.
 6. **F-089:** far rileggere a un legale il testo delle avvertenze prima della pubblicazione.
 7. **Con Robert:**
-   - rivedere e unire le PR della corsia A in ordine. La catena principale va dalla #129 alla #158. Ci sono anche le catene #105; #106–#107; #108, #117–#120; #135–#136 e #140; #122; #125; #143; #159;
+   - rivedere e unire le PR della corsia A in ordine. La catena principale va dalla #129 alla #158. Ci sono anche le catene #105; #106–#107; #108, #117–#120; #135–#136 e #140; #122; #125; #143, #160–#161 (F-106); #159, da chiudere se #160–#161 la sostituiscono;
    - rinumerare le migrazioni del database quando si uniscono: i numeri nelle PR sono provvisori;
    - aggiornare la riga F-324 nel backlog di B;
+   - decidere le tre domande aperte delle note di esplorazione (bollo CE, stato del lotto, etichetta della materia prima);
    - sistemare il dato demo dei ravioli, che fa fallire un test tra le 23 e l'una;
    - controllare le piccole modifiche ai file in comune segnalate nelle PR, per esempio la pagina del modello di documento in #156.
 8. **Pubblicazione:** decidere quando chiudere F-091 (backup) e F-092 (monitoraggio).
@@ -142,8 +151,8 @@ Ho contato tutte le feature di `FEATURES.md` e dei due backlog di corsia, con le
 | | Fatte / totali | Percentuale |
 |---|---|---|
 | Su master | 188 / 244 | **77%** |
-| Su master + PR aperte | 219 / 244 | **90%** |
-| Su master + PR aperte, escluse le 10 bloccate `[!]` | 219 / 234 | **94%** |
+| Su master + PR aperte | 220 / 244 | **90%** |
+| Su master + PR aperte, escluse le 10 bloccate `[!]` | 220 / 234 | **94%** |
 
 - **Percorso 4, programma completo in locale:** 71 / 71, cioè **100%** già su master.
 - **Percorso 5, pubblicazione:** 9 / 11, cioè **82%**. Mancano F-091 (backup, in corso) e F-092 (monitoraggio). La pubblicazione su internet (F-093) è bloccata da Q-113.
