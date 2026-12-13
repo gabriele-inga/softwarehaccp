@@ -74,7 +74,7 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
 ## b) Cosa manca
 
 ### Corsia A
-- F-249: avviso di richiamo al consumatore. La ricerca è avanzata (#158), mancano il testo dell'art. 19 del Reg. 178/2002 e il modello del Ministero della Salute. Pagine bloccate da un controllo anti-bot: vanno prese a mano.
+- F-249: avviso di richiamo al consumatore. La ricerca è completa (#158): ci sono l'art. 19, i 14 campi del modello del Ministero e la nota del 2016 che Gabriele ha mandato il 13 dicembre. Restano da rileggere sui PDF originali, poi si può scrivere il codice.
 - F-250: «sotto scorta» nel cruscotto. Parte quando F-241 e F-245 sono su master.
 - F-106: tempi di conservazione dei dati. C'è la ricerca (#143) e la tabella (#159), manca il resto.
 - F-084: utente che lascia l'azienda e pseudonimizzazione. Attende F-106.
@@ -125,7 +125,7 @@ Il ramo `docs/esplorazione-programma-riferimento` non è su GitHub: le sue idee 
    - in ogni azienda l'Amministratore sceglie quali ruoli devono ricevere il codice, per esempio Amministratore e Consulente; oggi nessuno lo riceve;
    - decidere se cancellare dalla coda delle email il messaggio con il codice subito dopo l'invio;
    - avvisare chi usava l'app di autenticazione che ora entra con email e password.
-5. **F-249:** cercare l'art. 19 del Reg. 178/2002 e il modello di richiamo del Ministero della Salute, per esempio con il prompt per Perplexity già pronto, e mandarli alla sessione.
+5. **F-249:** rileggere sui PDF originali i testi mandati il 13 dicembre (art. 19, modello e nota del Ministero) e dire alla sessione se può implementare l'avviso.
 6. **F-089:** far rileggere a un legale il testo delle avvertenze prima della pubblicazione.
 7. **Con Robert:**
    - rivedere e unire le PR della corsia A in ordine. La catena principale va dalla #129 alla #158. Ci sono anche le catene #105; #106–#107; #108, #117–#120; #135–#136 e #140; #122; #125; #143; #159;
@@ -155,4 +155,4 @@ Le ha aperte la sessione Claude della corsia A, cioè questa. Su GitHub risultan
 
 - **#156** F-251, editor per il manuale e i modelli: aperta, controlli verdi, pronta per la revisione dopo #155.
 - **#157** F-253, procedure e strumenti per l'ispettore: aperta, controlli verdi, pronta per la revisione dopo #156.
-- **#158** ricerca F-249 sui richiami, solo documentazione: aperta, controlli verdi. F-249 resta da fare finché non arrivano l'art. 19 e il modello del Ministero.
+- **#158** ricerca F-249 sui richiami, solo documentazione: aperta, controlli verdi. Dopo l'aggiornamento della sera contiene l'art. 19, il modello del Ministero e la nota del 2016; F-249 resta da implementare.
