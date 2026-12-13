@@ -1,12 +1,15 @@
 /** F-204: lotti di produzione e formato del codice lotto. */
 import {
   schemaConfigCodiceLotto,
+  schemaConfigCodiceLottoMateria,
   schemaElencoLottiProduzione,
+  schemaFabbisogno,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
   schemaLottoProduzione,
   type DatiFormatoCodiceLotto,
   type DatiLottoProduzione,
+  type FiltriFabbisogno,
   type StatoLottoProduzione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -46,6 +49,37 @@ export function useConfigCodiceLotto(tenantId: string) {
   };
 }
 
+/** F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime. */
+const chiaveConfigMaterie = (tenantId: string) =>
+  ['t', tenantId, 'codici-lotto', 'materie'] as const;
+
+export function queryConfigCodiceLottoMaterie(tenantId: string) {
+  return queryOptions({
+    queryKey: chiaveConfigMaterie(tenantId),
+    queryFn: ({ signal }) =>
+      api.get(`${t(tenantId)}/codici-lotto/materie`, schemaConfigCodiceLottoMateria, signal),
+  });
+}
+
+export function useConfigCodiceLottoMaterie(tenantId: string) {
+  const queryClient = useQueryClient();
+  const aggiorna = () => queryClient.invalidateQueries({ queryKey: chiaveConfigMaterie(tenantId) });
+  return {
+    formato: useMutation({
+      mutationFn: (d: DatiFormatoCodiceLotto) =>
+        api.put(`${t(tenantId)}/codici-lotto/materie/formato`, d, schemaFormatoCodiceLotto),
+      onSuccess: aggiorna,
+    }),
+    codiceMateria: useMutation({
+      mutationFn: ({ materiaPrimaId, codice }: { materiaPrimaId: string; codice: string | null }) =>
+        api.put(`${t(tenantId)}/codici-lotto/materie/${encodeURIComponent(materiaPrimaId)}`, {
+          codice,
+        }),
+      onSuccess: aggiorna,
+    }),
+  };
+}
+
 export function queryLottiProduzione(
   tenantId: string,
   sedeId: string,
@@ -75,6 +109,20 @@ export function queryLottiUtilizzabili(tenantId: string, sedeId: string) {
     queryKey: [...chiaveLotti(tenantId, sedeId), 'utilizzabili'] as const,
     queryFn: ({ signal }) =>
       api.get(`${base(tenantId, sedeId)}/utilizzabili`, schemaLottiUtilizzabili, signal),
+  });
+}
+
+/** F-243: fabbisogno degli ingredienti e lotti proposti in ordine di scadenza. */
+export function queryFabbisogno(tenantId: string, sedeId: string, f: FiltriFabbisogno) {
+  const q = new URLSearchParams({ ricettaId: f.ricettaId });
+  if (f.quantita !== undefined) q.set('quantita', String(f.quantita));
+  if (f.unita) q.set('unita', f.unita);
+  if (f.dosi !== undefined) q.set('dosi', String(f.dosi));
+  return queryOptions({
+    queryKey: [...chiaveLotti(tenantId, sedeId), 'fabbisogno', q.toString()] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${base(tenantId, sedeId)}/fabbisogno?${q.toString()}`, schemaFabbisogno, signal),
+    staleTime: 0,
   });
 }
 

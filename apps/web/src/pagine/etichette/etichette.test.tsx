@@ -403,7 +403,7 @@ describe('etichetta del prodotto (F-304)', () => {
         formato: 'completo',
       });
     });
-    expect(await screen.findByRole('link', { name: 'Apri il PDF' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Apri il PDF' })).toBeDefined();
     expect(
       await screen.findByText(/6 etichette · A4 4 etichette · lotto P1 · Giulia/),
     ).toBeDefined();

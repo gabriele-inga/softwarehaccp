@@ -21,6 +21,7 @@ import {
   type SnapshotPiano,
 } from '@haccp/shared';
 import type { ArchivioWorker } from './storage.js';
+import { fileAllegabile } from './file-allegabili.js';
 
 const DIAGRAMMA_MAX_BYTE = 5 * 1024 * 1024;
 
@@ -87,7 +88,7 @@ export async function datiPiano(
   let diagramma: string | null = null;
   if (snapshot.diagrammaFileId) {
     const f = await leggiFile(tx, snapshot.diagrammaFileId);
-    if (f?.stato === 'caricato' && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
+    if (fileAllegabile(f) && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
       const b = await archivio.leggi(f.chiaveStorage);
       if (b && b.length <= DIAGRAMMA_MAX_BYTE)
         diagramma = `data:${f.mime};base64,${b.toString('base64')}`;
