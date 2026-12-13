@@ -16,7 +16,8 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 
 const rotta = getRouteApi('/t/$tenantId/personale/disponibilita');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const dataIt = (iso: string) => iso.split('-').reverse().join('/');
 
 /**
@@ -48,7 +49,10 @@ function Mia({ tenantId }: { tenantId: string }) {
   const [conferma, setConferma] = useState(false);
   const m = mia.data;
   return (
-    <section aria-labelledby="igiene-mia" className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <section
+      aria-labelledby="igiene-mia"
+      className="flex flex-col gap-2 rounded-lg bg-superficie p-4"
+    >
       <h2 id="igiene-mia" className="text-lg font-semibold">
         {t('mia')}
       </h2>
@@ -120,7 +124,7 @@ function Gestione({ tenantId, admin }: { tenantId: string; admin: boolean }) {
         {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
         <ul className="flex flex-col gap-3">
           {d?.addetti.map((a) => (
-            <li key={a.addettoId} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+            <li key={a.addettoId} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
               <Addetto tenantId={tenantId} a={a} />
             </li>
           ))}
@@ -133,7 +137,10 @@ function Gestione({ tenantId, admin }: { tenantId: string; admin: boolean }) {
         {d?.storico.length === 0 ? <p>{t('nessunoStorico')}</p> : null}
         <ul className="flex flex-col gap-2">
           {d?.storico.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-white p-3">
+            <li
+              key={p.id}
+              className="flex flex-wrap items-center gap-2 rounded-lg bg-superficie p-3"
+            >
               <span>
                 {t('periodo', {
                   nome: p.addetto,

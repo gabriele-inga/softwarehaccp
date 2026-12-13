@@ -9,7 +9,8 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const nomi = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 const elenco = (c: readonly string[]) => c.map((x) => nomi.get(x) ?? x).join(', ');
 
@@ -65,7 +66,7 @@ export function MenuAllergeni({
       ) : null}
       <ul className="flex flex-col gap-3">
         {elencoMenu.map((m) => (
-          <li key={m.id} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+          <li key={m.id} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
             <h3 className="text-lg font-semibold">
               {m.attivo ? m.nome : t('menu.disattivato', { nome: m.nome })}
             </h3>
@@ -204,7 +205,7 @@ function EditorMenu({
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-label={iniziale ? t('menu.modificaDi', { nome: iniziale.nome }) : t('menu.nuovo')}
     >
       <Campo

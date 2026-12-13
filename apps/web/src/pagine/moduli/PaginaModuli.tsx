@@ -48,6 +48,7 @@ export function PaginaModuli() {
                     richiesta={{ tipo: 'modulo_vuoto', modelloId: m.id }}
                     etichetta={t('scaricaVuoto')}
                     etichettaAccessibile={t('scaricaVuotoDi', { nome: m.titolo })}
+                    nome={m.titolo}
                   />
                 </li>
               ))}

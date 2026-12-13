@@ -139,7 +139,7 @@ function Aperte({
         {d?.giacenze.map((g) => (
           <li
             key={g.id}
-            className="flex flex-col gap-2 rounded-lg border border-neutro-200 bg-white p-3"
+            className="flex flex-col gap-2 rounded-lg border border-neutro-200 bg-superficie p-3"
           >
             <div className="flex flex-col gap-1">
               <span className="font-semibold">{g.nome}</span>
@@ -186,7 +186,7 @@ function Chiuse({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
       {d && d.giacenze.length === 0 ? <p>{t('nessunaChiusa')}</p> : null}
       <ul className="flex flex-col gap-2">
         {d?.giacenze.map((g) => (
-          <li key={g.id} className="flex flex-col gap-1 rounded-lg bg-white p-3">
+          <li key={g.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-3">
             <span className="font-semibold">{g.nome}</span>
             <span className="text-sm text-neutro-700">
               {t('lotto', { lotto: g.lottoInterno })}
@@ -224,7 +224,7 @@ function ModuloAnticipo({ tenantId, iniziale }: { tenantId: string; iniziale: nu
     salva.mutate({ preavvisoGiorni: giorni.trim() === '' ? null : Number(giorni) });
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <form noValidate onSubmit={invia} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
       <h2 className="text-lg font-semibold">{t('impostazioni.titolo')}</h2>
       <p className="text-sm text-neutro-700">{t('impostazioni.spiegazione')}</p>
       <Campo
@@ -268,7 +268,7 @@ export function GiacenzeDaControllare({ tenantId, sedeId }: { tenantId: string; 
       </h2>
       <ul className="flex flex-col gap-2">
         {daControllare.map((g) => (
-          <li key={g.id} className="flex flex-col gap-1 rounded-lg bg-white p-3">
+          <li key={g.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-3">
             <span className="font-medium">
               {g.nome} · {t('lotto', { lotto: g.lottoInterno })}
             </span>
@@ -279,7 +279,7 @@ export function GiacenzeDaControllare({ tenantId, sedeId }: { tenantId: string; 
       <Link
         to="/t/$tenantId/giacenze"
         params={{ tenantId }}
-        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border border-neutro-300 bg-white px-4 font-medium"
+        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border border-bordo-controllo bg-superficie px-4 font-medium"
       >
         <span>{t('oggi.apri')}</span>
         <ChevronRight aria-hidden="true" className="size-5" />

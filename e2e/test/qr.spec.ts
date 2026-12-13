@@ -9,12 +9,15 @@ test('QR: etichette PDF e link del QR che apre il punto', async ({ page, dati })
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/punti-controllo`);
-  const link = page.getByRole('link', { name: 'Stampa le etichette QR (PDF)' });
-  const href = await link.getAttribute('href');
-  const pdf = await page.request.get(href ?? '');
+  // F-237: le etichette si aprono nel visualizzatore (scaricabili da lì).
+  const risposta = page.waitForResponse((r) => r.url().includes('/punti-controllo/etichette.pdf'));
+  await page.getByRole('button', { name: 'Stampa le etichette QR (PDF)' }).click();
+  const pdf = await risposta;
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['content-type']).toBe('application/pdf');
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  await expect(page.getByRole('dialog', { name: 'Etichette QR (PDF)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Chiudi' }).click();
 
   // Il Dipendente apre il link del QR (come dalla fotocamera del telefono).
   const token = await dati.qrToken('Frigo carni', demo.tenantId);

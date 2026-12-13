@@ -210,11 +210,11 @@ describe('manuale HACCP', () => {
     rispondi(manuale);
     await apriPagina(`/t/${T}/documenti/manuale`);
     expect(await screen.findByRole('heading', { name: 'Manuale HACCP Via Roma' })).toBeDefined();
-    expect(await screen.findAllByRole('link', { name: 'Scarica manuale-v1.pdf' })).toHaveLength(2);
+    expect(await screen.findAllByRole('button', { name: 'Apri manuale-v1.pdf' })).toHaveLength(2);
     const versioni = screen.getByRole('region', { name: 'Tutte le versioni' });
     expect(within(versioni).getByText('In attesa di approvazione')).toBeDefined();
     expect(
-      await within(versioni).findByRole('link', { name: 'Scarica manuale-v2.pdf' }),
+      await within(versioni).findByRole('button', { name: 'Apri manuale-v2.pdf' }),
     ).toBeDefined();
     // Approvazione con firma (componente dell'archivio, F-058).
     expect(within(versioni).getByRole('button', { name: /Approva/ })).toBeDefined();
@@ -229,7 +229,7 @@ describe('manuale HACCP', () => {
     rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
     const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
     const scelta = await screen.findByLabelText('Modello');
-    await screen.findByRole('option', { name: 'Manuale HACCP (esempio) (piattaforma)' });
+    await screen.findAllByRole('option', { name: 'Manuale HACCP (esempio) (piattaforma)' });
     fireEvent.change(scelta, { target: { value: 'manuale-haccp' } });
     fireEvent.click(screen.getByRole('button', { name: 'Compila' }));
     await waitFor(() => {
@@ -241,11 +241,44 @@ describe('manuale HACCP', () => {
     expect(corpi.find((c) => c.k === `POST /sedi/${S}/manuale-haccp`)?.corpo).toEqual({});
   });
 
+  it('F-251: scrive il manuale nel software partendo dal modello proposto', async () => {
+    rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
+    const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
+    const scelta = await screen.findByLabelText(
+      'Parti da un modello (solo se il manuale non ha ancora un testo)',
+    );
+    await waitFor(() => {
+      expect((scelta as HTMLSelectElement).value).toBe('manuale-haccp');
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apri l’editor' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}/documenti/${D1}/testo`);
+    });
+    expect(router.state.location.search).toEqual({ modello: 'manuale-haccp' });
+    expect(corpi.find((c) => c.k === `POST /sedi/${S}/manuale-haccp`)?.corpo).toEqual({});
+  });
+
+  it('F-251: pagina vuota se non si sceglie un modello', async () => {
+    rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
+    const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
+    const scelta = await screen.findByLabelText(
+      'Parti da un modello (solo se il manuale non ha ancora un testo)',
+    );
+    await screen.findAllByRole('option', { name: 'Manuale HACCP (esempio) (piattaforma)' });
+    fireEvent.change(scelta, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apri l’editor' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}/documenti/${D1}/testo`);
+    });
+    expect(router.state.location.search).toEqual({});
+  });
+
   it('solo lettura: nessun caricamento né compilazione', async () => {
     rispondi({ ...manuale, puoScrivere: false });
     await apriPagina(`/t/${T}/documenti/manuale`);
     expect(await screen.findByRole('heading', { name: 'Manuale HACCP Via Roma' })).toBeDefined();
     expect(screen.queryByLabelText('File del manuale')).toBeNull();
     expect(screen.queryByLabelText('Modello')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Apri l’editor' })).toBeNull();
   });
 });

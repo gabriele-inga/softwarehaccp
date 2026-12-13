@@ -26,7 +26,8 @@ import { PannelloAllergeni } from './Allergeni.js';
 import { PannelloNutrizione } from './Nutrizione.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 
 /** Errori propri delle ricette con un messaggio specifico; gli altri come nel resto dell'app. */
 function ErroreRicetta({ errore, nomi }: { errore: unknown; nomi: Map<string, string> }) {
@@ -263,7 +264,7 @@ function ModuloRicetta({
         })}
         <button
           type="button"
-          className="min-h-tocco self-start rounded-md border border-neutro-300 bg-white px-3"
+          className="min-h-tocco self-start rounded-md border border-bordo-controllo bg-superficie px-3"
           onClick={() => {
             setRighe((l) => [...l, { scelta: '', quantita: '', unita: 'g' }]);
           }}
@@ -372,7 +373,7 @@ export function PaginaRicette() {
         <form
           noValidate
           onSubmit={invia}
-          className="flex flex-col gap-3 rounded-lg bg-white p-4"
+          className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
           aria-labelledby="titolo-nuova-ricetta"
         >
           <h2 id="titolo-nuova-ricetta" className="text-lg font-semibold">
@@ -416,7 +417,7 @@ export function PaginaRicette() {
       {ricette.data && elenco.length === 0 ? <p>{t('nessuna')}</p> : null}
       <ul className="flex flex-col gap-2">
         {elenco.map((r) => (
-          <li key={r.id} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+          <li key={r.id} className="flex flex-col gap-3 rounded-lg bg-superficie p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex flex-col">
                 <span className="font-medium">{r.nome}</span>
