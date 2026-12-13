@@ -36,7 +36,8 @@ import {
 } from './formati.js';
 
 const rotta = getRouteApi('/t/$tenantId/etichette-interne');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const nomiAllergeni = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 /** In stampa si vede solo il foglio delle etichette (classe aggiunta al body). */
 const CLASSE_BODY_STAMPA = 'print:invisible';
@@ -130,7 +131,7 @@ function Stampa(props: {
   const elenco = preparazioni.data?.preparazioni ?? [];
   if (preparazioni.data && elenco.length === 0) return <p>{t('nessunaPreparazione')}</p>;
   return (
-    <section className="flex flex-col gap-3 rounded-lg bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-p`} className="font-medium">
           {t('preparazione')}
@@ -397,8 +398,8 @@ function Etichetta({
     <div
       className={
         compatta
-          ? 'flex h-full flex-col bg-white p-[1.5mm] leading-tight text-neutro-900'
-          : 'flex break-inside-avoid flex-col gap-0.5 rounded-md border border-neutro-900 bg-white p-2 text-sm text-neutro-900'
+          ? 'flex h-full flex-col bg-superficie p-[1.5mm] leading-tight text-neutro-900 tema-chiaro'
+          : 'flex break-inside-avoid flex-col gap-0.5 rounded-md border border-neutro-900 bg-superficie p-2 text-sm text-neutro-900 tema-chiaro'
       }
     >
       <p className={compatta ? 'text-[1.15em] font-bold' : 'text-base font-bold'}>{e.nome}</p>
@@ -460,7 +461,7 @@ function Registro({
       {q.data && q.data.etichette.length === 0 ? <p>{t('nessunaStampa')}</p> : null}
       <ul className="flex flex-col gap-1 text-sm">
         {q.data?.etichette.map((e) => (
-          <li key={e.id} className="flex flex-col gap-2 rounded-md bg-white p-2">
+          <li key={e.id} className="flex flex-col gap-2 rounded-md bg-superficie p-2">
             <span>
               {t('voceRegistro', {
                 quando: dataOra(e.stampataIl),
@@ -657,7 +658,7 @@ function ModuloCampi({
     salva.mutate({ campi: scelti });
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-2 rounded-lg bg-white p-4">
+    <form noValidate onSubmit={invia} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="text-lg font-semibold">{t('campi.titolo')}</legend>
         <p className="text-sm text-neutro-700">{t('campi.spiegazione')}</p>

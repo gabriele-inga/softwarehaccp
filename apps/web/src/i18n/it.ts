@@ -33,6 +33,7 @@ import { testiVerificaAccesso } from './it/verifica-accesso.js';
 import { testiAnalisi } from './it/analisi.js';
 import { testiProcedure } from './it/procedure.js';
 import { testiRicerca } from './it/ricerca.js';
+import { testiTema } from './it/tema.js';
 import { testiAnteprima } from './it/anteprima.js';
 import { testiManualeAutocontrollo } from './it/manuale-autocontrollo.js';
 import { testiLottiProduzione } from './it/lotti-produzione.js';
@@ -95,6 +96,7 @@ export const it = {
   ...testiAnalisi,
   ...testiProcedure,
   ...testiRicerca,
+  ...testiTema,
   ...testiAnteprima,
   ...testiManualeAutocontrollo,
   ...testiLottiProduzione,

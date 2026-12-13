@@ -20,7 +20,7 @@ export function Campanella({ tenantId }: { tenantId: string }) {
       {n > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute top-1 right-1 min-w-5 rounded-full bg-tono-critico-forte px-1 text-center text-xs font-bold text-white"
+          className="absolute top-1 right-1 min-w-5 rounded-full bg-tono-critico-forte px-1 text-center text-xs font-bold text-tono-critico-forte-testo"
         >
           {n > 99 ? '99+' : n}
         </span>

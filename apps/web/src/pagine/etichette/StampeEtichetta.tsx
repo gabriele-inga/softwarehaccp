@@ -24,7 +24,8 @@ import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { useFormatiAttivi } from '../etichette-interne/formati.js';
 
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const dataOra = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -78,7 +79,7 @@ export function StampeEtichetta({
   }
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-labelledby={`${id}-titolo`}
     >
       <h2 id={`${id}-titolo`} className="text-lg font-medium">

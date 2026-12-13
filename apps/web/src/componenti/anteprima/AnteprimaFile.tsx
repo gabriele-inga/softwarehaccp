@@ -523,7 +523,7 @@ function VistaPdf({
           ref={canvas}
           role="img"
           aria-label={t('paginaAlt', { n: pagina, totale: Math.max(totale, 1), nome })}
-          className="mx-auto block bg-white shadow-scheda"
+          className="mx-auto block bg-superficie shadow-scheda"
         />
       </div>
     </div>

@@ -4,6 +4,8 @@
  * - axe-core (WCAG 2.1 A/AA): nessuna violazione serious/critical;
  * - su mobile, controlli toccabili di almeno 48 px (token `tocco`), tranne i link dentro il testo;
  * - da tastiera: link "Vai al contenuto" per primo, focus visibile, form compilabile senza mouse.
+ * F-247: l'audit gira nel tema chiaro e nel tema scuro (preferenza "Come il sistema", con lo
+ * schema di colori del browser emulato), così axe misura il contrasto di entrambi.
  */
 import { createRequire } from 'node:module';
 import type { Page } from '@playwright/test';
@@ -89,59 +91,76 @@ async function bersagliPiccoli(page: Page): Promise<string[]> {
   });
 }
 
-test('Accessibilità: axe e bersagli toccabili sulle pagine principali', async ({ page }, info) => {
-  test.setTimeout(180_000);
-  const demo = datiDemo();
-  const t = `/t/${demo.tenantId}`;
-  const problemi: Record<string, string[]> = {};
-  const controlla = async (nome: string) => {
-    const axe = await violazioniAxe(page);
-    const piccoli = info.project.name === 'mobile' ? await bersagliPiccoli(page) : [];
-    if (axe.length + piccoli.length > 0) problemi[nome] = [...axe, ...piccoli];
-  };
+const TEMA = { light: 'chiaro', dark: 'scuro' } as const;
 
-  for (const url of ['/accedi', '/registrati', '/privacy']) {
-    await pronta(page, url);
-    await controlla(url);
-  }
-  await accedi(page, 'giulia@esempio.it');
-  for (const p of [
-    '',
-    '/registri',
-    '/nc',
-    '/documenti',
-    '/pulizie',
-    '/altro',
-    '/calendario',
-    '/report',
-    '/lotti',
-    '/tracciabilita',
-    '/sincronizzazione',
-    '/impostazioni/punti-controllo',
-    '/preparazione-controllo', // F-229
-    '/procedure', // F-231
-    '/documenti/manuale/autocontrollo', // F-210
-  ]) {
-    await pronta(page, `${t}${p}`);
-    await controlla(p || '/oggi');
-  }
-  await pronta(page, `${t}/nc`);
-  await page.getByRole('link', { name: /Guarnizione del frigo latticini/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /^NC-/ })).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  await controlla('/nc/:id');
+for (const schema of ['light', 'dark'] as const) {
+  test.describe(`tema ${TEMA[schema]}`, () => {
+    test.use({ colorScheme: schema });
 
-  await page.context().clearCookies();
-  await accedi(page, 'ahmed@esempio.it');
-  await page
-    .getByRole('region', { name: /A evento/ })
-    .getByRole('link', { name: 'Registra Ricevimento merci' })
-    .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ricevimento merci' })).toBeVisible();
-  await controlla('/compila (ricevimento)');
+    test('Accessibilità: axe e bersagli toccabili sulle pagine principali', async ({
+      page,
+    }, info) => {
+      // F-247: il tema scelto dallo script iniziale corrisponde allo schema emulato.
+      await page.goto('/accedi');
+      await expect(page.locator('html')).toHaveAttribute('data-tema', TEMA[schema]);
 
-  expect(problemi).toEqual({});
-});
+      test.setTimeout(180_000);
+      const demo = datiDemo();
+      const t = `/t/${demo.tenantId}`;
+      const problemi: Record<string, string[]> = {};
+      const controlla = async (nome: string) => {
+        const axe = await violazioniAxe(page);
+        const piccoli = info.project.name === 'mobile' ? await bersagliPiccoli(page) : [];
+        if (axe.length + piccoli.length > 0) problemi[nome] = [...axe, ...piccoli];
+      };
+
+      for (const url of ['/accedi', '/registrati', '/privacy']) {
+        await pronta(page, url);
+        await controlla(url);
+      }
+      await accedi(page, 'giulia@esempio.it');
+      for (const p of [
+        '',
+        '/registri',
+        '/nc',
+        '/documenti',
+        '/pulizie',
+        '/altro',
+        '/calendario',
+        '/report',
+        '/lotti',
+        '/tracciabilita',
+        '/sincronizzazione',
+        '/impostazioni/punti-controllo',
+        '/preparazione-controllo', // F-229
+        '/procedure', // F-231
+        '/documenti/manuale/autocontrollo', // F-210
+        '/profilo', // F-247 (scelta del tema)
+      ]) {
+        await pronta(page, p === '/profilo' ? p : `${t}${p}`);
+        await controlla(p || '/oggi');
+      }
+      await pronta(page, `${t}/nc`);
+      await page.getByRole('link', { name: /Guarnizione del frigo latticini/ }).click();
+      await expect(page.getByRole('heading', { level: 1, name: /^NC-/ })).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await controlla('/nc/:id');
+
+      await page.context().clearCookies();
+      await accedi(page, 'ahmed@esempio.it');
+      await page
+        .getByRole('region', { name: /A evento/ })
+        .getByRole('link', { name: 'Registra Ricevimento merci' })
+        .click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Ricevimento merci' }),
+      ).toBeVisible();
+      await controlla('/compila (ricevimento)');
+
+      expect(problemi).toEqual({});
+    });
+  });
+}
 
 test('Tastiera: salto al contenuto, focus visibile e compilazione senza mouse', async ({
   page,
