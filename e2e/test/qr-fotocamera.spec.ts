@@ -4,6 +4,7 @@
  * pagina propone l'inserimento tardivo (F-169) con l'ora in cui doveva essere fatto. Le etichette
  * già stampate (`/q/<token>`) aprono lo stesso punto.
  */
+import { mezzanotteDemo } from '@haccp/demo/dati/base';
 import { datiDemo, expect, test } from './fixture.js';
 
 test('QR dalla fotocamera: accesso, controllo mancato e inserimento tardivo', async ({
@@ -13,7 +14,10 @@ test('QR dalla fotocamera: accesso, controllo mancato e inserimento tardivo', as
   test.skip(info.project.name !== 'mobile', 'Flusso da smartphone (progetto mobile 360×740)');
   const demo = datiDemo();
   const punto = 'Congelatore 1';
-  const inizio = new Date(Math.floor((Date.now() - 27 * 3_600_000) / 60_000) * 60_000);
+  // Un controllo di ieri (fuso dell'app): la pagina propone i mancati di oggi e di ieri, quindi
+  // subito dopo mezzanotte non si va oltre la mezzanotte di ieri (F-257).
+  const istante = Math.max(Date.now() - 27 * 3_600_000, mezzanotteDemo(-1).getTime());
+  const inizio = new Date(Math.floor(istante / 60_000) * 60_000);
   const fine = new Date(inizio.getTime() + 2 * 3_600_000);
   const controlloId = await dati.controlloMancato(punto, demo.tenantId, inizio, fine);
   const token = await dati.qrToken(punto, demo.tenantId);
