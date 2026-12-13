@@ -16,4 +16,10 @@ describe('regioni ed esempi regionali (F-230)', () => {
       expect(`${e.titolo} ${e.descrizione}`).not.toMatch(/conform[ei]|certificat|a norma/i);
     }
   });
+  it('esempi solo per le Regioni con atto letto su fonte ufficiale (F-325)', () => {
+    expect(Object.keys(ESEMPI_REGIONALI)).toHaveLength(16);
+    for (const r of ['lazio', 'marche', 'molise', 'calabria', 'basilicata'] as const) {
+      expect(ESEMPI_REGIONALI[r]).toBeUndefined();
+    }
+  });
 });
