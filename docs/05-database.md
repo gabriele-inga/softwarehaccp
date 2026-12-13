@@ -590,4 +590,4 @@ capitoli}`: i testi sono copiati alla richiesta). Migrazioni `0172_manuale_autoc
 | `aggiornato_da` | uuid not null | FK `utente` |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0172_durata_scorta_materie.sql`, `0173_durata_scorta_materie_rls.sql`.
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0191_durata_scorta_materie.sql`, `0192_durata_scorta_materie_rls.sql`.

@@ -1338,6 +1338,20 @@
       "when": 1797185682522,
       "tag": "0190_riferimenti_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797198676246,
+      "tag": "0191_durata_scorta_materie",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797198678149,
+      "tag": "0192_durata_scorta_materie_rls",
+      "breakpoints": true
     }
   ]
 }
