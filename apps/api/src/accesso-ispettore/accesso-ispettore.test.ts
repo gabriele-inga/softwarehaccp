@@ -301,6 +301,129 @@ describe('accesso dell’organo di controllo', () => {
     expect(res.json<{ pulizie: unknown }>().pulizie).toBeNull();
   });
 
+  it('procedure e strumenti (F-253): in vigore, della sede, del periodo, senza nomi', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const utente = amministratore.id;
+    const sezioni = {
+      scopo: 'Tenere pulita la cucina',
+      campo_applicazione: '',
+      responsabilita: 'Responsabile HACCP',
+      modalita_operative: '',
+      monitoraggio: '',
+      azioni_correttive: '',
+      verifica: '',
+      documenti_collegati: '',
+    };
+    const procedura = async (titolo: string, sedeId: string | null, approvata: boolean) => {
+      const id = randomUUID();
+      await admin`insert into procedura (id, tenant_id, sede_id, titolo, sezioni, stato, archiviata, creata_da)
+        values (${id}, ${tenantId}, ${sedeId}, ${titolo}, ${admin.json(sezioni)}, ${approvata ? 'approvata' : 'bozza'}, false, ${utente})`;
+      if (!approvata) return;
+      const firma = randomUUID();
+      await admin`insert into firma (id, tenant_id, utente_id, entita_tipo, entita_id, azione, hash_contenuto, metodo)
+        values (${firma}, ${tenantId}, ${utente}, 'procedura', ${id}, 'approva', ${'e'.repeat(64)}, 'conferma_autenticata')`;
+      await admin`insert into procedura_versione (tenant_id, procedura_id, sede_id, numero, contenuto, firma_id, approvata_da, approvata_il)
+        values (${tenantId}, ${id}, ${sedeId}, 1, ${admin.json({
+          titolo,
+          tipologie: [],
+          sezioni,
+          sezioniPiano: [],
+          modelliRegistro: [],
+          puntiControllo: [],
+        })}, ${firma}, ${utente}, '2026-09-10T08:00:00Z')`;
+    };
+    await procedura('Pulizia e sanificazione', null, true);
+    await procedura('Allergeni', s1, false);
+    await procedura('Procedura di S2', s2, true);
+
+    const strumento = async (sede: string, nome: string) => {
+      const id = randomUUID();
+      await admin`insert into strumento_misura (id, tenant_id, sede_id, nome, tipo, codice, unita_misura)
+        values (${id}, ${tenantId}, ${sede}, ${nome}, 'sonda', 'T-01', '°C')`;
+      return id;
+    };
+    const sonda = await strumento(s1, 'Termometro sonda');
+    const sondaS2 = await strumento(s2, 'Sonda di S2');
+    const rapporto = await carica(amministratore, t, s1);
+    const infetto = await carica(amministratore, t, s1);
+    await admin`update file set stato_scansione = 'infetto' where id = ${infetto}`;
+    const rapportoS2 = await carica(amministratore, t, s2);
+    await admin`insert into verifica_strumento (tenant_id, sede_id, strumento_id, tipo, eseguita_il, eseguita_da_testo, valore_riferimento, valore_letto, tolleranza, esito, certificati, registrato_da)
+      values (${tenantId}, ${s1}, ${sonda}, 'taratura', '2026-10-05', 'Laboratorio Metro', 0, 0.3, 0.5, 'entro_tolleranza', ${[rapporto, infetto]}, ${utente}),
+             (${tenantId}, ${s1}, ${sonda}, 'verifica', '2026-08-05', 'Giulia', null, null, null, 'entro_tolleranza', '{}', ${utente}),
+             (${tenantId}, ${s2}, ${sondaS2}, 'taratura', '2026-10-06', 'Lab', 0, 0.1, 0.5, 'entro_tolleranza', ${[rapportoS2]}, ${utente})`;
+
+    const periodo = { durataOre: 8, dal: '2026-10-01', al: '2026-10-31' };
+    let res = await genera(t, s1, amministratore, {
+      sezioni: ['procedure', 'strumenti'],
+      ...periodo,
+    });
+    expect(res.statusCode).toBe(201);
+    const token = tokenDi(res.json<Creato>());
+    res = await ispettore(token);
+    expect(res.statusCode).toBe(200);
+    const v = res.json<{
+      procedure: {
+        titolo: string;
+        aziendale: boolean;
+        versione: number;
+        approvataIl: string;
+        sezioni: { titolo: string; testo: string }[];
+      }[];
+      strumenti: {
+        strumenti: { nome: string }[];
+        verifiche: { strumento: string; eseguitaIl: string; rapporti: { fileId: string }[] }[];
+      };
+    }>();
+    // Solo le procedure in vigore, aziendali o della sede; sezioni vuote omesse.
+    expect(v.procedure).toEqual([
+      {
+        id: expect.any(String) as string,
+        titolo: 'Pulizia e sanificazione',
+        aziendale: true,
+        versione: 1,
+        approvataIl: '2026-09-10T08:00:00.000Z',
+        sezioni: [
+          { titolo: expect.any(String) as string, testo: 'Tenere pulita la cucina' },
+          { titolo: expect.any(String) as string, testo: 'Responsabile HACCP' },
+        ],
+      },
+    ]);
+    expect(v.strumenti.strumenti.map((x) => x.nome)).toEqual(['Termometro sonda']);
+    expect(v.strumenti.verifiche.map((x) => [x.strumento, x.eseguitaIl])).toEqual([
+      ['Termometro sonda', '2026-10-05'],
+    ]);
+    expect(v.strumenti.verifiche[0]?.rapporti.map((x) => x.fileId)).toEqual([rapporto]);
+    // Minimo indispensabile: niente nomi di chi ha eseguito o approvato.
+    expect(res.body).not.toContain('Laboratorio Metro');
+    expect(res.body).not.toContain('Admin');
+    expect(res.body).not.toContain('S2');
+    // Il rapporto si scarica con il link; il file infetto e quello di S2 no.
+    expect((await ispettore(token, `/file/${rapporto}`)).statusCode).toBe(200);
+    expect((await ispettore(token, `/file/${infetto}`)).statusCode).toBe(404);
+    expect((await ispettore(token, `/file/${rapportoS2}`)).statusCode).toBe(404);
+
+    // Sezioni non incluse ⇒ null e rapporto non scaricabile.
+    const senza = tokenDi(
+      (await genera(t, s1, amministratore, { sezioni: ['registri'], ...periodo })).json<Creato>(),
+    );
+    const vuota = (await ispettore(senza)).json<{ procedure: unknown; strumenti: unknown }>();
+    expect(vuota.procedure).toBeNull();
+    expect(vuota.strumenti).toBeNull();
+    expect((await ispettore(senza, `/file/${rapporto}`)).statusCode).toBe(404);
+
+    // Chi genera deve poter leggere ciò che condivide: senza `manutenzioni` niente strumenti.
+    const responsabile = await membro('responsabile_haccp', [s1]);
+    await admin`insert into permesso_override (tenant_id, membership_id, funzionalita, livello, approvazione)
+      select ${tenantId}, id, 'manutenzioni', 'nessuno', false from membership
+      where utente_id = ${responsabile.id} and tenant_id = ${tenantId}`;
+    res = await genera(t, s1, responsabile, { sezioni: ['strumenti'], durataOre: 8 });
+    expect(res.statusCode).toBe(403);
+    expect(
+      (await genera(t, s1, responsabile, { sezioni: ['procedure'], durataOre: 8 })).statusCode,
+    ).toBe(201);
+  });
+
   it('file: solo quelli delle sezioni incluse e della sede del link', async () => {
     const { t, s1, s2, amministratore } = await azienda();
     const categoriaId = (

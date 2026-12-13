@@ -46,6 +46,8 @@ export const testiAccessoIspettore = {
       nc: 'Non conformità',
       pulizie: 'Pulizie e sanificazioni del periodo (con chi e quando)',
       analisi: 'Analisi di laboratorio del periodo (con i referti)',
+      procedure: 'Procedure operative in vigore (con il testo)',
+      strumenti: 'Strumenti di misura e verifiche del periodo (con i rapporti)',
       documenti: 'Documenti validi (con i file)',
       attestati: 'Attestati di formazione',
       ddt: 'DDT del periodo',

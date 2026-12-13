@@ -87,6 +87,7 @@ import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
 import { analisiIspezione } from '../analisi/rotte.js';
+import { procedureIspezione, strumentiIspezione } from './autocontrollo.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import {
   contesto,
@@ -114,6 +115,10 @@ const LETTURA_SEZIONE: Record<SezioneAccessoIspettore, readonly Funzionalita[]> 
   pulizie: ['registri'],
   // F-222: esiti di laboratorio del periodo con i referti (registri della sede).
   analisi: ['registri'],
+  // F-253: procedure in vigore (permesso `piano`, come le loro rotte) e strumenti di misura
+  // con le verifiche (permesso `manutenzioni`, F-221).
+  procedure: ['piano'],
+  strumenti: ['manutenzioni'],
   documenti: ['documenti'],
   attestati: ['formazione'],
   ddt: ['registri'],
@@ -435,6 +440,11 @@ async function costruisciVista(
   // F-222: esiti di laboratorio del periodo; i referti si scaricano con il link.
   const analisi = incl('analisi') ? await analisiIspezione(tx, sedeId, r.dal, r.al) : null;
   for (const e of analisi ?? []) for (const f of e.referti) file.add(f);
+  // F-253: procedure in vigore e strumenti con le verifiche del periodo (rapporti scaricabili).
+  const procedure = incl('procedure') ? await procedureIspezione(tx, sedeId) : null;
+  const strumenti = incl('strumenti')
+    ? await strumentiIspezione(tx, { sedeId, dal: r.dal, al: r.al }, file)
+    : null;
 
   return {
     file,
@@ -464,6 +474,8 @@ async function costruisciVista(
           }
         : null,
       analisi,
+      procedure,
+      strumenti,
       documenti,
       attestati: incl('attestati') ? await attestatiValidi(tx, ctx, sedeId) : null,
       ddt: incl('ddt')
