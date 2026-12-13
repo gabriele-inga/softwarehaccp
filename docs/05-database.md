@@ -439,7 +439,7 @@ Planimetria di un **locale** (F-018) con attrezzature (F-047), punti di controll
 | `aggiornato_da` | uuid not null | FK `utente` |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0172_planimetria_locale.sql`, `0173_planimetria_locale_rls.sql`.
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0191_planimetria_locale.sql`, `0192_planimetria_locale_rls.sql`.
 
 ### Clienti delle spedizioni e spedizioni (F-205)
 `cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
