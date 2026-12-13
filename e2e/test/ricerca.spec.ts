@@ -34,8 +34,9 @@ test('Ricerca globale: lotti, fornitori e pagine da ogni schermata', async ({ pa
 
   // Lotto ricevuto per codice ⇒ tracciabilità del lotto.
   let { finestra, campo } = await apriRicerca(page, mobile);
-  await campo.fill('mz-09');
-  const lotto = finestra.getByRole('option', { name: /Mozzarella \(demo\)/ });
+  // Codice intero: nei dati demo ci sono più lotti di mozzarella (MZ-0915, MZ-0916).
+  await campo.fill('mz-0915');
+  const lotto = finestra.getByRole('option', { name: /Mozzarella \(demo\) MZ-0915/ });
   await expect(lotto).toBeVisible();
   await expect(lotto).toContainText('MZ-0915');
   await expect(campo).toHaveAttribute(
