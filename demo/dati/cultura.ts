@@ -6,9 +6,10 @@
  * spento). La checklist di verifica di esempio si crea dalla pagina, senza frequenza. Testi
  * dimostrativi, non indicazioni normative.
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+// F-257: giorni nel fuso della demo (Europe/Rome), non in UTC.
+const giorno = (n: number) => giornoDemo(n);
 
 export async function seminaCultura(ctx: ContestoDemo): Promise<void> {
   const { api, t, cookie, sedeId } = ctx;
