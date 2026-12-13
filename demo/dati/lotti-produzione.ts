@@ -4,7 +4,7 @@
  * progressivo giornaliero. Un lotto generato dal formato con i lotti ricevuti consumati, uno con
  * codice inserito a mano e rilasciato.
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
 export async function seminaLottiProduzione(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId } = ctx;
@@ -38,8 +38,8 @@ export async function seminaLottiProduzione(ctx: ContestoDemo): Promise<void> {
     )
   ).corpo.lotti;
   const lotto = (codice: string) => lotti.find((l) => l.codice === codice)?.id;
-  const oggi = new Date().toISOString().slice(0, 10);
-  const ieri = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const oggi = giornoDemo();
+  const ieri = giornoDemo(-1);
   const consumi = [
     { lottoId: lotto('MZ-0915'), quantita: 1.5 },
     { lottoId: lotto('RC-0912'), quantita: 1 },

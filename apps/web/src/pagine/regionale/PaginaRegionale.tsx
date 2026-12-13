@@ -59,7 +59,7 @@ export function PaginaRegionale() {
       {p?.adempimenti.length === 0 ? <p>{t('nessunRequisito')}</p> : null}
       <ul className="flex flex-col gap-3">
         {p?.adempimenti.map((a) => (
-          <li key={a.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={a.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4">
             <VoceAdempimento tenantId={tenantId} a={a} />
             {a.attivo ? null : <span className="text-sm font-medium">{t('disattivato')}</span>}
             {gestisce ? (
@@ -236,7 +236,7 @@ function NuovoAdempimento({ tenantId }: { tenantId: string }) {
         </label>
         <textarea
           id={`${id}-descrizione`}
-          className="min-h-24 w-full rounded-md border border-neutro-300 bg-white p-3"
+          className="min-h-24 w-full rounded-md border border-bordo-controllo bg-superficie p-3"
           value={descrizione}
           onChange={(e) => {
             setDescrizione(e.target.value);

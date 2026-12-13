@@ -114,9 +114,8 @@ describe('preferenze delle notifiche', () => {
     // F-124: i miei accessi.
     expect(screen.getByText('02/10/26, 10:00 · Chrome su Android · 10.0.0.1')).toBeDefined();
     // F-080: scaricamento dei dati personali.
-    expect(
-      screen.getByRole('link', { name: 'Scarica i miei dati personali' }).getAttribute('href'),
-    ).toBe('/api/v1/me/dati-personali');
+    // F-237: si aprono nel visualizzatore (JSON come testo), scaricabili da lì.
+    expect(screen.getByRole('button', { name: 'Scarica i miei dati personali' })).toBeDefined();
   });
 
   it('disiscrizione dal link dell’email, anche senza accesso', async () => {

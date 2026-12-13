@@ -208,6 +208,9 @@ function rispondi(dati: object = compilazione) {
               registrazioneId: null,
               ricevutoIl: new Date().toISOString(),
               esaurito: false,
+              bloccato: false,
+              codiceInterno: null,
+              motivoBlocco: null,
             })),
           },
           201,
@@ -519,7 +522,7 @@ describe('compilazione rapida', () => {
       type: 'application/pdf',
     });
     fireEvent.change(screen.getByLabelText('Allega PDF o foto'), { target: { files: [pdf] } });
-    expect(await screen.findByRole('link', { name: 'referto.pdf' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'referto.pdf' })).toBeDefined();
     tasto('Conferma');
     await waitFor(() => {
       expect(inviate).toEqual([
@@ -640,15 +643,21 @@ describe('compilazione rapida', () => {
     fireEvent.change(within(modulo).getByLabelText('Quantità (facoltativa)'), {
       target: { value: '2,5' },
     });
+    // F-207: costo d'acquisto per kg.
+    fireEvent.change(within(modulo).getByLabelText('Costo d’acquisto (€)', { exact: false }), {
+      target: { value: '11,8' },
+    });
     fireEvent.click(within(modulo).getByRole('button', { name: 'Salva i lotti' }));
     await waitFor(() => {
       expect(lottiInviati).toEqual([
         {
           materiaPrimaId: MP,
           codice: 'L123',
+          codiceInterno: null,
           scadenza: '2026-10-15',
           tipoScadenza: 'scadenza',
           quantita: 2.5,
+          costo: { costoUnitario: 11.8, unita: 'kg' },
         },
       ]);
     });

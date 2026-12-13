@@ -6,6 +6,15 @@
 import { z } from 'zod';
 import { schemaPosizione } from './diagramma.js';
 import { jsonCanonico } from './firme.js';
+import { schemaDatiManuale } from './manuale-autocontrollo.js';
+
+/**
+ * F-330: schede dei prodotti finiti nel piano (descrizione del prodotto e uso previsto, passi
+ * preliminari dell'HACCP). Stessa forma del capitolo «Descrizione dei prodotti» del manuale
+ * (F-324): composte da `prodottiDelManuale`, congelate nello snapshot all'approvazione.
+ */
+export const schemaProdottiPiano = schemaDatiManuale.shape.prodotti;
+export type ProdottoPiano = z.infer<typeof schemaProdottiPiano>[number];
 
 export const schemaSnapshotPiano = z.object({
   pianoId: z.uuid(),
@@ -54,8 +63,16 @@ export const schemaSnapshotPiano = z.object({
     }),
   ),
   diagrammaFileId: z.uuid().nullable(),
+  /** F-330: schede dei prodotti finiti (assenti negli snapshot precedenti). */
+  prodotti: schemaProdottiPiano.optional(),
 });
 export type SnapshotPiano = z.infer<typeof schemaSnapshotPiano>;
+
+/** F-330: prodotti di una versione (`null` = versione congelata prima che il piano li includesse). */
+export const schemaProdottiVersionePiano = z
+  .object({ congelati: z.boolean(), prodotti: schemaProdottiPiano.nullable() })
+  .meta({ id: 'ProdottiVersionePiano' });
+export type ProdottiVersionePiano = z.infer<typeof schemaProdottiVersionePiano>;
 
 const schemaDifferenze = z.object({
   aggiunte: z.array(z.string()),
@@ -70,6 +87,7 @@ export const schemaConfrontoPiano = z
     fasi: schemaDifferenze,
     pericoli: schemaDifferenze,
     puntiCritici: schemaDifferenze,
+    prodotti: schemaDifferenze,
   })
   .meta({ id: 'ConfrontoPiano' });
 export type ConfrontoPiano = z.infer<typeof schemaConfrontoPiano>;
@@ -100,6 +118,8 @@ const senzaPosizione = (f: SnapshotPiano['fasi'][number]) => ({
   precedenti: f.precedenti,
 });
 
+const senzaData = (p: ProdottoPiano) => ({ ...p, aggiornatoIl: null });
+
 export function confrontaSnapshot(
   a: SnapshotPiano,
   b: SnapshotPiano,
@@ -129,6 +149,13 @@ export function confrontaSnapshot(
       b.puntiCritici,
       (c) => c.codice,
       (c) => c.codice,
+    ),
+    // F-330: gli snapshot precedenti non hanno i prodotti; la data della scheda non è contenuto.
+    prodotti: differenze(
+      (a.prodotti ?? []).map(senzaData),
+      (b.prodotti ?? []).map(senzaData),
+      (p) => p.nome,
+      (p) => p.nome,
     ),
   };
 }
