@@ -62,7 +62,9 @@ const QUINDICI_MINUTI = 15 * 60;
 const UN_ORA = 60 * 60;
 export const LIMITI_PER_IP: Record<string, Limite> = {
   '/api/v1/auth/login': { massimo: 30, finestraSecondi: QUINDICI_MINUTI },
-  '/api/v1/auth/2fa/verifica': { massimo: 30, finestraSecondi: QUINDICI_MINUTI },
+  // F-236: seconda fase del login (codice via email). Il blocco per account è nelle rotte.
+  '/api/v1/auth/codice/verifica': { massimo: 30, finestraSecondi: QUINDICI_MINUTI },
+  '/api/v1/auth/codice/reinvia': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/auth/registrazione': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/auth/password/recupero': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/auth/password/reimposta': { massimo: 10, finestraSecondi: UN_ORA },
