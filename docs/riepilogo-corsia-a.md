@@ -29,6 +29,7 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
   - codici lotto interni per le materie prime (F-240, #144);
   - fabbisogno della ricetta e scelta dei lotti che scadono prima (F-243, #145);
   - registro di richiami, ritiri e simulazioni (F-244, #146);
+  - avviso di richiamo al consumatore e di revoca, con promemoria verso l'autorità (F-249, #163, base #158);
   - food cost con margini e prezzo consigliato (F-207, #147);
   - statistiche della sede con CSV e stampa (F-208, #148);
   - pulsante di emergenza (F-209, #149);
@@ -74,7 +75,6 @@ Tutte le PR aperte della mia catena, dalla #141 alla #158, hanno i controlli aut
 ## b) Cosa manca
 
 ### Corsia A
-- F-249: avviso di richiamo al consumatore. La ricerca è completa (#158): ci sono l'art. 19, i 14 campi del modello del Ministero e la nota del 2016 che Gabriele ha mandato il 13 dicembre. Restano da rileggere sui PDF originali, poi si può scrivere il codice.
 - F-250: «sotto scorta» nel cruscotto. Parte quando F-241 e F-245 sono su master.
 - F-084: utente che lascia l'azienda e pseudonimizzazione. Si può fare quando F-106 (#160 e #161) è su master.
 - F-089: avvertenze definitive nell'onboarding e nelle stampe. La ricerca è in #143; il testo va fatto rileggere a un legale prima di pubblicare.
@@ -133,7 +133,7 @@ Domande aperte delle note, da decidere con Robert:
    - in ogni azienda l'Amministratore sceglie quali ruoli devono ricevere il codice, per esempio Amministratore e Consulente; oggi nessuno lo riceve;
    - decidere se cancellare dalla coda delle email il messaggio con il codice subito dopo l'invio;
    - avvisare chi usava l'app di autenticazione che ora entra con email e password.
-5. **F-249:** rileggere sui PDF originali i testi mandati il 13 dicembre (art. 19, modello e nota del Ministero) e dire alla sessione se può implementare l'avviso.
+5. **F-249:** il codice è nella #163. Resta da rileggere su EUR-Lex l'art. 19 (la nota del 2016 dice «non siano sufficienti», il testo trovato «siano insufficienti»): se cambia, si aggiornano solo i testi.
 6. **F-089:** far rileggere a un legale il testo delle avvertenze prima della pubblicazione.
 7. **Con Robert:**
    - rivedere e unire le PR della corsia A in ordine. La catena principale va dalla #129 alla #158. Ci sono anche le catene #105; #106–#107; #108, #117–#120; #135–#136 e #140; #122; #125; #143, #160–#161 (F-106); #159, da chiudere se #160–#161 la sostituiscono;
@@ -150,9 +150,9 @@ Ho contato tutte le feature di `FEATURES.md` e dei due backlog di corsia, con le
 
 | | Fatte / totali | Percentuale |
 |---|---|---|
-| Su master | 188 / 244 | **77%** |
-| Su master + PR aperte | 220 / 244 | **90%** |
-| Su master + PR aperte, escluse le 10 bloccate `[!]` | 220 / 234 | **94%** |
+| Su master | 188 / 245 | **77%** |
+| Su master + PR aperte | 221 / 245 | **90%** |
+| Su master + PR aperte, escluse le 10 bloccate `[!]` | 221 / 235 | **94%** |
 
 - **Percorso 4, programma completo in locale:** 71 / 71, cioè **100%** già su master.
 - **Percorso 5, pubblicazione:** 9 / 11, cioè **82%**. Mancano F-091 (backup, in corso) e F-092 (monitoraggio). La pubblicazione su internet (F-093) è bloccata da Q-113.
@@ -164,4 +164,7 @@ Le ha aperte la sessione Claude della corsia A, cioè questa. Su GitHub risultan
 
 - **#156** F-251, editor per il manuale e i modelli: aperta, controlli verdi, pronta per la revisione dopo #155.
 - **#157** F-253, procedure e strumenti per l'ispettore: aperta, controlli verdi, pronta per la revisione dopo #156.
-- **#158** ricerca F-249 sui richiami, solo documentazione: aperta, controlli verdi. Dopo l'aggiornamento della sera contiene l'art. 19, il modello del Ministero e la nota del 2016; F-249 resta da implementare.
+- **#158** ricerca F-249 sui richiami, solo documentazione: aperta, controlli verdi. Il modello e la nota del Ministero sono verificati sui PDF originali; l'art. 19 resta da rileggere su EUR-Lex.
+- **#163** F-249, avviso di richiamo al consumatore (aperta dopo il riepilogo, su richiesta di Gabriele): controlli verdi, base #158.
+
+Aggiornamento della sera: master è stato unito in #137 e a cascata fino a #158, poi in #122 e #125; tutte verdi. La #159 è chiusa (duplicava la #160), la CI della #136 è stata rilanciata ed è verde, e i test E2E che dipendono dal fuso orario sono registrati come F-257 (#162). Il commento per Robert con l'ordine di merge è sulla #137.
