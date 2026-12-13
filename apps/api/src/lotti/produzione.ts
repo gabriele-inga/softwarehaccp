@@ -160,7 +160,7 @@ async function dettaglio(tx: Tx, sedeId: string, id: string): Promise<LottoProdu
  * ricevuti con il costo d'acquisto (convertito nell'unità del lotto), lotti di produzione con il
  * loro costo effettivo (fino a 10 livelli). `null` se un costo non è noto.
  */
-async function costoEffettivo(
+export async function costoEffettivo(
   tx: Tx,
   sedeId: string,
   id: string,

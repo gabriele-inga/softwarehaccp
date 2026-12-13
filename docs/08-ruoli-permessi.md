@@ -119,6 +119,10 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Modificare i parametri (manodopera, energia, spese generali, imballo, etichetta, margine obiettivo, IVA, prezzo attuale): `anagrafica` in scrittura o gestione.
 - Scrivere il costo d'acquisto di un lotto ricevuto: `registri` in scrittura sulla sede, come gli altri dati del lotto.
 
+## Statistiche (F-208, corsia A)
+- Vedere le statistiche della sede e scaricarne il CSV: `registri` in lettura sulla sede.
+- Valori in euro (consumi, acquistato) e statistica dei costi dei lotti: in più `anagrafica` in lettura.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
