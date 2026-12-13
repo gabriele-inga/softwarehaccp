@@ -1,4 +1,7 @@
-/** Riferimenti normativi (F-065): catalogo vuoto, associazioni, bozza, permessi, isolamento. */
+/**
+ * Riferimenti normativi (F-065): catalogo vuoto, associazioni, bozza, permessi, isolamento.
+ * F-105: data di verifica e importazione dal catalogo di piattaforma.
+ */
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -129,5 +132,93 @@ describe('riferimenti normativi', () => {
         })
       ).statusCode,
     ).toBe(404);
+  });
+
+  it('F-105: catalogo di piattaforma importabile, senza doppioni né sovrascritture', async () => {
+    const { t, tenantId, amministratore, membro } = await azienda();
+    interface Voce {
+      codice: string;
+      verificatoIl: string;
+      importatoId: string | null;
+    }
+    const catalogo = async (u = amministratore) =>
+      (await chiama('GET', `${t}/riferimenti/catalogo-piattaforma`, u)).json<{ voci: Voce[] }>()
+        .voci;
+    const voci = await catalogo();
+    expect(voci.length).toBeGreaterThan(5);
+    expect(
+      voci.every((v) => v.importatoId === null && /^\d{4}-\d{2}-\d{2}$/.test(v.verificatoIl)),
+    ).toBe(true);
+    // Il catalogo del tenant resta vuoto finché l'azienda non importa.
+    expect((await chiama('GET', `${t}/riferimenti`, amministratore)).json()).toEqual({
+      riferimenti: [],
+    });
+
+    const importa = (codici: string[], u = amministratore) =>
+      chiama('POST', `${t}/riferimenti/catalogo-piattaforma/importa`, u, { codici });
+    const primo = await importa(['ue-852-2004', 'ue-178-2002']);
+    expect(primo.statusCode).toBe(200);
+    const esito = primo.json<{
+      importati: number;
+      giaPresenti: number;
+      riferimenti: { id: string; codiceCatalogo: string; verificatoIl: string; url: string }[];
+    }>();
+    expect([esito.importati, esito.giaPresenti]).toEqual([2, 0]);
+    const r852 = esito.riferimenti.find((r) => r.codiceCatalogo === 'ue-852-2004');
+    expect(r852?.url).toMatch(/^https:\/\/eur-lex\.europa\.eu\//);
+    expect(r852?.verificatoIl).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    // L'azienda modifica la voce importata: una nuova importazione non la tocca né la duplica.
+    await chiama('PATCH', `${t}/riferimenti/${r852?.id ?? ''}`, amministratore, {
+      note: 'Nota dell’azienda',
+      verificatoIl: '2026-12-13',
+    });
+    const secondo = (await importa(['ue-852-2004', 'ue-853-2004'])).json<{
+      importati: number;
+      giaPresenti: number;
+    }>();
+    expect([secondo.importati, secondo.giaPresenti]).toEqual([1, 1]);
+    const elenco = (await chiama('GET', `${t}/riferimenti`, amministratore)).json<{
+      riferimenti: { id: string; note: string | null; verificatoIl: string | null }[];
+    }>().riferimenti;
+    expect(elenco).toHaveLength(3);
+    expect(elenco.find((r) => r.id === r852?.id)).toMatchObject({
+      note: 'Nota dell’azienda',
+      verificatoIl: '2026-12-13',
+    });
+    expect((await catalogo()).find((v) => v.codice === 'ue-852-2004')?.importatoId).toBe(r852?.id);
+
+    // Voci inesistenti o ripetute, data non valida.
+    expect(codiceErrore(await importa(['non-esiste']))).toBe('VOCE_CATALOGO_NON_VALIDA');
+    expect((await importa(['ue-852-2004', 'ue-852-2004'])).statusCode).toBe(400);
+    expect((await importa([])).statusCode).toBe(400);
+    expect(
+      (
+        await chiama('POST', `${t}/riferimenti`, amministratore, {
+          titolo: 'x',
+          verificatoIl: '13/12',
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    // Il Dipendente vede il catalogo ma non importa.
+    const dipendente = await membro('dipendente', '*');
+    expect((await catalogo(dipendente)).length).toBe(voci.length);
+    expect((await importa(['ue-2017-625'], dipendente)).statusCode).toBe(403);
+
+    // Una riga di audit per ogni riferimento creato dall'importazione.
+    const audit = await admin<{ azione: string; dopo: { codiceCatalogo?: string } }[]>`
+      select azione, dopo from audit_log where tenant_id = ${tenantId}
+        and entita_tipo = 'riferimento_normativo' and azione = 'crea' order by id`;
+    expect(audit.map((a) => a.dopo.codiceCatalogo).sort()).toEqual(
+      ['ue-178-2002', 'ue-852-2004', 'ue-853-2004'].sort(),
+    );
+
+    // Altra azienda: le importazioni non si vedono.
+    const altra = await azienda();
+    const altre = (
+      await chiama('GET', `${altra.t}/riferimenti/catalogo-piattaforma`, altra.amministratore)
+    ).json<{ voci: Voce[] }>().voci;
+    expect(altre.every((v) => v.importatoId === null)).toBe(true);
   });
 });
