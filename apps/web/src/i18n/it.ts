@@ -38,6 +38,7 @@ import { testiLottiProduzione } from './it/lotti-produzione.js';
 import { testiSpedizioni } from './it/spedizioni.js';
 import { testiRichiamo } from './it/richiamo.js';
 import { testiRichiami } from './it/richiami.js';
+import { testiFoodCost } from './it/food-cost.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -93,6 +94,7 @@ export const it = {
   ...testiSpedizioni,
   ...testiRichiamo,
   ...testiRichiami,
+  ...testiFoodCost,
 
   // ── fine corsia A ──
   // ── corsia B ──

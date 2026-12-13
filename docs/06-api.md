@@ -367,6 +367,17 @@ All'apertura si salva l'albero di tracciabilità (F-206, direzione `auto`). Riti
 
 Un lotto ricevuto bloccato: 422 `LOTTO_BLOCCATO` in produzione (`POST …/lotti-produzione`) e nelle preparazioni; esce dai lotti consumabili; `Lotto` riporta `bloccato` e `motivoBlocco`. I lotti prodotti bloccati non si spediscono (`LOTTO_NON_SPEDIBILE`, F-205) né si consumano (`LOTTO_NON_UTILIZZABILE`, F-204).
 
+### Food cost (F-207)
+Calcolo in `packages/shared/src/food-cost.ts` (`decimal.js`): costo delle materie prime al kg dalla ricetta (semilavorati annidati, resa; volumi con la densità e pezzi con il peso unitario della scheda), più manodopera ed energia al kg, per (1 + spese generali %); all'unità di vendita (il pezzo se la ricetta ha il peso della porzione, altrimenti il kg) più imballo ed etichetta. Prezzo netto = prezzo attuale / (1 + IVA %); margine reale = (netto − costo) / netto; food cost % = materie prime / netto; prezzo consigliato = costo / (1 − margine obiettivo %) × (1 + IVA %). Euro ai centesimi e percentuali al decimo solo nella risposta. Nessun valore predefinito.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/food-cost` | `{prodotti: [VoceFoodCost]}` per ogni ricetta attiva di tipo prodotto: `costoMaterieKg`, `costoKg`, `costoUnita`, `unitaVendita`, `foodCostPerc`, `margineRealePerc`, `prezzoConsigliato`, `sottoObiettivo`, `incompleto`, `mancanze` (materie senza costo o senza peso/densità), `parametriMancanti`, `parametri` | anagrafica:lettura | — |
+| PUT | `/t/:t/food-cost/:ricettaId` | `ParametriFoodCost` (tutti i campi, `null` = non indicato) → `VoceFoodCost`; ricetta sconosciuta o disattivata ⇒ 404 | anagrafica:scrittura | ✓ `food_cost_prodotto` crea / modifica (prima → dopo) |
+| PUT | `/t/:t/sedi/:s/lotti/:id/costo` | `{costoUnitario, unita: kg\|l\|pz}` → 204; lotto di altra sede ⇒ 404. Il costo si può dare anche nelle righe del ricevimento (`costo?` in `POST …/registrazioni/:id/lotti`) e torna in `Lotto.costo` | registri:scrittura | ✓ `lotto` modifica (prima → dopo) |
+
+Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta `costoEffettivo` (euro per unità del lotto: consumi × costo dei lotti consumati, anche dei semilavorati fino a 10 livelli, diviso la quantità prodotta; `null` se un costo manca) solo a chi ha `anagrafica` in lettura.
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 

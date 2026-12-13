@@ -85,6 +85,13 @@ export const testiLotti = {
     aiutoCodiceInterno:
       'Vuoto: si genera dal formato dell’azienda, se impostato. Il lotto del fornitore può ripetersi, il codice interno no.',
     interno: 'interno {{codice}}',
+    // F-207: costo d'acquisto del lotto
+    costo: 'Costo d’acquisto (€)',
+    aiutoCosto: 'Facoltativo: prezzo per unità, serve a calcolare il food cost.',
+    unitaCosto: 'Per',
+    perKg: 'kg',
+    perL: 'litro',
+    perPz: 'pezzo',
     nessunaMateria:
       'Per registrare i lotti di questa consegna servono le materie prime: chiedi a chi gestisce l’anagrafica di inserirle.',
     giacenza: {

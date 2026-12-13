@@ -590,6 +590,10 @@ describe('compilazione rapida', () => {
     fireEvent.change(within(modulo).getByLabelText('Quantità (facoltativa)'), {
       target: { value: '2,5' },
     });
+    // F-207: costo d'acquisto per kg.
+    fireEvent.change(within(modulo).getByLabelText('Costo d’acquisto (€)', { exact: false }), {
+      target: { value: '11,8' },
+    });
     fireEvent.click(within(modulo).getByRole('button', { name: 'Salva i lotti' }));
     await waitFor(() => {
       expect(lottiInviati).toEqual([
@@ -600,6 +604,7 @@ describe('compilazione rapida', () => {
           scadenza: '2026-10-15',
           tipoScadenza: 'scadenza',
           quantita: 2.5,
+          costo: { costoUnitario: 11.8, unita: 'kg' },
         },
       ]);
     });

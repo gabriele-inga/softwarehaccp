@@ -616,6 +616,20 @@ function DettaglioLotto({
           </li>
         ))}
       </ul>
+      {/* F-207: costo effettivo dai lotti consumati (solo a chi vede i costi). */}
+      {dettaglio.data?.costoEffettivo !== undefined ? (
+        <p className="text-sm">
+          {dettaglio.data.costoEffettivo === null
+            ? t('costoEffettivoIncompleto')
+            : t('costoEffettivo', {
+                costo: dettaglio.data.costoEffettivo.toLocaleString('it-IT', {
+                  style: 'currency',
+                  currency: 'EUR',
+                }),
+                unita: lotto.unita,
+              })}
+        </p>
+      ) : null}
       {/* F-205: spedizioni del lotto ai clienti (a valle). */}
       <h3 className="font-medium">{t('spedizioniDi')}</h3>
       {dettaglio.data?.spedizioni.length === 0 ? <p>{t('nessunaSpedizione')}</p> : null}
