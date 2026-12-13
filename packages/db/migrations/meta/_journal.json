@@ -1331,6 +1331,13 @@
       "when": 1797183886322,
       "tag": "0189_avviso_richiamo_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1797185682522,
+      "tag": "0190_riferimenti_catalogo",
+      "breakpoints": true
     }
   ]
 }

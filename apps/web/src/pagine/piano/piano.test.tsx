@@ -733,6 +733,66 @@ describe('piano HACCP', () => {
     ).toBeDefined();
   });
 
+  it('F-331: scheda completa dalla versione approvata, in sola lettura', async () => {
+    prodottiVersione = {
+      congelati: true,
+      prodotti: [
+        {
+          nome: 'Pane',
+          campi: {
+            origineMaterie: 'Farina dal mulino del paese',
+            caratteristiche: null,
+            trasformazione: 'Cottura in forno',
+            confezionamento: null,
+            distribuzione: null,
+            criteri: null,
+            usoPrevisto: 'Consumo tal quale',
+            consumatori: 'Tutti',
+          },
+          ingredienti: ['Farina', 'Acqua'],
+          contiene: ['Cereali contenenti glutine'],
+          tracce: ['Sesamo'],
+          completo: true,
+          etichetta: {
+            tipoData: 'scadenza',
+            giorniDurata: 2,
+            conservazione: 'In luogo fresco e asciutto',
+            istruzioniUso: null,
+          },
+          aggiornatoIl: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+    };
+    rispondi('gestione', false, 'approvata');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
+      .parentElement as HTMLElement;
+    const apri = await within(riquadro).findByText('Scheda completa di «Pane»');
+    const scheda = apri.closest('details') as HTMLDetailsElement;
+    expect(scheda.open).toBe(false);
+    fireEvent.click(apri);
+    expect(scheda.open).toBe(true);
+    expect(within(scheda).getByText(/approvata e firmata con questa versione/)).toBeDefined();
+    const voce = (nome: string) => within(scheda).getByText(nome).nextElementSibling?.textContent;
+    expect(voce('Origine delle materie prime')).toBe('Farina dal mulino del paese');
+    expect(voce('Composizione')).toBe('Farina, Acqua');
+    expect(voce('Allergeni (Reg. UE 1169/2011, All. II)')).toBe(
+      'Cereali contenenti glutine · può contenere tracce di Sesamo',
+    );
+    expect(voce('Caratteristiche')).toBe('da completare');
+    // Conservazione dall'etichetta se la scheda non la scrive, come nel PDF.
+    expect(voce('Conservazione e distribuzione')).toBe('In luogo fresco e asciutto');
+    expect(voce('Durata (dall’etichetta)')).toBe('2 giorni (da consumarsi entro)');
+    expect(voce('Istruzioni per l’uso')).toBe('—');
+    expect(voce('Ultima modifica della scheda')).toBe('01/12/2026');
+    // Sola lettura: nessun campo modificabile nella scheda.
+    expect(within(scheda).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(scheda).queryAllByRole('button')).toHaveLength(0);
+    expect(
+      within(riquadro).getByRole('link', { name: 'Modifica le schede attuali nelle ricette' }),
+    ).toBeDefined();
+  });
+
   it('F-330: versione approvata prima delle schede: lo dice, senza elenco', async () => {
     prodottiVersione = { congelati: true, prodotti: null };
     rispondi('gestione', false, 'approvata');
