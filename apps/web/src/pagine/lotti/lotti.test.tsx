@@ -576,7 +576,9 @@ describe('lotti e materie prime', () => {
     fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
     expect(await screen.findByText('Stampa registrata (2 etichette).')).toBeDefined();
-    expect(stampa).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(1);
+    });
     expect(corpi).toEqual([
       { k: `POST /sedi/${S}/lotti/${L1}/etichetta`, corpo: { copie: 2, formatoId: null } },
     ]);
@@ -586,7 +588,9 @@ describe('lotti e materie prime', () => {
     expect(foglio?.textContent).toContain('Lotto interno: L123');
     fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
     expect(await screen.findByText('Ristampa registrata (2 etichette).')).toBeDefined();
-    expect(stampa).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('scheda del lotto (F-242): dati, QR, stampe e collegamenti; stampa dalla scheda', async () => {

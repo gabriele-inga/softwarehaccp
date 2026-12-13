@@ -37,8 +37,8 @@ export function EtichettaLotto({ s, compatta = false }: { s: DatiLotto; compatta
     <div
       className={
         compatta
-          ? 'flex h-full items-stretch gap-[1mm] bg-white p-[1.5mm] leading-tight text-neutro-900'
-          : 'flex break-inside-avoid items-center gap-2 rounded-md border border-neutro-900 bg-white p-2 text-sm text-neutro-900'
+          ? 'flex h-full items-stretch gap-[1mm] bg-superficie tema-chiaro p-[1.5mm] leading-tight text-neutro-900'
+          : 'flex break-inside-avoid items-center gap-2 rounded-md border border-neutro-900 bg-superficie tema-chiaro p-2 text-sm text-neutro-900'
       }
     >
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
