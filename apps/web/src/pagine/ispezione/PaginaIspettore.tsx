@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { queryVistaIspettore } from '../../api/accesso-ispettore.js';
+import { queryVistaIspettore, urlIspettore } from '../../api/accesso-ispettore.js';
 import { ErroreApi } from '../../api/errori.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
