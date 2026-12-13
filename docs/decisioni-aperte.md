@@ -18,7 +18,7 @@ Contesto già deciso, da non riaprire qui:
 | A1 | Q-114 Servizi AI esterni | **Deciso in parte (2026-12-13):** si sblocca solo F-141; fornitore e assistente AI da una pianificazione dedicata | F-141, F-151 |
 | A2 | Q-108 Notifiche SMS/WhatsApp | **Deciso (2026-12-13):** niente SMS né WhatsApp; bastano notifiche in-app, email e push | F-115 |
 | A3 | Q-107 Sensori di temperatura | **Deciso (2026-12-13):** non ora; si fanno alla prima richiesta di un cliente | F-112, F-113, F-149, F-150 |
-| A4 | Q-109 Lingue aggiuntive | da trattare | F-109 |
+| A4 | Q-109 Lingue aggiuntive | **Deciso (2026-12-13):** inglese per l'interfaccia operatore dopo il lancio; altre lingue a richiesta | F-109 |
 | A5 | Q-112 Docker nei test | da trattare | — |
 | B6 | Q-022 Avvertenza legale | da preparare | F-089 |
 | B7 | Privacy, termini, DPA | da preparare | F-083 |
@@ -125,3 +125,27 @@ Contesto già deciso, da non riaprire qui:
 - `FEATURES.md`:
   - F-113 resta `[!]`, con «Bloccata da: richiesta di un cliente (Q-107, 2026-12-13)»;
   - F-149 e F-150 restano `[ ]` (dipendono da F-113).
+
+### A4. Q-109 — Lingue
+
+**Decisione (2026-12-13, Gabriele):**
+- **Inglese per l'interfaccia dell'operatore**, con il selettore della lingua per utente, **dopo il lancio**.
+- **Altre lingue solo quando un cliente le chiede**, con lo stesso meccanismo.
+- Gli export PDF restano in italiano, come già nei criteri di F-109.
+
+**Motivazione:**
+- L'inglese fa da lingua ponte e si scrive da sinistra a destra: nessun cambio di layout.
+- Il selettore prepara le lingue successive.
+- Tradurre subito più lingue impegnerebbe per sempre a tradurre ogni nuova stringa in tutte. In più servono revisori madrelingua a pagamento e, per l'arabo, il layout da destra a sinistra.
+- Dati di contesto: il [XV rapporto del Ministero del Lavoro](https://www.lavoro.gov.it/priorita/pagine/xv-rapporto-annuale-gli-stranieri-nel-mercato-del-lavoro-italia-2025) indica che alloggio e ristorazione assorbono circa il 18,5% degli occupati stranieri; tra gli stranieri le comunità più numerose sono rumena, albanese e marocchina. Non è stato trovato un dato per nazionalità riferito alla sola ristorazione.
+
+**Perimetro e limiti:**
+- **Si traducono solo i testi del programma.** Oggi le stringhe i18next sono circa 4.000 in 56 moduli; quelle dell'interfaccia operatore sono circa 1.000 (comune, accesso, registri, NC, pulizie, igiene, giacenze, etichette interne, emergenze, notifiche, push, tema, testi, dashboard).
+- **I contenuti scritti dal consulente restano in italiano:** nomi dei punti di controllo, istruzioni, procedure, azioni correttive. Non si traducono in automatico, perché diventerebbero testi HACCP non validati.
+- Stima: circa 1,5–2 giornate, cioè selettore, traduzione, revisione e un test che nessuna chiave inglese manchi rispetto all'italiano.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-109: stato «RISPOSTA (2026-12-13)».
+- `FEATURES.md`, F-109:
+  - da `[!]` a `[ ]`, da prendere dopo il percorso 5;
+  - criteri: «inglese per l'interfaccia operatore; altre lingue a richiesta di un cliente; contenuti del consulente ed export PDF in italiano; test di completezza delle chiavi».
