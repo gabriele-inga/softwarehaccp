@@ -1,0 +1,71 @@
+# Decisioni aperte — sessione con Gabriele (dal 2026-12-13)
+
+Documento di lavoro per Robert. Raccoglie le decisioni prese con Gabriele sulle domande aperte e le schede da portare al consulente HACCP o al legale. **Non modifica** `DOMANDE_CONSULENTE.md`, `FEATURES.md` né `PROGRESS.md`. Ogni sezione dice cosa riportare in quei file; decide Robert.
+
+Regole seguite:
+- nessun obbligo normativo, limite, temperatura, frequenza o tempo di conservazione inventato;
+- le fonti sono citate con il link;
+- dove un valore non è fissato da una fonte, resta configurabile e vuoto.
+
+Contesto già deciso, da non riaprire qui:
+- pubblicazione su VPS in UE con la compose di produzione di F-090 (proposta a Robert per chiudere Q-113);
+- prezzi e limiti dei piani (Q-202/Q-203), SLA (Q-206), nome e dominio (Q-207), proprietà dei dati (Q-204): restano con i default in uso.
+
+## Stato
+
+| # | Punto | Esito | Feature toccate |
+|---|---|---|---|
+| A1 | Q-114 Servizi AI esterni | **Deciso in parte (2026-12-13):** si sblocca solo F-141; fornitore e assistente AI da una pianificazione dedicata | F-141, F-151 |
+| A2 | Q-108 Notifiche SMS/WhatsApp | da trattare | F-115 |
+| A3 | Q-107 Sensori di temperatura | da trattare | F-113, F-149, F-150 |
+| A4 | Q-109 Lingue aggiuntive | da trattare | F-109 |
+| A5 | Q-112 Docker nei test | da trattare | — |
+| B6 | Q-022 Avvertenza legale | da preparare | F-089 |
+| B7 | Privacy, termini, DPA | da preparare | F-083 |
+| B8 | Q-021 Controllo dei lavoratori | da preparare | — |
+| B9 | Q-208 Vista dell'ispettore dal QR | da preparare | F-172 (fatta col default) |
+| B10 | Contenuti HACCP Q-001…Q-026 | da preparare | F-084, F-101, F-106, F-107, F-114 |
+
+---
+
+## Parte A — Decisioni di Gabriele e Robert
+
+### A1. Q-114 — Servizi di intelligenza artificiale esterni
+
+**Decisione (2026-12-13, Gabriele):**
+1. **Si sblocca solo F-141** (lettura del DDT da foto). F-151 resta bloccata.
+2. **Obiettivo finale:** un assistente AI interno a tutto il programma. Deve:
+   - fare da agente: esegue azioni su richiesta, anche a voce (per esempio «cambia la temperatura di questa NC»);
+   - fare da supporto: spiega come si fa una cosa a chi non lo sa.
+   Prima di costruirlo serve una **pianificazione dedicata**, in una sessione a parte, che dica se conviene e come. Tra i temi: rivendere a consumo i crediti del modello più conveniente, oppure fare altro.
+3. **Il fornitore non si sceglie qui.** Si sceglie nella pianificazione dell'assistente, così F-141 e l'assistente usano lo stesso fornitore: un solo DPA e un solo sub-responsabile in più.
+
+**Vincoli fissati, validi per qualunque fornitore:**
+- **Dati trattati in UE**, con DPA del fornitore (art. 28 GDPR) e fornitore elencato tra i sub-responsabili.
+  - L'API diretta di Anthropic oggi offre solo elaborazione «USA» o «globale», non «UE». Claude si può quindi usare solo tramite AWS Bedrock (regioni UE) o Google Vertex AI (multi-regione «eu»).
+- **Funzione spenta di default.** La attiva l'admin dell'azienda.
+- **Conferma umana:** nulla viene registrato senza la conferma dell'operatore (già nei criteri di F-141).
+- **Minimizzazione:**
+  - per F-141 si invia solo la foto del DDT;
+  - per l'assistente si inviano solo i dati che l'utente può già vedere, con i nomi degli addetti sostituiti da un codice.
+- **Nessun valore HACCP proposto dall'AI** (limiti, frequenze, durate): sono scelte del consulente.
+
+**Opzioni valutate per il fornitore** (da riprendere nella pianificazione):
+
+| Opzione | Pro | Contro |
+|---|---|---|
+| Mistral, endpoint UE (`api.eu.mistral.ai`) | Società UE, nessun trasferimento extra-UE; [DPA pubblico](https://legal.mistral.ai/terms/data-processing-addendum); modello OCR per documenti; basta una chiave API | Qualità su DDT difficili da provare. La [conservazione zero](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention) va chiesta e la approva Mistral; senza, i log restano circa 30 giorni secondo fonti non ufficiali |
+| Claude su AWS Bedrock, regioni UE | Estrazione strutturata e uso di strumenti (agente) di alta qualità; regione singola possibile | Fornitore USA; serve un account AWS con IAM. Il [profilo geografico «eu»](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html) smista le richieste tra regioni UE; per una regione sola serve l'inferenza in-region. Listino Bedrock diverso da quello Anthropic |
+| Claude o Gemini su Google Vertex AI «eu» | [Endpoint multi-regione UE](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/data-residency) | Come Bedrock, su Google; quali modelli sono disponibili su «eu» va verificato modello per modello |
+| Azure OpenAI «Data Zone EU» | [Elaborazione nelle regioni UE](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/deployment-types) | Equivalente alle due precedenti, non aggiunge nulla |
+
+**Costi indicativi** (stime del 2026-12-13, da verificare sui listini al momento della scelta):
+- **F-141:** meno di 1 centesimo per DDT. A 20 DDT a settimana per sede, meno di 1 € al mese per sede.
+- **Assistente:** qualche centesimo per domanda, perché ogni domanda porta con sé i dati di contesto.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-114: stato «RISPOSTA PARZIALE (2026-12-13)» con i punti 1–3 e i vincoli qui sopra.
+- `FEATURES.md`:
+  - F-141 da `[!]` a `[ ]`, con questa nota: «fornitore da scegliere nella pianificazione dell'assistente AI (Q-114); lettore dietro un'interfaccia neutra, in demo e nei test un lettore finto, nessuna chiamata esterna finché il fornitore non è scelto».
+  - F-151 resta `[!]`, con «Bloccata da: pianificazione dell'assistente AI (Q-114), Q-022».
+- Pianificazione dell'assistente: sessione separata (proposta di prompt preparata in questa sessione). Il risultato atteso è un documento di proposta da discutere, non codice.
