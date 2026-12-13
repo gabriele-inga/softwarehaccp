@@ -90,7 +90,7 @@ export function rotteRichiami(istanza: FastifyInstance, { db }: { db: Db }): voi
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'richiami', 'lettura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const righe = await elencoRichiami(tx, sedeId);
         const nomi = await nomiUtenti(tx, utentiDi(righe));
@@ -113,7 +113,7 @@ export function rotteRichiami(istanza: FastifyInstance, { db }: { db: Db }): voi
     async (req) => {
       const ctx = contesto(req);
       const { sedeId, richiamoId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'richiami', 'lettura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const r = await leggiRichiamo(tx, sedeId, richiamoId);
         if (!r) throw nonTrovato();
@@ -139,7 +139,7 @@ export function rotteRichiami(istanza: FastifyInstance, { db }: { db: Db }): voi
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'richiami', 'approvazione', sedeId);
       const d = req.body;
       const risultato = await withTenant(db, contestoDb(ctx), async (tx) => {
         const albero = await tracciabilita(tx, sedeId, {
@@ -226,7 +226,7 @@ export function rotteRichiami(istanza: FastifyInstance, { db }: { db: Db }): voi
     async (req) => {
       const ctx = contesto(req);
       const { sedeId, richiamoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'richiami', 'approvazione', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await leggiRichiamo(tx, sedeId, richiamoId);
         if (!prima) throw nonTrovato();

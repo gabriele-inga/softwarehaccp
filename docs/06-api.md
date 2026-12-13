@@ -309,7 +309,7 @@ Lettura: `piano` **o** `registri` in lettura sulla sede. Stato derivato della vo
 - Preparazione al controllo (F-229), voce `analisi_microbiologiche`: nessuna voce ⇒ `a_mano` (`analisi_assenti`); esiti non soddisfacenti o da valutare o campionamenti scaduti ⇒ `da_guardare`; nel preavviso ⇒ `da_guardare` (`analisi_in_scadenza`); nessun esito ⇒ `a_mano` (`analisi_senza_esiti`); altrimenti `dati_presenti`. Link a `/analisi`.
 
 ### Lotti di produzione e formato del codice lotto (F-204)
-Formato e codici prodotto: lettura con `config_registri` in lettura **o** `registri` in scrittura (in almeno una sede); modifica con `config_registri` in scrittura. Lotti: `registri` sulla sede; cambio di stato ed eliminazione con l'**approvazione** su `registri`.
+Formato e codici prodotto: lettura con `config_registri` in lettura **o** `produzione` o `registri` in scrittura (in almeno una sede); modifica con `config_registri` in scrittura. Lotti: `produzione` sulla sede (F-248); cambio di stato ed eliminazione con l'**approvazione** su `produzione`.
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
@@ -319,17 +319,17 @@ Formato e codici prodotto: lettura con `config_registri` in lettura **o** `regis
 | GET | `/t/:t/codici-lotto/materie` | F-240: `{formato \| null, materie: [{materiaPrimaId, nome, codice}]}` | vedi sopra | — |
 | PUT | `/t/:t/codici-lotto/materie/formato` | F-240: formato del codice interno dei lotti ricevuti, stesse regole (`perProdotto` = progressivo per materia) | config_registri:scrittura | ✓ `formato_codice_lotto` (tipo `materia_prima`) |
 | PUT | `/t/:t/codici-lotto/materie/:materiaPrimaId` | F-240: `{codice \| null}` → 204; codice di un'altra materia ⇒ 409 `CODICE_MATERIA_OCCUPATO`; materia sconosciuta ⇒ 404 | config_registri:scrittura | ✓ `codice_materia_prima` |
-| GET | `/t/:t/sedi/:s/lotti-produzione` | `?stato&cerca` → `{lotti: [VoceLottoProduzione]}` con `residuo`, `statoEffettivo`, `riusi` | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/lotti-produzione.csv` | Elenco CSV | registri:lettura | ✓ export |
-| GET | `/t/:t/sedi/:s/lotti-produzione/utilizzabili` | `{materiePrime: [lotti ricevuti in giacenza con residuo > 0 o non indicato], produzioni: [lotti aperti o rilasciati con residuo]}` | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/lotti-produzione/fabbisogno` | F-243: `?ricettaId&quantita&unita` oppure `&dosi` → `Fabbisogno {dosi, dosiCalcolate, resaIndicata, righe: [{nome, quantita, unita, prelievi: [{tipo: materia\|produzione, lottoId, codice, scadenza, quantita, unita}], mancante, esclusi: {scaduti, respinti, unitaDiverse}}]}`. Dosi = quantità prodotta / (somma della composizione × resa / 100) se tutto in massa o tutto in volume, oppure pezzi / porzioni per ricetta; altrimenti `null` (le scrive chi produce). Proposta FEFO sui lotti consumabili della sede (bloccati già esclusi; scaduti, ricevuti non conformi e unità non convertibili saltati); i semilavorati con i loro lotti di produzione. Prodotto sconosciuto o disattivato ⇒ 404. Solo lettura: lo scarico avviene registrando il lotto | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/lotti-produzione/:id` | Lotto + `consumi` (a monte: codice, materia o prodotto, fornitore, scadenza, quantità) | registri:lettura | — |
-| POST | `/t/:t/sedi/:s/lotti-produzione` | `{ricettaId, prodottoIl, quantita, unita, codice?, scadenza?, tipoScadenza?, confezioni?, linea?, stato: aperto\|rilasciato\|bloccato, note?, consumi: [{lottoId \| lottoProduzioneId, quantita}]}` → 201. Codice vuoto ⇒ generato dal formato (422 `FORMATO_ASSENTE`, `CODICE_PRODOTTO_ASSENTE`, `CODICE_TROPPO_LUNGO`); codice già usato nell'azienda ⇒ 409 `CODICE_LOTTO_OCCUPATO`; lotto ricevuto non in giacenza nella sede ⇒ 422 `LOTTO_NON_VALIDO`; lotto di produzione bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_UTILIZZABILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`; stesso lotto due volte ⇒ 422 `CONSUMO_RIPETUTO`; prodotto disattivato ⇒ 422 `RICETTA_NON_VALIDA` | registri:scrittura | ✓ `lotto_produzione` crea (con i consumi) |
-| PUT | `/t/:t/sedi/:s/lotti-produzione/:id/stato` | `{stato, nota?}` | registri:approvazione | ✓ `cambia_stato` (prima → dopo) |
-| DELETE | `/t/:t/sedi/:s/lotti-produzione/:id` | 204; consumato in un'altra produzione ⇒ 409 `LOTTO_RIUSATO`. I consumi si cancellano con il lotto (giacenze ripristinate) | registri:approvazione | ✓ `elimina` (con i consumi) |
+| GET | `/t/:t/sedi/:s/lotti-produzione` | `?stato&cerca` → `{lotti: [VoceLottoProduzione]}` con `residuo`, `statoEffettivo`, `riusi` | produzione:lettura | — |
+| GET | `/t/:t/sedi/:s/lotti-produzione.csv` | Elenco CSV | produzione:lettura | ✓ export |
+| GET | `/t/:t/sedi/:s/lotti-produzione/utilizzabili` | `{materiePrime: [lotti ricevuti in giacenza con residuo > 0 o non indicato], produzioni: [lotti aperti o rilasciati con residuo]}` | produzione:lettura | — |
+| GET | `/t/:t/sedi/:s/lotti-produzione/fabbisogno` | F-243: `?ricettaId&quantita&unita` oppure `&dosi` → `Fabbisogno {dosi, dosiCalcolate, resaIndicata, righe: [{nome, quantita, unita, prelievi: [{tipo: materia\|produzione, lottoId, codice, scadenza, quantita, unita}], mancante, esclusi: {scaduti, respinti, unitaDiverse}}]}`. Dosi = quantità prodotta / (somma della composizione × resa / 100) se tutto in massa o tutto in volume, oppure pezzi / porzioni per ricetta; altrimenti `null` (le scrive chi produce). Proposta FEFO sui lotti consumabili della sede (bloccati già esclusi; scaduti, ricevuti non conformi e unità non convertibili saltati); i semilavorati con i loro lotti di produzione. Prodotto sconosciuto o disattivato ⇒ 404. Solo lettura: lo scarico avviene registrando il lotto | produzione:lettura | — |
+| GET | `/t/:t/sedi/:s/lotti-produzione/:id` | Lotto + `consumi` (a monte: codice, materia o prodotto, fornitore, scadenza, quantità) | produzione:lettura | — |
+| POST | `/t/:t/sedi/:s/lotti-produzione` | `{ricettaId, prodottoIl, quantita, unita, codice?, scadenza?, tipoScadenza?, confezioni?, linea?, stato: aperto\|rilasciato\|bloccato, note?, consumi: [{lottoId \| lottoProduzioneId, quantita}]}` → 201. Codice vuoto ⇒ generato dal formato (422 `FORMATO_ASSENTE`, `CODICE_PRODOTTO_ASSENTE`, `CODICE_TROPPO_LUNGO`); codice già usato nell'azienda ⇒ 409 `CODICE_LOTTO_OCCUPATO`; lotto ricevuto non in giacenza nella sede ⇒ 422 `LOTTO_NON_VALIDO`; lotto di produzione bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_UTILIZZABILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`; stesso lotto due volte ⇒ 422 `CONSUMO_RIPETUTO`; prodotto disattivato ⇒ 422 `RICETTA_NON_VALIDA` | produzione:scrittura | ✓ `lotto_produzione` crea (con i consumi) |
+| PUT | `/t/:t/sedi/:s/lotti-produzione/:id/stato` | `{stato, nota?}` | produzione:approvazione | ✓ `cambia_stato` (prima → dopo) |
+| DELETE | `/t/:t/sedi/:s/lotti-produzione/:id` | 204; consumato in un'altra produzione ⇒ 409 `LOTTO_RIUSATO`. I consumi si cancellano con il lotto (giacenze ripristinate) | produzione:approvazione | ✓ `elimina` (con i consumi) |
 
 ### Clienti delle spedizioni e spedizioni (F-205)
-Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulente F-023): lettura con `anagrafica` in lettura **o** `registri` in scrittura (in almeno una sede: chi spedisce sceglie il cliente); creazione e modifica con `anagrafica` in scrittura; mai cancellati (si disattivano). Spedizioni: `registri` sulla sede; eliminazione con l'**approvazione** su `registri`. Ogni riga scala il residuo del lotto di produzione (F-204), che ora è quantità − consumi − spedito.
+Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulente F-023): lettura con `anagrafica` in lettura **o** `spedizioni` in scrittura (in almeno una sede: chi spedisce sceglie il cliente); creazione e modifica con `anagrafica` in scrittura; mai cancellati (si disattivano). Spedizioni: `spedizioni` sulla sede (F-248); eliminazione con l'**approvazione** su `spedizioni`. Ogni riga scala il residuo del lotto di produzione (F-204), che ora è quantità − consumi − spedito.
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
@@ -337,10 +337,10 @@ Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulen
 | GET | `/t/:t/clienti-spedizioni.csv` | Elenco CSV (anche i disattivati) | anagrafica:lettura | ✓ export |
 | POST | `/t/:t/clienti-spedizioni` | `{ragioneSociale, partitaIva?, indirizzo?, cap?, citta?, provincia?, nazione?, email?, telefono?, referente?, note?}` → 201 | anagrafica:scrittura | ✓ `cliente` crea |
 | PATCH | `/t/:t/clienti-spedizioni/:id` | Stessi campi facoltativi + `attivo` | anagrafica:scrittura | ✓ `modifica` / `disattiva` / `riattiva` (prima → dopo) |
-| GET | `/t/:t/sedi/:s/spedizioni` | `?cerca&clienteId&lottoProduzioneId&dal&al` → `{spedizioni: [Spedizione]}` con cliente, città, documento e righe (lotto, prodotto, scadenza, quantità, unità) | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/spedizioni.csv` | Stessi filtri, una riga per lotto spedito | registri:lettura | ✓ export |
-| POST | `/t/:t/sedi/:s/spedizioni` | `{clienteId, speditaIl, documento?, note?, righe: [{lottoProduzioneId, quantita}]}` → 201. Cliente disattivato ⇒ 422 `CLIENTE_NON_VALIDO`; lotto ripetuto ⇒ 422 `LOTTO_RIPETUTO`; lotto bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_SPEDIBILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`. Lotti bloccati `FOR UPDATE` (spedizioni in parallelo) | registri:scrittura | ✓ `spedizione` crea (con le righe) |
-| DELETE | `/t/:t/sedi/:s/spedizioni/:id` | 204; righe cancellate in cascata, il residuo torna | registri:approvazione | ✓ `elimina` (con le righe) |
+| GET | `/t/:t/sedi/:s/spedizioni` | `?cerca&clienteId&lottoProduzioneId&dal&al` → `{spedizioni: [Spedizione]}` con cliente, città, documento e righe (lotto, prodotto, scadenza, quantità, unità) | spedizioni:lettura | — |
+| GET | `/t/:t/sedi/:s/spedizioni.csv` | Stessi filtri, una riga per lotto spedito | spedizioni:lettura | ✓ export |
+| POST | `/t/:t/sedi/:s/spedizioni` | `{clienteId, speditaIl, documento?, note?, righe: [{lottoProduzioneId, quantita}]}` → 201. Cliente disattivato ⇒ 422 `CLIENTE_NON_VALIDO`; lotto ripetuto ⇒ 422 `LOTTO_RIPETUTO`; lotto bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_SPEDIBILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`. Lotti bloccati `FOR UPDATE` (spedizioni in parallelo) | spedizioni:scrittura | ✓ `spedizione` crea (con le righe) |
+| DELETE | `/t/:t/sedi/:s/spedizioni/:id` | 204; righe cancellate in cascata, il residuo torna | spedizioni:approvazione | ✓ `elimina` (con le righe) |
 
 Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta anche `spedizioni` (a valle: cliente, città, data, documento, quantità) e la voce `numeroSpedizioni`; un lotto spedito non si elimina (409 `LOTTO_SPEDITO`).
 
@@ -349,21 +349,21 @@ Origine: un lotto ricevuto (`lottoId`, F-139) o un lotto di produzione (`lottoPr
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| GET | `/t/:t/sedi/:s/tracciabilita/cerca` | `?q` (1–100) → `{lottiMateria, lottiProduzione}` (al più 30 + 30): lotti ricevuti per codice (lotto del fornitore), materia prima o fornitore; lotti prodotti per codice o prodotto | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/tracciabilita` | `?lottoId|lottoProduzioneId&direzione=auto|monte|valle` → `AlberoTracciabilita` `{origine, direzione, monte, valle, preparazioni, spedizioni, riepilogo}`. Nessuna o entrambe le origini ⇒ 400 `ORIGINE_NON_VALIDA`; lotto di altra sede ⇒ 404 | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/tracciabilita.csv` | Stessi parametri + `simulazione=true` (intestazione «SIMULAZIONE DI RICHIAMO», file `simulazione-richiamo-<lotto>.csv`) | registri:lettura | ✓ export (`lotto` o `lotto_produzione`, con `simulazione`, lotti e clienti) |
-| POST | `/t/:t/sedi/:s/tracciabilita/blocco` | `{lotti: [{lottoId}|{lottoProduzioneId}] (1–500), motivo (1–500)}` → `{modificati}`. Blocca i lotti ricevuti non ancora bloccati e porta allo stato `bloccato` i lotti prodotti aperti o rilasciati della sede (gli altri restano come sono) | registri:approvazione | ✓ `blocca` per lotto, con il motivo |
-| POST | `/t/:t/sedi/:s/lotti/:id/blocco` | `{bloccato: true, motivo}` o `{bloccato: false}` → 204 (lotto ricevuto) | registri:approvazione | ✓ `blocca` / `sblocca` (prima → dopo) |
+| GET | `/t/:t/sedi/:s/tracciabilita/cerca` | `?q` (1–100) → `{lottiMateria, lottiProduzione}` (al più 30 + 30): lotti ricevuti per codice (lotto del fornitore), materia prima o fornitore; lotti prodotti per codice o prodotto | richiami:lettura | — |
+| GET | `/t/:t/sedi/:s/tracciabilita` | `?lottoId|lottoProduzioneId&direzione=auto|monte|valle` → `AlberoTracciabilita` `{origine, direzione, monte, valle, preparazioni, spedizioni, riepilogo}`. Nessuna o entrambe le origini ⇒ 400 `ORIGINE_NON_VALIDA`; lotto di altra sede ⇒ 404 | richiami:lettura | — |
+| GET | `/t/:t/sedi/:s/tracciabilita.csv` | Stessi parametri + `simulazione=true` (intestazione «SIMULAZIONE DI RICHIAMO», file `simulazione-richiamo-<lotto>.csv`) | richiami:lettura | ✓ export (`lotto` o `lotto_produzione`, con `simulazione`, lotti e clienti) |
+| POST | `/t/:t/sedi/:s/tracciabilita/blocco` | `{lotti: [{lottoId}|{lottoProduzioneId}] (1–500), motivo (1–500)}` → `{modificati}`. Blocca i lotti ricevuti non ancora bloccati e porta allo stato `bloccato` i lotti prodotti aperti o rilasciati della sede (gli altri restano come sono) | richiami:approvazione | ✓ `blocca` per lotto, con il motivo |
+| POST | `/t/:t/sedi/:s/lotti/:id/blocco` | `{bloccato: true, motivo}` o `{bloccato: false}` → 204 (lotto ricevuto) | richiami:approvazione | ✓ `blocca` / `sblocca` (prima → dopo) |
 
 ### Registro di simulazioni, ritiri e richiami (F-244)
 All'apertura si salva l'albero di tracciabilità (F-206, direzione `auto`). Ritiro e richiamo bloccano i lotti coinvolti (lotti ricevuti in `lotto_blocco` con motivo «Ritiro: …»/«Richiamo: …»; lotti prodotti a `bloccato`, o a `richiamato` per il richiamo anche se già bloccati); la simulazione non blocca nulla e misura il tempo fino alla chiusura (`durataSecondi`). Nessun modello di avviso né termine verso l'autorità (vedi `docs/ricerche/F-244-richiami.md`).
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| GET | `/t/:t/sedi/:s/richiami` | `{richiami: [VoceRichiamo]}` (tipo, origine, motivo, aperto/chiuso da e il, esito, `lottiBloccati`, `durataSecondi`), più recenti prima | registri:lettura | — |
-| GET | `/t/:t/sedi/:s/richiami/:id` | `DettaglioRichiamo` = voce + `albero` salvato; altra sede ⇒ 404 | registri:lettura | — |
-| POST | `/t/:t/sedi/:s/richiami` | `{tipo, lottoId \| lottoProduzioneId, motivo}` → 201 `DettaglioRichiamo`; nessuna o entrambe le origini ⇒ 400; lotto di altra sede ⇒ 404 | registri:approvazione | ✓ `richiamo` crea; `blocca` per ogni lotto (con `richiamoId`) |
-| POST | `/t/:t/sedi/:s/richiami/:id/chiusura` | `{esito}` (1–2000) → `DettaglioRichiamo`; già chiuso ⇒ 409 `RICHIAMO_CHIUSO` | registri:approvazione | ✓ `richiamo` chiude (con la durata) |
+| GET | `/t/:t/sedi/:s/richiami` | `{richiami: [VoceRichiamo]}` (tipo, origine, motivo, aperto/chiuso da e il, esito, `lottiBloccati`, `durataSecondi`), più recenti prima | richiami:lettura | — |
+| GET | `/t/:t/sedi/:s/richiami/:id` | `DettaglioRichiamo` = voce + `albero` salvato; altra sede ⇒ 404 | richiami:lettura | — |
+| POST | `/t/:t/sedi/:s/richiami` | `{tipo, lottoId \| lottoProduzioneId, motivo}` → 201 `DettaglioRichiamo`; nessuna o entrambe le origini ⇒ 400; lotto di altra sede ⇒ 404 | richiami:approvazione | ✓ `richiamo` crea; `blocca` per ogni lotto (con `richiamoId`) |
+| POST | `/t/:t/sedi/:s/richiami/:id/chiusura` | `{esito}` (1–2000) → `DettaglioRichiamo`; già chiuso ⇒ 409 `RICHIAMO_CHIUSO` | richiami:approvazione | ✓ `richiamo` chiude (con la durata) |
 
 Un lotto ricevuto bloccato: 422 `LOTTO_BLOCCATO` in produzione (`POST …/lotti-produzione`) e nelle preparazioni; esce dai lotti consumabili; `Lotto` riporta `bloccato` e `motivoBlocco`. I lotti prodotti bloccati non si spediscono (`LOTTO_NON_SPEDIBILE`, F-205) né si consumano (`LOTTO_NON_UTILIZZABILE`, F-204).
 
@@ -372,18 +372,18 @@ Calcolo in `packages/shared/src/food-cost.ts` (`decimal.js`): costo delle materi
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| GET | `/t/:t/food-cost` | `{prodotti: [VoceFoodCost]}` per ogni ricetta attiva di tipo prodotto: `costoMaterieKg`, `costoKg`, `costoUnita`, `unitaVendita`, `foodCostPerc`, `margineRealePerc`, `prezzoConsigliato`, `sottoObiettivo`, `incompleto`, `mancanze` (materie senza costo o senza peso/densità), `parametriMancanti`, `parametri` | anagrafica:lettura | — |
-| PUT | `/t/:t/food-cost/:ricettaId` | `ParametriFoodCost` (tutti i campi, `null` = non indicato) → `VoceFoodCost`; ricetta sconosciuta o disattivata ⇒ 404 | anagrafica:scrittura | ✓ `food_cost_prodotto` crea / modifica (prima → dopo) |
+| GET | `/t/:t/food-cost` | `{prodotti: [VoceFoodCost]}` per ogni ricetta attiva di tipo prodotto: `costoMaterieKg`, `costoKg`, `costoUnita`, `unitaVendita`, `foodCostPerc`, `margineRealePerc`, `prezzoConsigliato`, `sottoObiettivo`, `incompleto`, `mancanze` (materie senza costo o senza peso/densità), `parametriMancanti`, `parametri` | food_cost:lettura | — |
+| PUT | `/t/:t/food-cost/:ricettaId` | `ParametriFoodCost` (tutti i campi, `null` = non indicato) → `VoceFoodCost`; ricetta sconosciuta o disattivata ⇒ 404 | food_cost:scrittura | ✓ `food_cost_prodotto` crea / modifica (prima → dopo) |
 | PUT | `/t/:t/sedi/:s/lotti/:id/costo` | `{costoUnitario, unita: kg\|l\|pz}` → 204; lotto di altra sede ⇒ 404. Il costo si può dare anche nelle righe del ricevimento (`costo?` in `POST …/registrazioni/:id/lotti`) e torna in `Lotto.costo` | registri:scrittura | ✓ `lotto` modifica (prima → dopo) |
 
 Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta `costoEffettivo` (euro per unità del lotto: consumi × costo dei lotti consumati, anche dei semilavorati fino a 10 livelli, diviso la quantità prodotta; `null` se un costo manca) solo a chi ha `anagrafica` in lettura.
 
 ### Statistiche della sede (F-208)
-Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `testo|numero|euro|data|durata`, `righe`, `totali` delle colonne sommabili o `null` senza righe, `valoriIncompleti`), definita in `packages/shared/src/statistiche.ts`. Periodo `dal`–`al` (date, fuso Europe/Rome, al massimo 366 giorni; rovesciato o più lungo ⇒ 400). Statistiche: `produzione` (lotti prodotti per prodotto e unità, bloccati o richiamati), `consumi` (lotti ricevuti consumati nei lotti prodotti nel periodo, quantità e valore al costo d'acquisto del lotto), `fornitori` (consegne con lotti, lotti ricevuti, lotti con ricevimento non conforme, non conformità collegate alle consegne, acquistato), `clienti` (spedizioni, lotti e quantità spedite per unità), `scadenze` (lotti ricevuti e prodotti aperti o rilasciati con scadenza nel periodo e giacenza), `richiami` (aperti nel periodo, con durata), `costi` (lotti prodotti nel periodo con il costo effettivo di F-207). Le colonne in euro si tolgono a chi non ha `anagrafica` in lettura; `costi` la richiede (altrimenti 403).
+Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `testo|numero|euro|data|durata`, `righe`, `totali` delle colonne sommabili o `null` senza righe, `valoriIncompleti`), definita in `packages/shared/src/statistiche.ts`. Periodo `dal`–`al` (date, fuso Europe/Rome, al massimo 366 giorni; rovesciato o più lungo ⇒ 400). Statistiche: `produzione` (lotti prodotti per prodotto e unità, bloccati o richiamati), `consumi` (lotti ricevuti consumati nei lotti prodotti nel periodo, quantità e valore al costo d'acquisto del lotto), `fornitori` (consegne con lotti, lotti ricevuti, lotti con ricevimento non conforme, non conformità collegate alle consegne, acquistato), `clienti` (spedizioni, lotti e quantità spedite per unità), `scadenze` (lotti ricevuti e prodotti aperti o rilasciati con scadenza nel periodo e giacenza), `richiami` (aperti nel periodo, con durata), `costi` (lotti prodotti nel periodo con il costo effettivo di F-207). Le colonne in euro si tolgono a chi non ha `food_cost` in lettura (F-248); `costi` la richiede (altrimenti 403).
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | registri:lettura (+ anagrafica:lettura per i valori e per `costi`) | — |
+| GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | report:lettura (+ food_cost:lettura per i valori e per `costi`) | — |
 | GET | `/t/:t/sedi/:s/statistiche.csv` | Stessi parametri; CSV con le etichette delle colonne e la riga «Totale» | come sopra | ✓ `statistica` export (tipo, periodo, righe) |
 
 ### Cruscotto di produzione (F-245)
@@ -391,7 +391,7 @@ Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `tes
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| GET | `/t/:t/sedi/:s/cruscotto-produzione` | `?giorni` (0–365, proposto 7) → `CruscottoProduzione`; fuori limite ⇒ 400 | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/cruscotto-produzione` | `?giorni` (0–365, proposto 7) → `CruscottoProduzione`; fuori limite ⇒ 400 | report:lettura | — |
 
 ### Pulsante di emergenza (F-209)
 Tipi di emergenza dell'azienda (passi, contatti, gravità della NC, ruoli da avvisare, collegamento alla tracciabilità) e emergenze della sede. L'attivazione è in **due passaggi**: l'interfaccia chiede tipo e motivo, poi la conferma esplicita; l'api vuole `conferma: true`. All'attivazione: copia del tipo, **NC** aperta (`origine` manuale, titolo «Emergenza: <tipo>», gravità del tipo, F-051), evento `attivazione` nella timeline, audit, notifica `emergenza.attivata` ai ruoli del tipo (senza ruoli: responsabile HACCP, amministratore, consulente; email e push con una regola di notifica, F-067/F-071/F-094). La verifica firmata si fa sulla NC (F-053). Nessuna procedura precaricata (`docs/ricerche/F-209-emergenze.md`).

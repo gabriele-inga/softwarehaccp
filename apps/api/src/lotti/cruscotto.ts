@@ -48,7 +48,7 @@ export function rotteCruscottoProduzione(istanza: FastifyInstance, { db }: { db:
       const { sedeId } = req.params;
       const { giorni } = req.query;
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'report', 'lettura', sedeId);
       const oggi = oggiRoma();
       const dal = inizioFinestra(oggi, GIORNI_FINESTRA_PRODUZIONE);
       return withTenant(db, contestoDb(ctx), async (tx) => {

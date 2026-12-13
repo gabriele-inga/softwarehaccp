@@ -457,7 +457,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-204 (corsia A): lotti di produzione e formato dei codici lotto. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.produzione.livello !== 'nessuno' ? (
               <li>
                 <Link
                   to="/t/$tenantId/lotti-produzione"
@@ -476,7 +476,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-205 (corsia A): spedizioni della sede e clienti delle spedizioni. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.spedizioni.livello !== 'nessuno' ? (
               <li>
                 <Link to="/t/$tenantId/spedizioni" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('spedizioni')}</Voce>
@@ -495,7 +495,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-206 (corsia A): albero dei lotti fino ai clienti e richiamo. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.richiami.livello !== 'nessuno' ? (
               <li>
                 <Link
                   to="/t/$tenantId/tracciabilita/clienti"
@@ -507,7 +507,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-244 (corsia A): registro di simulazioni, ritiri e richiami. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.richiami.livello !== 'nessuno' ? (
               <li>
                 <Link to="/t/$tenantId/richiami" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('registroRichiami')}</Voce>
@@ -515,7 +515,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-207 (corsia A): food cost dei prodotti (costi = anagrafica). */}
-            {permessi && permessi.anagrafica.livello !== 'nessuno' ? (
+            {permessi && permessi.food_cost.livello !== 'nessuno' ? (
               <li>
                 <Link to="/t/$tenantId/food-cost" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('foodCost')}</Voce>
@@ -523,7 +523,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-245 (corsia A): cruscotto di produzione e tracciabilità. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.report.livello !== 'nessuno' ? (
               <li>
                 <Link
                   to="/t/$tenantId/cruscotto-produzione"
@@ -535,7 +535,7 @@ export function PaginaAltro() {
               </li>
             ) : null}
             {/* F-208 (corsia A): statistiche della sede su un periodo. */}
-            {permessi && permessi.registri.livello !== 'nessuno' ? (
+            {permessi && permessi.report.livello !== 'nessuno' ? (
               <li>
                 <Link to="/t/$tenantId/statistiche" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('statistiche')}</Voce>

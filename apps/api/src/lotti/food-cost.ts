@@ -135,7 +135,7 @@ export function rotteFoodCost(istanza: FastifyInstance, { db }: { db: Db }): voi
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'anagrafica', 'lettura');
+      richiedi(ctx, 'food_cost', 'lettura');
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const { ricette, dati, parametri } = await datiFoodCost(tx);
         return {
@@ -161,7 +161,7 @@ export function rotteFoodCost(istanza: FastifyInstance, { db }: { db: Db }): voi
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'anagrafica', 'scrittura');
+      richiedi(ctx, 'food_cost', 'scrittura');
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const ricetta = await leggiRicetta(tx, req.params.ricettaId);
         if (!ricetta?.attiva) throw new ErroreApi(404, 'NON_TROVATO', 'Prodotto non trovato');

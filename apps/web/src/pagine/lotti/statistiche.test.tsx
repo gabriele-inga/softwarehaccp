@@ -52,6 +52,7 @@ const contesto = (anagrafica = 'lettura') => ({
       FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
     ),
     anagrafica: { livello: anagrafica, approvazione: false },
+    food_cost: { livello: anagrafica, approvazione: false },
   },
   capacita: [],
   piano: 'pro',

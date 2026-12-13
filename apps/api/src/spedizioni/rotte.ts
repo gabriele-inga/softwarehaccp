@@ -72,7 +72,7 @@ const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().
 function richiediLetturaClienti(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
-    (s) => can(ctx, 'anagrafica', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
+    (s) => can(ctx, 'anagrafica', 'lettura', s) || can(ctx, 'spedizioni', 'scrittura', s),
   );
   if (!puo) richiedi(ctx, 'anagrafica', 'lettura');
 }
@@ -327,7 +327,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+      richiedi(ctx, 'spedizioni', 'lettura', req.params.sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => ({
         spedizioni: await spedizioniCon(
           tx,
@@ -352,7 +352,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'spedizioni', 'lettura', sedeId);
       const filtri: FiltriSpedizioni = req.query;
       const spedizioni = await withTenant(db, contestoDb(ctx), async (tx) => {
         const s = await spedizioniCon(tx, await elencoSpedizioni(tx, sedeId, filtri));
@@ -413,7 +413,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      richiedi(ctx, 'spedizioni', 'scrittura', sedeId);
       const b = req.body;
       const creata = await withTenant(db, contestoDb(ctx), async (tx) => {
         const cliente = await leggiCliente(tx, b.clienteId);
@@ -493,7 +493,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId, spedizioneId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'spedizioni', 'approvazione', sedeId);
       await withTenant(db, contestoDb(ctx), async (tx) => {
         const s = await leggiSpedizione(tx, sedeId, spedizioneId);
         if (!s) throw nonTrovato();

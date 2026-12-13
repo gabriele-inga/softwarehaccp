@@ -104,7 +104,11 @@ const TENTATIVI_CODICE = 20;
 function richiediLetturaFormato(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
-    (s) => can(ctx, 'config_registri', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
+    // F-248: chi registra lotti di produzione o ricevuti (codici interni F-240) sa se si generano.
+    (s) =>
+      can(ctx, 'config_registri', 'lettura', s) ||
+      can(ctx, 'produzione', 'scrittura', s) ||
+      can(ctx, 'registri', 'scrittura', s),
   );
   if (!puo) richiedi(ctx, 'config_registri', 'lettura');
 }
@@ -433,7 +437,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+      richiedi(ctx, 'produzione', 'lettura', req.params.sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const righe = await elencoLottiProduzione(tx, req.params.sedeId, {
           cerca: req.query.cerca,
@@ -466,7 +470,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
       const lotti = await withTenant(db, contestoDb(ctx), async (tx) => {
         const righe = await elencoLottiProduzione(tx, sedeId);
         const nomi = await nomiUtenti(
@@ -533,7 +537,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
       const q = req.query;
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const ricetta = await leggiRicetta(tx, q.ricettaId);
@@ -640,7 +644,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const materie = await lottiMateriaPrimaConResiduo(tx, sedeId);
         const produzioni = await elencoLottiProduzione(tx, sedeId);
@@ -685,11 +689,11 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+      richiedi(ctx, 'produzione', 'lettura', req.params.sedeId);
       const l = await withTenant(db, contestoDb(ctx), async (tx) => {
         const d = await dettaglio(tx, req.params.sedeId, req.params.lottoId);
         // F-207: il costo solo a chi vede i costi delle materie prime (anagrafica).
-        if (!d || !can(ctx, 'anagrafica', 'lettura')) return d;
+        if (!d || !can(ctx, 'food_cost', 'lettura')) return d;
         const costo = await costoEffettivo(tx, req.params.sedeId, req.params.lottoId);
         return { ...d, costoEffettivo: costo ? euroAiCentesimi(costo) : null };
       });
@@ -713,7 +717,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      richiedi(ctx, 'produzione', 'scrittura', sedeId);
       const b = req.body;
       const creato = await withTenant(db, contestoDb(ctx), async (tx) => {
         const ricetta = await leggiRicetta(tx, b.ricettaId);
@@ -877,7 +881,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       const { sedeId, lottoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'produzione', 'approvazione', sedeId);
       const l = await withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await leggiLottoProduzione(tx, lottoId);
         if (prima?.sedeId !== sedeId) throw nonTrovato();
@@ -914,7 +918,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId, lottoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'produzione', 'approvazione', sedeId);
       await withTenant(db, contestoDb(ctx), async (tx) => {
         const l = await dettaglio(tx, sedeId, lottoId);
         if (!l) throw nonTrovato();

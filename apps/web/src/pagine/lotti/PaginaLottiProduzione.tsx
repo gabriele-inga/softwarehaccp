@@ -783,8 +783,8 @@ export function PaginaLottiProduzione() {
     enabled: sede !== undefined,
   });
   const permessi = contesto.data?.permessi;
-  const scrive = ['scrittura', 'gestione'].includes(permessi?.registri.livello ?? 'nessuno');
-  const approva = permessi?.registri.approvazione ?? false;
+  const scrive = ['scrittura', 'gestione'].includes(permessi?.produzione.livello ?? 'nessuno');
+  const approva = permessi?.produzione.approvazione ?? false;
   const filtrato = Boolean(filtroStato || cerca.trim());
   return (
     <ContenitorePagina larghezza="stretta">
