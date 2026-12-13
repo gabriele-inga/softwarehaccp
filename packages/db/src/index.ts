@@ -504,6 +504,8 @@ export * from './richiami.js';
 export * from './food-cost.js';
 // F-208: statistiche della sede su un periodo.
 export * from './statistiche.js';
+// F-209: tipi di emergenza, emergenze della sede e timeline.
+export * from './emergenze.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

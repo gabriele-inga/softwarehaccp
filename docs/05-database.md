@@ -507,6 +507,28 @@ RLS + FORCE e `tenant_isolation` su entrambe, `sede_scope` su `lotto_costo`. GRA
 INSERT, UPDATE` su entrambe. Migrazioni provvisorie `0182_food_cost.sql`,
 `0183_food_cost_rls.sql`.
 
+### `emergenza_tipo`, `emergenza`, `emergenza_evento` (F-209)
+`emergenza_tipo`: tipi di emergenza **dell'azienda** (nessuna sede): `nome` (1–100),
+`descrizione`, `passi` jsonb (`[{testo, responsabile}]`, checklist scritta dall'azienda),
+`contatti`, `gravita_id` (FK composta su `gravita_nc`: gravità della NC aperta), `ruoli_avviso`
+(text[], ruoli da avvisare), `tracciabilita` (collega la ricerca dei lotti di F-206), `attivo`.
+Nessuna procedura precaricata (`docs/ricerche/F-209-emergenze.md`): le proposte del software
+hanno solo il nome.
+
+`emergenza`: emergenza attivata in una sede, con la **copia** di nome, passi, contatti e
+collegamento del tipo al momento dell'attivazione (il report resta quello anche se il tipo
+cambia); `motivo` (1–500), `nc_id` (FK composta su `non_conformita`: la NC aperta
+all'attivazione), `attivata_da`/`attivata_il`, `chiusa_da`/`chiusa_il` (insieme o nessuno),
+`esito` (≤ 2000). Non si cancella.
+
+`emergenza_evento`: timeline, **solo aggiunte**: `tipo` (`attivazione` | `passo` | `nota` | `foto`
+| `chiusura`), `passo` (indice), `testo` (≤ 2000), `file_id` (FK composta su `file`), `utente_id`,
+`il`.
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `emergenza` ed `emergenza_evento`.
+GRANT: `emergenza_tipo` e `emergenza` `SELECT, INSERT, UPDATE`; `emergenza_evento` `SELECT,
+INSERT`. Migrazioni provvisorie `0184_emergenze.sql`, `0185_emergenze_rls.sql`.
+
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`

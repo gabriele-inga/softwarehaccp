@@ -105,6 +105,9 @@ import {
 } from './pagine/lotti/PaginaRegistroRichiami.js';
 import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
 import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
+import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
+import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
+import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -673,6 +676,23 @@ const statistiche = createRoute({
   component: PaginaStatistiche,
 });
 
+// F-209: pulsante di emergenza, emergenza della sede e tipi di emergenza.
+const emergenze = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze',
+  component: PaginaEmergenze,
+});
+const tipiEmergenza = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze/tipi',
+  component: PaginaTipiEmergenza,
+});
+const dettaglioEmergenza = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze/$emergenzaId',
+  component: PaginaEmergenza,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -954,6 +974,9 @@ const alberoRotte = radice.addChildren([
     dettaglioRichiamo,
     foodCost,
     statistiche,
+    emergenze,
+    tipiEmergenza,
+    dettaglioEmergenza,
 
     // ── fine corsia A ──
     // ── corsia B ──

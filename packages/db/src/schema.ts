@@ -3690,6 +3690,137 @@ export const lottoCosto = pgTable(
   ],
 );
 
+/**
+ * F-209: tipi di emergenza dell'azienda (docs/ricerche/F-209-emergenze.md): nome, passi
+ * (checklist scritta dall'azienda), contatti, gravità della NC, ruoli da avvisare, collegamento
+ * alla tracciabilità. Nessuna procedura precaricata.
+ */
+export const emergenzaTipo = pgTable(
+  'emergenza_tipo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    descrizione: text('descrizione'),
+    /** `[{testo, responsabile}]`. */
+    passi: jsonb('passi').notNull().default([]),
+    contatti: text('contatti'),
+    gravitaId: uuid('gravita_id'),
+    /** Ruoli da avvisare all'attivazione. */
+    ruoliAvviso: text('ruoli_avviso').array().notNull().default([]),
+    tracciabilita: boolean('tracciabilita').notNull().default(false),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('emergenza_tipo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'emergenza_tipo_gravita_fk',
+      columns: [t.tenantId, t.gravitaId],
+      foreignColumns: [gravitaNc.tenantId, gravitaNc.id],
+    }),
+    check('emergenza_tipo_nome', sql`char_length(${t.nome}) BETWEEN 1 AND 100`),
+  ],
+);
+
+/**
+ * F-209: emergenza attivata in una sede. Tipo, passi, contatti e collegamento alla tracciabilità
+ * sono copiati all'attivazione (il report resta quello anche se il tipo cambia). Apre una NC.
+ */
+export const emergenza = pgTable(
+  'emergenza',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipoId: uuid('tipo_id').notNull(),
+    nomeTipo: text('nome_tipo').notNull(),
+    passi: jsonb('passi').notNull(),
+    contatti: text('contatti'),
+    tracciabilita: boolean('tracciabilita').notNull(),
+    motivo: text('motivo').notNull(),
+    ncId: uuid('nc_id'),
+    attivataDa: uuid('attivata_da')
+      .notNull()
+      .references(() => utente.id),
+    attivataIl: timestamp('attivata_il', { withTimezone: true }).notNull().defaultNow(),
+    chiusaDa: uuid('chiusa_da').references(() => utente.id),
+    chiusaIl: timestamp('chiusa_il', { withTimezone: true }),
+    esito: text('esito'),
+  },
+  (t) => [
+    unique('emergenza_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'emergenza_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'emergenza_tipo_fk',
+      columns: [t.tenantId, t.tipoId],
+      foreignColumns: [emergenzaTipo.tenantId, emergenzaTipo.id],
+    }),
+    foreignKey({
+      name: 'emergenza_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('emergenza_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+    check('emergenza_esito', sql`${t.esito} IS NULL OR char_length(${t.esito}) <= 2000`),
+    check('emergenza_chiusura', sql`(${t.chiusaIl} IS NULL) = (${t.chiusaDa} IS NULL)`),
+    index('emergenza_sede_idx').on(t.tenantId, t.sedeId, t.attivataIl),
+  ],
+);
+
+/** F-209: timeline dell'emergenza (solo aggiunte): chi ha fatto cosa e quando, con le foto. */
+export const emergenzaEvento = pgTable(
+  'emergenza_evento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    emergenzaId: uuid('emergenza_id').notNull(),
+    il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    tipo: text('tipo').notNull(),
+    passo: integer('passo'),
+    testo: text('testo'),
+    fileId: uuid('file_id'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'emergenza_evento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'emergenza_evento_emergenza_fk',
+      columns: [t.tenantId, t.emergenzaId],
+      foreignColumns: [emergenza.tenantId, emergenza.id],
+    }),
+    foreignKey({
+      name: 'emergenza_evento_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check(
+      'emergenza_evento_tipo',
+      sql`${t.tipo} IN ('attivazione', 'passo', 'nota', 'foto', 'chiusura')`,
+    ),
+    check('emergenza_evento_testo', sql`${t.testo} IS NULL OR char_length(${t.testo}) <= 2000`),
+    index('emergenza_evento_idx').on(t.tenantId, t.emergenzaId, t.il),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
