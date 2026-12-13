@@ -135,4 +135,56 @@ describe('pdf del piano', () => {
     expect(conImmagine).toContain('<svg');
     expect(conImmagine).toContain('<img src="data:image/png;base64,AAAA"');
   });
+
+  it('F-330: descrizione dei prodotti prima del diagramma; voci mancanti «da completare»', () => {
+    const pane = {
+      nome: 'Pane <b>',
+      campi: {
+        origineMaterie: null,
+        caratteristiche: null,
+        trasformazione: 'Cottura',
+        confezionamento: null,
+        distribuzione: null,
+        criteri: null,
+        usoPrevisto: 'Consumo tal quale',
+        consumatori: null,
+      },
+      ingredienti: ['Farina (in Impasto)'],
+      contiene: ['Cereali contenenti glutine'],
+      tracce: [],
+      completo: true,
+      etichetta: {
+        tipoData: 'scadenza' as const,
+        giorniDurata: 3,
+        conservazione: null,
+        istruzioniUso: null,
+      },
+      aggiornatoIl: '2026-12-01T10:00:00.000Z',
+    };
+    const approvata = pdfPiano(
+      { azienda: 'T' },
+      dati({ snapshot: { ...snapshot, prodotti: [pane] } }),
+      new Date(),
+    ).html;
+    expect(approvata).toContain('<h2>Descrizione dei prodotti</h2>');
+    expect(approvata).toContain('come erano all’approvazione');
+    expect(approvata).toContain('<h4>Pane &lt;b&gt;</h4>');
+    expect(approvata).toContain('Consumo tal quale');
+    expect(approvata).toContain('3 giorni (da consumarsi entro)');
+    expect(approvata).toContain('class="mancante"');
+    expect(approvata.indexOf('Descrizione dei prodotti')).toBeLessThan(
+      approvata.indexOf('Fasi del processo'),
+    );
+    const vuota = pdfPiano(
+      { azienda: 'T' },
+      dati({ stato: 'bozza', approvazione: null, snapshot: { ...snapshot, prodotti: [] } }),
+      new Date(),
+    ).html;
+    expect(vuota).toContain('alla data di stampa');
+    expect(vuota).toContain('Nessun prodotto finito registrato');
+    // Versione congelata prima di F-330: nessuna sezione.
+    expect(pdfPiano({ azienda: 'T' }, dati({}), new Date()).html).not.toContain(
+      'Descrizione dei prodotti',
+    );
+  });
 });
