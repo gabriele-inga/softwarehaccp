@@ -468,6 +468,10 @@ export * from './strumenti.js';
 export * from './analisi.js';
 export * from './riesame.js';
 export * from './procedure.js';
+// F-210: manuale di autocontrollo per tipologia di attività.
+export * from './manuale-autocontrollo.js';
+// Intestazione dei PDF (worker e anteprime dell'api).
+export * from './intestazione-export.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

@@ -72,6 +72,7 @@ import { rotteRiesame } from './riesame/rotte.js';
 import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
+import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
 
 // ── fine corsia A ──
@@ -270,6 +271,7 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
+        rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
         rotteLottiProduzione(t, dipendenze); // F-204
 
         // ── fine corsia A ──

@@ -137,6 +137,7 @@ describe('ruoli e configurazione RLS', () => {
       'lotto',
       'lotto_produzione',
       'lotto_produzione_consumo',
+      'manuale_autocontrollo',
       'manuale_haccp',
       'manutenzione_intervento',
       'manutenzione_piano',

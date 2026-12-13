@@ -1205,6 +1205,20 @@
       "when": 1797101822243,
       "tag": "0171_lotti_produzione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1797102031427,
+      "tag": "0172_manuale_autocontrollo",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1797102034062,
+      "tag": "0173_manuale_autocontrollo_rls",
+      "breakpoints": true
     }
   ]
 }

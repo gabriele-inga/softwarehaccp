@@ -113,3 +113,8 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Area `piano`. Vedere: `piano` in lettura sulla sede della procedura (aziendale: in almeno una sede). Il **Dipendente** vede solo le procedure con una versione approvata, e solo il testo approvato (come "solo versione in vigore" del piano); l'Auditor vede anche le bozze.
 - Adottare un modello, modificare, archiviare e ripristinare: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Per le procedure aziendali vale il permesso aziendale (docs/08 "Ambito sede").
 - Approvare con la firma (nuova versione in vigore): approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
+
+## Manuale di autocontrollo (F-210, corsia A)
+- Area `documenti`. Comporre la bozza (vedere i capitoli composti, scegliere la tipologia, modificare i testi): `documenti` in **scrittura** sulla sede (Admin, Responsabile HACCP, Consulente). Chi ha solo la lettura (Dipendente, Auditor) non vede la bozza: vede il manuale approvato dalla pagina del manuale HACCP (F-174), che è il documento in vigore.
+- Generare il PDF: `documenti` in scrittura **e** `export` in scrittura sulla sede.
+- Approvare la versione generata con la firma: approvazione `A` su `documenti` (come ogni versione del manuale HACCP, F-058).

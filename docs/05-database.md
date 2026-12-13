@@ -421,3 +421,30 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 `lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
+
+### `manuale_autocontrollo` (F-210)
+Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
+nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`
+(`CAPITOLI_MANUALE`, `VERSIONE_MODELLO_MANUALE`; §21 A–G e §5–§20 delle Linee guida, solo
+struttura con il segnaposto `[da definire dal consulente HACCP]`). Il resto del manuale si
+compone a ogni lettura/generazione dai dati del sistema (anagrafica, dati legali e SCIA, sede,
+locali, attrezzature, addetti e Responsabile HACCP, piano approvato, procedure, registri, piano di
+pulizia, strumenti, campionamento, formazione, fornitori, riesame). **Nessuna tabella di
+versioni:** il PDF generato è una nuova versione del documento del manuale HACCP della sede
+(`manuale_haccp` → `documento`/`documento_versione`, F-174/F-056/F-058).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede`; unique `(tenant_id, sede_id)` |
+| `tipologia` | text | check `ristorante`, `bar`, `gastronomia`, `laboratorio`, `negozio`, `produzione` (etichetta di partenza, come le procedure) |
+| `capitoli` | jsonb | `{chiave del capitolo: testo}` (testo libero, markdown essenziale) |
+| `modello_versione` | text | versione dello scheletro alla creazione |
+| `ultimo_export_id` | uuid null | FK composta → `export_job` (ultima richiesta del PDF) |
+| `generato_il`, `generato_da` | timestamptz, uuid null | ultima richiesta del PDF |
+| `creato_da`, `aggiornato_da` | uuid → utente | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` (mai cancellata).
+`export_job.tipo` ammette `manuale_autocontrollo` (parametri `{manualeId, documentoId, tipologia,
+capitoli}`: i testi sono copiati alla richiesta). Migrazioni `0172_manuale_autocontrollo.sql`,
+`0173_manuale_autocontrollo_rls.sql` (erano 0128–0129, poi 0167–0168; rigenerate dopo la catena della corsia A).

@@ -90,6 +90,12 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     titolo: `Procedura ${marca}`,
     sedeId,
   });
+  // F-210 (corsia A): bozza del manuale di autocontrollo della sede.
+  const manuale = await chiama('PUT', `${t}/sedi/${sedeId}/manuale-autocontrollo`, admin, {
+    tipologia: 'bar',
+    capitoli: { prodotti: `Prodotti ${marca}` },
+  });
+  expect(manuale.statusCode).toBe(200);
   // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
   const ricetta = (
     await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })

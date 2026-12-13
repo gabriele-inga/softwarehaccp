@@ -163,6 +163,7 @@ const MAI_CANCELLATI = [
   'voce_campionamento',
   'esito_analisi',
   'procedura',
+  'manuale_autocontrollo',
   'formato_codice_lotto',
   'contatore_codice_lotto',
   // ── fine corsia A ──
@@ -267,6 +268,7 @@ const GRANT_ATTESI: Record<string, string> = {
   esito_analisi: 'SIU',
   procedura: 'SIU',
   procedura_versione: 'SI',
+  manuale_autocontrollo: 'SIU',
   formato_codice_lotto: 'SIU',
   contatore_codice_lotto: 'SIU',
   codice_prodotto: 'SIUD',

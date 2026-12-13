@@ -3301,6 +3301,58 @@ export const lottoProduzioneConsumo = pgTable(
   ],
 );
 
+/**
+ * F-210: bozza del manuale di autocontrollo della sede (una per sede): tipologia di attività
+ * (etichetta di partenza, non normativa) e testo dei capitoli a testo libero. Il resto del
+ * manuale si compone dai dati del sistema alla generazione; il PDF diventa una nuova versione
+ * del manuale HACCP della sede (F-174: versioni, approvazione con firma, una sola in vigore).
+ */
+export const manualeAutocontrollo = pgTable(
+  'manuale_autocontrollo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipologia: text('tipologia').notNull(),
+    /** `{chiave del capitolo: testo}` (schemaTestiManuale di `@haccp/shared`). */
+    capitoli: jsonb('capitoli').notNull().default({}),
+    /** Versione dello scheletro dei capitoli usato alla creazione (VERSIONE_MODELLO_MANUALE). */
+    modelloVersione: text('modello_versione').notNull(),
+    /** Ultima richiesta di generazione del PDF (esportazione `manuale_autocontrollo`). */
+    ultimoExportId: uuid('ultimo_export_id'),
+    generatoIl: timestamp('generato_il', { withTimezone: true }),
+    generatoDa: uuid('generato_da').references(() => utente.id),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('manuale_autocontrollo_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('manuale_autocontrollo_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'manuale_autocontrollo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manuale_autocontrollo_export_fk',
+      columns: [t.tenantId, t.ultimoExportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+    check(
+      'manuale_autocontrollo_tipologia',
+      sql`${t.tipologia} IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')`,
+    ),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
