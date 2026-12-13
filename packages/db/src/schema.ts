@@ -1686,10 +1686,17 @@ export const riferimentoNormativo = pgTable(
     articolo: text('articolo'),
     url: text('url'),
     note: text('note'),
+    /** F-105: data dell'ultima verifica di estremi e indirizzo. */
+    verificatoIl: date('verificato_il'),
+    /** F-105: voce del catalogo di piattaforma da cui è importato (una sola volta per tenant). */
+    codiceCatalogo: text('codice_catalogo'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
-  (t) => [unique('riferimento_normativo_tenant_id_id_key').on(t.tenantId, t.id)],
+  (t) => [
+    unique('riferimento_normativo_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('riferimento_normativo_catalogo_key').on(t.tenantId, t.codiceCatalogo),
+  ],
 );
 
 /** F-065: associazione di un riferimento a sezioni, fasi, CCP/CP o modelli di registro. */
