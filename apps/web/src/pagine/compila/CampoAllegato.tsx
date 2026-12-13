@@ -1,13 +1,14 @@
 import type { Funzionalita } from '@haccp/shared';
-import { useQuery } from '@tanstack/react-query';
 import { FileText, Paperclip, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { caricaFile, queryUrlFile } from '../../api/file.js';
+import { caricaFile } from '../../api/file.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 import { MAX_FOTO } from './modulo-compila.js';
 
-/** F-046: link a un allegato (URL firmato a scadenza breve). */
+/** F-046: allegato aperto nel visualizzatore (F-237), scaricabile solo su richiesta. */
 export function LinkAllegato({
   tenantId,
   fileId,
@@ -17,17 +18,14 @@ export function LinkAllegato({
   fileId: string;
   testo: string;
 }) {
-  const url = useQuery(queryUrlFile(tenantId, fileId));
   return (
-    <a
-      href={url.data?.url}
-      target="_blank"
-      rel="noreferrer"
-      className="flex min-h-tocco items-center gap-2 underline"
+    <ApriFile
+      sorgente={sorgenteFile(tenantId, fileId, testo)}
+      className="flex min-h-tocco items-center gap-2 text-left underline"
     >
       <FileText aria-hidden="true" className="size-5 shrink-0" />
       {testo}
-    </a>
+    </ApriFile>
   );
 }
 

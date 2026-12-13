@@ -64,11 +64,21 @@ export function queryVistaIspettore(token: string) {
   });
 }
 
-/** URL firmato di un file della vista o del pacchetto PDF (scaricamento nell'audit). */
-export function urlIspettore(token: string, cosa: { fileId: string } | 'pacchetto') {
+/**
+ * URL firmato di un file della vista o del pacchetto PDF (nell'audit come `scarica`, o come
+ * `anteprima` quando lo chiede il visualizzatore, F-237).
+ */
+export function urlIspettore(
+  token: string,
+  cosa: { fileId: string } | 'pacchetto',
+  scopo: 'anteprima' | 'scarica' = 'scarica',
+) {
   const percorso =
     cosa === 'pacchetto'
       ? '/ispettore/pacchetto'
       : `/ispettore/file/${encodeURIComponent(cosa.fileId)}`;
-  return richiesta(percorso, { schema: schemaScaricamento, intestazioni: conToken(token) });
+  return richiesta(scopo === 'anteprima' ? `${percorso}?scopo=anteprima` : percorso, {
+    schema: schemaScaricamento,
+    intestazioni: conToken(token),
+  });
 }

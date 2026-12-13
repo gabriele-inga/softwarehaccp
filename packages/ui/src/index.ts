@@ -1,6 +1,7 @@
 export { Avviso, type ProprietaAvviso, type TonoAvviso } from './Avviso.js';
 export { Badge, variantiBadge, type ProprietaBadge, type Tono } from './Badge.js';
 export { classi } from './classi.js';
+export { Dialogo, type ProprietaDialogo } from './Dialogo.js';
 export {
   AreaTesto,
   CampoTesto,

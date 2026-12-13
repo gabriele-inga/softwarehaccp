@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { GIORNI_MAX_EXPORT_REGISTRI, STATI_EXPORT } from './export.js';
 import { schemaIspezione } from './ispezione.js';
+import { ESITI_VERIFICA_STRUMENTO, TIPI_STRUMENTO, TIPI_VERIFICA_STRUMENTO } from './strumenti.js';
 
 /** Sezioni che l'azienda può includere nel link. */
 export const SEZIONI_ACCESSO_ISPETTORE = [
@@ -17,6 +18,10 @@ export const SEZIONI_ACCESSO_ISPETTORE = [
   'pulizie',
   /** F-222: esiti delle analisi di laboratorio del periodo, con i referti. */
   'analisi',
+  /** F-253: procedure operative in vigore (F-231), aziendali e della sede. */
+  'procedure',
+  /** F-253: strumenti di misura attivi e verifiche del periodo con i rapporti (F-221). */
+  'strumenti',
   'documenti',
   'attestati',
   'ddt',
@@ -142,6 +147,53 @@ export const schemaVistaIspettore = z
     pulizie: sezioniIspezione.pulizie.unwrap().nullable(),
     /** F-222: esiti delle analisi di laboratorio campionate nel periodo, con i referti. */
     analisi: sezioniIspezione.analisi,
+    /** F-253: procedure in vigore con il testo delle sezioni (senza nomi delle persone). */
+    procedure: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          aziendale: z.boolean(),
+          versione: z.number().int(),
+          approvataIl: z.iso.datetime({ offset: true }),
+          /** Sezioni compilate della versione in vigore (markdown semplice, mostrato come testo). */
+          sezioni: z.array(z.object({ titolo: z.string(), testo: z.string() })),
+        }),
+      )
+      .nullable(),
+    /** F-253: strumenti attivi della sede e verifiche del periodo (senza chi le ha eseguite). */
+    strumenti: z
+      .object({
+        strumenti: z.array(
+          z.object({
+            id: z.uuid(),
+            nome: z.string(),
+            tipo: z.enum(TIPI_STRUMENTO),
+            codice: z.string().nullable(),
+            attrezzatura: z.string().nullable(),
+            ultimaVerificaIl: z.iso.date().nullable(),
+            ultimoEsito: z.enum(ESITI_VERIFICA_STRUMENTO).nullable(),
+            prossimaVerificaIl: z.iso.date().nullable(),
+          }),
+        ),
+        verifiche: z.array(
+          z.object({
+            strumento: z.string(),
+            codice: z.string().nullable(),
+            tipo: z.enum(TIPI_VERIFICA_STRUMENTO),
+            eseguitaIl: z.iso.date(),
+            unitaMisura: z.string().nullable(),
+            valoreRiferimento: z.number().nullable(),
+            valoreLetto: z.number().nullable(),
+            tolleranza: z.number().nullable(),
+            esito: z.enum(ESITI_VERIFICA_STRUMENTO),
+            note: z.string().nullable(),
+            /** Rapporti allegati, scaricabili con il link (solo file caricati e non infetti). */
+            rapporti: z.array(z.object({ fileId: z.uuid(), nome: z.string() })),
+          }),
+        ),
+      })
+      .nullable(),
     documenti: z
       .array(
         z.object({

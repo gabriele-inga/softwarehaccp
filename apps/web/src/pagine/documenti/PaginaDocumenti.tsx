@@ -25,6 +25,7 @@ const classeCampo = classiControllo();
 /** F-055: archivio dei documenti aziendali e della sede corrente, con ricerca e filtri. */
 export function PaginaDocumenti() {
   const { t } = useTranslation('documenti');
+  const { t: tt } = useTranslation('testi');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
@@ -67,6 +68,14 @@ export function PaginaDocumenti() {
                 {t('moduli')}
               </Link>
             </Pulsante>
+            {/* F-238 (corsia A): documento scritto nel software. */}
+            {scrive ? (
+              <Pulsante asChild variante="secondario">
+                <Link to="/t/$tenantId/documenti/scrivi" params={{ tenantId }}>
+                  {tt('scrivi')}
+                </Link>
+              </Pulsante>
+            ) : null}
             {scrive ? (
               <Pulsante asChild>
                 <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>

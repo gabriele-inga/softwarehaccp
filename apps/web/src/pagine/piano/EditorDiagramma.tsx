@@ -15,7 +15,13 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 
 const PASSO_TASTIERA = 20;
 const SOGLIA_TRASCINAMENTO = 4;
-const COLORE = { CCP: '#991b1b', CP: '#854d0e', nessuno: '#5c574f' } as const;
+// F-247: colori dai token del design system (cambiano col tema chiaro/scuro).
+const TRATTO = {
+  CCP: 'stroke-stato-critico',
+  CP: 'stroke-stato-attenzione',
+  nessuno: 'stroke-neutro-600',
+} as const;
+const TESTO_TIPO = { CCP: 'fill-stato-critico', CP: 'fill-stato-attenzione' } as const;
 
 const limita = (p: Posizione): Posizione => ({
   x: Math.max(0, Math.min(AREA_DIAGRAMMA.larghezza, Math.round(p.x))),
@@ -62,7 +68,7 @@ export function EditorDiagramma({
   );
   const posizione = new Map(disposizione.nodi.map((n) => [n.id, n]));
   const nome = (id: string) => fasi.find((f) => f.id === id)?.nome ?? '';
-  const tipo = (id: string): keyof typeof COLORE => {
+  const tipo = (id: string): keyof typeof TRATTO => {
     const tipi = punti.filter((p) => p.faseId === id).map((p) => p.tipo);
     return tipi.includes('CCP') ? 'CCP' : tipi.includes('CP') ? 'CP' : 'nessuno';
   };
@@ -191,7 +197,7 @@ export function EditorDiagramma({
               markerHeight="8"
               orient="auto-start-reverse"
             >
-              <path d="M0,0 L10,5 L0,10 z" fill={COLORE.nessuno} />
+              <path d="M0,0 L10,5 L0,10 z" className="fill-neutro-600" />
             </marker>
           </defs>
           {collegamenti.map((a) => {
@@ -203,7 +209,7 @@ export function EditorDiagramma({
               <line
                 key={`${a.da}-${a.a}`}
                 {...p}
-                stroke={COLORE.nessuno}
+                className={TRATTO.nessuno}
                 strokeWidth={1.5}
                 markerEnd="url(#freccia-fase)"
               />
@@ -244,8 +250,7 @@ export function EditorDiagramma({
                   width={NODO.larghezza}
                   height={NODO.altezza}
                   rx={8}
-                  fill={scelto ? '#e6f0ff' : '#ffffff'}
-                  stroke={COLORE[ti]}
+                  className={`${scelto ? 'fill-tono-info-sfondo' : 'fill-superficie'} ${TRATTO[ti]}`}
                   strokeWidth={ti === 'nessuno' ? 1.5 : 3}
                 />
                 <text
@@ -253,7 +258,7 @@ export function EditorDiagramma({
                   y={ti === 'nessuno' ? 37 : 26}
                   textAnchor="middle"
                   fontSize={14}
-                  fill="#1f1d1a"
+                  className="fill-neutro-900"
                 >
                   {f.codice ? `${f.codice} · ${f.nome}` : f.nome}
                 </text>
@@ -264,7 +269,7 @@ export function EditorDiagramma({
                     textAnchor="middle"
                     fontSize={12}
                     fontWeight="bold"
-                    fill={COLORE[ti]}
+                    className={TESTO_TIPO[ti]}
                   >
                     {ti}
                   </text>

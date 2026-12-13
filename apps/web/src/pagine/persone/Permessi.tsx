@@ -1,10 +1,13 @@
-import { classi, classiControllo, classiTabella } from '@haccp/ui';
+import { classi, classiControllo, classiTabella, Pulsante } from '@haccp/ui';
 import {
+  applicaProfilo,
   FUNZIONALITA,
   LIVELLI,
   livelloAlmeno,
+  PROFILI_PERMESSI,
   type Funzionalita,
   type Livello,
+  type ProfiloPermessi,
   type VoceOverrideApi,
 } from '@haccp/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +41,9 @@ export function Permessi({
   const idAmbito = useId();
   const [ambito, setAmbito] = useState('');
   const [bozza, setBozza] = useState<VoceOverrideApi[] | null>(null);
+  const idProfilo = useId();
+  const [profilo, setProfilo] = useState<ProfiloPermessi | ''>('');
+  const [applicato, setApplicato] = useState(false);
   if (dati.error) return <AvvisoErrore errore={dati.error} />;
   if (!dati.data) return null;
   const d = dati.data;
@@ -50,6 +56,7 @@ export function Permessi({
   ) => {
     const altre = voci.filter((v) => !(v.funzionalita === f && v.sedeId === sedeId));
     setBozza(nuova ? [...altre, { ...nuova, funzionalita: f, sedeId }] : altre);
+    setApplicato(false);
   };
 
   return (
@@ -87,6 +94,47 @@ export function Permessi({
             </option>
           ))}
         </select>
+      </div>
+      {/* F-248: profili predefiniti "Produzione" e "Magazzino", modificabili prima del salvataggio. */}
+      <div className="flex flex-col gap-1">
+        <label htmlFor={idProfilo} className="font-medium">
+          {t('profilo')}
+        </label>
+        <p className="text-sm text-neutro-600">{t('profiloSpiegazione')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            id={idProfilo}
+            className={classeCampo}
+            value={profilo}
+            onChange={(e) => {
+              setProfilo(e.target.value as ProfiloPermessi | '');
+            }}
+          >
+            <option value="">{t('profiloNessuno')}</option>
+            {PROFILI_PERMESSI.map((p) => (
+              <option key={p} value={p}>
+                {t(`profili.${p}`)}
+              </option>
+            ))}
+          </select>
+          <Pulsante
+            type="button"
+            variante="secondario"
+            disabled={!profilo}
+            onClick={() => {
+              if (!profilo) return;
+              setBozza(applicaProfilo(voci, profilo, sedeId, d.tetti));
+              setApplicato(true);
+            }}
+          >
+            {t('applicaProfilo')}
+          </Pulsante>
+        </div>
+        {applicato ? (
+          <p role="status" className="text-sm">
+            {t('profiloApplicato')}
+          </p>
+        ) : null}
       </div>
       <div className="overflow-x-auto rounded-lg border border-bordo">
         <table className={classiTabella.tabella}>

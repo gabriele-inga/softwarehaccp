@@ -103,4 +103,15 @@ export const testiProcedure = {
     apriProcedure: 'Vai alle procedure',
     voceManuale: 'Versione {{numero}} del {{data}}',
   },
+  // F-104: pacchetto di partenza per tipologia nell'avvio guidato (proposta, mai un obbligo).
+  pacchetti: {
+    tipologia: 'Tipo di attività',
+    nessuna: 'Nessuna proposta: scelgo io',
+    aiutoTipologia:
+      'Preseleziona i registri e le procedure tipici delle fasi di lavoro di questo tipo di attività. È una proposta di partenza, da adattare con il tuo consulente: puoi togliere o aggiungere ogni voce.',
+    procedureDaAdottare: 'Procedure da adottare in bozza',
+    aiutoProcedure:
+      'Ogni procedura nasce in bozza dal modello di esempio, senza valori: va completata e approvata con firma dalla pagina Procedure.',
+    giaAdottata: 'già adottata',
+  },
 } as const;

@@ -5,9 +5,9 @@
  * dimostrativi (non indicazioni normative): il prossimo riesame cade tra poco più di un mese ed
  * è quindi "in scadenza".
  */
-import { PASSWORD_DEMO, type ContestoDemo } from './base.js';
+import { giornoDemo, PASSWORD_DEMO, type ContestoDemo } from './base.js';
 
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const giorno = giornoDemo;
 
 export async function seminaRiesame(ctx: ContestoDemo): Promise<void> {
   const { api, t, cookie } = ctx;

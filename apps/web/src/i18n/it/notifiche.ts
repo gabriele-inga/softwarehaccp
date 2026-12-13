@@ -41,6 +41,7 @@ export const testiNotifiche = {
       'cultura.comunicazione': 'Comunicazione al personale',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',
+      'emergenza.attivata': 'Emergenza attivata',
       'personale.non_disponibile': 'Addetto non disponibile alla manipolazione',
     },
     regola: 'Regola',

@@ -1,6 +1,6 @@
 {
-  "id": "fe6c5799-5de1-4c2a-972c-76c8ef9861c9",
-  "prevId": "608d1614-fea3-49b2-8c5e-a8cee50154fa",
+  "id": "9f3820d6-6dea-4d7a-a24b-4a994d06b8c7",
+  "prevId": "f7e4cfa9-025f-42af-864d-e7c1ce68af73",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1987,179 +1987,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.comunicazione_personale": {
-      "name": "comunicazione_personale",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "titolo": {
-          "name": "titolo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "testo": {
-          "name": "testo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "componente": {
-          "name": "componente",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'comunicazione'"
-        },
-        "destinatari_ruoli": {
-          "name": "destinatari_ruoli",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "presa_visione": {
-          "name": "presa_visione",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "notifica": {
-          "name": "notifica",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "allegati": {
-          "name": "allegati",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "pubblicata_da": {
-          "name": "pubblicata_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pubblicata_il": {
-          "name": "pubblicata_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "comunicazione_personale_sede_idx": {
-          "name": "comunicazione_personale_sede_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sede_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "pubblicata_il",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "comunicazione_personale_tenant_id_tenant_id_fk": {
-          "name": "comunicazione_personale_tenant_id_tenant_id_fk",
-          "tableFrom": "comunicazione_personale",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "comunicazione_personale_pubblicata_da_utente_id_fk": {
-          "name": "comunicazione_personale_pubblicata_da_utente_id_fk",
-          "tableFrom": "comunicazione_personale",
-          "columnsFrom": ["pubblicata_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "comunicazione_personale_sede_fk": {
-          "name": "comunicazione_personale_sede_fk",
-          "tableFrom": "comunicazione_personale",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "comunicazione_personale_tenant_id_id_key": {
-          "name": "comunicazione_personale_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "comunicazione_personale_componente": {
-          "name": "comunicazione_personale_componente",
-          "value": "\"comunicazione_personale\".\"componente\" IN ('impegno', 'ruolo_guida', 'consapevolezza', 'comunicazione', 'risorse', 'ruoli', 'modifiche', 'verifica_controlli', 'formazione_supervisione', 'requisiti_normativi', 'miglioramento')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.contaminazione_crociata": {
       "name": "contaminazione_crociata",
       "schema": "",
@@ -2768,89 +2595,6 @@
           "value": "\"controllo_atteso\".\"finestra_fine\" > \"controllo_atteso\".\"finestra_inizio\""
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.cultura_impostazioni": {
-      "name": "cultura_impostazioni",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "questionario_attivo": {
-          "name": "questionario_attivo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "cultura_impostazioni_tenant_id_tenant_id_fk": {
-          "name": "cultura_impostazioni_tenant_id_tenant_id_fk",
-          "tableFrom": "cultura_impostazioni",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "cultura_impostazioni_sede_fk": {
-          "name": "cultura_impostazioni_sede_fk",
-          "tableFrom": "cultura_impostazioni",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "cultura_impostazioni_tenant_id_id_key": {
-          "name": "cultura_impostazioni_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        },
-        "cultura_impostazioni_sede_key": {
-          "name": "cultura_impostazioni_sede_key",
-          "columns": ["tenant_id", "sede_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.dati_legali_azienda": {
@@ -4401,174 +4145,6 @@
         "etichetta_prodotto_valori": {
           "name": "etichetta_prodotto_valori",
           "value": "(\"etichetta_prodotto\".\"quantita_netta\" IS NULL OR \"etichetta_prodotto\".\"quantita_netta\" > 0) AND (\"etichetta_prodotto\".\"giorni_durata\" IS NULL OR (\"etichetta_prodotto\".\"giorni_durata\" >= 0 AND \"etichetta_prodotto\".\"giorni_durata\" <= 3650))"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.evidenza_cultura": {
-      "name": "evidenza_cultura",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data": {
-          "name": "data",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "componente": {
-          "name": "componente",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo": {
-          "name": "tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "descrizione": {
-          "name": "descrizione",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "partecipanti": {
-          "name": "partecipanti",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "medie": {
-          "name": "medie",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "allegati": {
-          "name": "allegati",
-          "type": "uuid[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::uuid[]"
-        },
-        "registrato_da": {
-          "name": "registrato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "eliminata_il": {
-          "name": "eliminata_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "evidenza_cultura_sede_idx": {
-          "name": "evidenza_cultura_sede_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sede_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "data",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "evidenza_cultura_tenant_id_tenant_id_fk": {
-          "name": "evidenza_cultura_tenant_id_tenant_id_fk",
-          "tableFrom": "evidenza_cultura",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "evidenza_cultura_registrato_da_utente_id_fk": {
-          "name": "evidenza_cultura_registrato_da_utente_id_fk",
-          "tableFrom": "evidenza_cultura",
-          "columnsFrom": ["registrato_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "evidenza_cultura_sede_fk": {
-          "name": "evidenza_cultura_sede_fk",
-          "tableFrom": "evidenza_cultura",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "evidenza_cultura_tenant_id_id_key": {
-          "name": "evidenza_cultura_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "evidenza_cultura_componente": {
-          "name": "evidenza_cultura_componente",
-          "value": "\"evidenza_cultura\".\"componente\" IN ('impegno', 'ruolo_guida', 'consapevolezza', 'comunicazione', 'risorse', 'ruoli', 'modifiche', 'verifica_controlli', 'formazione_supervisione', 'requisiti_normativi', 'miglioramento')"
         }
       },
       "isRLSEnabled": false
@@ -7339,6 +6915,172 @@
         "lotto_produzione_consumo_quantita": {
           "name": "lotto_produzione_consumo_quantita",
           "value": "\"lotto_produzione_consumo\".\"quantita\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.manuale_autocontrollo": {
+      "name": "manuale_autocontrollo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipologia": {
+          "name": "tipologia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capitoli": {
+          "name": "capitoli",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "modello_versione": {
+          "name": "modello_versione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ultimo_export_id": {
+          "name": "ultimo_export_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_il": {
+          "name": "generato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_da": {
+          "name": "generato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "manuale_autocontrollo_tenant_id_tenant_id_fk": {
+          "name": "manuale_autocontrollo_tenant_id_tenant_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_generato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_generato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["generato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_creato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_creato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["creato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_aggiornato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_aggiornato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["aggiornato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_sede_fk": {
+          "name": "manuale_autocontrollo_sede_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "tableTo": "sede",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_export_fk": {
+          "name": "manuale_autocontrollo_export_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id", "ultimo_export_id"],
+          "tableTo": "export_job",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manuale_autocontrollo_tenant_id_id_key": {
+          "name": "manuale_autocontrollo_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        },
+        "manuale_autocontrollo_sede_key": {
+          "name": "manuale_autocontrollo_sede_key",
+          "columns": ["tenant_id", "sede_id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "manuale_autocontrollo_tipologia": {
+          "name": "manuale_autocontrollo_tipologia",
+          "value": "\"manuale_autocontrollo\".\"tipologia\" IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')"
         }
       },
       "isRLSEnabled": false
@@ -10880,100 +10622,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.presa_visione_comunicazione": {
-      "name": "presa_visione_comunicazione",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "comunicazione_id": {
-          "name": "comunicazione_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "utente_id": {
-          "name": "utente_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "letta_il": {
-          "name": "letta_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "presa_visione_comunicazione_tenant_id_tenant_id_fk": {
-          "name": "presa_visione_comunicazione_tenant_id_tenant_id_fk",
-          "tableFrom": "presa_visione_comunicazione",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "presa_visione_comunicazione_utente_id_utente_id_fk": {
-          "name": "presa_visione_comunicazione_utente_id_utente_id_fk",
-          "tableFrom": "presa_visione_comunicazione",
-          "columnsFrom": ["utente_id"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "presa_visione_comunicazione_fk": {
-          "name": "presa_visione_comunicazione_fk",
-          "tableFrom": "presa_visione_comunicazione",
-          "columnsFrom": ["tenant_id", "comunicazione_id"],
-          "tableTo": "comunicazione_personale",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "presa_visione_sede_fk": {
-          "name": "presa_visione_sede_fk",
-          "tableFrom": "presa_visione_comunicazione",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "presa_visione_comunicazione_key": {
-          "name": "presa_visione_comunicazione_key",
-          "columns": ["comunicazione_id", "utente_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.procedura": {
       "name": "procedura",
       "schema": "",
@@ -13802,184 +13450,6 @@
         "sede_giorni_ispezione_check": {
           "name": "sede_giorni_ispezione_check",
           "value": "\"sede\".\"giorni_ispezione\" IS NULL OR \"sede\".\"giorni_ispezione\" BETWEEN 1 AND 730"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.segnalazione_personale": {
-      "name": "segnalazione_personale",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "testo": {
-          "name": "testo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "autore_id": {
-          "name": "autore_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "stato": {
-          "name": "stato",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'aperta'"
-        },
-        "nc_id": {
-          "name": "nc_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "nota_gestione": {
-          "name": "nota_gestione",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "gestita_da": {
-          "name": "gestita_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "gestita_il": {
-          "name": "gestita_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "segnalazione_personale_sede_idx": {
-          "name": "segnalazione_personale_sede_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sede_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "stato",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "segnalazione_personale_tenant_id_tenant_id_fk": {
-          "name": "segnalazione_personale_tenant_id_tenant_id_fk",
-          "tableFrom": "segnalazione_personale",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "segnalazione_personale_autore_id_utente_id_fk": {
-          "name": "segnalazione_personale_autore_id_utente_id_fk",
-          "tableFrom": "segnalazione_personale",
-          "columnsFrom": ["autore_id"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "segnalazione_personale_gestita_da_utente_id_fk": {
-          "name": "segnalazione_personale_gestita_da_utente_id_fk",
-          "tableFrom": "segnalazione_personale",
-          "columnsFrom": ["gestita_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "segnalazione_personale_sede_fk": {
-          "name": "segnalazione_personale_sede_fk",
-          "tableFrom": "segnalazione_personale",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "segnalazione_personale_nc_fk": {
-          "name": "segnalazione_personale_nc_fk",
-          "tableFrom": "segnalazione_personale",
-          "columnsFrom": ["tenant_id", "nc_id"],
-          "tableTo": "non_conformita",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "segnalazione_personale_tenant_id_id_key": {
-          "name": "segnalazione_personale_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "segnalazione_personale_stato": {
-          "name": "segnalazione_personale_stato",
-          "value": "\"segnalazione_personale\".\"stato\" IN ('aperta', 'gestita', 'nc')"
-        },
-        "segnalazione_personale_nc": {
-          "name": "segnalazione_personale_nc",
-          "value": "(\"segnalazione_personale\".\"stato\" = 'nc') = (\"segnalazione_personale\".\"nc_id\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false

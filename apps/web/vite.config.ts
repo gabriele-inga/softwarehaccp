@@ -4,7 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import { intestazioniSicurezzaWeb } from './src/sicurezza-web.js';
 
-const COLORE_TEMA = '#0f766e'; // = --color-primario in packages/ui/src/tema.css
+// = --color-accento (tema chiaro) in packages/ui/src/tema.css; il tema scuro (F-247) aggiorna il
+// meta theme-color da public/tema-iniziale.js e src/tema.ts (il manifest ha un solo colore).
+const COLORE_TEMA = '#0f766e';
 
 export default defineConfig({
   plugins: [
@@ -42,6 +44,9 @@ export default defineConfig({
         // Solo la shell statica: le API non vanno mai servite dalla cache (offline in F-037).
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
+        // F-237: i motori dell'anteprima (pdf.js, conversione Word) si scaricano solo quando
+        // si apre un file: fuori dalla precache (~1,9 MB in meno a ogni installazione).
+        globIgnores: ['**/pdf.worker*.js', '**/motore-pdf-*.js', '**/motore-word-*.js'],
         // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
         importScripts: ['push-sw.js'],
       },
@@ -54,6 +59,9 @@ export default defineConfig({
       origineStorage: process.env.S3_ENDPOINT_PUBBLICO ?? process.env.S3_ENDPOINT,
     }),
   },
+  // F-237: i motori dell'anteprima, importati solo a richiesta, pre-ottimizzati all'avvio del
+  // server di sviluppo (altrimenti la prima apertura di un file ricaricherebbe la pagina).
+  optimizeDeps: { include: ['pdfjs-dist/legacy/build/pdf.mjs', 'mammoth'] },
   server: {
     port: 5173,
     proxy: {

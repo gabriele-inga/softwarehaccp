@@ -4,6 +4,7 @@
  * attuale.
  */
 import {
+  fontiProdottiManuale,
   conteggiCultura,
   leggiFile,
   leggiPiano,
@@ -19,12 +20,14 @@ import {
   dataLocale,
   disponiDiagramma,
   NODO,
+  prodottiDelManuale,
   puntiFreccia,
   riepilogoCultura,
   schemaSnapshotPiano,
   type SnapshotPiano,
 } from '@haccp/shared';
 import type { ArchivioWorker } from './storage.js';
+import { fileAllegabile } from './file-allegabili.js';
 
 const DIAGRAMMA_MAX_BYTE = 5 * 1024 * 1024;
 
@@ -79,9 +82,12 @@ export async function datiPiano(
   if (!v || !p) throw new Error('versione del piano non trovata');
   const stato = v.stato as StatoVersionePiano;
   const congelato = (stato === 'approvata' || stato === 'superata') && v.snapshot !== null;
-  const snapshot = congelato
+  // F-330: le versioni non congelate leggono anche le schede dei prodotti attuali, come
+  // `snapshotPiano` dell'api; quelle congelate usano quelle salvate (assenti prima di F-330).
+  const attuale = congelato ? null : await snapshotVersione(tx, v.id);
+  const snapshot: SnapshotPiano | null = congelato
     ? schemaSnapshotPiano.parse(v.snapshot)
-    : await snapshotVersione(tx, v.id);
+    : attuale && { ...attuale, prodotti: prodottiDelManuale(await fontiProdottiManuale(tx)) };
   if (!snapshot) throw new Error('versione del piano non trovata');
   const versioni = await versioniPiano(tx, p.id);
   const nomi = await nomiUtenti(
@@ -91,7 +97,7 @@ export async function datiPiano(
   let diagramma: string | null = null;
   if (snapshot.diagrammaFileId) {
     const f = await leggiFile(tx, snapshot.diagrammaFileId);
-    if (f?.stato === 'caricato' && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
+    if (fileAllegabile(f) && /^image\/(png|jpeg|webp)$/.test(f.mime)) {
       const b = await archivio.leggi(f.chiaveStorage);
       if (b && b.length <= DIAGRAMMA_MAX_BYTE)
         diagramma = `data:${f.mime};base64,${b.toString('base64')}`;

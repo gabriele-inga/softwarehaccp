@@ -4,7 +4,7 @@
  * in scadenza e una con la data scritta a mano; una quarta già consumata. Le giacenze nascono
  * dalla stampa delle etichette (i ravioli le hanno già da demo/dati/etichette-interne.ts).
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
 export async function seminaGiacenze(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId } = ctx;
@@ -21,10 +21,7 @@ export async function seminaGiacenze(ctx: ContestoDemo): Promise<void> {
   );
   const lottoId = lotti.corpo.lotti[0]?.id;
   if (!lottoId) return;
-  const giorno = (delta: number) =>
-    new Date(Date.now() + delta * 86_400_000).toLocaleDateString('sv-SE', {
-      timeZone: 'Europe/Rome',
-    });
+  const giorno = giornoDemo;
   // ESEMPIO – valori dimostrativi: preparazioni e date di fantasia.
   const voci = [
     { nome: 'Brodo vegetale (demo)', giorniFa: 4, scadenza: giorno(-1) },

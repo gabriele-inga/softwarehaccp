@@ -14,6 +14,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @haccp/e2e e2e",
+    "e2e:mezzanotte": "pnpm --filter @haccp/e2e e2e:mezzanotte",
     "demo": "pnpm --filter @haccp/demo demo",
     "demo:reset": "pnpm --filter @haccp/demo reset",
     "demo:dati": "pnpm --filter @haccp/demo dati",
