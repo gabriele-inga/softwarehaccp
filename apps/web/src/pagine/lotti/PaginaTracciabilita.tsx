@@ -20,6 +20,8 @@ import {
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 
 const rotta = getRouteApi('/t/$tenantId/tracciabilita');
@@ -213,6 +215,7 @@ function Catena({
   id: string;
 }) {
   const { t } = useTranslation('lotti');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const contesto = useQuery(queryContesto(tenantId));
   const catena = useQuery(queryTracciabilita(tenantId, sedeId, origine, id));
   const puoAprireNc = ['scrittura', 'gestione'].includes(
@@ -255,12 +258,14 @@ function Catena({
           </section>
           <div className="flex flex-wrap gap-3">
             <Pulsante asChild variante="secondario">
-              <a
-                href={`/api/v1${percorsoTracciabilita(tenantId, sedeId, origine, id)}.csv`}
-                download
+              <ApriFile
+                sorgente={sorgenteUrl(
+                  tAnteprima('nomi.tracciabilita'),
+                  `/api/v1${percorsoTracciabilita(tenantId, sedeId, origine, id)}.csv`,
+                )}
               >
                 {t('tracciabilita.scarica')}
-              </a>
+              </ApriFile>
             </Pulsante>
             {puoAprireNc ? (
               <Pulsante asChild variante="secondario">

@@ -38,8 +38,9 @@ import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
-const classeTesto = 'w-full rounded-md border border-neutro-300 bg-white px-3 py-2';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
+const classeTesto = 'w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-2';
 
 /** Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
 function numero(testo: string): number | null {
@@ -336,7 +337,7 @@ function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichett
   };
   return (
     <section
-      className="flex max-w-md flex-col gap-1 rounded-md border border-dashed border-neutro-700 bg-white p-3"
+      className="flex max-w-md flex-col gap-1 rounded-md border border-dashed border-neutro-700 bg-superficie p-3 tema-chiaro"
       style={{ fontSize: `${String((0.875 * layout.scala) / 100)}rem` }}
       aria-labelledby="anteprima-etichetta"
     >
@@ -386,7 +387,7 @@ function PaginaPubblica(props: {
           <img
             src={urlQrPaginaPubblica(props.tenantId, props.ricettaId, p.token)}
             alt={t('pubblica.qr')}
-            className="h-40 w-40 border border-neutro-300 bg-white"
+            className="h-40 w-40 border border-neutro-300 bg-superficie tema-chiaro"
           />
         </>
       ) : (

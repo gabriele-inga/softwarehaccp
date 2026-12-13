@@ -1,6 +1,6 @@
 {
-  "id": "e3eea22e-7f7a-4bd7-bb9c-9018c1528e75",
-  "prevId": "1a59471f-2598-4a30-8d74-e70a172b368b",
+  "id": "9f3820d6-6dea-4d7a-a24b-4a994d06b8c7",
+  "prevId": "f7e4cfa9-025f-42af-864d-e7c1ce68af73",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6919,6 +6919,172 @@
       },
       "isRLSEnabled": false
     },
+    "public.manuale_autocontrollo": {
+      "name": "manuale_autocontrollo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipologia": {
+          "name": "tipologia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capitoli": {
+          "name": "capitoli",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "modello_versione": {
+          "name": "modello_versione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ultimo_export_id": {
+          "name": "ultimo_export_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_il": {
+          "name": "generato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_da": {
+          "name": "generato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "manuale_autocontrollo_tenant_id_tenant_id_fk": {
+          "name": "manuale_autocontrollo_tenant_id_tenant_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_generato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_generato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["generato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_creato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_creato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["creato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_aggiornato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_aggiornato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["aggiornato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_sede_fk": {
+          "name": "manuale_autocontrollo_sede_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "tableTo": "sede",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "manuale_autocontrollo_export_fk": {
+          "name": "manuale_autocontrollo_export_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "columnsFrom": ["tenant_id", "ultimo_export_id"],
+          "tableTo": "export_job",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manuale_autocontrollo_tenant_id_id_key": {
+          "name": "manuale_autocontrollo_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        },
+        "manuale_autocontrollo_sede_key": {
+          "name": "manuale_autocontrollo_sede_key",
+          "columns": ["tenant_id", "sede_id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "manuale_autocontrollo_tipologia": {
+          "name": "manuale_autocontrollo_tipologia",
+          "value": "\"manuale_autocontrollo\".\"tipologia\" IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.manuale_haccp": {
       "name": "manuale_haccp",
       "schema": "",
@@ -7441,12 +7607,6 @@
           "notNull": true,
           "default": true
         },
-        "durata_giorni": {
-          "name": "durata_giorni",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -7488,12 +7648,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "materia_prima_durata": {
-          "name": "materia_prima_durata",
-          "value": "\"materia_prima\".\"durata_giorni\" IS NULL OR \"materia_prima\".\"durata_giorni\" > 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.materia_prima_scheda": {
@@ -13164,133 +13319,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.scorta_minima_materia": {
-      "name": "scorta_minima_materia",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materia_prima_id": {
-          "name": "materia_prima_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "minimo": {
-          "name": "minimo",
-          "type": "numeric(12, 3)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unita": {
-          "name": "unita",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "aggiornato_da": {
-          "name": "aggiornato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "scorta_minima_materia_tenant_id_tenant_id_fk": {
-          "name": "scorta_minima_materia_tenant_id_tenant_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_aggiornato_da_utente_id_fk": {
-          "name": "scorta_minima_materia_aggiornato_da_utente_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["aggiornato_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_sede_fk": {
-          "name": "scorta_minima_materia_sede_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_materia_fk": {
-          "name": "scorta_minima_materia_materia_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "materia_prima_id"],
-          "tableTo": "materia_prima",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "scorta_minima_materia_tenant_id_id_key": {
-          "name": "scorta_minima_materia_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        },
-        "scorta_minima_materia_key": {
-          "name": "scorta_minima_materia_key",
-          "columns": ["tenant_id", "sede_id", "materia_prima_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "scorta_minima_materia_minimo": {
-          "name": "scorta_minima_materia_minimo",
-          "value": "\"scorta_minima_materia\".\"minimo\" > 0"
-        },
-        "scorta_minima_materia_unita": {
-          "name": "scorta_minima_materia_unita",
-          "value": "length(trim(\"scorta_minima_materia\".\"unita\")) > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.sede": {

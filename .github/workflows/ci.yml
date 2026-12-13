@@ -86,6 +86,9 @@ jobs:
       - run: pnpm --filter @haccp/e2e exec playwright install --with-deps chromium
       # PostgreSQL embedded e api/worker/web avviati da e2e/server.ts (come `pnpm demo`).
       - run: pnpm e2e
+      # F-257: le prove legate a «oggi» con l'orologio alle 23:30 UTC, quando a Roma è già domani.
+      - run: sudo apt-get install -y faketime
+      - run: pnpm e2e:mezzanotte
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

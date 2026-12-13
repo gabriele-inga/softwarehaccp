@@ -16,7 +16,7 @@ import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/scheda');
-const classeTesto = 'w-full rounded-md border border-neutro-300 bg-white px-3 py-2';
+const classeTesto = 'w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-2';
 const nomi = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 
 /**
@@ -70,7 +70,7 @@ function Calcolati({ s }: { s: SchedaProdotto }) {
   const e = s.etichetta;
   return (
     <section
-      className="flex flex-col gap-1 rounded-lg bg-white p-4 text-sm"
+      className="flex flex-col gap-1 rounded-lg bg-superficie p-4 text-sm"
       aria-labelledby="calcolati"
     >
       <h2 id="calcolati" className="text-lg font-semibold">

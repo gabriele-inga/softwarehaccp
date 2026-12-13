@@ -22,6 +22,7 @@ import {
   withTenant,
   type Db,
   type RigaCategoria,
+  type RigaDocumento,
   type Tx,
 } from '@haccp/db';
 import {
@@ -114,6 +115,58 @@ async function categoriaManuale(tx: Tx, ctx: ContestoRichiesta): Promise<RigaCat
   return nuova;
 }
 
+/**
+ * Documento del manuale della sede pronto a ricevere una versione: quello collegato se attivo,
+ * altrimenti un nuovo documento nella categoria "Manuale HACCP" collegato alla sede (F-174).
+ * Usato anche dal manuale di autocontrollo generato (F-210). Creazioni nell'audit log.
+ */
+export async function documentoManualeSede(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  sedeId: string,
+  titolo?: string,
+): Promise<{ d: RigaDocumento; categoria: RigaCategoria | undefined }> {
+  const collegamento = await leggiManualeSede(tx, sedeId);
+  const attuale = collegamento ? await leggiDocumento(tx, collegamento.documentoId) : null;
+  if (attuale?.stato === 'attivo')
+    return {
+      d: attuale,
+      categoria: (await elencoCategorie(tx)).find((c) => c.id === attuale.categoriaId),
+    };
+  const categoria = await categoriaManuale(tx, ctx);
+  const d = await creaDocumento(tx, {
+    tenantId: ctx.tenantId,
+    sedeId,
+    categoriaId: categoria.id,
+    titolo: titolo ?? TITOLO_MANUALE_HACCP,
+    descrizione: null,
+    scadenza: null,
+    creatoDa: ctx.userId,
+  });
+  await audit(tx, contestoAudit(ctx), {
+    azione: 'crea',
+    entitaTipo: 'documento',
+    entitaId: d.id,
+    sedeId,
+    dopo: { titolo: d.titolo, categoriaId: categoria.id, manualeHaccp: true },
+  });
+  const riga = await impostaManualeSede(tx, {
+    tenantId: ctx.tenantId,
+    sedeId,
+    documentoId: d.id,
+    creatoDa: ctx.userId,
+  });
+  await audit(tx, contestoAudit(ctx), {
+    azione: collegamento ? 'modifica' : 'crea',
+    entitaTipo: 'manuale_haccp',
+    entitaId: riga.id,
+    sedeId,
+    prima: collegamento ? { documentoId: collegamento.documentoId } : null,
+    dopo: { documentoId: d.id },
+  });
+  return { d, categoria };
+}
+
 export function rotteManuali(istanza: FastifyInstance, { db }: { db: Db }): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
@@ -170,45 +223,7 @@ export function rotteManuali(istanza: FastifyInstance, { db }: { db: Db }): void
       richiedi(ctx, 'documenti', 'scrittura', sedeId);
       const esito = await withTenant(db, contestoDb(ctx), async (tx): Promise<ManualeCreato> => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
-        const collegamento = await leggiManualeSede(tx, sedeId);
-        const attuale = collegamento ? await leggiDocumento(tx, collegamento.documentoId) : null;
-        let d = attuale?.stato === 'attivo' ? attuale : null;
-        let categoria = d
-          ? (await elencoCategorie(tx)).find((c) => c.id === d?.categoriaId)
-          : undefined;
-        if (!d) {
-          categoria = await categoriaManuale(tx, ctx);
-          d = await creaDocumento(tx, {
-            tenantId: ctx.tenantId,
-            sedeId,
-            categoriaId: categoria.id,
-            titolo: b.titolo ?? TITOLO_MANUALE_HACCP,
-            descrizione: null,
-            scadenza: null,
-            creatoDa: ctx.userId,
-          });
-          await audit(tx, contestoAudit(ctx), {
-            azione: 'crea',
-            entitaTipo: 'documento',
-            entitaId: d.id,
-            sedeId,
-            dopo: { titolo: d.titolo, categoriaId: categoria.id, manualeHaccp: true },
-          });
-          const riga = await impostaManualeSede(tx, {
-            tenantId: ctx.tenantId,
-            sedeId,
-            documentoId: d.id,
-            creatoDa: ctx.userId,
-          });
-          await audit(tx, contestoAudit(ctx), {
-            azione: collegamento ? 'modifica' : 'crea',
-            entitaTipo: 'manuale_haccp',
-            entitaId: riga.id,
-            sedeId,
-            prima: collegamento ? { documentoId: collegamento.documentoId } : null,
-            dopo: { documentoId: d.id },
-          });
-        }
+        const { d, categoria } = await documentoManualeSede(tx, ctx, sedeId, b.titolo);
         if (!b.fileId) return { documentoId: d.id, versione: null };
 
         const conApprovazione = categoria?.richiedeApprovazione ?? false;

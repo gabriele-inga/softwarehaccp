@@ -169,8 +169,10 @@ describe('moduli da stampare', () => {
     fireEvent.change(screen.getByLabelText('Righe per foglio'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Scarica vuoto il modulo Frigo 1' }));
     expect(await screen.findByText('PDF in preparazione…')).toBeDefined();
-    const link = await screen.findByRole('link', { name: 'Apri il PDF' }, { timeout: 5000 });
-    expect(link.getAttribute('href')).toBe('http://storage.test/foglio.pdf');
+    // F-237: il PDF si apre nel visualizzatore.
+    expect(
+      await screen.findByRole('button', { name: 'Apri il PDF' }, { timeout: 5000 }),
+    ).toBeDefined();
     expect(corpi.find((c) => c.k === 'POST /export')?.corpo).toEqual({
       tipo: 'registro_vuoto',
       modelloRegistroId: MODREG,
