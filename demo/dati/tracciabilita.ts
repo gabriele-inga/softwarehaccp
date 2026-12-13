@@ -4,7 +4,7 @@
  * in «Tracciabilità fino ai clienti» si vede l'albero lotto ricevuto → lotto prodotto → cliente.
  * Nessun lotto viene bloccato: il blocco si prova dalla pagina.
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
 export async function seminaTracciabilita(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId } = ctx;
@@ -34,7 +34,7 @@ export async function seminaTracciabilita(ctx: ContestoDemo): Promise<void> {
     `${t}/sedi/${sedeId}/spedizioni`,
     {
       clienteId: gastronomia.id,
-      speditaIl: new Date().toISOString().slice(0, 10),
+      speditaIl: giornoDemo(),
       documento: 'DDT 2/2026 (demo)',
       righe: [{ lottoProduzioneId: diOggi.id, quantita: 1 }],
     },
