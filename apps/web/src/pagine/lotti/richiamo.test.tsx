@@ -178,6 +178,25 @@ const albero = (bloccato = false) => ({
 let corpi: { k: string; corpo: unknown }[] = [];
 let bloccato = false;
 
+// F-244: registro dei richiami.
+const R = 'c1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let chiuso = false;
+const dettaglioRichiamo = () => ({
+  id: R,
+  tipo: 'simulazione',
+  origineTipo: 'materia',
+  origineCodice: 'POM-7',
+  motivo: 'Prova annuale',
+  lottiBloccati: 0,
+  apertoIl: new Date(Date.now() - 65_000).toISOString(),
+  apertoDa: 'Ahmed',
+  chiusoIl: chiuso ? new Date().toISOString() : null,
+  chiusoDa: chiuso ? 'Ahmed' : null,
+  esito: chiuso ? 'Cliente rintracciato' : null,
+  durataSecondi: chiuso ? 65 : null,
+  albero: albero(),
+});
+
 function rispondi(approvazione = true) {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
@@ -208,6 +227,15 @@ function rispondi(approvazione = true) {
         bloccato = true;
         return json({ modificati: 3 });
       },
+      [`POST /sedi/${S}/richiami`]: () => json(dettaglioRichiamo(), 201),
+      // JSON senza `albero` (undefined): la voce dell'elenco.
+      [`GET /sedi/${S}/richiami`]: () =>
+        json({ richiami: [{ ...dettaglioRichiamo(), albero: undefined }] }),
+      [`GET /sedi/${S}/richiami/${R}`]: () => json(dettaglioRichiamo()),
+      [`POST /sedi/${S}/richiami/${R}/chiusura`]: () => {
+        chiuso = true;
+        return json(dettaglioRichiamo());
+      },
       [`POST /sedi/${S}/lotti/${L1}/blocco`]: () => {
         bloccato = false;
         return new Response(null, { status: 204 });
@@ -220,6 +248,7 @@ function rispondi(approvazione = true) {
 beforeEach(() => {
   corpi = [];
   bloccato = false;
+  chiuso = false;
 });
 
 describe('tracciabilità fino ai clienti', () => {
@@ -273,6 +302,58 @@ describe('tracciabilità fino ai clienti', () => {
 
     const risultati = await axe.run(document.body, { rules: { region: { enabled: false } } });
     expect(risultati.violations).toEqual([]);
+  });
+
+  it('F-244: apre una simulazione nel registro, cronometro, chiusura con esito', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
+    const apri = await screen.findByRole('region', { name: 'Apri nel registro' });
+    expect(within(apri).getByText(/nessun lotto viene bloccato/)).toBeDefined();
+    fireEvent.change(within(apri).getByLabelText(/^Motivo/), {
+      target: { value: 'Prova annuale' },
+    });
+    fireEvent.click(within(apri).getByRole('button', { name: 'Apri' }));
+    await waitFor(() => {
+      expect(corpi.at(-1)).toEqual({
+        k: `POST /sedi/${S}/richiami`,
+        corpo: { tipo: 'simulazione', lottoId: L1, motivo: 'Prova annuale' },
+      });
+    });
+    // Dettaglio: report marcato come simulazione, cronometro che corre, chiusura.
+    expect(await screen.findByRole('heading', { name: /Simulazione di richiamo/ })).toBeDefined();
+    expect(screen.getByRole('note').textContent).toContain('SIMULAZIONE DI RICHIAMO');
+    expect(screen.getByRole('timer').textContent).toMatch(/Tempo trascorso: 0:01:0\d/);
+    expect(screen.getByText('Motivo: Prova annuale')).toBeDefined();
+    fireEvent.change(screen.getByLabelText(/^Esito/), {
+      target: { value: 'Cliente rintracciato' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi con questo esito' }));
+    expect(await screen.findByText('Durata 0:01:05')).toBeDefined();
+    expect(screen.getByText('Esito: Cliente rintracciato')).toBeDefined();
+    expect(screen.queryByRole('timer')).toBeNull();
+    const risultati = await axe.run(document.body, { rules: { region: { enabled: false } } });
+    expect(risultati.violations).toEqual([]);
+
+    // Registro.
+    fireEvent.click(screen.getByRole('link', { name: 'Registro dei richiami' }));
+    const voce = await screen.findByTestId('voce-richiamo');
+    expect(within(voce).getByText(/Simulazione di richiamo · lotto POM-7/)).toBeDefined();
+    expect(within(voce).getByText(/Durata 0:01:05/)).toBeDefined();
+  });
+
+  it('F-244: ritiro con conferma', async () => {
+    rispondi();
+    const conferma = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
+    const apri = await screen.findByRole('region', { name: 'Apri nel registro' });
+    fireEvent.change(within(apri).getByLabelText('Tipo'), { target: { value: 'ritiro' } });
+    expect(within(apri).getByText(/Blocca subito tutti i lotti coinvolti/)).toBeDefined();
+    fireEvent.change(within(apri).getByLabelText(/^Motivo/), { target: { value: 'Analisi' } });
+    fireEvent.click(within(apri).getByRole('button', { name: 'Apri' }));
+    expect(conferma).toHaveBeenCalledWith(
+      'Aprire «Ritiro dal mercato (clienti)»? I lotti coinvolti verranno bloccati.',
+    );
+    expect(corpi.some((c) => c.k === `POST /sedi/${S}/richiami`)).toBe(false);
   });
 
   it('senza approvazione nessun blocco', async () => {

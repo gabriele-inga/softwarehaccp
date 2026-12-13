@@ -476,6 +476,20 @@ RLS + FORCE e `tenant_isolation` su entrambe, `sede_scope` su `lotto_interno`. G
 `codice_materia_prima` `SELECT, INSERT, UPDATE, DELETE`; `lotto_interno` `SELECT, INSERT`.
 Migrazioni provvisorie `0178_codici_lotto_materie.sql`, `0179_codici_lotto_materie_rls.sql`.
 
+### `richiamo` (F-244)
+Registro di **simulazioni**, **ritiri** (dalla filiera, verso i clienti) e **richiami** (al
+consumatore) della sede: `tipo` (`simulazione` | `ritiro` | `richiamo`), lotto di origine
+(`lotto_id` **oppure** `lotto_produzione_id`, FK composte), `origine_codice`, `motivo` (1–500),
+`albero` jsonb (l'`AlberoTracciabilita` di F-206 al momento dell'apertura: il report resta quello),
+`lotti_bloccati`, `aperto_da`/`aperto_il`, `chiuso_da`/`chiuso_il` (insieme o nessuno), `esito`
+(≤ 2000). Ritiro e richiamo bloccano i lotti coinvolti con `lotto_blocco` e lo stato dei lotti di
+produzione (`bloccato`; con il richiamo `richiamato`, anche da `bloccato`): è lo stato che F-309
+(corsia B) può leggere. La simulazione non blocca nulla: la durata è `chiuso_il − aperto_il`. Non
+si cancella.
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+provvisorie `0180_registro_richiami.sql`, `0181_registro_richiami_rls.sql`.
+
 ### `manuale_autocontrollo` (F-210)
 Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
 nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`

@@ -283,6 +283,7 @@ const GRANT_ATTESI: Record<string, string> = {
   lotto_blocco: 'SID',
   codice_materia_prima: 'SIUD',
   lotto_interno: 'SI',
+  richiamo: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

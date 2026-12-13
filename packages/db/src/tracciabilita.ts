@@ -301,8 +301,14 @@ export async function bloccaLottiCoinvolti(
   tx: Tx,
   sedeId: string,
   ids: { lotti: readonly string[]; produzioni: readonly string[] },
-  blocco: { utenteId: string; motivo: string },
+  blocco: {
+    utenteId: string;
+    motivo: string;
+    /** F-244: il richiamo al consumatore porta i lotti prodotti (anche già bloccati) a `richiamato`. */
+    statoProduzione?: 'bloccato' | 'richiamato';
+  },
 ) {
+  const richiamati = blocco.statoProduzione === 'richiamato';
   // Lotti ricevuti della sede non ancora bloccati (insert … select: la sede la filtra la query).
   const lotti =
     ids.lotti.length === 0
@@ -328,14 +334,21 @@ export async function bloccaLottiCoinvolti(
       ? []
       : await tx
           .update(lottoProduzione)
-          .set({ stato: 'bloccato', aggiornatoIl: sql`now()` })
+          .set({ stato: richiamati ? 'richiamato' : 'bloccato', aggiornatoIl: sql`now()` })
           .where(
             and(
               eq(lottoProduzione.sedeId, sedeId),
               inArray(lottoProduzione.id, [...ids.produzioni]),
-              inArray(lottoProduzione.stato, ['aperto', 'rilasciato']),
+              inArray(
+                lottoProduzione.stato,
+                richiamati ? ['aperto', 'rilasciato', 'bloccato'] : ['aperto', 'rilasciato'],
+              ),
             ),
           )
-          .returning({ id: lottoProduzione.id, codice: lottoProduzione.codice });
+          .returning({
+            id: lottoProduzione.id,
+            codice: lottoProduzione.codice,
+            stato: lottoProduzione.stato,
+          });
   return { lotti, produzioni };
 }

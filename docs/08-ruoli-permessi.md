@@ -111,7 +111,8 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 ## Tracciabilità fino ai clienti e richiamo (F-206, corsia A)
 - Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `registri` in lettura sulla sede.
 - Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `registri` (Admin, Responsabile HACCP, Consulente; il Dipendente no).
-- Capacità dedicate ai richiami con F-244/F-248.
+- Registro dei richiami (F-244): vederlo con `registri` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `registri` (ritiro e richiamo bloccano i lotti).
+- Capacità dedicate ai richiami con F-248.
 
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.

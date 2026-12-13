@@ -14,6 +14,7 @@ import { seminaTracciabilita } from './tracciabilita.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
+import { seminaRichiami } from './richiami.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
 
@@ -44,4 +45,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaTracciabilita(ctx);
   // F-240: formato del codice interno dei lotti ricevuti e un ricevimento che lo genera.
   await seminaCodiciLottoMaterie(ctx);
+  // F-244: una simulazione di richiamo chiusa nel registro.
+  await seminaRichiami(ctx);
 }

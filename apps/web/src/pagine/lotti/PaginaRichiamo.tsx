@@ -1,4 +1,4 @@
-import type { AlberoTracciabilita } from '@haccp/shared';
+import { TIPI_RICHIAMO, type AlberoTracciabilita, type TipoRichiamo } from '@haccp/shared';
 import {
   Avviso,
   Badge,
@@ -7,11 +7,12 @@ import {
   ContenitorePagina,
   IntestazionePagina,
   Pulsante,
+  Selezione,
   type Tono,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
 import {
@@ -21,6 +22,7 @@ import {
   useBloccoLotti,
   type OrigineAlbero,
 } from '../../api/richiamo.js';
+import { useRichiami } from '../../api/richiami.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
@@ -160,9 +162,22 @@ function Ricerca({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
 /** Rientro per livello: l'albero si legge anche da smartphone (massimo 4 rientri). */
 const rientro = (livello: number) => ({ paddingLeft: `${String(Math.min(livello - 1, 4))}rem` });
 
-function Report({ a, simulazione }: { a: AlberoTracciabilita; simulazione: boolean }) {
+/** Report stampabile dell'albero; F-244 lo riusa nel registro con la testata del richiamo. */
+export function Report({
+  a,
+  simulazione,
+  tenantId,
+  testa,
+  generatoIl,
+}: {
+  a: AlberoTracciabilita;
+  simulazione: boolean;
+  tenantId: string;
+  testa?: ReactNode;
+  /** Data del report (per il registro: l'apertura); vuota = adesso. */
+  generatoIl?: string;
+}) {
   const { t } = useTranslation('richiamo');
-  const { tenantId } = rotta.useParams();
   const r = a.riepilogo;
   return (
     <article
@@ -177,6 +192,7 @@ function Report({ a, simulazione }: { a: AlberoTracciabilita; simulazione: boole
           {t('bannerSimulazione')}
         </p>
       ) : null}
+      {testa}
       <section className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
         <h2 id="titolo-report" className="text-titolo-sezione">
           {a.origine.tipo === 'materia'
@@ -197,7 +213,9 @@ function Report({ a, simulazione }: { a: AlberoTracciabilita; simulazione: boole
           <Stato stato={a.origine.stato} />
         </p>
         <p className="text-sm text-neutro-600">
-          {t('generatoIl', { data: new Date().toLocaleString('it-IT') })}
+          {t('generatoIl', {
+            data: (generatoIl ? new Date(generatoIl) : new Date()).toLocaleString('it-IT'),
+          })}
         </p>
       </section>
 
@@ -439,6 +457,91 @@ function BloccoLotti({
   );
 }
 
+/** F-244: apre una simulazione, un ritiro o un richiamo da questo lotto e va al registro. */
+function ApriNelRegistro({
+  tenantId,
+  sedeId,
+  origine,
+}: {
+  tenantId: string;
+  sedeId: string;
+  origine: OrigineAlbero;
+}) {
+  const { t } = useTranslation('richiami');
+  const navigate = useNavigate();
+  const { apri } = useRichiami(tenantId, sedeId);
+  const [tipo, setTipo] = useState<TipoRichiamo>('simulazione');
+  const [motivo, setMotivo] = useState('');
+  const idTipo = useId();
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    if (!motivo.trim()) return;
+    if (tipo !== 'simulazione' && !window.confirm(t('conferma', { tipo: t(`tipi.${tipo}`) })))
+      return;
+    apri.mutate(
+      { tipo, ...origine, motivo: motivo.trim() },
+      {
+        onSuccess: (r) => {
+          void navigate({
+            to: '/t/$tenantId/richiami/$richiamoId',
+            params: { tenantId, richiamoId: r.id },
+          });
+        },
+      },
+    );
+  }
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda print:hidden"
+      aria-labelledby="apri-registro"
+    >
+      <h2 id="apri-registro" className="text-titolo-sezione">
+        {t('apri')}
+      </h2>
+      <p className="text-sm text-neutro-600">{t('aiutoApri')}</p>
+      {apri.error ? <AvvisoErrore errore={apri.error} /> : null}
+      <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={idTipo} className="font-medium md:text-sm">
+            {t('tipo')}
+          </label>
+          <Selezione
+            id={idTipo}
+            value={tipo}
+            onChange={(e) => {
+              setTipo(e.target.value as TipoRichiamo);
+            }}
+          >
+            {TIPI_RICHIAMO.map((x) => (
+              <option key={x} value={x}>
+                {t(`tipi.${x}`)}
+              </option>
+            ))}
+          </Selezione>
+          <p className="text-sm text-neutro-600">{t(`aiutoTipi.${tipo}`)}</p>
+        </div>
+        <Campo
+          etichetta={t('motivo')}
+          value={motivo}
+          maxLength={500}
+          required
+          onChange={(e) => {
+            setMotivo(e.target.value);
+          }}
+        />
+        <Pulsante
+          type="submit"
+          variante={tipo === 'simulazione' ? 'secondario' : 'critico'}
+          className="self-start"
+          disabled={apri.isPending || !motivo.trim()}
+        >
+          {t('bottoneApri')}
+        </Pulsante>
+      </form>
+    </section>
+  );
+}
+
 function SbloccoMateria({
   tenantId,
   sedeId,
@@ -548,9 +651,10 @@ function Albero({
               </Avviso>
             ) : null}
           </div>
-          <Report a={a} simulazione={simulazione} />
+          <Report a={a} simulazione={simulazione} tenantId={tenantId} />
           {approva && !simulazione ? (
             <>
+              <ApriNelRegistro tenantId={tenantId} sedeId={sedeId} origine={origine} />
               <BloccoLotti tenantId={tenantId} sedeId={sedeId} albero={a} />
               <SbloccoMateria tenantId={tenantId} sedeId={sedeId} albero={a} />
             </>
