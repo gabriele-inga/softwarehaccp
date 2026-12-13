@@ -5,6 +5,7 @@ import {
   erroriFormatoCodiceLotto,
   RE_CODICE_PRODOTTO,
   type AzzeramentoProgressivo,
+  type CodiceMateriaLotto,
   type CodiceProdottoLotto,
   type FormatoCodiceLotto,
 } from '@haccp/shared';
@@ -21,7 +22,12 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryConfigCodiceLotto, useConfigCodiceLotto } from '../../api/lotti-produzione.js';
+import {
+  queryConfigCodiceLotto,
+  queryConfigCodiceLottoMaterie,
+  useConfigCodiceLotto,
+  useConfigCodiceLottoMaterie,
+} from '../../api/lotti-produzione.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
@@ -31,17 +37,24 @@ import { ErroreLottoProduzione } from './ErroreLottoProduzione.js';
 const rotta = getRouteApi('/t/$tenantId/codici-lotto');
 const SEGNAPOSTO_MOSTRATI = ['AAAA', 'AA', 'MM', 'GG', 'GGG', 'PROD', 'N'] as const;
 
+type TipoCodici = 'produzione' | 'materia_prima';
+
 function ModuloFormato({
   tenantId,
+  tipo,
   modifica,
   salvato,
 }: {
   tenantId: string;
+  tipo: TipoCodici;
   modifica: boolean;
   salvato: FormatoCodiceLotto | null;
 }) {
   const { t } = useTranslation('codiciLotto');
-  const { formato: salva } = useConfigCodiceLotto(tenantId);
+  const produzione = useConfigCodiceLotto(tenantId);
+  const materie = useConfigCodiceLottoMaterie(tenantId);
+  const salva = tipo === 'produzione' ? produzione.formato : materie.formato;
+  const diMateria = tipo === 'materia_prima';
   const [formato, setFormato] = useState(salvato?.formato ?? '');
   const [azzeramento, setAzzeramento] = useState<AzzeramentoProgressivo>(
     salvato?.azzeramento ?? 'giorno',
@@ -67,9 +80,19 @@ function ModuloFormato({
   }
   return (
     <Scheda>
-      <form noValidate onSubmit={invia} className="flex flex-col gap-3">
-        <IntestazioneScheda titolo={t('formato')} />
-        {salvato ? null : <p className="text-sm">{t('nessunFormato')}</p>}
+      <form
+        noValidate
+        onSubmit={invia}
+        className="flex flex-col gap-3"
+        aria-label={t(diMateria ? 'sezioneMaterie' : 'sezioneProduzione')}
+      >
+        <IntestazioneScheda
+          titolo={t(diMateria ? 'sezioneMaterie' : 'sezioneProduzione')}
+          descrizione={diMateria ? t('spiegazioneMaterie') : undefined}
+        />
+        {salvato ? null : (
+          <p className="text-sm">{t(diMateria ? 'nessunFormatoMaterie' : 'nessunFormato')}</p>
+        )}
         {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
         <Campo
           etichetta={t('formato')}
@@ -102,7 +125,9 @@ function ModuloFormato({
                 ) : (
                   <code className="font-mono">{`{${s}}`}</code>
                 )}
-                <span>{t(`segnapostoVoci.${s}`)}</span>
+                <span>
+                  {diMateria && s === 'PROD' ? t('prodMateria') : t(`segnapostoVoci.${s}`)}
+                </span>
               </li>
             ))}
           </ul>
@@ -136,7 +161,7 @@ function ModuloFormato({
               setPerProdotto(e.target.checked);
             }}
           />
-          <span>{t('perProdotto')}</span>
+          <span>{t(diMateria ? 'perMateria' : 'perProdotto')}</span>
         </label>
         {anteprima ? (
           <div role="status" className="rounded-md bg-superficie-tenue p-3">
@@ -144,7 +169,9 @@ function ModuloFormato({
               {t('anteprima', { codice: anteprima, interpolation: { escapeValue: false } })}
             </p>
             <p className="text-sm text-neutro-600">
-              {t('anteprimaNota', { prodotto: t('esempioProdotto') })}
+              {t(diMateria ? 'anteprimaNotaMateria' : 'anteprimaNota', {
+                prodotto: t('esempioProdotto'),
+              })}
             </p>
           </div>
         ) : null}
@@ -210,7 +237,89 @@ function RigaProdotto({
   );
 }
 
-/** F-204: formato del codice dei lotti di produzione e codici dei prodotti. */
+function RigaMateria({
+  tenantId,
+  materia,
+  modifica,
+}: {
+  tenantId: string;
+  materia: CodiceMateriaLotto;
+  modifica: boolean;
+}) {
+  const { t } = useTranslation('codiciLotto');
+  const { codiceMateria: salva } = useConfigCodiceLottoMaterie(tenantId);
+  const [codice, setCodice] = useState(materia.codice ?? '');
+  const valido = codice.trim() === '' || RE_CODICE_PRODOTTO.test(codice.trim());
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    if (!valido) return;
+    salva.mutate({ materiaPrimaId: materia.materiaPrimaId, codice: codice.trim() || null });
+  }
+  return (
+    <li className="px-4 py-3">
+      <form noValidate onSubmit={invia} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <Campo
+          className="flex-1"
+          etichetta={t('codiceDi', { nome: materia.nome })}
+          value={codice}
+          readOnly={!modifica}
+          spellCheck={false}
+          errori={valido ? undefined : [t('spiegazioneMaterieCodici')]}
+          onChange={(e) => {
+            setCodice(e.target.value);
+          }}
+        />
+        {modifica ? (
+          <Pulsante type="submit" variante="secondario" disabled={salva.isPending}>
+            {t('salvaCodice')}
+          </Pulsante>
+        ) : null}
+      </form>
+      {salva.isSuccess ? <p className="mt-1 text-sm">{t('codiceSalvato')}</p> : null}
+      {salva.error ? <ErroreLottoProduzione errore={salva.error} /> : null}
+    </li>
+  );
+}
+
+/** F-240: codice lotto interno dei lotti ricevuti e codici delle materie prime. */
+function CodiciMaterie({ tenantId, modifica }: { tenantId: string; modifica: boolean }) {
+  const { t } = useTranslation('codiciLotto');
+  const config = useQuery(queryConfigCodiceLottoMaterie(tenantId));
+  return (
+    <>
+      {config.error ? <AvvisoErrore errore={config.error} /> : null}
+      {config.data ? (
+        <ModuloFormato
+          tenantId={tenantId}
+          tipo="materia_prima"
+          modifica={modifica}
+          salvato={config.data.formato}
+        />
+      ) : null}
+      <Scheda spaziatura="nessuno" className="overflow-hidden">
+        <div className="p-4">
+          <IntestazioneScheda titolo={t('materie')} />
+          <p className="text-sm text-neutro-600">{t('spiegazioneMaterieCodici')}</p>
+        </div>
+        {config.data?.materie.length === 0 ? (
+          <p className="px-4 pb-4">{t('nessunaMateria')}</p>
+        ) : null}
+        <ElencoRighe>
+          {config.data?.materie.map((m) => (
+            <RigaMateria
+              key={`${m.materiaPrimaId}:${m.codice ?? ''}`}
+              tenantId={tenantId}
+              materia={m}
+              modifica={modifica}
+            />
+          ))}
+        </ElencoRighe>
+      </Scheda>
+    </>
+  );
+}
+
+/** F-204: formato del codice dei lotti di produzione e codici dei prodotti (F-240: e ricevuti). */
 export function PaginaCodiciLotto() {
   const { t } = useTranslation('codiciLotto');
   const { tenantId } = rotta.useParams();
@@ -225,7 +334,12 @@ export function PaginaCodiciLotto() {
       <p className="text-neutro-700">{t('spiegazione')}</p>
       {config.error ? <AvvisoErrore errore={config.error} /> : null}
       {config.data ? (
-        <ModuloFormato tenantId={tenantId} modifica={modifica} salvato={config.data.formato} />
+        <ModuloFormato
+          tenantId={tenantId}
+          tipo="produzione"
+          modifica={modifica}
+          salvato={config.data.formato}
+        />
       ) : null}
       <Scheda spaziatura="nessuno" className="overflow-hidden">
         <div className="p-4">
@@ -246,6 +360,7 @@ export function PaginaCodiciLotto() {
           ))}
         </ElencoRighe>
       </Scheda>
+      <CodiciMaterie tenantId={tenantId} modifica={modifica} />
     </ContenitorePagina>
   );
 }

@@ -37,6 +37,33 @@ export const testiLottiProduzione = {
     opzioneLottoProdotto: '{{prodotto}} · {{codice}} · residuo {{residuo}}',
     residuoNonIndicato: 'n.d.',
     altroLotto: 'Aggiungi un lotto',
+    // F-243: fabbisogno dalla ricetta e proposta FEFO
+    fabbisogno: 'Fabbisogno e lotti proposti',
+    spiegazioneFabbisogno:
+      'Calcola le quantità degli ingredienti dalla ricetta e propone i lotti in ordine di scadenza (prima quelli che scadono prima). Scaduti, bloccati e ricevuti non conformi non vengono proposti. Puoi cambiare tutto prima di registrare.',
+    dosi: 'Dosi della ricetta',
+    aiutoDosi:
+      'Vuoto: calcolate dalla quantità prodotta e dalla resa della ricetta, quando possibile.',
+    proponi: 'Calcola e proponi i lotti',
+    calcoloInCorso: 'Calcolo…',
+    dosiUsate: 'Dosi della ricetta: {{dosi}}',
+    dosiNonCalcolabili:
+      'Le dosi non si calcolano da questa quantità (unità diverse nella ricetta, o porzioni non indicate): scrivi le dosi della ricetta.',
+    resaNonIndicata: 'Resa non indicata nella ricetta: calcolo senza calo di peso.',
+    riepilogoIngrediente: '{{nome}}: {{quantita}} {{unita}}',
+    mancante: 'mancano {{quantita}} {{unita}}',
+    coperto: 'coperto',
+    esclusiScaduti_one: '{{count}} lotto scaduto escluso',
+    esclusiScaduti_other: '{{count}} lotti scaduti esclusi',
+    esclusiRespinti_one: '{{count}} lotto non conforme escluso',
+    esclusiRespinti_other: '{{count}} lotti non conformi esclusi',
+    esclusiUnita_one: '{{count}} lotto in un’altra unità escluso',
+    esclusiUnita_other: '{{count}} lotti in un’altra unità esclusi',
+    nessunaComposizione: 'Il prodotto non ha una composizione: scegli i lotti a mano.',
+    // F-207: costo effettivo del lotto
+    costoEffettivo: 'Costo effettivo delle materie prime: {{costo}} per {{unita}}',
+    costoEffettivoIncompleto:
+      'Costo effettivo non calcolabile: manca il costo d’acquisto di almeno un lotto consumato.',
     togli: 'Togli',
     salva: 'Registra il lotto',
     salvataggio: 'Salvataggio…',
@@ -73,6 +100,12 @@ export const testiLottiProduzione = {
     confermaElimina:
       'Eliminare il lotto {{codice}}? Le quantità consumate tornano disponibili nei lotti di origine.',
     nonEliminabile: 'Usato in un’altra produzione: non si può eliminare.',
+    nonEliminabileSpedito: 'Spedito a un cliente: non si può eliminare.',
+    spedizioniDi: 'Spedizioni (a valle)',
+    nessunaSpedizione: 'Nessuna spedizione registrata.',
+    spedizione: '{{data}} · {{cliente}} · {{quantita}} {{unita}}',
+    documentoSpedizione: 'documento {{documento}}',
+    alberoClienti: 'Tracciabilità fino ai clienti e richiamo',
     impostaCodici: 'Formato dei codici lotto',
     errori: {
       FORMATO_ASSENTE:
@@ -83,12 +116,15 @@ export const testiLottiProduzione = {
       CODICE_TROPPO_LUNGO: 'Il codice generato supera i 60 caratteri: accorcia il formato.',
       GIACENZA_INSUFFICIENTE: 'La quantità prelevata supera la giacenza residua del lotto.',
       LOTTO_NON_VALIDO: 'Un lotto ricevuto non è più in giacenza in questa sede.',
+      LOTTO_BLOCCATO: 'Un lotto ricevuto scelto è bloccato: non si può usare.',
       LOTTO_NON_UTILIZZABILE:
         'Un lotto di produzione scelto è bloccato, richiamato o esaurito: non si può usare.',
       CONSUMO_RIPETUTO: 'Lo stesso lotto è indicato due volte: unisci le quantità.',
       RICETTA_NON_VALIDA: 'Il prodotto non esiste più o è stato disattivato.',
       LOTTO_RIUSATO: 'Il lotto è stato usato in un’altra produzione: non si può eliminare.',
+      LOTTO_SPEDITO: 'Il lotto è stato spedito a un cliente: non si può eliminare.',
       CODICE_PRODOTTO_OCCUPATO: 'Codice già assegnato a un altro prodotto.',
+      CODICE_MATERIA_OCCUPATO: 'Codice già assegnato a un’altra materia prima.',
     },
   },
   codiciLotto: {
@@ -139,5 +175,20 @@ export const testiLottiProduzione = {
     codiceSalvato: 'Codice salvato.',
     nessunaRicetta: 'Nessun prodotto: crea prima una ricetta.',
     tipoSemilavorato: 'semilavorato',
+    // F-240: codice lotto interno dei lotti ricevuti.
+    sezioneProduzione: 'Lotti di produzione',
+    sezioneMaterie: 'Lotti ricevuti (codice interno)',
+    spiegazioneMaterie:
+      'All’arrivo ogni lotto ricevuto può avere un codice interno, unico nell’azienda, oltre al lotto del fornitore (che può ripetersi). Se il codice interno non viene indicato a mano, si genera con questo formato; senza formato resta vuoto.',
+    nessunFormatoMaterie:
+      'Nessun formato impostato: i lotti ricevuti hanno solo il lotto del fornitore (o il codice interno indicato a mano).',
+    perMateria: 'Progressivo separato per ogni materia prima',
+    prodMateria: 'codice della materia prima',
+    anteprimaNotaMateria:
+      'Con la data di oggi, il primo progressivo e il codice materia prima «{{prodotto}}».',
+    materie: 'Codici delle materie prime',
+    spiegazioneMaterieCodici:
+      'Usati dal segnaposto {PROD}: lettere, cifre, punto e trattino, al massimo 20 caratteri. Una materia prima senza codice riceve i lotti senza codice interno.',
+    nessunaMateria: 'Nessuna materia prima: aggiungila nell’anagrafica.',
   },
 };

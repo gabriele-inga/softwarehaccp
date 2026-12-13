@@ -82,13 +82,25 @@ test('Link per l’organo di controllo: generazione, vista senza account, revoca
     await expect(pagina.getByRole('button', { name: 'Accedi' })).toHaveCount(0);
     expect(await pagina.locator('body').innerText()).not.toMatch(/garantit|certificat|a norma/i);
     if (desktop && !mobile) {
-      // Un documento della sede si scarica con il token, senza sessione.
+      // Un documento della sede si apre nel visualizzatore con il token, senza sessione
+      // (F-237); si scarica solo con "Scarica".
+      const scaricati: string[] = [];
+      pagina.on('download', (d) => scaricati.push(d.suggestedFilename()));
       const risposta = pagina.waitForResponse((r) => r.url().includes('/api/v1/ispettore/file/'));
       await pagina
-        .getByRole('button', { name: /^Scarica / })
+        .getByRole('button', { name: /^Apri / })
         .first()
         .click();
       expect((await risposta).status()).toBe(200);
+      const finestra = pagina.getByRole('dialog');
+      await expect(finestra).toBeVisible();
+      await expect(finestra.getByRole('button', { name: 'Scarica' })).toBeEnabled();
+      expect(scaricati).toEqual([]);
+      const download = pagina.waitForEvent('download');
+      await finestra.getByRole('button', { name: 'Scarica' }).click();
+      expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+      await finestra.getByRole('button', { name: 'Chiudi' }).click();
+      await expect(finestra).toHaveCount(0);
     }
     if (mobile) {
       const larghezza = await pagina.evaluate(() => document.documentElement.scrollWidth);

@@ -30,7 +30,8 @@ import { ImportaCsv } from '../ricette/ImportaCsv.js';
 import { CercaBancaDati } from './CercaBancaDati.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/schede-materie');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 
 type Presenza = 'assente' | 'contiene' | 'tracce';
 const nomeAllergene = new Map(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
@@ -429,7 +430,7 @@ export function PaginaSchedeMaterie() {
       ) : null}
       <ul className="flex flex-col gap-2">
         {elenco.map((s) => (
-          <li key={s.materiaPrimaId} className="flex flex-col gap-3 rounded-lg bg-white p-4">
+          <li key={s.materiaPrimaId} className="flex flex-col gap-3 rounded-lg bg-superficie p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex flex-col">
                 <span className="font-medium">{s.nome}</span>

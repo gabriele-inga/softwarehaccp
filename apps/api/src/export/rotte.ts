@@ -65,8 +65,9 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   registri: ['registri'],
   piano: [],
   nc: ['nc'],
-  // F-079: piano in vigore, registri, NC e documenti della sede.
-  pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti'],
+  // F-079: piano in vigore, registri, NC e documenti della sede; F-252: procedure, analisi e
+  // riesami (piano, registri) e strumenti di misura con le verifiche (manutenzioni).
+  pacchetto_ispezione: ['piano', 'registri', 'nc', 'documenti', 'manutenzioni'],
   // F-080: serve la capacità `export_completo` (solo Amministratore), verificata a parte.
   completo: [],
   // F-098: report di un audit interno della sede.
@@ -78,6 +79,8 @@ const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
   documento_compilato: ['documenti'],
   // F-099: le sedi del report sono quelle con `dashboard` in lettura.
   report_confronto: [],
+  // F-210: si richiede solo da `POST /sedi/:s/manuale-autocontrollo/genera`.
+  manuale_autocontrollo: ['documenti'],
   // F-303: dato aziendale, come la lettura delle ricette (verificata a parte).
   matrice_allergeni: [],
   etichetta_prodotto: [],
@@ -163,6 +166,8 @@ export function rotteExport(
       const b = req.body;
       if (b.tipo === 'documento_compilato')
         throw new ErroreApi(400, 'TIPO_NON_RICHIEDIBILE', 'Si genera compilando il modello');
+      if (b.tipo === 'manuale_autocontrollo')
+        throw new ErroreApi(400, 'TIPO_NON_RICHIEDIBILE', 'Si genera dal manuale di autocontrollo');
       if (b.tipo !== 'piano') richiedi(ctx, 'export', 'scrittura', sedeId ?? undefined);
       if (b.tipo === 'completo' && (sedeId || !haCapacita(ctx, 'export_completo'))) {
         throw new ErroreApi(403, 'PERMESSO_NEGATO', 'Non hai il permesso per questa operazione');

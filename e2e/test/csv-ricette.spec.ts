@@ -10,10 +10,14 @@ test('CSV ricette: scarica e ricontrolla il file esportato', async ({ page }) =>
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
+  // F-237: il CSV si apre nel visualizzatore; "Scarica" lo scarica per modificarlo.
+  await page.getByRole('button', { name: 'Scarica le ricette in CSV' }).click();
+  const finestra = page.getByRole('dialog', { name: 'Ricette (CSV)' });
   const scarico = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Scarica le ricette in CSV' }).click();
+  await finestra.getByRole('button', { name: 'Scarica' }).click();
   const file = await (await scarico).path();
   const testo = await readFile(file, 'utf8');
+  await finestra.getByRole('button', { name: 'Chiudi' }).click();
   expect(testo).toContain('Pizza margherita (demo);prodotto');
   await page.getByLabel('File CSV').setInputFiles(file);
   await page.getByRole('button', { name: 'Controlla il file' }).click();

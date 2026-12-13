@@ -6,6 +6,7 @@
   "exports": {
     "./ambiente": "./ambiente.ts",
     "./dati": "./dati.ts",
+    "./dati/base": "./dati/base.ts",
     "./porte": "./porte.ts"
   },
   "scripts": {
@@ -14,7 +15,7 @@
     "typecheck": "tsc --noEmit -p .",
     "dati": "tsx dati-cli.ts",
     "seed": "tsx seed-dev.ts",
-    "test": "tsx --test porte.test.ts"
+    "test": "tsx --test porte.test.ts dati/base.test.ts"
   },
   "dependencies": {
     "@haccp/db": "workspace:^",

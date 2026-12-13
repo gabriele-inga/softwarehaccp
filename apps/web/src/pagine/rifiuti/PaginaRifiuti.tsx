@@ -12,7 +12,8 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/rifiuti');
-const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeCampo =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 type Chiudibile = 'nd' | 'si' | 'no';
 const SCELTE: readonly Chiudibile[] = ['nd', 'si', 'no'];
 const daScelta = (c: Chiudibile) => (c === 'nd' ? null : c === 'si');
@@ -79,7 +80,7 @@ function ModuloContenitore({
       noValidate
       onSubmit={invia}
       aria-label={contenitore ? t('modificaContenitore', { nome: contenitore.nome }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
     >
       <Campo
         etichetta={t('nome')}
@@ -210,7 +211,7 @@ export function PaginaRifiuti() {
               />
             </li>
           ) : (
-            <li key={c.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+            <li key={c.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4">
               <span className="font-medium">
                 {c.nome}
                 {c.locale ? ` · ${c.locale}` : ''}

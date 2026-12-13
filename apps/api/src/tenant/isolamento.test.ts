@@ -90,6 +90,18 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     titolo: `Procedura ${marca}`,
     sedeId,
   });
+  // F-246 (corsia A): preparazione della sede (lotto interno), per la ricerca globale.
+  const [m] = await appTest.admin<{ id: string }[]>`select utente_id as id from membership
+    where tenant_id = ${t.slice(3)} and ruolo = 'admin' limit 1`;
+  await appTest.admin`insert into preparazione
+    (tenant_id, sede_id, nome, lotto_interno, preparata_il, creato_da)
+    values (${t.slice(3)}, ${sedeId}, ${`Sugo ${marca}`}, ${`P-${marca}`}, now(), ${m?.id ?? ''})`;
+  // F-210 (corsia A): bozza del manuale di autocontrollo della sede.
+  const manuale = await chiama('PUT', `${t}/sedi/${sedeId}/manuale-autocontrollo`, admin, {
+    tipologia: 'bar',
+    capitoli: { prodotti: `Prodotti ${marca}` },
+  });
+  expect(manuale.statusCode).toBe(200);
   // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
   const ricetta = (
     await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })
@@ -103,6 +115,26 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     linea: `Linea ${marca}`,
   });
   expect(lottoProduzione.statusCode).toBe(201);
+  // F-205 (corsia A): spedizione della sede con documento marcato (il cliente è aziendale,
+  // quindi senza marca).
+  const cliente = (
+    await chiama('POST', `${t}/clienti-spedizioni`, admin, {
+      ragioneSociale: `Cliente ${randomUUID()}`,
+    })
+  ).json<{ id: string }>();
+  const spedizione = await chiama('POST', `${t}/sedi/${sedeId}/spedizioni`, admin, {
+    clienteId: cliente.id,
+    speditaIl: '2026-12-13',
+    documento: `DDT ${marca}`,
+    righe: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id, quantita: 1 }],
+  });
+  expect(spedizione.statusCode).toBe(201);
+  // F-206 (corsia A): lotto marcato bloccato dal richiamo (compare nell'albero e nella ricerca).
+  const blocco = await chiama('POST', `${t}/sedi/${sedeId}/tracciabilita/blocco`, admin, {
+    lotti: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id }],
+    motivo: `Richiamo ${marca}`,
+  });
+  expect(blocco.json()).toEqual({ modificati: 1 });
 }
 
 beforeAll(async () => {
@@ -177,5 +209,19 @@ describe('isolamento tra aziende e sedi su tutte le rotte', () => {
     // Controprova: i dati marcati esistono e chi ha l'ambito li vede.
     const nc = await chiama('GET', `${A.t}/sedi/${A.s2}/nc`, A.amministratore);
     expect(nc.body).toContain(MARCA_S2);
+  });
+
+  it('F-246: la ricerca globale non trova dati di un’altra sede o di un’altra azienda', async () => {
+    const cerca = (u: Utente, q: string) =>
+      inietta('GET', `/api/v1/t/${A.tenantId}/ricerca?q=${encodeURIComponent(q)}`, u);
+    for (const u of [limitato, A.amministratore]) {
+      const res = await cerca(u, MARCA_B);
+      expect(res.statusCode).toBe(200);
+      expect(res.json<{ risultati: unknown[] }>().risultati).toEqual([]);
+    }
+    expect((await cerca(limitato, MARCA_S2)).body).not.toContain(`P-${MARCA_S2}`);
+    // Controprova: chi ha l'ambito trova la preparazione di S2.
+    expect((await cerca(A.amministratore, MARCA_S2)).body).toContain(`P-${MARCA_S2}`);
+    expect((await cerca(B.amministratore, MARCA_S2)).statusCode).toBe(404);
   });
 });
