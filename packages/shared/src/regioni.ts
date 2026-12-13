@@ -41,8 +41,8 @@ export interface EsempioRegionale {
 
 /**
  * Esempi per Regione, solo dove l'atto (o una pagina ufficiale della Regione, dell'ASL o del
- * bollettino) è stato letto; altrove nessun esempio (Marche, Molise, Basilicata).
- * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md, F-326-esempi-regionali.md
+ * bollettino) è stato letto; altrove nessun esempio (Molise, Basilicata).
+ * // ESEMPIO – fonte: docs/ricerche/F-230-profilo-regionale.md, docs/ricerche/F-325-esempi-regionali.md, F-326-esempi-regionali.md, F-327-esempi-regionali.md
  */
 export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioRegionale[]>> = {
   abruzzo: [
@@ -129,6 +129,17 @@ export const ESEMPI_REGIONALI: Partial<Record<CodiceRegione, readonly EsempioReg
         'L’operatore forma, addestra e aggiorna il personale secondo il Reg. CE 852/2004. La legge regionale non fissa ore, periodicità o attestato; l’ATS verifica che le procedure formative siano adeguate.',
       link: 'https://www.ats-brianza.it/images/udoss/normaregionale/2019/8_LR_33_2009_aggiorn.pdf',
       fonte: 'L.R. Lombardia 30/12/2009, n. 33, art. 126',
+    },
+  ],
+  marche: [
+    {
+      tipo: 'formazione',
+      titolo: 'Corso igienico-sanitario per B&B non imprenditoriali',
+      descrizione:
+        'Il titolare di un B&B gestito in forma non imprenditoriale frequenta, prima della comunicazione di inizio attività, un corso di almeno 10 ore secondo l’All. 2 della DGR 2173/2002. L’attestato non scade. Per gli altri alimentaristi la Regione rinvia alla stessa DGR, da verificare sull’atto.',
+      link: 'https://static.regione.marche.it/portals/0/Turismo%20Sport%20Tempo%20Libero/Turismo/Strutture%20Ricettive/Altre%20strutture/Allegato%20B.pdf',
+      fonte:
+        'L.R. Marche n. 9/2006, art. 34 c. 6 (mod. L.R. 28/2020); Regione Marche, Allegato B sul corso per B&B (2022), punti 4 e 6',
     },
   ],
   pa_bolzano: [
