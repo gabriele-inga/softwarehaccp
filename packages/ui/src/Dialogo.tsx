@@ -62,7 +62,7 @@ export function Dialogo({
         }
       }}
       className={classi(
-        'fixed inset-0 m-0 hidden h-dvh max-h-none w-screen max-w-none flex-col bg-sfondo p-0 text-neutro-900 backdrop:bg-black/50 open:flex',
+        'fixed inset-0 m-0 hidden h-dvh max-h-none w-screen max-w-none flex-col bg-sfondo p-0 text-neutro-900 backdrop:bg-velo open:flex',
         'md:m-auto md:h-[94dvh] md:w-[min(64rem,94vw)] md:rounded-xl md:shadow-xl',
         className,
       )}

@@ -13,7 +13,8 @@ import { queryEtichettaExport } from '../../api/etichette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-export');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const nomeAllergene = new Map(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 
 /**
@@ -39,7 +40,7 @@ export function PaginaEtichettaExport() {
       >
         {t('esportazione.torna')}
       </Link>
-      <p role="note" className="rounded-md border border-stato-attenzione bg-white p-3">
+      <p role="note" className="rounded-md border border-stato-attenzione bg-superficie p-3">
         {t('esportazione.avvertenza')}
       </p>
       <div className="flex flex-col gap-1">
@@ -110,7 +111,7 @@ function Bozza({ e }: { e: EtichettaExport }) {
           {t('esportazione.tabella')}
         </h2>
         <div className="overflow-x-auto">
-          <table className="w-full max-w-md border-collapse border-2 border-neutro-900 bg-white text-sm">
+          <table className="w-full max-w-md border-collapse border-2 border-neutro-900 bg-superficie text-sm tema-chiaro">
             <caption lang="en" className="text-left text-lg font-bold">
               {p.titolo}
             </caption>

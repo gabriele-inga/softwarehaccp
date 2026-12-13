@@ -3,6 +3,7 @@
  * - struttura: sidebar (desktop) o barra inferiore (mobile), voce attiva marcata con aria-current;
  * - screenshot delle pagine chiave per il confronto prima/dopo, solo se `HACCP_SCREENSHOT_DIR`
  *   è impostata (es. `docs/design/f-200/dopo`): niente confronto pixel automatico.
+ * F-247: le stesse pagine anche nel tema scuro (file `<progetto>-scuro-<pagina>.png`).
  */
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -28,42 +29,52 @@ async function scatta(page: Page, progetto: string, nome: string) {
   await page.screenshot({ path: join(dir, `${progetto}-${nome}.png`), fullPage: true });
 }
 
-test('Shell del design system e screenshot delle pagine chiave', async ({ page }, info) => {
-  test.setTimeout(120_000);
-  const progetto = info.project.name;
-  const t = `/t/${datiDemo().tenantId}`;
+for (const schema of ['light', 'dark'] as const) {
+  test.describe(`schema ${schema}`, () => {
+    test.use({ colorScheme: schema });
 
-  await page.goto('/accedi');
-  await scatta(page, progetto, 'accedi');
+    test('Shell del design system e screenshot delle pagine chiave', async ({ page }, info) => {
+      test.setTimeout(120_000);
+      const progetto = schema === 'dark' ? `${info.project.name}-scuro` : info.project.name;
+      const t = `/t/${datiDemo().tenantId}`;
 
-  await accedi(page, 'giulia@esempio.it');
-  await scatta(page, progetto, 'oggi');
+      await page.goto('/accedi');
+      await scatta(page, progetto, 'accedi');
 
-  const navigazione = page.getByTestId(progetto === 'mobile' ? 'barra-inferiore' : 'sidebar');
-  const altra = page.getByTestId(progetto === 'mobile' ? 'sidebar' : 'barra-inferiore');
-  await expect(navigazione).toBeVisible();
-  await expect(altra).toBeHidden();
-  await expect(navigazione.locator('a[aria-current="page"]')).toHaveCount(1);
+      await accedi(page, 'giulia@esempio.it');
+      await scatta(page, progetto, 'oggi');
 
-  for (const [percorso, nome] of [
-    ['/registri', 'registri'],
-    ['/nc', 'nc'],
-    ['/documenti', 'documenti'],
-    ['/lotti', 'lotti'],
-  ] as const) {
-    await page.goto(`${t}${percorso}`);
-    await scatta(page, progetto, nome);
-  }
+      const navigazione = page.getByTestId(
+        info.project.name === 'mobile' ? 'barra-inferiore' : 'sidebar',
+      );
+      const altra = page.getByTestId(
+        info.project.name === 'mobile' ? 'sidebar' : 'barra-inferiore',
+      );
+      await expect(navigazione).toBeVisible();
+      await expect(altra).toBeHidden();
+      await expect(navigazione.locator('a[aria-current="page"]')).toHaveCount(1);
 
-  await page.goto(`${t}/nc`);
-  await page.getByRole('link', { name: /Guarnizione del frigo latticini/ }).click();
-  await scatta(page, progetto, 'nc-dettaglio');
+      for (const [percorso, nome] of [
+        ['/registri', 'registri'],
+        ['/nc', 'nc'],
+        ['/documenti', 'documenti'],
+        ['/lotti', 'lotti'],
+      ] as const) {
+        await page.goto(`${t}${percorso}`);
+        await scatta(page, progetto, nome);
+      }
 
-  await page.context().clearCookies();
-  await accedi(page, 'ahmed@esempio.it');
-  await page
-    .getByRole('region', { name: /A evento/ })
-    .getByRole('link', { name: 'Registra Ricevimento merci' })
-    .click();
-  await scatta(page, progetto, 'compila');
-});
+      await page.goto(`${t}/nc`);
+      await page.getByRole('link', { name: /Guarnizione del frigo latticini/ }).click();
+      await scatta(page, progetto, 'nc-dettaglio');
+
+      await page.context().clearCookies();
+      await accedi(page, 'ahmed@esempio.it');
+      await page
+        .getByRole('region', { name: /A evento/ })
+        .getByRole('link', { name: 'Registra Ricevimento merci' })
+        .click();
+      await scatta(page, progetto, 'compila');
+    });
+  });
+}

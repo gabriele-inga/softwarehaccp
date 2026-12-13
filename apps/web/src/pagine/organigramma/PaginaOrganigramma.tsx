@@ -56,7 +56,7 @@ function Vista({ o }: { o: Organigramma }) {
     <>
       <section
         aria-labelledby="org-azienda"
-        className="flex flex-col gap-2 rounded-lg bg-white p-4"
+        className="flex flex-col gap-2 rounded-lg bg-superficie p-4"
       >
         <h2 id="org-azienda" className="text-lg font-semibold">
           {t('responsabileAziendale')}
@@ -73,7 +73,7 @@ function Vista({ o }: { o: Organigramma }) {
         <section
           key={s.id}
           aria-labelledby={`org-${s.id}`}
-          className="flex flex-col gap-2 rounded-lg bg-white p-4"
+          className="flex flex-col gap-2 rounded-lg bg-superficie p-4"
         >
           <h2 id={`org-${s.id}`} className="text-lg font-semibold">
             {s.nome}

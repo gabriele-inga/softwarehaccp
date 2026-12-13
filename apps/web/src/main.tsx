@@ -6,6 +6,11 @@ import { vaiAllAccesso } from './accesso.js';
 import { creaQueryClient } from './api/query.js';
 import { App } from './App.js';
 import { creaRouter } from './router.js';
+import { applicaTema, seguiTema } from './tema.js';
+
+// F-247: il tema è già su <html> (public/tema-iniziale.js); qui si seguono sistema e altre schede.
+applicaTema();
+seguiTema();
 
 const radice = document.getElementById('root');
 if (!radice) throw new Error('Elemento #root mancante in index.html');
