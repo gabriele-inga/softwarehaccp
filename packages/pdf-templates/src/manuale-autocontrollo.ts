@@ -6,6 +6,11 @@
  */
 import { documentoPdf, escapa, type Intestazione } from './documento.js';
 import { markdownHtml } from './piano.js';
+import {
+  schedaProdotto,
+  STILI_PRODOTTO_FINITO,
+  type ProdottoFinitoPdf,
+} from './prodotti-finiti.js';
 
 type N = string | null;
 
@@ -89,31 +94,7 @@ export interface DatiManualePdf {
   };
   riesame: { eseguitoIl: string; esito: string; eseguitoDa: string } | null;
   /** Schede dei prodotti finiti (stessa forma di `DatiSchedeProdottoPdf['prodotti']`). */
-  prodotti: {
-    nome: string;
-    campi: Record<
-      | 'origineMaterie'
-      | 'caratteristiche'
-      | 'trasformazione'
-      | 'confezionamento'
-      | 'distribuzione'
-      | 'criteri'
-      | 'usoPrevisto'
-      | 'consumatori',
-      N
-    >;
-    ingredienti: string[];
-    contiene: string[];
-    tracce: string[];
-    completo: boolean;
-    etichetta: {
-      tipoData: 'scadenza' | 'tmc' | 'tmc_mese' | null;
-      giorniDurata: number | null;
-      conservazione: N;
-      istruzioniUso: N;
-    } | null;
-    aggiornatoIl: N;
-  }[];
+  prodotti: ProdottoFinitoPdf[];
 }
 
 export interface CapitoloManualePdf {
@@ -162,44 +143,6 @@ const ESITI_RIESAME: Record<string, string> = {
   nessuna_modifica: 'Nessuna modifica necessaria',
   modifiche_necessarie: 'Modifiche necessarie',
 };
-
-const TIPI_DATA: Record<string, string> = {
-  scadenza: 'da consumarsi entro',
-  tmc: 'da consumarsi preferibilmente entro',
-  tmc_mese: 'da consumarsi preferibilmente entro la fine del mese',
-};
-
-/** Scheda di un prodotto finito nel capitolo «Descrizione dei prodotti» (F-322). */
-function schedaProdotto(p: DatiManualePdf['prodotti'][number]): string {
-  const e = p.etichetta;
-  const giorni = e?.giorniDurata ?? null;
-  const durata =
-    giorni !== null
-      ? `${String(giorni)} giorni${e?.tipoData ? ` (${TIPI_DATA[e.tipoData] ?? ''})` : ''}`
-      : null;
-  const allergeni = `${
-    p.contiene.length > 0
-      ? escapa(p.contiene.join(', '))
-      : p.completo
-        ? 'Nessuno dichiarato'
-        : DA_COMPLETARE
-  }${p.tracce.length > 0 ? ` · può contenere tracce di ${escapa(p.tracce.join(', '))}` : ''}`;
-  const righe: [string, string][] = [
-    ['Origine delle materie prime', v(p.campi.origineMaterie)],
-    ['Composizione', p.ingredienti.length > 0 ? escapa(p.ingredienti.join(', ')) : DA_COMPLETARE],
-    ['Allergeni (Reg. UE 1169/2011, All. II)', allergeni],
-    ['Caratteristiche', v(p.campi.caratteristiche)],
-    ['Trasformazione', v(p.campi.trasformazione)],
-    ['Confezionamento', v(p.campi.confezionamento)],
-    ['Conservazione e distribuzione', v(p.campi.distribuzione ?? e?.conservazione ?? null)],
-    ['Durata (dall’etichetta)', v(durata)],
-    ['Istruzioni per l’uso', t(e?.istruzioniUso)],
-    ['Criteri microbiologici o chimici', v(p.campi.criteri)],
-    ['Uso previsto', v(p.campi.usoPrevisto)],
-    ['Consumatori destinatari', v(p.campi.consumatori)],
-  ];
-  return `<h4>${escapa(p.nome)}</h4><table class="chiavi"><tbody>${righe.map(([k, x]) => `<tr><th>${escapa(k)}</th><td>${x}</td></tr>`).join('')}</tbody></table>`;
-}
 
 function blocco(nome: string | null, d: DatiManualePdf): string {
   switch (nome) {
@@ -406,9 +349,7 @@ export function pdfManualeAutocontrollo(
   const corpo = `<style>
   .parte { border-bottom: 0.4mm solid #1f1d1a; padding-bottom: 1mm; margin-top: 8mm; }
   h3 { font-size: 11pt; margin: 5mm 0 2mm; break-after: avoid; }
-  h4 { font-size: 10pt; margin: 3mm 0 1mm; break-after: avoid; }
-  .chiavi th { width: 38%; }
-  .mancante { color: #991b1b; font-style: italic; }
+  ${STILI_PRODOTTO_FINITO}
   .completare { border: 0.4mm solid #991b1b; padding: 2mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
   .completare ul { margin: 1mm 0 0; }
   ol.indice { list-style: none; padding: 0; columns: 2; }

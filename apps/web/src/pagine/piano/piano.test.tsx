@@ -208,6 +208,8 @@ const riesameVuoto = {
   manuali: [],
 };
 
+// F-330: schede dei prodotti della versione.
+let prodottiVersione: unknown = { congelati: false, prodotti: [] };
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
@@ -263,6 +265,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           puntiCritici: [puntoCritico],
         }),
       [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
+      [`GET /versioni/${V1}/prodotti`]: () => json(prodottiVersione),
       [`POST /piani/${P1}/proposte/prepara`]: () =>
         json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
       [`POST /proposte/${PR1}/ignora`]: () => json(proposteAperte[0]),
@@ -318,6 +321,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
 beforeEach(() => {
   proposteAperte = [];
   corpi = [];
+  prodottiVersione = { congelati: false, prodotti: [] };
 });
 
 describe('piano HACCP', () => {
@@ -746,5 +750,68 @@ describe('piano HACCP', () => {
         { precedenti: [] },
       );
     });
+  });
+
+  it('F-330: descrizione dei prodotti della versione, con le voci da completare', async () => {
+    const campi = {
+      origineMaterie: null,
+      caratteristiche: null,
+      trasformazione: null,
+      confezionamento: null,
+      distribuzione: null,
+      criteri: null,
+      usoPrevisto: null,
+      consumatori: null,
+    };
+    prodottiVersione = {
+      congelati: false,
+      prodotti: [
+        {
+          nome: 'Pane',
+          campi: { ...campi, usoPrevisto: 'Consumo tal quale' },
+          ingredienti: ['Farina'],
+          contiene: ['Cereali contenenti glutine'],
+          tracce: [],
+          completo: true,
+          etichetta: null,
+          aggiornatoIl: '2026-12-01T10:00:00.000Z',
+        },
+        {
+          nome: 'Tiramisù',
+          campi,
+          ingredienti: [],
+          contiene: [],
+          tracce: [],
+          completo: false,
+          etichetta: null,
+          aggiornatoIl: null,
+        },
+      ],
+    };
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
+      .parentElement as HTMLElement;
+    expect(await within(riquadro).findByText('Pane')).toBeDefined();
+    expect(within(riquadro).getByText('Allergeni: Cereali contenenti glutine')).toBeDefined();
+    expect(within(riquadro).getByText('Uso previsto: Consumo tal quale')).toBeDefined();
+    expect(within(riquadro).getByText('Allergeni: da completare')).toBeDefined();
+    expect(within(riquadro).getByText('1 scheda prodotto mai compilata.')).toBeDefined();
+    expect(
+      within(riquadro).getByText('1 prodotto con dati sugli allergeni incompleti.'),
+    ).toBeDefined();
+    expect(
+      within(riquadro).getByRole('link', { name: 'Apri le ricette e le schede prodotto' }),
+    ).toBeDefined();
+  });
+
+  it('F-330: versione approvata prima delle schede: lo dice, senza elenco', async () => {
+    prodottiVersione = { congelati: true, prodotti: null };
+    rispondi('gestione', false, 'approvata');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(
+      await screen.findByText(/approvata prima che il piano includesse le schede dei prodotti/),
+    ).toBeDefined();
+    expect(screen.getByText(/come erano all’approvazione/)).toBeDefined();
   });
 });
