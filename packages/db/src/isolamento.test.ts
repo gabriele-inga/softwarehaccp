@@ -171,6 +171,7 @@ const MAI_CANCELLATI = [
   'contatore_codice_lotto',
   'cliente',
   'documento_testo',
+  'avviso_richiamo',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -286,6 +287,7 @@ const GRANT_ATTESI: Record<string, string> = {
   codice_materia_prima: 'SIUD',
   lotto_interno: 'SI',
   richiamo: 'SIU',
+  avviso_richiamo: 'SIU',
   food_cost_prodotto: 'SIU',
   lotto_costo: 'SIU',
   emergenza_tipo: 'SIU',

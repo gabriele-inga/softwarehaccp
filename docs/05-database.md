@@ -490,6 +490,23 @@ si cancella.
 RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, UPDATE`. Migrazioni
 provvisorie `0180_registro_richiami.sql`, `0181_registro_richiami_rls.sql`.
 
+### `avviso_richiamo` (F-249)
+Avviso al consumatore di un richiamo (`tipo` `richiamo`) e avviso di **revoca** (`revoca`), uno
+per tipo e richiamo (`unique (tenant_id, richiamo_id, tipo)`). Segue il «Modello standard per i
+richiami» del Ministero della Salute (ricerca `docs/ricerche/F-244-richiami.md`):
+- `campi` jsonb con i campi testuali del modello;
+- `foto_1_file_id` e `foto_2_file_id`: FK composte → `file`, funzionalità `richiami`, stessa sede;
+- `canali` jsonb: canali di diffusione spuntati;
+- `promemoria` jsonb: passi spuntati (autorità, ASL, clienti);
+- `aggiornato_da`/`aggiornato_il`;
+- `stampe` e `ultima_stampa_il`, che vanno insieme.
+
+Si crea e si aggiorna, non si cancella. La stampa conta e va nell'audit: il software non pubblica
+né invia nulla all'autorità.
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+provvisorie `0188_avviso_richiamo.sql`, `0189_avviso_richiamo_rls.sql`.
+
 ### `food_cost_prodotto` e `lotto_costo` (F-207)
 `food_cost_prodotto`: parametri del **food cost** di un prodotto (una riga per ricetta, FK
 composta su `ricetta`): `manodopera_kg`, `energia_kg` (€/kg), `spese_generali_perc`,
