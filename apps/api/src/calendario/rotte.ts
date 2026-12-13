@@ -119,7 +119,17 @@ export function rotteCalendario(istanza: FastifyInstance, { db }: { db: Db }): v
         }
         if (vuoi('manutenzione') || vuoi('documento') || vuoi('formazione')) {
           for (const s of await scadenzeUnificate(tx, ctx, sedeId, true)) {
-            if (!vuoi(s.tipo) || s.scadenza < dal || s.scadenza > al) continue;
+            // F-221/F-228/F-222: verifiche degli strumenti, riesami e campionamenti restano nelle
+            // scadenze, non nel calendario.
+            if (
+              s.tipo === 'strumento' ||
+              s.tipo === 'riesame' ||
+              s.tipo === 'analisi' ||
+              !vuoi(s.tipo) ||
+              s.scadenza < dal ||
+              s.scadenza > al
+            )
+              continue;
             eventi.push({
               tipo: s.tipo,
               id: s.id,

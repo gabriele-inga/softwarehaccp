@@ -18,6 +18,8 @@ export interface CampiPunto {
   attivo: boolean;
   configurato: boolean;
   valoriEsempio?: boolean;
+  /** F-221 */
+  strumentoObbligatorio?: boolean;
 }
 
 export function elencoPunti(tx: Tx, sedeId: string): Promise<RigaPunto[]> {

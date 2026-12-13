@@ -22,8 +22,9 @@ export const SCADENZA_RESET_PASSWORD = VALIDITA_LINK_ORE.resetPassword * 3600;
 export const SCADENZA_VERIFICA_EMAIL = VALIDITA_LINK_ORE.verificaEmail * 3600;
 
 /**
- * F-011: apre la sessione di un utente che ha appena superato la seconda fase del login (il
- * codice lo verifica la rotta `/auth/2fa/verifica`). Solo lato server: l'handler HTTP di
+ * Apre la sessione di un utente che ha appena superato la seconda fase del login (il codice via
+ * email lo verifica la rotta `/auth/codice/verifica`, F-236) o il PIN di un dispositivo
+ * condiviso (F-022). Solo lato server: l'handler HTTP di
  * Better Auth non è montato, quindi l'endpoint si raggiunge unicamente da `auth.api`.
  */
 const pluginSessioneDueFattori = {

@@ -11,14 +11,20 @@ import {
   leggiDocumento,
   leggiFile,
   leggiNc,
+  leggiPiano,
+  leggiProcedura,
+  leggiRiesame,
   leggiVersioneDocumento,
   type Db,
   type RigaFirma,
+  type RigaProcedura,
+  type RigaRiesame,
   type Tx,
   snapshotVersione,
 } from '@haccp/db';
 import {
   jsonCanonico,
+  schemaSezioniProcedura,
   type AzioneFirma,
   type EntitaFirmabile,
   type Funzionalita,
@@ -86,7 +92,50 @@ export async function contenutoFirmabile(
         },
       };
     }
+    case 'riesame_piano': {
+      // F-228: si firma il contenuto del riesame (non lo stato né gli orari di processo).
+      const r = await leggiRiesame(tx, id);
+      const p = r ? await leggiPiano(tx, r.pianoId) : null;
+      if (!r || !p) return null;
+      return { sedeId: p.sedeId, funzionalita: 'piano', contenuto: contenutoRiesame(r) };
+    }
+    case 'procedura': {
+      // F-231: si firma il testo di lavoro della procedura (diventa la versione in vigore).
+      const p = await leggiProcedura(tx, id);
+      if (!p) return null;
+      return { sedeId: p.sedeId, funzionalita: 'piano', contenuto: contenutoProcedura(p) };
+    }
   }
+}
+
+/** F-231: contenuto firmato e salvato nelle versioni della procedura (in ordine stabile). */
+export function contenutoProcedura(p: RigaProcedura) {
+  return {
+    id: p.id,
+    titolo: p.titolo,
+    tipologie: [...p.tipologie].sort(),
+    sezioni: schemaSezioniProcedura.parse(p.sezioni),
+    sezioniPiano: [...p.sezioniPiano].sort(),
+    modelliRegistro: [...p.modelliRegistro].sort(),
+    puntiControllo: [...p.puntiControllo].sort(),
+  };
+}
+
+/** F-228: dati di sostanza del riesame firmati (proposte e allegati in ordine stabile). */
+export function contenutoRiesame(r: RigaRiesame) {
+  return {
+    id: r.id,
+    pianoId: r.pianoId,
+    eseguitoIl: r.eseguitoIl,
+    esito: r.esito,
+    eseguitoDaTesto: r.eseguitoDaTesto,
+    modifiche: r.modifiche,
+    note: r.note,
+    pianoVersioneId: r.pianoVersioneId,
+    manualeVersioneId: r.manualeVersioneId,
+    proposte: [...r.proposte].sort(),
+    allegati: [...r.allegati].sort(),
+  };
 }
 
 /** La password è quella dell'utente? Altrimenti 403 `RIAUTENTICAZIONE_FALLITA`. */

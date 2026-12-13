@@ -1,0 +1,314 @@
+/** Lotti di produzione e formato del codice lotto (F-204). */
+import { FUNZIONALITA } from '@haccp/shared';
+import axe from 'axe-core';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apriPagina } from '../../test/apri.js';
+
+const fetchFinto = vi.fn<typeof fetch>();
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchFinto);
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  fetchFinto.mockReset();
+  vi.unstubAllGlobals();
+});
+
+const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const S = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const RIC = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const L1 = 'a1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const LP = 'a2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+const me = {
+  utente: {
+    id: '0b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+    email: 'a@b.it',
+    nome: 'Ahmed',
+    cognome: null,
+    emailVerificata: true,
+  },
+  membership: [
+    {
+      id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+      tenantId: T,
+      ragioneSociale: 'Laboratorio',
+      statoTenant: 'attivo',
+      ruolo: 'responsabile_haccp',
+      tutteLeSedi: false,
+      validoAl: null,
+    },
+  ],
+};
+const contesto = (approvazione: boolean, configLivello = 'scrittura') => ({
+  membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+  statoTenant: 'attivo',
+  soloLettura: false,
+  ruolo: 'responsabile_haccp',
+  sedi: [S],
+  permessi: {
+    ...Object.fromEntries(
+      FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
+    ),
+    registri: { livello: 'scrittura', approvazione },
+    config_registri: { livello: configLivello, approvazione: false },
+  },
+  capacita: [],
+  piano: 'pro',
+  funzioni: [],
+  limiti: { sedi: 1, storageGb: 5 },
+});
+const sede = {
+  id: S,
+  nome: 'Via Roma 1',
+  indirizzo: null,
+  comune: null,
+  provincia: null,
+  cap: null,
+  numeroRegistrazione: null,
+  telefono: null,
+  sogliaTardivaMinuti: null,
+  finestraCorrezioneMinuti: null,
+  archiviata: false,
+};
+const voce = {
+  id: LP,
+  sedeId: S,
+  ricettaId: RIC,
+  prodotto: 'Sugo',
+  codiceProdotto: 'SUGO',
+  codice: 'SUGO26346-01',
+  prodottoIl: '2026-12-12',
+  scadenza: '2026-12-17',
+  tipoScadenza: 'tmc',
+  quantita: 5,
+  residuo: 5,
+  unita: 'kg',
+  confezioni: 10,
+  linea: 'Linea 1',
+  stato: 'aperto',
+  statoEffettivo: 'aperto',
+  note: null,
+  operatore: 'Ahmed',
+  riusi: 0,
+};
+
+let corpi: { k: string; corpo: unknown }[] = [];
+let lotti: Record<string, unknown>[] = [];
+let formato: Record<string, unknown> | null = null;
+
+function rispondi(approvazione = true, configLivello = 'scrittura') {
+  fetchFinto.mockImplementation((url, init) => {
+    const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+    if (init?.body && typeof init.body === 'string')
+      corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+    const mappa: Record<string, () => Response> = {
+      'GET /me': () => json(me),
+      'GET /contesto': () => json(contesto(approvazione, configLivello)),
+      'GET /sedi': () => json({ sedi: [sede] }),
+      'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+      'GET /codici-lotto': () =>
+        json({
+          formato,
+          prodotti: [{ ricettaId: RIC, nome: 'Sugo', tipo: 'prodotto', codice: 'SUGO' }],
+        }),
+      'PUT /codici-lotto/formato': () => {
+        formato = {
+          ...(corpi.at(-1)?.corpo as object),
+          aggiornatoIl: '2026-12-12T10:00:00.000Z',
+        };
+        return json(formato);
+      },
+      [`PUT /codici-lotto/prodotti/${RIC}`]: () => new Response(null, { status: 204 }),
+      [`GET /sedi/${S}/lotti-produzione`]: () => json({ lotti }),
+      [`GET /sedi/${S}/lotti-produzione?stato=bloccato`]: () =>
+        json({ lotti: lotti.filter((l) => l['statoEffettivo'] === 'bloccato') }),
+      [`GET /sedi/${S}/lotti-produzione/utilizzabili`]: () =>
+        json({
+          materiePrime: [
+            {
+              id: L1,
+              materiaPrimaId: MP,
+              materia: 'Pomodoro',
+              codice: 'POM-1',
+              scadenza: '2026-12-30',
+              residuo: 10,
+              unita: 'kg',
+            },
+          ],
+          produzioni: [],
+        }),
+      [`GET /ricette/${RIC}`]: () =>
+        json({
+          id: RIC,
+          nome: 'Sugo',
+          note: null,
+          attiva: true,
+          tipo: 'prodotto',
+          resaPercentuale: null,
+          pesoPorzioneG: null,
+          porzioniPerRicetta: null,
+          composizione: [
+            {
+              posizione: 0,
+              materiaPrimaId: MP,
+              sottoRicettaId: null,
+              nome: 'Pomodoro',
+              quantita: 1,
+              unita: 'kg',
+            },
+          ],
+          usataIn: [],
+        }),
+      [`POST /sedi/${S}/lotti-produzione`]: () => {
+        lotti = [voce];
+        return json({ ...voce, consumi: [] }, 201);
+      },
+      [`GET /sedi/${S}/lotti-produzione/${LP}`]: () =>
+        json({
+          ...lotti[0],
+          consumi: [
+            {
+              lottoId: L1,
+              lottoProduzioneId: null,
+              codice: 'POM-1',
+              nome: 'Pomodoro',
+              fornitore: 'Orto Srl',
+              scadenza: '2026-12-30',
+              quantita: 4,
+              unita: 'kg',
+            },
+          ],
+        }),
+      [`PUT /sedi/${S}/lotti-produzione/${LP}/stato`]: () => {
+        const stato = (corpi.at(-1)?.corpo as { stato: string }).stato;
+        lotti = [{ ...voce, stato, statoEffettivo: stato }];
+        return json({ ...lotti[0], consumi: [] });
+      },
+    };
+    const g = mappa[k];
+    return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+  });
+}
+beforeEach(() => {
+  corpi = [];
+  lotti = [];
+  formato = null;
+});
+
+describe('lotti di produzione', () => {
+  it('nuovo lotto dal prodotto con i lotti consumati della composizione', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    expect(await screen.findByText('Nessun lotto di produzione.')).toBeDefined();
+    expect(await screen.findByText(/Nessun formato impostato: indica il codice/)).toBeDefined();
+    fireEvent.change(await screen.findByLabelText('Prodotto'), { target: { value: RIC } });
+    // Una riga per l'ingrediente della ricetta, con i suoi lotti.
+    const lotto = await screen.findByLabelText('Pomodoro');
+    await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
+    fireEvent.change(lotto, { target: { value: `l:${L1}` } });
+    fireEvent.change(screen.getByLabelText('Quantità prelevata'), { target: { value: '4' } });
+    fireEvent.change(screen.getByLabelText('Quantità prodotta'), { target: { value: '5,5' } });
+    fireEvent.change(screen.getByLabelText('Codice lotto'), { target: { value: 'SUGO26346-01' } });
+    fireEvent.change(screen.getByLabelText('Linea / reparto'), { target: { value: 'Linea 1' } });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Registra il lotto' }));
+    expect(await screen.findByText('Lotto registrato: SUGO26346-01.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)?.corpo).toMatchObject({
+      ricettaId: RIC,
+      quantita: 5.5,
+      unita: 'kg',
+      codice: 'SUGO26346-01',
+      linea: 'Linea 1',
+      stato: 'aperto',
+      scadenza: null,
+      consumi: [{ lottoId: L1, quantita: 4 }],
+    });
+    const riga = await screen.findByTestId('lotto-produzione');
+    expect(within(riga).getByText('Aperto')).toBeDefined();
+    expect(within(riga).getByText('Prodotto il 12/12/2026 · 5 kg · residuo 5')).toBeDefined();
+  });
+
+  it('dettaglio con i lotti a monte e cambio di stato solo con l’approvazione', async () => {
+    lotti = [voce];
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dettagli' }));
+    expect(await screen.findByText(/Pomodoro · POM-1 · 4 kg/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Cambia stato'), { target: { value: 'bloccato' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Applica' }));
+    await waitFor(() => {
+      expect(corpi.at(-1)).toEqual({
+        k: `PUT /sedi/${S}/lotti-produzione/${LP}/stato`,
+        corpo: { stato: 'bloccato' },
+      });
+    });
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-testid="lotto-produzione"] [data-tono]')?.textContent,
+      ).toBe('Bloccato');
+    });
+  });
+
+  it('senza approvazione: niente cambio di stato né eliminazione', async () => {
+    lotti = [voce];
+    rispondi(false);
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Dettagli' }));
+    expect(await screen.findByText(/Pomodoro · POM-1/)).toBeDefined();
+    expect(screen.queryByLabelText('Cambia stato')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Elimina il lotto' })).toBeNull();
+  });
+});
+
+describe('formato dei codici lotto', () => {
+  it('segnaposto, errori, anteprima e salvataggio', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/codici-lotto`);
+    const campo = await screen.findByLabelText('Formato');
+    fireEvent.change(campo, { target: { value: '{AA}-' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Inserisci {N}' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
+    expect(await screen.findByText(/servono il giorno dell’anno/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Inserisci {GGG}' }));
+    expect(screen.getByRole('status').textContent).toMatch(/^Anteprima: \d{2}-1\d{3}/);
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il formato' }));
+    expect(await screen.findByText('Formato salvato.')).toBeDefined();
+    expect(corpi.find((c) => c.k === 'PUT /codici-lotto/formato')?.corpo).toEqual({
+      formato: '{AA}-{N}{GGG}',
+      azzeramento: 'giorno',
+      perProdotto: false,
+    });
+    fireEvent.change(screen.getByLabelText('Codice di Sugo'), { target: { value: 'SUGO2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
+    await waitFor(() => {
+      expect(corpi.at(-1)).toEqual({
+        k: `PUT /codici-lotto/prodotti/${RIC}`,
+        corpo: { codice: 'SUGO2' },
+      });
+    });
+  });
+
+  it('sola lettura senza configurazione: nessun comando', async () => {
+    formato = {
+      formato: '{NNN}',
+      azzeramento: 'mai',
+      perProdotto: false,
+      aggiornatoIl: '2026-12-12T10:00:00.000Z',
+    };
+    rispondi(false, 'lettura');
+    await apriPagina(`/t/${T}/codici-lotto`);
+    expect(await screen.findByDisplayValue('{NNN}')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Salva il formato' })).toBeNull();
+  });
+});

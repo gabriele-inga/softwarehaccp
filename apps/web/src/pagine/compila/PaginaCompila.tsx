@@ -306,7 +306,7 @@ function Modulo({
         dati={dati}
         inCorso={registra.isPending}
         errore={registra.error}
-        onConferma={({ valori, azioneCorrettiva }) => {
+        onConferma={({ valori, azioneCorrettiva, strumentoId }) => {
           let eseguitaIl = new Date().toISOString();
           let motivoRitardo: string | undefined;
           if (finestra) {
@@ -324,6 +324,7 @@ function Modulo({
               valori,
               azioneCorrettiva,
               ...(motivoRitardo ? { motivoRitardo } : {}),
+              ...(strumentoId ? { strumentoId } : {}),
             },
             { onSuccess: onSalvata },
           );

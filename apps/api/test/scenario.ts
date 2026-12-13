@@ -1,10 +1,10 @@
 /**
- * Scenario per i test delle rotte aziendali: utenti registrati con l'api (2FA già attiva),
+ * Scenario per i test delle rotte aziendali: utenti registrati con l'api,
  * azienda creata dall'amministratore, altri membri inseriti nel DB con ruolo e sedi.
  */
 import { randomUUID } from 'node:crypto';
 import type { AppTest } from './app-test.js';
-import { cookieDi, CSRF, dueFattoriGiaAttiva } from './app-test.js';
+import { cookieDi, CSRF } from './app-test.js';
 
 export interface Utente {
   id: string;
@@ -26,7 +26,6 @@ export function scenario({ app, admin }: Pick<AppTest, 'app' | 'admin'>) {
       },
     });
     const id = res.json<{ utente: { id: string } }>().utente.id;
-    await dueFattoriGiaAttiva(admin, id);
     return { id, cookie: cookieDi(res) };
   }
 
