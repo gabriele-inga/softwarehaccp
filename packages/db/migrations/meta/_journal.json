@@ -1338,6 +1338,20 @@
       "when": 1797185682522,
       "tag": "0190_riferimenti_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797198390643,
+      "tag": "0191_planimetria_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797198392403,
+      "tag": "0192_planimetria_locale_rls",
+      "breakpoints": true
     }
   ]
 }

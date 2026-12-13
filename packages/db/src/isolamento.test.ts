@@ -172,6 +172,7 @@ const MAI_CANCELLATI = [
   'cliente',
   'documento_testo',
   'avviso_richiamo',
+  'planimetria_locale',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -294,6 +295,7 @@ const GRANT_ATTESI: Record<string, string> = {
   emergenza: 'SIU',
   emergenza_evento: 'SI',
   documento_testo: 'SIU',
+  planimetria_locale: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

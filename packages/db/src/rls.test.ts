@@ -173,6 +173,7 @@ describe('ruoli e configurazione RLS', () => {
       'piano',
       'piano_sezione',
       'piano_versione',
+      'planimetria_locale',
       'preparazione',
       'preparazione_ingrediente',
       'procedura',

@@ -422,6 +422,25 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
 
+### `planimetria_locale` (F-226)
+Planimetria di un **locale** (F-018) con attrezzature (F-047), punti di controllo (F-028), note e frecce di flusso (materie prime, prodotti, rifiuti, sporco/pulito, personale, altro). Una per locale (unique `(tenant_id, locale_id)`). L'immagine è facoltativa (senza: foglio bianco) e può essere la stessa planimetria della sede usata per gli infestanti (F-042/F-156). Il disegno è un documento JSON validato dall'api con `schemaDisegnoPlanimetria` di `@haccp/shared`: coordinate normalizzate 0–1, riferimenti ad attrezzature e punti **della stessa sede** controllati a ogni salvataggio (i nomi si leggono dalle anagrafiche, non si copiano). Nessun valore HACCP.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` (la sede del locale, verificata dall'api) |
+| `locale_id` | uuid not null | FK composta → `locale` |
+| `file_id` | uuid | FK composta → `file` (PNG/JPEG/WebP caricato per la sede) |
+| `proporzione` | numeric(6,4) not null | altezza/larghezza dell'immagine (check 0,1–10): il disegno resta allineato su schermo e nel PDF |
+| `marcatori` | jsonb not null | `[{id, tipo: attrezzatura/punto/nota, riferimentoId, etichetta, x, y}]` |
+| `flussi` | jsonb not null | `[{id, tipo, etichetta, punti: [{x, y}] (2–20)}]`, disegnati come frecce |
+| `note` | text | |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0191_planimetria_locale.sql`, `0192_planimetria_locale_rls.sql`.
+
 ### Clienti delle spedizioni e spedizioni (F-205)
 `cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
 (F-023). Email e telefono servono ai richiami (F-206, F-244). Mai cancellato (si disattiva).
