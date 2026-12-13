@@ -106,6 +106,8 @@ import {
 import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
 import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
 import { PaginaCruscottoProduzione } from './pagine/lotti/PaginaCruscottoProduzione.js';
+import { PaginaScriviDocumento } from './pagine/testi/PaginaScriviDocumento.js';
+import { PaginaTestoDocumento } from './pagine/testi/PaginaTestoDocumento.js';
 import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
 import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
 import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
@@ -701,6 +703,18 @@ const cruscottoProduzione = createRoute({
   component: PaginaCruscottoProduzione,
 });
 
+// F-238: documenti scritti nel software (nuovo documento e testo di un documento).
+const scriviDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/scrivi',
+  component: PaginaScriviDocumento,
+});
+const testoDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/$documentoId/testo',
+  component: PaginaTestoDocumento,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -986,6 +1000,8 @@ const alberoRotte = radice.addChildren([
     tipiEmergenza,
     dettaglioEmergenza,
     cruscottoProduzione,
+    scriviDocumento,
+    testoDocumento,
 
     // ── fine corsia A ──
     // ── corsia B ──

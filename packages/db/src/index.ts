@@ -508,6 +508,8 @@ export * from './statistiche.js';
 export * from './emergenze.js';
 // F-245: indicatori e lotti al giorno del cruscotto di produzione.
 export * from './cruscotto-produzione.js';
+// F-238: testo dei documenti scritti nel software.
+export * from './testi-documento.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

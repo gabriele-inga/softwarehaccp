@@ -142,6 +142,10 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - **Magazzino**: `registri` S (ricevimento merci), `produzione` L, `spedizioni` S, `richiami` L, `report` L, `food_cost` —.
 - Sono valori dimostrativi (`packages/shared/src/permessi.ts`, `VOCI_PROFILI_PERMESSI`): l'organizzazione del lavoro è dell'azienda, nessun obbligo normativo.
 
+## Documenti scritti nel software (F-238, corsia A)
+- Leggere il testo di un documento: `documenti` in lettura, con le regole dell'archivio (sede e categorie visibili ai dipendenti). La bozza non salvata la vede solo chi può scrivere.
+- Scrivere, salvare la bozza e salvare il testo come nuova versione: `documenti` in scrittura sulla sede del documento (o aziendale), come il caricamento di una versione; l'approvazione delle versioni resta quella di F-058.
+
 ## Pulsante di emergenza (F-209, corsia A)
 - Vedere il pulsante, le emergenze della sede e i tipi: `registri` in lettura.
 - Attivare un'emergenza (due passaggi), segnare i passi, aggiungere note e foto: `registri` in scrittura sulla sede (anche il Dipendente e il dispositivo condiviso).

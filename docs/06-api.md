@@ -386,6 +386,15 @@ Una tabella per statistica (`Statistica`: `colonne` con etichetta e formato `tes
 | GET | `/t/:t/sedi/:s/statistiche` | `?tipo&dal&al` → `Statistica` | report:lettura (+ food_cost:lettura per i valori e per `costi`) | — |
 | GET | `/t/:t/sedi/:s/statistiche.csv` | Stessi parametri; CSV con le etichette delle colonne e la riga «Totale» | come sopra | ✓ `statistica` export (tipo, periodo, righe) |
 
+### Documenti scritti nel software (F-238)
+Contenuto `ContenutoTesto` a blocchi (`packages/shared/src/testi-documento.ts`): mai HTML, blocchi sconosciuti o tabelle irregolari ⇒ 400; immagini = file caricati di `documenti`, della sede del documento e di tipo immagine (altrimenti 422 `FILE_NON_VALIDO`). Il browser genera il file Word (`documentoDocx`, ZIP non compresso senza dipendenze) e lo salva con le rotte di F-055/F-056 (`POST /documenti` o `POST …/versioni`); poi registra il contenuto di quella versione. Il PDF si ottiene con la stampa del browser. Stesse regole di visibilità dell'archivio (categoria non visibile ⇒ 404).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/documenti/:id/testo` | `TestoDocumento` (`contenuto`, `bozza` e `bozzaIl` solo a chi scrive, `versioneId`); documento mai scritto nel software ⇒ 404 | documenti:lettura | — |
+| PUT | `/t/:t/documenti/:id/testo/bozza` | `{contenuto}` → `TestoDocumento`; salvataggio automatico; documento archiviato ⇒ 422 `DOCUMENTO_ARCHIVIATO` | documenti:scrittura | — (non è ancora un documento) |
+| PUT | `/t/:t/documenti/:id/testo` | `{contenuto, versioneId}` → `TestoDocumento`; la versione deve essere del documento e caricata da chi salva (altrimenti 422 `VERSIONE_NON_VALIDA`); la bozza si svuota | documenti:scrittura | ✓ `documento_testo` crea / modifica (versione, numero di blocchi) |
+
 ### Cruscotto di produzione (F-245)
 `CruscottoProduzione` (in `packages/shared/src/cruscotto-produzione.ts`): `oggi` e `dal` (finestra di 30 giorni che termina oggi, fuso Europe/Rome), `indicatori` (prodotti attivi dell'azienda; lotti prodotti e spedizioni della sede nella finestra; lotti di materia prima non esauriti, non bloccati e con giacenza positiva o non indicata; richiami e ritiri aperti, senza le simulazioni; lotti bloccati = lotti prodotti bloccati o richiamati + lotti di materia prima bloccati non esauriti), `lottiAlGiorno` (30 giorni, zero nei giorni senza lotti), `inScadenza` (lotti di materia prima e lotti prodotti aperti o rilasciati con giacenza e scadenza entro `giorni` da oggi, compresi i già scaduti con `scaduto: true`). Il «sotto scorta» arriva con F-241 (F-250).
 

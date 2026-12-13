@@ -42,6 +42,7 @@ import { testiFoodCost } from './it/food-cost.js';
 import { testiStatistiche } from './it/statistiche.js';
 import { testiEmergenze } from './it/emergenze.js';
 import { testiCruscottoProduzione } from './it/cruscotto-produzione.js';
+import { testiTesti } from './it/testi.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -101,6 +102,7 @@ export const it = {
   ...testiStatistiche,
   ...testiEmergenze,
   ...testiCruscottoProduzione,
+  ...testiTesti,
 
   // ── fine corsia A ──
   // ── corsia B ──
