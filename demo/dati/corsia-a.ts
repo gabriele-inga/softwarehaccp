@@ -16,6 +16,7 @@ import { seminaTracciabilita } from './tracciabilita.js';
 import { seminaEventi } from './eventi.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
+import { seminaPlanimetrie } from './planimetrie.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiferimenti } from './riferimenti.js';
 import { seminaRichiami } from './richiami.js';
@@ -45,6 +46,8 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaManualeAutocontrollo(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
   await seminaLottiProduzione(ctx);
+  // F-226: planimetrie dei locali con attrezzature, punti, note e flussi.
+  await seminaPlanimetrie(ctx);
   // F-205: clienti delle spedizioni e una spedizione del lotto di ravioli rilasciato.
   await seminaSpedizioni(ctx);
   // F-206: spedizione del lotto che consuma la mozzarella MZ-0915 (albero fino ai clienti).

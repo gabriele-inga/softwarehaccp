@@ -96,6 +96,7 @@ import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
 import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
 import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
 import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
+import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
@@ -629,6 +630,12 @@ const codiciLotto = createRoute({
   path: '/codici-lotto',
   component: PaginaCodiciLotto,
 });
+// F-226: planimetrie dei locali con attrezzature, punti e flussi (sede corrente).
+const impostazioniPlanimetrie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/planimetrie',
+  component: PaginaPlanimetrie,
+});
 // F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
@@ -1003,6 +1010,7 @@ const alberoRotte = radice.addChildren([
     manualeAutocontrollo,
     lottiProduzione,
     codiciLotto,
+    impostazioniPlanimetrie,
     spedizioni,
     clientiSpedizioni,
     richiamo,
