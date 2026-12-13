@@ -4,7 +4,7 @@
  * da solo il codice interno (es. «MP261212-MOZ-01»), cercabile anche nella tracciabilità.
  */
 import { randomUUID } from 'node:crypto';
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
 export async function seminaCodiciLottoMaterie(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId } = ctx;
@@ -70,7 +70,7 @@ export async function seminaCodiciLottoMaterie(ctx: ContestoDemo): Promise<void>
     },
     ahmed,
   );
-  const scadenza = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const scadenza = giornoDemo(7);
   await api.chiama(
     'POST',
     `${t}/sedi/${sedeId}/registrazioni/${ricevimentoId}/lotti`,
