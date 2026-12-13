@@ -24,7 +24,7 @@ Contesto già deciso, da non riaprire qui:
 | B7 | Privacy, termini, DPA | **Scheda pronta (2026-12-13):** elenco dei documenti e dati tecnici; sub-responsabili con autorizzazione generale e preavviso; modello di informativa per i dipendenti dei clienti | F-083 |
 | B8 | Q-021 Controllo dei lavoratori | **Scheda pronta (2026-12-13):** posizione «più prudente» da proporre al legale | F-173 (modifica proposta) |
 | B9 | Q-208 Vista dell'ispettore dal QR | **Scheda pronta (2026-12-13):** posizione «più prudente» da proporre al legale | F-172, F-253 (modifica proposta) |
-| B10 | Contenuti HACCP Q-001…Q-026 | da preparare | F-084, F-101, F-106, F-107, F-114 |
+| B10 | Contenuti HACCP Q-001…Q-026 | **Scheda pronta (2026-12-13):** 7 gruppi; Q-005 con tre modalità (predefinita per tipo di registro); Q-016 firma semplice, avanzata a richiesta | F-084, F-101, F-106, F-107, F-114 |
 
 ---
 
@@ -443,3 +443,167 @@ Scartata per ora: l'identificazione dell'ispettore prima dell'apertura (nome ed 
   - durata massima 24 ore;
   - test che il link non esponga nomi completi né codice fiscale.
   - Tocca F-172 e F-253 (corsia A).
+
+### B10. Scheda unica per il consulente HACCP — contenuti Q-001…Q-026
+
+**A chi va:** consulente HACCP o tecnologo alimentare. Per Q-005 e Q-024 anche il legale/DPO.
+
+**Come leggerla.** Dal 2026-12-10 le scelte normative del progetto si sbloccano con **ricerche documentate** (`docs/ricerche/`, regola in `CLAUDE.md`): non si aspetta più la risposta del consulente per sviluppare. Al consulente quindi si chiede di:
+1. **decidere** le poche questioni che restano davvero aperte (gruppi 1–4);
+2. **validare** quello che il programma fa oggi con i default e con le ricerche (gruppi 5–7).
+
+In ogni gruppo:
+- la domanda, in breve;
+- cosa fa oggi il programma;
+- le opzioni;
+- cosa sblocca la risposta.
+
+Regola ferma in tutto il programma: limiti, frequenze, durate e tempi di conservazione sono **configurabili per azienda e sede**. Nel codice compaiono solo come esempi marcati con la fonte.
+
+#### Gruppo 1 — Conservazione dei registri e dipendente cessato (Q-005, Q-024) → F-106, F-084
+
+**Domande:**
+- Q-005: per quanto tempo vanno conservati registrazioni, non conformità, documenti e audit log? I tempi cambiano per tipo di registro o di attività?
+- Q-024: quando un dipendente lascia l'azienda o chiede la cancellazione (art. 17 GDPR), come si concilia con i registri che portano il suo nome?
+
+**Cosa dicono le fonti trovate:**
+- Reg. (CE) 852/2004, art. 5, par. 4, lett. c): gli operatori «conservano ogni altro documento e registrazione per un periodo adeguato» ([EUR-Lex, testo consolidato](https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:02004R0852-20210324)). Il regolamento non fissa un numero.
+- Intesa Stato-Regioni rep. atti 50/CSR del 5 maggio 2021, allegato operativo ([testo](https://www.statoregioni.it/media/3529/p-3-csr-atto-rep-n-50-5mag2021.pdf); sintesi in `docs/ricerche/F-244-richiami.md`). Per le **informazioni di rintracciabilità** indica periodi «indicativi»:
+  - 3 mesi per i prodotti freschi;
+  - 6 mesi dopo la data «da consumarsi entro»;
+  - 12 mesi dopo il termine minimo di conservazione;
+  - 2 anni negli altri casi.
+  Riguardano la rintracciabilità, non tutti i registri HACCP.
+- Per i documenti fiscali e contabili (DDT, fatture) valgono norme diverse dall'HACCP: lo valuta il legale o il commercialista.
+
+**Cosa fa oggi il programma:**
+- nessuna cancellazione automatica dei registri HACCP; conservazione «illimitata»;
+- registrazioni immutabili, con le correzioni in versioni successive;
+- l'utente cessato si disattiva, ma l'anagrafica non viene pseudonimizzata (F-084 bloccata).
+
+**Opzioni da far scegliere:**
+
+| Opzione | Descrizione |
+|---|---|
+| a | Un periodo unico per tutti i registri, impostato dall'azienda |
+| b | Un periodo per tipo di registro, impostato dal consulente; i periodi indicativi dell'intesa 50/CSR come esempi con fonte per i dati di rintracciabilità |
+| c | Periodo legato alla durata del prodotto (come l'intesa), dove il registro è collegato a un lotto |
+
+Per Q-024:
+- **pseudonimizzazione** dell'anagrafica alla cessazione (default proposto: «Utente cessato #1234», con la corrispondenza conservata dal titolare per il periodo di Q-005);
+- oppure nome conservato fino alla fine del periodo di conservazione e poi pseudonimizzato.
+
+**Preferenza proposta da Gabriele (2026-12-13):**
+- **tutte e tre le modalità disponibili** nel programma, a scelta dell'azienda e del consulente;
+- **predefinita: «per tipo di registro»**;
+- nessuna cancellazione finché non è impostato un periodo.
+
+**Cosa sblocca:** F-106 (conservazione configurabile e archiviazione), F-084 (utente cessato).
+
+#### Gruppo 2 — Firma (Q-016) → F-114
+
+**Domanda:** su quali atti serve una firma? Basta la firma elettronica semplice o serve quella avanzata o qualificata?
+
+**Cosa fa oggi il programma (F-035):**
+- firma elettronica semplice: utente autenticato, data e ora, hash del contenuto, firma disegnata facoltativa;
+- usata per l'approvazione del piano, la chiusura delle NC e i riesami;
+- l'interfaccia non usa mai «firma digitale» né «firma qualificata».
+
+**Riferimenti da far valutare al legale:**
+- [Reg. (UE) 910/2014 (eIDAS), art. 25](https://eur-lex.europa.eu/legal-content/IT/TXT/?uri=CELEX:32014R0910): effetti giuridici delle firme elettroniche;
+- [D.Lgs. 82/2005 (CAD), art. 20 e 21](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-03-07;82): valore probatorio del documento informatico.
+Nessuna fonte trovata impone una firma avanzata sui registri HACCP. Il consulente conferma se basta la firma semplice.
+
+**Opzioni:**
+
+| Opzione | Descrizione |
+|---|---|
+| a | Firma semplice ovunque (stato attuale) |
+| b | Firma avanzata o qualificata solo per l'approvazione del piano |
+| c | Firma avanzata o qualificata su richiesta del cliente (Enterprise) |
+
+**Preferenza proposta da Gabriele (2026-12-13):** **firma elettronica semplice ovunque**, come oggi. Firma avanzata o qualificata (F-114) **solo se un cliente la chiede**, nell'Enterprise.
+
+**Cosa sblocca:** F-114 (integrazione con un provider di firma avanzata o qualificata).
+
+#### Gruppo 3 — Ricevimento merci e fornitori (Q-012) → F-101
+
+**Domanda:** quali verifiche si registrano al ricevimento? Serve la qualifica o valutazione dei fornitori, e con quali criteri?
+
+**Cosa fa oggi il programma:**
+- checklist di ricevimento configurabile (F-040), con lotti e scadenze (F-139, F-140);
+- anagrafica fornitori semplice (F-038).
+
+Nel backlog della corsia A c'è F-232 «Qualifica fornitori», con criteri configurabili:
+- identificazione;
+- autorizzazioni e documenti con scadenza;
+- tipologia di prodotti;
+- trasporto;
+- valutazione;
+- storico delle NC.
+
+**Al consulente:** quali criteri e quale scala di valutazione usa? Ogni quanto si rivaluta un fornitore? Si possono usare i suoi criteri come esempi (marcati con la fonte)?
+
+**Cosa sblocca:** F-101, F-232 (contenuti di esempio).
+
+#### Gruppo 4 — Cultura della sicurezza alimentare (Q-023) → F-107
+
+**Domanda:** come si documenta la cultura della sicurezza alimentare richiesta dal Reg. (UE) 2021/382, che modifica l'allegato II del Reg. 852/2004? Impegno della direzione, comunicazione, formazione, verifiche.
+
+**Cosa fa oggi il programma:** niente di dedicato. Nel backlog della corsia A c'è F-233: una sezione del piano con evidenze, comunicazioni e verifiche, inclusa nell'export.
+
+**Al consulente:** quali evidenze chiede di solito a un piccolo esercizio? Basta una sezione del piano o serve un registro periodico (per esempio riunioni, verifiche)?
+
+**Cosa sblocca:** F-107, F-233.
+
+#### Gruppo 5 — Default in uso da validare (nessuna feature bloccata)
+
+Per ognuna: il programma funziona già così. Al consulente si chiede «va bene / va cambiato come».
+
+| Q | Tema | Cosa fa oggi il programma |
+|---|---|---|
+| Q-002 | Contenuti minimi del piano | Struttura a sezioni configurabili (descrizione, diagrammi, pericoli, CCP/CP, limiti, monitoraggio, azioni correttive, verifiche, revisioni); nessuna sezione marcata «obbligatoria per legge» |
+| Q-003 | Analisi dei pericoli e CCP | Matrice configurabile dal consulente; il programma non propone mai la classificazione CCP/CP; l'albero decisionale è solo un promemoria |
+| Q-004 | Diagrammi di flusso | Elenco di fasi collegabili ai pericoli, caricamento di immagini o PDF, editor grafico (F-096) |
+| Q-006 | Correzioni | Registrazioni immutabili; la correzione crea una nuova versione con motivazione obbligatoria; l'originale resta visibile; mai cancellazione fisica |
+| Q-007 | Registrazioni tardive | Ammesse, con due date («eseguito il» e «registrato il»), etichetta «inserimento tardivo» negli export e motivazione oltre una soglia configurabile |
+| Q-008 | Limiti, frequenze, tolleranze | Tutto configurabile per sede e per punto di controllo; senza configurazione nessun avviso di fuori limite |
+| Q-009 | Acqua | Registro generico con il referto allegato e parametri configurabili; nessun parametro precaricato. Analisi di laboratorio: F-222 |
+| Q-010 | Oli di frittura | Registro configurabile (friggitrice, tipo di controllo, valore facoltativo, cambio olio); soglia vuota di default |
+| Q-011 | Cottura e raffreddamento | Coppie tempo/temperatura configurabili per processo; nessun valore precaricato |
+| Q-013 | Infestanti | Postazioni configurabili con esito, rapportini della ditta allegati, planimetria come immagine |
+| Q-015 | Formazione | Data di rilascio e di scadenza inserite a mano, avviso configurabile; profilo regionale con esempi per tutte le 21 Regioni e Province autonome (F-230, F-325–F-329) |
+| Q-017 | Accesso dell'autorità | Ruolo Auditor in sola lettura con scadenza; pacchetto PDF per l'ispezione; link con QR senza account (F-172, vedi B9) |
+| Q-018 | Revisione del piano | Bozza → in revisione → approvato; approva il Responsabile HACCP su proposta del consulente; promemoria configurabile, spento di default |
+| Q-019 | NC automatiche | Per ogni punto il consulente sceglie se un fuori limite apre una NC (sì per i CCP, no per gli altri, come esempio); gravità configurabili; chiusura con verifica di efficacia. Sotto-domanda: se una correzione riporta il valore nei limiti, la NC già aperta va proposta per l'annullamento? (oggi resta aperta) |
+| Q-020 | Azioni correttive | Elenco configurabile per punto di controllo, più «altro» a testo libero |
+| Q-025 | Indicatori in dashboard | «Indice di completamento dei controlli» (controlli eseguiti / attesi), con NC aperte e fuori limite a parte; nota «non misura la conformità normativa» |
+
+#### Gruppo 6 — Ricerche già fatte da validare
+
+Queste feature sono state **sbloccate con una ricerca documentata**. Ogni file ha la sezione «Limiti e punti da far verificare a un professionista». Al consulente si chiede di rileggere quei punti, circa 100 in tutto:
+
+| Tema | Ricerche (`docs/ricerche/`) | Domande originarie |
+|---|---|---|
+| Allergeni, etichette interne, abbattimento e bonifica | F-102 (1 punto), F-103 (2), F-144 (2), F-301 (3), F-303 (3), F-320 (3), F-321 (3) | Q-014, Q-026 |
+| Etichetta UE di prodotto e formati | F-304 (5), F-305 (4), F-306 (3), F-308 (2), F-309 (3), F-302 (4), F-322 (2) | — |
+| Piano, riferimenti normativi e pacchetti per tipologia | F-105 (3), F-104 (3), F-153 (2) | Q-001, Q-002, Q-205 |
+| Igiene del personale | F-220 (7) | Q-021 (in parte), dati sanitari |
+| Analisi di laboratorio, rifiuti, emergenze, richiami | F-222 (4), F-224 (2), F-209 (2), F-244 (3) | Q-009 (in parte) |
+| Formazione per Regione | F-230 (6), F-325 (9), F-326 (4), F-327 (2), F-328 (3), F-329 (2) | Q-015 |
+
+#### Gruppo 7 — Domande nuove emerse il 2026-12-13
+
+- **Sensori di temperatura** (da A3, quando si faranno):
+  - la lettura automatica continua di un sensore può valere come registrazione del punto di controllo, al posto di quella manuale?
+  - con quale riepilogo per finestra?
+  - come si documenta la taratura o verifica delle sonde (F-221, strumenti)?
+- **Lettura del DDT con l'AI** (F-141, da A1): i dati letti dalla foto e confermati dall'operatore hanno lo stesso valore di quelli inseriti a mano? L'originale (la foto) va conservato insieme alla registrazione? (Il programma lo conserva già, come da criteri di F-141.)
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`: per Q-005 e Q-016, aggiungere la preferenza proposta, con la nota «da validare con il consulente/legale».
+- `FEATURES.md` e backlog della corsia A:
+  - **F-106:** criteri estesi a «tre modalità (periodo unico, per tipo di registro, legato alla durata del prodotto), predefinita per tipo di registro; periodi indicativi dell'intesa 50/CSR 2021 come esempi con fonte per la rintracciabilità». Resta da sbloccare con la ricerca di §8 ter, che può partire dalle fonti di questa scheda.
+  - **F-114:** resta `[!]`, con «Bloccata da: richiesta di un cliente (Q-016, 2026-12-13)».
+  - F-084, F-101, F-107: invariate (ricerca di §8 ter; il consulente valida).
+- Gruppo 7: le domande sui sensori vanno in Q-107, quella sul DDT in Q-114.
