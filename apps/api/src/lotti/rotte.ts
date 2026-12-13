@@ -86,7 +86,14 @@ const materiaPubblica = (m: RigaMateriaPrima): MateriaPrima => ({
   attiva: m.attiva,
 });
 
-export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]): Lotto => ({
+/**
+ * Lotto ricevuto per il client. Il costo d'acquisto (F-207) solo a chi legge il food cost
+ * (`vediCosti`, F-248/F-211): chi registra i ricevimenti può scriverlo, non rileggerlo.
+ */
+export const lottoPubblico = (
+  r: Awaited<ReturnType<typeof elencoLotti>>[number],
+  vediCosti = false,
+): Lotto => ({
   id: r.lotto.id,
   sedeId: r.lotto.sedeId,
   materiaPrimaId: r.lotto.materiaPrimaId,
@@ -105,7 +112,7 @@ export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]
   bloccato: r.motivoBlocco !== null,
   motivoBlocco: r.motivoBlocco,
   costo:
-    r.costoUnitario === null || r.unitaCosto === null
+    !vediCosti || r.costoUnitario === null || r.unitaCosto === null
       ? null
       : { costoUnitario: r.costoUnitario, unita: r.unitaCosto as 'kg' | 'l' | 'pz' },
 });
@@ -193,8 +200,16 @@ async function assegnaCodiceInterno(
   throw new ErroreApi(409, 'CODICE_INTERNO_OCCUPATO', 'Riprova: codici interni già usati');
 }
 
-async function lottiDiRegistrazione(tx: Tx, sedeId: string, registrazioneId: string) {
-  return (await elencoLotti(tx, sedeId, { registrazioneId })).map(lottoPubblico);
+async function lottiDiRegistrazione(
+  tx: Tx,
+  ctx: ContestoRichiesta,
+  sedeId: string,
+  registrazioneId: string,
+) {
+  const vediCosti = can(ctx, 'food_cost', 'lettura', sedeId);
+  return (await elencoLotti(tx, sedeId, { registrazioneId })).map((r) =>
+    lottoPubblico(r, vediCosti),
+  );
 }
 
 export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -343,7 +358,8 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
           codice: req.query.codice,
         }),
       );
-      return { lotti: righe.map(lottoPubblico) };
+      const vediCosti = can(ctx, 'food_cost', 'lettura', req.params.sedeId);
+      return { lotti: righe.map((r) => lottoPubblico(r, vediCosti)) };
     },
   );
 
@@ -362,7 +378,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
       const ctx = contesto(req);
       richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
       const lotti = await withTenant(db, contestoDb(ctx), (tx) =>
-        lottiDiRegistrazione(tx, req.params.sedeId, req.params.registrazioneId),
+        lottiDiRegistrazione(tx, ctx, req.params.sedeId, req.params.registrazioneId),
       );
       return { lotti };
     },
@@ -464,7 +480,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
             },
           });
         }
-        return lottiDiRegistrazione(tx, sedeId, r.id);
+        return lottiDiRegistrazione(tx, ctx, sedeId, r.id);
       });
       return reply.code(201).send({ lotti });
     },

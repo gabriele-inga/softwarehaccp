@@ -31,6 +31,7 @@ import {
   SEZIONI_PROCEDURA,
   TITOLI_SEZIONI_PROCEDURA,
 } from '@haccp/shared';
+import { fileAllegabile } from './file-allegabili.js';
 
 /** File da mettere nello ZIP (letto dall'archivio dal chiamante). */
 export interface AllegatoAutocontrollo {
@@ -55,8 +56,7 @@ async function fileCaricati(tx: Tx, ids: readonly string[]) {
   const out: { id: string; nome: string; chiaveStorage: string }[] = [];
   for (const id of ids) {
     const f = await leggiFile(tx, id);
-    if (f?.stato === 'caricato')
-      out.push({ id, nome: f.nomeOriginale, chiaveStorage: f.chiaveStorage });
+    if (fileAllegabile(f)) out.push({ id, nome: f.nomeOriginale, chiaveStorage: f.chiaveStorage });
   }
   return out;
 }

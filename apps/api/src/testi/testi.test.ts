@@ -166,4 +166,56 @@ describe('documenti scritti nel software', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('F-211: chi legge soltanto non vede il testo di una versione non ancora approvata', async () => {
+    const { t, s1, amministratore, membro } = await azienda();
+    const categoria = (
+      await chiama('POST', `${t}/categorie-documento`, amministratore, {
+        nome: 'Procedure',
+        visibileDipendenti: true,
+      })
+    ).json<{ id: string }>().id;
+    const contenuto = (testo: string): ContenutoTesto => ({
+      blocchi: [{ tipo: 'paragrafo', testo }],
+    });
+    const docx = (testo: string) =>
+      Buffer.from(documentoDocx('Pulizie', contenuto(testo), new Map()));
+    const f1 = await carica(amministratore, t, s1, 'p.docx', MIME_DOCX, docx('Versione uno'));
+    const doc = (
+      await chiama('POST', `${t}/documenti`, amministratore, {
+        titolo: 'Pulizie',
+        categoriaId: categoria,
+        sedeId: s1,
+        fileId: f1,
+      })
+    ).json<{ id: string; versioneCorrente: { id: string } }>();
+    const base = `${t}/documenti/${doc.id}/testo`;
+    await chiama('PUT', base, amministratore, {
+      contenuto: contenuto('Versione uno'),
+      versioneId: doc.versioneCorrente.id,
+    });
+    const dipendente = await membro('dipendente', [s1]);
+    expect((await chiama('GET', base, dipendente)).json<Testo>().contenuto).toEqual(
+      contenuto('Versione uno'),
+    );
+
+    // Da ora la categoria chiede l'approvazione: la versione 2 resta in attesa.
+    await chiama('PATCH', `${t}/categorie-documento/${categoria}`, amministratore, {
+      richiedeApprovazione: true,
+    });
+    const f2 = await carica(amministratore, t, s1, 'p.docx', MIME_DOCX, docx('Versione due'));
+    const v2 = (
+      await chiama('POST', `${t}/documenti/${doc.id}/versioni`, amministratore, { fileId: f2 })
+    ).json<{ id: string }>();
+    const res = await chiama('PUT', base, amministratore, {
+      contenuto: contenuto('Versione due'),
+      versioneId: v2.id,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    // Chi scrive vede il testo nuovo; chi legge soltanto no (versione non in vigore).
+    expect((await chiama('GET', base, amministratore)).json<Testo>().contenuto).toEqual(
+      contenuto('Versione due'),
+    );
+    expect((await chiama('GET', base, dipendente)).statusCode).toBe(404);
+  });
 });

@@ -170,8 +170,9 @@ async function righeDi(
     case 'costi': {
       const righe: RigaStatistica[] = [];
       let incompleti = false;
+      const memo = new Map<string, Awaited<ReturnType<typeof costoEffettivo>>>();
       for (const l of await lottiProdottiNelPeriodo(tx, f)) {
-        const c = await costoEffettivo(tx, f.sedeId, l.id);
+        const c = await costoEffettivo(tx, f.sedeId, l.id, memo);
         if (!c) incompleti = true;
         righe.push({
           prodottoIl: l.prodotto_il,

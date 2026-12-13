@@ -168,9 +168,25 @@ export async function costoEffettivo(
   tx: Tx,
   sedeId: string,
   id: string,
+  memo = new Map<string, ReturnType<typeof costoEffettivoLotto>>(),
   livello = 0,
 ): Promise<ReturnType<typeof costoEffettivoLotto>> {
   if (livello > 10) return null;
+  // F-211: ogni lotto si calcola una volta per richiesta (un lotto consumato da molti altri, a
+  // più livelli, altrimenti si ricalcolerebbe in modo esponenziale).
+  if (memo.has(id)) return memo.get(id) ?? null;
+  const costo = await calcolaCostoEffettivo(tx, sedeId, id, memo, livello);
+  memo.set(id, costo);
+  return costo;
+}
+
+async function calcolaCostoEffettivo(
+  tx: Tx,
+  sedeId: string,
+  id: string,
+  memo: Map<string, ReturnType<typeof costoEffettivoLotto>>,
+  livello: number,
+): Promise<ReturnType<typeof costoEffettivoLotto>> {
   const [l] = await elencoLottiProduzione(tx, sedeId, { id });
   if (!l) return null;
   const consumi = await consumiDi(tx, id);
@@ -186,7 +202,7 @@ export async function costoEffettivo(
       const uno = k ? convertiQuantita(1, c.unita ?? k.unita, k.unita) : null;
       unitario = k && uno ? uno.times(k.costoUnitario).toNumber() : null;
     } else if (c.lottoProduzioneId) {
-      const d = await costoEffettivo(tx, sedeId, c.lottoProduzioneId, livello + 1);
+      const d = await costoEffettivo(tx, sedeId, c.lottoProduzioneId, memo, livello + 1);
       unitario = d ? d.toNumber() : null;
     }
     righe.push({ quantita: c.quantita, costoUnitario: unitario });
@@ -719,6 +735,8 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
       const { sedeId } = req.params;
       richiedi(ctx, 'produzione', 'scrittura', sedeId);
       const b = req.body;
+      // F-211: un lotto nasce «rilasciato» solo con l'approvazione, come il cambio di stato.
+      if (b.stato === 'rilasciato') richiedi(ctx, 'produzione', 'approvazione', sedeId);
       const creato = await withTenant(db, contestoDb(ctx), async (tx) => {
         const ricetta = await leggiRicetta(tx, b.ricettaId);
         if (!ricetta?.attiva)
@@ -885,6 +903,12 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
       const l = await withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await leggiLottoProduzione(tx, lottoId);
         if (prima?.sedeId !== sedeId) throw nonTrovato();
+        // F-211: entrare o uscire da «richiamato» è una decisione del richiamo (F-206/F-244).
+        if (
+          prima.stato !== req.body.stato &&
+          (prima.stato === 'richiamato' || req.body.stato === 'richiamato')
+        )
+          richiedi(ctx, 'richiami', 'approvazione', sedeId);
         if (prima.stato !== req.body.stato) {
           await cambiaStatoLottoProduzione(tx, lottoId, req.body.stato);
           await audit(tx, contestoAudit(ctx), {
