@@ -36,6 +36,8 @@ import { queryContesto } from '../../api/query.js';
 // F-300 (corsia B): composizione della ricetta, per proporre una riga per ingrediente.
 import { queryRicetta } from '../../api/ricette.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
@@ -453,6 +455,22 @@ function DettaglioLotto({
           </li>
         ))}
       </ul>
+      {/* F-205: spedizioni del lotto ai clienti (a valle). */}
+      <h3 className="font-medium">{t('spedizioniDi')}</h3>
+      {dettaglio.data?.spedizioni.length === 0 ? <p>{t('nessunaSpedizione')}</p> : null}
+      <ul className="flex flex-col gap-1 text-sm empty:hidden">
+        {dettaglio.data?.spedizioni.map((s) => (
+          <li key={s.spedizioneId}>
+            {t('spedizione', {
+              data: dataIt(s.speditaIl),
+              cliente: s.citta ? `${s.cliente} (${s.citta})` : s.cliente,
+              quantita: num(s.quantita),
+              unita: t(`unitaValori.${lotto.unita}`),
+            })}
+            {s.documento ? ` · ${t('documentoSpedizione', { documento: s.documento })}` : null}
+          </li>
+        ))}
+      </ul>
       {lotto.note ? <p className="text-sm">{lotto.note}</p> : null}
       <p className="text-sm text-neutro-600">{t('operatore', { nome: lotto.operatore })}</p>
       {approva ? (
@@ -485,8 +503,10 @@ function DettaglioLotto({
             </Pulsante>
           </div>
           {stato.error ? <ErroreLottoProduzione errore={stato.error} /> : null}
-          {lotto.riusi > 0 ? (
-            <p className="text-sm text-neutro-600">{t('nonEliminabile')}</p>
+          {lotto.riusi > 0 || lotto.numeroSpedizioni > 0 ? (
+            <p className="text-sm text-neutro-600">
+              {lotto.riusi > 0 ? t('nonEliminabile') : t('nonEliminabileSpedito')}
+            </p>
           ) : (
             <Pulsante
               type="button"
@@ -623,12 +643,13 @@ export function PaginaLottiProduzione() {
             />
           </div>
           {sede ? (
-            <a
-              href={urlCsvLottiProduzione(tenantId, sede.id)}
+            // F-237: il CSV si apre nel visualizzatore, da cui si scarica.
+            <ApriFile
+              sorgente={sorgenteUrl(t('titolo'), urlCsvLottiProduzione(tenantId, sede.id))}
               className="flex min-h-tocco items-center self-start font-medium text-accento underline"
             >
               {t('scaricaCsv')}
-            </a>
+            </ApriFile>
           ) : null}
         </div>
         {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}

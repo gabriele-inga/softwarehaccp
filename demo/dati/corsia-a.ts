@@ -8,6 +8,7 @@ import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
+import { seminaSpedizioni } from './spedizioni.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
@@ -35,4 +36,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaManualeAutocontrollo(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
   await seminaLottiProduzione(ctx);
+  // F-205: clienti delle spedizioni e una spedizione del lotto di ravioli rilasciato.
+  await seminaSpedizioni(ctx);
 }

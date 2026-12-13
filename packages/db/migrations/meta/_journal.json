@@ -1219,6 +1219,20 @@
       "when": 1797102034062,
       "tag": "0173_manuale_autocontrollo_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1797102635940,
+      "tag": "0174_clienti_spedizioni",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1797102649121,
+      "tag": "0175_clienti_spedizioni_rls",
+      "breakpoints": true
     }
   ]
 }

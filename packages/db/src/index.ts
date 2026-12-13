@@ -491,6 +491,8 @@ export {
 } from './codice-email.js';
 // F-204: lotti di produzione con codice da formato configurabile.
 export * from './lotti-produzione.js';
+// F-205: clienti delle spedizioni e spedizioni dei lotti.
+export * from './spedizioni.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

@@ -132,6 +132,7 @@ const SOLO_AGGIUNTE = [
   'verifica_strumento',
   'procedura_versione',
   'lotto_produzione_consumo',
+  'spedizione_riga',
   // ── fine corsia A ──
   // ── corsia B ──
   'etichetta_interna',
@@ -166,6 +167,7 @@ const MAI_CANCELLATI = [
   'manuale_autocontrollo',
   'formato_codice_lotto',
   'contatore_codice_lotto',
+  'cliente',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -274,6 +276,9 @@ const GRANT_ATTESI: Record<string, string> = {
   codice_prodotto: 'SIUD',
   lotto_produzione: 'SIUD',
   lotto_produzione_consumo: 'SI',
+  cliente: 'SIU',
+  spedizione: 'SIUD',
+  spedizione_riga: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

@@ -3353,6 +3353,112 @@ export const manualeAutocontrollo = pgTable(
   ],
 );
 
+/**
+ * F-205: clienti delle spedizioni (anagrafica aziendale, destinatari dei lotti spediti). Non sono
+ * i "clienti" del consulente (F-023, le aziende seguite): email e telefono servono ai richiami.
+ */
+export const cliente = pgTable(
+  'cliente',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ragioneSociale: text('ragione_sociale').notNull(),
+    partitaIva: text('partita_iva'),
+    indirizzo: text('indirizzo'),
+    cap: text('cap'),
+    citta: text('citta'),
+    provincia: text('provincia'),
+    nazione: text('nazione'),
+    email: text('email'),
+    telefono: text('telefono'),
+    referente: text('referente'),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('cliente_tenant_id_id_key').on(t.tenantId, t.id),
+    index('cliente_nome_idx').on(t.tenantId, t.ragioneSociale),
+    check('cliente_ragione_sociale', sql`char_length(${t.ragioneSociale}) BETWEEN 1 AND 200`),
+  ],
+);
+
+/**
+ * F-205: spedizione dalla sede a un cliente (data, documento di trasporto, note), con le righe
+ * dei lotti di produzione spediti. Le quantità spedite scalano il residuo del lotto.
+ */
+export const spedizione = pgTable(
+  'spedizione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    clienteId: uuid('cliente_id').notNull(),
+    speditaIl: date('spedita_il', { mode: 'string' }).notNull(),
+    /** Numero del documento di trasporto (DDT) o della fattura accompagnatoria. */
+    documento: text('documento'),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('spedizione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'spedizione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'spedizione_cliente_fk',
+      columns: [t.tenantId, t.clienteId],
+      foreignColumns: [cliente.tenantId, cliente.id],
+    }),
+    index('spedizione_sede_idx').on(t.tenantId, t.sedeId, t.speditaIl),
+    index('spedizione_cliente_idx').on(t.tenantId, t.clienteId),
+  ],
+);
+
+/** F-205: lotto di produzione spedito (quantità nell'unità del lotto). */
+export const spedizioneRiga = pgTable(
+  'spedizione_riga',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    spedizioneId: uuid('spedizione_id').notNull(),
+    lottoProduzioneId: uuid('lotto_produzione_id').notNull(),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    unique('spedizione_riga_lotto_key').on(t.spedizioneId, t.lottoProduzioneId),
+    foreignKey({
+      name: 'spedizione_riga_spedizione_fk',
+      columns: [t.tenantId, t.spedizioneId],
+      foreignColumns: [spedizione.tenantId, spedizione.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'spedizione_riga_lotto_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    index('spedizione_riga_lotto_idx').on(t.lottoProduzioneId),
+    check('spedizione_riga_quantita', sql`${t.quantita} > 0`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

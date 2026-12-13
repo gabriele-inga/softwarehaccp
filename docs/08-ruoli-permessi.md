@@ -97,6 +97,12 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
 - I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
 
+## Clienti delle spedizioni e spedizioni (F-205, corsia A)
+- Vedere i clienti delle spedizioni: `anagrafica` in lettura, oppure `registri` in scrittura in una sede (chi spedisce sceglie il cliente). CSV: `anagrafica` in lettura.
+- Aggiungere, modificare, disattivare un cliente: `anagrafica` in scrittura (Admin, Consulente).
+- Vedere le spedizioni della sede e il CSV: `registri` in lettura; registrarle: `registri` in scrittura (anche il Dipendente); eliminarle: approvazione su `registri`.
+- Capacità dedicate (profili "Produzione" e "Magazzino") con F-248.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.

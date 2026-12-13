@@ -55,6 +55,8 @@ export const testiComune = {
     preparazioni: 'Preparazioni',
     lottiProduzione: 'Lotti di produzione',
     codiciLotto: 'Formato dei codici lotto',
+    spedizioni: 'Spedizioni',
+    clientiSpedizioni: 'Clienti delle spedizioni',
     verifiche: 'Audit interni',
     checklistVerifica: 'Checklist degli audit interni',
     moduli: 'Moduli da stampare',

@@ -475,6 +475,25 @@ export function PaginaAltro() {
                 </Link>
               </li>
             ) : null}
+            {/* F-205 (corsia A): spedizioni della sede e clienti delle spedizioni. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/spedizioni" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('spedizioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.anagrafica.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/spedizioni/clienti"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('clientiSpedizioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
             {permessi && permessi.registri.livello !== 'nessuno' ? (
               <li>
                 <Link

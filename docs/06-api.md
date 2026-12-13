@@ -324,6 +324,22 @@ Formato e codici prodotto: lettura con `config_registri` in lettura **o** `regis
 | PUT | `/t/:t/sedi/:s/lotti-produzione/:id/stato` | `{stato, nota?}` | registri:approvazione | ✓ `cambia_stato` (prima → dopo) |
 | DELETE | `/t/:t/sedi/:s/lotti-produzione/:id` | 204; consumato in un'altra produzione ⇒ 409 `LOTTO_RIUSATO`. I consumi si cancellano con il lotto (giacenze ripristinate) | registri:approvazione | ✓ `elimina` (con i consumi) |
 
+### Clienti delle spedizioni e spedizioni (F-205)
+Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulente F-023): lettura con `anagrafica` in lettura **o** `registri` in scrittura (in almeno una sede: chi spedisce sceglie il cliente); creazione e modifica con `anagrafica` in scrittura; mai cancellati (si disattivano). Spedizioni: `registri` sulla sede; eliminazione con l'**approvazione** su `registri`. Ogni riga scala il residuo del lotto di produzione (F-204), che ora è quantità − consumi − spedito.
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/clienti-spedizioni` | `?cerca&tutti` → `{clienti: [ClienteSpedizioni]}` (solo attivi se `tutti` manca) con `spedizioni` (numero) | vedi sopra | — |
+| GET | `/t/:t/clienti-spedizioni.csv` | Elenco CSV (anche i disattivati) | anagrafica:lettura | ✓ export |
+| POST | `/t/:t/clienti-spedizioni` | `{ragioneSociale, partitaIva?, indirizzo?, cap?, citta?, provincia?, nazione?, email?, telefono?, referente?, note?}` → 201 | anagrafica:scrittura | ✓ `cliente` crea |
+| PATCH | `/t/:t/clienti-spedizioni/:id` | Stessi campi facoltativi + `attivo` | anagrafica:scrittura | ✓ `modifica` / `disattiva` / `riattiva` (prima → dopo) |
+| GET | `/t/:t/sedi/:s/spedizioni` | `?cerca&clienteId&lottoProduzioneId&dal&al` → `{spedizioni: [Spedizione]}` con cliente, città, documento e righe (lotto, prodotto, scadenza, quantità, unità) | registri:lettura | — |
+| GET | `/t/:t/sedi/:s/spedizioni.csv` | Stessi filtri, una riga per lotto spedito | registri:lettura | ✓ export |
+| POST | `/t/:t/sedi/:s/spedizioni` | `{clienteId, speditaIl, documento?, note?, righe: [{lottoProduzioneId, quantita}]}` → 201. Cliente disattivato ⇒ 422 `CLIENTE_NON_VALIDO`; lotto ripetuto ⇒ 422 `LOTTO_RIPETUTO`; lotto bloccato/richiamato/esaurito o di altra sede ⇒ 422 `LOTTO_NON_SPEDIBILE`; oltre il residuo ⇒ 422 `GIACENZA_INSUFFICIENTE`. Lotti bloccati `FOR UPDATE` (spedizioni in parallelo) | registri:scrittura | ✓ `spedizione` crea (con le righe) |
+| DELETE | `/t/:t/sedi/:s/spedizioni/:id` | 204; righe cancellate in cascata, il residuo torna | registri:approvazione | ✓ `elimina` (con le righe) |
+
+Il dettaglio del lotto di produzione (`GET …/lotti-produzione/:id`) riporta anche `spedizioni` (a valle: cliente, città, data, documento, quantità) e la voce `numeroSpedizioni`; un lotto spedito non si elimina (409 `LOTTO_SPEDITO`).
+
 ### Accesso dell'organo di controllo con QR (F-172)
 Link in sola lettura per chi esegue il controllo (es. NAS, ASL), senza account. Sezioni scelte dall'azienda a ogni generazione (Q-208, default in uso: decide l'azienda, minimo indispensabile; proposta iniziale `manuale`, `piano`, `registri`, `nc`, senza dati personali; `anagrafica`, `pulizie` e `attestati` contengono dati personali e si scelgono a mano); durata tra 2 h, 8 h (proposta), 1, 3 o 7 giorni (parametri tecnici, `DURATE_ACCESSO_ISPETTORE_ORE`); periodo dei registri fisso (predefinito quello della modalità ispezione della sede). Il token si vede solo nella risposta della generazione: link `<urlApp>/ispettore#<token>` (frammento: il browser non lo invia al server né nel Referer) e QR in SVG.
 
