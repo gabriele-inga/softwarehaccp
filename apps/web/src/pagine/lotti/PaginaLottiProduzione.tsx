@@ -4,6 +4,7 @@ import {
   STATI_LOTTO_PRODUZIONE,
   UNITA_LOTTO_PRODUZIONE,
   type DatiLottoProduzione,
+  type Fabbisogno,
   type LottiUtilizzabili,
   type StatoLottoProduzione,
   type UnitaLottoProduzione,
@@ -26,6 +27,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryConfigCodiceLotto,
+  queryFabbisogno,
   queryLottiProduzione,
   queryLottiUtilizzabili,
   queryLottoProduzione,
@@ -66,6 +68,154 @@ interface RigaConsumo {
   nome?: string | undefined;
 }
 const rigaVuota = (): RigaConsumo => ({ scelta: '', quantita: '' });
+/** Numero da rimettere in un campo (virgola decimale, senza separatore delle migliaia). */
+const numCampo = (n: number) =>
+  n.toLocaleString('it-IT', { maximumFractionDigits: 3, useGrouping: false });
+
+/** F-243: righe di consumo dalla proposta FEFO (una per lotto proposto, una vuota se nessuno). */
+function righeDaFabbisogno(f: Fabbisogno): RigaConsumo[] {
+  return f.righe.flatMap((r) => {
+    const meta = {
+      materiaPrimaId: r.materiaPrimaId ?? undefined,
+      sottoRicettaId: r.sottoRicettaId ?? undefined,
+      nome: r.nome,
+    };
+    if (r.prelievi.length === 0) return [{ ...rigaVuota(), ...meta }];
+    return r.prelievi.map((p) => ({
+      ...meta,
+      scelta: `${p.tipo === 'materia' ? 'l' : 'p'}:${p.lottoId}`,
+      quantita: numCampo(p.quantita),
+    }));
+  });
+}
+
+/** F-243: dosi, calcolo del fabbisogno e riepilogo per ingrediente con la mancanza. */
+function ProposteFefo({
+  tenantId,
+  sedeId,
+  ricettaId,
+  quantita,
+  unita,
+  onProposta,
+}: {
+  tenantId: string;
+  sedeId: string;
+  ricettaId: string;
+  quantita: number | null;
+  unita: string;
+  onProposta: (righe: RigaConsumo[]) => void;
+}) {
+  const { t } = useTranslation('lottiProduzione');
+  const qc = useQueryClient();
+  const [dosi, setDosi] = useState('');
+  const [esito, setEsito] = useState<Fabbisogno | null>(null);
+  const [errore, setErrore] = useState<unknown>(null);
+  const [inCorso, setInCorso] = useState(false);
+  const titolo = useId();
+
+  function calcola() {
+    const d = numero(dosi);
+    setInCorso(true);
+    setErrore(null);
+    qc.fetchQuery(
+      queryFabbisogno(tenantId, sedeId, {
+        ricettaId,
+        ...(d ? { dosi: d } : quantita ? { quantita, unita } : {}),
+      }),
+    ).then(
+      (f) => {
+        setInCorso(false);
+        setEsito(f);
+        if (f.dosi !== null && f.righe.length > 0) onProposta(righeDaFabbisogno(f));
+      },
+      (e: unknown) => {
+        setInCorso(false);
+        setEsito(null);
+        setErrore(e);
+      },
+    );
+  }
+
+  return (
+    <section
+      aria-labelledby={titolo}
+      className="flex flex-col gap-2 rounded-md border border-bordo p-3"
+    >
+      <h3 id={titolo} className="font-medium">
+        {t('fabbisogno')}
+      </h3>
+      <p className="text-sm text-neutro-600">{t('spiegazioneFabbisogno')}</p>
+      <Campo
+        etichetta={t('dosi')}
+        aiuto={t('aiutoDosi')}
+        inputMode="decimal"
+        value={dosi}
+        onChange={(e) => {
+          setDosi(e.target.value.replace(/[^\d,.]/g, ''));
+        }}
+      />
+      <Pulsante
+        type="button"
+        variante="secondario"
+        className="self-start"
+        disabled={!ricettaId || inCorso}
+        onClick={calcola}
+      >
+        {inCorso ? t('calcoloInCorso') : t('proponi')}
+      </Pulsante>
+      {errore ? <AvvisoErrore errore={errore} /> : null}
+      {esito ? (
+        <div aria-live="polite" className="flex flex-col gap-1 text-sm">
+          {esito.righe.length === 0 ? <p>{t('nessunaComposizione')}</p> : null}
+          {esito.righe.length > 0 && esito.dosi === null ? (
+            <p role="note">{t('dosiNonCalcolabili')}</p>
+          ) : null}
+          {esito.dosi !== null ? (
+            <>
+              <p>{t('dosiUsate', { dosi: num(esito.dosi) })}</p>
+              {esito.dosiCalcolate && !esito.resaIndicata ? <p>{t('resaNonIndicata')}</p> : null}
+              <ul className="flex flex-col gap-1" data-testid="fabbisogno">
+                {esito.righe.map((r) => (
+                  <li key={r.posizione} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {t('riepilogoIngrediente', {
+                        nome: r.nome,
+                        quantita: num(r.quantita ?? 0),
+                        unita: r.unita,
+                      })}
+                    </span>
+                    {r.mancante > 0 ? (
+                      <Badge tono="critico">
+                        {t('mancante', { quantita: num(r.mancante), unita: r.unita })}
+                      </Badge>
+                    ) : (
+                      <Badge tono="successo">{t('coperto')}</Badge>
+                    )}
+                    {r.esclusi.scaduti > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiScaduti', { count: r.esclusi.scaduti })}
+                      </span>
+                    ) : null}
+                    {r.esclusi.respinti > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiRespinti', { count: r.esclusi.respinti })}
+                      </span>
+                    ) : null}
+                    {r.esclusi.unitaDiverse > 0 ? (
+                      <span className="text-neutro-600">
+                        {t('esclusiUnita', { count: r.esclusi.unitaDiverse })}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
 
 function CampoSelezione({
   etichetta,
@@ -359,6 +509,17 @@ function NuovoLotto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-medium">{t('consumi')}</legend>
           <p className="text-sm text-neutro-600">{t('spiegazioneConsumi')}</p>
+          {ricettaId ? (
+            <ProposteFefo
+              key={ricettaId}
+              tenantId={tenantId}
+              sedeId={sedeId}
+              ricettaId={ricettaId}
+              quantita={numero(quantita)}
+              unita={unita}
+              onProposta={setRighe}
+            />
+          ) : null}
           {righe.map((r, i) => (
             <div
               key={i}

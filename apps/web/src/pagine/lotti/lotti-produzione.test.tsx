@@ -183,6 +183,56 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
           ],
           usataIn: [],
         }),
+      // F-243: fabbisogno con 5,5 kg prodotti (1 kg di pomodoro a dose, resa 100%).
+      [`GET /sedi/${S}/lotti-produzione/fabbisogno?ricettaId=${RIC}&quantita=5.5&unita=kg`]: () =>
+        json({
+          ricettaId: RIC,
+          dosi: 5.5,
+          dosiCalcolate: true,
+          resaIndicata: false,
+          righe: [
+            {
+              posizione: 0,
+              materiaPrimaId: MP,
+              sottoRicettaId: null,
+              nome: 'Pomodoro',
+              quantita: 5.5,
+              unita: 'kg',
+              prelievi: [
+                {
+                  tipo: 'materia',
+                  lottoId: L1,
+                  codice: 'POM-1',
+                  scadenza: '2026-12-30',
+                  quantita: 4,
+                  unita: 'kg',
+                },
+              ],
+              mancante: 1.5,
+              esclusi: { scaduti: 1, respinti: 0, unitaDiverse: 0 },
+            },
+          ],
+        }),
+      [`GET /sedi/${S}/lotti-produzione/fabbisogno?ricettaId=${RIC}&dosi=2`]: () =>
+        json({
+          ricettaId: RIC,
+          dosi: null,
+          dosiCalcolate: false,
+          resaIndicata: false,
+          righe: [
+            {
+              posizione: 0,
+              materiaPrimaId: MP,
+              sottoRicettaId: null,
+              nome: 'Pomodoro',
+              quantita: null,
+              unita: 'kg',
+              prelievi: [],
+              mancante: 0,
+              esclusi: { scaduti: 0, respinti: 0, unitaDiverse: 0 },
+            },
+          ],
+        }),
       [`POST /sedi/${S}/lotti-produzione`]: () => {
         lotti = [voce];
         return json({ ...voce, consumi: [], spedizioni: [] }, 201);
@@ -268,6 +318,51 @@ describe('lotti di produzione', () => {
     const riga = await screen.findByTestId('lotto-produzione');
     expect(within(riga).getByText('Aperto')).toBeDefined();
     expect(within(riga).getByText('Prodotto il 12/12/2026 · 5 kg · residuo 5')).toBeDefined();
+  });
+
+  it('F-243: fabbisogno dalla ricetta e lotti proposti in ordine di scadenza', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    await screen.findByRole('option', { name: 'Sugo (SUGO)' });
+    fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
+    await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
+    fireEvent.change(screen.getByLabelText('Quantità prodotta'), { target: { value: '5,5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola e proponi i lotti' }));
+    const riepilogo = await screen.findByTestId('fabbisogno');
+    expect(screen.getByText('Dosi della ricetta: 5,5')).toBeDefined();
+    expect(screen.getByText(/Resa non indicata nella ricetta/)).toBeDefined();
+    expect(within(riepilogo).getByText('Pomodoro: 5,5 kg')).toBeDefined();
+    expect(within(riepilogo).getByText('mancano 1,5 kg')).toBeDefined();
+    expect(within(riepilogo).getByText('1 lotto scaduto escluso')).toBeDefined();
+    // La riga di consumo è compilata con il lotto proposto, e resta modificabile.
+    expect((screen.getByLabelText('Pomodoro') as HTMLSelectElement).value).toBe(`l:${L1}`);
+    const quantita = screen.getByLabelText('Quantità prelevata') as HTMLInputElement;
+    expect(quantita.value).toBe('4');
+    fireEvent.change(quantita, { target: { value: '3,5' } });
+    fireEvent.change(screen.getByLabelText('Codice lotto'), { target: { value: 'SUGO26346-01' } });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Registra il lotto' }));
+    expect(await screen.findByText('Lotto registrato: SUGO26346-01.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)?.corpo).toMatchObject({
+      consumi: [{ lottoId: L1, quantita: 3.5 }],
+    });
+  });
+
+  it('F-243: dosi non calcolabili, righe invariate', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    await screen.findByRole('option', { name: 'Sugo (SUGO)' });
+    fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
+    await screen.findByLabelText('Pomodoro');
+    fireEvent.change(screen.getByLabelText('Dosi della ricetta'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Calcola e proponi i lotti' }));
+    expect(await screen.findByText(/Le dosi non si calcolano da questa quantità/)).toBeDefined();
+    expect((screen.getByLabelText('Pomodoro') as HTMLSelectElement).value).toBe('');
   });
 
   it('dettaglio con i lotti a monte e cambio di stato solo con l’approvazione', async () => {

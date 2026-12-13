@@ -69,6 +69,7 @@ export * from './manuale-autocontrollo.js';
 export * from './lotti-produzione.js';
 export * from './spedizioni.js';
 export * from './tracciabilita.js';
+export * from './fabbisogno.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

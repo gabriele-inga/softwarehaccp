@@ -3,11 +3,13 @@ import {
   schemaConfigCodiceLotto,
   schemaConfigCodiceLottoMateria,
   schemaElencoLottiProduzione,
+  schemaFabbisogno,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
   schemaLottoProduzione,
   type DatiFormatoCodiceLotto,
   type DatiLottoProduzione,
+  type FiltriFabbisogno,
   type StatoLottoProduzione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -107,6 +109,20 @@ export function queryLottiUtilizzabili(tenantId: string, sedeId: string) {
     queryKey: [...chiaveLotti(tenantId, sedeId), 'utilizzabili'] as const,
     queryFn: ({ signal }) =>
       api.get(`${base(tenantId, sedeId)}/utilizzabili`, schemaLottiUtilizzabili, signal),
+  });
+}
+
+/** F-243: fabbisogno degli ingredienti e lotti proposti in ordine di scadenza. */
+export function queryFabbisogno(tenantId: string, sedeId: string, f: FiltriFabbisogno) {
+  const q = new URLSearchParams({ ricettaId: f.ricettaId });
+  if (f.quantita !== undefined) q.set('quantita', String(f.quantita));
+  if (f.unita) q.set('unita', f.unita);
+  if (f.dosi !== undefined) q.set('dosi', String(f.dosi));
+  return queryOptions({
+    queryKey: [...chiaveLotti(tenantId, sedeId), 'fabbisogno', q.toString()] as const,
+    queryFn: ({ signal }) =>
+      api.get(`${base(tenantId, sedeId)}/fabbisogno?${q.toString()}`, schemaFabbisogno, signal),
+    staleTime: 0,
   });
 }
 
