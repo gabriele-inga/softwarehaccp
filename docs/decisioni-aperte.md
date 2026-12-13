@@ -17,7 +17,7 @@ Contesto già deciso, da non riaprire qui:
 |---|---|---|---|
 | A1 | Q-114 Servizi AI esterni | **Deciso in parte (2026-12-13):** si sblocca solo F-141; fornitore e assistente AI da una pianificazione dedicata | F-141, F-151 |
 | A2 | Q-108 Notifiche SMS/WhatsApp | **Deciso (2026-12-13):** niente SMS né WhatsApp; bastano notifiche in-app, email e push | F-115 |
-| A3 | Q-107 Sensori di temperatura | da trattare | F-113, F-149, F-150 |
+| A3 | Q-107 Sensori di temperatura | **Deciso (2026-12-13):** non ora; si fanno alla prima richiesta di un cliente | F-112, F-113, F-149, F-150 |
 | A4 | Q-109 Lingue aggiuntive | da trattare | F-109 |
 | A5 | Q-112 Docker nei test | da trattare | — |
 | B6 | Q-022 Avvertenza legale | da preparare | F-089 |
@@ -99,3 +99,29 @@ Contesto già deciso, da non riaprire qui:
 **Da riportare (decide Robert):**
 - `DOMANDE_CONSULENTE.md`, Q-108: stato «RISPOSTA (2026-12-13)», niente SMS/WhatsApp.
 - `FEATURES.md`: F-115 → `[x] ANNULLATA – Q-108 (2026-12-13): bastano in-app, email e push; si riapre con una feature nuova se un cliente chiede gli SMS per gli allarmi critici`.
+
+### A3. Q-107 — Sensori di temperatura / IoT
+
+**Decisione (2026-12-13, Gabriele):** **non ora.** I sensori si fanno **quando il primo cliente li chiede**, eventualmente partendo dal suo modello di sensore. Fino ad allora F-113, F-149 e F-150 restano in backlog, senza priorità.
+
+**Cosa resta valido per quando si riprende:**
+- **Strada tecnica valutata come più adatta: ingestione generica, «porta il tuo sensore».**
+  - Endpoint con un token per dispositivo, sopra l'API pubblica di F-112.
+  - Adattatori per i formati più diffusi: webhook dei network server LoRaWAN come The Things Stack e ChirpStack, webhook delle cloud dei fornitori.
+  - Un kit di riferimento provato e documentato, non rivenduto.
+- **Protocollo.** Celle e congelatori sono involucri metallici: Wi-Fi e Bluetooth passano male. Lo standard di fatto è **LoRaWAN EU868**, con una sonda esterna (cavo piatto dalla guarnizione) e un gateway per sede.
+- **Costi indicativi per il cliente** (listini di rivenditori UE, dicembre 2026, da riverificare):
+  - sonda circa [35–90 €](https://invibitshop.com/collections/cold-chain-sensors): Dragino LHT65N circa 38 €; Milesight EM300-TH circa 46–62 €; con due sonde esterne circa 70–92 €;
+  - gateway circa 130–250 € per sede.
+- **Alternative scartate per ora:**
+  - kit nostro rivenduto: magazzino, garanzie e assistenza hardware sono troppo per due persone;
+  - integrazione con la cloud di un solo fornitore, per esempio [Monnit](https://monnit.com/applications/food-service-monitoring/): dipendenza da un marchio e dati su una cloud terza, spesso fuori UE.
+- **Lato HACCP:** i limiti restano quelli del punto di controllo, configurati dal consulente. Due domande vanno al consulente prima di F-149 e sono nella scheda B10:
+  - se la lettura automatica vale come registrazione;
+  - come si documenta la taratura delle sonde.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-107: stato «RISPOSTA (2026-12-13)»: non ora, alla prima richiesta di un cliente; strada preferita «ingestione generica + kit di riferimento LoRaWAN».
+- `FEATURES.md`:
+  - F-113 resta `[!]`, con «Bloccata da: richiesta di un cliente (Q-107, 2026-12-13)»;
+  - F-149 e F-150 restano `[ ]` (dipendono da F-113).
