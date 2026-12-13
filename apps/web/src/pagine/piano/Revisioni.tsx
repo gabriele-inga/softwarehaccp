@@ -134,7 +134,7 @@ function Confronto({
   if (altre.length === 0) return null;
   const c = confronto.data;
   const voci = c
-    ? (['sezioni', 'fasi', 'pericoli', 'puntiCritici'] as const).flatMap((k) =>
+    ? (['sezioni', 'fasi', 'pericoli', 'puntiCritici', 'prodotti'] as const).flatMap((k) =>
         (['aggiunte', 'modificate', 'rimosse'] as const).flatMap((tipo) =>
           c[k][tipo].map((voce) => ({ k, tipo, voce })),
         ),

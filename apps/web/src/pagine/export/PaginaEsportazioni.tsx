@@ -4,11 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryExport, useRichiediExport } from '../../api/export.js';
+import { queryExport, urlEsportazione, useRichiediExport } from '../../api/export.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/esportazioni');
@@ -30,6 +32,7 @@ const dataOra = (iso: string) =>
  */
 export function PaginaEsportazioni() {
   const { t } = useTranslation('esportazioni');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const { tenantId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const elenco = useQuery(queryExport(tenantId));
@@ -147,12 +150,12 @@ export function PaginaEsportazioni() {
                 : ''}
             </span>
             {e.url ? (
-              <a
-                href={e.url}
-                className="min-h-tocco content-center font-medium text-accento underline"
+              <ApriFile
+                sorgente={sorgenteUrl(t(`tipi.${e.tipo}`), () => urlEsportazione(tenantId, e.id))}
+                className="min-h-tocco self-start content-center text-left font-medium text-accento underline"
               >
-                {t('scarica')}
-              </a>
+                {tAnteprima('apriFile')}
+              </ApriFile>
             ) : null}
           </li>
         ))}

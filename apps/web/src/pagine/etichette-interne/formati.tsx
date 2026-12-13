@@ -23,7 +23,8 @@ import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
  * tablet e con le stampanti di etichette tramite il loro driver o la loro app di stampa.
  */
 
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const chiaveScelta = (tenantId: string) => `haccp:formato-etichette:${tenantId}`;
 
 /** Ultimo formato scelto su questo dispositivo ('' = A4 a due colonne). */
@@ -113,7 +114,7 @@ export function FoglioStampa({
     return (
       <div
         data-foglio-etichette
-        className="hidden print:visible print:absolute print:inset-x-0 print:top-0 print:grid print:grid-cols-2 print:gap-2 print:bg-white print:p-2"
+        className="hidden print:visible print:absolute print:inset-x-0 print:top-0 print:grid print:grid-cols-2 print:gap-2 print:bg-superficie print:p-2"
       >
         {Array.from({ length: copie }, (_, i) => (
           <div key={i}>{etichetta(false)}</div>
@@ -133,7 +134,7 @@ export function FoglioStampa({
         <section
           key={n}
           aria-label={t('pagina', { n: n + 1 })}
-          className="relative overflow-hidden bg-white"
+          className="relative overflow-hidden bg-superficie tema-chiaro"
           style={{
             width: mm(formato.paginaLarghezzaMm),
             height: mm(formato.paginaAltezzaMm),
@@ -221,7 +222,7 @@ export function GestioneFormati({ tenantId }: { tenantId: string }) {
   const [modifica, setModifica] = useState<FormatoStampa | 'nuovo' | null>(null);
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-labelledby="titolo-formati"
     >
       <h2 id="titolo-formati" className="text-lg font-semibold">
