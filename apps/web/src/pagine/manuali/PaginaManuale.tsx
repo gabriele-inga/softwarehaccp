@@ -23,6 +23,7 @@ import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 import { Approvazione } from '../documenti/Approvazione.js';
 import { formattaData, Scarica } from '../documenti/comune.js';
+import { ProcedureManuale } from '../procedure/ProcedureManuale.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/manuale');
 
@@ -364,6 +365,8 @@ export function PaginaManuale() {
       {manuale.data ? (
         <Manuale key={manuale.data.sedeId} tenantId={tenantId} m={manuale.data} />
       ) : null}
+      {/* F-231: procedure operative in vigore richiamate dal manuale. */}
+      {sede ? <ProcedureManuale tenantId={tenantId} sedeId={sede.id} /> : null}
     </ContenitorePagina>
   );
 }

@@ -27,7 +27,6 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
-import { stato as statoDueFattori } from '../auth/due-fattori/servizio.js';
 import { inviaErrore } from '../errori.js';
 
 /** Accessi mostrati in "I miei accessi" (parametro di visualizzazione). */
@@ -80,15 +79,6 @@ export function rotteDatiPersonali(
       const sessione = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
       if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       const utenteId = sessione.user.id;
-      const df = await statoDueFattori(db, utenteId);
-      if (df.richiesta && !df.attiva) {
-        return inviaErrore(
-          reply,
-          403,
-          'DUE_FATTORI_DA_ATTIVARE',
-          'Attiva la verifica in due passaggi per continuare',
-        );
-      }
       const account = await datiAccount(db, utenteId);
       if (!account) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       const personali = await withUtente(db, utenteId, async (tx) => ({

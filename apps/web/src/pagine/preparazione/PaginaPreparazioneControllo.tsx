@@ -45,6 +45,7 @@ type Destinazione =
   | '/t/$tenantId/impostazioni/infestanti'
   | '/t/$tenantId/impostazioni/attrezzature'
   | '/t/$tenantId/impostazioni/strumenti'
+  | '/t/$tenantId/analisi'
   | '/t/$tenantId/impostazioni/fornitori'
   | '/t/$tenantId/ddt'
   | '/t/$tenantId/formazione'
@@ -88,12 +89,13 @@ const COLLEGAMENTI: Partial<
     to: '/t/$tenantId/impostazioni/strumenti',
     funzionalita: ['manutenzioni', 'config_registri'],
   },
+  // F-222: piano di campionamento ed esiti (piano o registri in lettura).
+  analisi_microbiologiche: { to: '/t/$tenantId/analisi', funzionalita: ['piano', 'registri'] },
   fornitori: { to: '/t/$tenantId/impostazioni/fornitori', funzionalita: 'anagrafica' },
   rintracciabilita: { to: '/t/$tenantId/ddt', funzionalita: 'registri' },
   personale_formato: { to: '/t/$tenantId/formazione', funzionalita: 'formazione' },
   nc_registrate: { to: '/t/$tenantId/nc', funzionalita: 'nc' },
   azioni_correttive: { to: '/t/$tenantId/nc', funzionalita: 'nc' },
-  analisi_microbiologiche: { to: '/t/$tenantId/documenti', funzionalita: 'documenti' },
   manuale_coerente: { to: '/t/$tenantId/documenti/manuale', funzionalita: 'documenti' },
   verifica_periodica: { to: '/t/$tenantId/verifiche', funzionalita: 'piano' },
   documentazione_aggiornata: { to: '/t/$tenantId/documenti', funzionalita: 'documenti' },

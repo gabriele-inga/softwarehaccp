@@ -70,6 +70,12 @@ export const EVENTI_NOTIFICA = [
     predefiniti: ['responsabile_haccp', 'admin'],
     anticipo: true,
   },
+  // F-222: prossimo campionamento del piano delle analisi in scadenza o scaduto.
+  {
+    evento: 'analisi.campionamento_scaduto',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: true,
+  },
   // F-233: segnalazione del personale e comunicazione (solo se chi la pubblica chiede la notifica;
   // i destinatari sono quelli della comunicazione).
   { evento: 'cultura.segnalazione', predefiniti: ['responsabile_haccp'], anticipo: false },

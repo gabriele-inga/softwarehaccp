@@ -12,16 +12,19 @@ import {
   leggiFile,
   leggiNc,
   leggiPiano,
+  leggiProcedura,
   leggiRiesame,
   leggiVersioneDocumento,
   type Db,
   type RigaFirma,
+  type RigaProcedura,
   type RigaRiesame,
   type Tx,
   snapshotVersione,
 } from '@haccp/db';
 import {
   jsonCanonico,
+  schemaSezioniProcedura,
   type AzioneFirma,
   type EntitaFirmabile,
   type Funzionalita,
@@ -96,7 +99,26 @@ export async function contenutoFirmabile(
       if (!r || !p) return null;
       return { sedeId: p.sedeId, funzionalita: 'piano', contenuto: contenutoRiesame(r) };
     }
+    case 'procedura': {
+      // F-231: si firma il testo di lavoro della procedura (diventa la versione in vigore).
+      const p = await leggiProcedura(tx, id);
+      if (!p) return null;
+      return { sedeId: p.sedeId, funzionalita: 'piano', contenuto: contenutoProcedura(p) };
+    }
   }
+}
+
+/** F-231: contenuto firmato e salvato nelle versioni della procedura (in ordine stabile). */
+export function contenutoProcedura(p: RigaProcedura) {
+  return {
+    id: p.id,
+    titolo: p.titolo,
+    tipologie: [...p.tipologie].sort(),
+    sezioni: schemaSezioniProcedura.parse(p.sezioni),
+    sezioniPiano: [...p.sezioniPiano].sort(),
+    modelliRegistro: [...p.modelliRegistro].sort(),
+    puntiControllo: [...p.puntiControllo].sort(),
+  };
 }
 
 /** F-228: dati di sostanza del riesame firmati (proposte e allegati in ordine stabile). */

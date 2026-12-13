@@ -40,7 +40,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 const contesto = {
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
@@ -112,7 +111,7 @@ describe('regole di notifica', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/notifiche`);
     expect(await screen.findByText('Manutenzione in scadenza o scaduta')).toBeDefined();
-    expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(18); // F-100, F-146, F-220, F-221, F-228, F-233 (2)
+    expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(19); // F-100, F-146, F-220, F-221, F-228, F-222, F-233 (2)
     expect(screen.getByText(/spenta: serve una regola con l’anticipo/)).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -147,7 +146,7 @@ describe('regole di notifica', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Torna al predefinito' }));
     await waitFor(() => {
-      expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(18); // F-100, F-146, F-220, F-221, F-228, F-233 (2)
+      expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(19); // F-100, F-146, F-220, F-221, F-228, F-222, F-233 (2)
     });
   });
 

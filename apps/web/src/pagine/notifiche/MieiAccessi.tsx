@@ -14,6 +14,10 @@ const AZIONI = [
   'due_fattori_codici_rigenerati',
   'due_fattori_reset',
   'login_pin',
+  'codice_email_inviato',
+  'codice_email_verificato',
+  'codice_email_bloccato',
+  'codice_email_sbloccato',
 ] as const;
 type Azione = (typeof AZIONI)[number];
 const nota = (a: string): a is Azione => (AZIONI as readonly string[]).includes(a);

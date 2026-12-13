@@ -69,7 +69,7 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 4. Chi concede permessi non può concedere più di quanto possiede.
 5. La revoca di una membership chiude subito tutte le sessioni legate a quel tenant.
 6. Tutte le modifiche a ruoli, permessi, sedi e PIN finiscono nell'audit log (prima/dopo).
-7. ~~2FA obbligatoria per Amministratore e Consulente~~ — sospesa da F-235 (2026-12-10): oggi si entra con email e password; tornerà con il codice via email (F-236). Amministratore e Consulente restano esclusi dall'accesso con PIN sui dispositivi condivisi.
+7. ~~2FA obbligatoria per Amministratore e Consulente~~ — sospesa da F-235 (2026-12-10). **Dal 2026-12-11 (F-236)** la verifica in due passaggi è un **codice monouso inviato via email** al login, richiesto per i ruoli che l'Amministratore sceglie per la propria azienda (Impostazioni › Dati dell'azienda; `utenti: gestione`, solo Admin). Di default nessun ruolo: è una scelta dell'azienda, non un obbligo del software. Chi lavora in più aziende lo riceve se almeno una lo richiede per il suo ruolo (regola più severa). L'accesso con PIN sui dispositivi condivisi non chiede il codice (il dispositivo è abbinato da un Admin); Amministratore e Consulente restano esclusi dal PIN.
 8. **Operatore piattaforma** (il nostro staff): gestisce tenant, stato e piano da una console separata; **non ha accesso ai dati HACCP** dei tenant. Accesso di supporto solo con consenso esplicito del tenant, a tempo e con audit (F-116, Enterprise).
 
 ## Organo di controllo senza account (F-172, corsia A)
@@ -83,6 +83,20 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registrare tarature e verifiche: `manutenzioni` in scrittura; aprire la NC (con la verifica o dalla scheda): anche `nc` in scrittura.
 - Indicare lo strumento in una registrazione segue il permesso dei registri (nessun permesso aggiuntivo).
 
+## Analisi di laboratorio (F-222, corsia A)
+- Vedere piano di campionamento ed esiti: `piano` **o** `registri` in lettura sulla sede (anche l'Auditor e il Dipendente).
+- Configurare le voci (pericolo, parametri e criteri, frequenza, disattivazione): `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Elenco dei pericoli collegabili: `piano` in lettura.
+- Registrare un esito con il referto: `registri` in scrittura. Completare la valutazione di un esito "da valutare": `piano` in scrittura.
+- Aprire la NC (con l'esito, la valutazione o dalla scheda): anche `nc` in scrittura.
+- Link dell'organo di controllo: la sezione `analisi` richiede `registri` in lettura a chi genera il link.
+
+## Lotti di produzione (F-204, corsia A)
+- Vedere lotti, consumi e CSV: `registri` in lettura sulla sede.
+- Registrare un lotto con i consumi: `registri` in scrittura (anche il Dipendente).
+- Cambiare lo stato (rilascio, blocco, richiamo…) ed eliminare un lotto non riusato: approvazione su `registri` (Admin, Responsabile HACCP).
+- Formato del codice lotto e codici prodotto: `config_registri` in scrittura; lettura anche con `registri` in scrittura (per sapere se il codice si genera).
+- I profili "Produzione" e "Magazzino" con capacità dedicate arriveranno con F-248.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
@@ -95,6 +109,10 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Registrare e modificare il riesame in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente).
 - Confermarlo con la firma: approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
 
+## Procedure operative (F-231, corsia A)
+- Area `piano`. Vedere: `piano` in lettura sulla sede della procedura (aziendale: in almeno una sede). Il **Dipendente** vede solo le procedure con una versione approvata, e solo il testo approvato (come "solo versione in vigore" del piano); l'Auditor vede anche le bozze.
+- Adottare un modello, modificare, archiviare e ripristinare: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Per le procedure aziendali vale il permesso aziendale (docs/08 "Ambito sede").
+- Approvare con la firma (nuova versione in vigore): approvazione `A` sul piano (Admin, Responsabile HACCP; il Consulente solo se concessa).
 ## Cultura della sicurezza alimentare (F-233, corsia A)
 - Vedere la pagina della sede (riepilogo, evidenze, comunicazioni per il proprio ruolo, proprie segnalazioni) e confermare la presa visione: `piano` in lettura (tutti i ruoli).
 - Registrare, modificare ed eliminare evidenze, pubblicare comunicazioni, cambiare le impostazioni, gestire le segnalazioni, aggiungere la sezione al piano in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Chi gestisce vede tutte le comunicazioni e le prese visione.

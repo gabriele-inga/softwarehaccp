@@ -5,7 +5,7 @@
 | Codice | Modulo | Contenuto | Piano |
 |---|---|---|---|
 | `core` | Piattaforma | Tenant, contesto richiesta, RLS, feature flag, job, email, storage file, PDF | tutti |
-| `auth` | Autenticazione | Login email/password, magic link, 2FA TOTP, dispositivi condivisi + PIN, sessioni | tutti |
+| `auth` | Autenticazione | Login email/password, magic link, verifica in due passaggi con codice via email (F-236), dispositivi condivisi + PIN, sessioni | tutti |
 | `accessi` | Utenti e permessi | Membership, ruoli, permessi per sede × funzionalità, inviti, auditor a scadenza | tutti |
 | `anagrafica` | Azienda | Dati azienda, sedi, locali/aree, addetti, fornitori, attrezzature | tutti |
 | `piano` | Piano HACCP | Sezioni, descrizione attività, fasi di processo/diagrammi, analisi pericoli, CCP/CP, limiti, monitoraggio, azioni correttive, verifiche, revisioni, riferimenti normativi | tutti |
