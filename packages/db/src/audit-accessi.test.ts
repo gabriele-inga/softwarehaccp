@@ -199,10 +199,10 @@ describe('audit accessi: verifica della catena', () => {
     expect(esito.righe).toBeGreaterThan(0);
   });
 
-  it('F-130: l’operatore del reset entra nell’hash (e nella verifica)', async () => {
+  it('F-130/F-236: l’operatore dello sblocco entra nell’hash (e nella verifica)', async () => {
     const utente = await nuovoUtente();
     await auditAccesso(conn.db, {
-      azione: 'due_fattori_reset',
+      azione: 'codice_email_sbloccato',
       utenteId: utente,
       operatore: 'Mario (supporto)',
     });
@@ -214,7 +214,7 @@ describe('audit accessi: verifica della catena', () => {
       (s) => s`update audit_accessi set operatore = 'Altro' where progressivo = ${p}`,
     );
     expect(esito).toMatchObject({ primo_anello_rotto: String(p), motivo: 'riga_alterata' });
-    // Solo il reset può avere l'operatore.
+    // Solo gli interventi assistiti possono avere l'operatore.
     const msg = await erroreDi(
       conn.db
         .execute(sql`insert into audit_accessi (utente_id, azione, operatore, progressivo, hash)

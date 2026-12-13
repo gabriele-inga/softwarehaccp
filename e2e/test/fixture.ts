@@ -1,11 +1,11 @@
 /**
- * Fixture E2E (F-014): utenti creati con l'api reale (registrazione, attivazione 2FA); aziende
- * e membership direttamente nel DB finché non esiste la rotta di creazione (F-017/F-020).
+ * Fixture E2E (F-014): utenti creati con l'api reale (registrazione); aziende e membership
+ * direttamente nel DB finché non esiste la rotta di creazione (F-017/F-020).
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
-import { creaDb, smistaNotifiche, UTENTE_SISTEMA, withTenant } from '@haccp/db';
+import { creaDb, SCHEMA_CODA, smistaNotifiche, UTENTE_SISTEMA, withTenant } from '@haccp/db';
 import postgres from 'postgres';
 import type { DatiDemo } from '@haccp/demo/dati';
 import { FILE_DEMO, FILE_STATO, type StatoDb } from '../ambiente.js';
@@ -20,10 +20,6 @@ export interface UtenteE2E {
   /** Cookie di sessione della registrazione, per preparare dati via api. */
   cookie: string;
 }
-
-import { codiceTotp } from '@haccp/demo/totp';
-
-export { codiceTotp };
 
 function cookieDi(headers: { name: string; value: string }[]): string {
   return headers
@@ -155,27 +151,23 @@ class Dati {
     return r?.n ?? 0;
   }
 
-  /** Attiva la 2FA con l'api reale; restituisce il segreto per calcolare i codici. */
-  async attivaDueFattori(u: UtenteE2E): Promise<string> {
-    return (await this.attivaDueFattoriConCodici(u)).segreto;
+  /** F-236: ruoli dell'azienda per cui l'accesso richiede il codice via email. */
+  async verificaEmail(tenantId: string, ruoli: string[]): Promise<void> {
+    await this.sql`update tenant set ruoli_verifica_email = ${ruoli} where id = ${tenantId}`;
   }
 
-  /** F-130: come `attivaDueFattori`, restituendo anche i codici di backup. */
-  async attivaDueFattoriConCodici(
-    u: UtenteE2E,
-  ): Promise<{ segreto: string; codiciBackup: string[] }> {
-    const avvio = await this.request.post('/api/v1/auth/2fa/attiva', {
-      headers: { ...CSRF, cookie: u.cookie },
-    });
-    expect(avvio.status()).toBe(200);
-    const { segreto } = (await avvio.json()) as { segreto: string };
-    const conferma = await this.request.post('/api/v1/auth/2fa/conferma', {
-      headers: { ...CSRF, cookie: u.cookie },
-      data: { codice: codiceTotp(segreto) },
-    });
-    expect(conferma.status()).toBe(200);
-    const { codiciBackup } = (await conferma.json()) as { codiciBackup: string[] };
-    return { segreto, codiciBackup };
+  /**
+   * F-236: ultimo codice di accesso inviato all'utente. Negli E2E non c'è il worker: l'email resta
+   * nella coda (pg-boss), che qui fa da casella di posta di prova.
+   */
+  async ultimoCodiceEmail(utenteId: string): Promise<string> {
+    const [r] = await this.sql<{ codice: string }[]>`
+      select data->'parametri'->>'codice' as codice from ${this.sql(SCHEMA_CODA)}.job
+      where name = 'email' and data->>'modello' = 'codice_accesso'
+        and data->'destinatario'->>'utenteId' = ${utenteId}
+      order by created_on desc limit 1`;
+    if (!r) throw new Error('nessun codice di accesso in coda');
+    return r.codice;
   }
 
   chiudi(): Promise<void> {

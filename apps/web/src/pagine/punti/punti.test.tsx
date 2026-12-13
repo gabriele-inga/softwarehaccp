@@ -93,7 +93,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 const sede = {
   id: S,

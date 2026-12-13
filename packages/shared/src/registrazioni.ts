@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { schemaLimiti } from './punti.js';
 import { schemaCampo } from './registri.js';
+import { schemaStrumentoCompilazione } from './strumenti.js';
 
 /** Tolleranza sull'orologio del dispositivo: `eseguitaIl` non può essere più avanti di così. */
 export const TOLLERANZA_FUTURO_MINUTI = 5;
@@ -24,6 +25,8 @@ export const schemaNuovaRegistrazione = z.object({
   offline: z.boolean().optional(),
   /** F-037: quando è stata salvata sul dispositivo (coda offline), per l'inserimento tardivo. */
   salvataIl: z.iso.datetime({ offset: true }).optional(),
+  /** F-221: strumento di misura usato (della stessa sede), facoltativo salvo configurazione. */
+  strumentoId: z.uuid().nullable().optional(),
 });
 export type NuovaRegistrazione = z.input<typeof schemaNuovaRegistrazione>;
 
@@ -121,6 +124,10 @@ export const schemaCompilazione = z
      * obbligatorio (soglia della sede; `null` = nessuna soglia).
      */
     sogliaTardivaMinuti: z.number().int().nullable().optional(),
+    /** F-221: strumenti attivi della sede da indicare (solo se il modello ha campi numerici). */
+    strumenti: z.array(schemaStrumentoCompilazione).optional(),
+    /** F-221: il punto richiede di indicare lo strumento usato. */
+    strumentoObbligatorio: z.boolean().optional(),
   })
   .meta({ id: 'Compilazione' });
 export type Compilazione = z.infer<typeof schemaCompilazione>;
@@ -145,6 +152,8 @@ export const schemaCorrezione = z.object({
   azioneCorrettiva: z.string().trim().min(1).max(500).nullable().optional(),
   note: z.string().trim().max(1000).nullable().optional(),
   motivo: z.string().trim().min(1, { error: 'Indica il motivo della correzione' }).max(500),
+  /** F-221: strumento usato; assente = quello della versione corretta, `null` = nessuno. */
+  strumentoId: z.uuid().nullable().optional(),
 });
 export type DatiCorrezione = z.input<typeof schemaCorrezione>;
 
@@ -171,6 +180,8 @@ export const schemaVersioneRegistrazione = z
     offline: z.boolean(),
     motivoCorrezione: z.string().nullable(),
     hash: z.string(),
+    /** F-221: strumento di misura usato. */
+    strumento: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
   })
   .meta({ id: 'VersioneRegistrazione' });
 export type VersioneRegistrazione = z.infer<typeof schemaVersioneRegistrazione>;
@@ -218,6 +229,8 @@ export const schemaVoceStorico = z.object({
   versione: z.number().int(),
   tardiva: z.boolean(),
   offline: z.boolean(),
+  /** F-221: nome dello strumento di misura usato. */
+  strumento: z.string().nullable().optional(),
 });
 export type VoceStorico = z.infer<typeof schemaVoceStorico>;
 

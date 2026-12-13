@@ -27,6 +27,7 @@ import { queryStorico } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { EsportaRegistri } from './EsportaRegistri.js';
+import { StrumentoUsato } from '../strumenti/StrumentoUsato.js';
 import { Valori } from './Valori.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri');
@@ -266,6 +267,7 @@ export function PaginaRegistri() {
                           valori={v.valori}
                           fuoriLimite={v.fuoriLimite}
                         />
+                        {v.strumento ? <StrumentoUsato nome={v.strumento} /> : null}
                         <span className="flex flex-wrap items-center gap-2">
                           <StatoEsito esito={v.esito} />
                           <Segni v={v} />
@@ -311,6 +313,7 @@ export function PaginaRegistri() {
                         valori={v.valori}
                         fuoriLimite={v.fuoriLimite}
                       />
+                      {v.strumento ? <StrumentoUsato nome={v.strumento} /> : null}
                     </td>
                     <td className={classiTabella.cella}>
                       <span className="flex flex-col items-start gap-1">

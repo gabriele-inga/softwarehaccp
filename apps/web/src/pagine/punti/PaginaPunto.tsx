@@ -80,6 +80,9 @@ function Modulo({
   const [frequenza, setFrequenza] = useState<StatoFrequenza>(() => statoFrequenza(punto.frequenza));
   const [azioni, setAzioni] = useState(punto.azioniCorrettive.join('\n'));
   const [apreNc, setApreNc] = useState(punto.apreNcAuto);
+  // F-221: obbligo di indicare lo strumento di misura usato.
+  const { t: tStrumenti } = useTranslation('strumenti');
+  const [conStrumento, setConStrumento] = useState(punto.strumentoObbligatorio ?? false);
   const [gravitaId, setGravitaId] = useState(punto.gravitaNcId ?? '');
   const gravita = useQuery(queryGravita(tenantId));
   const [attivo, setAttivo] = useState(punto.attivo);
@@ -128,6 +131,7 @@ function Modulo({
         .filter(Boolean),
       apreNcAuto: apreNc,
       gravitaNcId: gravitaId || null,
+      strumentoObbligatorio: conStrumento,
       attivo,
       ...cambiati,
     });
@@ -372,6 +376,14 @@ function Modulo({
           ))}
         </Selezione>
       ) : null}
+      <Spunta
+        etichetta={tStrumenti('obbligatorioPunto')}
+        checked={conStrumento}
+        disabled={off}
+        onChange={(e) => {
+          setConStrumento(e.currentTarget.checked);
+        }}
+      />
       <Spunta
         etichetta={t('attivo')}
         checked={attivo}

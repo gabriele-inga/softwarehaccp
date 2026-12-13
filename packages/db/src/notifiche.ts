@@ -278,7 +278,13 @@ export async function segnaSogliaAvvisata(
   tx: Tx,
   d: {
     tenantId: string;
-    entitaTipo: 'documento' | 'attestato_formazione' | 'manutenzione_piano';
+    entitaTipo:
+      | 'documento'
+      | 'attestato_formazione'
+      | 'manutenzione_piano'
+      | 'strumento_misura'
+      | 'riesame_piano'
+      | 'voce_campionamento';
     entitaId: string;
     scadenza: string;
     soglia: 'in_scadenza' | 'scaduto';

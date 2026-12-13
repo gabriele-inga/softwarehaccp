@@ -1,6 +1,6 @@
 {
-  "id": "f59cd584-d7a5-4fd4-bba1-9c7ce22ceb5e",
-  "prevId": "f2e87251-f3d7-433c-be74-4fb7f2702c33",
+  "id": "9bd75e1b-afe8-4305-8af2-f57325a143b2",
+  "prevId": "06bbb0f2-2ca2-4e74-a229-940b6a96df78",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6603,12 +6603,6 @@
           "notNull": true,
           "default": true
         },
-        "durata_giorni": {
-          "name": "durata_giorni",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -6650,12 +6644,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "materia_prima_durata": {
-          "name": "materia_prima_durata",
-          "value": "\"materia_prima\".\"durata_giorni\" IS NULL OR \"materia_prima\".\"durata_giorni\" > 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.materia_prima_scheda": {
@@ -10012,6 +10001,13 @@
           "notNull": true,
           "default": false
         },
+        "strumento_obbligatorio": {
+          "name": "strumento_obbligatorio",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "gravita_nc_id": {
           "name": "gravita_nc_id",
           "type": "uuid",
@@ -10459,6 +10455,12 @@
         },
         "firma_id": {
           "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "strumento_id": {
+          "name": "strumento_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -11445,7 +11447,7 @@
         },
         "scadenza_avvisata_tipo": {
           "name": "scadenza_avvisata_tipo",
-          "value": "\"scadenza_avvisata\".\"entita_tipo\" IN ('documento', 'attestato_formazione', 'manutenzione_piano')"
+          "value": "\"scadenza_avvisata\".\"entita_tipo\" IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura')"
         }
       },
       "isRLSEnabled": false
@@ -11730,133 +11732,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.scorta_minima_materia": {
-      "name": "scorta_minima_materia",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materia_prima_id": {
-          "name": "materia_prima_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "minimo": {
-          "name": "minimo",
-          "type": "numeric(12, 3)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unita": {
-          "name": "unita",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "aggiornato_da": {
-          "name": "aggiornato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "scorta_minima_materia_tenant_id_tenant_id_fk": {
-          "name": "scorta_minima_materia_tenant_id_tenant_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_aggiornato_da_utente_id_fk": {
-          "name": "scorta_minima_materia_aggiornato_da_utente_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["aggiornato_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_sede_fk": {
-          "name": "scorta_minima_materia_sede_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_materia_fk": {
-          "name": "scorta_minima_materia_materia_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "materia_prima_id"],
-          "tableTo": "materia_prima",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "scorta_minima_materia_tenant_id_id_key": {
-          "name": "scorta_minima_materia_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        },
-        "scorta_minima_materia_key": {
-          "name": "scorta_minima_materia_key",
-          "columns": ["tenant_id", "sede_id", "materia_prima_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "scorta_minima_materia_minimo": {
-          "name": "scorta_minima_materia_minimo",
-          "value": "\"scorta_minima_materia\".\"minimo\" > 0"
-        },
-        "scorta_minima_materia_unita": {
-          "name": "scorta_minima_materia_unita",
-          "value": "length(trim(\"scorta_minima_materia\".\"unita\")) > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.sede": {
@@ -12391,6 +12266,225 @@
         "stampa_etichetta_prodotto_salta": {
           "name": "stampa_etichetta_prodotto_salta",
           "value": "\"stampa_etichetta_prodotto\".\"salta\" BETWEEN 0 AND 799"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.strumento_misura": {
+      "name": "strumento_misura",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attrezzatura_id": {
+          "name": "attrezzatura_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codice": {
+          "name": "codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "marca_modello": {
+          "name": "marca_modello",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unita_misura": {
+          "name": "unita_misura",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tolleranza": {
+          "name": "tolleranza",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intervallo": {
+          "name": "intervallo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prossima_verifica_il": {
+          "name": "prossima_verifica_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preavviso_giorni": {
+          "name": "preavviso_giorni",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ultima_verifica_il": {
+          "name": "ultima_verifica_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ultimo_esito": {
+          "name": "ultimo_esito",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attivo": {
+          "name": "attivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "strumento_misura_sede_idx": {
+          "name": "strumento_misura_sede_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sede_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "strumento_misura_prossima_idx": {
+          "name": "strumento_misura_prossima_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prossima_verifica_il",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "strumento_misura_tenant_id_tenant_id_fk": {
+          "name": "strumento_misura_tenant_id_tenant_id_fk",
+          "tableFrom": "strumento_misura",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "strumento_misura_sede_fk": {
+          "name": "strumento_misura_sede_fk",
+          "tableFrom": "strumento_misura",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "tableTo": "sede",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "strumento_misura_attrezzatura_fk": {
+          "name": "strumento_misura_attrezzatura_fk",
+          "tableFrom": "strumento_misura",
+          "columnsFrom": ["tenant_id", "attrezzatura_id"],
+          "tableTo": "attrezzatura",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "strumento_misura_tenant_id_id_key": {
+          "name": "strumento_misura_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "strumento_misura_tipo": {
+          "name": "strumento_misura_tipo",
+          "value": "\"strumento_misura\".\"tipo\" IN ('termometro', 'sonda', 'registratore', 'bilancia', 'altro')"
+        },
+        "strumento_misura_tolleranza": {
+          "name": "strumento_misura_tolleranza",
+          "value": "\"strumento_misura\".\"tolleranza\" IS NULL OR \"strumento_misura\".\"tolleranza\" >= 0"
+        },
+        "strumento_misura_preavviso": {
+          "name": "strumento_misura_preavviso",
+          "value": "\"strumento_misura\".\"preavviso_giorni\" IS NULL OR \"strumento_misura\".\"preavviso_giorni\" BETWEEN 1 AND 365"
+        },
+        "strumento_misura_esito": {
+          "name": "strumento_misura_esito",
+          "value": "\"strumento_misura\".\"ultimo_esito\" IS NULL OR \"strumento_misura\".\"ultimo_esito\" IN ('entro_tolleranza', 'fuori_tolleranza')"
         }
       },
       "isRLSEnabled": false
@@ -12967,6 +13061,211 @@
         "verifica_interna_stato": {
           "name": "verifica_interna_stato",
           "value": "\"verifica_interna\".\"stato\" IN ('pianificata', 'completata', 'annullata')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.verifica_strumento": {
+      "name": "verifica_strumento",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "strumento_id": {
+          "name": "strumento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eseguita_il": {
+          "name": "eseguita_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eseguita_da_testo": {
+          "name": "eseguita_da_testo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valore_riferimento": {
+          "name": "valore_riferimento",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "valore_letto": {
+          "name": "valore_letto",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scostamento": {
+          "name": "scostamento",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tolleranza": {
+          "name": "tolleranza",
+          "type": "numeric(14, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "esito": {
+          "name": "esito",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificati": {
+          "name": "certificati",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::uuid[]"
+        },
+        "nc_id": {
+          "name": "nc_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registrato_da": {
+          "name": "registrato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verifica_strumento_strumento_idx": {
+          "name": "verifica_strumento_strumento_idx",
+          "columns": [
+            {
+              "expression": "strumento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "eseguita_il",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "verifica_strumento_tenant_id_tenant_id_fk": {
+          "name": "verifica_strumento_tenant_id_tenant_id_fk",
+          "tableFrom": "verifica_strumento",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "verifica_strumento_registrato_da_utente_id_fk": {
+          "name": "verifica_strumento_registrato_da_utente_id_fk",
+          "tableFrom": "verifica_strumento",
+          "columnsFrom": ["registrato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "verifica_strumento_sede_fk": {
+          "name": "verifica_strumento_sede_fk",
+          "tableFrom": "verifica_strumento",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "tableTo": "sede",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "verifica_strumento_strumento_fk": {
+          "name": "verifica_strumento_strumento_fk",
+          "tableFrom": "verifica_strumento",
+          "columnsFrom": ["tenant_id", "strumento_id"],
+          "tableTo": "strumento_misura",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "verifica_strumento_nc_fk": {
+          "name": "verifica_strumento_nc_fk",
+          "tableFrom": "verifica_strumento",
+          "columnsFrom": ["tenant_id", "nc_id"],
+          "tableTo": "non_conformita",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "verifica_strumento_tenant_id_id_key": {
+          "name": "verifica_strumento_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "verifica_strumento_tipo": {
+          "name": "verifica_strumento_tipo",
+          "value": "\"verifica_strumento\".\"tipo\" IN ('taratura', 'verifica')"
+        },
+        "verifica_strumento_esito": {
+          "name": "verifica_strumento_esito",
+          "value": "\"verifica_strumento\".\"esito\" IN ('entro_tolleranza', 'fuori_tolleranza')"
+        },
+        "verifica_strumento_valori": {
+          "name": "verifica_strumento_valori",
+          "value": "(\"verifica_strumento\".\"valore_riferimento\" IS NULL) = (\"verifica_strumento\".\"valore_letto\" IS NULL)"
         }
       },
       "isRLSEnabled": false
