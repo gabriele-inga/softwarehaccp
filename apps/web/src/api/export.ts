@@ -2,6 +2,7 @@
 import { schemaElencoExport, schemaExport, type RichiestaExport } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
+import { ErroreApi } from './errori.js';
 
 const base = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}/export`;
 const chiave = (tenantId: string) => ['t', tenantId, 'export'] as const;
@@ -35,4 +36,11 @@ export function queryEsportazione(tenantId: string, id: string) {
     refetchInterval: (q) =>
       q.state.data?.stato === 'in_coda' || q.state.data?.stato === 'in_corso' ? 1500 : false,
   });
+}
+
+/** F-237: URL firmato aggiornato di un'esportazione completata (per il visualizzatore). */
+export async function urlEsportazione(tenantId: string, id: string): Promise<string> {
+  const e = await api.get(`${base(tenantId)}/${encodeURIComponent(id)}`, schemaExport);
+  if (!e.url) throw new ErroreApi(404, 'NON_TROVATO', 'Esportazione non disponibile');
+  return e.url;
 }

@@ -17,6 +17,7 @@ const rotta = getRouteApi('/t/$tenantId/documenti/$documentoId');
 /** F-055: dettaglio del documento con le versioni e il download; F-056: nuova versione. */
 export function PaginaDocumento() {
   const { t } = useTranslation('documenti');
+  const { t: tt } = useTranslation('testi');
   const { tenantId, documentoId } = rotta.useParams();
   const dettaglio = useQuery(queryDocumento(tenantId, documentoId));
   const modifica = useModificaDocumento(tenantId, documentoId);
@@ -95,6 +96,17 @@ export function PaginaDocumento() {
                 {t('nuovaVersione')}
               </Pulsante>
             )
+          ) : null}
+          {/* F-238 (corsia A): testo scritto nel software (anche per i documenti caricati). */}
+          {d.modificabile && d.stato === 'attivo' ? (
+            <Pulsante asChild variante="secondario" className="self-start">
+              <Link
+                to="/t/$tenantId/documenti/$documentoId/testo"
+                params={{ tenantId, documentoId }}
+              >
+                {tt('modifica')}
+              </Link>
+            </Pulsante>
           ) : null}
           {compilazione.data && d.modificabile && d.stato === 'attivo' ? (
             <Pulsante asChild variante="secondario" className="self-start">

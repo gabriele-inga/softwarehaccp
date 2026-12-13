@@ -121,15 +121,18 @@ export function componiCodiceLotto(
   });
 }
 
-/** Chiave del contatore: periodo di azzeramento più, se richiesto, il prodotto. */
+/**
+ * Chiave del contatore: periodo di azzeramento più, se richiesto, il prodotto (la ricetta per i
+ * lotti di produzione, la materia prima per i lotti ricevuti, F-240).
+ */
 export function chiaveProgressivo(
   c: Pick<ConfigFormatoCodiceLotto, 'azzeramento' | 'perProdotto'>,
   data: string,
-  ricettaId: string,
+  prodottoId: string,
 ): string {
   const periodo =
     c.azzeramento === 'giorno' ? data : c.azzeramento === 'anno' ? data.slice(0, 4) : '';
-  return c.perProdotto ? `${periodo}|${ricettaId}` : periodo;
+  return c.perProdotto ? `${periodo}|${prodottoId}` : periodo;
 }
 
 export const formatoUsaProdotto = (formato: string) => segnapostoDi(formato).includes('PROD');
@@ -180,6 +183,22 @@ export const schemaConfigCodiceLotto = z
   })
   .meta({ id: 'ConfigCodiceLotto' });
 export type ConfigCodiceLotto = z.infer<typeof schemaConfigCodiceLotto>;
+
+/** F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime. */
+export const schemaCodiceMateriaLotto = z.object({
+  materiaPrimaId: z.uuid(),
+  nome: z.string(),
+  codice: z.string().nullable(),
+});
+export type CodiceMateriaLotto = z.infer<typeof schemaCodiceMateriaLotto>;
+
+export const schemaConfigCodiceLottoMateria = z
+  .object({
+    formato: schemaFormatoCodiceLotto.nullable(),
+    materie: z.array(schemaCodiceMateriaLotto),
+  })
+  .meta({ id: 'ConfigCodiceLottoMateria' });
+export type ConfigCodiceLottoMateria = z.infer<typeof schemaConfigCodiceLottoMateria>;
 
 export const schemaDatiCodiceProdotto = z.object({
   codice: z
@@ -279,11 +298,33 @@ export const schemaVoceLottoProduzione = z.object({
   operatore: z.string(),
   /** Altri lotti di produzione che lo hanno consumato (impedisce l'eliminazione). */
   riusi: z.number(),
+  /** F-205: spedizioni che contengono il lotto (impediscono l'eliminazione). */
+  numeroSpedizioni: z.number(),
 });
 export type VoceLottoProduzione = z.infer<typeof schemaVoceLottoProduzione>;
 
+/** F-205: spedizione di un lotto di produzione (a valle), nel dettaglio del lotto. */
+export const schemaSpedizioneDelLotto = z.object({
+  spedizioneId: z.uuid(),
+  clienteId: z.uuid(),
+  cliente: z.string(),
+  citta: z.string().nullable(),
+  speditaIl: z.iso.date(),
+  documento: z.string().nullable(),
+  quantita: z.number(),
+});
+export type SpedizioneDelLotto = z.infer<typeof schemaSpedizioneDelLotto>;
+
 export const schemaLottoProduzione = schemaVoceLottoProduzione
-  .extend({ consumi: z.array(schemaConsumoLottoProduzione) })
+  .extend({
+    consumi: z.array(schemaConsumoLottoProduzione),
+    spedizioni: z.array(schemaSpedizioneDelLotto),
+    /**
+     * F-207: costo effettivo in euro per unità del lotto (consumi × costo dei lotti consumati);
+     * `null` se un costo manca, assente senza `anagrafica` in lettura.
+     */
+    costoEffettivo: z.number().nullable().optional(),
+  })
   .meta({ id: 'LottoProduzione' });
 export type LottoProduzione = z.infer<typeof schemaLottoProduzione>;
 

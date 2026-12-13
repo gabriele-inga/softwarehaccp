@@ -281,6 +281,44 @@ describe('persone', () => {
     });
   });
 
+  it('profili (F-248): «Magazzino» compila le voci entro il tetto e si modifica prima di salvare', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Permessi di Ahmed' }));
+    const matrice = await screen.findByRole('form', { name: 'Permessi di Ahmed' });
+    const applica = within(matrice).getByRole('button', { name: 'Applica il profilo' });
+    expect((applica as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(matrice).getByLabelText('Parti da un profilo'), {
+      target: { value: 'magazzino' },
+    });
+    fireEvent.click(applica);
+    expect(within(matrice).getByRole('status').textContent).toContain('Profilo applicato');
+    const spedizioni = within(matrice).getByLabelText('Permesso su Spedizioni');
+    expect((spedizioni as HTMLSelectElement).value).toBe('scrittura');
+    expect(
+      (within(matrice).getByLabelText('Permesso su Food cost') as HTMLSelectElement).value,
+    ).toBe('nessuno');
+    // Modificabile prima del salvataggio.
+    fireEvent.change(within(matrice).getByLabelText('Permesso su Lotti di produzione'), {
+      target: { value: 'scrittura' },
+    });
+    fireEvent.click(within(matrice).getByRole('button', { name: 'Salva i permessi' }));
+    expect(await within(matrice).findByText('Permessi salvati.')).toBeDefined();
+    const corpo = corpi.find((c) => c.k === `PUT /membri/${M2}/permessi`)?.corpo as {
+      override: { funzionalita: string; livello: string; sedeId: string | null }[];
+    };
+    const livelli = Object.fromEntries(corpo.override.map((v) => [v.funzionalita, v.livello]));
+    expect(livelli).toEqual({
+      registri: 'scrittura',
+      produzione: 'scrittura',
+      spedizioni: 'scrittura',
+      richiami: 'lettura',
+      report: 'lettura',
+      food_cost: 'nessuno',
+    });
+    expect(corpo.override.every((v) => v.sedeId === null)).toBe(true);
+  });
+
   it('invito di un Auditor (F-024) con la fine dell’accesso', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/persone`);
