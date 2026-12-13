@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { contestoSistema, type ContestoJob } from './coda.js';
+import { datiAutocontrolloIspezione } from './export-autocontrollo-ispezione.js';
 import { datiNc } from './export-nc.js';
 import { nomeSicuro } from './export-pacchetto.js';
 import { jobExport } from './export.js';
@@ -105,6 +106,82 @@ async function azienda() {
       puntiCritici: [],
       diagrammaFileId: null,
     })}, ${'d'.repeat(64)}, '2026-09-01T08:00:00Z', ${utente})`;
+
+  // F-252: sistema di autocontrollo. File caricato (certificato o referto) nella sede.
+  const fileSede = async (nome: string) => {
+    const id = randomUUID();
+    const chiave = `t/${tenantId}/${id}`;
+    mkdirSync(dirname(join(cartella, chiave)), { recursive: true });
+    writeFileSync(join(cartella, chiave), `%PDF-1.7 ${nome}`);
+    await admin`insert into file (id, tenant_id, sede_id, funzionalita, chiave_storage, nome_originale, mime, dimensione, sha256, stato, caricato_da)
+      values (${id}, ${tenantId}, ${sede}, 'registri', ${chiave}, ${nome}, 'application/pdf', 10, ${'c'.repeat(64)}, 'caricato', ${utente})`;
+    return id;
+  };
+  // Procedure: aziendale in vigore, della sede solo in bozza, di un'altra sede, archiviata.
+  const altraSede = randomUUID();
+  await admin`insert into sede (id, tenant_id, nome) values (${altraSede}, ${tenantId}, 'Altra sede')`;
+  const sezioni = {
+    scopo: 'Tenere **pulita** la cucina',
+    campo_applicazione: '',
+    responsabilita: '- Responsabile HACCP',
+    modalita_operative: '',
+    monitoraggio: '',
+    azioni_correttive: '',
+    verifica: '',
+    documenti_collegati: '',
+  };
+  const procedura = async (
+    titolo: string,
+    sedeId: string | null,
+    approvata: boolean,
+    archiviata = false,
+  ) => {
+    const id = randomUUID();
+    await admin`insert into procedura (id, tenant_id, sede_id, titolo, sezioni, stato, archiviata, creata_da)
+      values (${id}, ${tenantId}, ${sedeId}, ${titolo}, ${admin.json(sezioni)}, ${approvata ? 'approvata' : 'bozza'}, ${archiviata}, ${utente})`;
+    if (!approvata) return;
+    const firma = randomUUID();
+    await admin`insert into firma (id, tenant_id, utente_id, entita_tipo, entita_id, azione, hash_contenuto, metodo)
+      values (${firma}, ${tenantId}, ${utente}, 'procedura', ${id}, 'approva', ${'e'.repeat(64)}, 'conferma_autenticata')`;
+    await admin`insert into procedura_versione (tenant_id, procedura_id, sede_id, numero, contenuto, firma_id, approvata_da, approvata_il)
+      values (${tenantId}, ${id}, ${sedeId}, 2, ${admin.json({
+        titolo,
+        tipologie: [],
+        sezioni,
+        sezioniPiano: [{ chiave: 'pulizia', titolo: 'Pulizia' }],
+        modelliRegistro: [],
+        puntiControllo: [
+          { id: randomUUID(), nome: 'Cella 1', sedeId: sede },
+          { id: randomUUID(), nome: 'Cella altrove', sedeId: altraSede },
+        ],
+      })}, ${firma}, ${utente}, '2026-09-10T08:00:00Z')`;
+  };
+  await procedura('Pulizia e sanificazione', null, true);
+  await procedura('Allergeni', sede, false);
+  await procedura('Procedura di un altro locale', altraSede, true);
+  await procedura('Vecchia procedura', null, true, true);
+  // Strumento con una verifica nel periodo (con certificato) e una fuori periodo.
+  const strumento = randomUUID();
+  await admin`insert into strumento_misura (id, tenant_id, sede_id, nome, tipo, codice, unita_misura, prossima_verifica_il)
+    values (${strumento}, ${tenantId}, ${sede}, 'Termometro sonda', 'sonda', 'T-01', '°C', '2027-04-01')`;
+  const certificato = await fileSede('Rapporto taratura.pdf');
+  await admin`insert into verifica_strumento (tenant_id, sede_id, strumento_id, tipo, eseguita_il, eseguita_da_testo, valore_riferimento, valore_letto, tolleranza, esito, certificati, registrato_da)
+    values (${tenantId}, ${sede}, ${strumento}, 'taratura', '2026-10-05', 'Laboratorio Metro', 0, 0.3, 0.5, 'entro_tolleranza', ${[certificato]}, ${utente}),
+           (${tenantId}, ${sede}, ${strumento}, 'verifica', '2026-08-05', 'Giulia', null, null, null, 'entro_tolleranza', '{}', ${utente})`;
+  // Voce di campionamento con un esito nel periodo (con referto).
+  const voce = randomUUID();
+  await admin`insert into voce_campionamento (id, tenant_id, sede_id, nome, matrice, oggetto, pericolo_testo, laboratorio)
+    values (${voce}, ${tenantId}, ${sede}, 'Tampone piano lavoro', 'superficie', 'Piano di lavoro', 'Listeria', 'Lab Alfa')`;
+  const referto = await fileSede('Referto 77.pdf');
+  await admin`insert into esito_analisi (tenant_id, sede_id, voce_id, campionato_il, laboratorio, numero_referto, risultati, esito, referti, registrato_da)
+    values (${tenantId}, ${sede}, ${voce}, '2026-10-12', 'Lab Alfa', 'R-77', '[]', 'soddisfacente', ${[referto]}, ${utente})`;
+  // Riesame firmato e uno in bozza del piano in vigore.
+  const firmaRiesame = randomUUID();
+  await admin`insert into firma (id, tenant_id, utente_id, entita_tipo, entita_id, azione, hash_contenuto, metodo)
+    values (${firmaRiesame}, ${tenantId}, ${utente}, 'riesame_piano', ${piano}, 'approva', ${'f'.repeat(64)}, 'conferma_autenticata')`;
+  await admin`insert into riesame_piano (tenant_id, piano_id, stato, eseguito_il, esito, eseguito_da_testo, modifiche, firma_id, firmato_il, firmato_da, registrato_da)
+    values (${tenantId}, ${piano}, 'firmato', '2026-09-20', 'modifiche_necessarie', 'Marco Bianchi', 'Nuovo CCP', ${firmaRiesame}, '2026-09-20T10:00:00Z', ${utente}, ${utente}),
+           (${tenantId}, ${piano}, 'bozza', '2026-10-20', 'nessuna_modifica', 'Marco Bianchi', null, null, null, null, ${utente})`;
   return { tenantId, sede, utente };
 }
 
@@ -132,6 +209,44 @@ describe('pacchetto ispezione e NC', () => {
     expect(d.nc[0]?.rilevataDa).toBe('Giulia');
   });
 
+  it('F-252: procedure in vigore, strumenti, analisi e riesami della sede', async () => {
+    const { tenantId, sede } = await azienda();
+    const d = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiAutocontrolloIspezione(tx, { sedeId: sede, dal: '2026-10-01', al: '2026-10-31' }),
+    );
+    expect(d.procedure.map((p) => p.titolo)).toEqual(['Pulizia e sanificazione']);
+    expect(d.procedure[0]).toMatchObject({
+      aziendale: true,
+      versione: 2,
+      approvataIl: '2026-09-10',
+      approvataDa: 'Giulia',
+      sezioniPiano: ['Pulizia'],
+      puntiControllo: ['Cella 1'],
+    });
+    expect(d.procedure[0]?.sezioni[0]).toEqual({
+      titolo: 'Scopo',
+      testo: 'Tenere **pulita** la cucina',
+    });
+    expect(d.strumenti.strumenti).toMatchObject([{ nome: 'Termometro sonda', codice: 'T-01' }]);
+    expect(d.strumenti.verifiche).toHaveLength(1);
+    expect(d.strumenti.verifiche[0]).toMatchObject({
+      tipo: 'taratura',
+      valoreLetto: 0.3,
+      certificati: ['Rapporto taratura.pdf'],
+    });
+    expect(d.analisi.esiti).toMatchObject([
+      { voce: 'Tampone piano lavoro', numeroReferto: 'R-77', referti: ['Referto 77.pdf'] },
+    ]);
+    expect(d.riesami.piani).toHaveLength(1);
+    expect(d.riesami.piani[0]?.riesami).toMatchObject([
+      { esito: 'modifiche_necessarie', modifiche: 'Nuovo CCP', firmatoIl: '2026-09-20' },
+    ]);
+    expect(d.allegati.map((a) => [a.cartella, a.nome])).toEqual([
+      ['strumenti/rapporti', 'Rapporto taratura.pdf'],
+      ['analisi/referti', 'Referto 77.pdf'],
+    ]);
+  });
+
   it('nomi di file sicuri nello ZIP', () => {
     expect(nomeSicuro('../../Contratto è.pdf')).toBe('Contratto-e.pdf');
     expect(nomeSicuro('')).toBe('file');
@@ -155,6 +270,8 @@ describe('pacchetto ispezione e NC', () => {
       expect(f?.nome_originale).toBe('pacchetto-ispezione-2026-10-01-2026-10-31.zip');
       const zip = unzipSync(readFileSync(join(cartella, f?.chiave_storage ?? '')));
       expect(Object.keys(zip).sort()).toEqual([
+        'analisi/campionamento-ed-esiti.pdf',
+        'analisi/referti/001-2026-10-12-Tampone-piano-lavoro-Referto-77.pdf',
         'ddt/2026-10-02-DDT-145-2026-pagina-1.jpg',
         'documenti/001-Contratto-Disinfestazione-e.pdf',
         'documenti/elenco-documenti.pdf',
@@ -162,7 +279,11 @@ describe('pacchetto ispezione e NC', () => {
         'manuale-haccp/versione-1-Manuale-HACCP.pdf',
         'non-conformita.pdf',
         'piano/Piano-HACCP-versione-1.pdf',
+        'piano/riesami.pdf',
+        'procedure/01-Pulizia-e-sanificazione-versione-2.pdf',
         'registri.pdf',
+        'strumenti/rapporti/001-2026-10-05-Termometro-sonda-Rapporto-taratura.pdf',
+        'strumenti/strumenti-e-verifiche.pdf',
       ]);
       const manifestBytes = zip['manifest.json'] ?? new Uint8Array();
       expect(createHash('sha256').update(manifestBytes).digest('hex')).toBe(e?.impronta);
@@ -170,7 +291,7 @@ describe('pacchetto ispezione e NC', () => {
         file: { percorso: string; sha256: string; byte: number }[];
         manualeHaccp: string | null;
       };
-      expect(manifest.file).toHaveLength(7);
+      expect(manifest.file).toHaveLength(13);
       expect(manifest.manualeHaccp).toBe('manuale-haccp/versione-1-Manuale-HACCP.pdf');
       for (const voce of manifest.file) {
         const b = zip[voce.percorso] ?? new Uint8Array();

@@ -50,3 +50,13 @@ export {
   type DatiEtichettaPdf,
   type FormatoEtichettaPdf,
 } from './etichetta.js';
+export {
+  pdfAnalisiIspezione,
+  pdfProcedura,
+  pdfRiesami,
+  pdfStrumentiIspezione,
+  type DatiAnalisiIspezionePdf,
+  type DatiProceduraPdf,
+  type DatiRiesamiPdf,
+  type DatiStrumentiIspezionePdf,
+} from './autocontrollo-ispezione.js';

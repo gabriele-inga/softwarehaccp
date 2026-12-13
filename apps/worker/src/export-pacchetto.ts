@@ -2,7 +2,9 @@
  * F-079: pacchetto per l'ispezione (ZIP) di una sede in un periodo: piano HACCP in vigore
  * (aziendale e della sede), registri e non conformità del periodo, elenco dei documenti validi
  * con i loro file, i DDT del periodo (F-140), il manuale HACCP della sede in `manuale-haccp/`
- * (F-174) e `manifest.json` con dimensione e SHA-256 di ogni file.
+ * (F-174), il sistema di autocontrollo (F-252: procedure in vigore, strumenti e verifiche, piano
+ * di campionamento ed esiti con i referti, riesami firmati) e `manifest.json` con dimensione e
+ * SHA-256 di ogni file.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -17,16 +19,21 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  pdfAnalisiIspezione,
   pdfElencoDocumenti,
   pdfNc,
   pdfPiano,
+  pdfProcedura,
   pdfRegistri,
+  pdfRiesami,
+  pdfStrumentiIspezione,
   type DatiElencoDocumenti,
   type DocumentoPdf,
   type Intestazione,
 } from '@haccp/pdf-templates';
 import { dataLocale } from '@haccp/shared';
 import { zipSync } from 'fflate';
+import { datiAutocontrolloIspezione } from './export-autocontrollo-ispezione.js';
 import type { Genera } from './export.js';
 import { datiNc } from './export-nc.js';
 import { datiPiano } from './export-piano.js';
@@ -77,11 +84,42 @@ export async function pacchettoIspezione(
     documento: pdfNc(o.intestazione, await datiNc(tx, o.sedeId, o.dal, o.al), o.adesso),
   });
 
+  // F-252: sistema di autocontrollo (procedure, strumenti, analisi, riesami) con i file.
+  const allegati: { percorso: string; contenuto: Uint8Array }[] = [];
+  const autocontrollo = await datiAutocontrolloIspezione(tx, o);
+  for (const [i, p] of autocontrollo.procedure.entries())
+    pdf.push({
+      percorso: `procedure/${String(i + 1).padStart(2, '0')}-${nomeSicuro(p.titolo)}-versione-${String(p.versione)}.pdf`,
+      documento: pdfProcedura(o.intestazione, p, o.adesso),
+    });
+  pdf.push({
+    percorso: 'strumenti/strumenti-e-verifiche.pdf',
+    documento: pdfStrumentiIspezione(o.intestazione, autocontrollo.strumenti, o.adesso),
+  });
+  pdf.push({
+    percorso: 'analisi/campionamento-ed-esiti.pdf',
+    documento: pdfAnalisiIspezione(o.intestazione, autocontrollo.analisi, o.adesso),
+  });
+  pdf.push({
+    percorso: 'piano/riesami.pdf',
+    documento: pdfRiesami(o.intestazione, autocontrollo.riesami, o.adesso),
+  });
+  for (const a of autocontrollo.allegati) {
+    const contenuto = await o.archivio.leggi(a.chiaveStorage);
+    if (!contenuto) continue;
+    // Un numero progressivo per cartella evita nomi uguali (stesso giorno, stesso file).
+    const n = allegati.filter((x) => x.percorso.startsWith(`${a.cartella}/`)).length + 1;
+    allegati.push({
+      percorso: `${a.cartella}/${String(n).padStart(3, '0')}-${nomeSicuro(a.prefisso)}-${nomeSicuro(a.nome)}`,
+      contenuto,
+    });
+  }
+
   // Documenti validi oggi (senza scadenza o non scaduti) con il file della versione corrente.
   const oggi = dataLocale(o.adesso);
   const categorie = new Map((await elencoCategorie(tx)).map((c) => [c.id, c.nome]));
-  const allegati: { percorso: string; contenuto: Uint8Array }[] = [];
   const elenco: DatiElencoDocumenti['documenti'] = [];
+  let numeroDocumento = 0;
   // F-174: il manuale HACCP della sede (versione in vigore) in evidenza, in una cartella sua.
   const manuale = await leggiManualeSede(tx, o.sedeId);
   let percorsoManuale: string | null = null;
@@ -96,7 +134,7 @@ export async function pacchettoIspezione(
       if (contenuto) {
         percorso = eManuale
           ? `manuale-haccp/versione-${String(v.numero)}-${nomeSicuro(v.nomeFile)}`
-          : `documenti/${String(allegati.length + 1).padStart(3, '0')}-${nomeSicuro(v.nomeFile)}`;
+          : `documenti/${String(++numeroDocumento).padStart(3, '0')}-${nomeSicuro(v.nomeFile)}`;
         allegati.push({ percorso, contenuto });
         if (eManuale) percorsoManuale = percorso;
       }
