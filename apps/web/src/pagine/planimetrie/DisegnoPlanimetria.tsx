@@ -22,10 +22,11 @@ export interface MarcatoreDisegno {
 }
 
 const RAGGIO = 22;
+// F-247: colori dai token del design system (cambiano col tema chiaro/scuro).
 const RIEMPIMENTO: Record<TipoMarcatore, string> = {
-  attrezzatura: '#1f2937',
-  punto: '#b45309',
-  nota: '#ffffff',
+  attrezzatura: 'fill-neutro-900',
+  punto: 'fill-stato-attenzione',
+  nota: 'fill-superficie',
 };
 
 /** Punto toccato in coordinate normalizzate (0–1) rispetto al riquadro dell'elemento. */
@@ -78,7 +79,7 @@ export function DisegnoPlanimetria({
       role="img"
       aria-label={etichetta}
       data-testid="disegno-planimetria"
-      className={`block h-auto w-full rounded-md border border-bordo bg-white ${onTocco ? 'cursor-crosshair touch-manipulation' : ''}`}
+      className={`block h-auto w-full rounded-md border border-bordo bg-superficie ${onTocco ? 'cursor-crosshair touch-manipulation' : ''}`}
       onClick={
         onTocco
           ? (e) => {
@@ -89,7 +90,7 @@ export function DisegnoPlanimetria({
     >
       <defs>
         <pattern id={`${id}-griglia`} width="50" height="50" patternUnits="userSpaceOnUse">
-          <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#e5e1da" strokeWidth="2" />
+          <path d="M 50 0 L 0 0 0 50" fill="none" className="stroke-neutro-200" strokeWidth="2" />
         </pattern>
         {colori.map((c) => (
           <marker
@@ -150,7 +151,7 @@ export function DisegnoPlanimetria({
               cy={m.y * h}
               r={RAGGIO + 12}
               fill="none"
-              stroke="#2563eb"
+              className="stroke-tono-info"
               strokeWidth="6"
             />
           ) : null}
@@ -158,8 +159,7 @@ export function DisegnoPlanimetria({
             cx={m.x * w}
             cy={m.y * h}
             r={RAGGIO}
-            fill={RIEMPIMENTO[m.tipo]}
-            stroke="#1f2937"
+            className={`${RIEMPIMENTO[m.tipo]} stroke-neutro-900`}
             strokeWidth="4"
             strokeDasharray={m.inattivo ? '6 4' : undefined}
           />
@@ -170,7 +170,7 @@ export function DisegnoPlanimetria({
             textAnchor="middle"
             fontSize="24"
             fontWeight="bold"
-            fill={m.tipo === 'nota' ? '#1f2937' : '#ffffff'}
+            className={m.tipo === 'nota' ? 'fill-neutro-900' : 'fill-superficie'}
           >
             {i + 1}
           </text>
