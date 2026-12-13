@@ -65,6 +65,8 @@ export * from './riesame.js';
 export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
+export * from './dati-normativi/pacchetti-tipologia.js';
+export * from './questionario-piano.js';
 export * from './manuale-autocontrollo.js';
 export * from './lotti-produzione.js';
 export * from './spedizioni.js';

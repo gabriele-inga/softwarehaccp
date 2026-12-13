@@ -195,6 +195,8 @@ const voceV1 = {
 const V2 = 'b2b20000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let proposteAperte: unknown[] = [];
+/** F-153: bozza senza fasi (il questionario si propone solo lì). */
+let senzaFasi = false;
 const riesameVuoto = {
   piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
   configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
@@ -259,7 +261,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           versioneInVigoreId: null,
           sezioni,
           modificabile,
-          fasi,
+          fasi: senzaFasi ? [] : fasi,
           diagrammaFileId: null,
           pericoli,
           puntiCritici: [puntoCritico],
@@ -313,6 +315,8 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       [`PATCH /versioni/${V1}/sezioni/${SZ2}`]: () => json({ ...sezioni[1], contenuto: 'Testo' }),
       [`PUT /versioni/${V1}/sezioni/ordine`]: () => json({ sezioni }),
       [`DELETE /versioni/${V1}/sezioni/${SZ2}`]: () => new Response(null, { status: 204 }),
+      [`POST /versioni/${V1}/questionario`]: () =>
+        json({ fasi: 3, sezioniCompilate: ['processo'], sezioniSaltate: ['attivita'] }, 201),
     };
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -320,6 +324,7 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
 }
 beforeEach(() => {
   proposteAperte = [];
+  senzaFasi = false;
   corpi = [];
   prodottiVersione = { congelati: false, prodotti: [] };
 });
@@ -750,6 +755,56 @@ describe('piano HACCP', () => {
         { precedenti: [] },
       );
     });
+  });
+
+  it('questionario (F-153): fasi proposte per tipologia, modificabili, ed esito', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    await screen.findAllByText('F1 · Ricevimento');
+    // Con fasi già presenti il questionario non si propone.
+    expect(screen.queryByText('Prepara la bozza con il questionario')).toBeNull();
+    cleanup();
+    senzaFasi = true;
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    fireEvent.click(await screen.findByText('Prepara la bozza con il questionario'));
+    fireEvent.change(screen.getByLabelText('Tipo di attività'), { target: { value: 'negozio' } });
+    const fasiGruppo = screen.getByRole('group', { name: 'Fasi di lavoro' });
+    expect(within(fasiGruppo).getByLabelText('Cottura')).toHaveProperty('checked', false);
+    expect(within(fasiGruppo).getByLabelText('Esposizione e vendita')).toHaveProperty(
+      'checked',
+      true,
+    );
+    fireEvent.click(within(fasiGruppo).getByLabelText('Conservazione dei congelati'));
+    fireEvent.click(screen.getByLabelText('Affettatrice'));
+    fireEvent.change(screen.getByLabelText('Prodotti (facoltativo)'), {
+      target: { value: 'Salumi e formaggi' },
+    });
+    const esitoAxe = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esitoAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara la bozza' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/questionario`)?.corpo).toEqual({
+        tipologia: 'negozio',
+        fasi: [
+          'ricevimento',
+          'stoccaggio_ambiente',
+          'stoccaggio_refrigerato',
+          'esposizione_vendita',
+        ],
+        attrezzature: ['affettatrice'],
+        prodotti: 'Salumi e formaggi',
+      });
+    });
+    expect(
+      await screen.findByText(
+        'Bozza preparata: 3 fasi nel diagramma. Sezioni compilate: Diagramma di flusso. Sezioni lasciate com’erano perché già scritte: Descrizione dell’attività.',
+      ),
+    ).toBeDefined();
   });
 
   it('F-330: descrizione dei prodotti della versione, con le voci da completare', async () => {

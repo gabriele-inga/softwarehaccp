@@ -267,6 +267,25 @@ export const testiPiano = {
     ignoraDi: 'Ignora: {{descrizione}}',
     prepara: 'Prepara la revisione',
   },
+  // F-153: piano guidato da questionario (prepara solo la struttura, da rivedere).
+  questionarioPiano: {
+    titolo: 'Prepara la bozza con il questionario',
+    spiegazione:
+      'Rispondi a poche domande sull’attività: il questionario crea le fasi del diagramma e compila le sezioni ancora vuote con le tue risposte e con cosa resta da descrivere. Non scrive l’analisi dei pericoli, i punti critici né alcun limite: la bozza va rivista, completata e approvata con il consulente HACCP.',
+    tipologia: 'Tipo di attività',
+    fasi: 'Fasi di lavoro',
+    aiutoFasi:
+      'Proposte in base al tipo di attività: togli quelle che non fai e aggiungi le altre. Potrai rinominarle e collegarle nel diagramma.',
+    attrezzature: 'Attrezzature presenti',
+    prodotti: 'Prodotti (facoltativo)',
+    aiutoProdotti: 'Per esempio: primi piatti, dolci da forno, panini da asporto.',
+    prepara: 'Prepara la bozza',
+    preparazione: 'Preparazione…',
+    esito_one: 'Bozza preparata: {{count}} fase nel diagramma.',
+    esito_other: 'Bozza preparata: {{count}} fasi nel diagramma.',
+    compilate: 'Sezioni compilate: {{sezioni}}.',
+    saltate: 'Sezioni lasciate com’erano perché già scritte: {{sezioni}}.',
+  },
   prodottiPiano: {
     titolo: 'Descrizione dei prodotti',
     congelati: 'Schede dei prodotti finiti come erano all’approvazione di questa versione.',

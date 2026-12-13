@@ -72,6 +72,7 @@ import { rotteRiesame } from './riesame/rotte.js';
 import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
+import { rotteQuestionarioPiano } from './piano/questionario.js';
 import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
 import { rotteSpedizioni } from './spedizioni/rotte.js';
@@ -280,6 +281,7 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
+        rotteQuestionarioPiano(t, dipendenze); // F-153
         rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
         rotteLottiProduzione(t, dipendenze); // F-204
         rotteSpedizioni(t, dipendenze); // F-205
