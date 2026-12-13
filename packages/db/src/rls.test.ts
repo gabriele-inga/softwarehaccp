@@ -136,6 +136,7 @@ describe('ruoli e configurazione RLS', () => {
       'layout_etichetta',
       'locale',
       'lotto',
+      'lotto_blocco',
       'lotto_produzione',
       'lotto_produzione_consumo',
       'manuale_autocontrollo',

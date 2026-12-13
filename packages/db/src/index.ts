@@ -493,6 +493,9 @@ export {
 export * from './lotti-produzione.js';
 // F-205: clienti delle spedizioni e spedizioni dei lotti.
 export * from './spedizioni.js';
+// F-206: albero di tracciabilità e blocco dei lotti coinvolti.
+export * from './tracciabilita.js';
+export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

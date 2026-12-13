@@ -90,6 +90,8 @@ export const lottoPubblico = (r: Awaited<ReturnType<typeof elencoLotti>>[number]
   registrazioneId: r.lotto.registrazioneId,
   ricevutoIl: r.lotto.ricevutoIl.toISOString(),
   esaurito: r.lotto.esauritoIl !== null,
+  bloccato: r.motivoBlocco !== null,
+  motivoBlocco: r.motivoBlocco,
 });
 
 /** Lettura delle materie prime: anagrafica, oppure chi registra i controlli in qualche sede. */

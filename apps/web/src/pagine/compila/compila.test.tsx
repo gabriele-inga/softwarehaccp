@@ -208,6 +208,8 @@ function rispondi(dati: object = compilazione) {
               registrazioneId: null,
               ricevutoIl: new Date().toISOString(),
               esaurito: false,
+              bloccato: false,
+              motivoBlocco: null,
             })),
           },
           201,

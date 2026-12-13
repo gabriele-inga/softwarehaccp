@@ -65,6 +65,7 @@ export function PaginaLotti() {
                 l.fornitore,
                 t('giacenza.ricevuto', { data: giorno(l.ricevutoIl) }),
                 l.esaurito ? t('giacenza.esaurito') : null,
+                l.bloccato ? t('giacenza.bloccato', { motivo: l.motivoBlocco ?? '—' }) : null,
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -80,6 +81,17 @@ export function PaginaLotti() {
                 })}
               >
                 {t('tracciabilita.apri')}
+              </Link>
+              <Link
+                to="/t/$tenantId/tracciabilita/clienti"
+                params={{ tenantId }}
+                search={{ lotto: l.id }}
+                className="flex min-h-tocco items-center font-medium text-accento underline"
+                aria-label={t('tracciabilita.clientiDi', {
+                  nome: t('voce', { materia: l.materia, codice: l.codice }),
+                })}
+              >
+                {t('tracciabilita.clienti')}
               </Link>
               {scrive ? (
                 <button

@@ -98,6 +98,7 @@ import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
 import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
+import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -626,6 +627,19 @@ const clientiSpedizioni = createRoute({
   path: '/spedizioni/clienti',
   component: PaginaClientiSpedizioni,
 });
+// F-206: albero di tracciabilità fino ai clienti, simulazione di richiamo e blocco dei lotti.
+const richiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/tracciabilita/clienti',
+  component: PaginaRichiamo,
+  validateSearch: (search: Record<string, unknown>): { lotto?: string; produzione?: string } => {
+    const uuid = (v: unknown) =>
+      typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined;
+    const lotto = uuid(search['lotto']);
+    const produzione = uuid(search['produzione']);
+    return { ...(lotto ? { lotto } : {}), ...(produzione ? { produzione } : {}) };
+  },
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -903,6 +917,7 @@ const alberoRotte = radice.addChildren([
     codiciLotto,
     spedizioni,
     clientiSpedizioni,
+    richiamo,
 
     // ── fine corsia A ──
     // ── corsia B ──

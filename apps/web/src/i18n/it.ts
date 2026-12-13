@@ -36,6 +36,7 @@ import { testiAnteprima } from './it/anteprima.js';
 import { testiManualeAutocontrollo } from './it/manuale-autocontrollo.js';
 import { testiLottiProduzione } from './it/lotti-produzione.js';
 import { testiSpedizioni } from './it/spedizioni.js';
+import { testiRichiamo } from './it/richiamo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -89,6 +90,7 @@ export const it = {
   ...testiManualeAutocontrollo,
   ...testiLottiProduzione,
   ...testiSpedizioni,
+  ...testiRichiamo,
 
   // ── fine corsia A ──
   // ── corsia B ──

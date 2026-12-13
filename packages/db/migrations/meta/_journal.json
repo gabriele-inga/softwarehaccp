@@ -1233,6 +1233,20 @@
       "when": 1797102649121,
       "tag": "0175_clienti_spedizioni_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1797106292986,
+      "tag": "0176_blocco_lotti",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1797106295021,
+      "tag": "0177_blocco_lotti_rls",
+      "breakpoints": true
     }
   ]
 }

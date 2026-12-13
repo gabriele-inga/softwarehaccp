@@ -210,6 +210,7 @@ export async function bloccaLottiDaConsumare(
             sedeId: lotto.sedeId,
             quantita: lotto.quantita,
             esauritoIl: lotto.esauritoIl,
+            bloccato: sql<boolean>`exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
             consumato: consumatoDaLotto,
           })
           .from(lotto)
@@ -375,7 +376,7 @@ export async function eliminaLottoProduzione(tx: Tx, id: string): Promise<boolea
   return r.length > 0;
 }
 
-/** Lotti ricevuti in giacenza nella sede, con il residuo (null se la quantità manca). */
+/** Lotti ricevuti in giacenza (non bloccati, F-206) nella sede, con il residuo (null se la quantità manca). */
 export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
   const righe = await tx
     .select({
@@ -392,7 +393,13 @@ export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
-    .where(and(eq(lotto.sedeId, sedeId), isNull(lotto.esauritoIl)))
+    .where(
+      and(
+        eq(lotto.sedeId, sedeId),
+        isNull(lotto.esauritoIl),
+        sql`not exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
+      ),
+    )
     .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))
     .limit(2000);
   return righe.map((r) => ({

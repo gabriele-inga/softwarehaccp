@@ -460,6 +460,10 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
             const l = bloccati.lotti.find((x) => x.id === c.lottoId);
             if (l?.sedeId !== sedeId || l.esauritoIl !== null)
               throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
+            if (l.bloccato)
+              throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
+                lottoId: l.id,
+              });
             if (l.quantita !== null && arrotonda(l.quantita - l.consumato) < c.quantita)
               throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
                 lottoId: l.id,

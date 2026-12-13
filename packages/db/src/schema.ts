@@ -3459,6 +3459,41 @@ export const spedizioneRiga = pgTable(
   ],
 );
 
+/**
+ * F-206: blocco di un lotto ricevuto (richiamo o sospetto): finché la riga esiste il lotto non si
+ * usa in produzione né nelle preparazioni. Lo sblocco cancella la riga (resta nell'audit).
+ */
+export const lottoBlocco = pgTable(
+  'lotto_blocco',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    motivo: text('motivo').notNull(),
+    bloccatoDa: uuid('bloccato_da')
+      .notNull()
+      .references(() => utente.id),
+    bloccatoIl: timestamp('bloccato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('lotto_blocco_lotto_key').on(t.tenantId, t.lottoId),
+    foreignKey({
+      name: 'lotto_blocco_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_blocco_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_blocco_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

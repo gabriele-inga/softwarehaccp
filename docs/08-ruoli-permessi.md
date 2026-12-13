@@ -103,6 +103,11 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Vedere le spedizioni della sede e il CSV: `registri` in lettura; registrarle: `registri` in scrittura (anche il Dipendente); eliminarle: approvazione su `registri`.
 - Capacità dedicate (profili "Produzione" e "Magazzino") con F-248.
 
+## Tracciabilità fino ai clienti e richiamo (F-206, corsia A)
+- Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `registri` in lettura sulla sede.
+- Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `registri` (Admin, Responsabile HACCP, Consulente; il Dipendente no).
+- Capacità dedicate ai richiami con F-244/F-248.
+
 ## Test obbligatori (per ogni endpoint)
 - Ruolo senza permesso → 403.
 - Stessa risorsa ma sede fuori ambito → 404.
