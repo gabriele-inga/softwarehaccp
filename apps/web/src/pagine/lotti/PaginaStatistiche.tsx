@@ -55,7 +55,10 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
     >
       <h2 className="hidden font-semibold print:block">{intestazione}</h2>
       {s.valoriIncompleti ? (
-        <p role="note" className="rounded-md border border-stato-attenzione bg-superficie p-3 text-sm">
+        <p
+          role="note"
+          className="rounded-md border border-stato-attenzione bg-superficie p-3 text-sm"
+        >
           {t('valoriIncompleti')}
         </p>
       ) : null}
