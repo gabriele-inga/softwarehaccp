@@ -4,6 +4,7 @@
  * attuale.
  */
 import {
+  fontiProdottiManuale,
   leggiFile,
   leggiPiano,
   leggiVersionePiano,
@@ -16,6 +17,7 @@ import type { DatiPiano, DiagrammaFasiPdf, StatoVersionePiano } from '@haccp/pdf
 import {
   disponiDiagramma,
   NODO,
+  prodottiDelManuale,
   puntiFreccia,
   schemaSnapshotPiano,
   type SnapshotPiano,
@@ -76,9 +78,12 @@ export async function datiPiano(
   if (!v || !p) throw new Error('versione del piano non trovata');
   const stato = v.stato as StatoVersionePiano;
   const congelato = (stato === 'approvata' || stato === 'superata') && v.snapshot !== null;
-  const snapshot = congelato
+  // F-330: le versioni non congelate leggono anche le schede dei prodotti attuali, come
+  // `snapshotPiano` dell'api; quelle congelate usano quelle salvate (assenti prima di F-330).
+  const attuale = congelato ? null : await snapshotVersione(tx, v.id);
+  const snapshot: SnapshotPiano | null = congelato
     ? schemaSnapshotPiano.parse(v.snapshot)
-    : await snapshotVersione(tx, v.id);
+    : attuale && { ...attuale, prodotti: prodottiDelManuale(await fontiProdottiManuale(tx)) };
   if (!snapshot) throw new Error('versione del piano non trovata');
   const versioni = await versioniPiano(tx, p.id);
   const nomi = await nomiUtenti(
