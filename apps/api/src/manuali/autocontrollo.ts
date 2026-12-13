@@ -14,6 +14,7 @@ import {
   creaManualeAutocontrollo,
   datiIntestazioneExport,
   datiManualeAutocontrollo,
+  fontiProdottiManuale,
   leggiAzienda,
   leggiExport,
   leggiManualeAutocontrollo,
@@ -35,6 +36,7 @@ import {
   dataLocale,
   intestazioneExport,
   LOGO_MAX_BYTE_EXPORT,
+  prodottiDelManuale,
   schemaErrore,
   schemaManualeAutocontrollo,
   schemaManualeGenerato,
@@ -88,6 +90,14 @@ export const CSP_ANTEPRIMA =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 /** Versione del manuale (F-174) in attesa di approvazione, se c'è. */
+/** Dati del sistema per il manuale della sede, con le schede dei prodotti finiti (F-322). */
+async function datiManuale(tx: Tx, tenantId: string, sedeId: string, adesso: Date) {
+  return {
+    ...(await datiManualeAutocontrollo(tx, tenantId, sedeId, dataLocale(adesso))),
+    prodotti: prodottiDelManuale(await fontiProdottiManuale(tx)),
+  };
+}
+
 async function versioneInAttesa(tx: Tx, sedeId: string) {
   const m = await leggiManualeSede(tx, sedeId);
   const d = m ? await leggiDocumento(tx, m.documentoId) : null;
@@ -103,9 +113,7 @@ async function pubblico(
   r: RigaManualeAutocontrollo | null,
 ): Promise<ManualeAutocontrollo> {
   const azienda = await leggiAzienda(tx, ctx.tenantId);
-  const dati = r
-    ? await datiManualeAutocontrollo(tx, ctx.tenantId, sedeId, dataLocale(new Date()))
-    : null;
+  const dati = r ? await datiManuale(tx, ctx.tenantId, sedeId, new Date()) : null;
   const nomi = r
     ? await nomiUtenti(tx, [r.aggiornatoDa, ...(r.generatoDa ? [r.generatoDa] : [])])
     : null;
@@ -196,7 +204,7 @@ export function rotteManualeAutocontrollo(
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         const r = await leggiManualeAutocontrollo(tx, sedeId);
         if (!r) throw nonTrovato();
-        const dati = await datiManualeAutocontrollo(tx, ctx.tenantId, sedeId, dataLocale(adesso));
+        const dati = await datiManuale(tx, ctx.tenantId, sedeId, adesso);
         return {
           contenuto: contenutoManualeAutocontrollo(tipologiaDi(r.tipologia), testiDi(r), dati),
           intestazione: await datiIntestazioneExport(tx, ctx.tenantId, sedeId),

@@ -15,11 +15,19 @@
  * quella tipologia (i pacchetti per tipologia con contenuti verificati sono F-104).
  *
  * Il manuale si **compone dai dati del sistema** (anagrafica e dati legali, sede, locali,
- * attrezzature, addetti, piano HACCP approvato, procedure in vigore, registri, piano di pulizia,
+ * attrezzature, addetti, schede dei prodotti finiti, piano HACCP approvato, procedure in vigore, registri, piano di pulizia,
  * strumenti, campionamento, formazione, fornitori, riesame) più il testo libero dei capitoli.
  * Ciò che manca non si inventa: compare come voce "Da completare".
  */
 import { z } from 'zod';
+import type { DatiGrafoRicette } from './allergeni.js';
+import { ALLERGENI_UE } from './dati-normativi/allergeni-ue.js';
+import { datiEtichettaDaRiga, TIPI_DATA_ETICHETTA } from './etichetta.js';
+import {
+  CAMPI_SCHEDA_PRODOTTO,
+  componiSchedaProdotto,
+  type CampiSchedaProdotto,
+} from './scheda-prodotto.js';
 import {
   DA_DEFINIRE,
   modelloProcedura,
@@ -49,6 +57,7 @@ export const BLOCCHI_DATI_MANUALE = [
   'impresa',
   'locali',
   'organigramma',
+  'prodotti',
   'diagramma',
   'pericoli',
   'pulizie',
@@ -158,7 +167,7 @@ const CAPITOLI: readonly CapitoloManuale[] = [
     parte: 'inquadramento',
     titolo: 'Descrizione dei prodotti',
     paragrafiWord: ['§21 E'],
-    dati: null,
+    dati: 'prodotti',
     procedure: [],
     guida: guida('Per ciascun prodotto o gruppo di prodotti indicare:', [
       'ingredienti',
@@ -648,9 +657,96 @@ export const schemaDatiManuale = z
       punti: z.array(z.object({ nome: testo, modello: testo, locale: nullo })),
     }),
     riesame: z.object({ eseguitoIl: testo, esito: testo, eseguitoDa: testo }).nullable(),
+    /**
+     * Schede dei prodotti finiti attivi (F-322, ricette di tipo «prodotto»): testi
+     * dell'operatore, composizione e allergeni dalle ricette, durata e conservazione
+     * dall'etichetta. Valgono per tutta l'azienda (le ricette non hanno sede).
+     */
+    prodotti: z.array(
+      z.object({
+        nome: testo,
+        campi: z.object({
+          origineMaterie: nullo,
+          caratteristiche: nullo,
+          trasformazione: nullo,
+          confezionamento: nullo,
+          distribuzione: nullo,
+          criteri: nullo,
+          usoPrevisto: nullo,
+          consumatori: nullo,
+        }),
+        /** Materie prime (con i semilavorati attraversati tra parentesi). */
+        ingredienti: z.array(testo),
+        /** Nomi degli allergeni dell'Allegato II del Reg. (UE) 1169/2011. */
+        contiene: z.array(testo),
+        tracce: z.array(testo),
+        /** `false` se a qualche materia prima mancano i dati sugli allergeni. */
+        completo: z.boolean(),
+        etichetta: z
+          .object({
+            tipoData: z.enum(TIPI_DATA_ETICHETTA).nullable(),
+            giorniDurata: z.number().int().nullable(),
+            conservazione: nullo,
+            istruzioniUso: nullo,
+          })
+          .nullable(),
+        /** Ultima modifica della scheda (`null` = mai compilata). */
+        aggiornatoIl: nullo,
+      }),
+    ),
   })
   .meta({ id: 'DatiManualeAutocontrollo' });
 export type DatiManuale = z.infer<typeof schemaDatiManuale>;
+
+/** Righe lette dal DB per le schede prodotto del manuale (`fontiProdottiManuale` di `@haccp/db`). */
+export interface FontiProdottiManuale {
+  grafo: DatiGrafoRicette;
+  schede: readonly ({ ricettaId: string; aggiornatoIl: Date | null } & Record<
+    keyof DatiManuale['prodotti'][number]['campi'],
+    string | null
+  >)[];
+  etichette: ReadonlyMap<string, Parameters<typeof datiEtichettaDaRiga>[0]>;
+}
+
+const nomiAllergeni = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
+
+/**
+ * Schede dei prodotti finiti attivi per il capitolo «Descrizione dei prodotti», in ordine di
+ * nome: la stessa composizione della scheda prodotto (F-322), con i nomi degli allergeni.
+ */
+export function prodottiDelManuale(f: FontiProdottiManuale): DatiManuale['prodotti'] {
+  const schede = new Map(f.schede.map((s) => [s.ricettaId, s]));
+  return f.grafo.ricette
+    .filter((r) => r.attiva && r.tipo === 'prodotto')
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
+    .map((r) => {
+      const riga = schede.get(r.id) ?? null;
+      const e = f.etichette.get(r.id);
+      const s = componiSchedaProdotto(
+        r.id,
+        f.grafo,
+        riga
+          ? (Object.fromEntries(
+              CAMPI_SCHEDA_PRODOTTO.map((c) => [c, riga[c]]),
+            ) as CampiSchedaProdotto)
+          : null,
+        e ? datiEtichettaDaRiga(e) : null,
+        riga?.aggiornatoIl ?? null,
+      );
+      return {
+        nome: s.nome,
+        campi: s.campi,
+        ingredienti: s.ingredienti.map((i) =>
+          i.via.length > 0 ? `${i.nome} (in ${i.via.join(' → ')})` : i.nome,
+        ),
+        contiene: s.contiene.map((a) => nomiAllergeni.get(a) ?? a),
+        tracce: s.tracce.map((a) => nomiAllergeni.get(a) ?? a),
+        completo: s.completo,
+        etichetta: s.etichetta,
+        aggiornatoIl: s.aggiornatoIl,
+      };
+    });
+}
 
 // ── Composizione ──
 
@@ -728,6 +824,14 @@ function mancanzeDati(blocco: BloccoDatiManuale | null, d: DatiManuale): string[
       break;
     case 'procedure':
       if (!d.procedure.some((p) => p.versione !== null)) m.push('Procedure operative approvate');
+      break;
+    case 'prodotti':
+      if (d.prodotti.length === 0) m.push('Prodotti finiti (ricette di tipo «prodotto»)');
+      else {
+        const senza = d.prodotti.filter((p) => p.aggiornatoIl === null).length;
+        if (senza > 0) m.push(`Schede prodotto da compilare (${String(senza)})`);
+        if (d.prodotti.some((p) => !p.completo)) m.push('Allergeni di alcune materie prime');
+      }
       break;
     case 'registri':
       if (d.registri.punti.length === 0) m.push('Registri e punti di controllo della sede');

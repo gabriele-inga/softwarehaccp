@@ -11,6 +11,7 @@ import {
   aggiungiVersione,
   audit,
   datiManualeAutocontrollo,
+  fontiProdottiManuale,
   inserisciFileGenerato,
   leggiCategoria,
   leggiDocumento,
@@ -22,6 +23,7 @@ import type { DatiManualeAutocontrolloPdf } from '@haccp/pdf-templates';
 import {
   contenutoManualeAutocontrollo,
   dataLocale,
+  prodottiDelManuale,
   type ParametriManualeAutocontrollo,
 } from '@haccp/shared';
 import { contestoSistema } from './coda.js';
@@ -32,7 +34,10 @@ export async function datiManuale(
   tx: Tx,
   o: { tenantId: string; sedeId: string; p: ParametriManualeAutocontrollo; adesso: Date },
 ): Promise<DatiManualeAutocontrolloPdf> {
-  const dati = await datiManualeAutocontrollo(tx, o.tenantId, o.sedeId, dataLocale(o.adesso));
+  const dati = {
+    ...(await datiManualeAutocontrollo(tx, o.tenantId, o.sedeId, dataLocale(o.adesso))),
+    prodotti: prodottiDelManuale(await fontiProdottiManuale(tx)),
+  };
   return contenutoManualeAutocontrollo(o.p.tipologia, o.p.capitoli, dati);
 }
 

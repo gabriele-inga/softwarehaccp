@@ -97,6 +97,8 @@ export const testiManualeAutocontrollo = {
       attrezzature: 'Attrezzature attive: {{n}}',
       responsabili: 'Responsabile HACCP: {{elenco}}',
       addetti: 'Addetti della sede: {{n}}',
+      prodotti: 'Prodotti finiti attivi: {{n}} · schede compilate: {{compilate}}',
+      prodottiElenco: 'Prodotti: {{elenco}}',
       piano: 'Piano «{{titolo}}», versione {{numero}}',
       fasi: 'Fasi del processo: {{n}}',
       pericoli: 'Pericoli analizzati: {{n}} · CCP e CP: {{punti}}',

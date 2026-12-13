@@ -6,6 +6,7 @@ import {
   contenutoManualeAutocontrollo,
   PARTI_MANUALE,
   procedureDelCapitolo,
+  prodottiDelManuale,
   schemaSalvaManualeAutocontrollo,
   testiDiPartenza,
   type DatiManuale,
@@ -37,6 +38,7 @@ const vuoti: DatiManuale = {
   procedure: [],
   registri: { modelli: [], punti: [] },
   riesame: null,
+  prodotti: [],
 };
 
 describe('struttura del manuale di autocontrollo (F-210)', () => {
@@ -186,5 +188,141 @@ describe('composizione dei capitoli', () => {
       'Cucina tradizionale',
     );
     expect(contenutoManualeAutocontrollo('bar', testi, vuoti)).toEqual(c);
+  });
+});
+
+describe('schede prodotto nel capitolo «Descrizione dei prodotti» (F-322 → F-210)', () => {
+  const ricetta = (id: string, nome: string, tipo: string, attiva = true) => ({
+    id,
+    nome,
+    tipo,
+    attiva,
+    resaPercentuale: null,
+    pesoPorzioneG: null,
+    porzioniPerRicetta: null,
+  });
+  const materia = (id: string, nome: string, allergeni: string[] | null) => ({
+    id,
+    nome,
+    scheda: {
+      nutrienti: null,
+      riferimentoNutrienti: '100g',
+      allergeni,
+      tracce: [],
+      pesoUnitarioG: null,
+      densitaGMl: null,
+    },
+  });
+  const grafo = {
+    ricette: [
+      ricetta('r-torta', 'Torta di mele', 'prodotto'),
+      ricetta('r-base', 'Pasta frolla', 'semilavorato'),
+      ricetta('r-pane', 'Pane', 'prodotto'),
+      ricetta('r-vecchio', 'Biscotti', 'prodotto', false),
+    ],
+    righe: [
+      {
+        ricettaId: 'r-torta',
+        materiaPrimaId: 'm-mele',
+        sottoRicettaId: null,
+        quantita: 1,
+        unita: 'kg',
+      },
+      {
+        ricettaId: 'r-torta',
+        materiaPrimaId: null,
+        sottoRicettaId: 'r-base',
+        quantita: 1,
+        unita: 'kg',
+      },
+      {
+        ricettaId: 'r-base',
+        materiaPrimaId: 'm-farina',
+        sottoRicettaId: null,
+        quantita: 1,
+        unita: 'kg',
+      },
+      {
+        ricettaId: 'r-pane',
+        materiaPrimaId: 'm-lievito',
+        sottoRicettaId: null,
+        quantita: 1,
+        unita: 'kg',
+      },
+    ],
+    materie: [
+      materia('m-mele', 'Mele', []),
+      materia('m-farina', 'Farina di grano', ['glutine']),
+      materia('m-lievito', 'Lievito', null),
+    ],
+  };
+  const campiVuoti = {
+    origineMaterie: null,
+    caratteristiche: null,
+    trasformazione: null,
+    confezionamento: null,
+    distribuzione: null,
+    criteri: null,
+    usoPrevisto: null,
+  };
+
+  it('solo i prodotti attivi, per nome, con allergeni per nome ed etichetta', () => {
+    const prodotti = prodottiDelManuale({
+      grafo,
+      schede: [
+        {
+          ricettaId: 'r-torta',
+          aggiornatoIl: new Date('2026-12-01T10:00:00Z'),
+          ...campiVuoti,
+          consumatori: 'Tutti',
+        },
+      ],
+      etichette: new Map([
+        [
+          'r-torta',
+          {
+            denominazione: null,
+            quantitaNetta: null,
+            unitaQuantita: null,
+            tipoData: 'scadenza',
+            giorniDurata: 3,
+            conservazione: 'In frigorifero',
+            istruzioniUso: null,
+            operatore: null,
+            origine: null,
+            quid: [],
+            mostraNutrizione: false,
+            mostraTracce: false,
+          },
+        ],
+      ]),
+    });
+    expect(prodotti.map((p) => p.nome)).toEqual(['Pane', 'Torta di mele']);
+    const [pane, torta] = prodotti;
+    expect(torta?.contiene).toEqual(['Cereali contenenti glutine']);
+    expect(torta?.ingredienti).toContain('Farina di grano (in Pasta frolla)');
+    expect(torta?.campi.consumatori).toBe('Tutti');
+    expect(torta?.etichetta).toMatchObject({ tipoData: 'scadenza', giorniDurata: 3 });
+    expect(torta?.completo).toBe(true);
+    // Lievito senza dati sugli allergeni: incompleto; scheda mai compilata.
+    expect(pane?.completo).toBe(false);
+    expect(pane?.aggiornatoIl).toBeNull();
+    expect(pane?.etichetta).toBeNull();
+
+    const capitolo = componiCapitoli('ristorante', {}, { ...vuoti, prodotti }).find(
+      (c) => c.chiave === 'prodotti',
+    );
+    expect(capitolo?.dati).toBe('prodotti');
+    expect(capitolo?.daCompletare).toEqual(
+      expect.arrayContaining([
+        'Schede prodotto da compilare (1)',
+        'Allergeni di alcune materie prime',
+      ]),
+    );
+  });
+
+  it('senza prodotti il capitolo lo segnala', () => {
+    const capitolo = componiCapitoli('ristorante', {}, vuoti).find((c) => c.chiave === 'prodotti');
+    expect(capitolo?.daCompletare).toContain('Prodotti finiti (ricette di tipo «prodotto»)');
   });
 });

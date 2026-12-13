@@ -118,6 +118,12 @@ function LinkDati({
           {testo}
         </Link>
       );
+    case 'prodotti':
+      return (
+        <Link to="/t/$tenantId/impostazioni/ricette" params={p} className={classiLink}>
+          {testo}
+        </Link>
+      );
     case 'diagramma':
     case 'pericoli':
       return pianoId ? (
@@ -230,6 +236,16 @@ function righeDati(
             ]
           : []),
         t('conteggi.addetti', { n: d.organigramma.addetti.length }),
+      ];
+    case 'prodotti':
+      return [
+        t('conteggi.prodotti', {
+          n: d.prodotti.length,
+          compilate: d.prodotti.filter((p) => p.aggiornatoIl !== null).length,
+        }),
+        ...(d.prodotti.length > 0
+          ? [t('conteggi.prodottiElenco', { elenco: d.prodotti.map((p) => p.nome).join(', ') })]
+          : []),
       ];
     case 'diagramma':
       return d.piano

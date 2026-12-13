@@ -57,6 +57,7 @@ const dati: DatiManualePdf = {
   procedure: [{ titolo: 'Frigoriferi', aziendale: false, versione: 1, approvataIl: '2026-12-01' }],
   registri: { modelli: [{ nome: 'Temperature', tipo: 'temperatura' }], punti: [] },
   riesame: null,
+  prodotti: [],
 };
 
 const manuale: DatiManualeAutocontrolloPdf = {
@@ -92,6 +93,62 @@ const manuale: DatiManualeAutocontrolloPdf = {
 };
 
 describe('pdf del manuale di autocontrollo (F-210)', () => {
+  it('capitolo dei prodotti: una scheda per prodotto, campi vuoti da completare', () => {
+    const d = pdfManualeAutocontrollo(
+      { azienda: 'T' },
+      {
+        ...manuale,
+        capitoli: [
+          {
+            chiave: 'prodotti',
+            parte: 'inquadramento',
+            titolo: 'Descrizione dei prodotti',
+            dati: 'prodotti',
+            testo: '',
+            daCompletare: [],
+            procedure: [],
+          },
+        ],
+        dati: {
+          ...dati,
+          prodotti: [
+            {
+              nome: 'Torta <di> mele',
+              campi: {
+                origineMaterie: null,
+                caratteristiche: null,
+                trasformazione: 'Cottura in forno',
+                confezionamento: null,
+                distribuzione: null,
+                criteri: null,
+                usoPrevisto: null,
+                consumatori: null,
+              },
+              ingredienti: ['Mele', 'Farina (in Frolla)'],
+              contiene: ['Cereali contenenti glutine'],
+              tracce: ['Uova'],
+              completo: true,
+              etichetta: {
+                tipoData: 'scadenza',
+                giorniDurata: 3,
+                conservazione: 'In frigorifero',
+                istruzioniUso: null,
+              },
+              aggiornatoIl: null,
+            },
+          ],
+        },
+      },
+      new Date(0),
+    );
+    expect(d.html).toContain('<h4>Torta &lt;di&gt; mele</h4>');
+    expect(d.html).toContain('<th>Trasformazione</th><td>Cottura in forno</td>');
+    expect(d.html).toContain('Cereali contenenti glutine · può contenere tracce di Uova');
+    expect(d.html).toContain('3 giorni (da consumarsi entro)');
+    expect(d.html).toContain('<th>Conservazione e distribuzione</th><td>In frigorifero</td>');
+    expect(d.html).toContain('<th>Uso previsto</th><td><span class="mancante">da completare');
+  });
+
   it('impagina indice, parti, dati del sistema, testo e voci da completare', () => {
     const d = pdfManualeAutocontrollo({ azienda: 'Trattoria' }, manuale, new Date());
     expect(d.html).toContain('<h1>Manuale di autocontrollo</h1>');
