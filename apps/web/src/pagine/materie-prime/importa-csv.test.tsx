@@ -122,9 +122,8 @@ describe('import/export CSV delle schede (F-312)', () => {
   it('export, anteprima senza errori e conferma', async () => {
     rispondi(false);
     await apriPagina(`/t/${T}/impostazioni/schede-materie`);
-    expect(
-      screen.getByRole('link', { name: 'Scarica le schede in CSV' }).getAttribute('href'),
-    ).toBe(`/api/v1/t/${T}/materie-prime/schede.csv`);
+    // F-237: il CSV si apre nel visualizzatore (da cui si scarica).
+    expect(screen.getByRole('button', { name: 'Scarica le schede in CSV' })).toBeDefined();
     await scegliFile('nome\nFarina\nBurro\n');
     fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));
     expect(await screen.findByText('Nessun errore: 2 righe pronte da importare.')).toBeDefined();

@@ -12,13 +12,15 @@ import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryEsportazione } from '../../api/export.js';
+import { queryEsportazione, urlEsportazione } from '../../api/export.js';
 import {
   queryStampeEtichette,
   useRistampaEtichetteProdotto,
   useStampaEtichetteProdotto,
 } from '../../api/stampe-etichetta.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { useFormatiAttivi } from '../etichette-interne/formati.js';
 
@@ -199,6 +201,7 @@ function SceltaFormatoAdatto({
 /** Stato del PDF in preparazione (come `ScaricaPdf`). */
 function StatoPdf({ tenantId, exportId }: { tenantId: string; exportId: string }) {
   const { t } = useTranslation('moduli');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const q = useQuery(queryEsportazione(tenantId, exportId));
   const e: Export | undefined = q.data;
   if (!e || e.stato === 'in_coda' || e.stato === 'in_corso')
@@ -209,14 +212,14 @@ function StatoPdf({ tenantId, exportId }: { tenantId: string; exportId: string }
     );
   if (e.stato === 'completato' && e.url)
     return (
-      <a
-        href={e.url}
-        target="_blank"
-        rel="noopener"
-        className="min-h-tocco self-start font-medium underline"
+      <ApriFile
+        sorgente={sorgenteUrl(tAnteprima('nomi.stampaEtichette'), () =>
+          urlEsportazione(tenantId, e.id),
+        )}
+        className="min-h-tocco self-start text-left font-medium underline"
       >
         {t('apriPdf')}
-      </a>
+      </ApriFile>
     );
   return e.stato === 'errore' ? (
     <span className="text-sm text-stato-critico">{t('errore')}</span>

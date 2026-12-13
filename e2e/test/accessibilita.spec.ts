@@ -134,6 +134,7 @@ for (const schema of ['light', 'dark'] as const) {
         '/impostazioni/punti-controllo',
         '/preparazione-controllo', // F-229
         '/procedure', // F-231
+        '/documenti/manuale/autocontrollo', // F-210
         '/profilo', // F-247 (scelta del tema)
       ]) {
         await pronta(page, p === '/profilo' ? p : `${t}${p}`);
