@@ -1,5 +1,5 @@
 /** Profilo regionale (F-230): Regione, adempimenti, esempi da aggiungere, permessi. */
-import { FUNZIONALITA } from '@haccp/shared';
+import { ESEMPI_REGIONALI, FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -94,7 +94,7 @@ const adempimento = {
 function rispondi(
   configura: boolean,
   corpi: { k: string; corpo: unknown }[],
-  regione: string | null = 'lazio',
+  regione: string | null = 'molise',
 ) {
   fetchFinto.mockImplementation((url, init) => {
     const metodo = init?.method ?? 'GET';
@@ -123,10 +123,10 @@ describe('profilo regionale', () => {
     await apriPagina(`/t/${T}/impostazioni/regione`);
     expect(await screen.findByText('Aggiornamento alimentaristi')).toBeDefined();
     expect(screen.getByText('Fonte: Delibera di esempio')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Apri l’atto' }).getAttribute('rel')).toContain(
-      'noopener',
-    );
-    expect(screen.getAllByText('Lazio').length).toBeGreaterThan(0);
+    // F-329: anche il Molise ha esempi, con il loro collegamento: tutti in una nuova scheda sicura.
+    for (const a of screen.getAllByRole('link', { name: 'Apri l’atto' }))
+      expect(a.getAttribute('rel')).toContain('noopener');
+    expect(screen.getAllByText('Molise').length).toBeGreaterThan(0);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -186,9 +186,16 @@ describe('profilo regionale', () => {
       });
     });
     cleanup();
-    rispondi(true, [], 'lombardia');
-    await apriPagina(`/t/${T}/impostazioni/regione`);
-    expect(await screen.findByText(/la ricerca non ha trovato un atto verificato/)).toBeDefined();
+    // Dal F-329 ogni Regione ha esempi: il caso «senza esempi» si prova togliendone uno.
+    const esempiMolise = ESEMPI_REGIONALI.molise;
+    delete ESEMPI_REGIONALI.molise;
+    try {
+      rispondi(true, [], 'molise');
+      await apriPagina(`/t/${T}/impostazioni/regione`);
+      expect(await screen.findByText(/la ricerca non ha trovato un atto verificato/)).toBeDefined();
+    } finally {
+      ESEMPI_REGIONALI.molise = esempiMolise;
+    }
   });
 
   it('senza gestione: solo lettura', async () => {

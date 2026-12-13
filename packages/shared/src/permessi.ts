@@ -29,6 +29,14 @@ export const FUNZIONALITA = [
   'dashboard',
   'export',
   'audit',
+  // F-248 (corsia A): moduli di produzione e tracciabilità, separati da `registri` e
+  // `anagrafica` per i profili "Produzione" e "Magazzino". I default replicano i permessi
+  // che quei moduli usavano prima (vedi MATRICE_DEFAULT).
+  'produzione',
+  'spedizioni',
+  'richiami',
+  'food_cost',
+  'report',
 ] as const;
 export type Funzionalita = (typeof FUNZIONALITA)[number];
 
@@ -87,6 +95,11 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     dashboard: L,
     export: S,
     audit: L,
+    produzione: GA,
+    spedizioni: GA,
+    richiami: GA,
+    food_cost: G,
+    report: L,
   },
   responsabile_haccp: {
     anagrafica: L,
@@ -102,6 +115,11 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     dashboard: L,
     export: S,
     audit: L,
+    produzione: SA,
+    spedizioni: SA,
+    richiami: SA,
+    food_cost: L,
+    report: L,
   },
   dipendente: {
     anagrafica: NO,
@@ -117,6 +135,11 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     dashboard: NO,
     export: NO,
     audit: NO,
+    produzione: S,
+    spedizioni: S,
+    richiami: S,
+    food_cost: NO,
+    report: L,
   },
   consulente: {
     anagrafica: S,
@@ -132,6 +155,11 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     dashboard: L,
     export: S,
     audit: L,
+    produzione: L,
+    spedizioni: L,
+    richiami: L,
+    food_cost: S,
+    report: L,
   },
   auditor: {
     anagrafica: L,
@@ -148,6 +176,11 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     // Solo il pacchetto ispezione (l'export completo è una capacità del solo Admin).
     export: S,
     audit: NO,
+    produzione: L,
+    spedizioni: L,
+    richiami: L,
+    food_cost: L,
+    report: L,
   },
 };
 
@@ -174,6 +207,53 @@ export const CAPACITA_RUOLO: Readonly<Record<Ruolo, readonly Capacita[]>> = {
   consulente: [],
   auditor: [],
 };
+
+/**
+ * F-248: profili di permesso predefiniti. Sono punti di partenza: nell'editor dei permessi di un
+ * membro (F-021) si applicano come override e si possono cambiare voce per voce prima di
+ * salvare. Le funzioni non elencate restano al predefinito del ruolo. Nessun valore normativo:
+ * è l'organizzazione del lavoro scelta dall'azienda. ESEMPIO – valore dimostrativo.
+ */
+export const PROFILI_PERMESSI = ['produzione', 'magazzino'] as const;
+export type ProfiloPermessi = (typeof PROFILI_PERMESSI)[number];
+
+export const VOCI_PROFILI_PERMESSI: Readonly<
+  Record<ProfiloPermessi, Partial<Record<Funzionalita, Permesso>>>
+> = {
+  // Chi produce: registra i lotti di produzione e i controlli, vede spedizioni e richiami.
+  produzione: { registri: S, produzione: S, spedizioni: L, richiami: L, report: L, food_cost: NO },
+  // Chi gestisce il magazzino: riceve la merce (registri), spedisce, vede produzione e richiami.
+  magazzino: { registri: S, produzione: L, spedizioni: S, richiami: L, report: L, food_cost: NO },
+};
+
+/**
+ * Override di un profilo per un ambito (`sedeId` null = tutte le sedi), già ridotti al tetto del
+ * ruolo: sostituiscono gli override dello stesso ambito sulle funzioni del profilo.
+ */
+export function applicaProfilo<V extends OverridePiatto>(
+  voci: readonly V[],
+  profilo: ProfiloPermessi,
+  sedeId: string | null,
+  tetti: Readonly<Record<Funzionalita, Permesso>>,
+): OverridePiatto[] {
+  const nuove = (Object.entries(VOCI_PROFILI_PERMESSI[profilo]) as [Funzionalita, Permesso][]).map(
+    ([funzionalita, permesso]) => ({
+      funzionalita,
+      sedeId,
+      ...limitaAlTetto(permesso, tetti[funzionalita]),
+    }),
+  );
+  const toccate = new Set(nuove.map((v) => v.funzionalita));
+  return [...voci.filter((v) => !(v.sedeId === sedeId && toccate.has(v.funzionalita))), ...nuove];
+}
+
+/** Voce di override come la scambia l'api dei permessi (F-021). */
+export interface OverridePiatto {
+  funzionalita: Funzionalita;
+  sedeId: string | null;
+  livello: Livello;
+  approvazione: boolean;
+}
 
 export function livelloAlmeno(livello: Livello, minimo: Livello): boolean {
   return RANGO[livello] >= RANGO[minimo];

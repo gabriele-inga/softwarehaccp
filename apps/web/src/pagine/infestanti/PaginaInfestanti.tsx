@@ -25,6 +25,8 @@ import {
 } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl, urlPresente } from '../../componenti/anteprima/sorgenti.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { StatoPunto } from '../punti/StatoPunto.js';
 
@@ -77,13 +79,18 @@ function Planimetria({
       </h2>
       {planimetria.error ? <AvvisoErrore errore={planimetria.error} /> : null}
       {planimetria.data?.url ? (
-        <a href={planimetria.data.url} target="_blank" rel="noreferrer">
+        <ApriFile
+          sorgente={sorgenteUrl(t('planimetria'), async () =>
+            urlPresente((await planimetria.refetch()).data?.url),
+          )}
+          className="block w-full"
+        >
           <img
             src={planimetria.data.url}
             alt={t('planimetriaAlt')}
             className="max-h-96 w-full rounded-md border border-bordo object-contain"
           />
-        </a>
+        </ApriFile>
       ) : null}
       {planimetria.isSuccess && !fileId ? (
         <p className="text-neutro-600">{t('nessunaPlanimetria')}</p>

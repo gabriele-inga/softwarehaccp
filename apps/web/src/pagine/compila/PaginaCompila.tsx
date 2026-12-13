@@ -15,6 +15,8 @@ import { queryPlanimetria } from '../../api/infestanti.js';
 import { queryCompilazione, queryOggi, useRegistra, type InCoda } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl, urlPresente } from '../../componenti/anteprima/sorgenti.js';
 import { DdtRicevimento } from '../lotti/DdtRicevimento.js';
 import { LottiRicevimento } from '../lotti/LottiRicevimento.js';
 import { ModuloCompilazione, RiepilogoLimiti } from './ModuloCompilazione.js';
@@ -96,13 +98,18 @@ function PlanimetriaPostazioni({ tenantId, sedeId }: { tenantId: string; sedeId:
       <summary className="min-h-tocco cursor-pointer content-center font-medium">
         {t('planimetria')}
       </summary>
-      <a href={url} target="_blank" rel="noreferrer" className="mt-2 block">
+      <ApriFile
+        sorgente={sorgenteUrl(t('planimetria'), async () =>
+          urlPresente((await planimetria.refetch()).data?.url),
+        )}
+        className="mt-2 block w-full"
+      >
         <img
           src={url}
           alt={t('planimetriaAlt')}
           className="mb-3 w-full rounded-md border border-bordo object-contain"
         />
-      </a>
+      </ApriFile>
     </details>
   );
 }
