@@ -268,5 +268,37 @@ export const testiPiano = {
     usoPrevisto: 'Uso previsto: {{testo}}',
     daCompletare: 'da completare',
     apriRicette: 'Apri le ricette e le schede prodotto',
+    // F-331: scheda completa dallo snapshot della versione, in sola lettura.
+    apriScheda: 'Scheda completa di «{{nome}}»',
+    soloLettura:
+      'Scheda in sola lettura, come è nella versione del piano. Le schede si modificano dalle ricette.',
+    soloLetturaCongelata:
+      'Scheda in sola lettura, come è stata approvata e firmata con questa versione. Le modifiche alle ricette valgono dalla prossima versione.',
+    modifica: 'Modifica le schede attuali nelle ricette',
+    voci: {
+      origineMaterie: 'Origine delle materie prime',
+      composizione: 'Composizione',
+      allergeniScheda: 'Allergeni (Reg. UE 1169/2011, All. II)',
+      caratteristiche: 'Caratteristiche',
+      trasformazione: 'Trasformazione',
+      confezionamento: 'Confezionamento',
+      distribuzione: 'Conservazione e distribuzione',
+      durata: 'Durata (dall’etichetta)',
+      istruzioniUso: 'Istruzioni per l’uso',
+      criteri: 'Criteri microbiologici o chimici',
+      usoPrevisto: 'Uso previsto',
+      consumatori: 'Consumatori destinatari',
+      aggiornata: 'Ultima modifica della scheda',
+    },
+    tracce: '{{elenco}} · può contenere tracce di {{tracce}}',
+    giorni: '{{n}} giorni',
+    giorniTipo: '{{n}} giorni ({{tipo}})',
+    tipiData: {
+      scadenza: 'da consumarsi entro',
+      tmc: 'da consumarsi preferibilmente entro',
+      tmc_mese: 'da consumarsi preferibilmente entro la fine del mese',
+    },
+    nessunaVoce: '—',
+    maiCompilata: 'mai compilata',
   },
 } as const;
