@@ -85,6 +85,16 @@ import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
+import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPreparazioneControllo.js';
+import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
+import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
+import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
+import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
+import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
+import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
+import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
+import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -540,6 +550,62 @@ const ispettore = createRoute({
   path: '/ispettore',
   component: PaginaIspettore,
 });
+// F-229: preparazione al controllo (autovalutazione) della sede corrente.
+const preparazioneControllo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/preparazione-controllo',
+  component: PaginaPreparazioneControllo,
+});
+// F-221: strumenti di misura della sede corrente e scheda (tarature e verifiche).
+const impostazioniStrumenti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/strumenti',
+  component: PaginaStrumenti,
+});
+const schedaStrumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/strumenti/$sedeId/$strumentoId',
+  component: PaginaStrumento,
+});
+// F-228: riesame periodico del piano (scadenza, registro, firma).
+const riesamePiano = createRoute({
+  getParentRoute: () => tenant,
+  path: '/piano/$pianoId/riesame',
+  component: PaginaRiesame,
+});
+// F-222: piano di campionamento della sede corrente e scheda della voce (esiti di laboratorio).
+const analisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi',
+  component: PaginaAnalisi,
+});
+const voceAnalisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi/$sedeId/$voceId',
+  component: PaginaVoceAnalisi,
+});
+// F-231: procedure operative dell'azienda e catalogo dei modelli.
+const procedure = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure',
+  component: PaginaProcedure,
+});
+const schedaProcedura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure/$proceduraId',
+  component: PaginaProcedura,
+});
+// F-204: lotti di produzione della sede corrente e formato dei codici lotto dell'azienda.
+const lottiProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti-produzione',
+  component: PaginaLottiProduzione,
+});
+const codiciLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/codici-lotto',
+  component: PaginaCodiciLotto,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -804,6 +870,16 @@ const alberoRotte = radice.addChildren([
     manualeHaccp,
     storicoPulizie,
     datiLegali,
+    preparazioneControllo,
+    impostazioniStrumenti,
+    schedaStrumento,
+    riesamePiano,
+    analisi,
+    voceAnalisi,
+    procedure,
+    schedaProcedura,
+    lottiProduzione,
+    codiciLotto,
 
     // ── fine corsia A ──
     // ── corsia B ──

@@ -3,10 +3,15 @@
  * Ogni modulo ha il suo file `demo/dati/<modulo>.ts` con `export async function semina…(ctx)`
  * e si aggiunge qui sotto, in ordine di dipendenza. Questo file lo modifica solo la corsia A.
  */
+import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaDatiLegali } from './dati-legali.js';
+import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaManuali } from './manuali.js';
+import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
+import { seminaRiesame } from './riesame.js';
+import { seminaStrumenti } from './strumenti.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
@@ -16,4 +21,15 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
 
   // F-171: titolare, SCIA e visura camerale.
   await seminaDatiLegali(ctx);
+  // F-221: strumenti di misura, tarature e verifiche (uno in scadenza, uno fuori tolleranza).
+  await seminaStrumenti(ctx);
+  // F-228: riesame periodico del piano firmato, con il prossimo in scadenza.
+  await seminaRiesame(ctx);
+  // F-222: piano di campionamento collegato ai pericoli, un esito soddisfacente e uno non
+  // soddisfacente con la sua NC.
+  await seminaAnalisi(ctx);
+  // F-231: procedure operative dal catalogo (una approvata con firma, una aziendale in bozza).
+  await seminaProcedure(ctx);
+  // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
+  await seminaLottiProduzione(ctx);
 }

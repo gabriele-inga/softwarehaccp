@@ -61,6 +61,7 @@ export function PaginaDashboard({
   registra: boolean;
 }) {
   const { t } = useTranslation('dashboard');
+  const { t: tAuto } = useTranslation('autovalutazione');
   const [periodo, setPeriodo] = useState<PeriodoDashboard>('oggi');
   const dati = useQuery(queryDashboard(tenantId, sedeId, periodo));
   const { sedi } = useSedeCorrente(tenantId);
@@ -99,6 +100,18 @@ export function PaginaDashboard({
           <ChevronRight aria-hidden="true" className="size-5 text-neutro-600" />
         </Link>
       ) : null}
+      {/* F-229: preparazione al controllo della sede (autovalutazione dai dati). */}
+      <Link
+        to="/t/$tenantId/preparazione-controllo"
+        params={{ tenantId }}
+        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-superficie px-4 py-2 shadow-scheda hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:outline-accento"
+      >
+        <span className="flex flex-col">
+          <span className="font-medium">{tAuto('apri')}</span>
+          <span className="text-sm text-neutro-600">{tAuto('apriDescrizione')}</span>
+        </span>
+        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
+      </Link>
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {d ? (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

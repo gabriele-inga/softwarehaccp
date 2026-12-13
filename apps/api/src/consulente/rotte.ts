@@ -15,7 +15,6 @@ import { schemaClienti, schemaErrore, statoCliente } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { Auth } from '../auth/auth.js';
-import { stato as statoDueFattori } from '../auth/due-fattori/servizio.js';
 import { inviaErrore } from '../errori.js';
 
 export function rotteConsulente(
@@ -38,15 +37,6 @@ export function rotteConsulente(
       const sessione = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
       if (!sessione) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       const utenteId = sessione.user.id;
-      const df = await statoDueFattori(db, utenteId);
-      if (df.richiesta && !df.attiva) {
-        return inviaErrore(
-          reply,
-          403,
-          'DUE_FATTORI_DA_ATTIVARE',
-          'Attiva la verifica in due passaggi per continuare',
-        );
-      }
       const clienti = [];
       for (const m of await membershipAttive(db, utenteId)) {
         if (m.ruolo !== 'consulente' || m.statoTenant === 'disdetto') continue;

@@ -40,7 +40,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 const contesto = {
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
@@ -140,6 +139,8 @@ function rispondi(livello = 'gestione') {
           interventi: [],
         }),
       [`PATCH /sedi/${S}/attrezzature/${A1}`]: () => json({ ...attrezzatura, attiva: false }),
+      // F-221: strumenti di misura collegati.
+      [`GET /sedi/${S}/strumenti?attrezzatura=${A1}`]: () => json({ strumenti: [] }),
       [`GET /sedi/${S}/punti-controllo`]: () =>
         json({
           punti: [punto(P1, 'Frigo carni – temperatura', A1), punto(P2, 'Frigo latticini', null)],
