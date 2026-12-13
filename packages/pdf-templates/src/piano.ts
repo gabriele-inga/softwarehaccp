@@ -5,6 +5,11 @@
  * documento copre solo snapshot e approvazione: la stessa versione approvata ha sempre la stessa.
  */
 import { documentoPdf, escapa, type Intestazione } from './documento.js';
+import {
+  schedaProdotto,
+  STILI_PRODOTTO_FINITO,
+  type ProdottoFinitoPdf,
+} from './prodotti-finiti.js';
 
 export interface SnapshotPianoPdf {
   titolo: string;
@@ -30,6 +35,8 @@ export interface SnapshotPianoPdf {
     verifiche: string | null;
     responsabile: string | null;
   }[];
+  /** F-330: schede dei prodotti finiti (assenti nelle versioni congelate prima di F-330). */
+  prodotti?: ProdottoFinitoPdf[];
 }
 
 export type StatoVersionePiano =
@@ -167,6 +174,12 @@ ${x.contenuto.trim() ? markdownHtml(x.contenuto) : '<p class="nota">Sezione da c
 ${x.riferimenti.length ? `<p class="nota">Riferimenti: ${x.riferimenti.map(escapa).join('; ')}</p>` : ''}`,
     )
     .join('\n');
+  // F-330: descrizione dei prodotti e uso previsto, prima del diagramma di flusso.
+  const prodotti = !s.prodotti
+    ? ''
+    : `<h2>Descrizione dei prodotti</h2>
+<p class="nota">Schede dei prodotti finiti dalle ricette (composizione, allergeni, durata dall’etichetta e testi dell’operatore)${approvato ? ', come erano all’approvazione della versione' : ', alla data di stampa'}.</p>
+${s.prodotti.length > 0 ? s.prodotti.map(schedaProdotto).join('\n') : '<p class="nota">Nessun prodotto finito registrato: <span class="mancante">da completare</span>.</p>'}`;
   const diagramma = [
     d.diagramma && IMMAGINE.test(d.diagramma)
       ? `<h2>Diagramma di flusso</h2><img src="${d.diagramma}" alt="" style="max-width:100%;max-height:200mm">`
@@ -224,6 +237,7 @@ ${d.storico
 </tbody></table>`;
   const corpo = `<style>
 h3 { font-size: 10.5pt; margin: 4mm 0 1mm; break-after: avoid; }
+${STILI_PRODOTTO_FINITO}
 .riquadro { border: 0.3mm solid #c9c3b8; background: #f7f4ef; padding: 2mm 3mm; }
 .hash { font-family: monospace; font-size: 8pt; word-break: break-all; }
 .filigrana { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 80pt; font-weight: bold; color: rgba(160, 30, 30, 0.12); transform: rotate(-30deg); z-index: -1; }
@@ -232,6 +246,7 @@ ${filigrana}
 <h1>${escapa(s.titolo)}</h1>
 ${stato}
 ${sezioni}
+${prodotti}
 ${diagramma}
 ${fasi}
 ${pericoli}

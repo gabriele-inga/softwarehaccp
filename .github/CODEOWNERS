@@ -93,6 +93,10 @@
 /packages/shared/src/scheda-prodotto*          @Roby2708
 /apps/worker/src/export-scheda-prodotto*       @Roby2708
 /demo/dati/scheda-prodotto.ts                  @Roby2708
+# F-330: schede prodotto nel piano (lo snapshot del piano, apps/api/src/piano/snapshot.ts, resta comune).
+/apps/web/src/pagine/piano/ProdottiPiano.tsx   @Roby2708
+/apps/web/src/api/prodotti-piano.ts            @Roby2708
+/e2e/test/piano-prodotti.spec.ts               @Roby2708
 /packages/shared/src/contaminazione*           @Roby2708
 /demo/dati/contaminazione.ts                   @Roby2708
 /apps/worker/src/export-etichetta*             @Roby2708
@@ -190,6 +194,8 @@
 /docs/ricerche/F-325-esempi-regionali.md       @Roby2708
 /docs/ricerche/F-326-esempi-regionali.md       @Roby2708
 /docs/ricerche/F-327-esempi-regionali.md       @Roby2708
+/docs/ricerche/F-328-esempi-regionali.md       @Roby2708
+/docs/ricerche/F-329-esempio-molise.md         @Roby2708
 /apps/api/src/igiene/                          @Roby2708
 /packages/db/src/igiene-personale.ts           @Roby2708
 /packages/shared/src/igiene-personale.ts       @Roby2708
