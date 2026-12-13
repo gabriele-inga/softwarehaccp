@@ -4,11 +4,31 @@ import { describe, expect, it } from 'vitest';
 
 const tema = readFileSync(join(import.meta.dirname, 'tema.css'), 'utf8');
 
-function colore(nome: string): string {
-  const trovato = new RegExp(`--color-${nome}:\\s*(#[0-9a-f]{6})`, 'i').exec(tema);
-  if (!trovato?.[1]) throw new Error(`Token --color-${nome} mancante`);
-  return trovato[1];
+/** Corpo del primo blocco `{ … }` che segue `selettore` (i blocchi dei token non sono annidati). */
+function blocco(selettore: string): string {
+  const inizio = tema.indexOf(`${selettore} {`);
+  if (inizio < 0) throw new Error(`Blocco ${selettore} mancante`);
+  return tema.slice(inizio, tema.indexOf('\n}', inizio));
 }
+
+/** Token `--color-*` di un blocco, in ordine. */
+function colori(testo: string): Map<string, string> {
+  return new Map(
+    [...testo.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(
+      (m) => [m[1] ?? '', (m[2] ?? '').toLowerCase()] as const,
+    ),
+  );
+}
+
+const CHIARO = colori(blocco('@theme'));
+// F-247: il tema scuro ridefinisce ogni token di colore del tema chiaro.
+const SCURO = colori(blocco(":root[data-tema='scuro']"));
+const CARTA = colori(blocco('.tema-chiaro'));
+
+const TEMI = [
+  ['chiaro', CHIARO],
+  ['scuro', SCURO],
+] as const;
 
 // Luminanza relativa e rapporto di contrasto secondo WCAG 2.x.
 function luminanza(hex: string): number {
@@ -24,9 +44,16 @@ function contrasto(a: string, b: string): number {
   return (chiaro + 0.05) / (scuro + 0.05);
 }
 
-const BIANCO = '#ffffff';
+function inTema(valori: Map<string, string>) {
+  return (nome: string): string => {
+    const v = valori.get(nome);
+    if (!v) throw new Error(`Token --color-${nome} mancante`);
+    return v;
+  };
+}
 
-describe('token del tema', () => {
+describe.each(TEMI)('token del tema %s', (_nome, valori) => {
+  const colore = inTema(valori);
   it.each([
     ['stato-ok', 'stato-ok-sfondo'],
     ['stato-attenzione', 'stato-attenzione-sfondo'],
@@ -57,13 +84,22 @@ describe('token del tema', () => {
     ['tono-critico', 'tono-critico-sfondo'],
     ['tono-info', 'tono-info-sfondo'],
     ['tono-neutro', 'tono-neutro-sfondo'],
-    ['superficie', 'tono-critico-forte'],
+    ['tono-critico-forte-testo', 'tono-critico-forte'],
+    ['tono-critico-forte-testo', 'tono-critico-forte-hover'],
+    // F-247: testo secondario e toni sulle superfici dove compaiono
+    ['neutro-600', 'superficie-tenue'],
+    ['neutro-700', 'superficie'],
+    ['neutro-900', 'superficie'],
+    ['tono-critico', 'superficie'],
+    ['stato-critico', 'superficie'],
+    ['stato-attenzione', 'superficie'],
+    ['accento', 'superficie-tenue'],
   ])('%s su %s ha contrasto AA (≥ 4,5:1)', (testo, sfondo) => {
     expect(contrasto(colore(testo), colore(sfondo))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('il colore primario è leggibile su bianco (logo e titoli)', () => {
-    expect(contrasto(colore('primario'), BIANCO)).toBeGreaterThanOrEqual(4.5);
+  it('il colore primario è leggibile sulla superficie (logo e titoli)', () => {
+    expect(contrasto(colore('primario'), colore('superficie'))).toBeGreaterThanOrEqual(4.5);
   });
 
   // WCAG 1.4.11: bordi dei controlli e anello di focus ≥ 3:1 con ciò che li circonda.
@@ -72,6 +108,8 @@ describe('token del tema', () => {
     ['accento', 'superficie'],
     ['accento', 'sfondo'],
     ['barra-bordo', 'barra'],
+    ['bordo-controllo', 'superficie-tenue'],
+    ['tono-critico-forte', 'superficie'],
   ])('%s su %s è distinguibile come elemento grafico (≥ 3:1)', (a, b) => {
     expect(contrasto(colore(a), colore(b))).toBeGreaterThanOrEqual(3);
   });
@@ -86,5 +124,21 @@ describe('token del tema', () => {
       colore(`tono-${t}-sfondo`),
     );
     expect(new Set(toni).size).toBe(5);
+  });
+});
+
+describe('tema scuro (F-247)', () => {
+  it('ridefinisce tutti e soli i token di colore del tema chiaro', () => {
+    expect([...SCURO.keys()].sort()).toEqual([...CHIARO.keys()].sort());
+  });
+
+  it('cambia davvero superfici e testo', () => {
+    for (const nome of ['sfondo', 'superficie', 'neutro-900', 'primario']) {
+      expect(SCURO.get(nome)).not.toBe(CHIARO.get(nome));
+    }
+  });
+
+  it('la classe tema-chiaro ("carta") ripete esattamente i valori del tema chiaro', () => {
+    expect(CARTA).toEqual(CHIARO);
   });
 });

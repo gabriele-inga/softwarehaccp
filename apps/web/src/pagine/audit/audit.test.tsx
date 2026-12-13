@@ -131,9 +131,8 @@ describe('registro delle attività', () => {
     await waitFor(() => {
       expect(richieste).toContain('GET /audit?azione=crea');
     });
-    expect(screen.getByRole('link', { name: 'Scarica in CSV' }).getAttribute('href')).toBe(
-      `/api/v1/t/${T}/audit.csv?azione=crea`,
-    );
+    // F-237: il CSV si apre nel visualizzatore con i filtri correnti.
+    expect(screen.getByRole('button', { name: 'Scarica in CSV' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Verifica l’integrità del registro' }));
     expect(await screen.findByText('Registro integro: 3 voci verificate.')).toBeDefined();
   });

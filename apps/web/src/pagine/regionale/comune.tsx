@@ -10,7 +10,8 @@ import { AvvisoOk } from '../accesso/comune.js';
 import { LinkAllegato } from '../compila/CampoAllegato.js';
 import { StatoScadenzaDoc } from '../documenti/comune.js';
 
-export const classeCampo = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+export const classeCampo =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 export const nomeRegione = (c: CodiceRegione | null) =>
   REGIONI.find((r) => r.codice === c)?.nome ?? null;
 
@@ -111,7 +112,7 @@ export function RequisitiRegionali({
   return (
     <section
       aria-labelledby="requisiti-regionali"
-      className="flex flex-col gap-2 rounded-lg bg-white p-4"
+      className="flex flex-col gap-2 rounded-lg bg-superficie p-4"
     >
       <h2 id="requisiti-regionali" className="text-lg font-semibold">
         {t('requisiti')}

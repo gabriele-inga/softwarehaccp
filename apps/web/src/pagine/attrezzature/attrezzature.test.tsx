@@ -216,9 +216,8 @@ describe('attrezzature', () => {
       expect(router.state.location.pathname).toBe(`/t/${T}/attrezzature/${S}/${A1}`);
     });
     expect(await screen.findByRole('link', { name: 'Frigo carni – temperatura' })).toBeDefined();
-    expect(
-      screen.getByRole('link', { name: 'Scarica l’etichetta QR (PDF)' }).getAttribute('href'),
-    ).toBe(`/api/v1/t/${T}/sedi/${S}/attrezzature/${A1}/etichetta.pdf`);
+    // F-237: l'etichetta si apre nel visualizzatore.
+    expect(screen.getByRole('button', { name: 'Scarica l’etichetta QR (PDF)' })).toBeDefined();
     expect(screen.getByText('Nessun intervento registrato.')).toBeDefined();
     expect(screen.getByText('Ogni 3 mesi · prossima il 15/10/2026')).toBeDefined();
     const scelta = await screen.findByLabelText('Collega un punto di controllo');

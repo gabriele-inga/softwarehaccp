@@ -16,6 +16,9 @@ import {
   type Permesso,
   type Requisito,
   type Ruolo,
+  applicaProfilo,
+  PROFILI_PERMESSI,
+  VOCI_PROFILI_PERMESSI,
 } from './permessi.js';
 
 type Riga = readonly [string, string, string, string, string];
@@ -36,6 +39,12 @@ const ATTESO_DEFAULT: Record<Funzionalita, Riga> = {
   dashboard: ['L', 'L', '—', 'L', 'L'],
   export: ['S', 'S', '—', 'S', 'S'],
   audit: ['L', 'L', '—', 'L', '—'],
+  // F-248: come `registri` (produzione, spedizioni, richiami) e `anagrafica` (food cost).
+  produzione: ['G+A', 'S+A', 'S', 'L', 'L'],
+  spedizioni: ['G+A', 'S+A', 'S', 'L', 'L'],
+  richiami: ['G+A', 'S+A', 'S', 'L', 'L'],
+  food_cost: ['G', 'L', '—', 'S', 'L'],
+  report: ['L', 'L', 'L', 'L', 'L'],
 };
 
 const ATTESO_TETTO: Record<Funzionalita, Riga> = {
@@ -52,6 +61,11 @@ const ATTESO_TETTO: Record<Funzionalita, Riga> = {
   dashboard: ['G+A', 'G+A', 'S', 'G+A', 'L'],
   export: ['G+A', 'G+A', 'S', 'G+A', 'S'],
   audit: ['G+A', 'G+A', '—', 'G+A', '—'],
+  produzione: ['G+A', 'G+A', 'S', 'G+A', 'L'],
+  spedizioni: ['G+A', 'G+A', 'S', 'G+A', 'L'],
+  richiami: ['G+A', 'G+A', 'S', 'G+A', 'L'],
+  food_cost: ['G+A', 'G+A', 'S', 'G+A', 'L'],
+  report: ['G+A', 'G+A', 'S', 'G+A', 'L'],
 };
 
 const SIGLA = { nessuno: '—', lettura: 'L', scrittura: 'S', gestione: 'G' } as const;
@@ -203,5 +217,63 @@ describe('capacità', () => {
       'admin',
       'responsabile_haccp',
     ]);
+  });
+});
+
+describe('profili di permesso (F-248)', () => {
+  it('ogni profilo resta entro il tetto del Dipendente', () => {
+    for (const profilo of PROFILI_PERMESSI) {
+      for (const [f, p] of Object.entries(VOCI_PROFILI_PERMESSI[profilo])) {
+        const tetto = TETTI.dipendente[f as Funzionalita];
+        expect(sigla(p), `${profilo} × ${f}`).toBe(
+          sigla(
+            permessoEffettivo('dipendente', f as Funzionalita, null, [
+              ov(f as Funzionalita, p.livello),
+            ]),
+          ),
+        );
+        expect(['—', 'L', 'S']).toContain(sigla(tetto).replace('+A', ''));
+      }
+    }
+  });
+
+  it('applicare un profilo sostituisce le voci dello stesso ambito e le riduce al tetto', () => {
+    const esistenti = [
+      {
+        funzionalita: 'produzione' as const,
+        sedeId: null,
+        livello: 'nessuno' as const,
+        approvazione: false,
+      },
+      {
+        funzionalita: 'produzione' as const,
+        sedeId: SEDE_A,
+        livello: 'lettura' as const,
+        approvazione: false,
+      },
+      {
+        funzionalita: 'nc' as const,
+        sedeId: null,
+        livello: 'lettura' as const,
+        approvazione: false,
+      },
+    ];
+    const voci = applicaProfilo(esistenti, 'produzione', null, TETTI.auditor);
+    // La voce di sede e quella di un'altra funzione restano; le altre arrivano dal profilo.
+    expect(voci).toContainEqual(esistenti[1]);
+    expect(voci).toContainEqual(esistenti[2]);
+    const produzione = voci.filter((v) => v.funzionalita === 'produzione' && v.sedeId === null);
+    // Auditor: tetto L, quindi la scrittura del profilo scende a lettura.
+    expect(produzione).toEqual([
+      { funzionalita: 'produzione', sedeId: null, livello: 'lettura', approvazione: false },
+    ]);
+    const magazzino = applicaProfilo([], 'magazzino', SEDE_B, TETTI.dipendente);
+    expect(magazzino.find((v) => v.funzionalita === 'spedizioni')).toEqual({
+      funzionalita: 'spedizioni',
+      sedeId: SEDE_B,
+      livello: 'scrittura',
+      approvazione: false,
+    });
+    expect(magazzino.find((v) => v.funzionalita === 'food_cost')?.livello).toBe('nessuno');
   });
 });

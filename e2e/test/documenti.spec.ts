@@ -18,7 +18,7 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   const contratto = page.getByRole('link', { name: 'Apri Contratto di disinfestazione' });
   await expect(contratto).toContainText('in scadenza');
   await contratto.click();
-  await expect(page.getByRole('link', { name: /^Scarica / })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Apri / }).first()).toBeVisible();
 
   await page.getByRole('link', { name: 'Torna ai documenti' }).click();
   await page.getByRole('link', { name: 'Nuovo documento' }).click();
@@ -32,7 +32,7 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   });
   await page.getByRole('button', { name: 'Salva il documento' }).click();
   await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Scarica attestato.pdf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apri attestato.pdf' })).toBeVisible();
 
   // F-056: nuova versione; la precedente resta scaricabile.
   await page.getByRole('button', { name: 'Carica una nuova versione' }).click();
@@ -47,8 +47,8 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   const versioni = page.getByRole('region', { name: 'Versioni' });
   await expect(versioni.getByText('Versione 2 · in vigore')).toBeVisible();
   await expect(versioni.getByText('Versione 1', { exact: true })).toBeVisible();
-  await expect(versioni.getByRole('link', { name: 'Scarica attestato.pdf' })).toBeVisible();
-  await expect(versioni.getByRole('link', { name: 'Scarica attestato-2.pdf' })).toBeVisible();
+  await expect(versioni.getByRole('button', { name: 'Apri attestato.pdf' })).toBeVisible();
+  await expect(versioni.getByRole('button', { name: 'Apri attestato-2.pdf' })).toBeVisible();
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,
     finestra: window.innerWidth,
