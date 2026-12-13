@@ -89,7 +89,6 @@ function rispondi(extra: Record<string, () => Response> = {}, ruolo = 'admin') {
         validoAl: null,
       },
     ],
-    dueFattori: { richiesta: false, attiva: false },
   };
   const contesto = {
     membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',

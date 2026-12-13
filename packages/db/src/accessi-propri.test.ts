@@ -37,7 +37,7 @@ describe('eventi di accesso', () => {
       userAgent: 'Firefox',
     });
     await auditAccesso(conn.db, { azione: 'login_fallito', email, ip: '6.6.6.6' });
-    await auditAccesso(conn.db, { azione: 'due_fattori_fallito', utenteId: giulia });
+    await auditAccesso(conn.db, { azione: 'codice_email_fallito', utenteId: giulia });
     await auditAccesso(conn.db, { azione: 'logout', utenteId: giulia });
     await auditAccesso(conn.db, { azione: 'login', utenteId: marco, ip: '10.0.0.2' });
 
@@ -55,7 +55,7 @@ describe('eventi di accesso', () => {
     );
     expect(tutti.map((a) => a.azione)).toEqual([
       'logout',
-      'due_fattori_fallito',
+      'codice_email_fallito',
       'login_fallito',
       'login',
     ]);

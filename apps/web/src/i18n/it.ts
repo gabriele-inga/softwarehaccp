@@ -26,6 +26,13 @@ import { testiRegistri } from './it/registri.js';
 import { testiManuale } from './it/manuale.js';
 import { testiDatiLegali } from './it/dati-legali.js';
 import { testiAccessoIspettore } from './it/accesso-ispettore.js';
+import { testiAutovalutazione } from './it/autovalutazione.js';
+import { testiStrumenti } from './it/strumenti.js';
+import { testiRiesame } from './it/riesame.js';
+import { testiVerificaAccesso } from './it/verifica-accesso.js';
+import { testiAnalisi } from './it/analisi.js';
+import { testiProcedure } from './it/procedure.js';
+import { testiLottiProduzione } from './it/lotti-produzione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -69,6 +76,13 @@ export const it = {
   ...testiManuale,
   ...testiDatiLegali,
   ...testiAccessoIspettore,
+  ...testiAutovalutazione,
+  ...testiStrumenti,
+  ...testiRiesame,
+  ...testiVerificaAccesso,
+  ...testiAnalisi,
+  ...testiProcedure,
+  ...testiLottiProduzione,
 
   // ── fine corsia A ──
   // ── corsia B ──

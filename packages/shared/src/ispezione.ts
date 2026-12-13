@@ -1,8 +1,10 @@
 /** F-148: vista unica della sede per un'ispezione, in sola lettura. */
 import { z } from 'zod';
+import { schemaAnalisiIspezione } from './analisi.js';
 import { schemaAnagraficaIspezione } from './dati-legali.js';
 import { STATI_NC } from './nc.js';
 import { schemaEsecuzionePulizia } from './piano-pulizie.js';
+import { schemaRiepilogoRiesame } from './riesame.js';
 
 /** Giorni proposti quando la sede non ne ha configurati (preferenza dell'app, non normativa). */
 export const GIORNI_ISPEZIONE_PREDEFINITI = 30;
@@ -28,9 +30,27 @@ export const schemaIspezione = z
           aziendale: z.boolean(),
           versione: z.number().int(),
           approvataIl: z.iso.datetime({ offset: true }).nullable(),
+          /** F-228: ultimo riesame firmato e prossima scadenza. */
+          riesame: schemaRiepilogoRiesame.optional(),
         }),
       )
       .nullable(),
+    /**
+     * F-231: procedure operative in vigore della sede e aziendali (versione approvata). Assente o
+     * `null` senza `piano` in lettura.
+     */
+    procedure: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titolo: z.string(),
+          aziendale: z.boolean(),
+          versione: z.number().int(),
+          approvataIl: z.iso.datetime({ offset: true }),
+        }),
+      )
+      .nullable()
+      .optional(),
     registri: z
       .array(
         z.object({
@@ -117,6 +137,11 @@ export const schemaIspezione = z
      * riconoscimento della sede con la ricevuta. Assente o `null` senza `anagrafica` in lettura.
      */
     anagrafica: schemaAnagraficaIspezione.nullable().optional(),
+    /**
+     * F-222: esiti delle analisi di laboratorio campionate nel periodo, dal più recente. Assente
+     * o `null` senza `registri` in lettura.
+     */
+    analisi: z.array(schemaAnalisiIspezione).nullable().optional(),
     /** F-163: audit interni del periodo (pianificati o eseguiti), non annullati. */
     verifiche: z
       .array(

@@ -6,7 +6,6 @@
   "exports": {
     "./ambiente": "./ambiente.ts",
     "./dati": "./dati.ts",
-    "./totp": "./totp.ts",
     "./porte": "./porte.ts"
   },
   "scripts": {

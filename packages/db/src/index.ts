@@ -10,7 +10,6 @@ export {
   emailUtenteAttivo,
   membershipAttive,
   membershipNelTenant,
-  statoDueFattori,
   utenteAttivo,
   type MembershipAttiva,
   type MembershipTenant,
@@ -36,22 +35,6 @@ export {
   type EsitoVerificaAccessi,
   type EventoAccesso,
 } from './audit-accessi.js';
-export {
-  avviaDueFattori,
-  confermaDueFattori,
-  creaSfidaDueFattori,
-  eliminaDueFattori,
-  resetDueFattori,
-  sostituisciCodiciBackup,
-  eliminaSfidaDueFattori,
-  leggiDueFattori,
-  leggiSfidaDueFattori,
-  registraPassoTotp,
-  tentativoFallitoSfida,
-  usaCodiceBackup,
-  type DueFattori,
-  type SfidaDueFattori,
-} from './due-fattori.js';
 export {
   confermaFile,
   impostaStatoScansione,
@@ -479,6 +462,12 @@ export {
 } from './piano-pulizie.js';
 export * from './dati-legali.js';
 export * from './accesso-ispettore.js';
+// F-229: preparazione al controllo.
+export * from './preparazione-controllo.js';
+export * from './strumenti.js';
+export * from './analisi.js';
+export * from './riesame.js';
+export * from './procedure.js';
 // F-241: scorta minima delle materie prime per sede.
 export {
   elencoScorteMinime,
@@ -489,6 +478,24 @@ export {
   type RigaScortaMinima,
 } from './lotti.js';
 
+// F-236: verifica in due passaggi con codice via email.
+export {
+  aggiornaSfidaCodiceEmail,
+  azzeraCodiceEmailErrato,
+  bloccoCodiceEmail,
+  creaSfidaCodiceEmail,
+  eliminaSfidaCodiceEmail,
+  impostaRuoliVerificaEmail,
+  leggiRuoliVerificaEmail,
+  leggiSfidaCodiceEmail,
+  registraCodiceEmailErrato,
+  sbloccaCodiceEmail,
+  verificaEmailRichiesta,
+  type SfidaCodiceEmail,
+  type SfidaCodiceLetta,
+} from './codice-email.js';
+// F-204: lotti di produzione con codice da formato configurabile.
+export * from './lotti-produzione.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {
