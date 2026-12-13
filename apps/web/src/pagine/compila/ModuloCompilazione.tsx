@@ -19,6 +19,7 @@ import {
   mancanti,
   normalizzaTesto,
   partiLimite,
+  statoLotto,
   TASTI_CIFRE,
   valoriDaStato,
   type StatoCompilazione,
@@ -217,12 +218,14 @@ function CampoGenerico({
   valore,
   fuori,
   fornitori,
+  lotti,
   onValore,
 }: {
   campo: CampoModello;
   valore: StatoCompilazione[string];
   fuori: boolean | null;
   fornitori: Compilazione['fornitori'];
+  lotti: NonNullable<Compilazione['lotti']>;
   onValore: (v: StatoCompilazione[string]) => void;
 }) {
   const { t } = useTranslation('compila');
@@ -371,6 +374,47 @@ function CampoGenerico({
         </div>
       );
     }
+    case 'lotto': {
+      // F-223: lotto in giacenza o preparazione recente della sede; uno già registrato (es.
+      // esaurito nel frattempo) resta scelto nella correzione.
+      const scelto = typeof valore === 'string' ? valore : '';
+      const opzione = (l: (typeof lotti)[number]) => (
+        <option key={l.id} value={statoLotto(l.origine, l.id)}>
+          {t('opzioneLotto', { codice: l.codice, nome: l.nome })}
+        </option>
+      );
+      const ricevuti = lotti.filter((l) => l.origine === 'lotto');
+      const preparazioni = lotti.filter((l) => l.origine === 'preparazione');
+      return (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="font-medium">
+            {etichetta}
+          </label>
+          <select
+            id={id}
+            className={classeCampo}
+            value={scelto}
+            onChange={(e) => {
+              onValore(e.target.value);
+            }}
+          >
+            <option value="">{t('scegliLotto')}</option>
+            {scelto && !lotti.some((l) => statoLotto(l.origine, l.id) === scelto) ? (
+              <option value={scelto}>{t('lottoGiaCollegato')}</option>
+            ) : null}
+            {ricevuti.length > 0 ? (
+              <optgroup label={t('gruppoLotti')}>{ricevuti.map(opzione)}</optgroup>
+            ) : null}
+            {preparazioni.length > 0 ? (
+              <optgroup label={t('gruppoPreparazioni')}>{preparazioni.map(opzione)}</optgroup>
+            ) : null}
+          </select>
+          {lotti.length === 0 ? (
+            <p className="text-sm text-neutro-600">{t('nessunLotto')}</p>
+          ) : null}
+        </div>
+      );
+    }
     default:
       return null;
   }
@@ -502,6 +546,7 @@ export function ModuloCompilazione({
               valore={stato[c.chiave]}
               fuori={fuori(c)}
               fornitori={dati.fornitori}
+              lotti={dati.lotti ?? []}
               onValore={(v) => {
                 imposta(c.chiave, v);
               }}

@@ -13,6 +13,7 @@ import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaSpedizioni } from './spedizioni.js';
 import { seminaTracciabilita } from './tracciabilita.js';
+import { seminaEventi } from './eventi.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
@@ -56,4 +57,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaFoodCost(ctx);
   // F-209: due tipi di emergenza e un'emergenza di prova chiusa.
   await seminaEmergenze(ctx);
+  // F-223: scongelamento, mantenimento a caldo ed esposizione, trasporto (a evento, senza limiti).
+  await seminaEventi(ctx);
 }
