@@ -65,6 +65,7 @@ Consultate il 2026-12-12. **P** = fonte primaria aperta; **C** = copia non uffic
 - **Testi:** gli esempi «vanno verificati sull'atto in vigore prima di usarli». Nessuna dicitura di conformità.
 
 ## Limiti e punti da far verificare a un professionista prima della pubblicazione
+- **Aggiornamento 2026-12-12 (F-325):** le altre Regioni sono in `docs/ricerche/F-325-esempi-regionali.md`. Campania, Veneto e Lombardia ora hanno una fonte ufficiale; l'Emilia-Romagna ha la nota regionale del 2025. Restano senza fonte ufficiale Lazio, Marche, Molise, Calabria e Basilicata (F-326).
 - **Fonti ufficiali da completare:** il testo ufficiale dei DD Campania 76 e 110/2018 (BURC), la DGR Lazio 825/2009 (BURL), la DGR Veneto 2898/2012 (BUR) e il testo vigente della L.R. Lombardia 33/2009, art. 126. Fino ad allora niente esempi per queste Regioni.
 - **Emilia-Romagna:** controllare se dopo la L.R. 9/2025 la Regione ha dato indicazioni operative, ad esempio una circolare. Non ne sono state trovate.
 - **Toscana:** non sono stati letti i decreti dirigenziali attuativi della DGR 540/2024, cioè obiettivi dell'aggiornamento ed elenchi delle mansioni.
