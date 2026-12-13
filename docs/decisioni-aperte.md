@@ -20,7 +20,7 @@ Contesto già deciso, da non riaprire qui:
 | A3 | Q-107 Sensori di temperatura | **Deciso (2026-12-13):** non ora; si fanno alla prima richiesta di un cliente | F-112, F-113, F-149, F-150 |
 | A4 | Q-109 Lingue aggiuntive | **Deciso (2026-12-13):** inglese per l'interfaccia operatore dopo il lancio; altre lingue a richiesta | F-109 |
 | A5 | Q-112 Docker nei test | **Deciso (2026-12-13):** Q-112 chiusa; **Docker eliminato ovunque, produzione compresa**; il modo di installare sul VPS lo decidono Gabriele e Robert | F-016, F-090, F-091, F-092, F-093 |
-| B6 | Q-022 Avvertenza legale | da preparare | F-089 |
+| B6 | Q-022 Avvertenza legale | **Scheda pronta (2026-12-13):** impostazione «due livelli + avvisi sulle bozze» da proporre al legale | F-089 |
 | B7 | Privacy, termini, DPA | da preparare | F-083 |
 | B8 | Q-021 Controllo dei lavoratori | da preparare | — |
 | B9 | Q-208 Vista dell'ispettore dal QR | da preparare | F-172 (fatta col default) |
@@ -196,3 +196,86 @@ Consiglio dato in sessione: **A**, perché è la più vicina a quello che c'è g
   - la rimozione del job Docker dalla CI e della compose di sviluppo.
   Va decisa dopo la scelta tra A, B e C.
 - `CLAUDE.md` e i documenti elencati sopra, nella stessa PR della feature nuova.
+
+---
+
+## Parte B — Schede per il consulente HACCP e per il legale
+
+Qui **non si decide**. Ogni scheda contiene:
+- la domanda da portare al professionista;
+- cosa fa oggi il programma (con i file);
+- le fonti trovate;
+- le opzioni e cosa sbloccano.
+Dove Gabriele ha espresso una preferenza, la scheda la riporta come proposta da sottoporre.
+
+### B6. Q-022 — Avvertenza legale in interfaccia, PDF e termini (per il legale)
+
+**Domanda per il legale:**
+- Quali avvertenze mostrare, dove e con quale formulazione, perché nessuno pensi che il programma attesti la conformità o sostituisca il consulente?
+- Come scrivere nei termini di servizio la limitazione di responsabilità del fornitore, e come farla accettare?
+
+Blocca F-089, che serve per pubblicare.
+
+**Cosa fa oggi il programma:**
+- **Piè di pagina di tutti i PDF** (manuale, piano, registri, NC, allergeni, etichette, schede prodotto, pacchetto per l'ispezione…). Una sola frase provvisoria, in `packages/pdf-templates/src/disclaimer.ts`: *«Documento generato tramite software di supporto alla gestione dell'autocontrollo. La conformità normativa dipende dalla corretta applicazione delle procedure definite dall'operatore del settore alimentare e dal proprio consulente.»*
+- **Pagina `/termini`: segnaposto** marcato «DA VALIDARE CON UN LEGALE». Unica sezione scritta, «Uno strumento di supporto»: *«Il programma aiuta a tenere i registri: limiti, frequenze e procedure sono quelli impostati dall'azienda e dal suo consulente, che restano responsabili dell'autocontrollo.»* (`apps/web/src/i18n/it/legale.ts`).
+- **Registrazione e creazione dell'azienda:** solo il link «Prima di continuare leggi: termini, privacy». **Nessuna casella di accettazione**, nessuna versione dei termini registrata.
+- **Email:** nessuna avvertenza. Il piè di pagina dice solo che l'email è automatica.
+- **Avvisi sparsi già presenti:**
+  - autovalutazione: «non è una valutazione di conformità e non sostituisce le verifiche…»;
+  - creazione dell'azienda: «limiti e frequenze devono essere definiti dal tuo consulente»;
+  - etichette: «la responsabilità delle informazioni resta dell'operatore».
+- **Test automatici** vietano nei testi:
+  - «certificat…», «garantit…/garantisc…», «a norma», «conformità garantita», «conforme alla legge/normativa», «firma digitale/qualificata»;
+  - in `apps/web/src/i18n/it.test.ts`, nelle email, nella vista dell'ispettore e nei PDF delle verifiche.
+
+**Riferimenti da far valutare al legale:**
+- [Reg. (CE) 852/2004, art. 1, par. 1, lett. a)](https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:02004R0852-20210324): «la responsabilità principale per la sicurezza degli alimenti incombe all'operatore del settore alimentare».
+- Codice civile:
+  - [art. 1229](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1229), limiti ai patti di esonero da responsabilità;
+  - [art. 1341](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1341), approvazione specifica per iscritto delle clausole che limitano la responsabilità nelle condizioni generali.
+  Da chiedere: come si ottiene l'approvazione specifica in un contratto concluso online.
+- [Codice del consumo (D.Lgs. 206/2005)](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2005-09-06;206), artt. 18–19: da verificare se la tutela contro le pratiche commerciali scorrette copre anche le **microimprese** clienti (molti ristoranti e bar). Varrebbe anche per i testi del sito e delle offerte.
+
+**Impostazione proposta da Gabriele (2026-12-13): «due livelli + avvisi sulle bozze»:**
+
+1. **Frase breve**, sempre visibile:
+   - nel piè dei PDF (già c'è);
+   - nel piè delle email;
+   - nell'onboarding (creazione dell'azienda);
+   - nella pagina «Informazioni» dell'app.
+2. **Testo completo nei termini di servizio**, con la clausola di limitazione di responsabilità. In registrazione, due caselle:
+   - «Accetto i termini di servizio e ho letto l'informativa privacy»;
+   - «Approvo specificamente le clausole n. … (limitazione di responsabilità, sospensione, foro…)», ai sensi degli artt. 1341–1342 c.c.
+   Il programma registra data, utente e **versione** dei termini accettata, e chiede una nuova accettazione quando la versione cambia.
+3. **Avviso «bozza» sui documenti generati da modelli:**
+   - manuale di autocontrollo (F-210);
+   - piano da questionario (F-153);
+   - pacchetti di partenza (F-104);
+   - procedure dal catalogo (F-231);
+   - etichette e schede prodotto.
+   Distingue «dati registrati da voi» da «testo proposto dal programma».
+
+**Bozze di testo da sottoporre al legale** (punti di partenza, non testi validati):
+- **Frase breve:** quella attuale dei PDF (sopra).
+- **Avviso bozza:** «Bozza preparata dal programma a partire da modelli di esempio. Va rivista, completata e approvata dal responsabile dell'azienda e dal consulente prima dell'uso.»
+- **Piè delle email:** «Registri HACCP è uno strumento di supporto: limiti, frequenze e procedure sono quelli impostati dall'azienda e dal suo consulente.»
+- **Indice dei termini di servizio**, da scrivere con il legale:
+  - oggetto del servizio (strumento di supporto, non consulenza);
+  - responsabilità dell'operatore del settore alimentare e del consulente;
+  - limitazione di responsabilità del fornitore (nei limiti dell'art. 1229 c.c.);
+  - disponibilità del servizio e manutenzioni (oggi nessuno SLA, Q-206);
+  - backup;
+  - dati del cliente (titolare/responsabile, rinvio al DPA, vedi B7);
+  - prova, sospensione, disdetta, export e cancellazione dei dati (Q-204);
+  - modifiche ai termini;
+  - legge applicabile e foro.
+
+**Dato mancante:** **chi è il fornitore del servizio** (ragione sociale, P.IVA, sede, PEC). Gabriele lo indicherà più avanti. Oggi il programma non ha nessun campo per questi dati: ci sono solo i dati legali del **cliente** (F-171).
+
+**Cosa sblocca e da riportare (decide Robert):**
+- F-089 resta `[!]` finché il legale non dà i testi. Il codice si può preparare prima.
+- Feature nuove suggerite:
+  - «Accettazione versionata dei termini con approvazione specifica delle clausole (artt. 1341–1342 c.c.)» (S–M);
+  - «Avviso bozza sui documenti generati da modelli» (S);
+  - «Dati del fornitore del servizio configurabili (ragione sociale, P.IVA, sede, PEC) mostrati in termini, privacy e piè del sito» (S).
