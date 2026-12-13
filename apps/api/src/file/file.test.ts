@@ -295,3 +295,81 @@ describe('isolamento e permessi', () => {
     expect(res.statusCode).toBe(401);
   });
 });
+
+describe('anteprima nel visualizzatore (F-237)', () => {
+  const anteprima = (tenantId: string, fileId: string, chi: { cookie: string }) =>
+    richiesta('GET', tenantId, `/file/${fileId}/download?scopo=anteprima`, chi.cookie);
+
+  it('stesso URL firmato (allegato), evento `anteprima` nell’audit distinto da `scarica`', async () => {
+    const fileId = await caricaFile(adminA, { contenuto: PDF, mime: 'application/pdf' });
+    const res = await anteprima(A, fileId, adminA);
+    expect(res.statusCode).toBe(200);
+    const letto = archivio.scarica(res.json<{ url: string }>().url);
+    expect(letto.dati.equals(PDF)).toBe(true);
+    // Il contenuto si legge con fetch: la risposta resta un allegato (mai inline).
+    expect(letto.disposizione).toBe('Foto frigo 1.jpg');
+    expect(
+      (await richiesta('GET', A, `/file/${fileId}/download?scopo=scarica`, adminA.cookie))
+        .statusCode,
+    ).toBe(200);
+    expect((await eventiAudit(fileId)).map((e) => e.azione)).toEqual([
+      'carica',
+      'anteprima',
+      'scarica',
+    ]);
+  });
+
+  it('stessi permessi e isolamento dello scaricamento', async () => {
+    const diA1 = await caricaFile(adminA, { contenuto: JPEG, sedeId: SEDE_A1 });
+    expect((await anteprima(B, diA1, adminB)).statusCode).toBe(404);
+    expect((await anteprima(A, diA1, adminB)).statusCode).toBe(404);
+    expect((await anteprima(A, diA1, dipendenteA2)).statusCode).toBe(404);
+    const anagrafica = await caricaFile(adminA, {
+      contenuto: PDF,
+      mime: 'application/pdf',
+      funzionalita: 'anagrafica',
+      sedeId: null,
+    });
+    expect((await anteprima(A, anagrafica, dipendenteA2)).statusCode).toBe(403);
+    expect((await anteprima(A, randomUUID(), adminA)).statusCode).toBe(404);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: `/api/v1/t/${A}/file/${diA1}/download?scopo=anteprima`,
+        })
+      ).statusCode,
+    ).toBe(401);
+    // Scopo sconosciuto (es. un tentativo di risposta inline) ⇒ 400.
+    expect(
+      (await richiesta('GET', A, `/file/${diA1}/download?scopo=inline`, adminA.cookie)).statusCode,
+    ).toBe(400);
+    expect((await eventiAudit(diA1)).map((e) => e.azione)).toEqual(['carica']);
+  });
+
+  it('antivirus: in attesa o con scansione non riuscita ⇒ 409 (scaricabile), infetto ⇒ 422', async () => {
+    const fileId = await caricaFile(adminA, { contenuto: JPEG });
+    for (const stato of ['in_attesa', 'errore']) {
+      await admin`update file set stato_scansione = ${stato} where id = ${fileId}`;
+      const res = await anteprima(A, fileId, adminA);
+      expect(res.statusCode).toBe(409);
+      expect(res.json<{ errore: { codice: string } }>().errore.codice).toBe('FILE_NON_VERIFICATO');
+      // Lo scaricamento esplicito resta possibile come prima (F-100).
+      expect(
+        (await richiesta('GET', A, `/file/${fileId}/download`, adminA.cookie)).statusCode,
+      ).toBe(200);
+    }
+    await admin`update file set stato_scansione = 'infetto' where id = ${fileId}`;
+    const infetto = await anteprima(A, fileId, adminA);
+    expect(infetto.statusCode).toBe(422);
+    expect(infetto.json<{ errore: { codice: string } }>().errore.codice).toBe('FILE_INFETTO');
+    await admin`update file set stato_scansione = 'pulito' where id = ${fileId}`;
+    expect((await anteprima(A, fileId, adminA)).statusCode).toBe(200);
+    expect((await eventiAudit(fileId)).map((e) => e.azione)).toEqual([
+      'carica',
+      'scarica',
+      'scarica',
+      'anteprima',
+    ]);
+  });
+});

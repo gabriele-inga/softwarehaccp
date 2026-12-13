@@ -47,6 +47,8 @@ export const testiLotti = {
       altraRicerca: 'Nuova ricerca',
       apri: 'Tracciabilità',
       apriDi: 'Tracciabilità di {{nome}}',
+      clienti: 'Fino ai clienti',
+      clientiDi: 'Tracciabilità fino ai clienti di {{nome}}',
     },
     ddt: {
       titolo: 'Archivio DDT',
@@ -78,6 +80,18 @@ export const testiLotti = {
     salvataggio: 'Salvataggio…',
     salvati: 'Lotti registrati',
     voce: '{{materia}} · lotto {{codice}}',
+    // F-240: codice lotto interno (unico nell'azienda) accanto al lotto del fornitore.
+    codiceInterno: 'Codice interno (facoltativo)',
+    aiutoCodiceInterno:
+      'Vuoto: si genera dal formato dell’azienda, se impostato. Il lotto del fornitore può ripetersi, il codice interno no.',
+    interno: 'interno {{codice}}',
+    // F-207: costo d'acquisto del lotto
+    costo: 'Costo d’acquisto (€)',
+    aiutoCosto: 'Facoltativo: prezzo per unità, serve a calcolare il food cost.',
+    unitaCosto: 'Per',
+    perKg: 'kg',
+    perL: 'litro',
+    perPz: 'pezzo',
     nessunaMateria:
       'Per registrare i lotti di questa consegna servono le materie prime: chiedi a chi gestisce l’anagrafica di inserirle.',
     giacenza: {
@@ -91,6 +105,7 @@ export const testiLotti = {
       senzaScadenza: 'senza scadenza indicata',
       ricevuto: 'ricevuto il {{data}}',
       esaurito: 'esaurito',
+      bloccato: 'BLOCCATO ({{motivo}})',
       segnaEsaurito: 'Segna esaurito',
       rimetti: 'Rimetti in giacenza',
       segnaEsauritoDi: 'Segna esaurito il lotto {{codice}} di {{materia}}',

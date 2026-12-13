@@ -1,0 +1,182 @@
+/**
+ * F-153: questionario sull'attività che prepara la struttura della bozza del piano (fasi e
+ * sezioni vuote). Logica e testi generati in `@haccp/shared` (`bozzaDaQuestionario`).
+ */
+import {
+  ATTREZZATURE_QUESTIONARIO,
+  FASI_QUESTIONARIO,
+  fasiPerTipologia,
+  TIPOLOGIE_ATTIVITA,
+  titoloSezionePartenza,
+  type CodiceAttrezzaturaQuestionario,
+  type CodiceFaseQuestionario,
+  type TipologiaAttivita,
+} from '@haccp/shared';
+import { classi, classiControllo } from '@haccp/ui';
+import { useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useQuestionarioPiano } from '../../api/questionario-piano.js';
+import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+
+const classeCampo = classiControllo();
+
+function Spunte<C extends string>({
+  legenda,
+  aiuto,
+  voci,
+  scelte,
+  onCambia,
+}: {
+  legenda: string;
+  aiuto?: string;
+  voci: readonly { codice: C; nome: string }[];
+  scelte: readonly C[];
+  onCambia: (v: C[]) => void;
+}) {
+  const id = useId();
+  return (
+    <fieldset className="flex flex-col gap-1" aria-describedby={aiuto ? id : undefined}>
+      <legend className="mb-1 font-medium">{legenda}</legend>
+      {aiuto ? (
+        <p id={id} className="mb-1 text-sm text-neutro-600">
+          {aiuto}
+        </p>
+      ) : null}
+      {voci.map((v) => (
+        <label key={v.codice} className="flex min-h-tocco items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={scelte.includes(v.codice)}
+            onChange={(e) => {
+              onCambia(
+                e.target.checked ? [...scelte, v.codice] : scelte.filter((c) => c !== v.codice),
+              );
+            }}
+          />
+          <span>{v.nome}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export function QuestionarioPiano({
+  tenantId,
+  versioneId,
+  fasiPresenti,
+}: {
+  tenantId: string;
+  versioneId: string;
+  /** La bozza ha già fasi: il questionario non si propone (resta visibile solo l'esito). */
+  fasiPresenti: boolean;
+}) {
+  const { t } = useTranslation('questionarioPiano');
+  const { t: tP } = useTranslation('procedure');
+  const prepara = useQuestionarioPiano(tenantId, versioneId);
+  const [tipologia, setTipologia] = useState<TipologiaAttivita>('ristorante');
+  const [fasi, setFasi] = useState<CodiceFaseQuestionario[]>(() => fasiPerTipologia('ristorante'));
+  const [attrezzature, setAttrezzature] = useState<CodiceAttrezzaturaQuestionario[]>([]);
+  const [prodotti, setProdotti] = useState('');
+  const idProdotti = useId();
+  const esito = prepara.data;
+
+  function invia(e: FormEvent) {
+    e.preventDefault();
+    prepara.mutate({
+      tipologia,
+      fasi,
+      attrezzature,
+      ...(prodotti.trim() ? { prodotti: prodotti.trim() } : {}),
+    });
+  }
+
+  const titoli = (chiavi: readonly string[]) => chiavi.map(titoloSezionePartenza).join(', ');
+
+  if (esito) {
+    return (
+      <AvvisoOk>
+        {[
+          t('esito', { count: esito.fasi }),
+          esito.sezioniCompilate.length > 0
+            ? t('compilate', { sezioni: titoli(esito.sezioniCompilate) })
+            : '',
+          esito.sezioniSaltate.length > 0
+            ? t('saltate', { sezioni: titoli(esito.sezioniSaltate) })
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      </AvvisoOk>
+    );
+  }
+  if (fasiPresenti) return null;
+
+  return (
+    <details className="rounded-lg bg-superficie p-4 shadow-scheda">
+      <summary className="min-h-tocco cursor-pointer content-center text-titolo-sezione">
+        {t('titolo')}
+      </summary>
+      <form noValidate onSubmit={invia} className="mt-3 flex flex-col gap-4">
+        <p>{t('spiegazione')}</p>
+        <label className="flex flex-col gap-1">
+          <span className="font-medium">{t('tipologia')}</span>
+          <select
+            className={classeCampo}
+            value={tipologia}
+            onChange={(e) => {
+              const v = e.target.value as TipologiaAttivita;
+              setTipologia(v);
+              setFasi(fasiPerTipologia(v));
+            }}
+          >
+            {TIPOLOGIE_ATTIVITA.map((x) => (
+              <option key={x} value={x}>
+                {tP(`tipologie.${x}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Spunte
+          legenda={t('fasi')}
+          aiuto={t('aiutoFasi')}
+          voci={FASI_QUESTIONARIO}
+          scelte={fasi}
+          onCambia={setFasi}
+        />
+        <Spunte
+          legenda={t('attrezzature')}
+          voci={ATTREZZATURE_QUESTIONARIO}
+          scelte={attrezzature}
+          onCambia={setAttrezzature}
+        />
+        <div className="flex flex-col gap-1">
+          <label htmlFor={idProdotti} className="font-medium">
+            {t('prodotti')}
+          </label>
+          <textarea
+            id={idProdotti}
+            rows={3}
+            maxLength={2000}
+            value={prodotti}
+            aria-describedby={`${idProdotti}-aiuto`}
+            onChange={(e) => {
+              setProdotti(e.target.value);
+            }}
+            className={classi(classeCampo, 'py-2')}
+          />
+          <p id={`${idProdotti}-aiuto`} className="text-sm text-neutro-600">
+            {t('aiutoProdotti')}
+          </p>
+        </div>
+        {prepara.error ? <AvvisoErrore errore={prepara.error} /> : null}
+        <InviaModulo
+          inCorso={prepara.isPending}
+          testo={t('prepara')}
+          testoInCorso={t('preparazione')}
+        />
+      </form>
+    </details>
+  );
+}

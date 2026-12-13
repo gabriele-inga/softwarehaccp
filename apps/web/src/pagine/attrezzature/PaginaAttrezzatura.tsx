@@ -19,6 +19,8 @@ import {
 import { BASE_API } from '../../api/client.js';
 import { queryContesto, queryLocali, queryPunti } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { StrumentiAttrezzatura } from '../strumenti/StrumentiAttrezzatura.js';
@@ -182,6 +184,7 @@ function CollegaPunto({ tenantId, scheda }: { tenantId: string; scheda: SchedaAt
 /** F-047: scheda dell'attrezzatura (aperta anche dal suo QR), con le manutenzioni (F-048). */
 export function PaginaAttrezzatura() {
   const { t } = useTranslation('attrezzature');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const { tenantId, sedeId, attrezzaturaId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const scheda = useQuery(querySchedaAttrezzatura(tenantId, sedeId, attrezzaturaId));
@@ -218,9 +221,14 @@ export function PaginaAttrezzatura() {
                 <dd>{a.attiva ? t('attiva') : t('disattivata')}</dd>
               </dl>
               <Pulsante asChild variante="secondario" className="self-start">
-                <a href={`${BASE_API}${urlEtichettaAttrezzatura(tenantId, sedeId, a.id)}`} download>
+                <ApriFile
+                  sorgente={sorgenteUrl(
+                    tAnteprima('nomi.etichettaAttrezzatura'),
+                    `${BASE_API}${urlEtichettaAttrezzatura(tenantId, sedeId, a.id)}`,
+                  )}
+                >
                   {t('etichetta')}
-                </a>
+                </ApriFile>
               </Pulsante>
               {gestione ? (
                 <div className="flex flex-wrap gap-2">

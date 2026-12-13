@@ -10,7 +10,8 @@ import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { MenuAllergeni } from './MenuAllergeni.js';
 
 const rotta = getRouteApi('/t/$tenantId/allergeni');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 
 /** F-303: matrice ricette × 14 allergeni per banco e ristorazione, con PDF. */
 export function PaginaMatriceAllergeni() {
@@ -65,11 +66,11 @@ export function PaginaMatriceAllergeni() {
       {matrice.error ? <AvvisoErrore errore={matrice.error} /> : null}
       {matrice.data && righe.length === 0 ? <p>{t('nessuna')}</p> : null}
       {righe.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg bg-white">
+        <div className="overflow-x-auto rounded-lg bg-superficie">
           <table className="min-w-full border-collapse text-sm">
             <thead>
               <tr>
-                <th scope="col" className="sticky left-0 bg-white p-2 text-left">
+                <th scope="col" className="sticky left-0 bg-superficie p-2 text-left">
                   {t('ricetta')}
                 </th>
                 {ALLERGENI_UE.map((a) => (
@@ -86,7 +87,7 @@ export function PaginaMatriceAllergeni() {
             <tbody>
               {righe.map((r) => (
                 <tr key={r.ricettaId} className="border-t border-neutro-200">
-                  <th scope="row" className="sticky left-0 bg-white p-2 text-left font-medium">
+                  <th scope="row" className="sticky left-0 bg-superficie p-2 text-left font-medium">
                     {r.completo ? r.nome : t('incompleta', { nome: r.nome })}
                   </th>
                   {ALLERGENI_UE.map((a) => {

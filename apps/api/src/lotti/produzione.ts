@@ -10,13 +10,18 @@ import {
   audit,
   bloccaLottiDaConsumare,
   cambiaStatoLottoProduzione,
+  composizioneDi,
   consumiDi,
+  costiDeiLotti,
   creaLottoProduzione,
   durataProdotto,
+  elencoCodiciMateria,
   elencoCodiciProdotto,
   elencoLottiProduzione,
   eliminaLottoProduzione,
+  leggiCodiceMateria,
   leggiCodiceProdotto,
+  leggiMateriaPrima,
   leggiFormatoCodiceLotto,
   leggiLottoProduzione,
   leggiRicetta,
@@ -24,8 +29,10 @@ import {
   nomiUtenti,
   prossimoProgressivo,
   registraConsumi,
+  salvaCodiceMateria,
   salvaCodiceProdotto,
   salvaFormatoCodiceLotto,
+  spedizioniDiLotto,
   withTenant,
   type Db,
   type RigaElencoLottiProduzione,
@@ -37,16 +44,26 @@ import {
   can,
   chiaveProgressivo,
   componiCodiceLotto,
+  convertiQuantita,
+  costoEffettivoLotto,
+  dosiPerQuantita,
+  euroAiCentesimi,
   formatoUsaProdotto,
   LUNGHEZZA_MASSIMA_CODICE_LOTTO,
   lottoUtilizzabile,
+  millesimi,
+  proponiFefo,
+  quantitaIngrediente,
   schemaCambioStatoLotto,
   schemaConfigCodiceLotto,
+  schemaConfigCodiceLottoMateria,
   schemaDatiCodiceProdotto,
   schemaDatiFormatoCodiceLotto,
   schemaDatiLottoProduzione,
   schemaElencoLottiProduzione,
   schemaErrore,
+  schemaFabbisogno,
+  schemaFiltriFabbisogno,
   schemaFiltriLottiProduzione,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
@@ -87,7 +104,11 @@ const TENTATIVI_CODICE = 20;
 function richiediLetturaFormato(ctx: ContestoRichiesta) {
   const sedi = ctx.sedi === '*' ? [undefined] : [undefined, ...ctx.sedi];
   const puo = sedi.some(
-    (s) => can(ctx, 'config_registri', 'lettura', s) || can(ctx, 'registri', 'scrittura', s),
+    // F-248: chi registra lotti di produzione o ricevuti (codici interni F-240) sa se si generano.
+    (s) =>
+      can(ctx, 'config_registri', 'lettura', s) ||
+      can(ctx, 'produzione', 'scrittura', s) ||
+      can(ctx, 'registri', 'scrittura', s),
   );
   if (!puo) richiedi(ctx, 'config_registri', 'lettura');
 }
@@ -123,6 +144,7 @@ function voceLotto(r: RigaElencoLottiProduzione, nomi: Map<string, string>): Voc
     note: l.note,
     operatore: nomi.get(l.creatoDa) ?? '',
     riusi: r.riusi,
+    numeroSpedizioni: r.numeroSpedizioni,
   };
 }
 
@@ -130,7 +152,62 @@ async function dettaglio(tx: Tx, sedeId: string, id: string): Promise<LottoProdu
   const [r] = await elencoLottiProduzione(tx, sedeId, { id });
   if (!r) return null;
   const nomi = await nomiUtenti(tx, [r.lotto.creatoDa]);
-  return { ...voceLotto(r, nomi), consumi: await consumiDi(tx, id) };
+  return {
+    ...voceLotto(r, nomi),
+    consumi: await consumiDi(tx, id),
+    spedizioni: await spedizioniDiLotto(tx, id),
+  };
+}
+
+/**
+ * F-207: costo effettivo (euro per unità) di un lotto di produzione dai lotti consumati: lotti
+ * ricevuti con il costo d'acquisto (convertito nell'unità del lotto), lotti di produzione con il
+ * loro costo effettivo (fino a 10 livelli). `null` se un costo non è noto.
+ */
+export async function costoEffettivo(
+  tx: Tx,
+  sedeId: string,
+  id: string,
+  memo = new Map<string, ReturnType<typeof costoEffettivoLotto>>(),
+  livello = 0,
+): Promise<ReturnType<typeof costoEffettivoLotto>> {
+  if (livello > 10) return null;
+  // F-211: ogni lotto si calcola una volta per richiesta (un lotto consumato da molti altri, a
+  // più livelli, altrimenti si ricalcolerebbe in modo esponenziale).
+  if (memo.has(id)) return memo.get(id) ?? null;
+  const costo = await calcolaCostoEffettivo(tx, sedeId, id, memo, livello);
+  memo.set(id, costo);
+  return costo;
+}
+
+async function calcolaCostoEffettivo(
+  tx: Tx,
+  sedeId: string,
+  id: string,
+  memo: Map<string, ReturnType<typeof costoEffettivoLotto>>,
+  livello: number,
+): Promise<ReturnType<typeof costoEffettivoLotto>> {
+  const [l] = await elencoLottiProduzione(tx, sedeId, { id });
+  if (!l) return null;
+  const consumi = await consumiDi(tx, id);
+  const costi = await costiDeiLotti(
+    tx,
+    consumi.flatMap((c) => (c.lottoId ? [c.lottoId] : [])),
+  );
+  const righe: { quantita: number; costoUnitario: number | null }[] = [];
+  for (const c of consumi) {
+    let unitario: number | null = null;
+    if (c.lottoId) {
+      const k = costi.get(c.lottoId);
+      const uno = k ? convertiQuantita(1, c.unita ?? k.unita, k.unita) : null;
+      unitario = k && uno ? uno.times(k.costoUnitario).toNumber() : null;
+    } else if (c.lottoProduzioneId) {
+      const d = await costoEffettivo(tx, sedeId, c.lottoProduzioneId, memo, livello + 1);
+      unitario = d ? d.toNumber() : null;
+    }
+    righe.push({ quantita: c.quantita, costoUnitario: unitario });
+  }
+  return costoEffettivoLotto(righe, l.lotto.quantita);
 }
 
 const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '');
@@ -204,6 +281,121 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
   );
 
+  // F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime.
+  app.get(
+    '/codici-lotto/materie',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Formato del codice lotto interno dei lotti ricevuti e codici delle materie prime',
+        security: [{ sessione: [] }],
+        response: { 200: schemaConfigCodiceLottoMateria, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaFormato(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const f = await leggiFormatoCodiceLotto(tx, 'materia_prima');
+        return {
+          formato: f ? formatoPubblico(f) : null,
+          materie: await elencoCodiciMateria(tx),
+        };
+      });
+    },
+  );
+
+  app.put(
+    '/codici-lotto/materie/formato',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Imposta il formato del codice lotto interno dei lotti ricevuti',
+        security: [{ sessione: [] }],
+        body: schemaDatiFormatoCodiceLotto,
+        response: { 200: schemaFormatoCodiceLotto, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const prima = await leggiFormatoCodiceLotto(tx, 'materia_prima');
+        const f = await salvaFormatoCodiceLotto(tx, {
+          tenantId: ctx.tenantId,
+          tipo: 'materia_prima',
+          formato: req.body.formato,
+          azzeramento: req.body.azzeramento,
+          perProdotto: req.body.perProdotto,
+          aggiornatoDa: ctx.userId,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: prima ? 'modifica' : 'crea',
+          entitaTipo: 'formato_codice_lotto',
+          entitaId: f.id,
+          prima: prima
+            ? {
+                formato: prima.formato,
+                azzeramento: prima.azzeramento,
+                perProdotto: prima.perProdotto,
+              }
+            : null,
+          dopo: {
+            tipo: 'materia_prima',
+            formato: f.formato,
+            azzeramento: f.azzeramento,
+            perProdotto: f.perProdotto,
+          },
+        });
+        return formatoPubblico(f);
+      });
+    },
+  );
+
+  app.put(
+    '/codici-lotto/materie/:materiaPrimaId',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Assegna o toglie il codice di una materia prima per il codice lotto interno',
+        security: [{ sessione: [] }],
+        params: z.object({ tenantId: z.uuid(), materiaPrimaId: z.uuid() }),
+        body: schemaDatiCodiceProdotto,
+        response: { 204: z.null(), ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      const { materiaPrimaId } = req.params;
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiMateriaPrima(tx, materiaPrimaId))) throw nonTrovato();
+        const prima = await leggiCodiceMateria(tx, materiaPrimaId);
+        const ok = await salvaCodiceMateria(tx, {
+          tenantId: ctx.tenantId,
+          materiaPrimaId,
+          codice: req.body.codice,
+          utenteId: ctx.userId,
+        });
+        if (!ok)
+          throw new ErroreApi(
+            409,
+            'CODICE_MATERIA_OCCUPATO',
+            'Codice già usato da un’altra materia prima',
+          );
+        if (prima !== req.body.codice)
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'modifica',
+            entitaTipo: 'codice_materia_prima',
+            entitaId: materiaPrimaId,
+            prima: { codice: prima },
+            dopo: { codice: req.body.codice },
+          });
+      });
+      return reply.code(204).send(null);
+    },
+  );
+
   app.put(
     '/codici-lotto/prodotti/:ricettaId',
     {
@@ -261,7 +453,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
+      richiedi(ctx, 'produzione', 'lettura', req.params.sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const righe = await elencoLottiProduzione(tx, req.params.sedeId, {
           cerca: req.query.cerca,
@@ -294,7 +486,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
       const lotti = await withTenant(db, contestoDb(ctx), async (tx) => {
         const righe = await elencoLottiProduzione(tx, sedeId);
         const nomi = await nomiUtenti(
@@ -345,6 +537,115 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
   );
 
+  // F-243: fabbisogno degli ingredienti dalla ricetta e proposta FEFO dei lotti della sede.
+  app.get(
+    '/sedi/:sedeId/lotti-produzione/fabbisogno',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Fabbisogno di un prodotto e lotti proposti in ordine di scadenza',
+        security: [{ sessione: [] }],
+        params: schemaParametriSede,
+        querystring: schemaFiltriFabbisogno,
+        response: { 200: schemaFabbisogno, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      const { sedeId } = req.params;
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
+      const q = req.query;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const ricetta = await leggiRicetta(tx, q.ricettaId);
+        if (!ricetta?.attiva) {
+          throw new ErroreApi(404, 'NON_TROVATO', 'Prodotto non trovato');
+        }
+        const composizione = await composizioneDi(tx, [ricetta.id]);
+        const calcolate =
+          q.quantita !== undefined && q.unita
+            ? dosiPerQuantita(
+                {
+                  composizione,
+                  resaPercentuale: ricetta.resaPercentuale,
+                  porzioniPerRicetta: ricetta.porzioniPerRicetta,
+                },
+                q.quantita,
+                q.unita,
+              )
+            : null;
+        const dosi = q.dosi ?? calcolate;
+        const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+        const materie = (await lottiMateriaPrimaConResiduo(tx, sedeId)).filter(
+          (l) => l.residuo === null || l.residuo > 0,
+        );
+        const produzioni = (await elencoLottiProduzione(tx, sedeId)).filter((p) =>
+          lottoUtilizzabile(p.lotto.stato as StatoLottoProduzione, p.residuo),
+        );
+        const righe = composizione.map((c) => {
+          const base = {
+            posizione: c.posizione,
+            materiaPrimaId: c.materiaPrimaId,
+            sottoRicettaId: c.sottoRicettaId,
+            nome: c.nome,
+            unita: c.unita,
+          };
+          const vuota = { scaduti: 0, respinti: 0, unitaDiverse: 0 };
+          if (dosi === null)
+            return { ...base, quantita: null, prelievi: [], mancante: 0, esclusi: vuota };
+          const quantita = quantitaIngrediente(c.quantita, dosi);
+          const candidati = c.materiaPrimaId
+            ? materie
+                .filter((l) => l.materiaPrimaId === c.materiaPrimaId)
+                .map((l) => ({
+                  id: l.id,
+                  tipo: 'materia' as const,
+                  codice: l.codice,
+                  scadenza: l.scadenza,
+                  residuo: l.residuo,
+                  unita: l.unita,
+                  respinto: l.respinto,
+                }))
+            : produzioni
+                .filter((p) => p.lotto.ricettaId === c.sottoRicettaId)
+                .map((p) => ({
+                  id: p.lotto.id,
+                  tipo: 'produzione' as const,
+                  codice: p.lotto.codice,
+                  scadenza: p.lotto.scadenza,
+                  residuo: arrotonda(p.residuo),
+                  unita: p.lotto.unita,
+                  respinto: false,
+                }));
+          const proposta = proponiFefo({ quantita, unita: c.unita }, candidati, oggi);
+          return {
+            ...base,
+            quantita: quantita.toNumber(),
+            prelievi: proposta.prelievi.map((x) => {
+              const l = candidati.find((y) => y.id === x.lottoId);
+              return {
+                tipo: l?.tipo ?? 'materia',
+                lottoId: x.lottoId,
+                codice: l?.codice ?? '',
+                scadenza: l?.scadenza ?? null,
+                quantita: x.quantita.toNumber(),
+                unita: l?.unita ?? null,
+              };
+            }),
+            mancante: proposta.mancante.toNumber(),
+            esclusi: proposta.esclusi,
+          };
+        });
+        return {
+          ricettaId: ricetta.id,
+          dosi: dosi === null ? null : millesimi(dosi),
+          dosiCalcolate: q.dosi === undefined && calcolate !== null,
+          resaIndicata: ricetta.resaPercentuale !== null,
+          righe,
+        };
+      });
+    },
+  );
+
   app.get(
     '/sedi/:sedeId/lotti-produzione/utilizzabili',
     {
@@ -359,7 +660,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'lettura', sedeId);
+      richiedi(ctx, 'produzione', 'lettura', sedeId);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const materie = await lottiMateriaPrimaConResiduo(tx, sedeId);
         const produzioni = await elencoLottiProduzione(tx, sedeId);
@@ -404,10 +705,14 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     },
     async (req) => {
       const ctx = contesto(req);
-      richiedi(ctx, 'registri', 'lettura', req.params.sedeId);
-      const l = await withTenant(db, contestoDb(ctx), (tx) =>
-        dettaglio(tx, req.params.sedeId, req.params.lottoId),
-      );
+      richiedi(ctx, 'produzione', 'lettura', req.params.sedeId);
+      const l = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const d = await dettaglio(tx, req.params.sedeId, req.params.lottoId);
+        // F-207: il costo solo a chi vede i costi delle materie prime (anagrafica).
+        if (!d || !can(ctx, 'food_cost', 'lettura')) return d;
+        const costo = await costoEffettivo(tx, req.params.sedeId, req.params.lottoId);
+        return { ...d, costoEffettivo: costo ? euroAiCentesimi(costo) : null };
+      });
       if (!l) throw nonTrovato();
       return l;
     },
@@ -428,8 +733,10 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId } = req.params;
-      richiedi(ctx, 'registri', 'scrittura', sedeId);
+      richiedi(ctx, 'produzione', 'scrittura', sedeId);
       const b = req.body;
+      // F-211: un lotto nasce «rilasciato» solo con l'approvazione, come il cambio di stato.
+      if (b.stato === 'rilasciato') richiedi(ctx, 'produzione', 'approvazione', sedeId);
       const creato = await withTenant(db, contestoDb(ctx), async (tx) => {
         const ricetta = await leggiRicetta(tx, b.ricettaId);
         if (!ricetta?.attiva)
@@ -454,6 +761,10 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
             const l = bloccati.lotti.find((x) => x.id === c.lottoId);
             if (l?.sedeId !== sedeId || l.esauritoIl !== null)
               throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
+            if (l.bloccato)
+              throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
+                lottoId: l.id,
+              });
             if (l.quantita !== null && arrotonda(l.quantita - l.consumato) < c.quantita)
               throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
                 lottoId: l.id,
@@ -588,10 +899,16 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req) => {
       const ctx = contesto(req);
       const { sedeId, lottoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'produzione', 'approvazione', sedeId);
       const l = await withTenant(db, contestoDb(ctx), async (tx) => {
         const prima = await leggiLottoProduzione(tx, lottoId);
         if (prima?.sedeId !== sedeId) throw nonTrovato();
+        // F-211: entrare o uscire da «richiamato» è una decisione del richiamo (F-206/F-244).
+        if (
+          prima.stato !== req.body.stato &&
+          (prima.stato === 'richiamato' || req.body.stato === 'richiamato')
+        )
+          richiedi(ctx, 'richiami', 'approvazione', sedeId);
         if (prima.stato !== req.body.stato) {
           await cambiaStatoLottoProduzione(tx, lottoId, req.body.stato);
           await audit(tx, contestoAudit(ctx), {
@@ -616,7 +933,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     {
       schema: {
         tags: ['lotti'],
-        summary: 'Elimina un lotto non riusato e ripristina le giacenze consumate',
+        summary: 'Elimina un lotto non riusato né spedito e ripristina le giacenze consumate',
         security: [{ sessione: [] }],
         params: parametriLotto,
         response: { 204: z.null(), ...errori },
@@ -625,7 +942,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
     async (req, reply) => {
       const ctx = contesto(req);
       const { sedeId, lottoId } = req.params;
-      richiedi(ctx, 'registri', 'approvazione', sedeId);
+      richiedi(ctx, 'produzione', 'approvazione', sedeId);
       await withTenant(db, contestoDb(ctx), async (tx) => {
         const l = await dettaglio(tx, sedeId, lottoId);
         if (!l) throw nonTrovato();
@@ -634,6 +951,12 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
             409,
             'LOTTO_RIUSATO',
             'Il lotto è stato usato in un’altra produzione: non si può eliminare',
+          );
+        if (l.numeroSpedizioni > 0)
+          throw new ErroreApi(
+            409,
+            'LOTTO_SPEDITO',
+            'Il lotto è stato spedito: non si può eliminare',
           );
         await eliminaLottoProduzione(tx, lottoId);
         await audit(tx, contestoAudit(ctx), {

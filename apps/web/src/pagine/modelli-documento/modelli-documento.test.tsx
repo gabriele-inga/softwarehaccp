@@ -306,8 +306,8 @@ describe('modelli di documento', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi una riga' }));
     fireEvent.change(screen.getByLabelText('Contatti (riga 2)'), { target: { value: '0123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Genera il PDF' }));
-    const link = await screen.findByRole('link', { name: 'Apri il PDF' });
-    expect(link.getAttribute('href')).toBe('http://storage.test/ragu.pdf');
+    // F-237: il PDF si apre nel visualizzatore.
+    expect(await screen.findByRole('button', { name: 'Apri il PDF' })).toBeDefined();
     expect(corpi.find((c) => c.k === 'POST /compilazioni')?.corpo).toEqual({
       modelloId: MOD,
       sedeId: S,
@@ -338,7 +338,7 @@ describe('modelli di documento', () => {
     expect(screen.queryByText('Salva il PDF nell’archivio documenti')).toBeNull();
     fireEvent.change(screen.getByLabelText('Quantità'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'Genera il PDF' }));
-    await screen.findByRole('link', { name: 'Apri il PDF' });
+    await screen.findByRole('button', { name: 'Apri il PDF' });
     expect(corpi.find((c) => c.k === 'POST /compilazioni')?.corpo).toMatchObject({
       sedeId: S,
       titolo: 'Scheda Ragù',

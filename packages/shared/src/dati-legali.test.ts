@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMPI_DATI_LEGALI,
   CAMPI_TITOLARE,
+  intestazioneExport,
   riferimentiIntestazione,
   schemaModificaDatiLegali,
   schemaModificaScia,
@@ -63,5 +64,22 @@ describe('dati del titolare, SCIA e visura (F-171)', () => {
     expect(riferimentiIntestazione({ dataPresentazione: '2026-03-15' })).toBe(
       'SCIA del 15/03/2026',
     );
+  });
+
+  it('intestazione dei PDF: riferimenti composti, vuoti ⇒ null', () => {
+    expect(
+      intestazioneExport(
+        { azienda: 'Trattoria', sede: 'Centro', riferimenti: { piva: '12345678903' } },
+        null,
+      ),
+    ).toEqual({
+      azienda: 'Trattoria',
+      sede: 'Centro',
+      logo: null,
+      riferimenti: 'P.IVA 12345678903',
+    });
+    expect(
+      intestazioneExport({ azienda: 'T', sede: null, riferimenti: {} }, 'data:x').riferimenti,
+    ).toBeNull();
   });
 });

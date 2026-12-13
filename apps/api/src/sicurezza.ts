@@ -147,8 +147,11 @@ export function registraIntestazioni(app: FastifyInstance, o: { hsts: boolean })
   const intestazioni = intestazioniApi(o);
   app.addHook('onSend', async (req, reply) => {
     const docs = DOCUMENTAZIONE.test(req.url);
+    // F-210: l'unica rotta che serve HTML (anteprima del manuale) imposta la sua CSP, sempre senza
+    // script e con `frame-ancestors 'none'`: non si sovrascrive. Le altre restano quelle sopra.
+    const propria = reply.hasHeader('content-security-policy');
     for (const [k, v] of Object.entries(intestazioni)) {
-      if (docs && k === 'content-security-policy') continue;
+      if ((docs || propria) && k === 'content-security-policy') continue;
       reply.header(k, v);
     }
   });
