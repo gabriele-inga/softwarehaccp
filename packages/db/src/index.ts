@@ -468,6 +468,8 @@ export * from './strumenti.js';
 export * from './analisi.js';
 export * from './riesame.js';
 export * from './procedure.js';
+// F-246: ricerca globale.
+export * from './ricerca.js';
 // F-210: manuale di autocontrollo per tipologia di attività.
 export * from './manuale-autocontrollo.js';
 // Intestazione dei PDF (worker e anteprime dell'api).
