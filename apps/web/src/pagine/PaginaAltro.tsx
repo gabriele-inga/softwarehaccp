@@ -239,6 +239,27 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.config_registri.livello === 'nessuno' &&
+              permessi.manutenzioni.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/strumenti"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('strumenti')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {/* F-222: piano di campionamento ed esiti (piano o registri in lettura). */}
+              {permessi.piano.livello === 'nessuno' &&
+              permessi.registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/analisi" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('analisi')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.formazione.livello === 'nessuno' ? null : (
                 <li>
                   <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
@@ -261,6 +282,13 @@ export function PaginaAltro() {
                     className={classeVoce}
                   >
                     <Voce>{t('manualeHaccp')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/procedure" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('procedure')}</Voce>
                   </Link>
                 </li>
               )}
@@ -425,6 +453,25 @@ export function PaginaAltro() {
               <li>
                 <Link to="/t/$tenantId/preparazioni" params={{ tenantId }} className={classeVoce}>
                   <Voce>{t('preparazioni')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {/* F-204 (corsia A): lotti di produzione e formato dei codici lotto. */}
+            {permessi && permessi.registri.livello !== 'nessuno' ? (
+              <li>
+                <Link
+                  to="/t/$tenantId/lotti-produzione"
+                  params={{ tenantId }}
+                  className={classeVoce}
+                >
+                  <Voce>{t('lottiProduzione')}</Voce>
+                </Link>
+              </li>
+            ) : null}
+            {permessi && permessi.config_registri.livello !== 'nessuno' ? (
+              <li>
+                <Link to="/t/$tenantId/codici-lotto" params={{ tenantId }} className={classeVoce}>
+                  <Voce>{t('codiciLotto')}</Voce>
                 </Link>
               </li>
             ) : null}

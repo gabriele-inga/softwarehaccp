@@ -1,0 +1,98 @@
+// Testi UI in italiano: riesame periodico del piano HACCP e del manuale (F-228). Ricomposti in
+// ../it.ts. Esiti con diciture neutre: mai "conforme".
+export const testiRiesame = {
+  riesame: {
+    titolo: 'Riesame periodico',
+    sottotitolo: '{{piano}}',
+    indietro: 'Torna al piano',
+    spiegazione:
+      'Il riesame documenta che il piano (e il manuale della sede) è stato riletto e valutato: data, esito, modifiche decise e firma.',
+    // Scadenza
+    scadenza: 'Scadenza del riesame',
+    prossimo: 'Prossimo riesame entro il {{data}}',
+    nessunaScadenza:
+      'Nessuna scadenza configurata: il riesame non viene mai segnalato in scadenza.',
+    intervalloValore: 'Ogni {{ogni}} {{unita}}',
+    preavvisoValore_other: 'Avviso {{count}} giorni prima',
+    preavvisoValore_one: 'Avviso {{count}} giorno prima',
+    stati: {
+      scaduto: 'Riesame scaduto',
+      in_scadenza: 'Riesame in scadenza',
+      in_corso: 'Riesame in programma',
+      non_programmato: 'Non programmato',
+    },
+    configura: 'Imposta la scadenza',
+    configurazione: 'Scadenza del riesame',
+    configurazioneNota:
+      'Ogni quanto riesaminare il piano lo decide l’azienda (con il consulente): il programma non propone valori. Dopo ogni riesame firmato la data successiva si calcola dall’intervallo.',
+    intervallo: 'Riesame ogni (facoltativo)',
+    unita: 'Unità',
+    unitaValori: { giorni: 'giorni', settimane: 'settimane', mesi: 'mesi' },
+    prossimoIl: 'Prossimo riesame entro il (facoltativo)',
+    preavviso: 'Avviso “in scadenza” (giorni prima, facoltativo)',
+    valoriNonValidi: 'Controlla i valori (intervallo: almeno 1; preavviso: da 1 a 365).',
+    salva: 'Salva la scadenza',
+    salvataggio: 'Salvataggio…',
+    annulla: 'Annulla',
+    // Proposte
+    proposte: 'Proposte di aggiornamento aperte',
+    proposteNota:
+      'Nate dalle modifiche della configurazione: collegale al riesame per valutarle. Con esito “nessuna modifica necessaria” si chiudono alla firma; con “modifiche necessarie” restano aperte da accogliere nella revisione del piano.',
+    nessunaProposta: 'Nessuna proposta di aggiornamento aperta.',
+    // Modulo
+    nuovo: 'Registra un riesame',
+    modificaBozza: 'Modifica il riesame in bozza',
+    eseguitoIl: 'Data del riesame',
+    eseguitoDa: 'Chi ha partecipato',
+    eseguitoDaAiuto: 'Es. responsabile HACCP, titolare, consulente.',
+    esito: 'Esito',
+    esiti: {
+      nessuna_modifica: 'Nessuna modifica necessaria',
+      modifiche_necessarie: 'Modifiche necessarie',
+    },
+    modifiche: 'Modifiche decise',
+    modificheAiuto:
+      'Obbligatorie con esito “modifiche necessarie”: diventano una proposta di aggiornamento del piano alla firma.',
+    note: 'Note (facoltative)',
+    versionePiano: 'Versione del piano riesaminata',
+    nessunaVersione: 'Nessuna',
+    versione: 'Versione {{numero}} ({{stato}})',
+    statiVersione: {
+      bozza: 'bozza',
+      in_approvazione: 'in approvazione',
+      approvata: 'in vigore',
+      superata: 'superata',
+      rifiutata: 'rifiutata',
+    },
+    manuale: 'Versione del manuale HACCP riesaminata',
+    nessunManuale: 'Nessuna',
+    versioneManuale: '{{titolo}} · versione {{numero}}{{vigore}}',
+    inVigore: ' (in vigore)',
+    proposteCollegate: 'Proposte valutate nel riesame',
+    allegati: 'Verbale o altri allegati (facoltativi)',
+    salvaBozza: 'Salva in bozza',
+    incompleto: 'Compila data, partecipanti ed esito (e le modifiche decise, se necessarie).',
+    // Registro
+    registro: 'Registro dei riesami',
+    nessuno: 'Nessun riesame registrato.',
+    voce: 'Riesame del {{data}}',
+    bozza: 'In bozza: da firmare',
+    firmato: 'Firmato da {{nome}} il {{data}}',
+    partecipanti: 'Partecipanti: {{testo}}',
+    registratoDa: 'Registrato da {{nome}}',
+    pianoRiesaminato: 'Piano: versione {{numero}}',
+    manualeRiesaminato: 'Manuale: {{titolo}}, versione {{numero}}',
+    proposteValutate: 'Proposte valutate',
+    statiProposta: { aperta: 'aperta', accolta: 'accolta', ignorata: 'chiusa' },
+    allegato: 'Allegato {{n}}',
+    modificaRiesame: 'Modifica',
+    firma: 'Conferma con la firma',
+    firmaSoloA: 'La firma del riesame spetta a chi può approvare il piano.',
+    riepilogoFirma: 'Riesame del {{data}} — esito: {{esito}}. Partecipanti: {{partecipanti}}.',
+    // Riquadro nella pagina del piano
+    riquadro: 'Riesame periodico',
+    ultimo: 'Ultimo riesame il {{data}}: {{esito}}',
+    mai: 'Nessun riesame registrato.',
+    apri: 'Apri il registro dei riesami',
+  },
+} as const;

@@ -179,13 +179,15 @@ export const EVENTI_PROPOSTA = {
   attrezzatura: ['prerequisiti', 'processo'],
   modello_registro: ['registrazioni'],
   fornitore: ['prerequisiti', 'prodotti'],
+  /** F-228: modifiche decise in un riesame periodico (le sezioni le indica la descrizione). */
+  riesame: [],
 } as const satisfies Record<string, readonly string[]>;
 export type EventoProposta = keyof typeof EVENTI_PROPOSTA;
 
 export const schemaProposta = z
   .object({
     id: z.uuid(),
-    evento: z.enum(['punto_controllo', 'attrezzatura', 'modello_registro', 'fornitore']),
+    evento: z.enum(['punto_controllo', 'attrezzatura', 'modello_registro', 'fornitore', 'riesame']),
     entitaId: z.uuid(),
     descrizione: z.string(),
     sezioni: z.array(z.string()),

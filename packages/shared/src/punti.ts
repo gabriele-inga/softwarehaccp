@@ -156,6 +156,8 @@ export const schemaDatiPunto = z.object({
   puntoCriticoCodice: facoltativo,
   /** Limiti e frequenza sono valori di ESEMPIO (es. dati demo) da far definire al consulente. */
   valoriEsempio: z.boolean().optional(),
+  /** F-221: chi compila deve indicare lo strumento di misura usato. */
+  strumentoObbligatorio: z.boolean().optional(),
 });
 export type DatiPunto = z.input<typeof schemaDatiPunto>;
 export const schemaModificaPunto = schemaDatiPunto
@@ -182,6 +184,8 @@ export const schemaPunto = z
     attivo: z.boolean(),
     configurato: z.boolean(),
     valoriEsempio: z.boolean(),
+    /** F-221 (assente nelle risposte precedenti). */
+    strumentoObbligatorio: z.boolean().optional(),
   })
   .meta({ id: 'PuntoControllo' });
 export type PuntoControllo = z.infer<typeof schemaPunto>;
