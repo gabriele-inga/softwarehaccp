@@ -22,7 +22,7 @@ describe('preparazioni', () => {
         codice: 'ricevimento',
       })
     ).json<{ id: string }>().id;
-    const lotti = async (sedeId: string, righe: object[]) => {
+    const lotti = async (sedeId: string, righe: { materiaPrimaId: string; codice: string }[]) => {
       // ESEMPIO – da definire dal consulente HACCP: checklist usata solo per la prova.
       const punto = (
         await chiama('POST', `${t}/sedi/${sedeId}/punti-controllo`, amministratore, {
@@ -57,8 +57,13 @@ describe('preparazioni', () => {
           righe,
         })
       )
-        .json<{ lotti: { id: string }[] }>()
-        .lotti.map((l) => l.id);
+        .json<{ lotti: { id: string; codice: string }[] }>()
+        .lotti.sort(
+          (a, b) =>
+            righe.findIndex((r) => r.codice === a.codice) -
+            righe.findIndex((r) => r.codice === b.codice),
+        )
+        .map((l) => l.id);
     };
     const [lFarina, lUova, lEsaurito] = await lotti(s1, [
       { materiaPrimaId: farina, codice: 'F1' },

@@ -468,6 +468,10 @@ export * from './strumenti.js';
 export * from './analisi.js';
 export * from './riesame.js';
 export * from './procedure.js';
+// F-210: manuale di autocontrollo per tipologia di attività.
+export * from './manuale-autocontrollo.js';
+// Intestazione dei PDF (worker e anteprime dell'api).
+export * from './intestazione-export.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {
@@ -485,6 +489,29 @@ export {
   type SfidaCodiceEmail,
   type SfidaCodiceLetta,
 } from './codice-email.js';
+// F-204: lotti di produzione con codice da formato configurabile.
+export * from './lotti-produzione.js';
+// F-205: clienti delle spedizioni e spedizioni dei lotti.
+export * from './spedizioni.js';
+// F-206: albero di tracciabilità e blocco dei lotti coinvolti.
+export * from './tracciabilita.js';
+export { bloccaLotto, leggiBloccoLotto, sbloccaLotto } from './lotti.js';
+// F-240: codici lotto interni dei lotti ricevuti e codici delle materie prime.
+export * from './codici-lotto-materie.js';
+// F-244: registro di simulazioni, ritiri e richiami.
+export * from './richiami.js';
+// F-207: parametri del food cost e costo d'acquisto dei lotti.
+export * from './food-cost.js';
+// F-208: statistiche della sede su un periodo.
+export * from './statistiche.js';
+// F-209: tipi di emergenza, emergenze della sede e timeline.
+export * from './emergenze.js';
+// F-245: indicatori e lotti al giorno del cruscotto di produzione.
+export * from './cruscotto-produzione.js';
+// F-238: testo dei documenti scritti nel software.
+export * from './testi-documento.js';
+// F-249: avviso al consumatore e di revoca dei richiami.
+export * from './avvisi-richiamo.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {
@@ -621,4 +648,5 @@ export {
   salvaConservazioneIgiene,
   type RigaNonDisponibilita,
 } from './igiene-personale.js';
+export * from './prodotti-pulizia.js';
 // ── fine corsia B ──

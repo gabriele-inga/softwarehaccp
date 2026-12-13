@@ -72,6 +72,17 @@ import { rotteRiesame } from './riesame/rotte.js';
 import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
+import { rotteManualeAutocontrollo } from './manuali/autocontrollo.js';
+import { rotteLottiProduzione } from './lotti/produzione.js';
+import { rotteSpedizioni } from './spedizioni/rotte.js';
+import { rotteTracciabilita } from './lotti/tracciabilita.js';
+import { rotteRichiami } from './lotti/richiami.js';
+import { rotteAvvisiRichiamo } from './lotti/avvisi-richiamo.js';
+import { rotteFoodCost } from './lotti/food-cost.js';
+import { rotteStatistiche } from './lotti/statistiche.js';
+import { rotteEmergenze } from './emergenze/rotte.js';
+import { rotteCruscottoProduzione } from './lotti/cruscotto.js';
+import { rotteTestiDocumento } from './testi/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -94,6 +105,7 @@ import { rotteCsvRicette } from './ricette/csv.js';
 import { rotteRicette } from './ricette/rotte.js';
 import { rotteEtichetteInterne } from './ricette/etichette-interne.js';
 import { rotteSchedaProdotto } from './ricette/scheda-prodotto.js';
+import { rotteProdottiPulizia } from './pulizie/prodotti.js';
 // ── fine corsia B ──
 
 export { HEADER_ANTI_CSRF };
@@ -268,6 +280,17 @@ export function buildApp({
         rotteVerificaAccesso(t, dipendenze); // F-236
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
+        rotteManualeAutocontrollo(t, { db: dipendenze.db, accodaExport, archivio }); // F-210
+        rotteLottiProduzione(t, dipendenze); // F-204
+        rotteSpedizioni(t, dipendenze); // F-205
+        rotteTracciabilita(t, dipendenze); // F-206
+        rotteRichiami(t, dipendenze); // F-244
+        rotteAvvisiRichiamo(t, dipendenze); // F-249
+        rotteFoodCost(t, dipendenze); // F-207
+        rotteStatistiche(t, dipendenze); // F-208
+        rotteEmergenze(t, dipendenze); // F-209
+        rotteCruscottoProduzione(t, dipendenze); // F-245
+        rotteTestiDocumento(t, { db: dipendenze.db, archivio }); // F-238, F-251
 
         // ── fine corsia A ──
         // ── corsia B ──
@@ -289,6 +312,7 @@ export function buildApp({
         rotteOrganigramma(t, dipendenze);
         rotteRegionale(t, dipendenze);
         rotteIgienePersonale(t, { db: dipendenze.db, smistaNotifiche });
+        rotteProdottiPulizia(t, dipendenze);
         // ── fine corsia B ──
       });
       fatto();

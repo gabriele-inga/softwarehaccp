@@ -10,7 +10,7 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryEsportazione } from '../../api/export.js';
+import { queryEsportazione, urlEsportazione } from '../../api/export.js';
 import { queryCategorie, queryDocumento } from '../../api/documenti.js';
 import {
   queryModelloDocumento,
@@ -19,6 +19,8 @@ import {
 } from '../../api/modelli-documento.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
 
@@ -361,9 +363,12 @@ function Modulo({
         <AvvisoOk>
           {e?.stato === 'completato' && e.url ? (
             <span className="flex flex-wrap gap-4">
-              <a href={e.url} target="_blank" rel="noopener" className="font-medium underline">
+              <ApriFile
+                sorgente={sorgenteUrl(m.titolo, () => urlEsportazione(tenantId, e.id))}
+                className="text-left font-medium underline"
+              >
                 {t('apriPdf')}
-              </a>
+              </ApriFile>
               {compila.data?.archivia ? (
                 <Link to="/t/$tenantId/documenti" params={{ tenantId }} className="underline">
                   {t('vaiArchivio')}

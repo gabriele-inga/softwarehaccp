@@ -32,6 +32,18 @@ import { testiRiesame } from './it/riesame.js';
 import { testiVerificaAccesso } from './it/verifica-accesso.js';
 import { testiAnalisi } from './it/analisi.js';
 import { testiProcedure } from './it/procedure.js';
+import { testiAnteprima } from './it/anteprima.js';
+import { testiManualeAutocontrollo } from './it/manuale-autocontrollo.js';
+import { testiLottiProduzione } from './it/lotti-produzione.js';
+import { testiSpedizioni } from './it/spedizioni.js';
+import { testiRichiamo } from './it/richiamo.js';
+import { testiRichiami } from './it/richiami.js';
+import { testiFoodCost } from './it/food-cost.js';
+import { testiStatistiche } from './it/statistiche.js';
+import { testiEmergenze } from './it/emergenze.js';
+import { testiCruscottoProduzione } from './it/cruscotto-produzione.js';
+import { testiTesti } from './it/testi.js';
+import { testiAvvisiRichiamo } from './it/avvisi-richiamo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -49,6 +61,7 @@ import { testiRifiuti } from './it/rifiuti.js';
 import { testiOrganigramma } from './it/organigramma.js';
 import { testiRegionale } from './it/regionale.js';
 import { testiIgiene } from './it/igiene.js';
+import { testiProdottiPulizia } from './it/prodotti-pulizia.js';
 // ── fine corsia B ──
 
 export const it = {
@@ -80,6 +93,18 @@ export const it = {
   ...testiVerificaAccesso,
   ...testiAnalisi,
   ...testiProcedure,
+  ...testiAnteprima,
+  ...testiManualeAutocontrollo,
+  ...testiLottiProduzione,
+  ...testiSpedizioni,
+  ...testiRichiamo,
+  ...testiRichiami,
+  ...testiFoodCost,
+  ...testiStatistiche,
+  ...testiEmergenze,
+  ...testiCruscottoProduzione,
+  ...testiTesti,
+  ...testiAvvisiRichiamo,
 
   // ── fine corsia A ──
   // ── corsia B ──
@@ -97,5 +122,6 @@ export const it = {
   ...testiOrganigramma,
   ...testiRegionale,
   ...testiIgiene,
+  ...testiProdottiPulizia,
   // ── fine corsia B ──
 } as const;

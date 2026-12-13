@@ -87,7 +87,10 @@ const voce = (
   localeId: L1,
   locale: 'Cucina',
   prodotto,
+  prodottoId: null as string | null,
+  prodottoAnagrafica: null as unknown,
   metodo: null,
+  verifica: null,
   puntoId,
   attivo: true,
   configurato: true,
@@ -137,6 +140,7 @@ function rispondi(livello = 'gestione') {
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       [`GET /sedi/${S}/oggi`]: () => json(oggi),
       [`GET /sedi/${S}/piano-pulizie`]: () => json({ voci }),
+      'GET /prodotti-pulizia': () => json({ prodotti: [] }),
       [`GET /sedi/${S}/locali`]: () =>
         json({ locali: [{ id: L1, sedeId: S, nome: 'Cucina', ordine: 0, archiviato: false }] }),
       [`POST /sedi/${S}/piano-pulizie`]: () => json(voci[0], 201),
@@ -223,8 +227,10 @@ describe('pulizie', () => {
         attivita: 'sanificazione',
         superficie: 'Forno',
         localeId: L1,
+        prodottoId: null,
         prodotto: 'Sgrassatore',
         metodo: '',
+        verifica: '',
       });
     });
     cleanup();
@@ -256,8 +262,10 @@ describe('pulizie', () => {
     expect(corpi.find((c) => c.k.startsWith(`PATCH /sedi/${S}/piano-pulizie/`))?.corpo).toEqual({
       superficie: 'Bancone',
       localeId: L1,
+      prodottoId: null,
       prodotto: '',
       metodo: '',
+      verifica: '',
     });
     expect(screen.queryByRole('form', { name: /Modifica della voce/ })).toBeNull();
     cleanup();

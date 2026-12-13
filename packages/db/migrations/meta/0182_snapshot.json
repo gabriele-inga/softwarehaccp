@@ -1,6 +1,6 @@
 {
-  "id": "a277f6a6-7216-4f92-ad2d-0dfd321fb729",
-  "prevId": "4e391033-a0eb-4dee-b651-31d0ead5f85b",
+  "id": "95e3f3f8-ea3d-42c2-9ea7-a6e5db36f3cf",
+  "prevId": "205464e2-5868-4c58-b9ce-6ee795674f8c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1708,6 +1708,381 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.cliente": {
+      "name": "cliente",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ragione_sociale": {
+          "name": "ragione_sociale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "partita_iva": {
+          "name": "partita_iva",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "indirizzo": {
+          "name": "indirizzo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cap": {
+          "name": "cap",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "citta": {
+          "name": "citta",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "provincia": {
+          "name": "provincia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nazione": {
+          "name": "nazione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referente": {
+          "name": "referente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attivo": {
+          "name": "attivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cliente_nome_idx": {
+          "name": "cliente_nome_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ragione_sociale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cliente_tenant_id_tenant_id_fk": {
+          "name": "cliente_tenant_id_tenant_id_fk",
+          "tableFrom": "cliente",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cliente_creato_da_utente_id_fk": {
+          "name": "cliente_creato_da_utente_id_fk",
+          "tableFrom": "cliente",
+          "tableTo": "utente",
+          "columnsFrom": ["creato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cliente_tenant_id_id_key": {
+          "name": "cliente_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "cliente_ragione_sociale": {
+          "name": "cliente_ragione_sociale",
+          "value": "char_length(\"cliente\".\"ragione_sociale\") BETWEEN 1 AND 200"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.codice_materia_prima": {
+      "name": "codice_materia_prima",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "materia_prima_id": {
+          "name": "materia_prima_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codice": {
+          "name": "codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "codice_materia_prima_tenant_id_tenant_id_fk": {
+          "name": "codice_materia_prima_tenant_id_tenant_id_fk",
+          "tableFrom": "codice_materia_prima",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "codice_materia_prima_aggiornato_da_utente_id_fk": {
+          "name": "codice_materia_prima_aggiornato_da_utente_id_fk",
+          "tableFrom": "codice_materia_prima",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "codice_materia_prima_materia_fk": {
+          "name": "codice_materia_prima_materia_fk",
+          "tableFrom": "codice_materia_prima",
+          "tableTo": "materia_prima",
+          "columnsFrom": ["tenant_id", "materia_prima_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "codice_materia_prima_materia_key": {
+          "name": "codice_materia_prima_materia_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "materia_prima_id"]
+        },
+        "codice_materia_prima_codice_key": {
+          "name": "codice_materia_prima_codice_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "codice"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "codice_materia_prima_codice": {
+          "name": "codice_materia_prima_codice",
+          "value": "\"codice_materia_prima\".\"codice\" ~ '^[A-Za-z0-9._-]{1,20}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.codice_prodotto": {
+      "name": "codice_prodotto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ricetta_id": {
+          "name": "ricetta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codice": {
+          "name": "codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "codice_prodotto_tenant_id_tenant_id_fk": {
+          "name": "codice_prodotto_tenant_id_tenant_id_fk",
+          "tableFrom": "codice_prodotto",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "codice_prodotto_aggiornato_da_utente_id_fk": {
+          "name": "codice_prodotto_aggiornato_da_utente_id_fk",
+          "tableFrom": "codice_prodotto",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "codice_prodotto_ricetta_fk": {
+          "name": "codice_prodotto_ricetta_fk",
+          "tableFrom": "codice_prodotto",
+          "tableTo": "ricetta",
+          "columnsFrom": ["tenant_id", "ricetta_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "codice_prodotto_ricetta_key": {
+          "name": "codice_prodotto_ricetta_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "ricetta_id"]
+        },
+        "codice_prodotto_codice_key": {
+          "name": "codice_prodotto_codice_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "codice"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "codice_prodotto_codice": {
+          "name": "codice_prodotto_codice",
+          "value": "\"codice_prodotto\".\"codice\" ~ '^[A-Za-z0-9._-]{1,20}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.compilazione_documento": {
       "name": "compilazione_documento",
       "schema": "",
@@ -1964,6 +2339,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_pulizia_id": {
+          "name": "prodotto_pulizia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "attiva": {
           "name": "attiva",
           "type": "boolean",
@@ -2051,6 +2432,15 @@
           "columnsTo": ["tenant_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "contaminazione_crociata_prodotto_pulizia_fk": {
+          "name": "contaminazione_crociata_prodotto_pulizia_fk",
+          "tableFrom": "contaminazione_crociata",
+          "tableTo": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id", "prodotto_pulizia_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2068,6 +2458,75 @@
         "contaminazione_crociata_misure": {
           "name": "contaminazione_crociata_misure",
           "value": "\"contaminazione_crociata\".\"misure\" <@ ARRAY['separazione_spaziale', 'separazione_temporale', 'utensili_dedicati', 'contenitori_dedicati', 'pulizia', 'altro']::text[]"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.contatore_codice_lotto": {
+      "name": "contatore_codice_lotto",
+      "schema": "",
+      "columns": {
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chiave": {
+          "name": "chiave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valore": {
+          "name": "valore",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "contatore_codice_lotto_tenant_id_tenant_id_fk": {
+          "name": "contatore_codice_lotto_tenant_id_tenant_id_fk",
+          "tableFrom": "contatore_codice_lotto",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "contatore_codice_lotto_key": {
+          "name": "contatore_codice_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "tipo", "chiave"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "contatore_codice_lotto_tipo": {
+          "name": "contatore_codice_lotto_tipo",
+          "value": "\"contatore_codice_lotto\".\"tipo\" IN ('produzione', 'materia_prima')"
+        },
+        "contatore_codice_lotto_valore": {
+          "name": "contatore_codice_lotto_valore",
+          "value": "\"contatore_codice_lotto\".\"valore\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -4611,6 +5070,258 @@
       },
       "isRLSEnabled": false
     },
+    "public.food_cost_prodotto": {
+      "name": "food_cost_prodotto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ricetta_id": {
+          "name": "ricetta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "manodopera_kg": {
+          "name": "manodopera_kg",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "energia_kg": {
+          "name": "energia_kg",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "spese_generali_perc": {
+          "name": "spese_generali_perc",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imballo_pezzo": {
+          "name": "imballo_pezzo",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "etichetta_pezzo": {
+          "name": "etichetta_pezzo",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "margine_obiettivo_perc": {
+          "name": "margine_obiettivo_perc",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "iva_perc": {
+          "name": "iva_perc",
+          "type": "numeric(6, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prezzo_attuale": {
+          "name": "prezzo_attuale",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "food_cost_prodotto_tenant_id_tenant_id_fk": {
+          "name": "food_cost_prodotto_tenant_id_tenant_id_fk",
+          "tableFrom": "food_cost_prodotto",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "food_cost_prodotto_aggiornato_da_utente_id_fk": {
+          "name": "food_cost_prodotto_aggiornato_da_utente_id_fk",
+          "tableFrom": "food_cost_prodotto",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "food_cost_prodotto_ricetta_fk": {
+          "name": "food_cost_prodotto_ricetta_fk",
+          "tableFrom": "food_cost_prodotto",
+          "tableTo": "ricetta",
+          "columnsFrom": ["tenant_id", "ricetta_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "food_cost_prodotto_ricetta_key": {
+          "name": "food_cost_prodotto_ricetta_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "ricetta_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "food_cost_prodotto_importi": {
+          "name": "food_cost_prodotto_importi",
+          "value": "(\"food_cost_prodotto\".\"manodopera_kg\" IS NULL OR \"food_cost_prodotto\".\"manodopera_kg\" >= 0) AND (\"food_cost_prodotto\".\"energia_kg\" IS NULL OR \"food_cost_prodotto\".\"energia_kg\" >= 0) AND (\"food_cost_prodotto\".\"imballo_pezzo\" IS NULL OR \"food_cost_prodotto\".\"imballo_pezzo\" >= 0) AND (\"food_cost_prodotto\".\"etichetta_pezzo\" IS NULL OR \"food_cost_prodotto\".\"etichetta_pezzo\" >= 0) AND (\"food_cost_prodotto\".\"prezzo_attuale\" IS NULL OR \"food_cost_prodotto\".\"prezzo_attuale\" >= 0)"
+        },
+        "food_cost_prodotto_percentuali": {
+          "name": "food_cost_prodotto_percentuali",
+          "value": "(\"food_cost_prodotto\".\"spese_generali_perc\" IS NULL OR \"food_cost_prodotto\".\"spese_generali_perc\" BETWEEN 0 AND 1000) AND (\"food_cost_prodotto\".\"margine_obiettivo_perc\" IS NULL OR (\"food_cost_prodotto\".\"margine_obiettivo_perc\" >= 0 AND \"food_cost_prodotto\".\"margine_obiettivo_perc\" < 100)) AND (\"food_cost_prodotto\".\"iva_perc\" IS NULL OR \"food_cost_prodotto\".\"iva_perc\" BETWEEN 0 AND 100)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.formato_codice_lotto": {
+      "name": "formato_codice_lotto",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "formato": {
+          "name": "formato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "azzeramento": {
+          "name": "azzeramento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "per_prodotto": {
+          "name": "per_prodotto",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "formato_codice_lotto_tenant_id_tenant_id_fk": {
+          "name": "formato_codice_lotto_tenant_id_tenant_id_fk",
+          "tableFrom": "formato_codice_lotto",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "formato_codice_lotto_aggiornato_da_utente_id_fk": {
+          "name": "formato_codice_lotto_aggiornato_da_utente_id_fk",
+          "tableFrom": "formato_codice_lotto",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "formato_codice_lotto_tipo_key": {
+          "name": "formato_codice_lotto_tipo_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "tipo"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "formato_codice_lotto_tipo": {
+          "name": "formato_codice_lotto_tipo",
+          "value": "\"formato_codice_lotto\".\"tipo\" IN ('produzione', 'materia_prima')"
+        },
+        "formato_codice_lotto_azzeramento": {
+          "name": "formato_codice_lotto_azzeramento",
+          "value": "\"formato_codice_lotto\".\"azzeramento\" IN ('giorno', 'anno', 'mai')"
+        },
+        "formato_codice_lotto_lunghezza": {
+          "name": "formato_codice_lotto_lunghezza",
+          "value": "char_length(\"formato_codice_lotto\".\"formato\") BETWEEN 1 AND 60"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.formato_stampa_etichetta": {
       "name": "formato_stampa_etichetta",
       "schema": "",
@@ -6227,6 +6938,865 @@
         "lotto_quantita": {
           "name": "lotto_quantita",
           "value": "\"lotto\".\"quantita\" IS NULL OR \"lotto\".\"quantita\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_blocco": {
+      "name": "lotto_blocco",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bloccato_da": {
+          "name": "bloccato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bloccato_il": {
+          "name": "bloccato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lotto_blocco_tenant_id_tenant_id_fk": {
+          "name": "lotto_blocco_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_bloccato_da_utente_id_fk": {
+          "name": "lotto_blocco_bloccato_da_utente_id_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "utente",
+          "columnsFrom": ["bloccato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_sede_fk": {
+          "name": "lotto_blocco_sede_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_blocco_lotto_fk": {
+          "name": "lotto_blocco_lotto_fk",
+          "tableFrom": "lotto_blocco",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotto_blocco_lotto_key": {
+          "name": "lotto_blocco_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "lotto_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lotto_blocco_motivo": {
+          "name": "lotto_blocco_motivo",
+          "value": "char_length(\"lotto_blocco\".\"motivo\") BETWEEN 1 AND 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_costo": {
+      "name": "lotto_costo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "costo_unitario": {
+          "name": "costo_unitario",
+          "type": "numeric(12, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unita": {
+          "name": "unita",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lotto_costo_tenant_id_tenant_id_fk": {
+          "name": "lotto_costo_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_costo",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_costo_sede_fk": {
+          "name": "lotto_costo_sede_fk",
+          "tableFrom": "lotto_costo",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_costo_lotto_fk": {
+          "name": "lotto_costo_lotto_fk",
+          "tableFrom": "lotto_costo",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotto_costo_lotto_key": {
+          "name": "lotto_costo_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "lotto_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lotto_costo_importo": {
+          "name": "lotto_costo_importo",
+          "value": "\"lotto_costo\".\"costo_unitario\" >= 0"
+        },
+        "lotto_costo_unita": {
+          "name": "lotto_costo_unita",
+          "value": "\"lotto_costo\".\"unita\" IN ('kg', 'l', 'pz')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_interno": {
+      "name": "lotto_interno",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codice": {
+          "name": "codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "lotto_interno_tenant_id_tenant_id_fk": {
+          "name": "lotto_interno_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_interno",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_interno_sede_fk": {
+          "name": "lotto_interno_sede_fk",
+          "tableFrom": "lotto_interno",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_interno_lotto_fk": {
+          "name": "lotto_interno_lotto_fk",
+          "tableFrom": "lotto_interno",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotto_interno_lotto_key": {
+          "name": "lotto_interno_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "lotto_id"]
+        },
+        "lotto_interno_codice_key": {
+          "name": "lotto_interno_codice_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "codice"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lotto_interno_codice": {
+          "name": "lotto_interno_codice",
+          "value": "char_length(\"lotto_interno\".\"codice\") BETWEEN 1 AND 60"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_produzione": {
+      "name": "lotto_produzione",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ricetta_id": {
+          "name": "ricetta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "codice": {
+          "name": "codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prodotto_il": {
+          "name": "prodotto_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scadenza": {
+          "name": "scadenza",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipo_scadenza": {
+          "name": "tipo_scadenza",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantita": {
+          "name": "quantita",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unita": {
+          "name": "unita",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confezioni": {
+          "name": "confezioni",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linea": {
+          "name": "linea",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stato": {
+          "name": "stato",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'aperto'"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "lotto_produzione_sede_idx": {
+          "name": "lotto_produzione_sede_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sede_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prodotto_il",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lotto_produzione_ricetta_idx": {
+          "name": "lotto_produzione_ricetta_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ricetta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lotto_produzione_tenant_id_tenant_id_fk": {
+          "name": "lotto_produzione_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_produzione",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_creato_da_utente_id_fk": {
+          "name": "lotto_produzione_creato_da_utente_id_fk",
+          "tableFrom": "lotto_produzione",
+          "tableTo": "utente",
+          "columnsFrom": ["creato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_sede_fk": {
+          "name": "lotto_produzione_sede_fk",
+          "tableFrom": "lotto_produzione",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_ricetta_fk": {
+          "name": "lotto_produzione_ricetta_fk",
+          "tableFrom": "lotto_produzione",
+          "tableTo": "ricetta",
+          "columnsFrom": ["tenant_id", "ricetta_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lotto_produzione_tenant_id_id_key": {
+          "name": "lotto_produzione_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        },
+        "lotto_produzione_codice_key": {
+          "name": "lotto_produzione_codice_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "codice"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "lotto_produzione_stato": {
+          "name": "lotto_produzione_stato",
+          "value": "\"lotto_produzione\".\"stato\" IN ('aperto', 'rilasciato', 'bloccato', 'richiamato', 'esaurito')"
+        },
+        "lotto_produzione_tipo_scadenza": {
+          "name": "lotto_produzione_tipo_scadenza",
+          "value": "\"lotto_produzione\".\"tipo_scadenza\" IS NULL OR \"lotto_produzione\".\"tipo_scadenza\" IN ('scadenza', 'tmc')"
+        },
+        "lotto_produzione_quantita": {
+          "name": "lotto_produzione_quantita",
+          "value": "\"lotto_produzione\".\"quantita\" > 0"
+        },
+        "lotto_produzione_unita": {
+          "name": "lotto_produzione_unita",
+          "value": "\"lotto_produzione\".\"unita\" IN ('kg', 'g', 'l', 'ml', 'pz', 'cartoni')"
+        },
+        "lotto_produzione_confezioni": {
+          "name": "lotto_produzione_confezioni",
+          "value": "\"lotto_produzione\".\"confezioni\" IS NULL OR \"lotto_produzione\".\"confezioni\" > 0"
+        },
+        "lotto_produzione_codice": {
+          "name": "lotto_produzione_codice",
+          "value": "char_length(\"lotto_produzione\".\"codice\") BETWEEN 1 AND 60"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lotto_produzione_consumo": {
+      "name": "lotto_produzione_consumo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_produzione_id": {
+          "name": "lotto_produzione_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "da_lotto_produzione_id": {
+          "name": "da_lotto_produzione_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quantita": {
+          "name": "quantita",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "lotto_produzione_consumo_lotto_produzione_idx": {
+          "name": "lotto_produzione_consumo_lotto_produzione_idx",
+          "columns": [
+            {
+              "expression": "lotto_produzione_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lotto_produzione_consumo_lotto_idx": {
+          "name": "lotto_produzione_consumo_lotto_idx",
+          "columns": [
+            {
+              "expression": "lotto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lotto_produzione_consumo_da_idx": {
+          "name": "lotto_produzione_consumo_da_idx",
+          "columns": [
+            {
+              "expression": "da_lotto_produzione_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lotto_produzione_consumo_tenant_id_tenant_id_fk": {
+          "name": "lotto_produzione_consumo_tenant_id_tenant_id_fk",
+          "tableFrom": "lotto_produzione_consumo",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_consumo_lotto_produzione_fk": {
+          "name": "lotto_produzione_consumo_lotto_produzione_fk",
+          "tableFrom": "lotto_produzione_consumo",
+          "tableTo": "lotto_produzione",
+          "columnsFrom": ["tenant_id", "lotto_produzione_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_consumo_lotto_fk": {
+          "name": "lotto_produzione_consumo_lotto_fk",
+          "tableFrom": "lotto_produzione_consumo",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "lotto_produzione_consumo_da_fk": {
+          "name": "lotto_produzione_consumo_da_fk",
+          "tableFrom": "lotto_produzione_consumo",
+          "tableTo": "lotto_produzione",
+          "columnsFrom": ["tenant_id", "da_lotto_produzione_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "lotto_produzione_consumo_uno": {
+          "name": "lotto_produzione_consumo_uno",
+          "value": "(\"lotto_produzione_consumo\".\"lotto_id\" IS NULL) <> (\"lotto_produzione_consumo\".\"da_lotto_produzione_id\" IS NULL)"
+        },
+        "lotto_produzione_consumo_non_se_stesso": {
+          "name": "lotto_produzione_consumo_non_se_stesso",
+          "value": "\"lotto_produzione_consumo\".\"da_lotto_produzione_id\" IS NULL OR \"lotto_produzione_consumo\".\"da_lotto_produzione_id\" <> \"lotto_produzione_consumo\".\"lotto_produzione_id\""
+        },
+        "lotto_produzione_consumo_quantita": {
+          "name": "lotto_produzione_consumo_quantita",
+          "value": "\"lotto_produzione_consumo\".\"quantita\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.manuale_autocontrollo": {
+      "name": "manuale_autocontrollo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipologia": {
+          "name": "tipologia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capitoli": {
+          "name": "capitoli",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "modello_versione": {
+          "name": "modello_versione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ultimo_export_id": {
+          "name": "ultimo_export_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_il": {
+          "name": "generato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_da": {
+          "name": "generato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "manuale_autocontrollo_tenant_id_tenant_id_fk": {
+          "name": "manuale_autocontrollo_tenant_id_tenant_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_generato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_generato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["generato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_creato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_creato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["creato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_aggiornato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_aggiornato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_sede_fk": {
+          "name": "manuale_autocontrollo_sede_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_export_fk": {
+          "name": "manuale_autocontrollo_export_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "export_job",
+          "columnsFrom": ["tenant_id", "ultimo_export_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manuale_autocontrollo_tenant_id_id_key": {
+          "name": "manuale_autocontrollo_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        },
+        "manuale_autocontrollo_sede_key": {
+          "name": "manuale_autocontrollo_sede_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "sede_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "manuale_autocontrollo_tipologia": {
+          "name": "manuale_autocontrollo_tipologia",
+          "value": "\"manuale_autocontrollo\".\"tipologia\" IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')"
         }
       },
       "isRLSEnabled": false
@@ -10069,6 +11639,134 @@
       },
       "isRLSEnabled": false
     },
+    "public.prodotto_pulizia": {
+      "name": "prodotto_pulizia",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dosaggio": {
+          "name": "dosaggio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tempo_contatto_minuti": {
+          "name": "tempo_contatto_minuti",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "risciacquo": {
+          "name": "risciacquo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scheda_file_id": {
+          "name": "scheda_file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attivo": {
+          "name": "attivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "prodotto_pulizia_tenant_id_tenant_id_fk": {
+          "name": "prodotto_pulizia_tenant_id_tenant_id_fk",
+          "tableFrom": "prodotto_pulizia",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "prodotto_pulizia_scheda_fk": {
+          "name": "prodotto_pulizia_scheda_fk",
+          "tableFrom": "prodotto_pulizia",
+          "tableTo": "file",
+          "columnsFrom": ["tenant_id", "scheda_file_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "prodotto_pulizia_tenant_id_id_key": {
+          "name": "prodotto_pulizia_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        },
+        "prodotto_pulizia_nome_key": {
+          "name": "prodotto_pulizia_nome_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "nome"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "prodotto_pulizia_tipo": {
+          "name": "prodotto_pulizia_tipo",
+          "value": "\"prodotto_pulizia\".\"tipo\" IN ('detergente', 'sanificante', 'detergente_sanificante')"
+        },
+        "prodotto_pulizia_tempo_contatto": {
+          "name": "prodotto_pulizia_tempo_contatto",
+          "value": "\"prodotto_pulizia\".\"tempo_contatto_minuti\" IS NULL OR \"prodotto_pulizia\".\"tempo_contatto_minuti\" BETWEEN 0 AND 1440"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.profilo_regionale": {
       "name": "profilo_regionale",
       "schema": "",
@@ -11521,6 +13219,216 @@
       },
       "isRLSEnabled": false
     },
+    "public.richiamo": {
+      "name": "richiamo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_id": {
+          "name": "lotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lotto_produzione_id": {
+          "name": "lotto_produzione_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origine_codice": {
+          "name": "origine_codice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "albero": {
+          "name": "albero",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotti_bloccati": {
+          "name": "lotti_bloccati",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "aperto_da": {
+          "name": "aperto_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aperto_il": {
+          "name": "aperto_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "chiuso_da": {
+          "name": "chiuso_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chiuso_il": {
+          "name": "chiuso_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "esito": {
+          "name": "esito",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "richiamo_sede_idx": {
+          "name": "richiamo_sede_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sede_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "aperto_il",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "richiamo_tenant_id_tenant_id_fk": {
+          "name": "richiamo_tenant_id_tenant_id_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "richiamo_aperto_da_utente_id_fk": {
+          "name": "richiamo_aperto_da_utente_id_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "utente",
+          "columnsFrom": ["aperto_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "richiamo_chiuso_da_utente_id_fk": {
+          "name": "richiamo_chiuso_da_utente_id_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "utente",
+          "columnsFrom": ["chiuso_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "richiamo_sede_fk": {
+          "name": "richiamo_sede_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "richiamo_lotto_fk": {
+          "name": "richiamo_lotto_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "lotto",
+          "columnsFrom": ["tenant_id", "lotto_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "richiamo_lotto_produzione_fk": {
+          "name": "richiamo_lotto_produzione_fk",
+          "tableFrom": "richiamo",
+          "tableTo": "lotto_produzione",
+          "columnsFrom": ["tenant_id", "lotto_produzione_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "richiamo_tipo": {
+          "name": "richiamo_tipo",
+          "value": "\"richiamo\".\"tipo\" IN ('simulazione', 'ritiro', 'richiamo')"
+        },
+        "richiamo_origine": {
+          "name": "richiamo_origine",
+          "value": "(\"richiamo\".\"lotto_id\" IS NULL) <> (\"richiamo\".\"lotto_produzione_id\" IS NULL)"
+        },
+        "richiamo_motivo": {
+          "name": "richiamo_motivo",
+          "value": "char_length(\"richiamo\".\"motivo\") BETWEEN 1 AND 500"
+        },
+        "richiamo_esito": {
+          "name": "richiamo_esito",
+          "value": "\"richiamo\".\"esito\" IS NULL OR char_length(\"richiamo\".\"esito\") <= 2000"
+        },
+        "richiamo_chiusura": {
+          "name": "richiamo_chiusura",
+          "value": "(\"richiamo\".\"chiuso_il\" IS NULL) = (\"richiamo\".\"chiuso_da\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.riesame_piano": {
       "name": "riesame_piano",
       "schema": "",
@@ -11936,18 +13844,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "verificato_il": {
-          "name": "verificato_il",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "codice_catalogo": {
-          "name": "codice_catalogo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -11981,11 +13877,6 @@
           "name": "riferimento_normativo_tenant_id_id_key",
           "nullsNotDistinct": false,
           "columns": ["tenant_id", "id"]
-        },
-        "riferimento_normativo_catalogo_key": {
-          "name": "riferimento_normativo_catalogo_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "codice_catalogo"]
         }
       },
       "policies": {},
@@ -12703,6 +14594,279 @@
       },
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.spedizione": {
+      "name": "spedizione",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente_id": {
+          "name": "cliente_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spedita_il": {
+          "name": "spedita_il",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "documento": {
+          "name": "documento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "spedizione_sede_idx": {
+          "name": "spedizione_sede_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sede_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "spedita_il",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "spedizione_cliente_idx": {
+          "name": "spedizione_cliente_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cliente_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "spedizione_tenant_id_tenant_id_fk": {
+          "name": "spedizione_tenant_id_tenant_id_fk",
+          "tableFrom": "spedizione",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "spedizione_creato_da_utente_id_fk": {
+          "name": "spedizione_creato_da_utente_id_fk",
+          "tableFrom": "spedizione",
+          "tableTo": "utente",
+          "columnsFrom": ["creato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "spedizione_sede_fk": {
+          "name": "spedizione_sede_fk",
+          "tableFrom": "spedizione",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "spedizione_cliente_fk": {
+          "name": "spedizione_cliente_fk",
+          "tableFrom": "spedizione",
+          "tableTo": "cliente",
+          "columnsFrom": ["tenant_id", "cliente_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "spedizione_tenant_id_id_key": {
+          "name": "spedizione_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.spedizione_riga": {
+      "name": "spedizione_riga",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spedizione_id": {
+          "name": "spedizione_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lotto_produzione_id": {
+          "name": "lotto_produzione_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantita": {
+          "name": "quantita",
+          "type": "numeric(12, 3)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "spedizione_riga_lotto_idx": {
+          "name": "spedizione_riga_lotto_idx",
+          "columns": [
+            {
+              "expression": "lotto_produzione_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "spedizione_riga_tenant_id_tenant_id_fk": {
+          "name": "spedizione_riga_tenant_id_tenant_id_fk",
+          "tableFrom": "spedizione_riga",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "spedizione_riga_spedizione_fk": {
+          "name": "spedizione_riga_spedizione_fk",
+          "tableFrom": "spedizione_riga",
+          "tableTo": "spedizione",
+          "columnsFrom": ["tenant_id", "spedizione_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "spedizione_riga_lotto_fk": {
+          "name": "spedizione_riga_lotto_fk",
+          "tableFrom": "spedizione_riga",
+          "tableTo": "lotto_produzione",
+          "columnsFrom": ["tenant_id", "lotto_produzione_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "spedizione_riga_lotto_key": {
+          "name": "spedizione_riga_lotto_key",
+          "nullsNotDistinct": false,
+          "columns": ["spedizione_id", "lotto_produzione_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "spedizione_riga_quantita": {
+          "name": "spedizione_riga_quantita",
+          "value": "\"spedizione_riga\".\"quantita\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.stampa_etichetta_prodotto": {
@@ -14179,6 +16343,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "prodotto_id": {
+          "name": "prodotto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verifica": {
+          "name": "verifica",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "punto_controllo_id": {
           "name": "punto_controllo_id",
           "type": "uuid",
@@ -14200,7 +16376,29 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "voce_piano_pulizie_prodotto_idx": {
+          "name": "voce_piano_pulizie_prodotto_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prodotto_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "voce_piano_pulizie_tenant_id_tenant_id_fk": {
           "name": "voce_piano_pulizie_tenant_id_tenant_id_fk",
@@ -14234,6 +16432,15 @@
           "tableFrom": "voce_piano_pulizie",
           "tableTo": "punto_controllo",
           "columnsFrom": ["tenant_id", "punto_controllo_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "voce_piano_pulizie_prodotto_fk": {
+          "name": "voce_piano_pulizie_prodotto_fk",
+          "tableFrom": "voce_piano_pulizie",
+          "tableTo": "prodotto_pulizia",
+          "columnsFrom": ["tenant_id", "prodotto_id"],
           "columnsTo": ["tenant_id", "id"],
           "onDelete": "no action",
           "onUpdate": "no action"

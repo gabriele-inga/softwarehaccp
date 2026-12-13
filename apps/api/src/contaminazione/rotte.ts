@@ -2,6 +2,7 @@
  * Matrice della contaminazione crociata (F-321, corsia B; docs/06). Di sede: lettura con `piano`
  * in lettura sulla sede, scrittura con `piano` in scrittura. Righe mai cancellate (si
  * disattivano), ogni modifica nell'audit log. Il PDF è l'export `contaminazione_crociata`.
+ * F-323: ogni riga può indicare il prodotto di pulizia (F-225) con il suo dosaggio.
  * Fonte: docs/ricerche/F-321-contaminazione-crociata.md
  */
 import {
@@ -9,12 +10,14 @@ import {
   creaContaminazione,
   elencoContaminazioni,
   leggiContaminazione,
+  leggiProdottoPulizia,
   leggiSede,
   leggiVocePulizie,
   modificaContaminazione,
   withTenant,
   type Db,
   type RigaContaminazione,
+  type RigaProdottoPulizia,
   type Tx,
 } from '@haccp/db';
 import {
@@ -42,6 +45,7 @@ const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata'
 export function contaminazionePubblica(
   r: RigaContaminazione,
   superficie: string | null,
+  prodotto: RigaProdottoPulizia | null,
 ): Contaminazione {
   return {
     id: r.id,
@@ -56,6 +60,17 @@ export function contaminazionePubblica(
     responsabile: r.responsabile,
     vocePulizia:
       r.vocePuliziaId && superficie !== null ? { id: r.vocePuliziaId, superficie } : null,
+    prodottoPulizia:
+      r.prodottoPuliziaId && prodotto
+        ? {
+            id: prodotto.id,
+            nome: prodotto.nome,
+            dosaggio: prodotto.dosaggio,
+            tempoContattoMinuti: prodotto.tempoContattoMinuti,
+            risciacquo: prodotto.risciacquo,
+            attivo: prodotto.attivo,
+          }
+        : null,
     attiva: r.attiva,
   };
 }
@@ -71,6 +86,20 @@ async function superficieVoce(tx: Tx, id: string | null, sedeId: string) {
   return v.superficie;
 }
 
+/**
+ * F-323: il prodotto di pulizia dell'azienda. Un prodotto nuovo deve essere attivo; quello già
+ * collegato resta anche se poi viene disattivato (come per le voci del piano, F-225).
+ */
+async function prodottoCollegato(tx: Tx, id: string | null, giaCollegato: string | null) {
+  if (!id) return null;
+  const p = await leggiProdottoPulizia(tx, id);
+  if (!p || (!p.attivo && id !== giaCollegato))
+    throw new ErroreApi(400, 'VALIDAZIONE', 'Prodotto di pulizia non valido', {
+      prodottoPuliziaId: ['Prodotto non trovato o disattivato'],
+    });
+  return p;
+}
+
 /** Per l'audit: i campi della riga, con l'id della voce del piano pulizie. */
 const datiAudit = (r: RigaContaminazione) => ({
   sorgente: r.sorgente,
@@ -82,6 +111,7 @@ const datiAudit = (r: RigaContaminazione) => ({
   descrizioneMisure: r.descrizioneMisure,
   responsabile: r.responsabile,
   vocePuliziaId: r.vocePuliziaId,
+  prodottoPuliziaId: r.prodottoPuliziaId,
   attiva: r.attiva,
 });
 
@@ -110,7 +140,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         return elencoContaminazioni(tx, sedeId);
       });
-      return { righe: righe.map((r) => contaminazionePubblica(r.riga, r.superficie)) };
+      return { righe: righe.map((r) => contaminazionePubblica(r.riga, r.superficie, r.prodotto)) };
     },
   );
 
@@ -134,6 +164,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
       const r = await withTenant(db, contestoDb(ctx), async (tx) => {
         if (!(await leggiSede(tx, sedeId))) throw nonTrovato();
         const superficie = await superficieVoce(tx, b.vocePuliziaId ?? null, sedeId);
+        const prodotto = await prodottoCollegato(tx, b.prodottoPuliziaId ?? null, null);
         const riga = await creaContaminazione(tx, ctx.tenantId, sedeId, {
           sorgente: b.sorgente,
           destinazione: b.destinazione,
@@ -144,6 +175,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
           descrizioneMisure: pulita(b.descrizioneMisure),
           responsabile: pulita(b.responsabile),
           vocePuliziaId: b.vocePuliziaId ?? null,
+          prodottoPuliziaId: b.prodottoPuliziaId ?? null,
           aggiornatoDa: ctx.userId,
         });
         await audit(tx, contestoAudit(ctx), {
@@ -153,7 +185,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
           sedeId,
           dopo: datiAudit(riga),
         });
-        return contaminazionePubblica(riga, superficie);
+        return contaminazionePubblica(riga, superficie, prodotto);
       });
       return reply.code(201).send(r);
     },
@@ -189,6 +221,9 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
           });
         const vocePuliziaId = b.vocePuliziaId === undefined ? prima.vocePuliziaId : b.vocePuliziaId;
         const superficie = await superficieVoce(tx, vocePuliziaId, sedeId);
+        const prodottoPuliziaId =
+          b.prodottoPuliziaId === undefined ? prima.prodottoPuliziaId : b.prodottoPuliziaId;
+        const prodotto = await prodottoCollegato(tx, prodottoPuliziaId, prima.prodottoPuliziaId);
         const allergeni = tipo === 'allergene' ? (b.allergeni ?? prima.allergeni) : [];
         const dopo = await modificaContaminazione(tx, id, sedeId, {
           ...(b.sorgente === undefined ? {} : { sorgente: b.sorgente }),
@@ -203,6 +238,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
           misure,
           allergeni,
           vocePuliziaId,
+          prodottoPuliziaId,
           aggiornatoDa: ctx.userId,
         });
         if (!dopo) throw nonTrovato();
@@ -214,7 +250,7 @@ export function rotteContaminazione(istanza: FastifyInstance, { db }: { db: Db }
           prima: datiAudit(prima),
           dopo: datiAudit(dopo),
         });
-        return contaminazionePubblica(dopo, superficie);
+        return contaminazionePubblica(dopo, superficie, prodotto);
       });
     },
   );

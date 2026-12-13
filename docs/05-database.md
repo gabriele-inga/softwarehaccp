@@ -14,7 +14,7 @@ Convenzioni:
 | `utente` | 🌐 | id, email (unique, citext), nome, cognome, immagine (richiesta da Better Auth, non usata), email_verificata, stato (`attivo`/`disattivato`/`pseudonimizzato`), creato_il | Gestita da Better Auth (nomi mappati in `apps/api/src/auth/auth.ts`). Solo gli utenti `attivo` ottengono una sessione |
 | `sessione` | 🌐 | id, utente_id, token (unique), scade_il, ip, user_agent, creato_il, aggiornato_il; in seguito dispositivo_id (F-022), tenant_attivo_id (F-023) | `token` in chiaro perché Better Auth lo cerca per uguaglianza; il cookie contiene `token.firma` (HMAC con `AUTH_SECRET`), quindi il solo dump del DB non basta a impersonare (decisione F-003). Revoca = DELETE della riga |
 | `account_auth` | 🌐 | id, utente_id, account_id, provider (`credential` = email/password), password_hash (argon2id), access_token, refresh_token, id_token, access/refresh_token_scade_il, scope | Campi OAuth vuoti finché non c'è l'SSO (F-111). unique(provider, account_id) |
-| `verifica_auth` | 🌐 | id, identificatore, valore, scade_il | Email/magic link/reset (F-010). F-236, verifica in due passaggi con codice via email: sfide del login in due fasi `codice-email:<hash SHA-256 del token del cookie>` (valore JSON: utente, HMAC del codice legato alla sfida, scadenza del codice, invii, tentativi; durata della sfida 15 min ESEMPIO) e codici errati per account `codice-email-falliti:<utente>` (finestra di blocco). Mai il codice né il token in chiaro. Senza tenant né RLS come le altre tabelle di Better Auth; le righe scadute le toglie `eliminaAuthScadute`. La tabella `due_fattori` della TOTP (F-011) è stata eliminata dalla migrazione `0166_rimozione_due_fattori` |
+| `verifica_auth` | 🌐 | id, identificatore, valore, scade_il | Email/magic link/reset (F-010). F-236, verifica in due passaggi con codice via email: sfide del login in due fasi `codice-email:<hash SHA-256 del token del cookie>` (valore JSON: utente, HMAC del codice legato alla sfida, scadenza del codice, invii, tentativi; durata della sfida 15 min ESEMPIO) e codici errati per account `codice-email-falliti:<utente>` (finestra di blocco). Mai il codice né il token in chiaro. Senza tenant né RLS come le altre tabelle di Better Auth; le righe scadute le toglie `eliminaAuthScadute`. La tabella `due_fattori` della TOTP (F-011) è stata eliminata dalla migrazione `0169_rimozione_due_fattori` |
 | `tenant` | 🌐* | id, ragione_sociale, piva, codice_fiscale, tipologia_attivita, piano (`base`/`pro`/`enterprise`, default `base`, F-013), feature_flags jsonb (`{funzione: true/false}`: eccezioni al piano), stato (`prova`/`attivo`/`sospeso`/`disdetto`), logo_file_id, ruoli_verifica_email text[] (F-236: ruoli che all'accesso ricevono anche il codice via email; default vuoto = nessuno, scelta dell'Amministratore; CHECK `tenant_ruoli_verifica_email` sui 5 ruoli) | *RLS: visibile solo il tenant corrente; fuori da `withTenant`, in sola lettura, anche i tenant in cui l'utente del contesto ha una membership attiva ora (`tenant_membro`, F-122: stato del tenant letto con la membership). `disdetto` ⇒ inaccessibile (404), `sospeso` ⇒ sola lettura (403 `TENANT_SOSPESO` sulle mutazioni). Job di sistema (F-126): `tenant_da_elaborare()` SECURITY DEFINER restituisce solo gli id dei tenant non disdetti; si appoggia alla policy `tenant_elenco_sistema` (SELECT, solo ruolo `app_owner`) |
 | `membership` | 🏢* | id, utente_id, tenant_id, ruolo (`admin`/`responsabile_haccp`/`dipendente`/`consulente`/`auditor`), stato (`invitato`/`attivo`/`sospeso`/`revocato`), tutte_le_sedi bool, valido_dal, valido_al (opz.), pin_hash (opz.), invitato_da | unique(utente_id, tenant_id). `valido_al` obbligatorio per auditor (CHECK). *RLS: righe del tenant corrente + in sola lettura le proprie membership in tutti i tenant (`membership_propria`) |
 | `membership_sede` | 🏢 | tenant_id, membership_id, sede_id | Sedi consentite se `tutte_le_sedi=false`. RLS: anche in sola lettura le righe delle proprie membership (`membership_sede_propria`, F-004: serve a risolvere `/t/:tenantId` con `withUtente`) |
@@ -58,7 +58,8 @@ Convenzioni:
 | `controllo_atteso` | 📍 | tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato (`atteso`/`eseguito`/`mancato`/`annullato`), registrazione_id, avvisato_in_scadenza (F-161, 0086) | Generati dal job; unique(punto_controllo_id, finestra_inizio). F-029: `finestre()` in `@haccp/shared` (Europe/Rome, ora legale), orizzonte 7 giorni; l'api riallinea alla modifica del punto, il job `pianificazione` (ogni ora, tutti i tenant) estende l'orizzonte e segna i `mancato` (audit `segna_mancati` di sistema); si rigenerano solo le finestre future, le cambiate diventano `annullato`; F-068: anche il job `controlli-mancati` (ogni 5 min) segna i mancati e avvisa; RLS tenant + sede, nessun DELETE |
 | `registrazione` | 📍🔒 | tenant_id, sede_id, punto_controllo_id, modello_versione, controllo_atteso_id, eseguita_il (dispositivo), ricevuta_il (server), eseguita_da, dispositivo_id, valori jsonb, esito (`conforme`/`non_conforme`/`non_applicabile`), campi_fuori_limite text[], azione_correttiva, note, tardiva bool, motivo_ritardo, offline bool, versione int, sostituisce_id, motivo_correzione, firma_id, hash | Correzione = nuova riga con `sostituisce_id` (Q-006). F-030: `id` generato dal client (idempotenza), `modello_id` + `modello_versione` compilata; immutabile (solo INSERT/SELECT per `app_user` + trigger che rifiuta UPDATE/DELETE); `hash` SHA-256 calcolato dal trigger sui campi del contenuto; `tardiva` se `ricevuta_il − eseguita_il` supera `sede.soglia_tardiva_minuti` (nessun default: senza soglia non si marca). F-031: correzione = nuova riga con `versione` + 1, `sostituisce_id` (UNIQUE: catena lineare) e `motivo_correzione` (CHECK: obbligatorio); finestra in `sede.finestra_correzione_minuti` (nessun default: vuota ⇒ ogni correzione richiede il flag `A`) |
 | `postazione_infestanti` | 📍 | tenant_id, sede_id, locale_id, codice, tipo, descrizione, attiva | Usata dal modello `infestanti` |
-| `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, attivita (`pulizia`/`sanificazione`, F-168, 0109: registri distinti), superficie_attrezzatura, prodotto, metodo, punto_controllo_id | |
+| `voce_piano_pulizie` | 📍 | tenant_id, sede_id, locale_id, attivita (`pulizia`/`sanificazione`, F-168, 0109: registri distinti), superficie_attrezzatura, prodotto (testo libero), prodotto_id → `prodotto_pulizia` (F-225), verifica (F-225: come si controlla l'efficacia), metodo, punto_controllo_id | |
+| `prodotto_pulizia` | 🏢 | tenant_id, nome (unico), tipo (`detergente`/`sanificante`/`detergente_sanificante`), dosaggio (testo), tempo_contatto_minuti (0–1440), risciacquo (bool, nullo = non indicato), scheda_file_id → `file`, note, attivo | F-225 (corsia B, 0157–0158): valori dalla scheda tecnica del prodotto, nessun default; si disattiva, non si cancella |
 | `contenitore_rifiuti` | 📍 | tenant_id, sede_id, locale_id, nome, tipo_rifiuto (testo), deposito (testo), chiudibile (bool, nullo = non indicato), note, punto_controllo_id (unico, template `rifiuti`) | F-224 (corsia B, 0145–0146): frequenza di svuotamento sul punto, nessun default (Reg. CE 852/2004 all. II cap. VI, `docs/ricerche/F-224-rifiuti.md`); RLS tenant + sede; si disattiva il punto, non si cancella |
 | `profilo_regionale` | 🏢 | tenant_id (PK), regione (codice di `packages/shared/src/regioni.ts`, es. `emilia_romagna`, `pa_trento`), aggiornato_il | F-230 (corsia B, 0147–0148): Regione dell'azienda; RLS tenant; GRANT SIU |
 | `adempimento_regionale` | 🏢 | tenant_id, tipo (`formazione`\|`adempimento`), titolo, descrizione, link, fonte (atto), file_id, scade_il, preavviso_giorni (1–365), attivo | F-230 (corsia B, 0147–0148): requisiti formativi e adempimenti regionali inseriti dall'azienda o dal consulente, nessun contenuto precaricato (esempi da `docs/ricerche/F-230-profilo-regionale.md`); RLS tenant; si disattiva, non si cancella |
@@ -100,7 +101,7 @@ Convenzioni:
 | `etichetta_prodotto` | 🏢 | tenant_id, ricetta_id (unica, FK composta), gtin (F-306, 0118: 8, 12, 13 o 14 cifre; cifra di controllo verificata nell'api), denominazione, quantita_netta + unita_quantita (`g`\|`ml`), tipo_data (`scadenza`\|`tmc`\|`tmc_mese`, All. X Reg. 1169/2011), giorni_durata (0–3650), conservazione, istruzioni_uso, operatore, origine, quid uuid[] (righe con indicazione quantitativa, art. 22), mostra_nutrizione, mostra_tracce, token_pubblico (F-309, 0119–0120: unico, `null` = pagina pubblica disattivata) + pubblicata_il, aggiornato_da | F-304 (corsia B, 0116–0117): RLS tenant; SELECT/INSERT/UPDATE (upsert, mai cancellata; storia nell'audit). Tutti i campi vuoti finché l'operatore non li compila: nessuna durata predefinita. F-309: la funzione SECURITY DEFINER `etichetta_per_token(token)` (policy `etichetta_per_token_sistema` per `app_owner`) restituisce solo tenant e ricetta del token attivo, per la pagina pubblica senza sessione |
 | `menu_allergeni` | 🏢 | tenant_id, nome (unico), note, attivo, versione int ≥ 0 (ultima stampata, 0 = mai), impronta_stampata (SHA-256 del contenuto allergenico stampato), stampato_il, aggiornato_da | F-320 (corsia B, 0121–0122): RLS tenant; SELECT/INSERT/UPDATE (mai cancellato, si disattiva; storia nell'audit). «Da ristampare» quando l'impronta attuale differisce da quella stampata |
 | `menu_allergeni_voce` | 🏢 | tenant_id, menu_id e ricetta_id (FK composte, ricetta unica per menu), posizione (unica per menu), sostituzioni (testo dell'operatore) | F-320: RLS tenant; SELECT/INSERT/DELETE (le voci si riscrivono in blocco) |
-| `contaminazione_crociata` | 📍 | tenant_id, sede_id, sorgente, destinazione, tipo (`crudo_cotto`\|`allergene`\|`utensile`\|`altro`), allergeni text[] (codici All. II), categoria_pericolo (categorie di F-062), misure text[] (`separazione_spaziale`, `separazione_temporale`, `utensili_dedicati`, `contenitori_dedicati`, `pulizia`, `altro`), descrizione_misure, responsabile, voce_pulizia_id (FK composta a `voce_piano_pulizie`, stessa sede verificata nell'api), attiva, aggiornato_da | F-321 (corsia B, 0123–0124): RLS tenant + sede; SELECT/INSERT/UPDATE (mai cancellata, si disattiva; storia nell'audit). Nessuna riga o frequenza precaricata |
+| `contaminazione_crociata` | 📍 | tenant_id, sede_id, sorgente, destinazione, tipo (`crudo_cotto`\|`allergene`\|`utensile`\|`altro`), allergeni text[] (codici All. II), categoria_pericolo (categorie di F-062), misure text[] (`separazione_spaziale`, `separazione_temporale`, `utensili_dedicati`, `contenitori_dedicati`, `pulizia`, `altro`), descrizione_misure, responsabile, voce_pulizia_id (FK composta a `voce_piano_pulizie`, stessa sede verificata nell'api), prodotto_pulizia_id (F-323, 0159: FK composta a `prodotto_pulizia`, prodotto attivo verificato nell'api), attiva, aggiornato_da | F-321 (corsia B, 0123–0124): RLS tenant + sede; SELECT/INSERT/UPDATE (mai cancellata, si disattiva; storia nell'audit). Nessuna riga o frequenza precaricata |
 | `scheda_prodotto` | 🏢 | tenant_id, ricetta_id (unica, FK composta), origine_materie, caratteristiche, trasformazione, confezionamento, distribuzione, criteri, uso_previsto, consumatori (testi liberi, Comunicazione 2022/C 355/01 All. II p. 4.2–4.3), aggiornato_da | F-322 (corsia B, 0125–0126): RLS tenant; SELECT/INSERT/UPDATE (upsert, mai cancellata; storia nell'audit). Composizione e allergeni dalle ricette, durata e conservazione da `etichetta_prodotto` |
 | `durata_interna` | 🏢 | tenant_id, ricetta_id (unica, FK composta), giorni (0–3650, nullo = non configurata), conservazione (testo libero), aggiornato_da | F-103 (corsia B, 0127–0128): RLS tenant; SELECT/INSERT/UPDATE (upsert, mai cancellata). Nessun valore precaricato: li stabilisce l'operatore (`docs/ricerche/F-103-etichette-interne.md`) |
 | `etichetta_interna` | 📍 | tenant_id, sede_id, preparazione_id (FK composta), copie (1–100), scadenza date (nulla = da scrivere a mano), conservazione (copiate alla stampa), registrazione_id (F-144: abbattimento/bonifica F-147 della sede, FK composta), formato_id (F-145, FK composta, nullo = A4 a due colonne predefinito), ristampa_di (F-145: stampa originale, FK composta su sé stessa; unico (tenant_id, id)), stampata_da, stampata_il | F-103 (corsia B, 0127–0128), F-145 (0137): RLS tenant + sede; solo SELECT/INSERT (registro delle stampe; ogni ristampa è una riga) |
@@ -269,7 +270,7 @@ Strumenti di misura della sede (termometri, sonde, registratori, bilance…) con
 
 Colonne nuove: `punto_controllo.strumento_obbligatorio boolean default false` (la compilazione chiede lo strumento usato); `registrazione.strumento_id uuid` (FK composta `registrazione_strumento_fk` → `strumento_misura`), incluso nell'hash della versione solo se valorizzato (`registrazione_contenuto` aggiornata: gli hash esistenti non cambiano). `scadenza_avvisata.entita_tipo` ammette `strumento_misura`.
 
-RLS + FORCE, `tenant_isolation` e `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE` su `strumento_misura`, `SELECT, INSERT` su `verifica_strumento`. Migrazioni `0157_strumenti_misura.sql`, `0158_strumenti_misura_rls.sql` (erano 0118–0119, rigenerate dopo il merge di master).
+RLS + FORCE, `tenant_isolation` e `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE` su `strumento_misura`, `SELECT, INSERT` su `verifica_strumento`. Migrazioni `0160_strumenti_misura.sql`, `0161_strumenti_misura_rls.sql` (erano 0118–0119, poi 0157–0158; rigenerate dopo i merge di master).
 
 ### `riesame_piano` e scadenza del riesame sul `piano` (F-228)
 Riesame periodico documentato del piano HACCP (e del manuale della sede, F-174): §20 delle Linee guida ("verifica periodica"), vedi `docs/PIANO-2-SETTIMANE.md` §8 bis. **La scadenza si configura sul piano** (aziendale o di sede) e **non ha valori predefiniti**: senza configurazione nulla scade.
@@ -296,7 +297,7 @@ Colonne nuove di `piano`: `riesame_intervallo jsonb` (`{ogni, unita}` come le fr
 | `firma_id`, `firmato_il`, `firmato_da` | | FK composta → `firma` (F-035/F-058, entità `riesame_piano`, azione `conferma`) |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0159_riesame_piano.sql`, `0160_riesame_piano_rls.sql` (erano 0120–0121, rigenerate dopo il merge di master). `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
+RLS + FORCE e `tenant_isolation` (nessuna `sede_scope`: niente `sede_id`); GRANT `SELECT, INSERT, UPDATE`. Indice `(tenant_id, piano_id, eseguito_il)`. Migrazioni `0162_riesame_piano.sql`, `0163_riesame_piano_rls.sql` (erano 0120–0121, poi 0159–0160; rigenerate dopo i merge di master). `proposta_piano.evento` ammette anche `riesame` (nessun vincolo in DB, enum nell'api).
 
 ### `procedura` e `procedura_versione` (F-231)
 Procedure operative dell'azienda. Il **catalogo dei modelli** (26 voci del §22 delle Linee guida, solo struttura, marcati "esempio") **non è nel DB**: è un dato versionato in `packages/shared/src/procedure.ts` (`CATALOGO_PROCEDURE`, `VERSIONE_CATALOGO_PROCEDURE`). Adottare un modello ne copia il testo in una `procedura` dell'azienda.
@@ -321,7 +322,7 @@ Procedure operative dell'azienda. Il **catalogo dei modelli** (26 voci del §22 
 
 `procedura_versione` (in sola aggiunta; la più recente è **quella in vigore**): `procedura_id` (FK composta), `sede_id` (copiato per la `sede_scope`), `numero` (unico per procedura, > 0), `contenuto jsonb` (testo firmato: titolo, tipologie, sezioni, collegamenti in ordine stabile), `firma_id` not null (FK composta → `firma`, entità `procedura`, azione `approva`), `approvata_da`, `approvata_il`.
 
-RLS + FORCE, `tenant_isolation` e `sede_scope` restrittiva `sede_id IS NULL OR app_sede_consentita(sede_id)` (come `documento`) su entrambe; GRANT `SELECT, INSERT, UPDATE` su `procedura`, `SELECT, INSERT` su `procedura_versione`. Indice `(tenant_id, sede_id)`. Migrazioni `0161_procedure_operative.sql`, `0162_procedure_operative_rls.sql` (erano 0122–0123, rigenerate dopo il merge di master) (RLS e GRANT in un file a parte, da rigenerare insieme se i numeri cambiano).
+RLS + FORCE, `tenant_isolation` e `sede_scope` restrittiva `sede_id IS NULL OR app_sede_consentita(sede_id)` (come `documento`) su entrambe; GRANT `SELECT, INSERT, UPDATE` su `procedura`, `SELECT, INSERT` su `procedura_versione`. Indice `(tenant_id, sede_id)`. Migrazioni `0164_procedure_operative.sql`, `0165_procedure_operative_rls.sql` (erano 0122–0123, poi 0161–0162; rigenerate dopo i merge di master) (RLS e GRANT in un file a parte, da rigenerare insieme se i numeri cambiano).
 
 ### `voce_campionamento` ed `esito_analisi` (F-222)
 Piano di campionamento della sede e registro degli esiti di laboratorio. Ricerca:
@@ -366,4 +367,211 @@ preavviso li configura l'azienda (gli esempi del Reg. 2073/2005 stanno in
 
 `scadenza_avvisata.entita_tipo` ammette `voce_campionamento`. RLS + FORCE, `tenant_isolation` e
 `sede_scope` su entrambe; GRANT `SELECT, INSERT, UPDATE`. Migrazioni
-`0163_analisi_laboratorio.sql`, `0164_analisi_laboratorio_rls.sql` (erano 0124–0125, rigenerate dopo il merge di master).
+`0166_analisi_laboratorio.sql`, `0167_analisi_laboratorio_rls.sql` (erano 0124–0125, poi 0163–0164; rigenerate dopo i merge di master).
+
+### Lotti di produzione e formato del codice lotto (F-204)
+Lotto di produzione di un prodotto (ricetta, F-142/F-300) nella sede, con codice **unico
+nell'azienda** inserito a mano o generato dal formato scelto dall'azienda (nessun formato
+predefinito: nessuna norma ne fissa uno). Il residuo non si memorizza: quantità − consumi, così
+l'eliminazione di un lotto ripristina le giacenze dei lotti consumati.
+
+`formato_codice_lotto` (aziendale, uno per `tipo`; `materia_prima` è per F-240):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | unique (`tenant_id`, `tipo`) |
+| `tipo` | text | check `produzione`, `materia_prima` |
+| `formato` | text | 1–60 caratteri, segnaposto `{AAAA}` `{AA}` `{MM}` `{GG}` `{GGG}` `{PROD}` `{N}`…`{NNNNNN}` (validazione in `packages/shared/src/lotti-produzione.ts`) |
+| `azzeramento` | text | check `giorno`, `anno`, `mai` (quando il progressivo riparte da 1) |
+| `per_prodotto` | boolean | progressivo separato per prodotto (il formato deve contenere `{PROD}`) |
+| `aggiornato_da`, `creato_il`, `aggiornato_il` | | |
+
+`contatore_codice_lotto` (aziendale): (`tenant_id`, `tipo`, `chiave`) unique, `valore` int > 0.
+`chiave` = periodo (`AAAA-MM-GG`, `AAAA` o vuoto) più `|<ricettaId>` se per prodotto. Incremento
+atomico `INSERT … ON CONFLICT DO UPDATE SET valore = valore + 1 RETURNING`: la riga resta bloccata
+fino alla fine della transazione, quindi due lotti in parallelo non prendono lo stesso numero. Se
+il codice generato è già stato inserito a mano, si prende il numero successivo (fino a 20
+tentativi).
+
+`codice_prodotto` (aziendale): `ricetta_id` (FK composta → `ricetta`, unique per tenant) e
+`codice` (`^[A-Za-z0-9._-]{1,20}$`, unique per tenant) per il segnaposto `{PROD}`. Tabella propria
+per non toccare `ricetta` (corsia B).
+
+`lotto_produzione`:
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede` |
+| `ricetta_id` | uuid | FK composta → `ricetta` |
+| `codice` | text | 1–60 caratteri, **unique (`tenant_id`, `codice`)** |
+| `prodotto_il` | date | |
+| `scadenza`, `tipo_scadenza` | date, text null | `scadenza` o `tmc`; vuota ⇒ dalla durata dei dati di etichetta (`etichetta_prodotto.giorni_durata`, F-304), se indicata |
+| `quantita`, `unita` | numeric(12,3) > 0, text | unità `kg`, `g`, `l`, `ml`, `pz`, `cartoni` |
+| `confezioni` | int null | > 0 |
+| `linea`, `note` | text null | |
+| `stato` | text | check `aperto`, `rilasciato`, `bloccato`, `richiamato`, `esaurito`; «esaurito» si mostra anche quando il residuo è 0 |
+| `creato_da`, `creato_il`, `aggiornato_il` | | |
+
+`lotto_produzione_consumo`: `lotto_produzione_id` (FK composta `ON DELETE CASCADE`), `lotto_id`
+(lotto ricevuto, F-139) **oppure** `da_lotto_produzione_id` (semilavorato; FK senza cascade: un
+lotto consumato altrove non si cancella), `quantita` > 0 nell'unità del lotto consumato. I lotti da
+consumare si bloccano `FOR UPDATE` (in ordine di id) prima di leggere il residuo.
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
+`lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
+e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
+`0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
+
+### Clienti delle spedizioni e spedizioni (F-205)
+`cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
+(F-023). Email e telefono servono ai richiami (F-206, F-244). Mai cancellato (si disattiva).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | unique (`tenant_id`, `id`) |
+| `ragione_sociale` | text | 1–200 caratteri |
+| `partita_iva` | text null | P. IVA o codice fiscale, anche esteri (nessun controllo di formato) |
+| `indirizzo`, `cap`, `citta`, `provincia`, `nazione` | text null | |
+| `email`, `telefono`, `referente`, `note` | text null | |
+| `attivo` | boolean | default true |
+| `creato_da`, `creato_il`, `aggiornato_il` | | |
+
+`spedizione` (per sede): `cliente_id` (FK composta → `cliente`), `spedita_il` date, `documento`
+(DDT o fattura accompagnatoria) e `note` facoltativi, `creato_da`. `spedizione_riga`:
+`spedizione_id` (FK composta, `ON DELETE CASCADE`), `lotto_produzione_id` (FK composta, blocca
+l'eliminazione del lotto spedito), `quantita` numeric(12,3) > 0 nell'unità del lotto, unique
+(`spedizione_id`, `lotto_produzione_id`). Il residuo del lotto di produzione diventa quantità −
+consumi − spedito (sempre calcolato).
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `spedizione` e `spedizione_riga`. GRANT:
+`cliente` `SELECT, INSERT, UPDATE`; `spedizione` anche `DELETE` (errore di registrazione, con
+l'approvazione); righe `SELECT, INSERT`. Migrazioni provvisorie `0174_clienti_spedizioni.sql`,
+`0175_clienti_spedizioni_rls.sql`.
+
+### `lotto_blocco` (F-206)
+Blocco di un lotto ricevuto (richiamo o sospetto), per sede: `lotto_id` (FK composta → `lotto`,
+unique per azienda), `motivo` text (1–500), `bloccato_da` (→ `utente`), `bloccato_il`. Finché la
+riga esiste il lotto non si usa in produzione (F-204) né nelle preparazioni (F-142) e non compare
+tra i lotti consumabili. Lo sblocco cancella la riga (resta nell'audit: `blocca` / `sblocca` sul
+lotto). Tabella a parte (come `codice_prodotto` di F-204) per non toccare `lotto` fuori dal blocco
+della corsia. I lotti di produzione si bloccano con lo stato già esistente (`bloccato`).
+L'albero di tracciabilità non ha tabelle: CTE ricorsive su `lotto_produzione_consumo` (a monte e a
+valle, al più 20 livelli), `spedizione_riga` (clienti) e `preparazione_ingrediente` (F-143).
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, DELETE`. Migrazioni
+provvisorie `0176_blocco_lotti.sql`, `0177_blocco_lotti_rls.sql`.
+
+### `codice_materia_prima`, `lotto_interno` (F-240)
+Codice lotto **interno** dei lotti ricevuti. Il formato sta in `formato_codice_lotto` con tipo
+`materia_prima` (stessi segnaposto, azzeramento e contatore atomico di F-204; `{PROD}` = codice
+della materia prima, progressivo per materia se `perProdotto`). `codice_materia_prima`
+(aziendale): `materia_prima_id` (FK composta → `materia_prima`, unique per tenant) e `codice`
+(`^[A-Za-z0-9._-]{1,20}$`, unique per tenant), tabella propria per non toccare `materia_prima`.
+`lotto_interno` (per sede): `lotto_id` (FK composta → `lotto`, unique per tenant) e `codice`
+(1–60, **unique per tenant**); il lotto del fornitore (`lotto.codice`) resta libero e ripetibile.
+Il codice si scrive a mano all'arrivo o si genera dal formato (data di Roma della registrazione);
+se il formato usa `{PROD}` e la materia non ha codice, il lotto resta senza codice interno.
+
+RLS + FORCE e `tenant_isolation` su entrambe, `sede_scope` su `lotto_interno`. GRANT:
+`codice_materia_prima` `SELECT, INSERT, UPDATE, DELETE`; `lotto_interno` `SELECT, INSERT`.
+Migrazioni provvisorie `0178_codici_lotto_materie.sql`, `0179_codici_lotto_materie_rls.sql`.
+
+### `richiamo` (F-244)
+Registro di **simulazioni**, **ritiri** (dalla filiera, verso i clienti) e **richiami** (al
+consumatore) della sede: `tipo` (`simulazione` | `ritiro` | `richiamo`), lotto di origine
+(`lotto_id` **oppure** `lotto_produzione_id`, FK composte), `origine_codice`, `motivo` (1–500),
+`albero` jsonb (l'`AlberoTracciabilita` di F-206 al momento dell'apertura: il report resta quello),
+`lotti_bloccati`, `aperto_da`/`aperto_il`, `chiuso_da`/`chiuso_il` (insieme o nessuno), `esito`
+(≤ 2000). Ritiro e richiamo bloccano i lotti coinvolti con `lotto_blocco` e lo stato dei lotti di
+produzione (`bloccato`; con il richiamo `richiamato`, anche da `bloccato`): è lo stato che F-309
+(corsia B) può leggere. La simulazione non blocca nulla: la durata è `chiuso_il − aperto_il`. Non
+si cancella.
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+provvisorie `0180_registro_richiami.sql`, `0181_registro_richiami_rls.sql`.
+
+### `avviso_richiamo` (F-249)
+Avviso al consumatore di un richiamo (`tipo` `richiamo`) e avviso di **revoca** (`revoca`), uno
+per tipo e richiamo (`unique (tenant_id, richiamo_id, tipo)`). Segue il «Modello standard per i
+richiami» del Ministero della Salute (ricerca `docs/ricerche/F-244-richiami.md`):
+- `campi` jsonb con i campi testuali del modello;
+- `foto_1_file_id` e `foto_2_file_id`: FK composte → `file`, funzionalità `richiami`, stessa sede;
+- `canali` jsonb: canali di diffusione spuntati;
+- `promemoria` jsonb: passi spuntati (autorità, ASL, clienti);
+- `aggiornato_da`/`aggiornato_il`;
+- `stampe` e `ultima_stampa_il`, che vanno insieme.
+
+Si crea e si aggiorna, non si cancella. La stampa conta e va nell'audit: il software non pubblica
+né invia nulla all'autorità.
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`. GRANT `SELECT, INSERT, UPDATE`. Migrazioni
+provvisorie `0188_avviso_richiamo.sql`, `0189_avviso_richiamo_rls.sql`.
+
+### `food_cost_prodotto` e `lotto_costo` (F-207)
+`food_cost_prodotto`: parametri del **food cost** di un prodotto (una riga per ricetta, FK
+composta su `ricetta`): `manodopera_kg`, `energia_kg` (€/kg), `spese_generali_perc`,
+`imballo_pezzo`, `etichetta_pezzo` (€ per unità di vendita), `margine_obiettivo_perc`, `iva_perc`,
+`prezzo_attuale` (IVA inclusa), tutti facoltativi e senza valori predefiniti (li inserisce
+l'azienda; vuoti valgono zero nel calcolo e sono elencati), `aggiornato_da`. Tabella separata
+perché `ricetta` è della corsia B.
+
+`lotto_costo`: costo d'acquisto di un lotto ricevuto (uno per lotto, FK composte su `lotto` e
+`sede`): `costo_unitario` (≥ 0) e `unita` (`kg` | `l` | `pz`). Il costo di una materia prima nel
+food cost è quello del suo ultimo arrivo (`lotto.ricevuto_il` più recente con un costo),
+altrimenti quello della scheda (F-301). Tabella separata perché `lotto` non è della corsia A.
+
+RLS + FORCE e `tenant_isolation` su entrambe, `sede_scope` su `lotto_costo`. GRANT `SELECT,
+INSERT, UPDATE` su entrambe. Migrazioni provvisorie `0182_food_cost.sql`,
+`0183_food_cost_rls.sql`.
+
+### `emergenza_tipo`, `emergenza`, `emergenza_evento` (F-209)
+`emergenza_tipo`: tipi di emergenza **dell'azienda** (nessuna sede): `nome` (1–100),
+`descrizione`, `passi` jsonb (`[{testo, responsabile}]`, checklist scritta dall'azienda),
+`contatti`, `gravita_id` (FK composta su `gravita_nc`: gravità della NC aperta), `ruoli_avviso`
+(text[], ruoli da avvisare), `tracciabilita` (collega la ricerca dei lotti di F-206), `attivo`.
+Nessuna procedura precaricata (`docs/ricerche/F-209-emergenze.md`): le proposte del software
+hanno solo il nome.
+
+`emergenza`: emergenza attivata in una sede, con la **copia** di nome, passi, contatti e
+collegamento del tipo al momento dell'attivazione (il report resta quello anche se il tipo
+cambia); `motivo` (1–500), `nc_id` (FK composta su `non_conformita`: la NC aperta
+all'attivazione), `attivata_da`/`attivata_il`, `chiusa_da`/`chiusa_il` (insieme o nessuno),
+`esito` (≤ 2000). Non si cancella.
+
+`emergenza_evento`: timeline, **solo aggiunte**: `tipo` (`attivazione` | `passo` | `nota` | `foto`
+| `chiusura`), `passo` (indice), `testo` (≤ 2000), `file_id` (FK composta su `file`), `utente_id`,
+`il`.
+
+RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `emergenza` ed `emergenza_evento`.
+GRANT: `emergenza_tipo` e `emergenza` `SELECT, INSERT, UPDATE`; `emergenza_evento` `SELECT,
+INSERT`. Migrazioni provvisorie `0184_emergenze.sql`, `0185_emergenze_rls.sql`.
+
+
+### `documento_testo` (F-238)
+Testo scritto nel software di un documento dell'archivio (F-055): chiave (`tenant_id`, `documento_id`); `sede_id` come il documento (nullo = aziendale); `contenuto` jsonb a blocchi (`packages/shared/src/testi-documento.ts`: titolo, paragrafo con `**grassetto**`, elenco, tabella, immagine con `file_id`), validato dall'api, **mai HTML**; `versione_id` = versione (F-056) con il file Word generato da quel contenuto; `bozza` jsonb + `bozza_il` (salvataggio automatico non versionato; vincolo: entrambi nulli o entrambi valorizzati); `aggiornato_da`, `aggiornato_il`. FK composite a `sede`, `documento`, `documento_versione`. RLS + FORCE, `tenant_isolation` e `sede_scope` (`sede_id IS NULL OR app_sede_consentita`), GRANT `SELECT, INSERT, UPDATE` (nessun DELETE). Migrazioni provvisorie 0186–0187.
+### `manuale_autocontrollo` (F-210)
+Bozza del **manuale di autocontrollo** della sede (una per sede). La struttura dei capitoli non è
+nel DB: è un dato versionato in `packages/shared/src/manuale-autocontrollo.ts`
+(`CAPITOLI_MANUALE`, `VERSIONE_MODELLO_MANUALE`; §21 A–G e §5–§20 delle Linee guida, solo
+struttura con il segnaposto `[da definire dal consulente HACCP]`). Il resto del manuale si
+compone a ogni lettura/generazione dai dati del sistema (anagrafica, dati legali e SCIA, sede,
+locali, attrezzature, addetti e Responsabile HACCP, piano approvato, procedure, registri, piano di
+pulizia, strumenti, campionamento, formazione, fornitori, riesame). **Nessuna tabella di
+versioni:** il PDF generato è una nuova versione del documento del manuale HACCP della sede
+(`manuale_haccp` → `documento`/`documento_versione`, F-174/F-056/F-058).
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id`, `sede_id` | uuid | FK composta → `sede`; unique `(tenant_id, sede_id)` |
+| `tipologia` | text | check `ristorante`, `bar`, `gastronomia`, `laboratorio`, `negozio`, `produzione` (etichetta di partenza, come le procedure) |
+| `capitoli` | jsonb | `{chiave del capitolo: testo}` (testo libero, markdown essenziale) |
+| `modello_versione` | text | versione dello scheletro alla creazione |
+| `ultimo_export_id` | uuid null | FK composta → `export_job` (ultima richiesta del PDF) |
+| `generato_il`, `generato_da` | timestamptz, uuid null | ultima richiesta del PDF |
+| `creato_da`, `aggiornato_da` | uuid → utente | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` (mai cancellata).
+`export_job.tipo` ammette `manuale_autocontrollo` (parametri `{manualeId, documentoId, tipologia,
+capitoli}`: i testi sono copiati alla richiesta). Migrazioni `0172_manuale_autocontrollo.sql`,
+`0173_manuale_autocontrollo_rls.sql` (erano 0128–0129, poi 0167–0168; rigenerate dopo la catena della corsia A).

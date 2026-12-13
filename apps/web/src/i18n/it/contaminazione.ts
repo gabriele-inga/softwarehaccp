@@ -45,6 +45,18 @@ export const testiContaminazione = {
     voceSelect: 'Voce del piano pulizie collegata',
     nessunaVoce: 'Nessuna',
     pianoPulizie: 'Piano pulizie: {{superficie}}',
+    // F-323: prodotto di pulizia (F-225) con i dati della sua scheda.
+    prodottoSelect: 'Prodotto di pulizia',
+    aiutoProdotto:
+      'Dall’elenco dei prodotti di pulizia: dosaggio e tempo di contatto vengono dalla loro scheda.',
+    nessunProdotto: 'Nessuno',
+    prodotto: 'Prodotto: {{nome}}',
+    prodottoDisattivato: '(non più in uso)',
+    dosaggio: 'dosaggio {{valore}}',
+    contatto_one: 'contatto {{count}} minuto',
+    contatto_other: 'contatto {{count}} minuti',
+    risciacquoSi: 'con risciacquo',
+    risciacquoNo: 'senza risciacquo',
     obbligatorio: 'Campo obbligatorio',
     almenoUnaMisura: 'Indica almeno una misura.',
     servePulizia:

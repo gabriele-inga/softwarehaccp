@@ -12,6 +12,7 @@ import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
+import { PulsanteEmergenza } from './PulsanteEmergenza.js';
 import { PulsanteIspezione } from './PulsanteIspezione.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
@@ -147,6 +148,7 @@ export function Shell() {
               <SelettoreSede tenantId={tenantId} />
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1">
+              <PulsanteEmergenza tenantId={tenantId} />
               <PulsanteIspezione tenantId={tenantId} />
               <Campanella tenantId={tenantId} />
             </div>
