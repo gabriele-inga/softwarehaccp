@@ -38,7 +38,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 
 const T2 = '4f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';

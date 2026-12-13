@@ -82,6 +82,7 @@ import { planimetrieSede } from '../planimetrie/rotte.js';
 import { esecuzionePubblica } from '../registri/piano-pulizie.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { riepilogoRiesame } from '../riesame/rotte.js';
+import { analisiIspezione } from '../analisi/rotte.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import {
   contesto,
@@ -107,6 +108,8 @@ const LETTURA_SEZIONE: Record<SezioneAccessoIspettore, readonly Funzionalita[]> 
   nc: ['nc'],
   // F-173: esecuzioni del piano pulizie con il nome dell'addetto (registri della sede).
   pulizie: ['registri'],
+  // F-222: esiti di laboratorio del periodo con i referti (registri della sede).
+  analisi: ['registri'],
   documenti: ['documenti'],
   attestati: ['formazione'],
   ddt: ['registri'],
@@ -427,6 +430,9 @@ async function costruisciVista(
   const anagrafica = incl('anagrafica') ? await anagraficaIspezione(tx, ctx, sedeId) : null;
   for (const x of [anagrafica?.visura, anagrafica?.ricevuta])
     if (x?.versione) file.add(x.versione.fileId);
+  // F-222: esiti di laboratorio del periodo; i referti si scaricano con il link.
+  const analisi = incl('analisi') ? await analisiIspezione(tx, sedeId, r.dal, r.al) : null;
+  for (const e of analisi ?? []) for (const f of e.referti) file.add(f);
 
   return {
     file,
@@ -456,6 +462,7 @@ async function costruisciVista(
             totale: await contaStoricoPulizie(tx, { sedeId, da, a }),
           }
         : null,
+      analisi,
       documenti,
       attestati: incl('attestati') ? await attestatiValidi(tx, ctx, sedeId) : null,
       ddt: incl('ddt')

@@ -17,6 +17,7 @@ const nessunPermesso: DatiAutovalutazione = {
   strumenti: null,
   formazione: null,
   nc: null,
+  analisi: null,
   manuale: null,
   verifiche: null,
   riesame: null,
@@ -57,6 +58,15 @@ const completo: DatiAutovalutazione = {
   strumenti: { attivi: 2, fuoriTolleranza: 0, scaduti: 0, inScadenza: 0, nonProgrammati: 0 },
   formazione: { addetti: 3, senzaAttestatoValido: 0, scaduti: 0, inScadenza: 0 },
   nc: { nelPeriodo: 1, aperte: 0, aperteSenzaAzione: 0 },
+  analisi: {
+    voci: 2,
+    nonSoddisfacenti: 0,
+    daValutare: 0,
+    scaduti: 0,
+    inScadenza: 0,
+    conEsito: 2,
+    ultimoIl: '2026-10-05',
+  },
   manuale: { presente: true, approvato: true },
   verifiche: { completate: 1, ultima: '2026-11-20' },
   riesame: {
@@ -81,12 +91,7 @@ const motivo = (d: DatiAutovalutazione, id: VoceAutovalutazioneId) =>
   valutaAutovalutazione(d).find((v) => v.id === id);
 
 /** Voci che il software non può calcolare (oggi). */
-const SEMPRE_A_MANO: VoceAutovalutazioneId[] = [
-  'planimetria',
-  'allergeni',
-  'procedure_conosciute',
-  'analisi_microbiologiche',
-];
+const SEMPRE_A_MANO: VoceAutovalutazioneId[] = ['planimetria', 'allergeni', 'procedure_conosciute'];
 
 describe('preparazione al controllo (F-229)', () => {
   it('una voce per ogni punto della checklist, nell’ordine, con stati ammessi', () => {
@@ -263,6 +268,38 @@ describe('preparazione al controllo (F-229)', () => {
       motivo: 'strumenti_presenti_non_programmati',
       valori: { count: 3, nonProgrammati: 1 },
     });
+  });
+
+  it('analisi di laboratorio (F-222): nessun piano ⇒ a mano; esiti da gestire o scaduti ⇒ da guardare', () => {
+    const a = completo.analisi;
+    if (!a) throw new Error('analisi di prova');
+    expect(motivo(completo, 'analisi_microbiologiche')).toMatchObject({
+      stato: 'dati_presenti',
+      motivo: 'analisi_presenti',
+      valori: { count: 2, data: '2026-10-05' },
+    });
+    expect(
+      motivo({ ...completo, analisi: { ...a, voci: 0 } }, 'analisi_microbiologiche'),
+    ).toMatchObject({ stato: 'a_mano', motivo: 'analisi_assenti' });
+    expect(
+      motivo(
+        { ...completo, analisi: { ...a, nonSoddisfacenti: 1, scaduti: 1 } },
+        'analisi_microbiologiche',
+      ),
+    ).toMatchObject({
+      stato: 'da_guardare',
+      motivo: 'analisi_da_guardare',
+      valori: { nonSoddisfacenti: 1, daValutare: 0, scaduti: 1 },
+    });
+    expect(
+      motivo({ ...completo, analisi: { ...a, inScadenza: 2 } }, 'analisi_microbiologiche'),
+    ).toMatchObject({ stato: 'da_guardare', motivo: 'analisi_in_scadenza', valori: { count: 2 } });
+    expect(
+      motivo(
+        { ...completo, analisi: { ...a, conEsito: 0, ultimoIl: null } },
+        'analisi_microbiologiche',
+      ),
+    ).toMatchObject({ stato: 'a_mano', motivo: 'analisi_senza_esiti' });
   });
 
   it('riesame del piano (F-228): scaduto o in scadenza ⇒ da guardare, non programmato ⇒ a mano', () => {

@@ -69,6 +69,10 @@ import {
 import { rottePreparazioneControllo } from './preparazione/rotte.js';
 import { rotteStrumenti } from './strumenti/rotte.js';
 import { rotteRiesame } from './riesame/rotte.js';
+import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
+import { rotteAnalisi } from './analisi/rotte.js';
+import { rotteProcedure } from './procedure/rotte.js';
+import { rotteLottiProduzione } from './lotti/produzione.js';
 import { rottePlanimetrie } from './planimetrie/rotte.js';
 
 // ── fine corsia A ──
@@ -199,7 +203,7 @@ export function buildApp({
         },
         () => ({ subResponsabili }),
       );
-      rotteAuth(api, dipendenze);
+      rotteAuth(api, { ...dipendenze, accodaEmail });
       rotteConsulente(api, dipendenze);
       rottePreferenzeNotifiche(api, dipendenze);
       rotteDatiPersonali(api, dipendenze);
@@ -264,6 +268,10 @@ export function buildApp({
         rottePreparazioneControllo(t, dipendenze); // F-229
         rotteStrumenti(t, dipendenze);
         rotteRiesame(t, dipendenze);
+        rotteVerificaAccesso(t, dipendenze); // F-236
+        rotteAnalisi(t, dipendenze); // F-222
+        rotteProcedure(t, dipendenze); // F-231
+        rotteLottiProduzione(t, dipendenze); // F-204
         rottePlanimetrie(t, { db: dipendenze.db, archivio }); // F-226
 
         // ── fine corsia A ──

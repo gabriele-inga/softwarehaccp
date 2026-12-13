@@ -41,7 +41,6 @@ const me = {
       validoAl: null,
     },
   ],
-  dueFattori: { richiesta: false, attiva: false },
 };
 /** Responsabile senza lettura delle NC (override): le voci NC sono non visibili, senza link. */
 const contesto = {
@@ -118,6 +117,7 @@ const dati: DatiAutovalutazione = {
     prossimoIl: '2026-12-20',
   },
   documenti: { scaduti: 1, inScadenza: 0 },
+  analisi: null,
 };
 
 function rispondi() {

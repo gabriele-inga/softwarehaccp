@@ -51,11 +51,60 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   expect(nc.statusCode).toBe(201);
   await chiama('POST', `${t}/sedi/${sedeId}/attrezzature`, admin, { nome: `Forno ${marca}` });
   await chiama('POST', `${t}/sedi/${sedeId}/dispositivi`, admin, { nome: `Tablet ${marca}` });
+  // F-222 (corsia A): voce del piano di campionamento con un esito (pericolo di un piano della sede).
+  const piano = (
+    await chiama('POST', `${t}/piani`, admin, { titolo: `Piano ${marca}`, sedeId })
+  ).json<{ versione: { id: string } }>();
+  const fase = (
+    await chiama('POST', `${t}/versioni/${piano.versione.id}/fasi`, admin, {
+      nome: `Fase ${marca}`,
+    })
+  ).json<{ id: string }>();
+  const pericolo = (
+    await chiama('POST', `${t}/versioni/${piano.versione.id}/pericoli`, admin, {
+      faseId: fase.id,
+      categoria: 'biologico',
+      descrizione: `Pericolo ${marca}`,
+    })
+  ).json<{ id: string }>();
+  const voce = await chiama('POST', `${t}/sedi/${sedeId}/analisi`, admin, {
+    nome: `Tampone ${marca}`,
+    matrice: 'superficie',
+    oggetto: `Banco ${marca}`,
+    pericoloId: pericolo.id,
+    parametri: [{ nome: `Parametro ${marca}` }],
+  });
+  expect(voce.statusCode).toBe(201);
+  const v = voce.json<{ id: string; parametri: { id: string }[] }>();
+  await chiama('POST', `${t}/sedi/${sedeId}/analisi/${v.id}/esiti`, admin, {
+    campionatoIl: '2026-01-10',
+    laboratorio: `Lab ${marca}`,
+    risultati: [{ parametroId: v.parametri[0]?.id, esito: 'soddisfacente' }],
+  });
   // F-221 (corsia A): strumento di misura della sede.
   await chiama('POST', `${t}/sedi/${sedeId}/strumenti`, admin, {
     nome: `Sonda ${marca}`,
     tipo: 'sonda',
   });
+  // F-231 (corsia A): procedura operativa della sede.
+  await chiama('POST', `${t}/procedure`, admin, {
+    modelloCodice: 'igiene-personale',
+    titolo: `Procedura ${marca}`,
+    sedeId,
+  });
+  // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
+  const ricetta = (
+    await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })
+  ).json<{ id: string }>();
+  const lottoProduzione = await chiama('POST', `${t}/sedi/${sedeId}/lotti-produzione`, admin, {
+    ricettaId: ricetta.id,
+    prodottoIl: '2026-12-12',
+    quantita: 10,
+    unita: 'kg',
+    codice: marca,
+    linea: `Linea ${marca}`,
+  });
+  expect(lottoProduzione.statusCode).toBe(201);
   // F-226 (corsia A): planimetria del locale con una nota marcata.
   const pianta = await chiama(
     'PUT',

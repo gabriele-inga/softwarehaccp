@@ -10,7 +10,6 @@ x-ambiente-app: &ambiente-app
   DATABASE_ADMIN_URL: postgres://haccp:${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD}@postgres:5432/postgres
   AUTH_SECRET: ${AUTH_SECRET:?manca AUTH_SECRET}
   AUTH_BASE_URL: ${URL_PUBBLICO:?manca URL_PUBBLICO}
-  DUE_FATTORI_CHIAVE: ${DUE_FATTORI_CHIAVE:?manca DUE_FATTORI_CHIAVE}
   S3_ENDPOINT: http://storage:8333
   # Il browser carica e scarica dallo stesso indirizzo dell'app (Caddy inoltra /haccp/* allo
   # storage).
