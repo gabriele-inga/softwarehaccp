@@ -15,24 +15,34 @@ export const AZIONI_ACCESSO = [
   'logout',
   // F-010: password reimpostata con il link di recupero.
   'reset_password',
-  // F-011: 2FA TOTP attivata/disattivata e codice errato nella seconda fase del login.
+  // F-011/F-130: 2FA TOTP, tolta da F-236. Solo storico: restano leggibili, non si scrivono più.
   'due_fattori_attivata',
   'due_fattori_disattivata',
   'due_fattori_fallito',
-  // F-130: nuovi codici di backup; reset assistito dall'operatore della piattaforma.
   'due_fattori_codici_rigenerati',
   'due_fattori_reset',
   // F-022: accesso con il PIN su un dispositivo condiviso e PIN errato (con l'utente scelto).
   'login_pin',
   'login_pin_fallito',
+  // F-236: codice via email inviato, verificato, errato; verifica bloccata per troppi errori;
+  // sblocco assistito dall'operatore della piattaforma.
+  'codice_email_inviato',
+  'codice_email_verificato',
+  'codice_email_fallito',
+  'codice_email_bloccato',
+  'codice_email_sbloccato',
 ] as const;
 export type AzioneAccesso = (typeof AZIONI_ACCESSO)[number];
 
+/** Eventi eseguiti dall'operatore della piattaforma (colonna `operatore`). */
+const AZIONI_OPERATORE = ['due_fattori_reset', 'codice_email_sbloccato'] as const;
+type AzioneOperatore = (typeof AZIONI_OPERATORE)[number];
+
 export type EventoAccesso = Omit<MetadatiAudit, 'dispositivoId'> &
   (
-    | { azione: Exclude<AzioneAccesso, 'login_fallito' | 'due_fattori_reset'>; utenteId: string }
-    /** F-130: reset assistito, con chi l'ha eseguito (operatore della piattaforma). */
-    | { azione: 'due_fattori_reset'; utenteId: string; operatore: string }
+    | { azione: Exclude<AzioneAccesso, 'login_fallito' | AzioneOperatore>; utenteId: string }
+    /** Intervento assistito, con chi l'ha eseguito (operatore della piattaforma). */
+    | { azione: AzioneOperatore; utenteId: string; operatore: string }
     /** Email così come digitata: l'unico modo di sapere quale account era preso di mira. */
     | { azione: 'login_fallito'; email: string | null }
   );
@@ -48,11 +58,11 @@ const schemaMetadati = z.object({
 
 const schemaEvento = z.discriminatedUnion('azione', [
   z.object({
-    azione: z.enum(AZIONI_ACCESSO).exclude(['login_fallito', 'due_fattori_reset']),
+    azione: z.enum(AZIONI_ACCESSO).exclude(['login_fallito', ...AZIONI_OPERATORE]),
     utenteId: z.uuid(),
   }),
   z.object({
-    azione: z.literal('due_fattori_reset'),
+    azione: z.enum(AZIONI_OPERATORE),
     utenteId: z.uuid(),
     operatore: z.string().trim().min(1).max(200),
   }),
@@ -69,7 +79,7 @@ export async function auditAccesso(db: Db, evento: EventoAccesso): Promise<void>
   const utenteId = e.azione === 'login_fallito' ? null : e.utenteId;
   const email =
     e.azione === 'login_fallito' && e.email ? e.email.trim().slice(0, EMAIL_MAX) || null : null;
-  const operatore = e.azione === 'due_fattori_reset' ? e.operatore : null;
+  const operatore = 'operatore' in e ? e.operatore : null;
   // progressivo e hash sono segnaposto: li imposta il trigger audit_accessi_catena (anche `il`).
   await db.execute(sql`
     insert into audit_accessi (utente_id, azione, email, ip, user_agent, request_id, operatore, progressivo, hash)

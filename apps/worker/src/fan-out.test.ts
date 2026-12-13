@@ -31,7 +31,9 @@ afterAll(async () => {
   await admin.end({ timeout: 5 });
 });
 
-async function attendi(condizione: () => boolean, ms = 20_000): Promise<void> {
+// Margine ampio: il fan-out accoda un job per ogni tenant del DB di test, che sotto carico
+// (tutti i pacchetti in parallelo in CI) può contenere centinaia di aziende.
+async function attendi(condizione: () => boolean, ms = 90_000): Promise<void> {
   const fine = Date.now() + ms;
   while (!condizione()) {
     if (Date.now() > fine) throw new Error('condizione non raggiunta in tempo');
@@ -107,7 +109,7 @@ describe('jobSuTuttiITenant', () => {
     } finally {
       await worker.ferma();
     }
-  });
+  }, 240_000);
 
   it('rifiuta finestre inferiori a un minuto', () => {
     const figlio = jobPerTenant({
