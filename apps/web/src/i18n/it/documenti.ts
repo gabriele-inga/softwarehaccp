@@ -212,6 +212,7 @@ export const testiDocumenti = {
       registro_vuoto: 'Foglio vuoto di un registro (PDF)',
       documento_compilato: 'Documento compilato (PDF)',
       report_confronto: 'Confronto tra sedi (PDF)',
+      manuale_autocontrollo: 'Manuale di autocontrollo (PDF)',
       matrice_allergeni: 'Matrice degli allergeni (PDF)',
       etichetta_prodotto: 'Etichetta di prodotto (PDF)',
       allergeni_menu: 'Cartello o scheda allergeni (PDF)',

@@ -24,7 +24,8 @@ import { Campo } from '../../componenti/Campo.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 
 const rotta = getRouteApi('/t/$tenantId/contaminazione');
-const classeSelect = 'min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3';
+const classeSelect =
+  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const nomiAllergeni = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 
 /**
@@ -109,7 +110,7 @@ function Matrice({
       {righe.data && elenco.length === 0 ? <p>{t('nessuna')}</p> : null}
       <ul className="flex flex-col gap-3">
         {elenco.map((r) => (
-          <li key={r.id} className="flex flex-col gap-1 rounded-lg bg-white p-4">
+          <li key={r.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4">
             <h2 className="text-lg font-semibold">
               {t('coppia', { sorgente: r.sorgente, destinazione: r.destinazione })}
               {r.attiva ? '' : ` ${t('disattivata')}`}
@@ -232,7 +233,7 @@ function Editor({
     <form
       noValidate
       onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-white p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
       aria-label={iniziale ? t('modifica') : t('nuova')}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

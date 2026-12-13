@@ -28,6 +28,12 @@ export {
 } from './moduli.js';
 export { pdfConfrontoSedi, type DatiConfrontoPdf, type ValoriReportPdf } from './report.js';
 export {
+  pdfManualeAutocontrollo,
+  type CapitoloManualePdf,
+  type DatiManualeAutocontrolloPdf,
+  type DatiManualePdf,
+} from './manuale-autocontrollo.js';
+export {
   pdfAllergeniMenu,
   pdfMatriceAllergeni,
   type DatiAllergeniMenuPdf,
@@ -44,3 +50,13 @@ export {
   type DatiEtichettaPdf,
   type FormatoEtichettaPdf,
 } from './etichetta.js';
+export {
+  pdfAnalisiIspezione,
+  pdfProcedura,
+  pdfRiesami,
+  pdfStrumentiIspezione,
+  type DatiAnalisiIspezionePdf,
+  type DatiProceduraPdf,
+  type DatiRiesamiPdf,
+  type DatiStrumentiIspezionePdf,
+} from './autocontrollo-ispezione.js';

@@ -40,6 +40,7 @@ export const testiNotifiche = {
       'fornitore.rivalutazione_scaduta': 'Rivalutazione di un fornitore in scadenza o scaduta',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',
+      'emergenza.attivata': 'Emergenza attivata',
       'personale.non_disponibile': 'Addetto non disponibile alla manipolazione',
     },
     regola: 'Regola',

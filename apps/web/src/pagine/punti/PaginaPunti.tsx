@@ -24,6 +24,8 @@ import {
 } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { StatoPunto } from './StatoPunto.js';
 
@@ -138,6 +140,7 @@ function AggiuntaGuidata({ tenantId, sedeId }: { tenantId: string; sedeId: strin
 export function PaginaPunti() {
   const { t } = useTranslation('punti');
   const { t: tQr } = useTranslation('qr');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const { tenantId } = rotta.useParams();
   const { sede, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
@@ -155,13 +158,15 @@ export function PaginaPunti() {
       {punti.error ? <AvvisoErrore errore={punti.error} /> : null}
       {punti.data?.punti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
       {sede && (punti.data?.punti.length ?? 0) > 0 ? (
-        <a
-          href={`${BASE_API}/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sede.id)}/punti-controllo/etichette.pdf`}
-          download
-          className="min-h-tocco content-center self-start font-semibold text-accento underline"
+        <ApriFile
+          sorgente={sorgenteUrl(
+            tAnteprima('nomi.etichetteQr'),
+            `${BASE_API}/t/${encodeURIComponent(tenantId)}/sedi/${encodeURIComponent(sede.id)}/punti-controllo/etichette.pdf`,
+          )}
+          className="min-h-tocco content-center self-start text-left font-semibold text-accento underline"
         >
           {tQr('etichette')}
-        </a>
+        </ApriFile>
       ) : null}
       {(punti.data?.punti.length ?? 0) > 0 ? (
         <Scheda spaziatura="nessuno" className="overflow-hidden">

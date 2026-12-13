@@ -7,6 +7,13 @@ import { chromium, type Browser } from 'playwright-core';
 
 export type StampaPdf = (d: DocumentoPdf) => Promise<Buffer>;
 
+/**
+ * Contesto di stampa (F-211, §12 bis.3 punto 4): niente JavaScript e niente rete, così l'HTML
+ * di un PDF non può eseguire codice né fare richieste (SSRF); i `file://` li blocca Chromium
+ * (pagina `about:blank`). Il test `pdf-sicurezza.test.ts` lo verifica con un browser vero.
+ */
+export const OPZIONI_CONTESTO_PDF = { javaScriptEnabled: false, offline: true } as const;
+
 export interface Stampante {
   stampa: StampaPdf;
   chiudi(): Promise<void>;
@@ -24,7 +31,7 @@ export function stampanteChromium(eseguibile?: string): Stampante {
   return {
     async stampa(d) {
       const b = await apri();
-      const contesto = await b.newContext({ javaScriptEnabled: false, offline: true });
+      const contesto = await b.newContext(OPZIONI_CONTESTO_PDF);
       try {
         const pagina = await contesto.newPage();
         await pagina.setContent(d.html, { waitUntil: 'load' });

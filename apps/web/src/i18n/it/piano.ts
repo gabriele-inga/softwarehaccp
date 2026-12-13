@@ -1,4 +1,4 @@
-// Testi UI in italiano: piano, riferimenti, matrice, pericoli, puntiCritici, revisioni, proposte. Ricomposti in ../it.ts.
+// Testi UI in italiano: piano, riferimenti, matrice, pericoli, puntiCritici, revisioni, proposte, prodottiPiano. Ricomposti in ../it.ts.
 export const testiPiano = {
   piano: {
     diagrammaFasi: {
@@ -87,8 +87,25 @@ export const testiPiano = {
   riferimenti: {
     titolo: 'Riferimenti normativi',
     spiegazione:
-      'Catalogo dei riferimenti dell’azienda, inseriti dal consulente HACCP: il software non ne propone.',
+      'Catalogo dei riferimenti dell’azienda: si inseriscono a mano o si importano dal catalogo di partenza, sempre da verificare con il consulente HACCP.',
     nessuno: 'Nessun riferimento normativo inserito.',
+    // F-105: data di ultima verifica e catalogo di partenza
+    verificatoIl: 'Data di ultima verifica (facoltativa)',
+    verificatoIlElenco: 'Verificato il {{data}}',
+    nonVerificato: 'Data di verifica non indicata',
+    daCatalogo: 'Dal catalogo di partenza',
+    catalogoTitolo: 'Catalogo di partenza',
+    catalogoSpiegazione:
+      'Norme dell’Unione europea, norme nazionali e pagine del Ministero della Salute, con il link ufficiale. È un punto di partenza, non un elenco obbligatorio: quali si applicano dipende dall’attività e va verificato con il consulente HACCP. La data indica l’ultimo controllo di estremi e link, non del testo in vigore.',
+    catalogoApri: 'Mostra il catalogo di partenza',
+    ambitoUe: 'Unione europea',
+    ambitoNazionale: 'Norme nazionali',
+    ambitoMinistero: 'Ministero della Salute',
+    giaImportato: 'Già nel catalogo dell’azienda',
+    importa: 'Importa le voci scelte',
+    importazione: 'Importazione…',
+    sceltaVuota: 'Scegli almeno una voce da importare.',
+    esitoImporta: 'Voci importate: {{importati}}. Già presenti: {{giaPresenti}}.',
     nuovo: 'Nuovo riferimento',
     titoloCampo: 'Titolo',
     estremi: 'Estremi (facoltativi)',
@@ -232,6 +249,7 @@ export const testiPiano = {
       fasi: 'Fase',
       pericoli: 'Pericolo',
       puntiCritici: 'Punto critico',
+      prodotti: 'Scheda prodotto',
     },
     differenza: {
       aggiunte: '{{ambito}} aggiunta: {{voce}}',
@@ -248,5 +266,75 @@ export const testiPiano = {
     ignora: 'Ignora',
     ignoraDi: 'Ignora: {{descrizione}}',
     prepara: 'Prepara la revisione',
+  },
+  // F-153: piano guidato da questionario (prepara solo la struttura, da rivedere).
+  questionarioPiano: {
+    titolo: 'Prepara la bozza con il questionario',
+    spiegazione:
+      'Rispondi a poche domande sull’attività: il questionario crea le fasi del diagramma e compila le sezioni ancora vuote con le tue risposte e con cosa resta da descrivere. Non scrive l’analisi dei pericoli, i punti critici né alcun limite: la bozza va rivista, completata e approvata con il consulente HACCP.',
+    tipologia: 'Tipo di attività',
+    fasi: 'Fasi di lavoro',
+    aiutoFasi:
+      'Proposte in base al tipo di attività: togli quelle che non fai e aggiungi le altre. Potrai rinominarle e collegarle nel diagramma.',
+    attrezzature: 'Attrezzature presenti',
+    prodotti: 'Prodotti (facoltativo)',
+    aiutoProdotti: 'Per esempio: primi piatti, dolci da forno, panini da asporto.',
+    prepara: 'Prepara la bozza',
+    preparazione: 'Preparazione…',
+    esito_one: 'Bozza preparata: {{count}} fase nel diagramma.',
+    esito_other: 'Bozza preparata: {{count}} fasi nel diagramma.',
+    compilate: 'Sezioni compilate: {{sezioni}}.',
+    saltate: 'Sezioni lasciate com’erano perché già scritte: {{sezioni}}.',
+  },
+  prodottiPiano: {
+    titolo: 'Descrizione dei prodotti',
+    congelati: 'Schede dei prodotti finiti come erano all’approvazione di questa versione.',
+    attuali:
+      'Schede dei prodotti finiti dalle ricette, aggiornate: all’approvazione restano congelate nella versione.',
+    assenti:
+      'Questa versione è stata approvata prima che il piano includesse le schede dei prodotti: le trovi nelle versioni successive.',
+    nessuno: 'Nessun prodotto finito: aggiungi le ricette di tipo «prodotto».',
+    daCompilare_one: '{{count}} scheda prodotto mai compilata.',
+    daCompilare_other: '{{count}} schede prodotto mai compilate.',
+    allergeniIncompleti_one: '{{count}} prodotto con dati sugli allergeni incompleti.',
+    allergeniIncompleti_other: '{{count}} prodotti con dati sugli allergeni incompleti.',
+    allergeni: 'Allergeni: {{elenco}}',
+    nessunAllergene: 'nessuno dichiarato',
+    allergeniDaCompletare: 'da completare',
+    usoPrevisto: 'Uso previsto: {{testo}}',
+    daCompletare: 'da completare',
+    apriRicette: 'Apri le ricette e le schede prodotto',
+    // F-331: scheda completa dallo snapshot della versione, in sola lettura.
+    apriScheda: 'Scheda completa di «{{nome}}»',
+    soloLettura:
+      'Scheda in sola lettura, come è nella versione del piano. Le schede si modificano dalle ricette.',
+    soloLetturaCongelata:
+      'Scheda in sola lettura, come è stata approvata e firmata con questa versione. Le modifiche alle ricette valgono dalla prossima versione.',
+    modifica: 'Modifica le schede attuali nelle ricette',
+    voci: {
+      origineMaterie: 'Origine delle materie prime',
+      composizione: 'Composizione',
+      allergeniScheda: 'Allergeni (Reg. UE 1169/2011, All. II)',
+      caratteristiche: 'Caratteristiche',
+      trasformazione: 'Trasformazione',
+      confezionamento: 'Confezionamento',
+      distribuzione: 'Conservazione e distribuzione',
+      durata: 'Durata (dall’etichetta)',
+      istruzioniUso: 'Istruzioni per l’uso',
+      criteri: 'Criteri microbiologici o chimici',
+      usoPrevisto: 'Uso previsto',
+      consumatori: 'Consumatori destinatari',
+      aggiornata: 'Ultima modifica della scheda',
+    },
+    tracce: '{{elenco}} · può contenere tracce di {{tracce}}',
+    giorni: '{{n}} giorni',
+    giorniTipo: '{{n}} giorni ({{tipo}})',
+    tipiData: {
+      scadenza: 'da consumarsi entro',
+      tmc: 'da consumarsi preferibilmente entro',
+      tmc_mese: 'da consumarsi preferibilmente entro la fine del mese',
+    },
+    nessunaVoce: '—',
+    maiCompilata: 'mai compilata',
   },
 } as const;

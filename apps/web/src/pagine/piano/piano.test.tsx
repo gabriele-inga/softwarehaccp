@@ -133,6 +133,8 @@ const riferimento = {
   articolo: null,
   url: null,
   note: null,
+  verificatoIl: null,
+  codiceCatalogo: null,
 };
 const piano = {
   id: P1,
@@ -193,6 +195,8 @@ const voceV1 = {
 const V2 = 'b2b20000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let proposteAperte: unknown[] = [];
+/** F-153: bozza senza fasi (il questionario si propone solo lì). */
+let senzaFasi = false;
 const riesameVuoto = {
   piano: { id: P1, titolo: 'Piano HACCP', sedeId: S },
   configurazione: { intervallo: null, prossimoIl: null, preavvisoGiorni: null },
@@ -206,6 +210,8 @@ const riesameVuoto = {
   manuali: [],
 };
 
+// F-330: schede dei prodotti della versione.
+let prodottiVersione: unknown = { congelati: false, prodotti: [] };
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
   const ctx = {
@@ -255,12 +261,13 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           versioneInVigoreId: null,
           sezioni,
           modificabile,
-          fasi,
+          fasi: senzaFasi ? [] : fasi,
           diagrammaFileId: null,
           pericoli,
           puntiCritici: [puntoCritico],
         }),
       [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
+      [`GET /versioni/${V1}/prodotti`]: () => json(prodottiVersione),
       [`POST /piani/${P1}/proposte/prepara`]: () =>
         json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
       [`POST /proposte/${PR1}/ignora`]: () => json(proposteAperte[0]),
@@ -308,6 +315,8 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
       [`PATCH /versioni/${V1}/sezioni/${SZ2}`]: () => json({ ...sezioni[1], contenuto: 'Testo' }),
       [`PUT /versioni/${V1}/sezioni/ordine`]: () => json({ sezioni }),
       [`DELETE /versioni/${V1}/sezioni/${SZ2}`]: () => new Response(null, { status: 204 }),
+      [`POST /versioni/${V1}/questionario`]: () =>
+        json({ fasi: 3, sezioniCompilate: ['processo'], sezioniSaltate: ['attivita'] }, 201),
     };
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -315,7 +324,9 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
 }
 beforeEach(() => {
   proposteAperte = [];
+  senzaFasi = false;
   corpi = [];
+  prodottiVersione = { congelati: false, prodotti: [] };
 });
 
 describe('piano HACCP', () => {
@@ -400,6 +411,7 @@ describe('piano HACCP', () => {
         'GET /riferimenti': () => json({ riferimenti: [riferimento] }),
         'POST /riferimenti': () => json(riferimento, 201),
         [`DELETE /riferimenti/${R1}`]: () => new Response(null, { status: 204 }),
+        'GET /riferimenti/catalogo-piattaforma': () => json({ voci: [] }),
       };
       const g = mappa[k];
       return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -415,6 +427,75 @@ describe('piano HACCP', () => {
       expect(corpi[0]).toMatchObject({ k: 'POST /riferimenti', corpo: { titolo: 'Altro' } });
       expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
     });
+  });
+
+  it('catalogo di partenza (F-105): voci con link e data, importazione delle scelte', async () => {
+    rispondi();
+    // ESEMPIO – valore dimostrativo: voci ridotte del catalogo di piattaforma.
+    const voce = (codice: string, ambito: string, titolo: string, importatoId: string | null) => ({
+      codice,
+      ambito,
+      titolo,
+      estremi: `Estremi ${codice}`,
+      articolo: null,
+      url: 'https://eur-lex.europa.eu/legal-content/IT/ALL/?uri=CELEX:32004R0852',
+      note: null,
+      verificatoIl: '2026-12-12',
+      importatoId,
+    });
+    const importato = { ...riferimento, verificatoIl: '2026-12-12', codiceCatalogo: 'ue-852' };
+    fetchFinto.mockImplementation((url, init) => {
+      const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+      if (init?.body && typeof init.body === 'string')
+        corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+      const mappa: Record<string, () => Response> = {
+        'GET /me': () => json(me),
+        'GET /contesto': () => json(contesto),
+        'GET /sedi': () => json({ sedi: [sede] }),
+        'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+        'GET /riferimenti': () => json({ riferimenti: [importato] }),
+        'GET /riferimenti/catalogo-piattaforma': () =>
+          json({
+            voci: [
+              voce('ue-852', 'ue', 'Igiene dei prodotti alimentari', R1),
+              voce('ue-178', 'ue', 'Legislazione alimentare', null),
+              voce('it-27', 'nazionale', 'Controlli ufficiali', null),
+            ],
+          }),
+        'POST /riferimenti/catalogo-piattaforma/importa': () =>
+          json({ importati: 1, giaPresenti: 0, riferimenti: [] }),
+      };
+      const g = mappa[k];
+      return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+    });
+    await apriPagina(`/t/${T}/riferimenti`);
+    // Il riferimento importato mostra la data di verifica e la provenienza.
+    expect(await screen.findByText('Dal catalogo di partenza')).toBeDefined();
+    expect(screen.getAllByText('Verificato il 12/12/2026').length).toBeGreaterThan(0);
+
+    const catalogo = screen.getByRole('form', { name: 'Catalogo di partenza' });
+    expect(await within(catalogo).findByText('Legislazione alimentare')).toBeDefined();
+    expect(within(catalogo).getByRole('group', { name: 'Norme nazionali' })).toBeDefined();
+    const gia = within(catalogo).getByRole('checkbox', { name: /Igiene dei prodotti alimentari/ });
+    expect((gia as HTMLInputElement).disabled).toBe(true);
+    expect(within(catalogo).getByText('Già nel catalogo dell’azienda')).toBeDefined();
+
+    // Senza scelte non parte nulla.
+    fireEvent.click(within(catalogo).getByRole('button', { name: 'Importa le voci scelte' }));
+    expect(await within(catalogo).findByText('Scegli almeno una voce da importare.')).toBeDefined();
+    fireEvent.click(within(catalogo).getByRole('checkbox', { name: /Legislazione alimentare/ }));
+    fireEvent.click(within(catalogo).getByRole('checkbox', { name: /Controlli ufficiali/ }));
+    fireEvent.click(within(catalogo).getByRole('button', { name: 'Importa le voci scelte' }));
+    expect(await within(catalogo).findByText('Voci importate: 1. Già presenti: 0.')).toBeDefined();
+    expect(
+      corpi.find((c) => c.k === 'POST /riferimenti/catalogo-piattaforma/importa')?.corpo,
+    ).toEqual({ codici: ['ue-178', 'it-27'] });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
   });
 
   it('fasi di processo (F-061): diagramma testuale e nuova fase con predecessore', async () => {
@@ -674,5 +755,178 @@ describe('piano HACCP', () => {
         { precedenti: [] },
       );
     });
+  });
+
+  it('questionario (F-153): fasi proposte per tipologia, modificabili, ed esito', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    await screen.findAllByText('F1 · Ricevimento');
+    // Con fasi già presenti il questionario non si propone.
+    expect(screen.queryByText('Prepara la bozza con il questionario')).toBeNull();
+    cleanup();
+    senzaFasi = true;
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    fireEvent.click(await screen.findByText('Prepara la bozza con il questionario'));
+    fireEvent.change(screen.getByLabelText('Tipo di attività'), { target: { value: 'negozio' } });
+    const fasiGruppo = screen.getByRole('group', { name: 'Fasi di lavoro' });
+    expect(within(fasiGruppo).getByLabelText('Cottura')).toHaveProperty('checked', false);
+    expect(within(fasiGruppo).getByLabelText('Esposizione e vendita')).toHaveProperty(
+      'checked',
+      true,
+    );
+    fireEvent.click(within(fasiGruppo).getByLabelText('Conservazione dei congelati'));
+    fireEvent.click(screen.getByLabelText('Affettatrice'));
+    fireEvent.change(screen.getByLabelText('Prodotti (facoltativo)'), {
+      target: { value: 'Salumi e formaggi' },
+    });
+    const esitoAxe = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esitoAxe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara la bozza' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `POST /versioni/${V1}/questionario`)?.corpo).toEqual({
+        tipologia: 'negozio',
+        fasi: [
+          'ricevimento',
+          'stoccaggio_ambiente',
+          'stoccaggio_refrigerato',
+          'esposizione_vendita',
+        ],
+        attrezzature: ['affettatrice'],
+        prodotti: 'Salumi e formaggi',
+      });
+    });
+    expect(
+      await screen.findByText(
+        'Bozza preparata: 3 fasi nel diagramma. Sezioni compilate: Diagramma di flusso. Sezioni lasciate com’erano perché già scritte: Descrizione dell’attività.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('F-330: descrizione dei prodotti della versione, con le voci da completare', async () => {
+    const campi = {
+      origineMaterie: null,
+      caratteristiche: null,
+      trasformazione: null,
+      confezionamento: null,
+      distribuzione: null,
+      criteri: null,
+      usoPrevisto: null,
+      consumatori: null,
+    };
+    prodottiVersione = {
+      congelati: false,
+      prodotti: [
+        {
+          nome: 'Pane',
+          campi: { ...campi, usoPrevisto: 'Consumo tal quale' },
+          ingredienti: ['Farina'],
+          contiene: ['Cereali contenenti glutine'],
+          tracce: [],
+          completo: true,
+          etichetta: null,
+          aggiornatoIl: '2026-12-01T10:00:00.000Z',
+        },
+        {
+          nome: 'Tiramisù',
+          campi,
+          ingredienti: [],
+          contiene: [],
+          tracce: [],
+          completo: false,
+          etichetta: null,
+          aggiornatoIl: null,
+        },
+      ],
+    };
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
+      .parentElement as HTMLElement;
+    expect(await within(riquadro).findByText('Pane')).toBeDefined();
+    expect(within(riquadro).getByText('Allergeni: Cereali contenenti glutine')).toBeDefined();
+    expect(within(riquadro).getByText('Uso previsto: Consumo tal quale')).toBeDefined();
+    expect(within(riquadro).getByText('Allergeni: da completare')).toBeDefined();
+    expect(within(riquadro).getByText('1 scheda prodotto mai compilata.')).toBeDefined();
+    expect(
+      within(riquadro).getByText('1 prodotto con dati sugli allergeni incompleti.'),
+    ).toBeDefined();
+    expect(
+      within(riquadro).getByRole('link', { name: 'Apri le ricette e le schede prodotto' }),
+    ).toBeDefined();
+  });
+
+  it('F-331: scheda completa dalla versione approvata, in sola lettura', async () => {
+    prodottiVersione = {
+      congelati: true,
+      prodotti: [
+        {
+          nome: 'Pane',
+          campi: {
+            origineMaterie: 'Farina dal mulino del paese',
+            caratteristiche: null,
+            trasformazione: 'Cottura in forno',
+            confezionamento: null,
+            distribuzione: null,
+            criteri: null,
+            usoPrevisto: 'Consumo tal quale',
+            consumatori: 'Tutti',
+          },
+          ingredienti: ['Farina', 'Acqua'],
+          contiene: ['Cereali contenenti glutine'],
+          tracce: ['Sesamo'],
+          completo: true,
+          etichetta: {
+            tipoData: 'scadenza',
+            giorniDurata: 2,
+            conservazione: 'In luogo fresco e asciutto',
+            istruzioniUso: null,
+          },
+          aggiornatoIl: '2026-12-01T10:00:00.000Z',
+        },
+      ],
+    };
+    rispondi('gestione', false, 'approvata');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
+      .parentElement as HTMLElement;
+    const apri = await within(riquadro).findByText('Scheda completa di «Pane»');
+    const scheda = apri.closest('details') as HTMLDetailsElement;
+    expect(scheda.open).toBe(false);
+    fireEvent.click(apri);
+    expect(scheda.open).toBe(true);
+    expect(within(scheda).getByText(/approvata e firmata con questa versione/)).toBeDefined();
+    const voce = (nome: string) => within(scheda).getByText(nome).nextElementSibling?.textContent;
+    expect(voce('Origine delle materie prime')).toBe('Farina dal mulino del paese');
+    expect(voce('Composizione')).toBe('Farina, Acqua');
+    expect(voce('Allergeni (Reg. UE 1169/2011, All. II)')).toBe(
+      'Cereali contenenti glutine · può contenere tracce di Sesamo',
+    );
+    expect(voce('Caratteristiche')).toBe('da completare');
+    // Conservazione dall'etichetta se la scheda non la scrive, come nel PDF.
+    expect(voce('Conservazione e distribuzione')).toBe('In luogo fresco e asciutto');
+    expect(voce('Durata (dall’etichetta)')).toBe('2 giorni (da consumarsi entro)');
+    expect(voce('Istruzioni per l’uso')).toBe('—');
+    expect(voce('Ultima modifica della scheda')).toBe('01/12/2026');
+    // Sola lettura: nessun campo modificabile nella scheda.
+    expect(within(scheda).queryAllByRole('textbox')).toHaveLength(0);
+    expect(within(scheda).queryAllByRole('button')).toHaveLength(0);
+    expect(
+      within(riquadro).getByRole('link', { name: 'Modifica le schede attuali nelle ricette' }),
+    ).toBeDefined();
+  });
+
+  it('F-330: versione approvata prima delle schede: lo dice, senza elenco', async () => {
+    prodottiVersione = { congelati: true, prodotti: null };
+    rispondi('gestione', false, 'approvata');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(
+      await screen.findByText(/approvata prima che il piano includesse le schede dei prodotti/),
+    ).toBeDefined();
+    expect(screen.getByText(/come erano all’approvazione/)).toBeDefined();
   });
 });

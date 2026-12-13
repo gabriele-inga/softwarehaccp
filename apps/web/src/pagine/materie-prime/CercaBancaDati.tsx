@@ -46,7 +46,7 @@ export function CercaBancaDati({
         <input
           id={`${id}-q`}
           type="search"
-          className="min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3"
+          className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3"
           value={testo}
           maxLength={RICERCA_BANCA_DATI.max}
           aria-describedby={`${id}-a`}
@@ -81,7 +81,7 @@ export function CercaBancaDati({
               <li key={a.codice}>
                 <button
                   type="button"
-                  className="min-h-tocco w-full rounded-md border border-neutro-300 bg-white px-3 py-1 text-left"
+                  className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-1 text-left"
                   aria-pressed={scelto?.codice === a.codice}
                   onClick={() => {
                     setScelto(a);

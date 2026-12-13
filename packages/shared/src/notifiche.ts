@@ -91,6 +91,13 @@ export const EVENTI_NOTIFICA = [
     anticipo: false,
   },
   { evento: 'giacenza.scaduta', predefiniti: ['responsabile_haccp', 'admin'], anticipo: false },
+  // F-209 (corsia A): emergenza attivata in una sede (i ruoli del tipo di emergenza; email e push
+  // con una regola di notifica).
+  {
+    evento: 'emergenza.attivata',
+    predefiniti: ['responsabile_haccp', 'admin', 'consulente'],
+    anticipo: false,
+  },
   // F-220 (corsia B): un addetto non è disponibile alla manipolazione. Il testo non contiene né il
   // nome né il motivo (dato relativo alla salute): si apre l'app per vederlo.
   {

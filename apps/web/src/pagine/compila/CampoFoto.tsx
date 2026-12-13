@@ -5,6 +5,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { caricaFile, queryUrlFile } from '../../api/file.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 import { dimensioniRidotte, MAX_FOTO } from './modulo-compila.js';
 
 /**
@@ -30,7 +32,7 @@ async function comprimi(file: File): Promise<File> {
   }
 }
 
-/** Miniatura di una foto caricata (URL firmato a scadenza breve). */
+/** Miniatura di una foto caricata (URL firmato a scadenza breve); si apre nel visualizzatore. */
 export function Miniatura({
   tenantId,
   fileId,
@@ -42,13 +44,13 @@ export function Miniatura({
 }) {
   const url = useQuery(queryUrlFile(tenantId, fileId));
   return url.data ? (
-    <a href={url.data.url} target="_blank" rel="noreferrer" className="block">
+    <ApriFile sorgente={sorgenteFile(tenantId, fileId, etichetta)} className="block">
       <img
         src={url.data.url}
         alt={etichetta}
         className="size-20 rounded-md border border-bordo object-cover"
       />
-    </a>
+    </ApriFile>
   ) : (
     <span role="img" aria-label={etichetta} className="block size-20 rounded-md bg-neutro-100" />
   );
@@ -114,7 +116,7 @@ export function CampoFoto({
                 onClick={() => {
                   onValore(valore.filter((x) => x !== id));
                 }}
-                className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full bg-neutro-900 text-white"
+                className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full bg-primario text-primario-testo"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>

@@ -1,5 +1,5 @@
 /** Strumenti di misura (F-221): anagrafica per sede e tarature/verifiche, dentro `withTenant`. */
-import { and, asc, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { attrezzatura, strumentoMisura, verificaStrumento } from './schema.js';
 import type { ScadenzaDaValutare } from './scadenze.js';
@@ -79,6 +79,35 @@ export function verificheStrumento(tx: Tx, strumentoId: string) {
     .select()
     .from(verificaStrumento)
     .where(eq(verificaStrumento.strumentoId, strumentoId))
+    .orderBy(desc(verificaStrumento.eseguitaIl), desc(verificaStrumento.creatoIl));
+}
+
+/** F-252: verifiche e tarature della sede eseguite nel periodo (pacchetto per l'ispezione). */
+export function verificheStrumentiPeriodo(tx: Tx, d: { sedeId: string; dal: string; al: string }) {
+  return tx
+    .select({
+      strumento: strumentoMisura.nome,
+      codice: strumentoMisura.codice,
+      unitaMisura: strumentoMisura.unitaMisura,
+      tipo: verificaStrumento.tipo,
+      eseguitaIl: verificaStrumento.eseguitaIl,
+      eseguitaDaTesto: verificaStrumento.eseguitaDaTesto,
+      valoreRiferimento: verificaStrumento.valoreRiferimento,
+      valoreLetto: verificaStrumento.valoreLetto,
+      tolleranza: verificaStrumento.tolleranza,
+      esito: verificaStrumento.esito,
+      note: verificaStrumento.note,
+      certificati: verificaStrumento.certificati,
+    })
+    .from(verificaStrumento)
+    .innerJoin(strumentoMisura, eq(strumentoMisura.id, verificaStrumento.strumentoId))
+    .where(
+      and(
+        eq(verificaStrumento.sedeId, d.sedeId),
+        gte(verificaStrumento.eseguitaIl, d.dal),
+        lte(verificaStrumento.eseguitaIl, d.al),
+      ),
+    )
     .orderBy(desc(verificaStrumento.eseguitaIl), desc(verificaStrumento.creatoIl));
 }
 

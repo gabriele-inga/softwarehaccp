@@ -6,9 +6,9 @@
  * "Frigo carni" indica la sonda usata.
  */
 import { randomUUID } from 'node:crypto';
-import { pdfDemo, type ContestoDemo } from './base.js';
+import { giornoDemo, pdfDemo, type ContestoDemo } from './base.js';
 
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const giorno = giornoDemo;
 
 export async function seminaStrumenti(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId, cookie } = ctx;
