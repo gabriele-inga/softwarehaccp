@@ -87,8 +87,25 @@ export const testiPiano = {
   riferimenti: {
     titolo: 'Riferimenti normativi',
     spiegazione:
-      'Catalogo dei riferimenti dell’azienda, inseriti dal consulente HACCP: il software non ne propone.',
+      'Catalogo dei riferimenti dell’azienda: si inseriscono a mano o si importano dal catalogo di partenza, sempre da verificare con il consulente HACCP.',
     nessuno: 'Nessun riferimento normativo inserito.',
+    // F-105: data di ultima verifica e catalogo di partenza
+    verificatoIl: 'Data di ultima verifica (facoltativa)',
+    verificatoIlElenco: 'Verificato il {{data}}',
+    nonVerificato: 'Data di verifica non indicata',
+    daCatalogo: 'Dal catalogo di partenza',
+    catalogoTitolo: 'Catalogo di partenza',
+    catalogoSpiegazione:
+      'Norme dell’Unione europea, norme nazionali e pagine del Ministero della Salute, con il link ufficiale. È un punto di partenza, non un elenco obbligatorio: quali si applicano dipende dall’attività e va verificato con il consulente HACCP. La data indica l’ultimo controllo di estremi e link, non del testo in vigore.',
+    catalogoApri: 'Mostra il catalogo di partenza',
+    ambitoUe: 'Unione europea',
+    ambitoNazionale: 'Norme nazionali',
+    ambitoMinistero: 'Ministero della Salute',
+    giaImportato: 'Già nel catalogo dell’azienda',
+    importa: 'Importa le voci scelte',
+    importazione: 'Importazione…',
+    sceltaVuota: 'Scegli almeno una voce da importare.',
+    esitoImporta: 'Voci importate: {{importati}}. Già presenti: {{giaPresenti}}.',
     nuovo: 'Nuovo riferimento',
     titoloCampo: 'Titolo',
     estremi: 'Estremi (facoltativi)',

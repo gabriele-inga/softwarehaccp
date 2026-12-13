@@ -489,6 +489,7 @@ export {
   type SfidaCodiceEmail,
   type SfidaCodiceLetta,
 } from './codice-email.js';
+export { importaRiferimenti, riferimentiDaCatalogo } from './riferimenti.js'; // F-105
 // F-204: lotti di produzione con codice da formato configurabile.
 export * from './lotti-produzione.js';
 // F-205: clienti delle spedizioni e spedizioni dei lotti.
