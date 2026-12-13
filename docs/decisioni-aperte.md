@@ -19,7 +19,7 @@ Contesto già deciso, da non riaprire qui:
 | A2 | Q-108 Notifiche SMS/WhatsApp | **Deciso (2026-12-13):** niente SMS né WhatsApp; bastano notifiche in-app, email e push | F-115 |
 | A3 | Q-107 Sensori di temperatura | **Deciso (2026-12-13):** non ora; si fanno alla prima richiesta di un cliente | F-112, F-113, F-149, F-150 |
 | A4 | Q-109 Lingue aggiuntive | **Deciso (2026-12-13):** inglese per l'interfaccia operatore dopo il lancio; altre lingue a richiesta | F-109 |
-| A5 | Q-112 Docker nei test | da trattare | — |
+| A5 | Q-112 Docker nei test | **Deciso (2026-12-13):** Q-112 chiusa; **Docker eliminato ovunque, produzione compresa**; il modo di installare sul VPS lo decidono Gabriele e Robert | F-016, F-090, F-091, F-092, F-093 |
 | B6 | Q-022 Avvertenza legale | da preparare | F-089 |
 | B7 | Privacy, termini, DPA | da preparare | F-083 |
 | B8 | Q-021 Controllo dei lavoratori | da preparare | — |
@@ -149,3 +149,50 @@ Contesto già deciso, da non riaprire qui:
 - `FEATURES.md`, F-109:
   - da `[!]` a `[ ]`, da prendere dopo il percorso 5;
   - criteri: «inglese per l'interfaccia operatore; altre lingue a richiesta di un cliente; contenuti del consulente ed export PDF in italiano; test di completezza delle chiavi».
+
+### A5. Q-112 — Docker nei test automatici
+
+**Decisione (2026-12-13, Gabriele):**
+1. **Q-112 è chiusa.** I test non hanno bisogno di Docker:
+   - `pnpm test` avvia un PostgreSQL 16 embedded (F-002);
+   - gli E2E usano lo stesso avvio di `pnpm demo`;
+   - la CI ha un Postgres di servizio.
+2. **L'opzione del server domestico non c'è più** (Q-104, Q-113).
+3. **Docker va eliminato ovunque, anche in produzione sul VPS.**
+4. **Come installare il programma sul VPS senza container lo decidono Gabriele e Robert.**
+
+> **Attenzione, per Robert.** Questo cambia la proposta di pubblicazione già inviata, che prevedeva il VPS UE con la compose di produzione di F-090. Il VPS in UE resta; cambia il modo di installarci il programma.
+
+**Cosa tocca l'eliminazione di Docker** (elenco per la decisione, nessun file modificato in questa sessione):
+
+| Elemento | Oggi | Con la decisione |
+|---|---|---|
+| F-090 Docker Compose di produzione `[x]` | `infra/docker-compose.prod.yml`, `infra/docker/Dockerfile`, `infra/caddy/`, `infra/postgres/init/`, guida `infra/README.md` | Sostituita da un'installazione senza container (vedi opzioni sotto) |
+| F-091 Backup e restore testati `[~]` | `infra/backup/` con il proprio `Dockerfile` | I backup girano come servizio o timer di sistema, oppure li fa il provider del DB |
+| F-092 Monitoraggio `[ ]` | — | Da progettare sul nuovo modo di installare |
+| F-093 Esposizione e TLS `[!]` (Q-113) | Tunnel Cloudflare oppure port forwarding | Decade la parte sul server domestico: HTTPS direttamente sul VPS (per esempio Caddy) |
+| F-016 CI | Job «Stack di produzione (Docker)» con `infra/smoke-test.sh` | Da sostituire con una prova dell'installazione su un runner Ubuntu pulito |
+| Sviluppo | `infra/docker-compose.dev.yml` (Postgres, SeaweedFS, Mailpit, ClamAV) | Da eliminare: `pnpm demo` e `pnpm db:locale` coprono già lo sviluppo |
+| Documenti | `CLAUDE.md` (righe «Servizi di sviluppo» e «Produzione self-hosted (F-090)»), `README.md`, `infra/README.md`, `docs/02-moduli.md`, `docs/04-architettura.md` (riga 106: «Docker è necessario per i test di integrazione») | Da aggiornare |
+| Q-113 | Tunnel o IP pubblico, backup off-site, UPS | Resta solo la destinazione dei backup off-site |
+
+**Opzioni per l'installazione sul VPS** (da decidere con Robert):
+
+| Opzione | Pro | Contro |
+|---|---|---|
+| A. Tutto sul VPS come servizi di sistema (systemd): Node 22, PostgreSQL 16, Caddy, ClamAV facoltativo, Chromium per i PDF. File su disco (già supportati da F-134), backup off-site cifrati. Installazione con uno script ripetibile provato in CI | Costa solo il VPS; un solo fornitore; servizi uguali a quelli della compose | Aggiornamenti di sistema e di PostgreSQL a carico vostro |
+| B. App sul VPS + PostgreSQL e storage S3 gestiti da un provider UE | Backup e ripristino puntuale del DB a carico del provider | Costa di più; due o tre servizi da gestire |
+| C. PaaS UE che avvia app Node senza Docker (per esempio Clever Cloud) | Quasi nessuna gestione | Costa di più e lega al provider; Chromium e ClamAV nel worker più complicati |
+
+Consiglio dato in sessione: **A**, perché è la più vicina a quello che c'è già.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`:
+  - Q-112: «RISPOSTA (2026-12-13): superata; Docker eliminato da sviluppo, test e produzione»;
+  - Q-104 e Q-113: «server domestico scartato; VPS UE senza container, modo di installazione da decidere».
+- `FEATURES.md`:
+  - una feature nuova «Installazione di produzione senza container sul VPS», che sostituisce la compose di F-090;
+  - le note su F-091, F-092 e F-093;
+  - la rimozione del job Docker dalla CI e della compose di sviluppo.
+  Va decisa dopo la scelta tra A, B e C.
+- `CLAUDE.md` e i documenti elencati sopra, nella stessa PR della feature nuova.
