@@ -35,6 +35,8 @@ export const testiNotifiche = {
       'file.infetto': 'File bloccato dall’antivirus',
       'strumento.verifica_scaduta': 'Verifica di uno strumento di misura in scadenza o scaduta',
       'piano.riesame_scaduto': 'Riesame periodico del piano in scadenza o scaduto',
+      'analisi.campionamento_scaduto':
+        'Campionamento per le analisi di laboratorio in scadenza o scaduto',
       'fornitore.rivalutazione_scaduta': 'Rivalutazione di un fornitore in scadenza o scaduta',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',

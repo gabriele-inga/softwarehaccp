@@ -89,6 +89,12 @@ import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPrepara
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
 import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
 import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
+import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
+import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
+import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
+import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
+import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
+import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
 import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
 
@@ -569,6 +575,39 @@ const riesamePiano = createRoute({
   path: '/piano/$pianoId/riesame',
   component: PaginaRiesame,
 });
+// F-222: piano di campionamento della sede corrente e scheda della voce (esiti di laboratorio).
+const analisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi',
+  component: PaginaAnalisi,
+});
+const voceAnalisi = createRoute({
+  getParentRoute: () => tenant,
+  path: '/analisi/$sedeId/$voceId',
+  component: PaginaVoceAnalisi,
+});
+// F-231: procedure operative dell'azienda e catalogo dei modelli.
+const procedure = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure',
+  component: PaginaProcedure,
+});
+const schedaProcedura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/procedure/$proceduraId',
+  component: PaginaProcedura,
+});
+// F-204: lotti di produzione della sede corrente e formato dei codici lotto dell'azienda.
+const lottiProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti-produzione',
+  component: PaginaLottiProduzione,
+});
+const codiciLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/codici-lotto',
+  component: PaginaCodiciLotto,
+});
 // F-232: scheda del fornitore (qualifica, documenti, storico) e impostazioni della qualifica.
 const schedaFornitore = createRoute({
   getParentRoute: () => tenant,
@@ -848,6 +887,12 @@ const alberoRotte = radice.addChildren([
     impostazioniStrumenti,
     schedaStrumento,
     riesamePiano,
+    analisi,
+    voceAnalisi,
+    procedure,
+    schedaProcedura,
+    lottiProduzione,
+    codiciLotto,
     schedaFornitore,
     impostazioniQualificaFornitori,
 
