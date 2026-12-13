@@ -1,4 +1,4 @@
-// Testi UI in italiano: piano, riferimenti, matrice, pericoli, puntiCritici, revisioni, proposte. Ricomposti in ../it.ts.
+// Testi UI in italiano: piano, riferimenti, matrice, pericoli, puntiCritici, revisioni, proposte, prodottiPiano. Ricomposti in ../it.ts.
 export const testiPiano = {
   piano: {
     diagrammaFasi: {
@@ -232,6 +232,7 @@ export const testiPiano = {
       fasi: 'Fase',
       pericoli: 'Pericolo',
       puntiCritici: 'Punto critico',
+      prodotti: 'Scheda prodotto',
     },
     differenza: {
       aggiunte: '{{ambito}} aggiunta: {{voce}}',
@@ -267,5 +268,24 @@ export const testiPiano = {
     esito_other: 'Bozza preparata: {{count}} fasi nel diagramma.',
     compilate: 'Sezioni compilate: {{sezioni}}.',
     saltate: 'Sezioni lasciate com’erano perché già scritte: {{sezioni}}.',
+  },
+  prodottiPiano: {
+    titolo: 'Descrizione dei prodotti',
+    congelati: 'Schede dei prodotti finiti come erano all’approvazione di questa versione.',
+    attuali:
+      'Schede dei prodotti finiti dalle ricette, aggiornate: all’approvazione restano congelate nella versione.',
+    assenti:
+      'Questa versione è stata approvata prima che il piano includesse le schede dei prodotti: le trovi nelle versioni successive.',
+    nessuno: 'Nessun prodotto finito: aggiungi le ricette di tipo «prodotto».',
+    daCompilare_one: '{{count}} scheda prodotto mai compilata.',
+    daCompilare_other: '{{count}} schede prodotto mai compilate.',
+    allergeniIncompleti_one: '{{count}} prodotto con dati sugli allergeni incompleti.',
+    allergeniIncompleti_other: '{{count}} prodotti con dati sugli allergeni incompleti.',
+    allergeni: 'Allergeni: {{elenco}}',
+    nessunAllergene: 'nessuno dichiarato',
+    allergeniDaCompletare: 'da completare',
+    usoPrevisto: 'Uso previsto: {{testo}}',
+    daCompletare: 'da completare',
+    apriRicette: 'Apri le ricette e le schede prodotto',
   },
 } as const;
