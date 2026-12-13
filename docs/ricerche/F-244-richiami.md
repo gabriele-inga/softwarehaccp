@@ -1,14 +1,11 @@
 # F-244 — Richiami, ritiri e simulazioni: avviso al consumatore e comunicazione all'autorità (ricerca del 2026-12-12, aggiornata il 2026-12-13, corsia A)
 
-> **Stato: incompleta, ma avanzata.** Il 2026-12-13 sono stati letti i testi ufficiali della
-> Conferenza Stato-Regioni (intesa 50/CSR del 2021 e accordo 134/CSR del 2026: citazioni sotto).
-> Restano **non verificati**:
-> - il testo dell'art. 19 del Reg. (CE) 178/2002 su EUR-Lex;
-> - il **modello di richiamo** e la procedura pubblicati dal Ministero della Salute.
->
-> Le due pagine rispondono a un browser con una verifica anti-bot, che dall'ambiente di lavoro non
-> si supera (aggiunte ai siti consentiti il 2026-12-13, ma senza esito). Quindi F-249 **non** può
-> ancora riprodurre i campi del modello ufficiale.
+> **Stato (2026-12-13, sera): fonti complete, ma due citazioni restano da rileggere sull'originale.**
+> Il testo dell'art. 19 del Reg. (CE) 178/2002, i campi del modello ministeriale di richiamo e la
+> nota DGISAN del 15/12/2016 li ha trasmessi Gabriele (ricerca con Perplexity, con i link alle
+> fonti primarie qui sotto). Dall'ambiente di lavoro i PDF non si aprono (verifica anti-bot su
+> salute.gov.it e EUR-Lex, host della AUSL Valle d'Aosta non consentito): prima di chiudere F-249
+> si confronta il testo con i PDF originali, scaricati da un browser.
 
 ## Domanda
 1. Che cosa chiede l'art. 19 del Reg. (CE) 178/2002 all'operatore del settore alimentare in caso
@@ -104,6 +101,90 @@ trasmesso alle autorità sanitarie, che lo pubblicano sul portale del Ministero.
 Da completare. In ogni caso nel software restano dell'azienda: responsabile del richiamo, elenco
 dei contatti, tempi interni della simulazione (nessun tempo "obiettivo" precaricato).
 
+## Fonti trasmesse da Gabriele il 2026-12-13 (da rileggere sull'originale)
+
+### Reg. (CE) 178/2002, art. 19 — versione consolidata in vigore dal 1° gennaio 2026
+Fonte: <https://eur-lex.europa.eu/eli/reg/2002/178/2026-01-01/ita> (CELEX 02002R0178-20260101).
+Secondo la ricerca l'articolo non è stato modificato dal Reg. (UE) 2019/1381, che interviene
+sull'art. 19 del Reg. (CE) 1935/2004.
+
+1. «Se un operatore del settore alimentare ritiene o ha motivo di ritenere che un alimento da lui
+   importato, prodotto, trasformato, lavorato o distribuito non sia conforme ai requisiti di
+   sicurezza degli alimenti, e l'alimento non si trova più sotto il controllo immediato di tale
+   operatore del settore alimentare, esso deve avviare immediatamente procedure per ritirarlo e
+   informarne le autorità competenti. Se il prodotto può essere arrivato al consumatore,
+   l'operatore informa i consumatori, in maniera efficace e accurata, del motivo del ritiro e, se
+   necessario, richiama i prodotti già forniti ai consumatori quando altre misure siano
+   insufficienti a conseguire un livello elevato di tutela della salute.»
+2. Chi fa solo vendita al dettaglio o distribuzione, senza incidere su confezionamento,
+   etichettatura, sicurezza o integrità, «entro i limiti delle rispettive attività» avvia il
+   ritiro dei prodotti non conformi, trasmette le informazioni per la rintracciabilità e collabora
+   con produttori e autorità.
+3. «Gli operatori del settore alimentare informano immediatamente le autorità competenti quando
+   ritengano o abbiano motivo di ritenere che un alimento da essi immesso sul mercato possa essere
+   dannoso per la salute umana.»
+4. «Gli operatori del settore alimentare collaborano con le autorità competenti riguardo ai
+   provvedimenti volti ad evitare o ridurre i rischi provocati da un alimento che forniscono o
+   hanno fornito.»
+
+### Modello standard per i richiami del Ministero della Salute
+Fonte: PDF «Modello standard per richiami»
+(<https://www.salute.gov.it/new/sites/default/files/external_data/avvisi_sicurezza_alimentare/Modello%20standard%20per%20richiami_1743368937.pdf>),
+senza data propria. Pagina «Richiami OSA: sistema di informazione ai consumatori»
+(<https://www.salute.gov.it/new/it/tema/sistema-di-controllo-della-sicurezza-alimentare/richiami-osa-sistema-di-informazione-ai/>),
+aggiornata al 25/01/2024.
+
+Intestazione «RICHIAMO». Campi, nell'ordine del modulo:
+1. Data
+2. Denominazione di vendita
+3. Marchio del prodotto
+4. Avvertenze
+5. Nome del produttore
+6. Marchio di identificazione dello stabilimento/del produttore
+7. Lotto di produzione
+8. Nome o ragione sociale dell'OSA a nome del quale il prodotto è commercializzato
+9. Data di scadenza o termine minimo di conservazione
+10. Descrizione peso/volume unità di vendita
+11. Motivo del richiamo
+12. Sede dello stabilimento
+13. Inserire immagine uno
+14. Inserire immagine due
+
+### Nota del Ministero della Salute del 15 dicembre 2016, prot. DGISAN-47556
+Titolo: «Regolamento (CE) 178/2002 — Procedure per il richiamo di prodotti non conformi e avvio
+del sistema di pubblicazione dei dati inerenti i prodotti richiamati». Copia pubblicata dalla AUSL
+Valle d'Aosta:
+<https://www.ausl.vda.it/Media/AUSL/AllegatiWidget/Nota%20Ministero%20della%20Salute%200047556-15.12.2016.pdf>.
+
+- «in tutti i casi in cui venga disposto il richiamo, gli OSA devono scaricare dal sito del
+  Ministero l'apposito modello, di cui all'allegato 2, compilarlo elettronicamente e trasmetterlo
+  alla ASL competente per territorio. La ASL a sua volta, valutata l'appropriatezza, provvederà, se
+  delegata dalla Regione, a pubblicare sul sito del Ministero il modello […]. Diversamente sarà la
+  Regione a provvedere direttamente alla pubblicazione sul sito del Ministero.»
+- Tempi: «L'Autorità sanitaria carica sul sito del Ministero il modello di richiamo tempestivamente
+  o comunque non oltre le 48 ore […]». È un termine **per l'autorità**, non per l'operatore.
+- «Laddove l'OSA persista nel non adempiere all'obbligo del richiamo, e non provveda entro le 24
+  ore, le Aziende Sanitarie Locali […] provvedono ad effettuare il richiamo addebitandone le spese
+  all'operatore». Riguarda l'inadempienza dopo l'intervento dell'autorità; non è un termine
+  generale che il software possa imporre.
+
+### Conseguenze per F-249
+- L'avviso al consumatore si prepara con **i 14 campi del modello ministeriale, nello stesso
+  ordine**:
+  - precompilati dal registro dove il dato esiste (denominazione, lotto, scadenza o TMC, motivo,
+    ragione sociale, sede dello stabilimento);
+  - gli altri campi li compila l'utente;
+  - le due immagini sono facoltative.
+- Il testo del promemoria segue l'art. 19 e la nota del 2016:
+  - informare **immediatamente** l'autorità competente;
+  - per un richiamo, trasmettere il modello compilato **alla ASL competente per territorio**, che
+    lo pubblica;
+  - informare i clienti.
+
+  Nessun conto alla rovescia in ore: il termine delle 48 ore è dell'autorità.
+- Il software non pubblica nulla e non invia nulla all'autorità: prepara il documento e registra
+  in audit chi l'ha generato e quando.
+
 ## Scelte possibili per F-249 con le fonti lette (da completare dopo il modello ufficiale)
 - **Promemoria** nel registro dei richiami, con la citazione dell'intesa 50/CSR:
   - valutare se il prodotto è «a rischio» e informare l'autorità competente;
@@ -131,6 +212,5 @@ dei contatti, tempi interni della simulazione (nessun tempo "obiettivo" precaric
   trasmissione, eventuali tempi regionali) va verificata sui testi ufficiali.
 - La distinzione tra «ritiro» (dalla filiera) e «richiamo» (dal consumatore) usata nelle etichette
   dell'interfaccia è quella d'uso comune; va confermata con la fonte ufficiale.
-- (2026-12-13) Da verificare ancora a mano, da un browser: art. 19 del Reg. (CE) 178/2002 su
-  EUR-Lex (versione consolidata in vigore) e pagina «Avvisi e richiami di prodotti alimentari» del
-  Ministero della Salute con il modello di comunicazione di richiamo e la nota sulla procedura.
+- (2026-12-13) Testi trasmessi da Gabriele (sezione sopra). Da rileggere sui PDF originali:
+  art. 19 su EUR-Lex, modello standard per i richiami e nota DGISAN-47556 del 15/12/2016.
