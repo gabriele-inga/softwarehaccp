@@ -165,6 +165,7 @@ const MAI_CANCELLATI = [
   'procedura',
   'formato_codice_lotto',
   'contatore_codice_lotto',
+  'conservazione_dati',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -272,6 +273,8 @@ const GRANT_ATTESI: Record<string, string> = {
   codice_prodotto: 'SIUD',
   lotto_produzione: 'SIUD',
   lotto_produzione_consumo: 'SI',
+  // F-106: una riga per categoria, la durata vuota si salva come null (mai cancellata).
+  conservazione_dati: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

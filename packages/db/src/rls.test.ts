@@ -105,6 +105,7 @@ describe('ruoli e configurazione RLS', () => {
       'checklist_verifica',
       'codice_prodotto',
       'compilazione_documento',
+      'conservazione_dati',
       'contaminazione_crociata',
       'contatore_codice_lotto',
       'contenitore_rifiuti',
