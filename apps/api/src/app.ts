@@ -80,6 +80,7 @@ import { rotteRichiami } from './lotti/richiami.js';
 import { rotteFoodCost } from './lotti/food-cost.js';
 import { rotteStatistiche } from './lotti/statistiche.js';
 import { rotteEmergenze } from './emergenze/rotte.js';
+import { rotteCruscottoProduzione } from './lotti/cruscotto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -285,6 +286,7 @@ export function buildApp({
         rotteFoodCost(t, dipendenze); // F-207
         rotteStatistiche(t, dipendenze); // F-208
         rotteEmergenze(t, dipendenze); // F-209
+        rotteCruscottoProduzione(t, dipendenze); // F-245
 
         // ── fine corsia A ──
         // ── corsia B ──

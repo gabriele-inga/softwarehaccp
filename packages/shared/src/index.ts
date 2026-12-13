@@ -74,6 +74,7 @@ export * from './richiami.js';
 export * from './food-cost.js';
 export * from './statistiche.js';
 export * from './emergenze.js';
+export * from './cruscotto-produzione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

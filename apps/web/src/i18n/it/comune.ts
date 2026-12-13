@@ -61,6 +61,7 @@ export const testiComune = {
     registroRichiami: 'Registro dei richiami',
     foodCost: 'Food cost',
     statistiche: 'Statistiche',
+    cruscottoProduzione: 'Cruscotto di produzione',
     verifiche: 'Audit interni',
     checklistVerifica: 'Checklist degli audit interni',
     moduli: 'Moduli da stampare',

@@ -105,6 +105,7 @@ import {
 } from './pagine/lotti/PaginaRegistroRichiami.js';
 import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
 import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
+import { PaginaCruscottoProduzione } from './pagine/lotti/PaginaCruscottoProduzione.js';
 import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
 import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
 import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
@@ -693,6 +694,13 @@ const dettaglioEmergenza = createRoute({
   component: PaginaEmergenza,
 });
 
+// F-245: cruscotto di produzione e tracciabilità della sede.
+const cruscottoProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/cruscotto-produzione',
+  component: PaginaCruscottoProduzione,
+});
+
 // ── fine corsia A ──
 // ── corsia B ──
 // F-309: pagina pubblica del prodotto (e-label), senza sessione: `/e?t=<token>`.
@@ -977,6 +985,7 @@ const alberoRotte = radice.addChildren([
     emergenze,
     tipiEmergenza,
     dettaglioEmergenza,
+    cruscottoProduzione,
 
     // ── fine corsia A ──
     // ── corsia B ──
