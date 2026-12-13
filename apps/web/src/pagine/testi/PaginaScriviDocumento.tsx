@@ -1,4 +1,10 @@
-import { schemaContenutoTesto, schemaDettaglioDocumento, type ContenutoTesto } from '@haccp/shared';
+import {
+  contenutoDaModello,
+  schemaContenutoTesto,
+  schemaDettaglioDocumento,
+  type ContenutoTesto,
+  type ModelloDocumento,
+} from '@haccp/shared';
 import {
   Avviso,
   classiControllo,
@@ -14,6 +20,7 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { queryCategorie, useNuovoDocumento } from '../../api/documenti.js';
+import { queryModelloDocumento } from '../../api/modelli-documento.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { salvaTestoVersione } from '../../api/testi-documento.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -48,21 +55,64 @@ function leggiBozza(tenantId: string): BozzaLocale | null {
 /**
  * F-238: nuovo documento scritto nel software (aziendale o della sede corrente). La bozza resta
  * sul dispositivo finché il documento non esiste; al salvataggio diventa la prima versione.
+ * F-251: con `?modello=` il testo parte dalle sezioni del modello di documento (se non c'è già
+ * una bozza sul dispositivo, che non si perde).
  */
 export function PaginaScriviDocumento() {
   const { t } = useTranslation('testi');
-  const { t: td } = useTranslation('documenti');
   const { tenantId } = rotta.useParams();
+  const { modello: modelloId } = rotta.useSearch();
+  const [bozza] = useState(() => leggiBozza(tenantId));
+  const modello = useQuery({
+    ...queryModelloDocumento(tenantId, modelloId ?? ''),
+    enabled: modelloId !== undefined && !bozza,
+  });
+  if (modelloId && !bozza && !modello.data) {
+    return (
+      <ContenitorePagina>
+        <IntestazionePagina titolo={t('scrivi')} />
+        {modello.error ? (
+          <AvvisoErrore errore={modello.error} />
+        ) : (
+          <p aria-live="polite">{t('caricamentoModello')}</p>
+        )}
+      </ContenitorePagina>
+    );
+  }
+  return (
+    <ScriviDocumento
+      tenantId={tenantId}
+      bozza={bozza}
+      modello={bozza ? null : (modello.data ?? null)}
+      modelloIgnorato={modelloId !== undefined && bozza !== null}
+    />
+  );
+}
+
+function ScriviDocumento({
+  tenantId,
+  bozza,
+  modello,
+  modelloIgnorato,
+}: {
+  tenantId: string;
+  bozza: BozzaLocale | null;
+  modello: ModelloDocumento | null;
+  modelloIgnorato: boolean;
+}) {
+  const { t } = useTranslation('testi');
+  const { t: td } = useTranslation('documenti');
   const navigate = useNavigate();
   const { sede } = useSedeCorrente(tenantId);
   const categorie = useQuery(queryCategorie(tenantId));
   const nuovo = useNuovoDocumento(tenantId);
   const idCategoria = useId();
-  const [bozza] = useState(() => leggiBozza(tenantId));
-  const [titolo, setTitolo] = useState(bozza?.titolo ?? '');
-  const [categoriaId, setCategoriaId] = useState('');
+  const [titolo, setTitolo] = useState(bozza?.titolo ?? modello?.titolo ?? '');
+  const [categoriaId, setCategoriaId] = useState(modello?.categoriaId ?? '');
   const [aziendale, setAziendale] = useState(true);
-  const [contenuto, setContenuto] = useState<ContenutoTesto>(bozza?.contenuto ?? { blocchi: [] });
+  const [contenuto, setContenuto] = useState<ContenutoTesto>(
+    () => bozza?.contenuto ?? (modello ? contenutoDaModello(modello.sezioni) : { blocchi: [] }),
+  );
   const [tentato, setTentato] = useState(false);
   const [errore, setErrore] = useState<unknown>(null);
   const [salvando, setSalvando] = useState(false);
@@ -135,6 +185,12 @@ export function PaginaScriviDocumento() {
       {bozza ? (
         <Avviso>
           <p>{t('bozzaRipresa')}</p>
+          {modelloIgnorato ? <p>{t('modelloIgnorato')}</p> : null}
+        </Avviso>
+      ) : null}
+      {modello ? (
+        <Avviso>
+          <p>{t('daModello', { titolo: modello.titolo })}</p>
         </Avviso>
       ) : null}
       <div className="flex flex-col gap-4 print:hidden">

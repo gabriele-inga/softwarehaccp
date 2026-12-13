@@ -10,11 +10,15 @@ import {
   type ContenutoTesto,
   type ImmagineDocx,
 } from '@haccp/shared';
-import { urlFile } from '../../api/file.js';
+import { BASE_API, erroreDaRisposta } from '../../api/client.js';
+
+/** Percorso dell'immagine letta dall'api (F-251). */
+export const urlImmagineTesto = (tenantId: string, fileId: string) =>
+  `${BASE_API}/t/${encodeURIComponent(tenantId)}/testi/immagini/${encodeURIComponent(fileId)}`;
 
 async function comePng(url: string): Promise<ImmagineDocx> {
-  const risposta = await fetch(url);
-  if (!risposta.ok) throw new Error('immagine non leggibile');
+  const risposta = await fetch(url, { credentials: 'same-origin' });
+  if (!risposta.ok) throw await erroreDaRisposta(risposta);
   const bitmap = await createImageBitmap(await risposta.blob());
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
@@ -50,7 +54,7 @@ export async function fileDocx(
   let escluse = 0;
   for (const id of fileDelContenuto(contenuto)) {
     try {
-      immagini.set(id, await comePng(await urlFile(tenantId, id, 'anteprima')));
+      immagini.set(id, await comePng(urlImmagineTesto(tenantId, id)));
     } catch {
       escluse += 1;
     }

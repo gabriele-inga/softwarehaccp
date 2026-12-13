@@ -3,7 +3,9 @@
  * a blocchi validato (mai HTML). Il browser genera il file Word dal contenuto e lo salva come
  * nuova versione con la rotta di F-056; poi registra qui il contenuto di quella versione. La
  * bozza si salva in automatico (senza audit: non è ancora un documento). Permessi `documenti`,
- * con le stesse regole di visibilità delle categorie dell'archivio.
+ * con le stesse regole di visibilità delle categorie dell'archivio. F-251: le immagini del testo
+ * passano anche dall'api (`/testi/immagini/:fileId`), così il file Word le include anche quando lo
+ * storage non consente la lettura dal browser (CORS).
  */
 import {
   audit,
@@ -21,6 +23,7 @@ import {
 import {
   can,
   fileDelContenuto,
+  schemaParametriFile,
   schemaBozzaTesto,
   schemaContenutoTesto,
   schemaErrore,
@@ -34,6 +37,9 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { categorieVisibili } from '../documenti/rotte.js';
 import { ErroreApi } from '../errori.js';
+import type { ArchivioFile } from '../file/archivio.js';
+import type { ArchivioLocale } from '../file/archivio-locale.js';
+import { verificaAnteprimaConsentita } from '../file/rotte.js';
 import {
   contesto,
   contestoAudit,
@@ -81,8 +87,50 @@ const pubblico = (
   aggiornatoIl: r.aggiornatoIl.toISOString(),
 });
 
-export function rotteTestiDocumento(istanza: FastifyInstance, { db }: { db: Db }): void {
+export function rotteTestiDocumento(
+  istanza: FastifyInstance,
+  { db, archivio }: { db: Db; archivio: ArchivioFile | ArchivioLocale },
+): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  // F-251: contenuto di un'immagine dei documenti, letto dall'api (stessa origine del software).
+  // Stesse regole dello scaricamento per l'anteprima (F-237): `documenti` in lettura sulla sede
+  // del file, file verificato dall'antivirus, evento `anteprima` nell'audit. Solo immagini.
+  app.get(
+    '/testi/immagini/:fileId',
+    {
+      schema: {
+        tags: ['documenti'],
+        summary: 'Immagine di un documento scritto nel software (per il file Word)',
+        security: [{ sessione: [] }],
+        params: schemaParametriFile,
+        response: { 200: z.any(), ...errori, 409: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const f = await withTenant(db, contestoDb(ctx), (tx) => leggiFile(tx, req.params.fileId));
+      if (f?.stato !== 'caricato' || f.funzionalita !== 'documenti' || !f.mime.startsWith('image/'))
+        throw nonTrovato();
+      richiedi(ctx, 'documenti', 'lettura', f.sedeId ?? undefined);
+      verificaAnteprimaConsentita(f);
+      const dati = await archivio.leggi(f.chiaveStorage, f.dimensione);
+      if (dati?.length !== f.dimensione) throw nonTrovato();
+      await withTenant(db, contestoDb(ctx), (tx) =>
+        audit(tx, contestoAudit(ctx), {
+          azione: 'anteprima',
+          entitaTipo: 'file',
+          entitaId: f.id,
+          sedeId: f.sedeId,
+        }),
+      );
+      return reply
+        .header('content-type', f.mime)
+        .header('content-disposition', 'inline')
+        .header('cache-control', 'private, no-store')
+        .send(dati);
+    },
+  );
 
   app.get(
     '/documenti/:documentoId/testo',

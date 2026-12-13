@@ -5,6 +5,7 @@
  * versione, senza dipendenze: XML WordprocessingML in uno ZIP non compresso.
  */
 import { z } from 'zod';
+import type { SezioneDocumento } from './modelli-documento.js';
 
 export const MASSIMO_BLOCCHI_TESTO = 500;
 const testo = (max: number) => z.string().max(max);
@@ -67,6 +68,46 @@ export function bloccoVuoto(tipo: Exclude<TipoBloccoTesto, 'immagine'>): BloccoT
 export const fileDelContenuto = (c: ContenutoTesto) => [
   ...new Set(c.blocchi.flatMap((b) => (b.tipo === 'immagine' ? [b.fileId] : []))),
 ];
+
+/** Paragrafi di un testo (separati da righe vuote), spezzati entro la lunghezza di un blocco. */
+function paragrafiDi(testo: string | null | undefined): string[] {
+  return (testo ?? '')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0)
+    .flatMap((p) => {
+      const parti: string[] = [];
+      for (let i = 0; i < p.length; i += 5000) parti.push(p.slice(i, i + 5000));
+      return parti;
+    });
+}
+
+/**
+ * F-251: contenuto iniziale dell'editor da un modello di documento (F-164): ogni sezione diventa
+ * un titolo con il suo testo; i campi diventano righe «**Etichetta:**» da completare e le
+ * tabelle una tabella con le intestazioni e una riga vuota. Nessun valore è precompilato: i
+ * modelli della piattaforma sono solo strutturali (Q-115). Oltre il massimo dei blocchi si tronca.
+ */
+export function contenutoDaModello(sezioni: readonly SezioneDocumento[]): ContenutoTesto {
+  const blocchi: BloccoTesto[] = [];
+  for (const s of sezioni) {
+    blocchi.push({ tipo: 'titolo', livello: 2, testo: s.titolo.slice(0, 300) });
+    for (const p of paragrafiDi(s.testo)) blocchi.push({ tipo: 'paragrafo', testo: p });
+    for (const c of s.campi) {
+      const etichetta = c.etichetta.replaceAll('*', '');
+      if (c.tipo === 'tabella' && c.colonne?.length) {
+        blocchi.push({ tipo: 'titolo', livello: 3, testo: etichetta });
+        blocchi.push({
+          tipo: 'tabella',
+          righe: [c.colonne.slice(0, 20), c.colonne.slice(0, 20).map(() => '')],
+        });
+      } else {
+        blocchi.push({ tipo: 'paragrafo', testo: `**${etichetta}:** ` });
+      }
+    }
+  }
+  return { blocchi: blocchi.slice(0, MASSIMO_BLOCCHI_TESTO) };
+}
 
 // ── API ──
 

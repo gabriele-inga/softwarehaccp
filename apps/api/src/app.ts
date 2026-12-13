@@ -288,7 +288,7 @@ export function buildApp({
         rotteStatistiche(t, dipendenze); // F-208
         rotteEmergenze(t, dipendenze); // F-209
         rotteCruscottoProduzione(t, dipendenze); // F-245
-        rotteTestiDocumento(t, dipendenze); // F-238
+        rotteTestiDocumento(t, { db: dipendenze.db, archivio }); // F-238, F-251
 
         // ── fine corsia A ──
         // ── corsia B ──

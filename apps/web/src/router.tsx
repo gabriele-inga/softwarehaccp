@@ -704,15 +704,22 @@ const cruscottoProduzione = createRoute({
 });
 
 // F-238: documenti scritti nel software (nuovo documento e testo di un documento).
+// F-251: `modello` (uuid dell'azienda o codice della piattaforma) precompila il testo vuoto.
+const conModello = (search: Record<string, unknown>): { modello?: string } => {
+  const m = search['modello'];
+  return typeof m === 'string' && /^[a-z0-9-]{1,80}$/i.test(m) ? { modello: m } : {};
+};
 const scriviDocumento = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti/scrivi',
   component: PaginaScriviDocumento,
+  validateSearch: conModello,
 });
 const testoDocumento = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti/$documentoId/testo',
   component: PaginaTestoDocumento,
+  validateSearch: conModello,
 });
 
 // ── fine corsia A ──

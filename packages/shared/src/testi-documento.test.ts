@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { MODELLI_DOCUMENTO_PIATTAFORMA } from './modelli-documento.js';
 import {
+  contenutoDaModello,
   crc32,
   documentoDocx,
   fileDelContenuto,
+  MASSIMO_BLOCCHI_TESTO,
   schemaContenutoTesto,
   segmentiInLinea,
   zipNonCompresso,
@@ -119,5 +122,72 @@ describe('documenti scritti nel software (F-238)', () => {
         .success,
     ).toBe(false);
     expect(fileDelContenuto(contenuto)).toHaveLength(2);
+  });
+});
+
+describe('contenuto dell’editor da un modello di documento (F-251)', () => {
+  it('sezioni come titoli, testo in paragrafi, campi da completare e tabelle vuote', () => {
+    const c = contenutoDaModello([
+      {
+        titolo: 'Scopo',
+        testo: 'Primo paragrafo.\n\nSecondo paragrafo.',
+        campi: [
+          {
+            id: 'scopo',
+            etichetta: 'Scopo **del** documento',
+            tipo: 'testo_lungo',
+            obbligatorio: true,
+          },
+          {
+            id: 'resp',
+            etichetta: 'Responsabilità',
+            tipo: 'tabella',
+            obbligatorio: false,
+            colonne: ['Ruolo', 'Compito'],
+          },
+        ],
+      },
+    ]);
+    expect(c.blocchi).toEqual([
+      { tipo: 'titolo', livello: 2, testo: 'Scopo' },
+      { tipo: 'paragrafo', testo: 'Primo paragrafo.' },
+      { tipo: 'paragrafo', testo: 'Secondo paragrafo.' },
+      { tipo: 'paragrafo', testo: '**Scopo del documento:** ' },
+      { tipo: 'titolo', livello: 3, testo: 'Responsabilità' },
+      {
+        tipo: 'tabella',
+        righe: [
+          ['Ruolo', 'Compito'],
+          ['', ''],
+        ],
+      },
+    ]);
+    expect(schemaContenutoTesto.safeParse(c).success).toBe(true);
+  });
+
+  it('ogni modello della piattaforma dà un contenuto valido; i testi lunghi si spezzano', () => {
+    for (const m of MODELLI_DOCUMENTO_PIATTAFORMA) {
+      const c = contenutoDaModello(m.sezioni);
+      expect(schemaContenutoTesto.safeParse(c).success).toBe(true);
+      expect(c.blocchi.filter((b) => b.tipo === 'titolo' && b.livello === 2)).toHaveLength(
+        m.sezioni.length,
+      );
+    }
+    const lungo = contenutoDaModello([{ titolo: 'A', testo: 'x'.repeat(9000), campi: [] }]);
+    expect(lungo.blocchi).toHaveLength(3);
+    expect(schemaContenutoTesto.safeParse(lungo).success).toBe(true);
+    const tanti = contenutoDaModello(
+      Array.from({ length: 30 }, (_, i) => ({
+        titolo: `S${String(i)}`,
+        testo: null,
+        campi: Array.from({ length: 50 }, (_, j) => ({
+          id: `c${String(i)}-${String(j)}`,
+          etichetta: 'Campo',
+          tipo: 'testo' as const,
+          obbligatorio: false,
+        })),
+      })),
+    );
+    expect(tanti.blocchi).toHaveLength(MASSIMO_BLOCCHI_TESTO);
   });
 });
