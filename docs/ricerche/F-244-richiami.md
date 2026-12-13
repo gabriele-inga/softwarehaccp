@@ -1,11 +1,12 @@
 # F-244 — Richiami, ritiri e simulazioni: avviso al consumatore e comunicazione all'autorità (ricerca del 2026-12-12, aggiornata il 2026-12-13, corsia A)
 
-> **Stato (2026-12-13, sera): fonti complete, ma due citazioni restano da rileggere sull'originale.**
-> Il testo dell'art. 19 del Reg. (CE) 178/2002, i campi del modello ministeriale di richiamo e la
-> nota DGISAN del 15/12/2016 li ha trasmessi Gabriele (ricerca con Perplexity, con i link alle
-> fonti primarie qui sotto). Dall'ambiente di lavoro i PDF non si aprono (verifica anti-bot su
-> salute.gov.it e EUR-Lex, host della AUSL Valle d'Aosta non consentito): prima di chiudere F-249
-> si confronta il testo con i PDF originali, scaricati da un browser.
+> **Stato (2026-12-13, sera).**
+> - **Verificati sui PDF originali** (scaricati da Gabriele il 2026-12-13 e letti dalla sessione di
+>   coordinamento della corsia A): il modello standard per i richiami («Allegato 2») e la nota
+>   DGISAN-47556 del 15/12/2016.
+> - **Da rileggere sull'originale:** l'art. 19 del Reg. (CE) 178/2002 su EUR-Lex (trasmesso da
+>   Gabriele con Perplexity) e le citazioni dell'intesa 50/CSR del 2021, estratte con l'OCR da una
+>   scansione.
 
 ## Domanda
 1. Che cosa chiede l'art. 19 del Reg. (CE) 178/2002 all'operatore del settore alimentare in caso
@@ -101,12 +102,14 @@ trasmesso alle autorità sanitarie, che lo pubblicano sul portale del Ministero.
 Da completare. In ogni caso nel software restano dell'azienda: responsabile del richiamo, elenco
 dei contatti, tempi interni della simulazione (nessun tempo "obiettivo" precaricato).
 
-## Fonti trasmesse da Gabriele il 2026-12-13 (da rileggere sull'originale)
+## Fonti trasmesse da Gabriele il 2026-12-13
 
-### Reg. (CE) 178/2002, art. 19 — versione consolidata in vigore dal 1° gennaio 2026
+### Reg. (CE) 178/2002, art. 19 — versione consolidata in vigore dal 1° gennaio 2026 (da rileggere su EUR-Lex)
 Fonte: <https://eur-lex.europa.eu/eli/reg/2002/178/2026-01-01/ita> (CELEX 02002R0178-20260101).
 Secondo la ricerca l'articolo non è stato modificato dal Reg. (UE) 2019/1381, che interviene
-sull'art. 19 del Reg. (CE) 1935/2004.
+sull'art. 19 del Reg. (CE) 1935/2004. Da controllare su EUR-Lex: la nota DGISAN del 2016 cita il
+par. 1 con «quando altre misure non siano sufficienti», il testo trasmesso con «quando altre misure
+siano insufficienti».
 
 1. «Se un operatore del settore alimentare ritiene o ha motivo di ritenere che un alimento da lui
    importato, prodotto, trasformato, lavorato o distribuito non sia conforme ai requisiti di
@@ -134,24 +137,29 @@ senza data propria. Pagina «Richiami OSA: sistema di informazione ai consumator
 (<https://www.salute.gov.it/new/it/tema/sistema-di-controllo-della-sicurezza-alimentare/richiami-osa-sistema-di-informazione-ai/>),
 aggiornata al 25/01/2024.
 
-Intestazione «RICHIAMO». Campi, nell'ordine del modulo:
-1. Data
+**Verificato sul PDF originale.** In alto la scritta «Allegato 2» e lo stemma del Ministero della
+Salute; l'intestazione è un menu a tendina, che nella copia vale «RICHIAMO». Il PDF scaricato è un
+esempio già compilato (tonno, 2017): i suoi valori non si usano.
+
+I campi sono 14. Ordine visivo sul modulo, da seguire nell'avviso:
+1. Data e Marchio del prodotto (sulla stessa riga)
 2. Denominazione di vendita
-3. Marchio del prodotto
-4. Avvertenze
-5. Nome del produttore
-6. Marchio di identificazione dello stabilimento/del produttore
-7. Lotto di produzione
-8. Nome o ragione sociale dell'OSA a nome del quale il prodotto è commercializzato
-9. Data di scadenza o termine minimo di conservazione
-10. Descrizione peso/volume unità di vendita
-11. Motivo del richiamo
-12. Sede dello stabilimento
-13. Inserire immagine uno
-14. Inserire immagine due
+3. Nome o ragione sociale dell'OSA a nome del quale il prodotto è commercializzato
+4. Lotto di produzione
+5. Marchio di identificazione dello stabilimento/del produttore
+6. Nome del produttore
+7. Sede dello stabilimento
+8. Data di scadenza o termine minimo di conservazione
+9. Descrizione peso/volume unità di vendita
+10. Motivo del richiamo (riquadro grande)
+11. Avvertenze (riquadro grande)
+12. Inserire immagine uno e Inserire immagine due (affiancate)
+
+L'elenco trasmesso prima seguiva l'ordine del testo estratto dal PDF, non quello visivo.
 
 ### Nota del Ministero della Salute del 15 dicembre 2016, prot. DGISAN-47556
-Titolo: «Regolamento (CE) 178/2002 — Procedure per il richiamo di prodotti non conformi e avvio
+**Verificata sul PDF originale** (6 pagine, firmata dal Direttore Generale; sistema di
+pubblicazione operativo dal 1° gennaio 2017). Titolo: «Regolamento (CE) 178/2002 — Procedure per il richiamo di prodotti non conformi e avvio
 del sistema di pubblicazione dei dati inerenti i prodotti richiamati». Copia pubblicata dalla AUSL
 Valle d'Aosta:
 <https://www.ausl.vda.it/Media/AUSL/AllegatiWidget/Nota%20Ministero%20della%20Salute%200047556-15.12.2016.pdf>.
@@ -167,19 +175,55 @@ Valle d'Aosta:
   ore, le Aziende Sanitarie Locali […] provvedono ad effettuare il richiamo addebitandone le spese
   all'operatore». Riguarda l'inadempienza dopo l'intervento dell'autorità; non è un termine
   generale che il software possa imporre.
+- Il passo sull'obbligo di scaricare, compilare e trasmettere il modello alla ASL è a p. 5; le 48
+  ore sono «in analogia con quanto sancito dal Regolamento (UE) n. 16/2011».
+- **Contenuto minimo (p. 2).** Il richiamo deve contenere «almeno»:
+  - denominazione di vendita;
+  - marchio del prodotto;
+  - nome o ragione sociale dell'OSA;
+  - lotto;
+  - marchio di identificazione dello stabilimento, «ove applicabile»;
+  - nome del produttore e sede dello stabilimento;
+  - data di scadenza o TMC;
+  - peso o volume;
+  - motivo;
+  - «le istruzioni al consumatore per la gestione del prodotto acquistato, nonché ulteriori
+    eventuali avvertenze, incluse le modalità per contattare l'assistenza clienti (numero verde,
+    indirizzo e-mail, ecc.)»;
+  - «fotografia del prodotto, così come si presenta al consumatore all'atto dell'acquisto».
+- **Motivo.** Serve una «descrizione precisa del pericolo»: un'indicazione generica come «prodotto
+  non conforme» «non sia sufficiente».
+- **Canali di diffusione (pp. 4–5):**
+  - distributori e dettaglianti: cartellonistica nei punti vendita;
+  - tossicità acuta: anche stampa, ANSA, radio e TV secondo la diffusione, più almeno uno tra
+    sito proprio e social;
+  - tossicità cronica: cartellonistica più almeno uno tra sito e social;
+  - senza sito né pagina social basta il comunicato sul portale del Ministero;
+  - rischio sconosciuto: almeno la cartellonistica.
+- **Revoca.** Con un'analisi di revisione favorevole si può pubblicare un avviso di revoca del
+  richiamo, con la stessa procedura.
+- La nota rimanda alle linee guida del 2008, poi sostituite dall'intesa 50/CSR del 2021 (sopra).
 
 ### Conseguenze per F-249
-- L'avviso al consumatore si prepara con **i 14 campi del modello ministeriale, nello stesso
-  ordine**:
-  - precompilati dal registro dove il dato esiste (denominazione, lotto, scadenza o TMC, motivo,
-    ragione sociale, sede dello stabilimento);
-  - gli altri campi li compila l'utente;
-  - le due immagini sono facoltative.
-- Il testo del promemoria segue l'art. 19 e la nota del 2016:
+- **Avviso al consumatore** con i 14 campi del modello, **nell'ordine visivo** qui sopra.
+  - Precompilati dal registro dove il dato esiste: denominazione, lotto, scadenza o TMC, motivo,
+    ragione sociale, sede dello stabilimento. Gli altri campi li compila l'utente.
+  - **Almeno una foto del prodotto** come si presenta all'acquisto è richiesta (nota, p. 2); la
+    seconda immagine è facoltativa.
+  - **Avvertenze:** il campo chiede le istruzioni al consumatore e i contatti dell'assistenza
+    clienti (numero verde, email).
+  - Il marchio di identificazione dello stabilimento resta facoltativo («ove applicabile»).
+  - **Motivo:** il software chiede una descrizione precisa del pericolo e avvisa, senza bloccare,
+    se il testo è generico (es. «prodotto non conforme»).
+- **Promemoria**, secondo l'art. 19 e la nota del 2016:
   - informare **immediatamente** l'autorità competente;
   - per un richiamo, trasmettere il modello compilato **alla ASL competente per territorio**, che
     lo pubblica;
-  - informare i clienti.
+  - informare i clienti;
+  - **canali di diffusione** come elenco da spuntare (cartellonistica, sito, social, stampa e
+    media, portale del Ministero), con le indicazioni della nota per tipo di rischio. Il livello di
+    rischio lo decide l'utente, non il software;
+  - possibilità di preparare un **avviso di revoca** con lo stesso modello.
 
   Nessun conto alla rovescia in ore: il termine delle 48 ore è dell'autorità.
 - Il software non pubblica nulla e non invia nulla all'autorità: prepara il documento e registra
@@ -212,5 +256,6 @@ Valle d'Aosta:
   trasmissione, eventuali tempi regionali) va verificata sui testi ufficiali.
 - La distinzione tra «ritiro» (dalla filiera) e «richiamo» (dal consumatore) usata nelle etichette
   dell'interfaccia è quella d'uso comune; va confermata con la fonte ufficiale.
-- (2026-12-13) Testi trasmessi da Gabriele (sezione sopra). Da rileggere sui PDF originali:
-  art. 19 su EUR-Lex, modello standard per i richiami e nota DGISAN-47556 del 15/12/2016.
+- (2026-12-13) Testi trasmessi da Gabriele (sezione sopra). Modello standard e nota DGISAN-47556
+  verificati sui PDF originali scaricati da Gabriele. Restano da rileggere l'art. 19 su EUR-Lex e
+  le citazioni OCR dell'intesa 50/CSR.
