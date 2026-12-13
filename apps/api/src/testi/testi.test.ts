@@ -218,4 +218,48 @@ describe('documenti scritti nel software', () => {
     );
     expect((await chiama('GET', base, dipendente)).statusCode).toBe(404);
   });
+  it('F-251: immagini lette dall’api per il file Word (permessi, sede, tipo, antivirus, tenant)', async () => {
+    const { t, tenantId, s1, s2, amministratore, membro } = await azienda();
+    const immagine = await carica(amministratore, t, s1, 'schema.png', 'image/png', PNG);
+    const url = (id: string) => `${t}/testi/immagini/${id}`;
+    let res = await chiama('GET', url(immagine), amministratore);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('image/png');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(Buffer.from(res.rawPayload)).toEqual(PNG);
+    const [voce] = await admin<{ azione: string }[]>`
+      select azione from audit_log where tenant_id = ${tenantId} and entita_tipo = 'file'
+        and entita_id = ${immagine} and azione = 'anteprima'`;
+    expect(voce?.azione).toBe('anteprima');
+
+    // Chi legge i documenti della sede sì; fuori dalla sede o senza `documenti` no.
+    expect((await chiama('GET', url(immagine), await membro('dipendente', [s1]))).statusCode).toBe(
+      200,
+    );
+    expect(
+      (await chiama('GET', url(immagine), await membro('dipendente', [s2], 'Fuori'))).statusCode,
+    ).toBe(404);
+    // Un file dei documenti che non è un'immagine: 404 (non è un proxy di qualsiasi file).
+    const docx = await carica(
+      amministratore,
+      t,
+      s1,
+      'a.docx',
+      MIME_DOCX,
+      Buffer.from(documentoDocx('A', { blocchi: [] }, new Map())),
+    );
+    expect((await chiama('GET', url(docx), amministratore)).statusCode).toBe(404);
+    // Antivirus: in attesa ⇒ 409, infetto ⇒ 422.
+    await admin`update file set stato_scansione = 'in_attesa' where id = ${immagine}`;
+    res = await chiama('GET', url(immagine), amministratore);
+    expect(codiceErrore(res)).toBe('FILE_NON_VERIFICATO');
+    await admin`update file set stato_scansione = 'infetto' where id = ${immagine}`;
+    expect(codiceErrore(await chiama('GET', url(immagine), amministratore))).toBe('FILE_INFETTO');
+    // Altro tenant.
+    const altra = await azienda();
+    expect(
+      (await chiama('GET', `${altra.t}/testi/immagini/${immagine}`, altra.amministratore))
+        .statusCode,
+    ).toBe(404);
+  });
 });

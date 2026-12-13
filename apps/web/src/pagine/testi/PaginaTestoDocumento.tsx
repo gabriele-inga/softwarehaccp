@@ -1,7 +1,9 @@
 import {
+  contenutoDaModello,
   schemaContenutoTesto,
   type ContenutoTesto,
   type Documento,
+  type ModelloDocumento,
   type TestoDocumento,
 } from '@haccp/shared';
 import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
@@ -11,6 +13,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDocumento, useNuovaVersione } from '../../api/documenti.js';
+import { queryModelloDocumento } from '../../api/modelli-documento.js';
 import {
   queryTestoDocumento,
   salvaBozzaTesto,
@@ -29,12 +32,23 @@ const ATTESA_BOZZA_MS = 2000;
 const ora = (iso: string) =>
   new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 
-/** F-238: scrittura o modifica del testo di un documento dell'archivio, con bozza automatica. */
+/**
+ * F-238: scrittura o modifica del testo di un documento dell'archivio, con bozza automatica.
+ * F-251: con `?modello=` un documento ancora senza testo parte dalle sezioni del modello (per
+ * esempio il manuale HACCP); un testo o una bozza esistenti non si sovrascrivono mai.
+ */
 export function PaginaTestoDocumento() {
   const { t } = useTranslation('testi');
   const { tenantId, documentoId } = rotta.useParams();
+  const { modello: modelloId } = rotta.useSearch();
   const dettaglio = useQuery(queryDocumento(tenantId, documentoId));
   const testo = useQuery(queryTestoDocumento(tenantId, documentoId));
+  const vuoto = testo.isSuccess && !testo.data?.bozza && !testo.data?.contenuto.blocchi.length;
+  const modello = useQuery({
+    ...queryModelloDocumento(tenantId, modelloId ?? ''),
+    enabled: modelloId !== undefined && vuoto,
+  });
+  const attesaModello = modelloId !== undefined && vuoto && !modello.data && !modello.error;
   const d = dettaglio.data?.documento;
   return (
     <ContenitorePagina>
@@ -53,8 +67,15 @@ export function PaginaTestoDocumento() {
       />
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
       {testo.error ? <AvvisoErrore errore={testo.error} /> : null}
-      {d && testo.isSuccess ? (
-        <ModificaTesto tenantId={tenantId} documento={d} testo={testo.data} />
+      {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
+      {d && testo.isSuccess && !attesaModello ? (
+        <ModificaTesto
+          tenantId={tenantId}
+          documento={d}
+          testo={testo.data}
+          modello={vuoto ? (modello.data ?? null) : null}
+          modelloNonApplicato={modelloId !== undefined && !vuoto}
+        />
       ) : (
         <p aria-live="polite">{t('caricamentoTesto')}</p>
       )}
@@ -66,10 +87,14 @@ function ModificaTesto({
   tenantId,
   documento: d,
   testo,
+  modello,
+  modelloNonApplicato,
 }: {
   tenantId: string;
   documento: Documento;
   testo: TestoDocumento | null;
+  modello: ModelloDocumento | null;
+  modelloNonApplicato: boolean;
 }) {
   const { t } = useTranslation('testi');
   const documentoId = d.id;
@@ -77,10 +102,19 @@ function ModificaTesto({
   const queryClient = useQueryClient();
   const versione = useNuovaVersione(tenantId, documentoId, d.sedeId);
   // Contenuto iniziale: la bozza non ancora versionata, altrimenti il testo dell'ultima versione.
+  // F-251: senza testo né bozza, il punto di partenza può essere un modello di documento.
   const [contenuto, setContenuto] = useState<ContenutoTesto>(
-    () => testo?.bozza ?? testo?.contenuto ?? { blocchi: [] },
+    () =>
+      testo?.bozza ??
+      (testo?.contenuto.blocchi.length ? testo.contenuto : null) ??
+      (modello && d.modificabile && d.stato === 'attivo'
+        ? contenutoDaModello(modello.sezioni)
+        : { blocchi: [] }),
   );
-  const [modificato, setModificato] = useState(false);
+  // Il testo del modello si salva subito come bozza (diventa lavoro dell'utente).
+  const [modificato, setModificato] = useState(
+    modello !== null && d.modificabile && d.stato === 'attivo',
+  );
   const [bozzaIl, setBozzaIl] = useState<string | null>(testo?.bozzaIl ?? null);
   const [inBozza, setInBozza] = useState(false);
   const [note, setNote] = useState('');
@@ -88,7 +122,8 @@ function ModificaTesto({
   const [salvando, setSalvando] = useState(false);
   const [escluse, setEscluse] = useState(0);
   const [vuoto, setVuoto] = useState(false);
-  const ultimo = useRef<string>(JSON.stringify(contenuto));
+  // Ultimo contenuto salvato sul server: il testo del modello non lo è ancora.
+  const ultimo = useRef<string>(modificato ? '' : JSON.stringify(contenuto));
 
   const scrive = d.modificabile && d.stato === 'attivo';
   // Bozza automatica sul server, dopo una pausa nella scrittura.
@@ -145,6 +180,16 @@ function ModificaTesto({
       {testo?.bozza ? (
         <Avviso>
           <p>{t('bozzaRipresa')}</p>
+        </Avviso>
+      ) : null}
+      {modello && d.modificabile && d.stato === 'attivo' ? (
+        <Avviso>
+          <p>{t('daModello', { titolo: modello.titolo })}</p>
+        </Avviso>
+      ) : null}
+      {modelloNonApplicato ? (
+        <Avviso tono="attenzione">
+          <p>{t('modelloNonApplicato')}</p>
         </Avviso>
       ) : null}
       {!scrive ? (

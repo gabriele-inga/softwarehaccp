@@ -54,5 +54,13 @@ export const testiTesti = {
     soloLettura: 'Puoi leggere il testo ma non modificarlo.',
     caricamentoTesto: 'Caricamento del testo…',
     vuoto: 'Scrivi almeno un blocco prima di salvare.',
+    caricamentoModello: 'Caricamento del modello…',
+    daModello:
+      'Il testo parte dal modello «{{titolo}}»: completa ogni voce e togli quelle che non servono. Il modello resta com’era.',
+    modelloIgnorato:
+      'Il modello scelto non è stato applicato per non perdere la bozza: per usarlo, svuota prima il testo.',
+    modelloNonApplicato:
+      'Il documento ha già un testo: il modello non è stato applicato per non sovrascriverlo.',
+    scriviDaModello: 'Scrivi un documento da questo modello',
   },
 } as const;

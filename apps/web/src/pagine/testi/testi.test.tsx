@@ -113,7 +113,7 @@ const testoSalvato = {
 
 let corpi: { k: string; corpo: unknown }[] = [];
 let caricato: Blob | null = null;
-function rispondi(livello = 'gestione') {
+function rispondi(livello = 'gestione', extra: Record<string, () => Response> = {}) {
   const ctx = {
     ...contesto,
     ruolo: 'admin',
@@ -159,6 +159,7 @@ function rispondi(livello = 'gestione') {
         }),
       [`POST /documenti/${D1}/versioni`]: () => json({ ...versione, id: V3, numero: 2 }, 201),
       [`PUT /documenti/${D1}/testo`]: () => json({ ...testoSalvato, versioneId: V3 }),
+      ...extra,
     };
     const g = mappa[k];
     if (g) return Promise.resolve(g());
@@ -242,5 +243,130 @@ describe('documenti scritti nel software', () => {
     expect(screen.queryByRole('region', { name: 'Contenuto' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Salva come nuova versione' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Stampa' })).toBeDefined();
+  });
+});
+
+// F-251: modello di documento come punto di partenza del testo.
+const modello = {
+  id: 'procedura-operativa',
+  origine: 'piattaforma',
+  daModello: null,
+  titolo: 'Procedura operativa (esempio)',
+  descrizione: null,
+  categoriaId: C1,
+  categoriaSuggerita: 'Procedure',
+  attivo: true,
+  sezioni: [
+    {
+      titolo: 'Responsabilità',
+      testo: 'Chi fa che cosa.',
+      campi: [
+        {
+          id: 'resp',
+          etichetta: 'Ruoli',
+          tipo: 'tabella',
+          obbligatorio: false,
+          colonne: ['Ruolo', 'Compito'],
+        },
+        { id: 'data', etichetta: 'Data di emissione', tipo: 'data', obbligatorio: false },
+      ],
+    },
+  ],
+};
+const conModello = {
+  'GET /modelli-documento/procedura-operativa': () => json(modello),
+  'GET /categorie-documento': () =>
+    json({
+      categorie: [
+        {
+          id: C1,
+          nome: 'Procedure',
+          richiedeApprovazione: false,
+          preavvisoScadenzaGiorni: null,
+          visibileDipendenti: true,
+          attiva: true,
+        },
+      ],
+    }),
+};
+
+describe('testo da un modello di documento (F-251)', () => {
+  it('documento senza testo: parte dal modello e la bozza si salva subito', async () => {
+    rispondi('gestione', {
+      ...conModello,
+      [`GET /documenti/${D1}/testo`]: () => json({ codice: 'NON_TROVATO', messaggio: 'x' }, 404),
+    });
+    await apriPagina(`/t/${T}/documenti/${D1}/testo?modello=procedura-operativa`);
+    const editor = await screen.findByRole('region', { name: 'Contenuto' });
+    expect(within(editor).getByDisplayValue('Responsabilità')).toBeDefined();
+    expect(within(editor).getByDisplayValue(/^\*\*Data di emissione:\*\*/)).toBeDefined();
+    expect(within(editor).getByDisplayValue('Compito')).toBeDefined();
+    expect(
+      screen.getByText(/Il testo parte dal modello «Procedura operativa \(esempio\)»/),
+    ).toBeDefined();
+    await waitFor(
+      () => {
+        expect(corpi.some((c) => c.k === `PUT /documenti/${D1}/testo/bozza`)).toBe(true);
+      },
+      { timeout: 4000 },
+    );
+    expect(
+      (
+        corpi.find((c) => c.k === `PUT /documenti/${D1}/testo/bozza`)?.corpo as {
+          contenuto: { blocchi: unknown[] };
+        }
+      ).contenuto.blocchi[0],
+    ).toEqual({ tipo: 'titolo', livello: 2, testo: 'Responsabilità' });
+  });
+
+  it('documento con un testo: il modello non lo sovrascrive', async () => {
+    rispondi('gestione', conModello);
+    await apriPagina(`/t/${T}/documenti/${D1}/testo?modello=procedura-operativa`);
+    const editor = await screen.findByRole('region', { name: 'Contenuto' });
+    expect(within(editor).getByDisplayValue('Scopo')).toBeDefined();
+    expect(within(editor).queryByDisplayValue('Responsabilità')).toBeNull();
+    expect(screen.getByText(/il modello non è stato applicato/)).toBeDefined();
+  });
+
+  it('nuovo documento dal modello: titolo, categoria e sezioni già pronti', async () => {
+    rispondi('gestione', conModello);
+    await apriPagina(`/t/${T}/documenti/scrivi?modello=procedura-operativa`);
+    const editor = await screen.findByRole('region', { name: 'Contenuto' });
+    expect(within(editor).getByDisplayValue('Chi fa che cosa.')).toBeDefined();
+    expect(screen.getByDisplayValue('Procedura operativa (esempio)')).toBeDefined();
+    await waitFor(() => {
+      expect((screen.getByLabelText('Categoria') as HTMLSelectElement).value).toBe(C1);
+    });
+  });
+
+  it('il file Word prende le immagini dall’api, non dallo storage', async () => {
+    const immagine = 'a10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    const richieste: string[] = [];
+    rispondi('gestione', {
+      [`GET /documenti/${D1}/testo`]: () =>
+        json({
+          ...testoSalvato,
+          contenuto: {
+            blocchi: [{ tipo: 'immagine', fileId: immagine, didascalia: 'Schema' }],
+          },
+        }),
+      [`GET /testi/immagini/${immagine}`]: () => {
+        richieste.push(immagine);
+        return new Response(new Uint8Array([1, 2, 3]), {
+          status: 200,
+          headers: { 'content-type': 'image/png' },
+        });
+      },
+      [`GET /file/${immagine}/download`]: () =>
+        json({ url: 'http://storage.test/img', scadeIl: new Date().toISOString() }),
+      'GET http://storage.test/img': () => new Response(new Uint8Array([1]), { status: 200 }),
+    });
+    await apriPagina(`/t/${T}/documenti/${D1}/testo`);
+    await screen.findByRole('region', { name: 'Contenuto' });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva come nuova versione' }));
+    await waitFor(() => {
+      expect(corpi.some((c) => c.k === `PUT /documenti/${D1}/testo`)).toBe(true);
+    });
+    expect(richieste).toEqual([immagine]);
   });
 });

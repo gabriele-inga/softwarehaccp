@@ -41,3 +41,24 @@ test('Documenti: scrivere un documento e salvarlo come versioni Word', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible();
   await expect(page.getByText(/Versione 2|v2|n\. 2/i).first()).toBeVisible();
 });
+
+test('Documenti: scrivere un documento partendo da un modello (F-251)', async ({ page }, info) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+
+  await page.goto(`/t/${demo.tenantId}/documenti/modelli/procedura-operativa`);
+  await page.getByRole('link', { name: 'Scrivi un documento da questo modello' }).click();
+  await expect(page.getByText(/Il testo parte dal modello «Procedura operativa/)).toBeVisible();
+  const editor = page.getByRole('region', { name: 'Contenuto' });
+  await expect(editor.getByLabel('Testo').first()).toHaveValue('Scopo e campo di applicazione');
+  const titolo = `Procedura dal modello (${info.project.name})`;
+  await page.getByLabel('Titolo', { exact: true }).fill(titolo);
+  await page.getByLabel('Categoria').selectOption({ label: 'Procedure' });
+  await page.getByRole('button', { name: 'Salva il documento' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible();
+  await expect(page.getByText(/\.docx/).first()).toBeVisible();
+});
