@@ -1,5 +1,5 @@
 {
-  "id": "914c6bcb-9ac2-4e3f-ae53-5ed5fd959b90",
+  "id": "f7e4cfa9-025f-42af-864d-e7c1ce68af73",
   "prevId": "e8d8c4ee-25ab-499d-b2e9-bb1819f6a9e3",
   "version": "7",
   "dialect": "postgresql",
@@ -6919,6 +6919,172 @@
       },
       "isRLSEnabled": false
     },
+    "public.manuale_autocontrollo": {
+      "name": "manuale_autocontrollo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipologia": {
+          "name": "tipologia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capitoli": {
+          "name": "capitoli",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "modello_versione": {
+          "name": "modello_versione",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ultimo_export_id": {
+          "name": "ultimo_export_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_il": {
+          "name": "generato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generato_da": {
+          "name": "generato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creato_da": {
+          "name": "creato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "manuale_autocontrollo_tenant_id_tenant_id_fk": {
+          "name": "manuale_autocontrollo_tenant_id_tenant_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "tenant",
+          "columnsFrom": ["tenant_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_generato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_generato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["generato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_creato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_creato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["creato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_aggiornato_da_utente_id_fk": {
+          "name": "manuale_autocontrollo_aggiornato_da_utente_id_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "utente",
+          "columnsFrom": ["aggiornato_da"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_sede_fk": {
+          "name": "manuale_autocontrollo_sede_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "sede",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "manuale_autocontrollo_export_fk": {
+          "name": "manuale_autocontrollo_export_fk",
+          "tableFrom": "manuale_autocontrollo",
+          "tableTo": "export_job",
+          "columnsFrom": ["tenant_id", "ultimo_export_id"],
+          "columnsTo": ["tenant_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "manuale_autocontrollo_tenant_id_id_key": {
+          "name": "manuale_autocontrollo_tenant_id_id_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "id"]
+        },
+        "manuale_autocontrollo_sede_key": {
+          "name": "manuale_autocontrollo_sede_key",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "sede_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "manuale_autocontrollo_tipologia": {
+          "name": "manuale_autocontrollo_tipologia",
+          "value": "\"manuale_autocontrollo\".\"tipologia\" IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.manuale_haccp": {
       "name": "manuale_haccp",
       "schema": "",
@@ -10078,180 +10244,6 @@
         "piano_versione_stato": {
           "name": "piano_versione_stato",
           "value": "\"piano_versione\".\"stato\" IN ('bozza', 'in_approvazione', 'approvata', 'superata', 'rifiutata')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.planimetria_locale": {
-      "name": "planimetria_locale",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "locale_id": {
-          "name": "locale_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "file_id": {
-          "name": "file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "proporzione": {
-          "name": "proporzione",
-          "type": "numeric(6, 4)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "marcatori": {
-          "name": "marcatori",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "flussi": {
-          "name": "flussi",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "aggiornato_da": {
-          "name": "aggiornato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "planimetria_locale_sede_idx": {
-          "name": "planimetria_locale_sede_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "sede_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "planimetria_locale_tenant_id_tenant_id_fk": {
-          "name": "planimetria_locale_tenant_id_tenant_id_fk",
-          "tableFrom": "planimetria_locale",
-          "tableTo": "tenant",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "planimetria_locale_aggiornato_da_utente_id_fk": {
-          "name": "planimetria_locale_aggiornato_da_utente_id_fk",
-          "tableFrom": "planimetria_locale",
-          "tableTo": "utente",
-          "columnsFrom": ["aggiornato_da"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "planimetria_locale_sede_fk": {
-          "name": "planimetria_locale_sede_fk",
-          "tableFrom": "planimetria_locale",
-          "tableTo": "sede",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "planimetria_locale_locale_fk": {
-          "name": "planimetria_locale_locale_fk",
-          "tableFrom": "planimetria_locale",
-          "tableTo": "locale",
-          "columnsFrom": ["tenant_id", "locale_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "planimetria_locale_file_fk": {
-          "name": "planimetria_locale_file_fk",
-          "tableFrom": "planimetria_locale",
-          "tableTo": "file",
-          "columnsFrom": ["tenant_id", "file_id"],
-          "columnsTo": ["tenant_id", "id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "planimetria_locale_tenant_id_id_key": {
-          "name": "planimetria_locale_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "id"]
-        },
-        "planimetria_locale_locale_key": {
-          "name": "planimetria_locale_locale_key",
-          "nullsNotDistinct": false,
-          "columns": ["tenant_id", "locale_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "planimetria_locale_proporzione": {
-          "name": "planimetria_locale_proporzione",
-          "value": "\"planimetria_locale\".\"proporzione\" >= 0.1 AND \"planimetria_locale\".\"proporzione\" <= 10"
         }
       },
       "isRLSEnabled": false

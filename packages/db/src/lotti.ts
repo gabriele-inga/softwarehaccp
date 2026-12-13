@@ -2,9 +2,17 @@
  * Materie prime e lotti ricevuti (F-139), dentro `withTenant`: la RLS limita i lotti alle sedi
  * in ambito.
  */
-import { and, asc, desc, eq, gte, ilike, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
-import { ddt, fornitore, lotto, materiaPrima } from './schema.js';
+import {
+  ddt,
+  fornitore,
+  lotto,
+  lottoBlocco,
+  lottoCosto,
+  lottoInterno,
+  materiaPrima,
+} from './schema.js';
 
 export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
 export type RigaLotto = typeof lotto.$inferSelect;
@@ -73,10 +81,21 @@ export function elencoLotti(
   } = {},
 ) {
   return tx
-    .select({ lotto, materia: materiaPrima.nome, fornitore: fornitore.ragioneSociale })
+    .select({
+      lotto,
+      materia: materiaPrima.nome,
+      fornitore: fornitore.ragioneSociale,
+      motivoBlocco: lottoBlocco.motivo,
+      codiceInterno: lottoInterno.codice,
+      costoUnitario: lottoCosto.costoUnitario,
+      unitaCosto: lottoCosto.unita,
+    })
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
+    .leftJoin(lottoBlocco, eq(lottoBlocco.lottoId, lotto.id))
+    .leftJoin(lottoInterno, eq(lottoInterno.lottoId, lotto.id))
+    .leftJoin(lottoCosto, eq(lottoCosto.lottoId, lotto.id))
     .where(
       and(
         eq(lotto.sedeId, sedeId),
@@ -84,8 +103,12 @@ export function elencoLotti(
         f.materiaPrimaId ? eq(lotto.materiaPrimaId, f.materiaPrimaId) : undefined,
         f.registrazioneId ? eq(lotto.registrazioneId, f.registrazioneId) : undefined,
         f.id ? eq(lotto.id, f.id) : undefined,
+        // F-240: anche il codice lotto interno.
         f.codice
-          ? ilike(lotto.codice, `%${f.codice.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)
+          ? or(
+              ilike(lotto.codice, `%${f.codice.replace(/[%_\\]/g, (c) => `\\${c}`)}%`),
+              ilike(lottoInterno.codice, `%${f.codice.replace(/[%_\\]/g, (c) => `\\${c}`)}%`),
+            )
           : undefined,
       ),
     )
@@ -104,6 +127,40 @@ export async function segnaLottoEsaurito(
     .where(eq(lotto.id, id))
     .returning();
   return r ?? null;
+}
+
+/** F-206: blocco di un lotto ricevuto (null: non bloccato). */
+export async function leggiBloccoLotto(tx: Tx, lottoId: string) {
+  const [r] = await tx.select().from(lottoBlocco).where(eq(lottoBlocco.lottoId, lottoId));
+  return r ?? null;
+}
+
+/** F-206: blocca un lotto ricevuto; false se era già bloccato. */
+export async function bloccaLotto(
+  tx: Tx,
+  v: { tenantId: string; sedeId: string; lottoId: string; motivo: string; utenteId: string },
+): Promise<boolean> {
+  const r = await tx
+    .insert(lottoBlocco)
+    .values({
+      tenantId: v.tenantId,
+      sedeId: v.sedeId,
+      lottoId: v.lottoId,
+      motivo: v.motivo,
+      bloccatoDa: v.utenteId,
+    })
+    .onConflictDoNothing()
+    .returning({ id: lottoBlocco.id });
+  return r.length > 0;
+}
+
+/** F-206: sblocca un lotto ricevuto; false se non era bloccato. */
+export async function sbloccaLotto(tx: Tx, lottoId: string): Promise<boolean> {
+  const r = await tx
+    .delete(lottoBlocco)
+    .where(eq(lottoBlocco.lottoId, lottoId))
+    .returning({ id: lottoBlocco.id });
+  return r.length > 0;
 }
 
 export type RigaDdt = typeof ddt.$inferSelect;

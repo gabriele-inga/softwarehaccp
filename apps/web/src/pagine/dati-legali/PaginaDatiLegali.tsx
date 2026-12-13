@@ -33,6 +33,8 @@ import {
 } from '../../api/dati-legali.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import {
   AvvisoOk,
@@ -280,6 +282,7 @@ function DatiPersonali({
   onCancellati: () => void;
 }) {
   const { t } = useTranslation('datiLegali');
+  const { t: tAnteprima } = useTranslation('anteprima');
   const cancella = useCancellaTitolare(tenantId);
   return (
     <Scheda className="flex flex-col gap-3">
@@ -288,9 +291,11 @@ function DatiPersonali({
       {cancella.error ? <AvvisoErrore errore={cancella.error} /> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Pulsante asChild variante="secondario">
-          <a href={urlExportTitolare(tenantId)} download>
+          <ApriFile
+            sorgente={sorgenteUrl(tAnteprima('nomi.datiTitolare'), urlExportTitolare(tenantId))}
+          >
             {t('personali.scarica')}
-          </a>
+          </ApriFile>
         </Pulsante>
         {presenti ? (
           <Pulsante

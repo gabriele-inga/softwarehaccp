@@ -1,5 +1,5 @@
 /** Avvio guidato di una nuova azienda (F-025). */
-import { FUNZIONALITA } from '@haccp/shared';
+import { FUNZIONALITA, pacchettoTipologia } from '@haccp/shared';
 import axe from 'axe-core';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -124,6 +124,8 @@ function rispondi() {
         }),
       'GET /modelli-registro': () => json({ modelli: [] }),
       'POST /modelli-registro/da-template': () => json({}, 201),
+      'GET /procedure': () => json({ procedure: [], puoScrivere: true }),
+      'POST /procedure': () => json({}, 201),
     };
     const g = mappa[k];
     return g
@@ -191,5 +193,44 @@ describe('avvio guidato', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(`/t/${T}`);
     });
+  });
+
+  it('la tipologia preseleziona registri e procedure del pacchetto, modificabili (F-104)', async () => {
+    rispondi();
+    localStorage.setItem(`haccp.avvio.${T}`, '4');
+    await apriPagina(`/t/${T}/avvio`);
+    const tipo = await screen.findByLabelText('Tipo di attività');
+    // Senza tipologia nessuna proposta e nessuna procedura.
+    expect(screen.queryByRole('group', { name: 'Procedure da adottare in bozza' })).toBeNull();
+    fireEvent.change(tipo, { target: { value: 'bar' } });
+    expect(
+      await screen.findByRole('group', { name: 'Procedure da adottare in bozza' }),
+    ).toBeDefined();
+    expect(screen.getByLabelText('Temperatura di frigoriferi e congelatori')).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(screen.getByLabelText('Somministrazione')).toHaveProperty('checked', true);
+    expect(screen.getByLabelText('Cottura')).toHaveProperty('checked', false);
+    // Si toglie una voce proposta.
+    fireEvent.click(screen.getByLabelText('Igiene personale'));
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Termina e vai alla pagina iniziale' }));
+    const attese = pacchettoTipologia('bar').procedure.filter((c) => c !== 'igiene-personale');
+    await waitFor(() => {
+      expect(corpi.filter((c) => c.k === 'POST /procedure').map((c) => c.corpo)).toEqual(
+        attese.map((modelloCodice) => ({ modelloCodice, sedeId: null })),
+      );
+    });
+    // I registri partono prima delle procedure, che li trovano già attivi.
+    const ordine = corpi.map((c) => c.k);
+    expect(ordine.indexOf('POST /modelli-registro/da-template')).toBeLessThan(
+      ordine.indexOf('POST /procedure'),
+    );
   });
 });

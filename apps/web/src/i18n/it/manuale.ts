@@ -43,6 +43,12 @@ export const testiManuale = {
     apriCompilazione: 'Compila',
     preparazione: 'Preparazione…',
     ricompila: 'Ricompila dai valori precedenti',
+    scrivi: 'Scrivi il manuale nel software',
+    scriviSpiegazione:
+      'Scrivi o modifica il manuale con l’editor a blocchi: salvando diventa una nuova versione con il file Word, da approvare con la firma. Se il manuale non ha ancora un testo puoi partire da un modello, che è solo un esempio di struttura da completare a cura dell’azienda.',
+    modelloPartenza: 'Parti da un modello (solo se il manuale non ha ancora un testo)',
+    nessunModello: 'Nessun modello: pagina vuota',
+    apriEditor: 'Apri l’editor',
     inBozzaNoNuove:
       'C’è già una versione in attesa di approvazione: approvala o rifiutala prima di caricarne un’altra.',
   },

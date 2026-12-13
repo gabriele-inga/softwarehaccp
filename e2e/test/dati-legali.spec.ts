@@ -24,11 +24,11 @@ test('Titolare, SCIA e visura: consultazione, modifica e modalità ispezione', a
   await expect(page.getByLabel('Codice fiscale')).toHaveValue('BNCMRC80A01H501C');
   await expect(page.getByLabel('Numero o protocollo')).toHaveValue('SUAP-DEMO-0042');
   await expect(
-    page.getByRole('link', { name: 'Scarica Visura camerale - Trattoria da Esempio.pdf' }),
+    page.getByRole('button', { name: 'Apri Visura camerale - Trattoria da Esempio.pdf' }),
   ).toBeVisible();
   await expect(page.getByText('Documento del 03/11/2026 · Versione 1')).toBeVisible();
   await expect(
-    page.getByRole('link', { name: 'Scarica Ricevuta SCIA - Via Roma 1.pdf' }),
+    page.getByRole('button', { name: 'Apri Ricevuta SCIA - Via Roma 1.pdf' }),
   ).toBeVisible();
 
   if (info.project.name === 'desktop') {
@@ -55,5 +55,5 @@ test('Titolare, SCIA e visura: consultazione, modifica e modalità ispezione', a
   await expect(sezione).toBeVisible();
   await expect(sezione.getByText('Legale rappresentante: Marco Bianchi')).toBeVisible();
   await expect(sezione.getByText('SCIA SUAP-DEMO-0042')).toBeVisible();
-  await expect(sezione.getByRole('link', { name: 'Scarica Ricevuta della SCIA' })).toBeVisible();
+  await expect(sezione.getByRole('button', { name: 'Apri Ricevuta della SCIA' })).toBeVisible();
 });

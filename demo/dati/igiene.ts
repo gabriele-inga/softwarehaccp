@@ -3,13 +3,9 @@
  * disponibile da ieri (periodo in corso) e uno ha un periodo già chiuso, per mostrare lo storico.
  * Nessun dato sanitario: solo motivo generico e date (docs/ricerche/F-220-igiene-personale.md).
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
-function giorno(delta: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
+const giorno = giornoDemo;
 
 export async function seminaIgiene(ctx: ContestoDemo): Promise<void> {
   const { api, t, cookie, addetti } = ctx;

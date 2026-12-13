@@ -25,6 +25,7 @@ import {
   schemaParametriTenant,
   schemaRichiestaCaricamento,
   schemaScaricamento,
+  schemaScopoScaricamento,
   schemaSpazioFile,
   TIPI_FILE_AMMESSI,
   TIPI_FILE_SOLO_DOCUMENTI,
@@ -79,6 +80,22 @@ export function verificaNonInfetto(f: Pick<RigaFile, 'statoScansione'>): void {
       422,
       'FILE_INFETTO',
       'Il file è stato bloccato: l’antivirus ha rilevato un contenuto dannoso',
+    );
+  }
+}
+
+/**
+ * F-237: l'anteprima nel software mostra solo file già verificati dall'antivirus (o senza
+ * scansione richiesta, `n/d`): in attesa o con la scansione non riuscita ⇒ 409. Lo scaricamento
+ * esplicito resta possibile come prima (F-100), il file infetto no.
+ */
+export function verificaAnteprimaConsentita(f: Pick<RigaFile, 'statoScansione'>): void {
+  verificaNonInfetto(f);
+  if (f.statoScansione === 'in_attesa' || f.statoScansione === 'errore') {
+    throw new ErroreApi(
+      409,
+      'FILE_NON_VERIFICATO',
+      'Anteprima non disponibile: il controllo antivirus del file non è ancora concluso',
     );
   }
 }
@@ -307,17 +324,27 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
     {
       schema: {
         tags: ['file'],
-        summary: 'URL firmato per scaricare il file (valido 5 minuti)',
+        summary:
+          'URL firmato per scaricare il file (valido 5 minuti); `scopo=anteprima` per il visualizzatore',
         security: [{ sessione: [] }],
         params: schemaParametriFile,
-        response: { 200: schemaScaricamento, 403: schemaErrore, 404: schemaErrore },
+        querystring: schemaScopoScaricamento,
+        response: {
+          200: schemaScaricamento,
+          403: schemaErrore,
+          404: schemaErrore,
+          409: schemaErrore,
+          422: schemaErrore,
+        },
       },
     },
     async (req) => {
       const ctx = contesto(req);
       const f = await fileCaricato(ctx, req.params.fileId);
       richiedi(ctx, f.funzionalita as Funzionalita, 'lettura', f.sedeId ?? undefined);
-      verificaNonInfetto(f);
+      const anteprima = req.query.scopo === 'anteprima';
+      if (anteprima) verificaAnteprimaConsentita(f);
+      else verificaNonInfetto(f);
       const url = await archivio.urlScaricamento(f.chiaveStorage, {
         nome: f.nomeOriginale,
         mime: f.mime,
@@ -325,7 +352,7 @@ export function rotteFile(istanza: FastifyInstance, dip: DipendenzeFile): void {
       });
       await withTenant(db, contestoDb(ctx), (tx) =>
         audit(tx, contestoAudit(ctx), {
-          azione: 'scarica',
+          azione: anteprima ? 'anteprima' : 'scarica',
           entitaTipo: 'file',
           entitaId: f.id,
           sedeId: f.sedeId,

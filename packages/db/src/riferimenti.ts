@@ -1,12 +1,12 @@
 /** Riferimenti normativi (F-065): catalogo del tenant e associazioni, dentro `withTenant`. */
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import { riferimentoCollegamento, riferimentoNormativo } from './schema.js';
 
 export type RigaRiferimento = typeof riferimentoNormativo.$inferSelect;
 export type CampiRiferimento = Pick<
   RigaRiferimento,
-  'titolo' | 'estremi' | 'articolo' | 'url' | 'note'
+  'titolo' | 'estremi' | 'articolo' | 'url' | 'note' | 'verificatoIl'
 >;
 
 export function elencoRiferimenti(tx: Tx): Promise<RigaRiferimento[]> {
@@ -16,6 +16,34 @@ export function elencoRiferimenti(tx: Tx): Promise<RigaRiferimento[]> {
 export async function leggiRiferimento(tx: Tx, id: string): Promise<RigaRiferimento | null> {
   const [r] = await tx.select().from(riferimentoNormativo).where(eq(riferimentoNormativo.id, id));
   return r ?? null;
+}
+
+/** F-105: riferimenti del tenant importati dal catalogo di piattaforma, per codice. */
+export async function riferimentiDaCatalogo(tx: Tx): Promise<Map<string, string>> {
+  const righe = await tx
+    .select({ id: riferimentoNormativo.id, codice: riferimentoNormativo.codiceCatalogo })
+    .from(riferimentoNormativo)
+    .where(isNotNull(riferimentoNormativo.codiceCatalogo));
+  return new Map(righe.flatMap((r) => (r.codice ? [[r.codice, r.id] as const] : [])));
+}
+
+/**
+ * F-105: importa voci del catalogo di piattaforma; quelle già presenti (stesso codice) restano
+ * come sono, anche se modificate dall'azienda. Restituisce solo le righe nuove.
+ */
+export async function importaRiferimenti(
+  tx: Tx,
+  tenantId: string,
+  voci: readonly (CampiRiferimento & { codiceCatalogo: string })[],
+): Promise<RigaRiferimento[]> {
+  if (voci.length === 0) return [];
+  return tx
+    .insert(riferimentoNormativo)
+    .values(voci.map((v) => ({ ...v, tenantId })))
+    .onConflictDoNothing({
+      target: [riferimentoNormativo.tenantId, riferimentoNormativo.codiceCatalogo],
+    })
+    .returning();
 }
 
 export async function creaRiferimento(
