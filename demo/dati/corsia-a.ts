@@ -16,6 +16,7 @@ import { seminaTracciabilita } from './tracciabilita.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
+import { seminaRiferimenti } from './riferimenti.js';
 import { seminaRichiami } from './richiami.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
@@ -37,6 +38,8 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaAnalisi(ctx);
   // F-231: procedure operative dal catalogo (una approvata con firma, una aziendale in bozza).
   await seminaProcedure(ctx);
+  // F-105: riferimenti normativi di base importati dal catalogo di partenza.
+  await seminaRiferimenti(ctx);
   // F-210: manuale di autocontrollo composto dai dati demo, PDF richiesto (versione in bozza).
   await seminaManualeAutocontrollo(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).

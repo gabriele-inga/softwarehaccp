@@ -133,6 +133,8 @@ const riferimento = {
   articolo: null,
   url: null,
   note: null,
+  verificatoIl: null,
+  codiceCatalogo: null,
 };
 const piano = {
   id: P1,
@@ -409,6 +411,7 @@ describe('piano HACCP', () => {
         'GET /riferimenti': () => json({ riferimenti: [riferimento] }),
         'POST /riferimenti': () => json(riferimento, 201),
         [`DELETE /riferimenti/${R1}`]: () => new Response(null, { status: 204 }),
+        'GET /riferimenti/catalogo-piattaforma': () => json({ voci: [] }),
       };
       const g = mappa[k];
       return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -424,6 +427,75 @@ describe('piano HACCP', () => {
       expect(corpi[0]).toMatchObject({ k: 'POST /riferimenti', corpo: { titolo: 'Altro' } });
       expect(fetchFinto.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(true);
     });
+  });
+
+  it('catalogo di partenza (F-105): voci con link e data, importazione delle scelte', async () => {
+    rispondi();
+    // ESEMPIO – valore dimostrativo: voci ridotte del catalogo di piattaforma.
+    const voce = (codice: string, ambito: string, titolo: string, importatoId: string | null) => ({
+      codice,
+      ambito,
+      titolo,
+      estremi: `Estremi ${codice}`,
+      articolo: null,
+      url: 'https://eur-lex.europa.eu/legal-content/IT/ALL/?uri=CELEX:32004R0852',
+      note: null,
+      verificatoIl: '2026-12-12',
+      importatoId,
+    });
+    const importato = { ...riferimento, verificatoIl: '2026-12-12', codiceCatalogo: 'ue-852' };
+    fetchFinto.mockImplementation((url, init) => {
+      const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
+      if (init?.body && typeof init.body === 'string')
+        corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
+      const mappa: Record<string, () => Response> = {
+        'GET /me': () => json(me),
+        'GET /contesto': () => json(contesto),
+        'GET /sedi': () => json({ sedi: [sede] }),
+        'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
+        'GET /riferimenti': () => json({ riferimenti: [importato] }),
+        'GET /riferimenti/catalogo-piattaforma': () =>
+          json({
+            voci: [
+              voce('ue-852', 'ue', 'Igiene dei prodotti alimentari', R1),
+              voce('ue-178', 'ue', 'Legislazione alimentare', null),
+              voce('it-27', 'nazionale', 'Controlli ufficiali', null),
+            ],
+          }),
+        'POST /riferimenti/catalogo-piattaforma/importa': () =>
+          json({ importati: 1, giaPresenti: 0, riferimenti: [] }),
+      };
+      const g = mappa[k];
+      return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
+    });
+    await apriPagina(`/t/${T}/riferimenti`);
+    // Il riferimento importato mostra la data di verifica e la provenienza.
+    expect(await screen.findByText('Dal catalogo di partenza')).toBeDefined();
+    expect(screen.getAllByText('Verificato il 12/12/2026').length).toBeGreaterThan(0);
+
+    const catalogo = screen.getByRole('form', { name: 'Catalogo di partenza' });
+    expect(await within(catalogo).findByText('Legislazione alimentare')).toBeDefined();
+    expect(within(catalogo).getByRole('group', { name: 'Norme nazionali' })).toBeDefined();
+    const gia = within(catalogo).getByRole('checkbox', { name: /Igiene dei prodotti alimentari/ });
+    expect((gia as HTMLInputElement).disabled).toBe(true);
+    expect(within(catalogo).getByText('Già nel catalogo dell’azienda')).toBeDefined();
+
+    // Senza scelte non parte nulla.
+    fireEvent.click(within(catalogo).getByRole('button', { name: 'Importa le voci scelte' }));
+    expect(await within(catalogo).findByText('Scegli almeno una voce da importare.')).toBeDefined();
+    fireEvent.click(within(catalogo).getByRole('checkbox', { name: /Legislazione alimentare/ }));
+    fireEvent.click(within(catalogo).getByRole('checkbox', { name: /Controlli ufficiali/ }));
+    fireEvent.click(within(catalogo).getByRole('button', { name: 'Importa le voci scelte' }));
+    expect(await within(catalogo).findByText('Voci importate: 1. Già presenti: 0.')).toBeDefined();
+    expect(
+      corpi.find((c) => c.k === 'POST /riferimenti/catalogo-piattaforma/importa')?.corpo,
+    ).toEqual({ codici: ['ue-178', 'it-27'] });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
   });
 
   it('fasi di processo (F-061): diagramma testuale e nuova fase con predecessore', async () => {
