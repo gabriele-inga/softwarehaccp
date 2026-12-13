@@ -40,3 +40,37 @@ test('Avvio guidato: azienda, sede, invito, registri', async ({ page, dati }, in
   }));
   expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
 });
+
+test('Avvio guidato con il pacchetto di una tipologia (F-104)', async ({ page, dati }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Pacchetto verificato su desktop');
+  const u = await dati.utente();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill(u.email);
+  await page.getByLabel('Password').fill(u.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.getByLabel('Ragione sociale').fill('Gastronomia Pacchetto E2E');
+  await page.getByRole('button', { name: 'Crea l’azienda' }).click();
+  await page.getByRole('button', { name: 'Avanti' }).click();
+  await page.getByLabel('Nome della sede').fill('Corso Italia 3');
+  await page.getByRole('button', { name: 'Aggiungi la sede' }).click();
+  await expect(page.getByRole('list', { name: 'Sedi aggiunte' })).toContainText('Corso Italia 3');
+  await page.getByRole('button', { name: 'Avanti' }).click();
+  await page.getByRole('button', { name: 'Salta per ora' }).click();
+
+  await page.getByLabel('Tipo di attività').selectOption('gastronomia');
+  await expect(page.getByLabel('Oli di frittura')).toBeChecked();
+  const procedure = page.getByRole('group', { name: 'Procedure da adottare in bozza' });
+  await expect(procedure.getByLabel('Cottura')).toBeChecked();
+  await procedure.getByLabel('Somministrazione').uncheck();
+  await page.getByRole('button', { name: 'Termina e vai alla pagina iniziale' }).click();
+  // Fine dell'avvio: si arriva alla pagina iniziale dopo aver creato registri e procedure.
+  await expect(page).toHaveURL(/\/t\/[0-9a-f-]+$/);
+
+  const tenantId = new URL(page.url()).pathname.split('/')[2] ?? '';
+  await page.goto(`/t/${tenantId}/procedure`);
+  const elenco = page.getByRole('region', { name: 'Procedure dell’azienda' });
+  await expect(elenco.getByText('Cottura', { exact: true })).toBeVisible();
+  await expect(elenco.getByText('Somministrazione', { exact: true })).toHaveCount(0);
+  await page.goto(`/t/${tenantId}/impostazioni/modelli`);
+  await expect(page.getByText('Oli di frittura').first()).toBeVisible();
+});
