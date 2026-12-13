@@ -5,9 +5,10 @@
  * tecnica caricata, la carne con riserva, l'ortofrutta sospesa (al ricevimento compare
  * l'avviso). Soglie e intervalli sono valori dimostrativi, non indicazioni normative.
  */
-import { pdfDemo, type ContestoDemo } from './base.js';
+import { giornoDemo, pdfDemo, type ContestoDemo } from './base.js';
 
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+// F-257: giorni nel fuso della demo (Europe/Rome), non in UTC.
+const giorno = (n: number) => giornoDemo(n);
 
 export async function seminaQualificaFornitori(ctx: ContestoDemo): Promise<void> {
   const { api, t, cookie, fornitori } = ctx;
