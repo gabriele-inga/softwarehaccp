@@ -3865,6 +3865,59 @@ export const documentoTesto = pgTable(
   ],
 );
 
+/**
+ * F-249 (corsia A): avviso al consumatore di un richiamo (F-244) e avviso di revoca, sul «Modello
+ * standard per i richiami» del Ministero della Salute (Allegato 2 della nota DGISAN-47556 del
+ * 15/12/2016, docs/ricerche/F-244-richiami.md). Uno per tipo e richiamo; si modifica e si stampa,
+ * non si cancella. `campi`: i campi testuali del modello; le foto (almeno una per stampare) sono
+ * file dell'archivio con funzionalità `richiami`. Il software non pubblica né invia nulla.
+ */
+export const avvisoRichiamo = pgTable(
+  'avviso_richiamo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    richiamoId: uuid('richiamo_id')
+      .notNull()
+      .references(() => richiamo.id),
+    tipo: text('tipo').notNull(),
+    campi: jsonb('campi').notNull().default({}),
+    foto1FileId: uuid('foto_1_file_id'),
+    foto2FileId: uuid('foto_2_file_id'),
+    canali: jsonb('canali').notNull().default([]),
+    promemoria: jsonb('promemoria').notNull().default([]),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoIl: timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow(),
+    stampe: integer('stampe').notNull().default(0),
+    ultimaStampaIl: timestamp('ultima_stampa_il', { withTimezone: true }),
+  },
+  (t) => [
+    unique('avviso_richiamo_tipo_key').on(t.tenantId, t.richiamoId, t.tipo),
+    foreignKey({
+      name: 'avviso_richiamo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'avviso_richiamo_foto_1_fk',
+      columns: [t.tenantId, t.foto1FileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    foreignKey({
+      name: 'avviso_richiamo_foto_2_fk',
+      columns: [t.tenantId, t.foto2FileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check('avviso_richiamo_tipo', sql`${t.tipo} IN ('richiamo', 'revoca')`),
+    check('avviso_richiamo_stampe', sql`(${t.stampe} = 0) = (${t.ultimaStampaIl} IS NULL)`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

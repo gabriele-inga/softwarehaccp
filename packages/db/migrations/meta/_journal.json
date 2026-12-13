@@ -1317,6 +1317,20 @@
       "when": 1797115399490,
       "tag": "0187_documenti_testo_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1797183883848,
+      "tag": "0188_avviso_richiamo",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1797183886322,
+      "tag": "0189_avviso_richiamo_rls",
+      "breakpoints": true
     }
   ]
 }

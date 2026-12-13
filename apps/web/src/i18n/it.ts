@@ -43,6 +43,7 @@ import { testiStatistiche } from './it/statistiche.js';
 import { testiEmergenze } from './it/emergenze.js';
 import { testiCruscottoProduzione } from './it/cruscotto-produzione.js';
 import { testiTesti } from './it/testi.js';
+import { testiAvvisiRichiamo } from './it/avvisi-richiamo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -103,6 +104,7 @@ export const it = {
   ...testiEmergenze,
   ...testiCruscottoProduzione,
   ...testiTesti,
+  ...testiAvvisiRichiamo,
 
   // ── fine corsia A ──
   // ── corsia B ──

@@ -101,6 +101,7 @@ describe('ruoli e configurazione RLS', () => {
       'attrezzatura',
       'audit_catena',
       'audit_log',
+      'avviso_richiamo',
       'categoria_documento',
       'checklist_verifica',
       'cliente',
