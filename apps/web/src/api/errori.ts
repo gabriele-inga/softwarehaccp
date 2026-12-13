@@ -48,7 +48,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 401) {
     // Al login il 401 è la risposta alle credenziali, non una sessione scaduta.
     if (codice === 'CREDENZIALI_NON_VALIDE') return messaggio('credenziali');
-    // F-011: la sfida della seconda fase non è la sessione: si resta sulla pagina di accesso.
+    // F-236: la sfida della seconda fase non è la sessione: si resta sulla pagina di accesso.
     if (codice === 'SFIDA_NON_VALIDA') return messaggio('sfidaNonValida');
     // F-022: sul tablet, PIN errato o dispositivo non abbinato non sono una sessione scaduta.
     if (codice === 'PIN_NON_VALIDO') return messaggio('pinNonValido');
@@ -58,7 +58,6 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 403) {
     if (codice === 'TENANT_SOSPESO') return messaggio('tenantSospeso');
     if (codice === 'CSRF') return messaggio('generico');
-    if (codice === 'DUE_FATTORI_DA_ATTIVARE') return messaggio('dueFattoriDaAttivare');
     if (codice === 'FUORI_FINESTRA_CORREZIONE') return messaggio('fuoriFinestra');
     if (codice === 'NON_PROPRIA') return messaggio('nonPropria');
     if (codice === 'RIAUTENTICAZIONE_FALLITA') return messaggio('passwordFirma');
@@ -71,6 +70,7 @@ export function mappaErrore(errore: unknown): EsitoErrore {
   if (stato === 400 && codice === 'COLLEGAMENTO_NON_VALIDO')
     return messaggio('collegamentoNonValido');
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
+  if (stato === 400 && codice === 'CODICE_SCADUTO') return messaggio('codiceScaduto');
   if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 422 && codice === 'LIMITI_NON_VALIDI') return messaggio('limitiNonValidi');
   if (stato === 422 && codice === 'CATEGORIA_NON_VALIDA') return messaggio('categoriaNonValida');

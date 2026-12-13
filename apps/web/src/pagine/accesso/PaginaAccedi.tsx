@@ -1,11 +1,13 @@
 import {
-  schemaCodiceDueFattori,
+  CODICE_EMAIL,
+  schemaCodiceEmail,
   schemaLogin,
   schemaRispostaLogin,
-  type DatiCodiceDueFattori,
+  type DatiCodiceEmail,
   type DatiLogin,
   type RispostaLogin,
 } from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
@@ -17,6 +19,7 @@ import { chiaviQuery } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import {
+  AvvisoOk,
   erroriLocali,
   InviaModulo,
   RiquadroAccesso,
@@ -33,7 +36,7 @@ export function PaginaAccedi() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [campi, setCampi] = useState<ErroriCampi>({});
-  // F-011: password corretta, serve il codice della verifica in due passaggi.
+  // F-236: password corretta, serve il codice inviato per email.
   const [serveCodice, setServeCodice] = useState(false);
 
   async function entrato(esito: RispostaLogin) {
@@ -52,22 +55,36 @@ export function PaginaAccedi() {
     mutationFn: (dati: DatiLogin) => api.post('/auth/login', dati, schemaRispostaLogin),
     onSuccess: entrato,
   });
+  // Sfida scaduta, troppi tentativi o invii, verifica bloccata: si riparte da email e password.
+  const ricomincia = (e: unknown) => {
+    if (
+      e instanceof ErroreApi &&
+      (e.codice === 'SFIDA_NON_VALIDA' || e.codice === 'ACCOUNT_BLOCCATO')
+    ) {
+      setServeCodice(false);
+    }
+  };
   const verifica = useMutation({
-    mutationFn: (dati: DatiCodiceDueFattori) =>
-      api.post('/auth/2fa/verifica', dati, schemaRispostaLogin),
+    mutationFn: (dati: DatiCodiceEmail) =>
+      api.post('/auth/codice/verifica', dati, schemaRispostaLogin),
     onSuccess: entrato,
-    onError: (e) => {
-      // Sfida scaduta o troppi tentativi: si riparte da email e password.
-      if (e instanceof ErroreApi && e.codice === 'SFIDA_NON_VALIDA') setServeCodice(false);
+    onError: ricomincia,
+  });
+  const reinvia = useMutation({
+    mutationFn: () => api.post('/auth/codice/reinvia', {}),
+    onMutate: () => {
+      verifica.reset();
     },
+    onError: ricomincia,
   });
 
   function inviaCodice(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const esito = erroriLocali(schemaCodiceDueFattori, valoriModulo(e.currentTarget));
+    const esito = erroriLocali(schemaCodiceEmail, valoriModulo(e.currentTarget));
     if ('codice' in esito && typeof esito.codice === 'string') {
       setCampi({});
-      verifica.mutate(esito as DatiCodiceDueFattori);
+      reinvia.reset();
+      verifica.mutate(esito as DatiCodiceEmail);
     } else {
       setCampi(esito as ErroriCampi);
     }
@@ -75,16 +92,26 @@ export function PaginaAccedi() {
 
   if (serveCodice) {
     return (
-      <RiquadroAccesso titolo={t('titoloCodice')} introduzione={t('introduzioneCodice')}>
+      // key: senza, React riuserebbe il campo email come campo del codice.
+      <RiquadroAccesso
+        key="codice"
+        titolo={t('titoloCodice')}
+        introduzione={t('introduzioneCodice', { minuti: CODICE_EMAIL.validitaMinuti })}
+      >
         {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
+        {reinvia.error ? <AvvisoErrore errore={reinvia.error} /> : null}
+        {reinvia.isSuccess ? <AvvisoOk>{t('reinviato')}</AvvisoOk> : null}
         <form noValidate onSubmit={inviaCodice} className="flex flex-col gap-4">
           <Campo
-            etichetta={t('codice')}
-            aiuto={t('aiutoCodice')}
+            etichetta={t('codice', { cifre: CODICE_EMAIL.cifre })}
             name="codice"
+            inputMode="numeric"
             autoComplete="one-time-code"
+            pattern="[0-9]*"
+            maxLength={CODICE_EMAIL.cifre + 2}
             autoCapitalize="off"
             spellCheck={false}
+            autoFocus
             required
             errori={campi['codice']}
           />
@@ -94,6 +121,31 @@ export function PaginaAccedi() {
             testoInCorso={t('inCorso')}
           />
         </form>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-neutro-600">{t('nonArrivato')}</p>
+          <Pulsante
+            type="button"
+            variante="secondario"
+            disabled={reinvia.isPending}
+            aria-busy={reinvia.isPending}
+            onClick={() => {
+              reinvia.mutate();
+            }}
+          >
+            {reinvia.isPending ? t('reinvioInCorso') : t('reinvia')}
+          </Pulsante>
+        </div>
+        <Pulsante
+          type="button"
+          variante="fantasma"
+          onClick={() => {
+            verifica.reset();
+            reinvia.reset();
+            setServeCodice(false);
+          }}
+        >
+          {t('altroAccount')}
+        </Pulsante>
       </RiquadroAccesso>
     );
   }
@@ -103,6 +155,8 @@ export function PaginaAccedi() {
     const esito = erroriLocali(schemaLogin, valoriModulo(e.currentTarget));
     if ('email' in esito && typeof esito.email === 'string' && 'password' in esito) {
       setCampi({});
+      verifica.reset();
+      reinvia.reset();
       accedi.mutate(esito as DatiLogin);
     } else {
       setCampi(esito as ErroriCampi);
@@ -110,9 +164,10 @@ export function PaginaAccedi() {
   }
 
   return (
-    <RiquadroAccesso titolo={t('titolo')} introduzione={t('introduzione')}>
+    <RiquadroAccesso key="password" titolo={t('titolo')} introduzione={t('introduzione')}>
       {accedi.error ? <AvvisoErrore errore={accedi.error} /> : null}
       {verifica.error ? <AvvisoErrore errore={verifica.error} /> : null}
+      {reinvia.error ? <AvvisoErrore errore={reinvia.error} /> : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
         <Campo
           etichetta={t('email')}

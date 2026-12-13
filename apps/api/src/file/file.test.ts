@@ -1,7 +1,7 @@
 /** File (F-012) su PostgreSQL reale: due fasi, controlli sul contenuto, permessi, audit. */
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cookieDi, creaAppTest, CSRF, dueFattoriGiaAttiva } from '../../test/app-test.js';
+import { cookieDi, creaAppTest, CSRF } from '../../test/app-test.js';
 import { SCADENZA_URL_SECONDI } from './rotte.js';
 
 const { app, admin, archivio, chiudi } = creaAppTest();
@@ -27,7 +27,6 @@ async function utente(): Promise<{ id: string; cookie: string }> {
   });
   expect(res.statusCode).toBe(201);
   const id = res.json<{ utente: { id: string } }>().utente.id;
-  await dueFattoriGiaAttiva(admin, id);
   return { id, cookie: cookieDi(res) };
 }
 

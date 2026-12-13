@@ -18,7 +18,6 @@ const archivio = archivioLocale({
 const app = buildApp({
   db: {} as never,
   auth: {} as never,
-  chiaveDueFattori: Buffer.alloc(32),
   archivio,
 });
 
