@@ -356,7 +356,7 @@ Origine: un lotto ricevuto (`lottoId`, F-139) o un lotto di produzione (`lottoPr
 | POST | `/t/:t/sedi/:s/lotti/:id/blocco` | `{bloccato: true, motivo}` o `{bloccato: false}` → 204 (lotto ricevuto) | richiami:approvazione | ✓ `blocca` / `sblocca` (prima → dopo) |
 
 ### Registro di simulazioni, ritiri e richiami (F-244)
-All'apertura si salva l'albero di tracciabilità (F-206, direzione `auto`). Ritiro e richiamo bloccano i lotti coinvolti (lotti ricevuti in `lotto_blocco` con motivo «Ritiro: …»/«Richiamo: …»; lotti prodotti a `bloccato`, o a `richiamato` per il richiamo anche se già bloccati); la simulazione non blocca nulla e misura il tempo fino alla chiusura (`durataSecondi`). Nessun modello di avviso né termine verso l'autorità (vedi `docs/ricerche/F-244-richiami.md`).
+All'apertura si salva l'albero di tracciabilità (F-206, direzione `auto`). Ritiro e richiamo bloccano i lotti coinvolti (lotti ricevuti in `lotto_blocco` con motivo «Ritiro: …»/«Richiamo: …»; lotti prodotti a `bloccato`, o a `richiamato` per il richiamo anche se già bloccati); la simulazione non blocca nulla e misura il tempo fino alla chiusura (`durataSecondi`). L'avviso al consumatore e di revoca è di F-249 (sotto); nessun termine in ore verso l'autorità (vedi `docs/ricerche/F-244-richiami.md`).
 
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
@@ -364,6 +364,9 @@ All'apertura si salva l'albero di tracciabilità (F-206, direzione `auto`). Riti
 | GET | `/t/:t/sedi/:s/richiami/:id` | `DettaglioRichiamo` = voce + `albero` salvato; altra sede ⇒ 404 | richiami:lettura | — |
 | POST | `/t/:t/sedi/:s/richiami` | `{tipo, lottoId \| lottoProduzioneId, motivo}` → 201 `DettaglioRichiamo`; nessuna o entrambe le origini ⇒ 400; lotto di altra sede ⇒ 404 | richiami:approvazione | ✓ `richiamo` crea; `blocca` per ogni lotto (con `richiamoId`) |
 | POST | `/t/:t/sedi/:s/richiami/:id/chiusura` | `{esito}` (1–2000) → `DettaglioRichiamo`; già chiuso ⇒ 409 `RICHIAMO_CHIUSO` | richiami:approvazione | ✓ `richiamo` chiude (con la durata) |
+| GET | `/t/:t/sedi/:s/richiami/:id/avvisi` | F-249: `{consentito, avvisi: [AvvisoRichiamo], proposta}`; `consentito` solo per il tipo `richiamo`; `proposta` = campi presi dal registro (data di oggi, denominazione, lotto, scadenza, ragione sociale, produttore, sede, motivo) | richiami:lettura | — |
+| PUT | `/t/:t/sedi/:s/richiami/:id/avvisi/:tipo` | F-249, `tipo` `richiamo` \| `revoca`: `{campi, foto1FileId?, foto2FileId?, canali[], promemoria[]}` → `AvvisoRichiamo`, anche incompleto. Richiamo che non è al consumatore ⇒ 409 `AVVISO_NON_PREVISTO`; foto che non è un'immagine caricata della sede con funzionalità `richiami` ⇒ 422 `FILE_NON_VALIDO` | richiami:approvazione | ✓ `avviso_richiamo` crea / modifica |
+| POST | `/t/:t/sedi/:s/richiami/:id/avvisi/:tipo/stampa` | F-249: conta la stampa (il PDF lo fa il browser) → `AvvisoRichiamo`; campi obbligatori o foto mancanti ⇒ 409 `AVVISO_INCOMPLETO`. Il software non pubblica e non invia nulla | richiami:approvazione | ✓ `avviso_richiamo_stampa` crea / ristampa |
 
 Un lotto ricevuto bloccato: 422 `LOTTO_BLOCCATO` in produzione (`POST …/lotti-produzione`) e nelle preparazioni; esce dai lotti consumabili; `Lotto` riporta `bloccato` e `motivoBlocco`. I lotti prodotti bloccati non si spediscono (`LOTTO_NON_SPEDIBILE`, F-205) né si consumano (`LOTTO_NON_UTILIZZABILE`, F-204).
 

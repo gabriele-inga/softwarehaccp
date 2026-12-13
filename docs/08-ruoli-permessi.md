@@ -123,6 +123,7 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `richiami` in lettura sulla sede (F-248; prima `registri`).
 - Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `richiami` (Admin, Responsabile HACCP; il Dipendente no).
 - Registro dei richiami (F-244): vederlo con `richiami` in lettura; aprire una simulazione, un ritiro o un richiamo e chiuderli con l'approvazione su `richiami` (ritiro e richiamo bloccano i lotti).
+- Avviso al consumatore e di revoca di un richiamo (F-249): leggerlo con `richiami` in lettura; compilarlo, caricare le foto e stamparlo con l'approvazione su `richiami`. Le foto si caricano con `richiami` in scrittura sulla sede.
 
 ## Food cost (F-207, corsia A)
 - Vedere il food cost dei prodotti e il costo effettivo nel dettaglio dei lotti di produzione: `food_cost` in lettura (F-248; prima `anagrafica`; i costi sono dati aziendali, non di sede).

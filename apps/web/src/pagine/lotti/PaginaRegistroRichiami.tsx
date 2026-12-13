@@ -223,6 +223,7 @@ export function PaginaDettaglioRichiamo() {
               {t('stampa')}
             </Pulsante>
           </div>
+          {r.tipo === 'richiamo' ? <LinkAvvisi tenantId={tenantId} richiamoId={r.id} /> : null}
           <Report
             a={r.albero}
             simulazione={r.tipo === 'simulazione'}
@@ -236,5 +237,24 @@ export function PaginaDettaglioRichiamo() {
         </>
       ) : null}
     </ContenitorePagina>
+  );
+}
+
+/** F-249: avviso al consumatore e avviso di revoca, solo per i richiami al consumatore. */
+function LinkAvvisi({ tenantId, richiamoId }: { tenantId: string; richiamoId: string }) {
+  const { t } = useTranslation('avvisiRichiamo');
+  return (
+    <div className="flex flex-wrap gap-x-4 print:hidden">
+      {(['richiamo', 'revoca'] as const).map((tipo) => (
+        <Link
+          key={tipo}
+          to="/t/$tenantId/richiami/$richiamoId/avviso/$tipo"
+          params={{ tenantId, richiamoId, tipo }}
+          className={classeLink}
+        >
+          {t(`apri.${tipo}`)}
+        </Link>
+      ))}
+    </div>
   );
 }

@@ -510,6 +510,8 @@ export * from './emergenze.js';
 export * from './cruscotto-produzione.js';
 // F-238: testo dei documenti scritti nel software.
 export * from './testi-documento.js';
+// F-249: avviso al consumatore e di revoca dei richiami.
+export * from './avvisi-richiamo.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

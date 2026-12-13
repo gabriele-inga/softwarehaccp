@@ -76,6 +76,7 @@ export * from './statistiche.js';
 export * from './emergenze.js';
 export * from './cruscotto-produzione.js';
 export * from './testi-documento.js';
+export * from './avviso-richiamo.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

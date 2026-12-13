@@ -103,6 +103,7 @@ import {
   PaginaDettaglioRichiamo,
   PaginaRegistroRichiami,
 } from './pagine/lotti/PaginaRegistroRichiami.js';
+import { PaginaAvvisoRichiamo } from './pagine/lotti/PaginaAvvisoRichiamo.js';
 import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
 import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
 import { PaginaCruscottoProduzione } from './pagine/lotti/PaginaCruscottoProduzione.js';
@@ -664,6 +665,12 @@ const dettaglioRichiamo = createRoute({
   path: '/richiami/$richiamoId',
   component: PaginaDettaglioRichiamo,
 });
+// F-249: avviso al consumatore e avviso di revoca del richiamo (tipo `richiamo` | `revoca`).
+const avvisoRichiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami/$richiamoId/avviso/$tipo',
+  component: PaginaAvvisoRichiamo,
+});
 
 // F-207: food cost dei prodotti.
 const foodCost = createRoute({
@@ -1001,6 +1008,7 @@ const alberoRotte = radice.addChildren([
     richiamo,
     registroRichiami,
     dettaglioRichiamo,
+    avvisoRichiamo,
     foodCost,
     statistiche,
     emergenze,
