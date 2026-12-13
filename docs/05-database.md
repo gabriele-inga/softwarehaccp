@@ -587,4 +587,4 @@ Durata di conservazione per **categoria di dati**, decisa dall'azienda (fonte: `
 | `aggiornato_da` | uuid → utente | |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE e `tenant_isolation` (nessun `sede_id`: vale per tutta l'azienda); GRANT `SELECT, INSERT, UPDATE` ad `app_user` (svuotare la durata salva `null`, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0172_conservazione_dati.sql`, `0173_conservazione_dati_rls.sql`.
+RLS + FORCE e `tenant_isolation` (nessun `sede_id`: vale per tutta l'azienda); GRANT `SELECT, INSERT, UPDATE` ad `app_user` (svuotare la durata salva `null`, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0191_conservazione_dati.sql`, `0192_conservazione_dati_rls.sql`.

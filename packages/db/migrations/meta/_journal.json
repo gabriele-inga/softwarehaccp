@@ -1338,6 +1338,20 @@
       "when": 1797185682522,
       "tag": "0190_riferimenti_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797199760901,
+      "tag": "0191_conservazione_dati",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797199762984,
+      "tag": "0192_conservazione_dati_rls",
+      "breakpoints": true
     }
   ]
 }
