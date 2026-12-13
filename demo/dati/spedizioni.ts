@@ -2,7 +2,7 @@
  * F-205: clienti delle spedizioni e una spedizione del lotto di ravioli «RAV-PROVA-1» della sede
  * demo (dopo i lotti di produzione di F-204). Nomi, indirizzi e contatti sono inventati.
  */
-import type { ContestoDemo } from './base.js';
+import { giornoDemo, type ContestoDemo } from './base.js';
 
 export async function seminaSpedizioni(ctx: ContestoDemo): Promise<void> {
   const { api, t, sedeId } = ctx;
@@ -42,7 +42,7 @@ export async function seminaSpedizioni(ctx: ContestoDemo): Promise<void> {
     `${t}/sedi/${sedeId}/spedizioni`,
     {
       clienteId: bar,
-      speditaIl: new Date().toISOString().slice(0, 10),
+      speditaIl: giornoDemo(),
       documento: 'DDT 1/2026 (demo)',
       righe: [{ lottoProduzioneId: ravioli.id, quantita: 12 }],
     },
