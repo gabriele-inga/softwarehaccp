@@ -468,6 +468,8 @@ export * from './strumenti.js';
 export * from './analisi.js';
 export * from './riesame.js';
 export * from './procedure.js';
+// F-106: durate di conservazione e report «oltre il periodo».
+export * from './conservazione.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

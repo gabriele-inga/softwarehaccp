@@ -111,6 +111,17 @@ export function PaginaAltro() {
                       <Voce>{t('datiLegali')}</Voce>
                     </Link>
                   </li>
+                  {contesto.data?.capacita.includes('export_completo') ? (
+                    <li>
+                      <Link
+                        to="/t/$tenantId/impostazioni/conservazione"
+                        params={{ tenantId }}
+                        className={classeVoce}
+                      >
+                        <Voce>{t('conservazione')}</Voce>
+                      </Link>
+                    </li>
+                  ) : null}
                   <li>
                     <Link
                       to="/t/$tenantId/impostazioni/sedi"

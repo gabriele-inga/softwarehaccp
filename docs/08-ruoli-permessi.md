@@ -60,7 +60,7 @@
 - Per i dati aziendali, scrittura/gestione/approvazione usano il permesso valido per tutte le sedi (override senza sede o default), non gli override di una singola sede. Una membership con `tutte_le_sedi = false` e nessuna sede non accede a nulla (F-004).
 
 ## Capacità puntuali (F-004)
-Azioni che non si esprimono con un livello, legate al ruolo e non concedibili con override: `export_completo` (solo Amministratore), `reset_pin_dipendenti` (Amministratore, Responsabile HACCP), disponibilità del personale alla manipolazione (F-220: elenco, apertura e chiusura dei periodi per Amministratore e Responsabile HACCP nelle sedi che vedono, conservazione solo Amministratore; ognuno vede e segnala solo la propria — è un dato sanitario, `docs/ricerche/F-220-igiene-personale.md`).
+Azioni che non si esprimono con un livello, legate al ruolo e non concedibili con override: `export_completo` (solo Amministratore; dal F-106 anche le durate di conservazione dei dati e il loro report, `GET/PUT /conservazione`), `reset_pin_dipendenti` (Amministratore, Responsabile HACCP), disponibilità del personale alla manipolazione (F-220: elenco, apertura e chiusura dei periodi per Amministratore e Responsabile HACCP nelle sedi che vedono, conservazione solo Amministratore; ognuno vede e segnala solo la propria — è un dato sanitario, `docs/ricerche/F-220-igiene-personale.md`).
 
 ## Regole di sicurezza
 1. Solo un Amministratore può creare altri Amministratori o assegnare `G` su `utenti`.

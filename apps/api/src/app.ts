@@ -73,6 +73,7 @@ import { rotteVerificaAccesso } from './azienda/verifica-accesso.js';
 import { rotteAnalisi } from './analisi/rotte.js';
 import { rotteProcedure } from './procedure/rotte.js';
 import { rotteLottiProduzione } from './lotti/produzione.js';
+import { rotteConservazione } from './conservazione/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -271,6 +272,7 @@ export function buildApp({
         rotteAnalisi(t, dipendenze); // F-222
         rotteProcedure(t, dipendenze); // F-231
         rotteLottiProduzione(t, dipendenze); // F-204
+        rotteConservazione(t, dipendenze); // F-106
 
         // ── fine corsia A ──
         // ── corsia B ──

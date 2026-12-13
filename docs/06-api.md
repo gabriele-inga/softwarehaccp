@@ -212,6 +212,14 @@
 
 - `GET /t/:t/sedi/:s/ispezione` (F-148) aggiunge `pulizie: {voci (stessa forma, al più 200 più recenti del periodo), totale}`.
 - PDF dei registri (F-077) e pacchetto ispezione (F-079): sezione "Pulizie e sanificazioni per addetto" con data e ora, attività, voce e locale, inserimento tardivo (con motivo) e correzione.
+### Conservazione dei dati (F-106)
+Durata in mesi per categoria (`registrazioni`, `non_conformita`, `piano`, `tracciabilita`, `documenti`, `formazione`, `audit`), decisa dall'azienda: **nessun default**, `null` = senza limite (`docs/ricerche/F-106-conservazione-dati.md`). Il report conta i dati con data precedente al limite (oggi Europe/Rome meno i mesi, fine mese ridotta all'ultimo giorno); **non cancella nulla**. Si contano: registrazioni (giorno di esecuzione), NC chiuse o annullate (rilevazione), versioni `superata` del piano, lotti esauriti, DDT, lotti di produzione esauriti e preparazioni, versioni dei documenti non correnti, attestati scaduti (rilascio), voci dell'audit log. Il conteggio rispetta l'ambito di sede di chi chiede (RLS).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/conservazione` | `{voci:[{categoria, mesi, aggiornatoIl, limite, oltre, piuVecchio}], calcolatoIl}` (tutte le categorie, in ordine) | capacità `export_completo` (solo Amministratore) | — |
+| PUT | `/t/:t/conservazione` | `{regole:[{categoria, mesi: 1–1200 \| null}]}` (categorie non ripetute; quelle non inviate restano invariate) → 200 come GET. 422 `CONSERVAZIONE_AUDIT_CORTA` `{categorie}` se l'audit avrebbe una durata più corta di un'altra categoria o una durata mentre un'altra è senza limite | capacità `export_completo` | ✓ `conservazione_dati` `modifica` (solo le categorie cambiate, prima → dopo) |
+
 ### Titolare, SCIA e visura camerale (F-171)
 Tutti i campi sono facoltativi (vuoto ⇒ `null`); controlli solo formali: codice fiscale (carattere di controllo), email/PEC, provincia (2 lettere), CAP (5 cifre), date ISO. Gli allegati sono documenti dell'archivio (F-055): il file si carica con `POST /file/upload-url` (`funzionalita: documenti`, `sedeId` nullo per la visura, la sede per la ricevuta), altrimenti 422 `FILE_NON_VALIDO`; ogni nuovo allegato è una nuova versione dello stesso documento (nuovo documento se il precedente è archiviato).
 

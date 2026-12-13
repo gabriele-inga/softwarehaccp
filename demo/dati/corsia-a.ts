@@ -5,6 +5,7 @@
  */
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
+import { seminaConservazione } from './conservazione.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaManuali } from './manuali.js';
@@ -32,4 +33,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaProcedure(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
   await seminaLottiProduzione(ctx);
+  // F-106: durata di conservazione della tracciabilità (ESEMPIO), le altre senza limite.
+  await seminaConservazione(ctx);
 }

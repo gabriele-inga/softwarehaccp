@@ -66,6 +66,7 @@ export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
 export * from './lotti-produzione.js';
+export * from './conservazione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
