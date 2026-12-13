@@ -1338,6 +1338,20 @@
       "when": 1797185682522,
       "tag": "0190_riferimenti_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1797199328112,
+      "tag": "0191_qualifica_fornitori",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1797199330375,
+      "tag": "0192_qualifica_fornitori_rls",
+      "breakpoints": true
     }
   ]
 }
