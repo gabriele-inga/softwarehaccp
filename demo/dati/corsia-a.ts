@@ -5,11 +5,18 @@
  */
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
+import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
+import { seminaEmergenze } from './emergenze.js';
+import { seminaFoodCost } from './foodcost.js';
+import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
+import { seminaSpedizioni } from './spedizioni.js';
+import { seminaTracciabilita } from './tracciabilita.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
 import { seminaPulizie } from './pulizie.js';
+import { seminaRichiami } from './richiami.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
 
@@ -30,6 +37,20 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaAnalisi(ctx);
   // F-231: procedure operative dal catalogo (una approvata con firma, una aziendale in bozza).
   await seminaProcedure(ctx);
+  // F-210: manuale di autocontrollo composto dai dati demo, PDF richiesto (versione in bozza).
+  await seminaManualeAutocontrollo(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
   await seminaLottiProduzione(ctx);
+  // F-205: clienti delle spedizioni e una spedizione del lotto di ravioli rilasciato.
+  await seminaSpedizioni(ctx);
+  // F-206: spedizione del lotto che consuma la mozzarella MZ-0915 (albero fino ai clienti).
+  await seminaTracciabilita(ctx);
+  // F-240: formato del codice interno dei lotti ricevuti e un ricevimento che lo genera.
+  await seminaCodiciLottoMaterie(ctx);
+  // F-244: una simulazione di richiamo chiusa nel registro.
+  await seminaRichiami(ctx);
+  // F-207: costi d'acquisto dei lotti di ricotta e mozzarella e parametri dei ravioli.
+  await seminaFoodCost(ctx);
+  // F-209: due tipi di emergenza e un'emergenza di prova chiusa.
+  await seminaEmergenze(ctx);
 }

@@ -319,6 +319,7 @@ function Editor({ tenantId, m }: { tenantId: string; m: ModelloDocumento }) {
 /** F-164: anteprima di un modello della piattaforma o modifica di un modello dell'azienda. */
 export function PaginaModelloDocumento() {
   const { t } = useTranslation('modelliDocumento');
+  const { t: tt } = useTranslation('testi');
   const { tenantId, modelloId } = rotta.useParams();
   const navigate = useNavigate();
   const contesto = useQuery(queryContesto(tenantId));
@@ -366,6 +367,14 @@ export function PaginaModelloDocumento() {
             params={{ tenantId, modelloId: m.id }}
           >
             {t('compila')}
+          </Link>
+        </Pulsante>
+      ) : null}
+      {m?.attivo && scrive ? (
+        <Pulsante asChild variante="secondario" className="self-start">
+          {/* F-251: il modello come punto di partenza di un documento scritto nel software. */}
+          <Link to="/t/$tenantId/documenti/scrivi" params={{ tenantId }} search={{ modello: m.id }}>
+            {tt('scriviDaModello')}
           </Link>
         </Pulsante>
       ) : null}

@@ -18,7 +18,6 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { ArrowLeft, Paperclip } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryUrlFile } from '../../api/file.js';
 import {
   queryGravita,
   queryNc,
@@ -32,6 +31,8 @@ import {
 import { Firma } from '../../componenti/Firma.js';
 import { Miniatura } from '../compila/CampoFoto.js';
 import { queryContesto, querySessione } from '../../api/query.js';
+import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
+import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
@@ -374,16 +375,13 @@ function SolaLettura({ nc }: { nc: NonConformita }) {
 }
 
 function LinkFile({ tenantId, fileId, nome }: { tenantId: string; fileId: string; nome: string }) {
-  const url = useQuery(queryUrlFile(tenantId, fileId));
   return (
-    <a
-      href={url.data?.url}
-      target="_blank"
-      rel="noreferrer"
-      className="min-h-tocco content-center self-start font-medium text-accento underline"
+    <ApriFile
+      sorgente={sorgenteFile(tenantId, fileId, nome)}
+      className="min-h-tocco content-center self-start text-left font-medium text-accento underline"
     >
       {nome}
-    </a>
+    </ApriFile>
   );
 }
 

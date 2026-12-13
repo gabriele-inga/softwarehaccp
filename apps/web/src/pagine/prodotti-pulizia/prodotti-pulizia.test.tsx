@@ -153,7 +153,7 @@ describe('prodotti di pulizia', () => {
     expect(
       screen.getByText('Dosaggio: 20 ml per litro · Contatto: 5 minuti · Risciacquo previsto'),
     ).toBeDefined();
-    expect(await screen.findByRole('link', { name: 'Scheda del prodotto' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Scheda del prodotto' })).toBeDefined();
     expect(screen.getByText('Vecchio sanificante · Disattivato')).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },

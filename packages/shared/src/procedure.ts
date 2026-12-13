@@ -46,6 +46,18 @@ export const SEZIONI_PROCEDURA = [
   'documenti_collegati',
 ] as const;
 export type SezioneProcedura = (typeof SEZIONI_PROCEDURA)[number];
+
+/** Titoli delle sezioni per i PDF (F-252; gli stessi dell'interfaccia). */
+export const TITOLI_SEZIONI_PROCEDURA: Record<SezioneProcedura, string> = {
+  scopo: 'Scopo',
+  campo_applicazione: 'Campo di applicazione',
+  responsabilita: 'Responsabilità',
+  modalita_operative: 'Modalità operative',
+  monitoraggio: 'Monitoraggio e registrazioni',
+  azioni_correttive: 'Azioni correttive',
+  verifica: 'Verifica',
+  documenti_collegati: 'Documenti collegati',
+};
 export type SezioniProcedura = Record<SezioneProcedura, string>;
 
 /** Segnaposto per ogni valore che decide il consulente (mai un numero nel modello). */
