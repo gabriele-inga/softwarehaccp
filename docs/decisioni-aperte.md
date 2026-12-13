@@ -23,7 +23,7 @@ Contesto già deciso, da non riaprire qui:
 | B6 | Q-022 Avvertenza legale | **Scheda pronta (2026-12-13):** impostazione «due livelli + avvisi sulle bozze» da proporre al legale | F-089 |
 | B7 | Privacy, termini, DPA | **Scheda pronta (2026-12-13):** elenco dei documenti e dati tecnici; sub-responsabili con autorizzazione generale e preavviso; modello di informativa per i dipendenti dei clienti | F-083 |
 | B8 | Q-021 Controllo dei lavoratori | **Scheda pronta (2026-12-13):** posizione «più prudente» da proporre al legale | F-173 (modifica proposta) |
-| B9 | Q-208 Vista dell'ispettore dal QR | da preparare | F-172 (fatta col default) |
+| B9 | Q-208 Vista dell'ispettore dal QR | **Scheda pronta (2026-12-13):** posizione «più prudente» da proporre al legale | F-172, F-253 (modifica proposta) |
 | B10 | Contenuti HACCP Q-001…Q-026 | da preparare | F-084, F-101, F-106, F-107, F-114 |
 
 ---
@@ -397,3 +397,49 @@ Blocca F-089, che serve per pubblicare.
   - iniziali al posto dei nomi completi negli storici e nelle liste per i ruoli diversi da Admin e Responsabile HACCP;
   - il PDF dei registri tiene l'autore, perché è il documento di tracciabilità;
   - test sui permessi.
+
+### B9. Q-208 — Cosa vede l'organo di controllo dal QR senza credenziali (per il legale/DPO)
+
+**Domande per il legale:**
+1. Il [Reg. (UE) 2017/625, art. 15, par. 1](https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32017R0625) obbliga gli operatori, su richiesta delle autorità competenti, a concedere l'accesso «ai propri sistemi informatici di trattamento delle informazioni» (lett. b) e «ai propri documenti e a tutte le altre informazioni pertinenti» (lett. d), «entro i limiti di quanto necessario» per il controllo.
+   - Basta come base giuridica (art. 6, par. 1, lett. c, GDPR) per mostrare all'ispettore i nomi degli addetti e i dati del titolare?
+   - Cosa rientra nel «necessario»?
+2. Un link **senza autenticazione** funziona per chiunque lo abbia. Con quali dati, durata e misure è accettabile (art. 32 GDPR)?
+3. Serve identificare chi apre il link, o basta l'audit con IP e orario?
+
+**Cosa fa oggi il programma** (F-172 e F-253, fatte con il default di Q-208; `packages/shared/src/accesso-ispettore.ts`, `apps/api/src/accesso-ispettore/rotte.ts`):
+- **Sezioni** scelte dall'azienda a ogni generazione: anagrafica, manuale, piano, registri, NC, pulizie, analisi, procedure, strumenti, documenti, attestati, DDT, pacchetto PDF.
+  - Selezione proposta: manuale, piano, registri, NC.
+  - Marcate «con dati personali»: anagrafica, pulizie, attestati.
+- **Dati personali per sezione:**
+  - anagrafica: titolare con nome, cognome, **codice fiscale**, qualifica, **telefono**, **email**; sede legale, REA, PEC, visura, SCIA con ricevuta;
+  - pulizie: **nome completo** dell'addetto per ogni esecuzione (fino a 200 voci);
+  - attestati: **nome e cognome** completi;
+  - registri e NC: solo riepiloghi e titoli;
+  - procedure e strumenti: senza nomi;
+  - DDT: nome del fornitore;
+  - pacchetto PDF: registri con la colonna «Autore».
+- **Durata:** 2, 8, 24, 72 o 168 ore, **8 di default**. Periodo dei registri fino a 1 anno.
+- **Sicurezza:**
+  - un link per sede: ogni nuova generazione revoca il precedente, e Admin e Responsabile HACCP possono revocarlo;
+  - token casuale di 32 byte nel frammento dell'URL, nel database solo l'hash SHA-256;
+  - limiti di frequenza: 120 richieste e 20 token non validi ogni 15 minuti per IP;
+  - nessuna rotta di scrittura;
+  - nell'audit: creazione (sezioni e durata), apertura, anteprima, download, export e revoca, con IP e user agent.
+
+**Posizione proposta da Gabriele (2026-12-13): «più prudente»** (coerente con B8):
+- nella vista del link, **iniziali** degli addetti (pulizie, attestati);
+- **codice fiscale e telefono del titolare nascosti**; restano nome, qualifica, sede, REA, PEC, SCIA e visura;
+- **nomi completi solo nel pacchetto PDF**, che l'azienda genera e consegna all'ispettore;
+- **durata massima del link: 24 ore** (scelte 2, 8, 24; default 8).
+
+Scartata per ora: l'identificazione dell'ispettore prima dell'apertura (nome ed ente, o codice dal tablet dell'azienda). Aggiunge un passaggio durante l'ispezione e il nome scritto non è verificabile.
+
+**Da riportare (decide Robert):**
+- `DOMANDE_CONSULENTE.md`, Q-208: aggiungere la posizione proposta, con la nota «da validare con il legale».
+- Feature nuova suggerita, «Vista dell'ispettore con dati minimizzati», dopo il parere del legale (S):
+  - iniziali nelle sezioni pulizie e attestati del link;
+  - codice fiscale e telefono del titolare nascosti;
+  - durata massima 24 ore;
+  - test che il link non esponga nomi completi né codice fiscale.
+  - Tocca F-172 e F-253 (corsia A).
