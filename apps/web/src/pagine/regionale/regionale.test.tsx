@@ -94,7 +94,7 @@ const adempimento = {
 function rispondi(
   configura: boolean,
   corpi: { k: string; corpo: unknown }[],
-  regione: string | null = 'lazio',
+  regione: string | null = 'molise',
 ) {
   fetchFinto.mockImplementation((url, init) => {
     const metodo = init?.method ?? 'GET';
@@ -126,7 +126,7 @@ describe('profilo regionale', () => {
     expect(screen.getByRole('link', { name: 'Apri l’atto' }).getAttribute('rel')).toContain(
       'noopener',
     );
-    expect(screen.getAllByText('Lazio').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Molise').length).toBeGreaterThan(0);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -186,7 +186,7 @@ describe('profilo regionale', () => {
       });
     });
     cleanup();
-    rispondi(true, [], 'lombardia');
+    rispondi(true, [], 'molise');
     await apriPagina(`/t/${T}/impostazioni/regione`);
     expect(await screen.findByText(/la ricerca non ha trovato un atto verificato/)).toBeDefined();
   });

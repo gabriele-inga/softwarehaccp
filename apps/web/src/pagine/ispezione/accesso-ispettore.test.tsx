@@ -47,6 +47,8 @@ const vistaPubblica = {
   ],
   nc: null,
   pulizie: null,
+  procedure: null,
+  strumenti: null,
   documenti: [
     {
       id: ID(4),
@@ -160,7 +162,7 @@ describe('vista senza account dell’organo di controllo', () => {
   it('mostra solo le sezioni incluse, con nota di sola lettura e scaricamenti con il token', async () => {
     rispondi({
       'GET /ispettore': () => json(vistaPubblica),
-      [`GET /ispettore/file/${ID(5)}`]: () =>
+      [`GET /ispettore/file/${ID(5)}?scopo=anteprima`]: () =>
         json({ url: 'http://storage.test/analisi.pdf', scadeIl: new Date().toISOString() }),
     });
     await apriPagina(`/ispettore#${TOKEN}`);
@@ -191,9 +193,13 @@ describe('vista senza account dell’organo di controllo', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Scarica Analisi acqua' }));
+    // F-237: il file si apre nel visualizzatore con il token (scopo `anteprima`).
+    fireEvent.click(screen.getByRole('button', { name: 'Apri Analisi acqua' }));
+    expect(await screen.findByRole('dialog', { name: 'Analisi acqua' })).toBeDefined();
     await waitFor(() => {
-      expect(chiamate.find((c) => c.k === `GET /ispettore/file/${ID(5)}`)?.token).toBe(TOKEN);
+      expect(
+        chiamate.find((c) => c.k === `GET /ispettore/file/${ID(5)}?scopo=anteprima`)?.token,
+      ).toBe(TOKEN);
     });
   });
 
@@ -216,6 +222,7 @@ describe('vista senza account dell’organo di controllo', () => {
                 superficie: 'Taglieri',
                 localeId: ID(12),
                 locale: 'Cucina',
+                prodotto: null,
                 eseguitaIl: '2026-10-01T18:30:00.000Z',
                 addettoId: ID(13),
                 addetto: 'Ahmed Karim',
@@ -235,6 +242,90 @@ describe('vista senza account dell’organo di controllo', () => {
     // Nessun collegamento allo storico dell'app (l'ispettore non ha un account).
     expect(screen.queryByRole('link', { name: 'Apri lo storico completo' })).toBeNull();
     expect(chiamate.filter((c) => c.k !== 'GET /ispettore')).toEqual([]);
+  });
+
+  it('procedure e strumenti (F-253): testo delle procedure, verifiche e rapporti con il token', async () => {
+    rispondi({
+      'GET /ispettore': () =>
+        json({
+          ...vistaPubblica,
+          sezioni: ['procedure', 'strumenti'],
+          registri: null,
+          documenti: null,
+          pacchetto: null,
+          procedure: [
+            {
+              id: ID(20),
+              titolo: 'Pulizia e sanificazione',
+              aziendale: true,
+              versione: 2,
+              approvataIl: '2026-09-10T08:00:00.000Z',
+              sezioni: [{ titolo: 'Scopo', testo: 'Tenere pulita la cucina' }],
+            },
+          ],
+          strumenti: {
+            strumenti: [
+              {
+                id: ID(21),
+                nome: 'Termometro sonda',
+                tipo: 'sonda',
+                codice: 'T-01',
+                attrezzatura: null,
+                ultimaVerificaIl: '2026-10-05',
+                ultimoEsito: 'entro_tolleranza',
+                prossimaVerificaIl: '2027-04-01',
+              },
+            ],
+            verifiche: [
+              {
+                strumento: 'Termometro sonda',
+                codice: 'T-01',
+                tipo: 'taratura',
+                eseguitaIl: '2026-10-05',
+                unitaMisura: '°C',
+                valoreRiferimento: 0,
+                valoreLetto: 0.3,
+                tolleranza: 0.5,
+                esito: 'entro_tolleranza',
+                note: null,
+                rapporti: [{ fileId: ID(22), nome: 'Rapporto taratura.pdf' }],
+              },
+            ],
+          },
+        }),
+      [`GET /ispettore/file/${ID(22)}?scopo=anteprima`]: () =>
+        json({ url: 'http://storage.test/rapporto.pdf', scadeIl: new Date().toISOString() }),
+    });
+    await apriPagina(`/ispettore#${TOKEN}`);
+    expect(
+      await screen.findByRole('heading', { name: 'Procedure operative in vigore' }),
+    ).toBeDefined();
+    expect(screen.getByText('Pulizia e sanificazione · versione 2')).toBeDefined();
+    fireEvent.click(screen.getByText('Leggi il testo'));
+    expect(screen.getByText('Tenere pulita la cucina')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Strumenti di misura' })).toBeDefined();
+    expect(screen.getByText('Termometro sonda (sonda)')).toBeDefined();
+    expect(
+      screen.getByText(
+        'codice T-01 · ultima verifica 05/10/2026: entro la tolleranza · prossima entro il 01/04/2027',
+      ),
+    ).toBeDefined();
+    expect(screen.getByText('Termometro sonda (T-01) · Taratura del 05/10/2026')).toBeDefined();
+    expect(
+      screen.getByText('entro la tolleranza · riferimento 0 °C, letto 0,3 °C, tolleranza ±0,5'),
+    ).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Apri Rapporto taratura.pdf' }));
+    await waitFor(() => {
+      expect(
+        chiamate.find((c) => c.k === `GET /ispettore/file/${ID(22)}?scopo=anteprima`)?.token,
+      ).toBe(TOKEN);
+    });
   });
 
   it('link non valido, scaduto o revocato: messaggio neutro', async () => {

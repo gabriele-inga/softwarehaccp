@@ -93,6 +93,25 @@ import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
 import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
 import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
 import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
+import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
+import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
+import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
+import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
+import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
+import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
+import {
+  PaginaDettaglioRichiamo,
+  PaginaRegistroRichiami,
+} from './pagine/lotti/PaginaRegistroRichiami.js';
+import { PaginaAvvisoRichiamo } from './pagine/lotti/PaginaAvvisoRichiamo.js';
+import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
+import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
+import { PaginaCruscottoProduzione } from './pagine/lotti/PaginaCruscottoProduzione.js';
+import { PaginaScriviDocumento } from './pagine/testi/PaginaScriviDocumento.js';
+import { PaginaTestoDocumento } from './pagine/testi/PaginaTestoDocumento.js';
+import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
+import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
+import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -113,6 +132,7 @@ import { PaginaRifiuti } from './pagine/rifiuti/PaginaRifiuti.js';
 import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js';
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
+import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -592,6 +612,122 @@ const schedaProcedura = createRoute({
   path: '/procedure/$proceduraId',
   component: PaginaProcedura,
 });
+// F-210: manuale di autocontrollo per tipologia di attività della sede corrente.
+const manualeAutocontrollo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/manuale/autocontrollo',
+  component: PaginaManualeAutocontrollo,
+});
+// F-204: lotti di produzione della sede corrente e formato dei codici lotto dell'azienda.
+const lottiProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti-produzione',
+  component: PaginaLottiProduzione,
+});
+const codiciLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/codici-lotto',
+  component: PaginaCodiciLotto,
+});
+// F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
+const spedizioni = createRoute({
+  getParentRoute: () => tenant,
+  path: '/spedizioni',
+  component: PaginaSpedizioni,
+});
+const clientiSpedizioni = createRoute({
+  getParentRoute: () => tenant,
+  path: '/spedizioni/clienti',
+  component: PaginaClientiSpedizioni,
+});
+// F-206: albero di tracciabilità fino ai clienti, simulazione di richiamo e blocco dei lotti.
+const richiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/tracciabilita/clienti',
+  component: PaginaRichiamo,
+  validateSearch: (search: Record<string, unknown>): { lotto?: string; produzione?: string } => {
+    const uuid = (v: unknown) =>
+      typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined;
+    const lotto = uuid(search['lotto']);
+    const produzione = uuid(search['produzione']);
+    return { ...(lotto ? { lotto } : {}), ...(produzione ? { produzione } : {}) };
+  },
+});
+
+// F-244: registro di simulazioni, ritiri e richiami (con il dettaglio stampabile).
+const registroRichiami = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami',
+  component: PaginaRegistroRichiami,
+});
+const dettaglioRichiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami/$richiamoId',
+  component: PaginaDettaglioRichiamo,
+});
+// F-249: avviso al consumatore e avviso di revoca del richiamo (tipo `richiamo` | `revoca`).
+const avvisoRichiamo = createRoute({
+  getParentRoute: () => tenant,
+  path: '/richiami/$richiamoId/avviso/$tipo',
+  component: PaginaAvvisoRichiamo,
+});
+
+// F-207: food cost dei prodotti.
+const foodCost = createRoute({
+  getParentRoute: () => tenant,
+  path: '/food-cost',
+  component: PaginaFoodCost,
+});
+
+// F-208: statistiche della sede su un periodo.
+const statistiche = createRoute({
+  getParentRoute: () => tenant,
+  path: '/statistiche',
+  component: PaginaStatistiche,
+});
+
+// F-209: pulsante di emergenza, emergenza della sede e tipi di emergenza.
+const emergenze = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze',
+  component: PaginaEmergenze,
+});
+const tipiEmergenza = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze/tipi',
+  component: PaginaTipiEmergenza,
+});
+const dettaglioEmergenza = createRoute({
+  getParentRoute: () => tenant,
+  path: '/emergenze/$emergenzaId',
+  component: PaginaEmergenza,
+});
+
+// F-245: cruscotto di produzione e tracciabilità della sede.
+const cruscottoProduzione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/cruscotto-produzione',
+  component: PaginaCruscottoProduzione,
+});
+
+// F-238: documenti scritti nel software (nuovo documento e testo di un documento).
+// F-251: `modello` (uuid dell'azienda o codice della piattaforma) precompila il testo vuoto.
+const conModello = (search: Record<string, unknown>): { modello?: string } => {
+  const m = search['modello'];
+  return typeof m === 'string' && /^[a-z0-9-]{1,80}$/i.test(m) ? { modello: m } : {};
+};
+const scriviDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/scrivi',
+  component: PaginaScriviDocumento,
+  validateSearch: conModello,
+});
+const testoDocumento = createRoute({
+  getParentRoute: () => tenant,
+  path: '/documenti/$documentoId/testo',
+  component: PaginaTestoDocumento,
+  validateSearch: conModello,
+});
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -703,6 +839,13 @@ const disponibilitaPersonale = createRoute({
   getParentRoute: () => tenant,
   path: '/personale/disponibilita',
   component: PaginaDisponibilita,
+});
+
+// F-225: anagrafica dei prodotti di pulizia e sanificazione.
+const impostazioniProdottiPulizia = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/prodotti-pulizia',
+  component: PaginaProdottiPulizia,
 });
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -857,6 +1000,23 @@ const alberoRotte = radice.addChildren([
     voceAnalisi,
     procedure,
     schedaProcedura,
+    manualeAutocontrollo,
+    lottiProduzione,
+    codiciLotto,
+    spedizioni,
+    clientiSpedizioni,
+    richiamo,
+    registroRichiami,
+    dettaglioRichiamo,
+    avvisoRichiamo,
+    foodCost,
+    statistiche,
+    emergenze,
+    tipiEmergenza,
+    dettaglioEmergenza,
+    cruscottoProduzione,
+    scriviDocumento,
+    testoDocumento,
 
     // ── fine corsia A ──
     // ── corsia B ──
@@ -875,6 +1035,7 @@ const alberoRotte = radice.addChildren([
     organigramma,
     impostazioniRegione,
     disponibilitaPersonale,
+    impostazioniProdottiPulizia,
     // ── fine corsia B ──
   ]),
 ]);

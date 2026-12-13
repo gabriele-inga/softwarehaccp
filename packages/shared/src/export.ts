@@ -25,6 +25,8 @@ export const TIPI_EXPORT = [
   'documento_compilato',
   /** F-099: confronto tra sedi e periodi (funzione Pro `report_avanzati`). */
   'report_confronto',
+  /** F-210: manuale di autocontrollo (si richiede da `POST /sedi/:s/manuale-autocontrollo/genera`). */
+  'manuale_autocontrollo',
   /** F-303 (corsia B): matrice degli allergeni delle ricette attive (tutta l'azienda). */
   'matrice_allergeni',
   /** F-304 (corsia B): etichetta UE di un prodotto (ricetta, lotto e data di produzione). */

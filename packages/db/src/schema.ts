@@ -1163,6 +1163,10 @@ export const vocePianoPulizie = pgTable(
     superficie: text('superficie').notNull(),
     prodotto: text('prodotto'),
     metodo: text('metodo'),
+    /** F-225 (corsia B): prodotto dell'anagrafica (`prodotto` resta il testo libero storico). */
+    prodottoId: uuid('prodotto_id'),
+    /** F-225: come si verifica l'efficacia (es. controllo visivo), deciso dall'azienda. */
+    verifica: text('verifica'),
     puntoControlloId: uuid('punto_controllo_id').notNull().unique(),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
@@ -1185,6 +1189,12 @@ export const vocePianoPulizie = pgTable(
       foreignColumns: [puntoControllo.tenantId, puntoControllo.id],
     }),
     check('voce_piano_pulizie_attivita', sql`${t.attivita} IN ('pulizia', 'sanificazione')`),
+    foreignKey({
+      name: 'voce_piano_pulizie_prodotto_fk',
+      columns: [t.tenantId, t.prodottoId],
+      foreignColumns: [prodottoPulizia.tenantId, prodottoPulizia.id],
+    }),
+    index('voce_piano_pulizie_prodotto_idx').on(t.tenantId, t.prodottoId),
   ],
 );
 
@@ -3112,6 +3122,809 @@ export const esitoAnalisi = pgTable(
   ],
 );
 
+/**
+ * F-204: formato del codice lotto dell'azienda, uno per tipo (`produzione`; `materia_prima` per
+ * F-240). Segnaposto in `@haccp/shared` (`lotti-produzione.ts`); nessun formato predefinito.
+ */
+export const formatoCodiceLotto = pgTable(
+  'formato_codice_lotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    tipo: text('tipo').notNull(),
+    formato: text('formato').notNull(),
+    /** Quando il progressivo riparte da 1: `giorno`, `anno` o `mai`. */
+    azzeramento: text('azzeramento').notNull(),
+    /** Progressivo separato per ogni prodotto (il formato contiene il codice prodotto). */
+    perProdotto: boolean('per_prodotto').notNull().default(false),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('formato_codice_lotto_tipo_key').on(t.tenantId, t.tipo),
+    check('formato_codice_lotto_tipo', sql`${t.tipo} IN ('produzione', 'materia_prima')`),
+    check('formato_codice_lotto_azzeramento', sql`${t.azzeramento} IN ('giorno', 'anno', 'mai')`),
+    check('formato_codice_lotto_lunghezza', sql`char_length(${t.formato}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * F-204: progressivi dei codici lotto. `chiave` = periodo (giorno, anno o vuoto) più, se il
+ * progressivo è per prodotto, la ricetta. Incremento atomico con INSERT … ON CONFLICT DO UPDATE.
+ */
+export const contatoreCodiceLotto = pgTable(
+  'contatore_codice_lotto',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    tipo: text('tipo').notNull(),
+    chiave: text('chiave').notNull(),
+    valore: integer('valore').notNull(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('contatore_codice_lotto_key').on(t.tenantId, t.tipo, t.chiave),
+    check('contatore_codice_lotto_tipo', sql`${t.tipo} IN ('produzione', 'materia_prima')`),
+    check('contatore_codice_lotto_valore', sql`${t.valore} > 0`),
+  ],
+);
+
+/** F-204: codice del prodotto (ricetta) per il segnaposto del codice lotto. */
+export const codiceProdotto = pgTable(
+  'codice_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    codice: text('codice').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('codice_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    unique('codice_prodotto_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'codice_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check('codice_prodotto_codice', sql`${t.codice} ~ '^[A-Za-z0-9._-]{1,20}$'`),
+  ],
+);
+
+/**
+ * F-204: lotto di produzione di un prodotto (ricetta) nella sede. Codice unico nell'azienda.
+ * `stato` registrato; «esaurito» si ricava anche dal residuo (quantità − consumi).
+ */
+export const lottoProduzione = pgTable(
+  'lotto_produzione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    ricettaId: uuid('ricetta_id').notNull(),
+    codice: text('codice').notNull(),
+    prodottoIl: date('prodotto_il', { mode: 'string' }).notNull(),
+    scadenza: date('scadenza', { mode: 'string' }),
+    tipoScadenza: text('tipo_scadenza'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+    confezioni: integer('confezioni'),
+    linea: text('linea'),
+    stato: text('stato').notNull().default('aperto'),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('lotto_produzione_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('lotto_produzione_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'lotto_produzione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_produzione_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    index('lotto_produzione_sede_idx').on(t.tenantId, t.sedeId, t.prodottoIl),
+    index('lotto_produzione_ricetta_idx').on(t.tenantId, t.ricettaId),
+    check(
+      'lotto_produzione_stato',
+      sql`${t.stato} IN ('aperto', 'rilasciato', 'bloccato', 'richiamato', 'esaurito')`,
+    ),
+    check(
+      'lotto_produzione_tipo_scadenza',
+      sql`${t.tipoScadenza} IS NULL OR ${t.tipoScadenza} IN ('scadenza', 'tmc')`,
+    ),
+    check('lotto_produzione_quantita', sql`${t.quantita} > 0`),
+    check('lotto_produzione_unita', sql`${t.unita} IN ('kg', 'g', 'l', 'ml', 'pz', 'cartoni')`),
+    check('lotto_produzione_confezioni', sql`${t.confezioni} IS NULL OR ${t.confezioni} > 0`),
+    check('lotto_produzione_codice', sql`char_length(${t.codice}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * F-204: consumi di un lotto di produzione: un lotto di materia prima ricevuto (F-139) o un altro
+ * lotto di produzione (semilavorato), con la quantità prelevata nell'unità del lotto consumato.
+ * Si cancellano con il lotto che li ha prodotti (ripristino delle giacenze); un lotto già
+ * consumato altrove non si cancella (FK senza cascade).
+ */
+export const lottoProduzioneConsumo = pgTable(
+  'lotto_produzione_consumo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoProduzioneId: uuid('lotto_produzione_id').notNull(),
+    lottoId: uuid('lotto_id'),
+    daLottoProduzioneId: uuid('da_lotto_produzione_id'),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: 'lotto_produzione_consumo_lotto_produzione_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'lotto_produzione_consumo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    foreignKey({
+      name: 'lotto_produzione_consumo_da_fk',
+      columns: [t.tenantId, t.daLottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    index('lotto_produzione_consumo_lotto_produzione_idx').on(t.lottoProduzioneId),
+    index('lotto_produzione_consumo_lotto_idx').on(t.lottoId),
+    index('lotto_produzione_consumo_da_idx').on(t.daLottoProduzioneId),
+    check(
+      'lotto_produzione_consumo_uno',
+      sql`(${t.lottoId} IS NULL) <> (${t.daLottoProduzioneId} IS NULL)`,
+    ),
+    check(
+      'lotto_produzione_consumo_non_se_stesso',
+      sql`${t.daLottoProduzioneId} IS NULL OR ${t.daLottoProduzioneId} <> ${t.lottoProduzioneId}`,
+    ),
+    check('lotto_produzione_consumo_quantita', sql`${t.quantita} > 0`),
+  ],
+);
+
+/**
+ * F-210: bozza del manuale di autocontrollo della sede (una per sede): tipologia di attività
+ * (etichetta di partenza, non normativa) e testo dei capitoli a testo libero. Il resto del
+ * manuale si compone dai dati del sistema alla generazione; il PDF diventa una nuova versione
+ * del manuale HACCP della sede (F-174: versioni, approvazione con firma, una sola in vigore).
+ */
+export const manualeAutocontrollo = pgTable(
+  'manuale_autocontrollo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipologia: text('tipologia').notNull(),
+    /** `{chiave del capitolo: testo}` (schemaTestiManuale di `@haccp/shared`). */
+    capitoli: jsonb('capitoli').notNull().default({}),
+    /** Versione dello scheletro dei capitoli usato alla creazione (VERSIONE_MODELLO_MANUALE). */
+    modelloVersione: text('modello_versione').notNull(),
+    /** Ultima richiesta di generazione del PDF (esportazione `manuale_autocontrollo`). */
+    ultimoExportId: uuid('ultimo_export_id'),
+    generatoIl: timestamp('generato_il', { withTimezone: true }),
+    generatoDa: uuid('generato_da').references(() => utente.id),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('manuale_autocontrollo_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('manuale_autocontrollo_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'manuale_autocontrollo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'manuale_autocontrollo_export_fk',
+      columns: [t.tenantId, t.ultimoExportId],
+      foreignColumns: [exportJob.tenantId, exportJob.id],
+    }),
+    check(
+      'manuale_autocontrollo_tipologia',
+      sql`${t.tipologia} IN ('ristorante', 'bar', 'gastronomia', 'laboratorio', 'negozio', 'produzione')`,
+    ),
+  ],
+);
+
+/**
+ * F-205: clienti delle spedizioni (anagrafica aziendale, destinatari dei lotti spediti). Non sono
+ * i "clienti" del consulente (F-023, le aziende seguite): email e telefono servono ai richiami.
+ */
+export const cliente = pgTable(
+  'cliente',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ragioneSociale: text('ragione_sociale').notNull(),
+    partitaIva: text('partita_iva'),
+    indirizzo: text('indirizzo'),
+    cap: text('cap'),
+    citta: text('citta'),
+    provincia: text('provincia'),
+    nazione: text('nazione'),
+    email: text('email'),
+    telefono: text('telefono'),
+    referente: text('referente'),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('cliente_tenant_id_id_key').on(t.tenantId, t.id),
+    index('cliente_nome_idx').on(t.tenantId, t.ragioneSociale),
+    check('cliente_ragione_sociale', sql`char_length(${t.ragioneSociale}) BETWEEN 1 AND 200`),
+  ],
+);
+
+/**
+ * F-205: spedizione dalla sede a un cliente (data, documento di trasporto, note), con le righe
+ * dei lotti di produzione spediti. Le quantità spedite scalano il residuo del lotto.
+ */
+export const spedizione = pgTable(
+  'spedizione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    clienteId: uuid('cliente_id').notNull(),
+    speditaIl: date('spedita_il', { mode: 'string' }).notNull(),
+    /** Numero del documento di trasporto (DDT) o della fattura accompagnatoria. */
+    documento: text('documento'),
+    note: text('note'),
+    creatoDa: uuid('creato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('spedizione_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'spedizione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'spedizione_cliente_fk',
+      columns: [t.tenantId, t.clienteId],
+      foreignColumns: [cliente.tenantId, cliente.id],
+    }),
+    index('spedizione_sede_idx').on(t.tenantId, t.sedeId, t.speditaIl),
+    index('spedizione_cliente_idx').on(t.tenantId, t.clienteId),
+  ],
+);
+
+/** F-205: lotto di produzione spedito (quantità nell'unità del lotto). */
+export const spedizioneRiga = pgTable(
+  'spedizione_riga',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    spedizioneId: uuid('spedizione_id').notNull(),
+    lottoProduzioneId: uuid('lotto_produzione_id').notNull(),
+    quantita: numeric('quantita', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+  },
+  (t) => [
+    unique('spedizione_riga_lotto_key').on(t.spedizioneId, t.lottoProduzioneId),
+    foreignKey({
+      name: 'spedizione_riga_spedizione_fk',
+      columns: [t.tenantId, t.spedizioneId],
+      foreignColumns: [spedizione.tenantId, spedizione.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'spedizione_riga_lotto_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    index('spedizione_riga_lotto_idx').on(t.lottoProduzioneId),
+    check('spedizione_riga_quantita', sql`${t.quantita} > 0`),
+  ],
+);
+
+/**
+ * F-206: blocco di un lotto ricevuto (richiamo o sospetto): finché la riga esiste il lotto non si
+ * usa in produzione né nelle preparazioni. Lo sblocco cancella la riga (resta nell'audit).
+ */
+export const lottoBlocco = pgTable(
+  'lotto_blocco',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    motivo: text('motivo').notNull(),
+    bloccatoDa: uuid('bloccato_da')
+      .notNull()
+      .references(() => utente.id),
+    bloccatoIl: timestamp('bloccato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('lotto_blocco_lotto_key').on(t.tenantId, t.lottoId),
+    foreignKey({
+      name: 'lotto_blocco_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_blocco_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_blocco_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+  ],
+);
+
+/**
+ * F-240: codice di una materia prima per il segnaposto `{PROD}` del codice lotto interno (come
+ * `codice_prodotto` di F-204). Unico nell'azienda.
+ */
+export const codiceMateriaPrima = pgTable(
+  'codice_materia_prima',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    codice: text('codice').notNull(),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('codice_materia_prima_materia_key').on(t.tenantId, t.materiaPrimaId),
+    unique('codice_materia_prima_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'codice_materia_prima_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check('codice_materia_prima_codice', sql`${t.codice} ~ '^[A-Za-z0-9._-]{1,20}$'`),
+  ],
+);
+
+/**
+ * F-240: codice lotto interno di un lotto ricevuto, indicato a mano o generato all'arrivo dal
+ * formato dell'azienda (`formato_codice_lotto` di tipo `materia_prima`). Unico nell'azienda; il
+ * lotto del fornitore (`lotto.codice`) resta ripetibile. Non si modifica né si cancella.
+ */
+export const lottoInterno = pgTable(
+  'lotto_interno',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    codice: text('codice').notNull(),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('lotto_interno_lotto_key').on(t.tenantId, t.lottoId),
+    unique('lotto_interno_codice_key').on(t.tenantId, t.codice),
+    foreignKey({
+      name: 'lotto_interno_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_interno_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_interno_codice', sql`char_length(${t.codice}) BETWEEN 1 AND 60`),
+  ],
+);
+
+/**
+ * F-244: registro di simulazioni di richiamo, ritiri (B2B) e richiami al consumatore della sede.
+ * L'albero di tracciabilità (F-206) è salvato all'apertura: il report resta quello del momento.
+ * Ritiro e richiamo bloccano i lotti coinvolti; la simulazione misura il tempo fino alla chiusura.
+ */
+export const richiamo = pgTable(
+  'richiamo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipo: text('tipo').notNull(),
+    lottoId: uuid('lotto_id'),
+    lottoProduzioneId: uuid('lotto_produzione_id'),
+    origineCodice: text('origine_codice').notNull(),
+    motivo: text('motivo').notNull(),
+    albero: jsonb('albero').notNull(),
+    lottiBloccati: integer('lotti_bloccati').notNull().default(0),
+    apertoDa: uuid('aperto_da')
+      .notNull()
+      .references(() => utente.id),
+    apertoIl: timestamp('aperto_il', { withTimezone: true }).notNull().defaultNow(),
+    chiusoDa: uuid('chiuso_da').references(() => utente.id),
+    chiusoIl: timestamp('chiuso_il', { withTimezone: true }),
+    esito: text('esito'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'richiamo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'richiamo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    foreignKey({
+      name: 'richiamo_lotto_produzione_fk',
+      columns: [t.tenantId, t.lottoProduzioneId],
+      foreignColumns: [lottoProduzione.tenantId, lottoProduzione.id],
+    }),
+    check('richiamo_tipo', sql`${t.tipo} IN ('simulazione', 'ritiro', 'richiamo')`),
+    check('richiamo_origine', sql`(${t.lottoId} IS NULL) <> (${t.lottoProduzioneId} IS NULL)`),
+    check('richiamo_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+    check('richiamo_esito', sql`${t.esito} IS NULL OR char_length(${t.esito}) <= 2000`),
+    check('richiamo_chiusura', sql`(${t.chiusoIl} IS NULL) = (${t.chiusoDa} IS NULL)`),
+    index('richiamo_sede_idx').on(t.tenantId, t.sedeId, t.apertoIl),
+  ],
+);
+
+/**
+ * F-207: parametri del food cost di un prodotto (aziendali). Tutti facoltativi e senza valori
+ * predefiniti: li inserisce l'azienda. Importi in euro, percentuali 0–100 (margine < 100).
+ */
+export const foodCostProdotto = pgTable(
+  'food_cost_prodotto',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    ricettaId: uuid('ricetta_id').notNull(),
+    manodoperaKg: numeric('manodopera_kg', { precision: 12, scale: 4, mode: 'number' }),
+    energiaKg: numeric('energia_kg', { precision: 12, scale: 4, mode: 'number' }),
+    speseGeneraliPerc: numeric('spese_generali_perc', { precision: 6, scale: 2, mode: 'number' }),
+    imballoPezzo: numeric('imballo_pezzo', { precision: 12, scale: 4, mode: 'number' }),
+    etichettaPezzo: numeric('etichetta_pezzo', { precision: 12, scale: 4, mode: 'number' }),
+    margineObiettivoPerc: numeric('margine_obiettivo_perc', {
+      precision: 6,
+      scale: 2,
+      mode: 'number',
+    }),
+    ivaPerc: numeric('iva_perc', { precision: 6, scale: 2, mode: 'number' }),
+    prezzoAttuale: numeric('prezzo_attuale', { precision: 12, scale: 4, mode: 'number' }),
+    aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('food_cost_prodotto_ricetta_key').on(t.tenantId, t.ricettaId),
+    foreignKey({
+      name: 'food_cost_prodotto_ricetta_fk',
+      columns: [t.tenantId, t.ricettaId],
+      foreignColumns: [ricetta.tenantId, ricetta.id],
+    }),
+    check(
+      'food_cost_prodotto_importi',
+      sql`(${t.manodoperaKg} IS NULL OR ${t.manodoperaKg} >= 0) AND (${t.energiaKg} IS NULL OR ${t.energiaKg} >= 0) AND (${t.imballoPezzo} IS NULL OR ${t.imballoPezzo} >= 0) AND (${t.etichettaPezzo} IS NULL OR ${t.etichettaPezzo} >= 0) AND (${t.prezzoAttuale} IS NULL OR ${t.prezzoAttuale} >= 0)`,
+    ),
+    check(
+      'food_cost_prodotto_percentuali',
+      sql`(${t.speseGeneraliPerc} IS NULL OR ${t.speseGeneraliPerc} BETWEEN 0 AND 1000) AND (${t.margineObiettivoPerc} IS NULL OR (${t.margineObiettivoPerc} >= 0 AND ${t.margineObiettivoPerc} < 100)) AND (${t.ivaPerc} IS NULL OR ${t.ivaPerc} BETWEEN 0 AND 100)`,
+    ),
+  ],
+);
+
+/**
+ * F-207: costo d'acquisto di un lotto ricevuto (per unità: kg, l o pz), scritto all'arrivo. Il
+ * più recente di una materia prima è il suo «prezzo dall'ultimo arrivo».
+ */
+export const lottoCosto = pgTable(
+  'lotto_costo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    lottoId: uuid('lotto_id').notNull(),
+    costoUnitario: numeric('costo_unitario', { precision: 12, scale: 4, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+    creatoIl: creatoIl(),
+  },
+  (t) => [
+    unique('lotto_costo_lotto_key').on(t.tenantId, t.lottoId),
+    foreignKey({
+      name: 'lotto_costo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'lotto_costo_lotto_fk',
+      columns: [t.tenantId, t.lottoId],
+      foreignColumns: [lotto.tenantId, lotto.id],
+    }),
+    check('lotto_costo_importo', sql`${t.costoUnitario} >= 0`),
+    check('lotto_costo_unita', sql`${t.unita} IN ('kg', 'l', 'pz')`),
+  ],
+);
+
+/**
+ * F-209: tipi di emergenza dell'azienda (docs/ricerche/F-209-emergenze.md): nome, passi
+ * (checklist scritta dall'azienda), contatti, gravità della NC, ruoli da avvisare, collegamento
+ * alla tracciabilità. Nessuna procedura precaricata.
+ */
+export const emergenzaTipo = pgTable(
+  'emergenza_tipo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    descrizione: text('descrizione'),
+    /** `[{testo, responsabile}]`. */
+    passi: jsonb('passi').notNull().default([]),
+    contatti: text('contatti'),
+    gravitaId: uuid('gravita_id'),
+    /** Ruoli da avvisare all'attivazione. */
+    ruoliAvviso: text('ruoli_avviso').array().notNull().default([]),
+    tracciabilita: boolean('tracciabilita').notNull().default(false),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('emergenza_tipo_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'emergenza_tipo_gravita_fk',
+      columns: [t.tenantId, t.gravitaId],
+      foreignColumns: [gravitaNc.tenantId, gravitaNc.id],
+    }),
+    check('emergenza_tipo_nome', sql`char_length(${t.nome}) BETWEEN 1 AND 100`),
+  ],
+);
+
+/**
+ * F-209: emergenza attivata in una sede. Tipo, passi, contatti e collegamento alla tracciabilità
+ * sono copiati all'attivazione (il report resta quello anche se il tipo cambia). Apre una NC.
+ */
+export const emergenza = pgTable(
+  'emergenza',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    tipoId: uuid('tipo_id').notNull(),
+    nomeTipo: text('nome_tipo').notNull(),
+    passi: jsonb('passi').notNull(),
+    contatti: text('contatti'),
+    tracciabilita: boolean('tracciabilita').notNull(),
+    motivo: text('motivo').notNull(),
+    ncId: uuid('nc_id'),
+    attivataDa: uuid('attivata_da')
+      .notNull()
+      .references(() => utente.id),
+    attivataIl: timestamp('attivata_il', { withTimezone: true }).notNull().defaultNow(),
+    chiusaDa: uuid('chiusa_da').references(() => utente.id),
+    chiusaIl: timestamp('chiusa_il', { withTimezone: true }),
+    esito: text('esito'),
+  },
+  (t) => [
+    unique('emergenza_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'emergenza_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'emergenza_tipo_fk',
+      columns: [t.tenantId, t.tipoId],
+      foreignColumns: [emergenzaTipo.tenantId, emergenzaTipo.id],
+    }),
+    foreignKey({
+      name: 'emergenza_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('emergenza_motivo', sql`char_length(${t.motivo}) BETWEEN 1 AND 500`),
+    check('emergenza_esito', sql`${t.esito} IS NULL OR char_length(${t.esito}) <= 2000`),
+    check('emergenza_chiusura', sql`(${t.chiusaIl} IS NULL) = (${t.chiusaDa} IS NULL)`),
+    index('emergenza_sede_idx').on(t.tenantId, t.sedeId, t.attivataIl),
+  ],
+);
+
+/** F-209: timeline dell'emergenza (solo aggiunte): chi ha fatto cosa e quando, con le foto. */
+export const emergenzaEvento = pgTable(
+  'emergenza_evento',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    emergenzaId: uuid('emergenza_id').notNull(),
+    il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    tipo: text('tipo').notNull(),
+    passo: integer('passo'),
+    testo: text('testo'),
+    fileId: uuid('file_id'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'emergenza_evento_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'emergenza_evento_emergenza_fk',
+      columns: [t.tenantId, t.emergenzaId],
+      foreignColumns: [emergenza.tenantId, emergenza.id],
+    }),
+    foreignKey({
+      name: 'emergenza_evento_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check(
+      'emergenza_evento_tipo',
+      sql`${t.tipo} IN ('attivazione', 'passo', 'nota', 'foto', 'chiusura')`,
+    ),
+    check('emergenza_evento_testo', sql`${t.testo} IS NULL OR char_length(${t.testo}) <= 2000`),
+    index('emergenza_evento_idx').on(t.tenantId, t.emergenzaId, t.il),
+  ],
+);
+
+/**
+ * F-238 (corsia A): testo scritto nel software di un documento dell'archivio (F-055). Il
+ * contenuto è JSON a blocchi validato dall'api (mai HTML); ogni salvataggio diventa una versione
+ * con il file Word generato (`versione_id`). `bozza` è il salvataggio automatico non ancora
+ * versionato. Sede come il documento (nulla = aziendale).
+ */
+export const documentoTesto = pgTable(
+  'documento_testo',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id'),
+    documentoId: uuid('documento_id').notNull(),
+    contenuto: jsonb('contenuto').notNull(),
+    versioneId: uuid('versione_id'),
+    bozza: jsonb('bozza'),
+    bozzaIl: timestamp('bozza_il', { withTimezone: true }),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    primaryKey({ name: 'documento_testo_pkey', columns: [t.tenantId, t.documentoId] }),
+    foreignKey({
+      name: 'documento_testo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'documento_testo_documento_fk',
+      columns: [t.tenantId, t.documentoId],
+      foreignColumns: [documento.tenantId, documento.id],
+    }),
+    foreignKey({
+      name: 'documento_testo_versione_fk',
+      columns: [t.tenantId, t.versioneId],
+      foreignColumns: [documentoVersione.tenantId, documentoVersione.id],
+    }),
+    check('documento_testo_bozza', sql`(${t.bozza} IS NULL) = (${t.bozzaIl} IS NULL)`),
+  ],
+);
+
+/**
+ * F-249 (corsia A): avviso al consumatore di un richiamo (F-244) e avviso di revoca, sul «Modello
+ * standard per i richiami» del Ministero della Salute (Allegato 2 della nota DGISAN-47556 del
+ * 15/12/2016, docs/ricerche/F-244-richiami.md). Uno per tipo e richiamo; si modifica e si stampa,
+ * non si cancella. `campi`: i campi testuali del modello; le foto (almeno una per stampare) sono
+ * file dell'archivio con funzionalità `richiami`. Il software non pubblica né invia nulla.
+ */
+export const avvisoRichiamo = pgTable(
+  'avviso_richiamo',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    richiamoId: uuid('richiamo_id')
+      .notNull()
+      .references(() => richiamo.id),
+    tipo: text('tipo').notNull(),
+    campi: jsonb('campi').notNull().default({}),
+    foto1FileId: uuid('foto_1_file_id'),
+    foto2FileId: uuid('foto_2_file_id'),
+    canali: jsonb('canali').notNull().default([]),
+    promemoria: jsonb('promemoria').notNull().default([]),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornatoIl: timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow(),
+    stampe: integer('stampe').notNull().default(0),
+    ultimaStampaIl: timestamp('ultima_stampa_il', { withTimezone: true }),
+  },
+  (t) => [
+    unique('avviso_richiamo_tipo_key').on(t.tenantId, t.richiamoId, t.tipo),
+    foreignKey({
+      name: 'avviso_richiamo_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'avviso_richiamo_foto_1_fk',
+      columns: [t.tenantId, t.foto1FileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    foreignKey({
+      name: 'avviso_richiamo_foto_2_fk',
+      columns: [t.tenantId, t.foto2FileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check('avviso_richiamo_tipo', sql`${t.tipo} IN ('richiamo', 'revoca')`),
+    check('avviso_richiamo_stampe', sql`(${t.stampe} = 0) = (${t.ultimaStampaIl} IS NULL)`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
@@ -3389,6 +4202,8 @@ export const contaminazioneCrociata = pgTable(
     descrizioneMisure: text('descrizione_misure'),
     responsabile: text('responsabile'),
     vocePuliziaId: uuid('voce_pulizia_id'),
+    /** F-323: prodotto di pulizia (F-225) usato per questa coppia, con il suo dosaggio. */
+    prodottoPuliziaId: uuid('prodotto_pulizia_id'),
     attiva: boolean('attiva').notNull().default(true),
     aggiornatoDa: uuid('aggiornato_da').references(() => utente.id),
     creatoIl: creatoIl(),
@@ -3404,6 +4219,11 @@ export const contaminazioneCrociata = pgTable(
       name: 'contaminazione_crociata_voce_pulizia_fk',
       columns: [t.tenantId, t.vocePuliziaId],
       foreignColumns: [vocePianoPulizie.tenantId, vocePianoPulizie.id],
+    }),
+    foreignKey({
+      name: 'contaminazione_crociata_prodotto_pulizia_fk',
+      columns: [t.tenantId, t.prodottoPuliziaId],
+      foreignColumns: [prodottoPulizia.tenantId, prodottoPulizia.id],
     }),
     index('contaminazione_crociata_sede_idx').on(t.tenantId, t.sedeId),
     check(
@@ -4015,6 +4835,51 @@ export const impostazioniIgienePersonale = pgTable(
     check(
       'impostazioni_igiene_personale_conservazione',
       sql`${t.conservazioneGiorni} IS NULL OR ${t.conservazioneGiorni} BETWEEN 1 AND 3650`,
+    ),
+  ],
+);
+
+/**
+ * F-225: anagrafica aziendale di detergenti e sanificanti. Dosaggio, tempo di contatto e
+ * risciacquo li indica l'azienda dalla scheda tecnica del prodotto: nessun valore predefinito.
+ * Non si cancellano: si disattivano.
+ */
+export const prodottoPulizia = pgTable(
+  'prodotto_pulizia',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    tipo: text('tipo').notNull(),
+    /** Testo libero come in etichetta (es. «20 ml per litro d'acqua»). */
+    dosaggio: text('dosaggio'),
+    tempoContattoMinuti: integer('tempo_contatto_minuti'),
+    /** `null` = non indicato. */
+    risciacquo: boolean('risciacquo'),
+    /** Scheda tecnica o di sicurezza (file della funzionalità `registri`). */
+    schedaFileId: uuid('scheda_file_id'),
+    note: text('note'),
+    attivo: boolean('attivo').notNull().default(true),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('prodotto_pulizia_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('prodotto_pulizia_nome_key').on(t.tenantId, t.nome),
+    foreignKey({
+      name: 'prodotto_pulizia_scheda_fk',
+      columns: [t.tenantId, t.schedaFileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    check(
+      'prodotto_pulizia_tipo',
+      sql`${t.tipo} IN ('detergente', 'sanificante', 'detergente_sanificante')`,
+    ),
+    check(
+      'prodotto_pulizia_tempo_contatto',
+      sql`${t.tempoContattoMinuti} IS NULL OR ${t.tempoContattoMinuti} BETWEEN 0 AND 1440`,
     ),
   ],
 );
