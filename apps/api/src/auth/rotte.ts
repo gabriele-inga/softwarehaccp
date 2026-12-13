@@ -1,4 +1,4 @@
-import { auditAccesso, creaSfidaDueFattori, membershipAttive, type Db } from '@haccp/db';
+import { auditAccesso, membershipAttive, verificaEmailRichiesta, type Db } from '@haccp/db';
 import {
   ATTESA_REINVIO_VERIFICA_SECONDI,
   schemaErrore,
@@ -18,21 +18,13 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { inviaErrore } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
-import { CODICE_UTENTE_NON_ATTIVO, type Auth } from './auth.js';
-import { rotteDueFattori } from './due-fattori/rotte.js';
-import {
-  aggiungiCookie,
-  cookieSfida,
-  DURATA_SFIDA_SECONDI,
-  nuovoTokenSfida,
-  stato as statoDueFattori,
-} from './due-fattori/servizio.js';
+import { CODICE_UTENTE_NON_ATTIVO, type AccodaEmail, type Auth } from './auth.js';
+import { avviaSfidaCodiceEmail, rotteCodiceEmail } from './codice-email/rotte.js';
+import { aggiungiCookie } from './cookie.js';
 
 export interface DipendenzeAuth {
   db: Db;
   auth: Auth;
-  /** F-011: chiave AES-256-GCM dei segreti TOTP (`DUE_FATTORI_CHIAVE`). */
-  chiaveDueFattori: Buffer;
 }
 
 interface UtenteBetterAuth {
@@ -136,11 +128,14 @@ async function auditNuovaSessione<T>(
  * Rotte di autenticazione e sessione (docs/06 "Auth e sessione"), da registrare sotto `/api/v1`.
  * Registrazione, login riuscito/fallito e logout finiscono in `audit_accessi` (docs/09).
  */
-export function rotteAuth(istanza: FastifyInstance, dipendenze: DipendenzeAuth): void {
+export function rotteAuth(
+  istanza: FastifyInstance,
+  dipendenze: DipendenzeAuth & { accodaEmail: AccodaEmail },
+): void {
   const { db, auth } = dipendenze;
   const app = istanza.withTypeProvider<ZodTypeProvider>();
 
-  /** F-011: apre la sessione dopo la seconda fase del login e registra l'accesso. */
+  /** F-236: apre la sessione dopo la seconda fase del login (codice via email) e la registra. */
   async function completaAccesso(req: FastifyRequest, reply: FastifyReply, utenteId: string) {
     let risultato;
     try {
@@ -156,14 +151,10 @@ export function rotteAuth(istanza: FastifyInstance, dipendenze: DipendenzeAuth):
       auditAccesso(db, { azione: 'login', utenteId, ...metadatiRichiesta(req) }),
     );
     for (const c of headers.getSetCookie()) aggiungiCookie(reply, c);
-    return reply.send({
-      esito: 'accesso' as const,
-      utente: utentePubblico(response.user),
-      attivaDueFattori: false,
-    });
+    return reply.send({ esito: 'accesso' as const, utente: utentePubblico(response.user) });
   }
 
-  rotteDueFattori(istanza, dipendenze, completaAccesso);
+  rotteCodiceEmail(istanza, dipendenze, completaAccesso);
 
   app.post(
     '/auth/registrazione',
@@ -207,7 +198,7 @@ export function rotteAuth(istanza: FastifyInstance, dipendenze: DipendenzeAuth):
         tags: ['auth'],
         summary: 'Login con email e password',
         body: schemaLogin,
-        response: { 200: schemaRispostaLogin, 401: schemaErrore },
+        response: { 200: schemaRispostaLogin, 401: schemaErrore, 429: schemaErrore },
       },
       // L'input non valido non diventa un 400: arriva all'handler, che risponde come a
       // credenziali errate e registra il tentativo.
@@ -238,32 +229,21 @@ export function rotteAuth(istanza: FastifyInstance, dipendenze: DipendenzeAuth):
         return erroreAuth(reply, e);
       }
       const { headers, response } = risultato;
-      const dueFattori = await auditNuovaSessione(auth, response.token, () =>
-        statoDueFattori(db, response.user.id),
+      const serveCodice = await auditNuovaSessione(auth, response.token, () =>
+        verificaEmailRichiesta(db, response.user.id),
       );
-      // F-011: con la 2FA attiva la password non basta. La sessione appena creata da Better
-      // Auth si elimina (il cookie non arriva al client) e al suo posto c'è una sfida a tempo.
-      if (dueFattori.attiva) {
+      // F-236: per un ruolo che lo richiede la password non basta. La sessione appena creata da
+      // Better Auth si elimina (il cookie non arriva al client) e al suo posto c'è una sfida a
+      // tempo con un codice inviato per email.
+      if (serveCodice) {
         await (await auth.$context).internalAdapter.deleteSession(response.token);
-        const sfida = nuovoTokenSfida();
-        await creaSfidaDueFattori(
-          db,
-          sfida.hash,
-          response.user.id,
-          new Date(Date.now() + DURATA_SFIDA_SECONDI * 1000),
-        );
-        aggiungiCookie(reply, cookieSfida(sfida.token));
-        return reply.send({ esito: 'codice_richiesto' as const });
+        return avviaSfidaCodiceEmail(dipendenze, req, reply, response.user.id);
       }
       await auditNuovaSessione(auth, response.token, () =>
         auditAccesso(db, { azione: 'login', utenteId: response.user.id, ...meta }),
       );
       copiaCookie(reply, headers);
-      return reply.send({
-        esito: 'accesso' as const,
-        utente: utentePubblico(response.user),
-        attivaDueFattori: dueFattori.richiesta,
-      });
+      return reply.send({ esito: 'accesso' as const, utente: utentePubblico(response.user) });
     },
   );
 
@@ -437,13 +417,9 @@ export function rotteAuth(istanza: FastifyInstance, dipendenze: DipendenzeAuth):
       });
       if (!response) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       copiaCookie(reply, headers);
-      const [membership, dueFattori] = await Promise.all([
-        membershipAttive(db, response.user.id),
-        statoDueFattori(db, response.user.id),
-      ]);
+      const membership = await membershipAttive(db, response.user.id);
       return reply.send({
         utente: utentePubblico(response.user),
-        dueFattori,
         membership: membership.map((m) => ({ ...m, validoAl: m.validoAl?.toISOString() ?? null })),
       });
     },

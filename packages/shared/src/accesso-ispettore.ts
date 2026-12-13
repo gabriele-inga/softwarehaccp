@@ -15,6 +15,8 @@ export const SEZIONI_ACCESSO_ISPETTORE = [
   'registri',
   'nc',
   'pulizie',
+  /** F-222: esiti delle analisi di laboratorio del periodo, con i referti. */
+  'analisi',
   'documenti',
   'attestati',
   'ddt',
@@ -138,6 +140,8 @@ export const schemaVistaIspettore = z
     nc: sezioniIspezione.nc,
     /** F-173: pulizie e sanificazioni del periodo con l'addetto (al più `MAX_PULIZIE_ISPEZIONE`). */
     pulizie: sezioniIspezione.pulizie.unwrap().nullable(),
+    /** F-222: esiti delle analisi di laboratorio campionate nel periodo, con i referti. */
+    analisi: sezioniIspezione.analisi,
     documenti: z
       .array(
         z.object({

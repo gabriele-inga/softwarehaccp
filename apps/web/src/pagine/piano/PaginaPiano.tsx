@@ -19,6 +19,7 @@ import { Proposte } from './Proposte.js';
 import { EsportaPiano } from './EsportaPiano.js';
 import { Revisioni } from './Revisioni.js';
 import { queryContesto } from '../../api/query.js';
+import { RiquadroRiesame } from '../riesame/PaginaRiesame.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId');
 const bottoneIcona =
@@ -352,6 +353,8 @@ export function PaginaPiano() {
           onVersione={setVersione}
         />
       ) : null}
+      {/* F-228: riesame periodico del piano. */}
+      {d ? <RiquadroRiesame tenantId={tenantId} pianoId={pianoId} /> : null}
       {d?.piano.versione &&
       ['scrittura', 'gestione'].includes(contesto.data?.permessi.export.livello ?? '') ? (
         <EsportaPiano
