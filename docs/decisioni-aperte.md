@@ -21,7 +21,7 @@ Contesto già deciso, da non riaprire qui:
 | A4 | Q-109 Lingue aggiuntive | **Deciso (2026-12-13):** inglese per l'interfaccia operatore dopo il lancio; altre lingue a richiesta | F-109 |
 | A5 | Q-112 Docker nei test | **Deciso (2026-12-13):** Q-112 chiusa; **Docker eliminato ovunque, produzione compresa**; il modo di installare sul VPS lo decidono Gabriele e Robert | F-016, F-090, F-091, F-092, F-093 |
 | B6 | Q-022 Avvertenza legale | **Scheda pronta (2026-12-13):** impostazione «due livelli + avvisi sulle bozze» da proporre al legale | F-089 |
-| B7 | Privacy, termini, DPA | da preparare | F-083 |
+| B7 | Privacy, termini, DPA | **Scheda pronta (2026-12-13):** elenco dei documenti e dati tecnici; sub-responsabili con autorizzazione generale e preavviso; modello di informativa per i dipendenti dei clienti | F-083 |
 | B8 | Q-021 Controllo dei lavoratori | da preparare | — |
 | B9 | Q-208 Vista dell'ispettore dal QR | da preparare | F-172 (fatta col default) |
 | B10 | Contenuti HACCP Q-001…Q-026 | da preparare | F-084, F-101, F-106, F-107, F-114 |
@@ -279,3 +279,81 @@ Blocca F-089, che serve per pubblicare.
   - «Accettazione versionata dei termini con approvazione specifica delle clausole (artt. 1341–1342 c.c.)» (S–M);
   - «Avviso bozza sui documenti generati da modelli» (S);
   - «Dati del fornitore del servizio configurabili (ragione sociale, P.IVA, sede, PEC) mostrati in termini, privacy e piè del sito» (S).
+
+### B7. Privacy, condizioni d'uso e DPA con i clienti (per il legale)
+
+**Domanda per il legale:** scrivere i documenti che servono a pubblicare il servizio, sapendo che il fornitore ha due ruoli:
+- è **titolare** per i dati di account, accesso e sicurezza degli utenti, e per i visitatori del sito;
+- è **responsabile del trattamento** (art. 28 GDPR) per tutto ciò che le aziende clienti inseriscono nel programma. Le aziende restano titolari (default di Q-204).
+
+**Documenti da preparare:**
+
+| # | Documento | Note |
+|---|---|---|
+| 1 | Informativa privacy (art. 13 GDPR) per utenti e visitatori, con la parte sui cookie | Oggi solo cookie tecnici e `localStorage`. Il banner è solo informativo («Ho capito»), senza consenso. Da confermare con le [linee guida cookie del Garante del 10 giugno 2021](https://www.garanteprivacy.it/home/docweb/-/docweb-display/docweb/9677876) |
+| 2 | Termini di servizio | Vedi B6: indice, limitazione di responsabilità, doppia accettazione |
+| 3 | **Accordo sul trattamento (DPA, art. 28) con i clienti** | Base possibile: [clausole contrattuali tipo, decisione di esecuzione (UE) 2021/915](https://op.europa.eu/en/publication-detail/-/publication/2b85eb9d-c72b-11eb-a925-01aa75ed71a1), che coprono i requisiti dell'art. 28, par. 3 e 4. Allegati: categorie di dati e di interessati, finalità, misure di sicurezza (art. 32), sub-responsabili |
+| 4 | Elenco pubblico dei sub-responsabili | Già configurabile: variabile `SUB_RESPONSABILI` dell'api, mostrata in `/privacy` |
+| 5 | Registro dei trattamenti (art. 30), come titolare e come responsabile | Il legale valuta l'esenzione per le imprese sotto i 250 dipendenti: non vale se il trattamento non è occasionale |
+| 6 | Procedura per le violazioni di dati (artt. 33–34) | Il responsabile informa il titolare «senza ingiustificato ritardo» (art. 33, par. 2). Termine interno da fissare nel DPA |
+| 7 | **Modello di informativa per i dipendenti dei clienti** | Scelta di Gabriele (2026-12-13): lo scrive il legale e il cliente, che resta titolare, lo adatta. Copre l'uso del programma, i registri con il nome dell'autore, le foto, il PIN, l'idoneità alla manipolazione (F-220). Si collega a B8 |
+| 8 | Dati identificativi del fornitore sul sito | Ragione sociale, sede, P.IVA, PEC, REA: obblighi informativi dei servizi della società dell'informazione ([D.Lgs. 70/2003, art. 7](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2003-04-09;70), da verificare). Il fornitore va ancora indicato (B6) |
+| 9 | Valutazione d'impatto (art. 35)? | Da valutare: i clienti trattano dati di dipendenti, compresi dati legati alla salute ridotti al minimo (F-220, motivi da elenco chiuso, nessuna diagnosi) |
+
+**Scelta di impostazione per il DPA (Gabriele, 2026-12-13):** **autorizzazione generale ai sub-responsabili** con **preavviso** di ogni cambio e **diritto di opposizione** del cliente, fino al recesso. È lo schema previsto dalle clausole tipo; i giorni di preavviso li fissa il legale.
+
+**Dati tecnici da consegnare al legale** (stato del codice al 2026-12-13):
+
+- **Hosting:** VPS in UE. Provider da scegliere, per esempio Hetzner (Germania). **Senza Docker** (A5); modo di installazione da decidere.
+- **Possibili sub-responsabili** (l'elenco definitivo dipende dalle scelte di A1 e A5):
+  - provider del VPS;
+  - provider SMTP per le email (variabile `SMTP_URL`, «provider UE», da scegliere). Le email contengono solo titolo e link;
+  - storage dei file: disco del VPS oppure S3 UE;
+  - destinazione dei backup off-site (`RESTIC_REPOSITORY`, da scegliere, Q-113);
+  - monitoraggio degli errori: Sentry (regione UE) o GlitchTip self-hosted, **spento di default** (`ERROR_TRACKING_DSN`). Invia solo identificativi tecnici e maschera le email;
+  - fornitore AI per F-141, quando sarà scelto (A1);
+  - servizi push dei browser: Google FCM, Apple, Mozilla, Microsoft (`SERVIZI_PUSH`). Ricevono un messaggio **cifrato** `{titolo, corpo, link}` e l'indirizzo del dispositivo. Il legale valuta se vanno elencati come sub-responsabili.
+  - **Nessun'altra chiamata esterna:** font serviti in locale, banca dati Ciqual locale, nessuna CDN.
+- **Backup** (F-091, in corso): restic cifrato con dump del database, file e ancore dell'audit.
+  - ogni giorno alle 02:15 (Europe/Rome), prova di ripristino il giorno 1 di ogni mese;
+  - conservazione d'esempio nel codice: 7 giornalieri, 4 settimanali, 12 mensili;
+  - backup fallito ⇒ allarme all'operatore.
+- **Conservazione e pulizie oggi:**
+  - sessioni e token di verifica cancellati 30 giorni dopo la scadenza;
+  - file di export cancellati dopo 7 giorni;
+  - caricamenti non confermati dopo 24 ore;
+  - **registrazioni, NC, audit log e notifiche mai cancellati** (Q-005 aperta, B10);
+  - log applicativi «90 giorni (ESEMPIO)» in `docs/10`, ma senza una configurazione nel codice.
+- **Indirizzi IP e user agent** salvati in: log degli accessi (`audit_accessi`), audit log, sessioni, firme grafometriche. Nessuna cancellazione automatica.
+- **Dati personali trattati per conto dei clienti:**
+  - utenti: email, nome, cognome, ruolo, PIN in hash argon2id;
+  - addetti: nome, cognome, mansione, data di cessazione;
+  - attestati di formazione con file;
+  - **idoneità alla manipolazione** (F-220): motivo da elenco chiuso, senza testo libero né diagnosi, visibile solo ad Admin e Responsabile HACCP, conservazione configurabile;
+  - autore e orari delle registrazioni (dispositivo e server);
+  - foto sulle registrazioni (l'app avvisa «non fotografare persone»);
+  - firme: hash del contenuto ed eventuale firma disegnata (PNG);
+  - dati del titolare dell'azienda: nome, codice fiscale, telefono, email;
+  - clienti e fornitori: ragione sociale, P.IVA, indirizzi, referenti.
+  - **Nessuna geolocalizzazione**: la bloccano gli header di sicurezza.
+- **Disdetta:**
+  - stati «sospeso» (sola lettura) e «disdetto» (nessun accesso);
+  - **export completo** in ZIP (F-080, solo Admin): tabelle JSON/CSV, file e PDF;
+  - la **cancellazione** dei dati dopo la disdetta **non è implementata**. Il percorso «sola lettura per N giorni → export → cancellazione» è da confermare (Q-204, `docs/10`).
+- **Diritti degli interessati:**
+  - «I miei dati» (`GET /me/dati-personali`) esporta account, preferenze, accessi, registrazioni e firme dell'utente (accesso e portabilità);
+  - i dati del titolare si esportano e si cancellano;
+  - la cancellazione dell'utente (art. 17) dipende da F-084 (B10, gruppo 1).
+
+**Incongruenze trovate, da correggere** (per Robert):
+- `docs/10-gdpr-sicurezza.md` dice che i file di export si cancellano dopo 30 giorni, il codice dopo 7 (`packages/shared/src/export.ts`).
+- La conservazione dei backup nel codice (7/4/12) non coincide con il default di Q-206 (copia settimanale off-site conservata 90 giorni). Va scelta una delle due e allineato il documento.
+- `infra/README.md` e la compose citano `infra/.env.prod.example`, che non esiste. Diventa superato con l'eliminazione di Docker (A5).
+- `docs/04-architettura.md` cita Uptime Kuma, che non è nella compose (F-092).
+
+**Cosa sblocca e da riportare (decide Robert):**
+- Testi definitivi di `/privacy` e `/termini`: completano F-083.
+- Feature nuove suggerite:
+  - «Cancellazione dei dati del cliente dopo la disdetta, con periodo di sola lettura e export» (dipende da Q-204/Q-005);
+  - «Pagina pubblica del DPA e avviso ai clienti dei cambi di sub-responsabile»;
+  - «Modello di informativa per i dipendenti scaricabile dall'azienda» (testo del legale).
