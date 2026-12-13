@@ -487,6 +487,8 @@ export {
 } from './codice-email.js';
 // F-204: lotti di produzione con codice da formato configurabile.
 export * from './lotti-produzione.js';
+// F-106: regole di conservazione e report dei dati oltre il periodo.
+export * from './conservazione.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {
