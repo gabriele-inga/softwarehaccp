@@ -90,6 +90,12 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     titolo: `Procedura ${marca}`,
     sedeId,
   });
+  // F-210 (corsia A): bozza del manuale di autocontrollo della sede.
+  const manuale = await chiama('PUT', `${t}/sedi/${sedeId}/manuale-autocontrollo`, admin, {
+    tipologia: 'bar',
+    capitoli: { prodotti: `Prodotti ${marca}` },
+  });
+  expect(manuale.statusCode).toBe(200);
   // F-204 (corsia A): lotto di produzione della sede con codice marcato (ricetta aziendale).
   const ricetta = (
     await chiama('POST', `${t}/ricette`, admin, { nome: `Prodotto ${randomUUID()}` })
@@ -103,6 +109,26 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     linea: `Linea ${marca}`,
   });
   expect(lottoProduzione.statusCode).toBe(201);
+  // F-205 (corsia A): spedizione della sede con documento marcato (il cliente è aziendale,
+  // quindi senza marca).
+  const cliente = (
+    await chiama('POST', `${t}/clienti-spedizioni`, admin, {
+      ragioneSociale: `Cliente ${randomUUID()}`,
+    })
+  ).json<{ id: string }>();
+  const spedizione = await chiama('POST', `${t}/sedi/${sedeId}/spedizioni`, admin, {
+    clienteId: cliente.id,
+    speditaIl: '2026-12-13',
+    documento: `DDT ${marca}`,
+    righe: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id, quantita: 1 }],
+  });
+  expect(spedizione.statusCode).toBe(201);
+  // F-206 (corsia A): lotto marcato bloccato dal richiamo (compare nell'albero e nella ricerca).
+  const blocco = await chiama('POST', `${t}/sedi/${sedeId}/tracciabilita/blocco`, admin, {
+    lotti: [{ lottoProduzioneId: lottoProduzione.json<{ id: string }>().id }],
+    motivo: `Richiamo ${marca}`,
+  });
+  expect(blocco.json()).toEqual({ modificati: 1 });
 }
 
 beforeAll(async () => {

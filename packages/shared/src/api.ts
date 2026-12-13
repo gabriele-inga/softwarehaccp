@@ -165,4 +165,14 @@ export const schemaScaricamento = z
   .object({ url: z.string(), scadeIl: z.iso.datetime({ offset: true }) })
   .meta({ id: 'Scaricamento' });
 
+/**
+ * F-237: scopo della richiesta dell'URL firmato. `anteprima` = il visualizzatore del software
+ * legge il contenuto (fetch, nessun download): stessi permessi, evento `anteprima` nell'audit e
+ * rifiuto dei file non ancora verificati dall'antivirus. Senza parametro: `scarica`.
+ */
+export const SCOPI_SCARICAMENTO = ['scarica', 'anteprima'] as const;
+export const schemaScopoScaricamento = z.object({
+  scopo: z.enum(SCOPI_SCARICAMENTO).optional(),
+});
+
 export const schemaParametriFile = z.object({ tenantId: z.uuid(), fileId: z.uuid() });

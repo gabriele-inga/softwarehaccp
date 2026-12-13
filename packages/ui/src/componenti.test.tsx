@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Avviso } from './Avviso.js';
 import { Badge } from './Badge.js';
 import { AreaTesto, CampoTesto, Selezione } from './Controlli.js';
+import { Dialogo } from './Dialogo.js';
 import { classiRigaElenco, ElencoRighe } from './Elenco.js';
 import { IndicatoreStato } from './IndicatoreStato.js';
 import { ContenitorePagina, IntestazionePagina } from './Pagina.js';
@@ -235,5 +236,42 @@ describe('ElencoRighe e tabella (F-201)', () => {
     expect(classiTabella.intestazione).toContain('bg-superficie-tenue');
     expect(classiTabella.riga).toContain('border-b');
     expect(classiTabella.tabella).toContain('w-full');
+  });
+});
+
+describe('Dialogo', () => {
+  it('modale etichettato: si apre, mette il focus su data-autofocus, Esc chiede la chiusura', () => {
+    let chiusure = 0;
+    const { rerender } = render(
+      <Dialogo
+        aperto={false}
+        onChiudi={() => (chiusure += 1)}
+        titolo="Anteprima"
+        descrizione="Nota"
+        azioni={<Pulsante data-autofocus>Chiudi</Pulsante>}
+      >
+        <p>Contenuto</p>
+      </Dialogo>,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Contenuto')).toBeNull();
+    rerender(
+      <Dialogo
+        aperto
+        onChiudi={() => (chiusure += 1)}
+        titolo="Anteprima"
+        descrizione="Nota"
+        azioni={<Pulsante data-autofocus>Chiudi</Pulsante>}
+      >
+        <p>Contenuto</p>
+      </Dialogo>,
+    );
+    const d = screen.getByRole('dialog', { name: 'Anteprima' });
+    expect(d.getAttribute('aria-modal')).toBe('true');
+    expect(d.getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByText('Contenuto')).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chiudi' }));
+    fireEvent.keyDown(d, { key: 'Escape' });
+    expect(chiusure).toBe(1);
   });
 });
