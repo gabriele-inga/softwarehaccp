@@ -103,6 +103,10 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Vedere le spedizioni della sede e il CSV: `registri` in lettura; registrarle: `registri` in scrittura (anche il Dipendente); eliminarle: approvazione su `registri`.
 - Capacità dedicate (profili "Produzione" e "Magazzino") con F-248.
 
+## Codici lotto interni delle materie prime (F-240, corsia A)
+- Formato del codice interno dei lotti ricevuti e codici delle materie prime: `config_registri` in scrittura; lettura anche con `registri` in scrittura.
+- Scrivere a mano il codice interno all'arrivo (o lasciarlo generare): `registri` in scrittura sulla sede, come gli altri dati del lotto ricevuto.
+
 ## Tracciabilità fino ai clienti e richiamo (F-206, corsia A)
 - Vedere l'albero, cercare i lotti, scaricare il CSV (anche di simulazione): `registri` in lettura sulla sede.
 - Bloccare i lotti coinvolti, bloccare o sbloccare un lotto ricevuto: approvazione su `registri` (Admin, Responsabile HACCP, Consulente; il Dipendente no).

@@ -133,6 +133,7 @@ const SOLO_AGGIUNTE = [
   'procedura_versione',
   'lotto_produzione_consumo',
   'spedizione_riga',
+  'lotto_interno',
   // ── fine corsia A ──
   // ── corsia B ──
   'etichetta_interna',
@@ -280,6 +281,8 @@ const GRANT_ATTESI: Record<string, string> = {
   spedizione: 'SIUD',
   spedizione_riga: 'SI',
   lotto_blocco: 'SID',
+  codice_materia_prima: 'SIUD',
+  lotto_interno: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

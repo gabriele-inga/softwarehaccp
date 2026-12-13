@@ -5,6 +5,7 @@
  */
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
+import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
@@ -41,4 +42,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaSpedizioni(ctx);
   // F-206: spedizione del lotto che consuma la mozzarella MZ-0915 (albero fino ai clienti).
   await seminaTracciabilita(ctx);
+  // F-240: formato del codice interno dei lotti ricevuti e un ricevimento che lo genera.
+  await seminaCodiciLottoMaterie(ctx);
 }

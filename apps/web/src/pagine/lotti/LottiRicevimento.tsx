@@ -12,6 +12,7 @@ interface RigaModulo {
   chiave: number;
   materiaPrimaId: string;
   codice: string;
+  codiceInterno: string;
   scadenza: string;
   tmc: boolean;
   quantita: string;
@@ -20,6 +21,7 @@ const vuota = (chiave: number): RigaModulo => ({
   chiave,
   materiaPrimaId: '',
   codice: '',
+  codiceInterno: '',
   scadenza: '',
   tmc: false,
   quantita: '',
@@ -55,6 +57,7 @@ export function LottiRicevimento({
       .map((r) => ({
         materiaPrimaId: r.materiaPrimaId,
         codice: r.codice.trim(),
+        codiceInterno: r.codiceInterno.trim() || null,
         scadenza: r.scadenza || null,
         tipoScadenza: r.tmc ? 'tmc' : 'scadenza',
         quantita: r.quantita ? Number(r.quantita.replace(',', '.')) : null,
@@ -80,7 +83,10 @@ export function LottiRicevimento({
         </h2>
         <ul className="flex flex-col gap-1">
           {salvati.map((l) => (
-            <li key={l.id}>{t('voce', { materia: l.materia, codice: l.codice })}</li>
+            <li key={l.id}>
+              {t('voce', { materia: l.materia, codice: l.codice })}
+              {l.codiceInterno ? ` · ${t('interno', { codice: l.codiceInterno })}` : null}
+            </li>
           ))}
         </ul>
       </section>
@@ -122,6 +128,15 @@ export function LottiRicevimento({
             value={r.codice}
             onChange={(e) => {
               cambia(r.chiave, { codice: e.target.value });
+            }}
+          />
+          <Campo
+            etichetta={t('codiceInterno')}
+            aiuto={t('aiutoCodiceInterno')}
+            value={r.codiceInterno}
+            spellCheck={false}
+            onChange={(e) => {
+              cambia(r.chiave, { codiceInterno: e.target.value });
             }}
           />
           <Campo

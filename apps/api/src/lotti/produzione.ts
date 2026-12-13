@@ -13,10 +13,13 @@ import {
   consumiDi,
   creaLottoProduzione,
   durataProdotto,
+  elencoCodiciMateria,
   elencoCodiciProdotto,
   elencoLottiProduzione,
   eliminaLottoProduzione,
+  leggiCodiceMateria,
   leggiCodiceProdotto,
+  leggiMateriaPrima,
   leggiFormatoCodiceLotto,
   leggiLottoProduzione,
   leggiRicetta,
@@ -24,6 +27,7 @@ import {
   nomiUtenti,
   prossimoProgressivo,
   registraConsumi,
+  salvaCodiceMateria,
   salvaCodiceProdotto,
   salvaFormatoCodiceLotto,
   spedizioniDiLotto,
@@ -43,6 +47,7 @@ import {
   lottoUtilizzabile,
   schemaCambioStatoLotto,
   schemaConfigCodiceLotto,
+  schemaConfigCodiceLottoMateria,
   schemaDatiCodiceProdotto,
   schemaDatiFormatoCodiceLotto,
   schemaDatiLottoProduzione,
@@ -207,6 +212,121 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
         });
         return formatoPubblico(f);
       });
+    },
+  );
+
+  // F-240: formato del codice lotto interno dei lotti ricevuti e codici delle materie prime.
+  app.get(
+    '/codici-lotto/materie',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Formato del codice lotto interno dei lotti ricevuti e codici delle materie prime',
+        security: [{ sessione: [] }],
+        response: { 200: schemaConfigCodiceLottoMateria, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiediLetturaFormato(ctx);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const f = await leggiFormatoCodiceLotto(tx, 'materia_prima');
+        return {
+          formato: f ? formatoPubblico(f) : null,
+          materie: await elencoCodiciMateria(tx),
+        };
+      });
+    },
+  );
+
+  app.put(
+    '/codici-lotto/materie/formato',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Imposta il formato del codice lotto interno dei lotti ricevuti',
+        security: [{ sessione: [] }],
+        body: schemaDatiFormatoCodiceLotto,
+        response: { 200: schemaFormatoCodiceLotto, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const prima = await leggiFormatoCodiceLotto(tx, 'materia_prima');
+        const f = await salvaFormatoCodiceLotto(tx, {
+          tenantId: ctx.tenantId,
+          tipo: 'materia_prima',
+          formato: req.body.formato,
+          azzeramento: req.body.azzeramento,
+          perProdotto: req.body.perProdotto,
+          aggiornatoDa: ctx.userId,
+        });
+        await audit(tx, contestoAudit(ctx), {
+          azione: prima ? 'modifica' : 'crea',
+          entitaTipo: 'formato_codice_lotto',
+          entitaId: f.id,
+          prima: prima
+            ? {
+                formato: prima.formato,
+                azzeramento: prima.azzeramento,
+                perProdotto: prima.perProdotto,
+              }
+            : null,
+          dopo: {
+            tipo: 'materia_prima',
+            formato: f.formato,
+            azzeramento: f.azzeramento,
+            perProdotto: f.perProdotto,
+          },
+        });
+        return formatoPubblico(f);
+      });
+    },
+  );
+
+  app.put(
+    '/codici-lotto/materie/:materiaPrimaId',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Assegna o toglie il codice di una materia prima per il codice lotto interno',
+        security: [{ sessione: [] }],
+        params: z.object({ tenantId: z.uuid(), materiaPrimaId: z.uuid() }),
+        body: schemaDatiCodiceProdotto,
+        response: { 204: z.null(), ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      richiedi(ctx, 'config_registri', 'scrittura');
+      const { materiaPrimaId } = req.params;
+      await withTenant(db, contestoDb(ctx), async (tx) => {
+        if (!(await leggiMateriaPrima(tx, materiaPrimaId))) throw nonTrovato();
+        const prima = await leggiCodiceMateria(tx, materiaPrimaId);
+        const ok = await salvaCodiceMateria(tx, {
+          tenantId: ctx.tenantId,
+          materiaPrimaId,
+          codice: req.body.codice,
+          utenteId: ctx.userId,
+        });
+        if (!ok)
+          throw new ErroreApi(
+            409,
+            'CODICE_MATERIA_OCCUPATO',
+            'Codice già usato da un’altra materia prima',
+          );
+        if (prima !== req.body.codice)
+          await audit(tx, contestoAudit(ctx), {
+            azione: 'modifica',
+            entitaTipo: 'codice_materia_prima',
+            entitaId: materiaPrimaId,
+            prima: { codice: prima },
+            dopo: { codice: req.body.codice },
+          });
+      });
+      return reply.code(204).send(null);
     },
   );
 

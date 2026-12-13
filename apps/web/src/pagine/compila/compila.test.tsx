@@ -209,6 +209,7 @@ function rispondi(dati: object = compilazione) {
               ricevutoIl: new Date().toISOString(),
               esaurito: false,
               bloccato: false,
+              codiceInterno: null,
               motivoBlocco: null,
             })),
           },
@@ -595,6 +596,7 @@ describe('compilazione rapida', () => {
         {
           materiaPrimaId: MP,
           codice: 'L123',
+          codiceInterno: null,
           scadenza: '2026-10-15',
           tipoScadenza: 'scadenza',
           quantita: 2.5,

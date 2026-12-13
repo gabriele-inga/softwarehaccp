@@ -97,6 +97,7 @@ export const testiLottiProduzione = {
       LOTTO_RIUSATO: 'Il lotto è stato usato in un’altra produzione: non si può eliminare.',
       LOTTO_SPEDITO: 'Il lotto è stato spedito a un cliente: non si può eliminare.',
       CODICE_PRODOTTO_OCCUPATO: 'Codice già assegnato a un altro prodotto.',
+      CODICE_MATERIA_OCCUPATO: 'Codice già assegnato a un’altra materia prima.',
     },
   },
   codiciLotto: {
@@ -147,5 +148,20 @@ export const testiLottiProduzione = {
     codiceSalvato: 'Codice salvato.',
     nessunaRicetta: 'Nessun prodotto: crea prima una ricetta.',
     tipoSemilavorato: 'semilavorato',
+    // F-240: codice lotto interno dei lotti ricevuti.
+    sezioneProduzione: 'Lotti di produzione',
+    sezioneMaterie: 'Lotti ricevuti (codice interno)',
+    spiegazioneMaterie:
+      'All’arrivo ogni lotto ricevuto può avere un codice interno, unico nell’azienda, oltre al lotto del fornitore (che può ripetersi). Se il codice interno non viene indicato a mano, si genera con questo formato; senza formato resta vuoto.',
+    nessunFormatoMaterie:
+      'Nessun formato impostato: i lotti ricevuti hanno solo il lotto del fornitore (o il codice interno indicato a mano).',
+    perMateria: 'Progressivo separato per ogni materia prima',
+    prodMateria: 'codice della materia prima',
+    anteprimaNotaMateria:
+      'Con la data di oggi, il primo progressivo e il codice materia prima «{{prodotto}}».',
+    materie: 'Codici delle materie prime',
+    spiegazioneMaterieCodici:
+      'Usati dal segnaposto {PROD}: lettere, cifre, punto e trattino, al massimo 20 caratteri. Una materia prima senza codice riceve i lotti senza codice interno.',
+    nessunaMateria: 'Nessuna materia prima: aggiungila nell’anagrafica.',
   },
 };

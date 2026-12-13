@@ -110,6 +110,7 @@ const lotto = () => ({
   ricevutoIl: '2026-10-02T08:00:00.000Z',
   esaurito,
   bloccato: false,
+  codiceInterno: null,
   motivoBlocco: null,
 });
 function rispondi(livello = 'scrittura') {

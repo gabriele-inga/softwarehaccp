@@ -40,6 +40,11 @@ export const schemaRigaLotto = z.object({
   unita: testo(20).nullable().optional(),
   /** Vuoto: il fornitore del ricevimento. */
   fornitoreId: z.uuid().nullable().optional(),
+  /** F-240: codice lotto interno; vuoto: generato dal formato dell'azienda, se impostato. */
+  codiceInterno: testo(60)
+    .regex(/^[A-Za-z0-9._/-]+$/, { error: 'Solo lettere, cifre, punto, barra e trattino' })
+    .nullable()
+    .optional(),
 });
 export type RigaLotto = z.input<typeof schemaRigaLotto>;
 export const schemaNuoviLotti = z.object({ righe: z.array(schemaRigaLotto).min(1).max(50) });
@@ -50,7 +55,10 @@ export const schemaLotto = z
     sedeId: z.uuid(),
     materiaPrimaId: z.uuid(),
     materia: z.string(),
+    /** Lotto del fornitore (ripetibile). */
     codice: z.string(),
+    /** F-240: codice lotto interno, unico nell'azienda. */
+    codiceInterno: z.string().nullable(),
     scadenza: z.iso.date().nullable(),
     tipoScadenza: z.enum(TIPI_SCADENZA_LOTTO).nullable(),
     quantita: z.number().nullable(),
