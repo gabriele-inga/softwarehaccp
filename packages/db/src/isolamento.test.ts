@@ -165,6 +165,7 @@ const MAI_CANCELLATI = [
   'procedura',
   'formato_codice_lotto',
   'contatore_codice_lotto',
+  'regola_conservazione',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -272,6 +273,7 @@ const GRANT_ATTESI: Record<string, string> = {
   codice_prodotto: 'SIUD',
   lotto_produzione: 'SIUD',
   lotto_produzione_consumo: 'SI',
+  regola_conservazione: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

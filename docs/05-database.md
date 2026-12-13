@@ -421,3 +421,13 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 `lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
+
+### Conservazione dei dati (F-106, corsia A)
+
+`regola_conservazione` (🏢 aziendale, una per `categoria` di `CATEGORIE_CONSERVAZIONE` in
+`@haccp/shared`): `mesi` int null (1–1200; **nullo = conservazione illimitata**, il default perché
+nessuna norma fissa una durata: `docs/ricerche/F-106-conservazione-dati.md`), `aggiornata_da`,
+`aggiornata_il`; unica per `(tenant_id, categoria)`. Serve solo al report dei dati "oltre il
+periodo": nessuna cancellazione automatica. RLS + FORCE e `tenant_isolation`; GRANT `SELECT,
+INSERT, UPDATE` (mai cancellata: si riporta a nullo). Migrazione `0183_regola_conservazione.sql`
+(tabella e RLS nello stesso file).

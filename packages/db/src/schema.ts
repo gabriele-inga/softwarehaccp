@@ -3301,6 +3301,33 @@ export const lottoProduzioneConsumo = pgTable(
   ],
 );
 
+/**
+ * F-106: durata di conservazione per categoria di dati, decisa dall'azienda. `mesi` nullo =
+ * conservazione illimitata (default: nessuna norma fissa una durata, vedi
+ * docs/ricerche/F-106-conservazione-dati.md). Serve solo al report "oltre il periodo": nessuna
+ * cancellazione automatica. Mai cancellata: si riporta a nullo.
+ */
+export const regolaConservazione = pgTable(
+  'regola_conservazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    /** Categoria di `CATEGORIE_CONSERVAZIONE` (`@haccp/shared`). */
+    categoria: text('categoria').notNull(),
+    mesi: integer('mesi'),
+    aggiornataDa: uuid('aggiornata_da')
+      .notNull()
+      .references(() => utente.id),
+    aggiornataIl: timestamp('aggiornata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('regola_conservazione_categoria_key').on(t.tenantId, t.categoria),
+    check('regola_conservazione_mesi', sql`${t.mesi} IS NULL OR ${t.mesi} BETWEEN 1 AND 1200`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 

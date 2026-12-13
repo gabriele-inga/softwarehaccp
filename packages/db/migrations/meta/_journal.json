@@ -1205,6 +1205,13 @@
       "when": 1797101822243,
       "tag": "0171_lotti_produzione_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1797182282522,
+      "tag": "0183_regola_conservazione",
+      "breakpoints": true
     }
   ]
 }
