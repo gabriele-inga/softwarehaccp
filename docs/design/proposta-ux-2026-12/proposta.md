@@ -1,10 +1,13 @@
 # Proposta: nuova impostazione di Registri HACCP su desktop e telefono
 
-Dicembre 2026 · corsia A · **in attesa dell'approvazione di Gabriele: nessun codice è stato scritto.**
+Dicembre 2026 · corsia A · **nessun codice è stato scritto.** Il 14/12/2026 Gabriele ha approvato
+l'impostazione (menu, pagine, telefono con barra a cinque voci) e ha chiesto una grafica diversa:
+la sua palette blu e superfici in vetro, in stile Apple, senza esagerare (sezione 6). Resta da
+approvare la grafica aggiornata.
 
 Anteprima da aprire nel browser: [`anteprima.html`](anteprima.html) (cruscotto e Documenti su desktop
-a 1440 e 1280 px, tre schermate del telefono, due palette a confronto). È una pagina statica con dati
-di esempio, non l'app.
+a 1440 e 1280 px, tre schermate del telefono, vetro leggero o più marcato a confronto). È una pagina
+statica con dati di esempio, non l'app.
 
 Riferimenti dati da Gabriele: il gestionale di Shopify e la dashboard di TraceLab, presi per
 impostazione e qualità, non per il marchio. Base di partenza: le osservazioni del collaudo
@@ -14,6 +17,7 @@ impostazione e qualità, non per il marchio. Base di partenza: le osservazioni d
 
 - **Desktop:** barra laterale scura con tutte le pagine raggruppate in cinque sezioni con icone;
   barra in alto con ricerca, emergenza, notifiche e l'utente; pagine a tutta larghezza.
+- **Grafica:** palette blu di Gabriele e superfici in vetro satinato (sezione 6).
 - **Telefono:** stessa grafica e stessi gruppi; «Altro» diventa «Menu» con ricerca, voci più usate
   e sezioni con icone; la pagina iniziale ha le azioni rapide.
 - **Profilo:** avatar con nome e ruolo in alto a destra, su desktop e telefono; lì dentro tutto ciò
@@ -103,9 +107,7 @@ Su telefono il menu del profilo si apre toccando l'avatar, come pannello dal bas
   del desktop, ognuna apribile, con icona per ogni voce; in fondo «Impostazioni». Niente più voci
   personali: sono nell'avatar.
 
-Alternativa per la barra in basso, se preferisci: un pulsante centrale «+» che apre le azioni
-rapide da ogni pagina, al posto di «Documenti» (che resterebbe nel Menu). La consiglio meno: toglie
-una voce usata da tutti i ruoli.
+Scartata il 14/12/2026 la variante con il pulsante centrale «+» al posto di «Documenti».
 
 ## 5. Struttura delle pagine
 
@@ -121,29 +123,48 @@ una voce usata da tutti i ruoli.
 Le spiegazioni lunghe in testa alle pagine si accorciano a una riga, con il resto dietro
 «Come funziona».
 
-## 6. Colori e tipografia
+## 6. Colori, vetro e tipografia
 
-Due palette nell'anteprima, stessa struttura:
+Scelta di Gabriele del 14/12/2026: palette blu e superfici in vetro satinato, in stile Apple, senza
+esagerare.
 
-| | A · Blu notte e petrolio (consigliata) | B · Indaco e viola |
+| Colore | Codice | Dove si usa |
 |---|---|---|
-| Barra laterale | dal blu notte `#0a1a2a` al petrolio scuro `#0b2c34` | dal blu notte `#0d102e` all'indaco scuro `#1c1a4c` |
-| Colore principale (pulsanti, voce attiva, link) | petrolio `#0f766e` | indaco `#4f46e5` |
-| Banner | sfumatura blu → petrolio → verde acqua | sfumatura indaco → viola |
-| Perché | È il verde petrolio che l'app usa già per marchio, link e icona: resta riconoscibile e non somiglia a TraceLab | È la più vicina a TraceLab; è anche la combinazione più diffusa tra i gestionali |
+| Frosted Blue | `#97DFF7` | luci dello sfondo e del banner, icona della voce attiva, pillola attiva nella barra del telefono |
+| Sky Blue | `#84C7E4` | luci dello sfondo |
+| Sky Reflection | `#72B0D1` | dettagli e bordi luminosi |
+| Steel Blue | `#5F98BF` | parte alta delle barre del grafico, bordo delle card al passaggio del mouse, avatar |
+| Steel Blue 2 | `#4C80AC` | sfumature intermedie; mai sotto testo bianco piccolo (contrasto 4,2:1) |
+| Baltic Blue | `#3A6999` | parte bassa della barra laterale, fine del banner |
+| Dusk Blue | `#275186` | colore principale: pulsanti, link, parte alta della barra laterale, inizio del banner |
 
-Comuni alle due:
+Dalla stessa tinta vengono i testi: principale `#10294a`, secondario `#3f5576`, terziario `#566b8a`.
 
-- **Fondo** grigio freddo molto chiaro `#f3f5f8`, **schede** bianche con bordo leggero e angoli da
-  14 px, **barra in alto** bianca.
-- **Stati** invariati: verde nei limiti, giallo attenzione, rosso fuori limite, sempre con icona e
-  testo.
-- **Icone degli indicatori** su riquadro colorato tenue (petrolio, blu, ambra, rosso): il colore
-  distingue il tipo di informazione, non lo stato.
+Regole del vetro:
+
+- **Sfondo della pagina:** sfumatura chiarissima con luci morbide `#97DFF7` e `#84C7E4`. È ciò che il
+  vetro lascia intravedere.
+- **Barra laterale:** vetro blu (da Dusk Blue a Baltic Blue), staccata dal bordo, angoli da 22 px.
+- **Barra in alto, menu del profilo, pannelli, barra in basso del telefono:** vetro bianco con
+  sfocatura.
+- **Schede dei dati:** bianco al 72% con sfocatura leggera e bordo luminoso; angoli da 18 px. I testi
+  restano pieni e scuri.
+- **Banner:** sfumatura da Dusk Blue a Baltic Blue con una luce `#97DFF7` in un angolo; pulsanti in
+  vetro scuro con testo bianco, il primo bianco pieno.
+- **Limiti, per non esagerare:** gli stati (verde nei limiti, giallo attenzione, rosso fuori limite)
+  restano pieni, sempre con icona e testo; le tabelle fitte non scendono sotto il 72% di opacità;
+  dove il sistema chiede meno trasparenza, o il telefono è lento, le superfici tornano piene.
+- **Contrasti:** bianco su Dusk Blue 8:1, bianco su Baltic Blue 5,7:1, testo principale su scheda
+  oltre 12:1. Vanno aggiunti al test esistente `packages/ui/src/tema.test.ts`.
+
+Nell'anteprima c'è l'interruttore «Vetro leggero» / «Vetro più marcato» (schede al 72% oppure al
+46%). Consiglio il leggero: i numeri e le tabelle si leggono meglio.
+
+- **Icone degli indicatori** su riquadro tenue: azzurro per le informazioni, ambra e rosso solo dove
+  il dato chiede attenzione.
 - **Carattere:** resta Inter. Titolo di pagina 26 px, titolo di scheda 15 px, testo 14 px, numeri
   degli indicatori 31 px con cifre allineate, titoletti di sezione 11 px in maiuscolo spaziato.
-- **Tema scuro:** resta, con gli stessi token.
-- Contrasti del testo almeno 4,5:1, verificati dal test esistente `packages/ui/src/tema.test.ts`.
+- **Tema scuro:** resta; gli stessi blu su fondo blu notte, da disegnare nel passo 2.
 
 Tecnicamente cambia il blocco dei token in `packages/ui/src/tema.css`: le pagine prendono i colori
 da lì, quindi il grosso del cambio di grafica arriva senza toccarle una per una.
@@ -168,14 +189,18 @@ etichette, giacenze, contaminazione): ne cambia solo la posizione, non il conten
 `navigazione.ts` e `router.tsx` sono file comuni con i blocchi di corsia: serve l'accordo di Robert
 sul raggruppamento delle sue voci prima del passo 1.
 
-## 8. Decisioni che servono da Gabriele
+## 8. Decisioni
 
-1. **Palette:** A (consigliata) oppure B.
-2. **Telefono:** barra in basso a cinque voci come descritta, oppure la variante con il «+» centrale.
-3. **Nomi e gruppi del menu:** vanno bene le cinque sezioni e i nomi delle voci? Due punti
-   discutibili: «Attrezzature e strumenti» sotto «Verifiche e manutenzioni» invece che nelle
-   Impostazioni; «Fornitori» nelle Impostazioni invece che in «Produzione e lotti».
-4. **Corsia B:** via libera a posizionare nel menu anche le voci di Robert, d'accordo con lui.
+Prese da Gabriele il 14/12/2026:
+
+- **Impostazione:** approvata (menu a cinque sezioni, pagine, profilo in alto a destra).
+- **Colori:** la palette blu della sezione 6, con superfici in vetro.
+- **Telefono:** barra in basso a cinque voci.
+
+Ancora aperte:
+
+1. **Grafica aggiornata:** va bene così? Vetro leggero (consigliato) o più marcato?
+2. **Corsia B:** via libera a posizionare nel menu anche le voci di Robert, d'accordo con lui.
 
 Nota sul metodo: i fatti sul prodotto vengono dai documenti del repository e dal collaudo, non da
 un'intervista; approvando la proposta li confermi.
