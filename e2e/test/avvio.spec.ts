@@ -32,7 +32,7 @@ test('Avvio guidato: azienda, sede, invito, registri', async ({ page, dati }, in
   await expect(page.getByText(/Limiti e frequenze devono essere definiti/)).toBeVisible();
   await page.getByLabel('Temperatura di frigoriferi e congelatori').check();
   await page.getByRole('button', { name: 'Termina e vai alla pagina iniziale' }).click();
-  await expect(page.getByRole('banner')).toContainText('Osteria Avvio E2E');
+  await expect(page.getByTestId('azienda-attiva')).toContainText('Osteria Avvio E2E');
   await expect(page.getByText('Passo 4 di 4')).toBeHidden();
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,

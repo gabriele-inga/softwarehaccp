@@ -336,7 +336,9 @@ describe('tracciabilità fino ai clienti', () => {
     expect(risultati.violations).toEqual([]);
 
     // Registro.
-    fireEvent.click(screen.getByRole('link', { name: 'Registro dei richiami' }));
+    fireEvent.click(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Registro dei richiami' }),
+    );
     const voce = await screen.findByTestId('voce-richiamo');
     expect(within(voce).getByText(/Simulazione di richiamo · lotto POM-7/)).toBeDefined();
     expect(within(voce).getByText(/Durata 0:01:05/)).toBeDefined();

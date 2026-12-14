@@ -3,6 +3,7 @@ export const testiRicerca = {
   ricerca: {
     apri: 'Cerca in tutta l’app',
     apriConScorciatoia: 'Cerca in tutta l’app (Ctrl+K)',
+    scorciatoia: 'Ctrl K',
     titolo: 'Ricerca globale',
     campo: 'Cerca lotti, prodotti, materie prime, fornitori, documenti e pagine',
     segnaposto: 'Cerca lotti, prodotti, fornitori, pagine…',

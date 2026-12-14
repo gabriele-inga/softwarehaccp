@@ -18,7 +18,10 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   // Clienti delle spedizioni con i contatti per i richiami.
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Clienti delle spedizioni' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Clienti delle spedizioni' }),
@@ -28,7 +31,7 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   await expect(bar).toContainText(/\d+ spedizion[ei]/);
 
   // Spedizioni: quella dei dati demo e una nuova.
-  await page.getByRole('link', { name: 'Spedizioni', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Spedizioni', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Spedizioni' })).toBeVisible();
   const elenco = page.getByTestId('spedizione');
   await expect(elenco.filter({ hasText: 'DDT 1/2026 (demo)' })).toContainText('RAV-PROVA-1');
@@ -60,7 +63,10 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
 
   // A valle nel dettaglio del lotto: le spedizioni ai clienti; il lotto spedito non si elimina.
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Lotti di produzione' }).click();
   const rav = page.getByTestId('lotto-produzione').filter({ hasText: 'RAV-PROVA-1' });
   await rav.getByRole('button', { name: 'Dettagli' }).click();

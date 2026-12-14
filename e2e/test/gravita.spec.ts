@@ -8,7 +8,10 @@ test('Gravità delle NC dai dati demo', async ({ page }) => {
   await page.getByLabel('Password').fill(demo.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Gravità delle non conformità' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Gravità delle non conformità' }),

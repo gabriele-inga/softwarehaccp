@@ -10,6 +10,7 @@ test('I miei clienti: semaforo e cambio di azienda', async ({ page }) => {
   await expect(page).toHaveURL(`/t/${demo.tenantId}`);
 
   await page.goto(`/t/${demo.tenantId}/altro`);
+  await page.getByRole('button', { name: /Menu del profilo/ }).click();
   await page.getByRole('link', { name: 'I miei clienti' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'I miei clienti (2)' })).toBeVisible();
   const zafferano = page.getByRole('link', { name: 'Apri Zafferano Bistrot (demo)' });

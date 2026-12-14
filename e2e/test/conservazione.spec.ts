@@ -13,7 +13,10 @@ test('Conservazione dei dati: durate, report e salvataggio', async ({ page }, in
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Conservazione dei dati' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Conservazione dei dati' }),

@@ -178,7 +178,9 @@ describe('cruscotto di produzione', () => {
       screen.getByRole('link', { name: 'Elenco delle materie sotto scorta' }).getAttribute('href'),
     ).toBe(`/t/${T}/lotti#sotto-scorta`);
     expect(screen.getByRole('link', { name: 'Registro dei richiami' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Lotti di produzione' })).toBeDefined();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Lotti di produzione' }),
+    ).toBeDefined();
 
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },

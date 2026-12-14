@@ -12,12 +12,17 @@ test('Cruscotto della Responsabile', async ({ page }) => {
   await expect(page.getByText('Indice di completamento dei controlli')).toBeVisible();
   await page.getByRole('button', { name: '7 giorni' }).click();
   // Dai dati demo: almeno una NC aperta e un documento in scadenza.
-  await expect(page.getByRole('link', { name: 'Apri le non conformità' })).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'Apri le non conformità' }),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Apri le registrazioni fuori limite' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Registri' })).toBeVisible();
   await expect(page.getByLabel('Esito')).toHaveValue('non_conforme');
   await page.goBack();
-  await page.getByRole('link', { name: 'Controlli di oggi', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Controlli di oggi', exact: true })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,

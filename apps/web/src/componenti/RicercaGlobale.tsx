@@ -78,7 +78,14 @@ const eScorciatoia = (e: KeyboardEvent) =>
  * F-246: ricerca globale. Pulsante nell'intestazione (anche su smartphone) e scorciatoia
  * Ctrl+K / Cmd+K da ogni schermata dell'azienda. Alla chiusura il focus torna dove era.
  */
-export function RicercaGlobale({ tenantId }: { tenantId: string }) {
+/** `estesa` (F-261): su desktop il pulsante diventa un campo largo con la scorciatoia. */
+export function RicercaGlobale({
+  tenantId,
+  estesa = false,
+}: {
+  tenantId: string;
+  estesa?: boolean;
+}) {
   const { t } = useTranslation('ricerca');
   const [aperta, setAperta] = useState(false);
   const ritorno = useRef<HTMLElement | null>(null);
@@ -119,9 +126,22 @@ export function RicercaGlobale({ tenantId }: { tenantId: string }) {
         aria-label={t('apri')}
         title={t('apriConScorciatoia')}
         data-testid="apri-ricerca"
-        className="flex size-12 shrink-0 items-center justify-center rounded-lg text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo md:size-10"
+        className={classi(
+          'flex size-12 shrink-0 items-center justify-center rounded-md text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo',
+          estesa
+            ? 'md:h-10 md:w-64 md:justify-start md:gap-2 md:bg-superficie/60 md:px-3 md:shadow-pulsante lg:w-96'
+            : 'md:size-10',
+        )}
       >
-        <Search aria-hidden="true" className="size-6 md:size-5" />
+        <Search aria-hidden="true" className="size-6 shrink-0 md:size-5" />
+        {estesa ? (
+          <>
+            <span className="hidden min-w-0 truncate text-sm md:inline">{t('apri')}</span>
+            <kbd className="ml-auto hidden rounded-sm bg-superficie px-1.5 py-0.5 font-sans text-xs font-semibold text-neutro-600 shadow-pulsante lg:inline">
+              {t('scorciatoia')}
+            </kbd>
+          </>
+        ) : null}
       </button>
       {aperta ? <Palette tenantId={tenantId} onChiudi={chiudi} /> : null}
     </>

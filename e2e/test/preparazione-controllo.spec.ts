@@ -15,7 +15,10 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Cruscotto' })).toBeVisible();
 
-  await page.getByRole('link', { name: /Preparazione al controllo/ }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Preparazione al controllo/ })
+    .click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Preparazione al controllo' }),
   ).toBeVisible();
@@ -81,9 +84,12 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
   ).toBeVisible();
 
   // Dalla modalità ispezione.
-  await page.getByRole('link', { name: 'Apri la modalità ispezione' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Apri la modalità ispezione' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ispezione in corso' })).toBeVisible();
-  await page.getByRole('link', { name: 'Preparazione al controllo', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Preparazione al controllo', exact: true })
+    .click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Preparazione al controllo' }),
   ).toBeVisible();

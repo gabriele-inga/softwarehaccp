@@ -16,7 +16,10 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Strumenti di misura' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Strumenti di misura' })).toBeVisible();
   const sonda = page.getByRole('link', { name: /Sonda a infissione 1/ });

@@ -65,6 +65,6 @@ for (const email of [
     // F-235: tutti gli utenti demo entrano con la sola password.
     await page.getByRole('button', { name: 'Accedi' }).click();
     await expect(page).toHaveURL(`/t/${demo.tenantId}`);
-    await expect(page.getByRole('banner')).toContainText('Trattoria da Esempio S.r.l.');
+    await expect(page.getByTestId('azienda-attiva')).toContainText('Trattoria da Esempio S.r.l.');
   });
 }

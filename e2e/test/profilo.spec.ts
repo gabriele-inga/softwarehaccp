@@ -14,6 +14,7 @@ test('Profilo e sicurezza: dati dell’account, nessuna app di autenticazione', 
   await expect(page).toHaveURL(`/t/${tenantId}`);
 
   await page.goto(`/t/${tenantId}/altro`);
+  await page.getByRole('button', { name: /Menu del profilo/ }).click();
   await page.getByRole('link', { name: 'Profilo e sicurezza' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Profilo e sicurezza' })).toBeVisible();
   await expect(page.getByText(u.email)).toBeVisible();

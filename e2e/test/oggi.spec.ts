@@ -10,7 +10,7 @@ test('Oggi: i controlli attesi della sede, da fare ora', async ({ page, dati }) 
   await page.getByRole('button', { name: 'Accedi' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('Via Roma 1');
+  await expect(page.getByTestId('azienda-attiva')).toContainText('Via Roma 1');
   const daFare = page.getByRole('region', { name: 'Da fare' });
   // La finestra aperta ora (le altre di Frigo carni sono "più tardi").
   await expect(

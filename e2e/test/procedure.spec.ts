@@ -17,7 +17,10 @@ test('Procedure operative: catalogo, procedura in vigore, manuale e adozione con
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Procedure operative', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Procedure operative' })).toBeVisible();
 

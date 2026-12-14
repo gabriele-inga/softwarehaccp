@@ -17,7 +17,10 @@ test('Cultura della sicurezza alimentare: riepilogo, comunicazioni, segnalazioni
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Cultura della sicurezza alimentare' }).first().click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Cultura della sicurezza alimentare' }),

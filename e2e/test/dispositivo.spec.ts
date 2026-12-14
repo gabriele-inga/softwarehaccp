@@ -18,10 +18,11 @@ test('Tablet condiviso: abbinamento, PIN e ritorno a "Chi sei?"', async ({ page,
   await page.getByLabel('PIN (4–6 cifre)').fill('1234');
   await page.getByRole('button', { name: 'Entra' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
-  await expect(page.getByRole('banner')).toContainText('Via Roma 1');
+  await expect(page.getByTestId('azienda-attiva')).toContainText('Via Roma 1');
 
   // "Esci" sul tablet riporta a "Chi sei?" (il dispositivo resta abbinato).
   await page.goto(`/t/${demo.tenantId}/altro`);
+  await page.getByRole('button', { name: /Menu del profilo/ }).click();
   await page.getByRole('button', { name: 'Esci' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Chi sei?' })).toBeVisible();
 });

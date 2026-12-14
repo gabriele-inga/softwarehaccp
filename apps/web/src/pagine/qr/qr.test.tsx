@@ -5,7 +5,7 @@
  */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -233,7 +233,9 @@ describe('QR', () => {
     });
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
     await apriPagina(`/t/${T}/oggi`);
-    fireEvent.click(await screen.findByRole('link', { name: 'Scansiona QR' }));
+    fireEvent.click(
+      await within(screen.getByRole('main')).findByRole('link', { name: 'Scansiona QR' }),
+    );
     expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
     expect(ferma).toHaveBeenCalled();
     const esito = await axe.run(document.documentElement, {

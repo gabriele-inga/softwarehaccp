@@ -17,7 +17,10 @@ test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo',
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Tracciabilità fino ai clienti' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Tracciabilità fino ai clienti' }),
@@ -49,7 +52,7 @@ test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo',
   await page.getByLabel(/^Esito/).fill('Cliente individuato');
   await page.getByRole('button', { name: 'Chiudi con questo esito' }).click();
   await expect(page.getByText(/^Durata \d+:\d\d:\d\d$/)).toBeVisible();
-  await page.getByRole('link', { name: 'Registro dei richiami' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Registro dei richiami' }).click();
   // Dai dati demo: una simulazione già chiusa sulla mozzarella.
   await expect(page.getByTestId('voce-richiamo').first()).toContainText('lotto MZ-0915');
 

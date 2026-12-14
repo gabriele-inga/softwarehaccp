@@ -17,7 +17,10 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   // Formato dei codici lotto dai dati demo, con l'anteprima.
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Formato dei codici lotto' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Formato dei codici lotto' }),
@@ -37,7 +40,10 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await expect(page.getByLabel('Codice di Ravioli ricotta e mozzarella (demo)')).toHaveValue('RAV');
 
   // Elenco dei lotti di produzione.
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Lotti di produzione' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Lotti di produzione' })).toBeVisible();
   const elenco = page.getByTestId('lotto-produzione');

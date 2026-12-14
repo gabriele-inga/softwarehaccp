@@ -34,6 +34,7 @@ import { testiAnalisi } from './it/analisi.js';
 import { testiProcedure } from './it/procedure.js';
 import { testiRicerca } from './it/ricerca.js';
 import { testiTema } from './it/tema.js';
+import { testiMenu } from './it/menu.js';
 import { testiAnteprima } from './it/anteprima.js';
 import { testiManualeAutocontrollo } from './it/manuale-autocontrollo.js';
 import { testiLottiProduzione } from './it/lotti-produzione.js';
@@ -119,6 +120,7 @@ export const it = {
   ...testiCultura,
   ...testiConservazione,
   ...testiCampoSegreto,
+  ...testiMenu,
 
   // ── fine corsia A ──
   // ── corsia B ──

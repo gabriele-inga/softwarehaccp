@@ -11,7 +11,7 @@ test('login con email e password: si entra nell’app', async ({ page, dati }, i
   await page.getByRole('button', { name: 'Accedi' }).click();
 
   await expect(page).toHaveURL(`/t/${tenantId}`);
-  await expect(page.getByRole('banner')).toContainText('Trattoria E2E');
+  await expect(page.getByTestId('azienda-attiva')).toContainText('Trattoria E2E');
   // Navigazione adatta al dispositivo: barra inferiore su smartphone, laterale su desktop.
   const mobile = info.project.name === 'mobile';
   await expect(page.getByTestId(mobile ? 'barra-inferiore' : 'sidebar')).toBeVisible();
