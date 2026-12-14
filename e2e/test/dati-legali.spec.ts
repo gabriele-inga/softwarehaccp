@@ -15,7 +15,10 @@ test('Titolare, SCIA e visura: consultazione, modifica e modalità ispezione', a
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Titolare, SCIA e visura' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Titolare, SCIA e visura' }),

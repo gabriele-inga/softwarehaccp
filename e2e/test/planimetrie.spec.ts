@@ -17,7 +17,10 @@ test('Planimetrie: pianta con flussi, disegno con i tocchi e modalità ispezione
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Planimetrie e flussi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Planimetrie e flussi' })).toBeVisible();
   const cucina = page.getByRole('img', { name: 'Pianta di Cucina' });

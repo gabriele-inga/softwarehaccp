@@ -18,7 +18,7 @@ afterEach(() => {
 
 const A = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const B = '4f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
-const ETICHETTE = ['Inizio', 'Registri', 'Non conformità', 'Documenti', 'Altro'];
+const ETICHETTE = ['Inizio', 'Registri', 'Non conformità', 'Documenti', 'Menu'];
 
 const json = (corpo: unknown) =>
   new Response(JSON.stringify(corpo), { headers: { 'content-type': 'application/json' } });
@@ -94,7 +94,7 @@ describe('Shell dell’azienda', () => {
     expect(within(screen.getByRole('banner')).getByText('Trattoria da Esempio')).toBeDefined();
   });
 
-  it('barra inferiore (≤ 5 voci, solo mobile) e sidebar (solo desktop) con le stesse voci', async () => {
+  it('barra inferiore (≤ 5 voci, solo mobile) e sidebar a sezioni (solo desktop)', async () => {
     rispondi();
     await apriPagina(`/t/${A}`);
     expect(VOCI_NAVIGAZIONE.length).toBeLessThanOrEqual(5);
@@ -105,25 +105,34 @@ describe('Shell dell’azienda', () => {
     const sidebar = screen.getByRole('navigation', { name: 'Navigazione principale' });
     expect(sidebar.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(sidebar.className).toContain('md:flex');
-    expect(etichette(sidebar)).toEqual(ETICHETTE);
+    // F-261: la sidebar elenca le voci delle sezioni; in fondo le impostazioni (pagina «Menu»).
+    expect(etichette(sidebar)).toEqual(
+      expect.arrayContaining(['Inizio', 'Registri', 'Non conformità', 'Documenti']),
+    );
+    expect(['Impostazioni', 'Menu']).toContain(etichette(sidebar).at(-1));
     // Barra inferiore (solo mobile): bersagli ≥ 48 px. Sidebar (solo desktop): voci compatte.
     for (const link of within(barra()).getAllByRole('link'))
       expect(link.className).toContain('min-h-16');
     for (const link of within(sidebar).getAllByRole('link'))
-      expect(link.className).toContain('min-h-10');
-    // F-200: "Altro" sta in fondo alla sidebar, separata dalle sezioni operative.
-    expect(within(sidebar).getByRole('link', { name: 'Altro' }).className).toContain('mt-auto');
-    expect(within(sidebar).getByRole('link', { name: 'Registri' }).className).not.toContain(
-      'mt-auto',
-    );
+      expect(link.className).toContain('min-h-9');
+    // I titoli delle sezioni non sono intestazioni: quelle restano delle pagine.
+    expect(within(sidebar).queryAllByRole('heading')).toEqual([]);
+    expect(within(sidebar).getByText('Oggi')).toBeDefined();
   });
 
-  it('F-200: barra superiore scura con il nome dell’app, ispezione e notifiche', async () => {
+  it('F-261: barra superiore con ricerca, notifiche e utente; il nome dell’app è nella sidebar', async () => {
     rispondi();
     await apriPagina(`/t/${A}`);
     const intestazione = screen.getByRole('banner');
-    expect(intestazione.className).toContain('bg-barra');
-    expect(intestazione.querySelector('p')?.textContent).toBe('Registri HACCP');
+    expect(intestazione.className).toContain('vetro-barra');
+    const sidebar = screen.getByRole('navigation', { name: 'Navigazione principale' });
+    expect(within(sidebar).getAllByText('Registri HACCP').length).toBeGreaterThan(0);
+    expect(
+      within(intestazione).getByRole('button', { name: 'Cerca in tutta l’app' }),
+    ).toBeDefined();
+    expect(
+      await within(intestazione).findByRole('button', { name: /Menu del profilo/ }),
+    ).toBeDefined();
     expect(await within(intestazione).findByRole('link', { name: /Notifiche/ })).toBeDefined();
   });
 
@@ -131,7 +140,7 @@ describe('Shell dell’azienda', () => {
     rispondi({ senza: ['documenti', 'nc'] });
     await apriPagina(`/t/${A}`);
     await waitFor(() => {
-      expect(etichette(barra())).toEqual(['Inizio', 'Registri', 'Altro']);
+      expect(etichette(barra())).toEqual(['Inizio', 'Registri', 'Menu']);
     });
   });
 
@@ -188,11 +197,12 @@ describe('Shell dell’azienda', () => {
     expect(screen.getByRole('main').id).toBe('contenuto');
   });
 
-  it('“Altro”: dati dell’azienda se consentiti, uscita dall’account', async () => {
+  it('«Menu»: dati dell’azienda se consentiti; profilo e uscita nel menu del profilo', async () => {
     rispondi({ senza: ['anagrafica'] });
     const { router } = await apriPagina(`/t/${A}/altro`);
-    expect(await screen.findByRole('link', { name: 'Profilo e sicurezza' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Menu' })).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Dati dell’azienda' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Profilo e sicurezza' })).toBeNull();
     // F-132: spazio usato rispetto al limite del piano.
     expect(await screen.findByText('Spazio per i file dell’azienda: 1,5 MB di 5 GB')).toBeDefined();
 
@@ -202,6 +212,8 @@ describe('Shell dell’azienda', () => {
         ? Promise.resolve(new Response(null, { status: 204 }))
         : (base?.(url, init) ?? Promise.reject(new TypeError('x'))),
     );
+    fireEvent.click(await screen.findByRole('button', { name: /Menu del profilo/ }));
+    expect(screen.getByRole('link', { name: 'Profilo e sicurezza' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Esci' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/accedi');

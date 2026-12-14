@@ -16,7 +16,10 @@ test('Riesame periodico: registro, scadenza, nuovo riesame firmato e proposta', 
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Piano HACCP', exact: true }).first().click();
   await page
     .getByRole('link', { name: /Piano HACCP – Trattoria da Esempio/ })

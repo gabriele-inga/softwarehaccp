@@ -16,7 +16,7 @@ export const testiComune = {
     registri: 'Registri',
     nonConformita: 'Non conformità',
     documenti: 'Documenti',
-    altro: 'Altro',
+    altro: 'Menu',
   },
   // F-125: pagina iniziale dell'azienda e menu "Altro".
   inizio: {
@@ -82,7 +82,7 @@ export const testiComune = {
     disponibilita: 'Igiene del personale e disponibilità',
     ricette: 'Ricette',
     fornitori: 'Fornitori',
-    titolo: 'Altro',
+    titolo: 'Menu',
     impostazioni: 'Impostazioni dell’azienda',
     datiAzienda: 'Dati dell’azienda',
     datiLegali: 'Titolare, SCIA e visura',

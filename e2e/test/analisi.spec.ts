@@ -17,7 +17,10 @@ test('Analisi di laboratorio: stati, scheda con NC, nuova voce ed esito', async 
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Analisi di laboratorio' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Analisi di laboratorio' }),

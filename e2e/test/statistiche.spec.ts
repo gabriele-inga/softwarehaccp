@@ -13,7 +13,10 @@ test('Statistiche: produzione, consumi con valore, clienti', async ({ page }) =>
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Altro' }).first().click();
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Statistiche' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Statistiche' })).toBeVisible();
 

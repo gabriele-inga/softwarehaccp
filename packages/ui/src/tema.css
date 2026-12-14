@@ -332,6 +332,17 @@
   backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
 }
 
+/* F-261: barra laterale in vetro blu, dal colore della barra al suo tono tenue. */
+@utility vetro-menu {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-barra) 95%, transparent),
+    color-mix(in srgb, var(--color-barra-tenue) 95%, transparent)
+  );
+  -webkit-backdrop-filter: blur(var(--vetro-sfocatura-forte)) saturate(1.6);
+  backdrop-filter: blur(var(--vetro-sfocatura-forte)) saturate(1.6);
+}
+
 .bg-superficie.shadow-scheda {
   background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-scheda), transparent);
 }

@@ -56,7 +56,7 @@ test('verifica in due passaggi con codice via email scelta dall’Amministratore
   await campo.fill(codice);
   await page.getByRole('button', { name: 'Verifica' }).click();
   await expect(page).toHaveURL(`/t/${tenantId}`);
-  await expect(page.getByRole('banner')).toContainText('Trattoria E2E');
+  await expect(page.getByTestId('azienda-attiva')).toContainText('Trattoria E2E');
   // Nessuno scorrimento orizzontale (anche a 360 px).
   const larghezze = await page.evaluate(() => ({
     documento: document.documentElement.scrollWidth,
