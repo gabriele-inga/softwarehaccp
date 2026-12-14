@@ -4,9 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import { intestazioniSicurezzaWeb } from './src/sicurezza-web.js';
 
-// = --color-accento (tema chiaro) in packages/ui/src/tema.css; il tema scuro (F-247) aggiorna il
+// = --color-barra (tema chiaro) in packages/ui/src/tema.css; il tema scuro (F-247) aggiorna il
 // meta theme-color da public/tema-iniziale.js e src/tema.ts (il manifest ha un solo colore).
-const COLORE_TEMA = '#0f766e';
+const COLORE_TEMA = '#275186';
 
 export default defineConfig({
   plugins: [
@@ -26,7 +26,7 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#fafaf9',
+        background_color: '#dcedf8',
         theme_color: COLORE_TEMA,
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

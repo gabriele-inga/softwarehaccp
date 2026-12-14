@@ -6,7 +6,10 @@ export type ProprietaScheda = ComponentProps<'div'> & {
   spaziatura?: 'normale' | 'nessuno';
 };
 
-/** Superficie bianca con ombra leggera: il contenitore base di ogni blocco di pagina. */
+/**
+ * Il contenitore base di ogni blocco di pagina. F-260: `bg-superficie` insieme a `shadow-scheda`
+ * diventa vetro (bianco semitrasparente con bordo luminoso), per la regola in fondo a `tema.css`.
+ */
 export function Scheda({ className, spaziatura = 'normale', ...props }: ProprietaScheda) {
   return (
     <div

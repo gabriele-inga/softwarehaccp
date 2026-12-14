@@ -21,8 +21,9 @@ import { SelettoreSede } from './SelettoreSede.js';
 const ID_CONTENUTO = 'contenuto';
 
 /**
- * Navigazione dell'azienda (F-200): su desktop (≥ md) sidebar grigia sotto la barra scura, con
- * la voce attiva su superficie bianca; su mobile barra inferiore con l'icona attiva evidenziata.
+ * Navigazione dell'azienda (F-200): su desktop (≥ md) sidebar sotto la barra superiore, con la
+ * voce attiva su superficie bianca; su mobile barra inferiore con l'icona attiva evidenziata.
+ * F-260: sidebar e barra inferiore sono di vetro (classe `vetro` di `@haccp/ui/tema.css`).
  */
 function Navigazione({
   tenantId,
@@ -70,7 +71,7 @@ function Navigazione({
     <nav
       aria-label={t('comune:navigazioneRapida')}
       data-testid="barra-inferiore"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-bordo bg-superficie pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="vetro fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_var(--vetro-bordo),0_-8px_20px_-14px_var(--ombra-scheda)] md:hidden"
     >
       <ul className="flex">
         {voci.map(({ to, etichetta, Icona }) => (
@@ -125,7 +126,7 @@ export function Shell() {
   const paginaLibera = PERCORSI_ACCESSO.includes(percorso) || percorso === PERCORSO_CREA_AZIENDA;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
+    <div className="sfondo-pagina flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
       <a
         href={`#${ID_CONTENUTO}`}
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-superficie focus:p-3"
@@ -162,7 +163,7 @@ export function Shell() {
       <div className="flex min-w-0 flex-1">
         {/* La colonna grigia occupa tutta l'altezza; la navigazione dentro resta ferma. */}
         {tenantId ? (
-          <div className="hidden md:block md:w-60 md:shrink-0 md:bg-laterale">
+          <div className="hidden md:vetro md:block md:w-60 md:shrink-0 md:shadow-[inset_-1px_0_0_var(--vetro-bordo)]">
             <Navigazione tenantId={tenantId} variante="laterale" />
           </div>
         ) : null}
