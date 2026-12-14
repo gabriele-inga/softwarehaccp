@@ -1,14 +1,13 @@
 # F-333: installazione da zero su un runner Ubuntu 24.04 pulito (PostgreSQL 16, Caddy, Node 22,
 # Chromium, servizi systemd), controlli attraverso Caddy, backup e ripristino, poi un secondo giro
-# come aggiornamento. Su master a ogni push; sulle PR verso master solo se cambiano
-# l'installazione o le dipendenze (la prova dura 10-15 minuti).
+# come aggiornamento. Su master a ogni push; sulle PR (anche impilate su un'altra PR) solo se
+# cambiano l'installazione o le dipendenze (la prova dura 10-15 minuti).
 name: Installazione sul VPS
 
 on:
   push:
     branches: [master]
   pull_request:
-    branches: [master]
     paths:
       - 'infra/**'
       - 'package.json'
