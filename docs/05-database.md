@@ -636,3 +636,16 @@ Tutte con FK composta sulla sede, RLS + FORCE, `tenant_isolation` e `sede_scope`
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
 RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0197_durata_scorta_materie.sql`, `0198_durata_scorta_materie_rls.sql`.
+
+### `conservazione_dati` (F-106)
+Durata di conservazione per **categoria di dati**, decisa dall'azienda (fonte: `docs/ricerche/F-106-conservazione-dati.md`). Nessuna norma generale fissa le durate dei registri HACCP (Reg. CE 852/2004 art. 5: «periodo adeguato»): **nessun default**, `mesi` vuoto = conservazione illimitata. La durata **non cancella nulla**: serve solo al report «oltre il periodo di conservazione» (calcolato a richiesta dall'api). Una riga per categoria, creata al primo salvataggio:
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id`, `tenant_id` | uuid | FK `tenant` |
+| `categoria` | text not null | check `registrazioni`, `non_conformita`, `piano`, `tracciabilita`, `documenti`, `formazione`, `audit`; unique `(tenant_id, categoria)` |
+| `mesi` | int | 1–1200, facoltativo (vuoto = illimitato) |
+| `aggiornato_da` | uuid → utente | |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE e `tenant_isolation` (nessun `sede_id`: vale per tutta l'azienda); GRANT `SELECT, INSERT, UPDATE` ad `app_user` (svuotare la durata salva `null`, la riga non si cancella; prima/dopo nell'audit log). Migrazioni `0191_conservazione_dati.sql`, `0192_conservazione_dati_rls.sql`.

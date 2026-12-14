@@ -109,6 +109,7 @@ describe('ruoli e configurazione RLS', () => {
       'codice_prodotto',
       'compilazione_documento',
       'comunicazione_personale',
+      'conservazione_dati',
       'contaminazione_crociata',
       'contatore_codice_lotto',
       'contenitore_rifiuti',

@@ -182,6 +182,7 @@ const MAI_CANCELLATI = [
   'cultura_impostazioni',
   'evidenza_cultura',
   'segnalazione_personale',
+  'conservazione_dati',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -315,6 +316,8 @@ const GRANT_ATTESI: Record<string, string> = {
   segnalazione_personale: 'SIU',
   // F-241: togliere il minimo cancella la riga (configurazione, storia nell'audit).
   scorta_minima_materia: 'SIUD',
+  // F-106: una riga per categoria, la durata vuota si salva come null (mai cancellata).
+  conservazione_dati: 'SIU',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',

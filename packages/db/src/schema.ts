@@ -4393,6 +4393,38 @@ export const scortaMinimaMateria = pgTable(
   ],
 );
 
+/**
+ * F-106: durata di conservazione decisa dall'azienda per una categoria di dati (mesi). Nessun
+ * default normativo (docs/ricerche/F-106-conservazione-dati.md): `mesi` vuoto = conservazione
+ * illimitata. La durata non cancella nulla: serve al report «oltre il periodo di conservazione».
+ */
+export const conservazioneDati = pgTable(
+  'conservazione_dati',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    /** Chiave di `CATEGORIE_CONSERVAZIONE` (@haccp/shared). */
+    categoria: text('categoria').notNull(),
+    mesi: integer('mesi'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('conservazione_dati_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('conservazione_dati_categoria_key').on(t.tenantId, t.categoria),
+    check(
+      'conservazione_dati_categoria',
+      sql`${t.categoria} IN ('registrazioni', 'non_conformita', 'piano', 'tracciabilita', 'documenti', 'formazione', 'audit')`,
+    ),
+    check('conservazione_dati_mesi', sql`${t.mesi} IS NULL OR ${t.mesi} BETWEEN 1 AND 1200`),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
