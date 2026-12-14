@@ -376,6 +376,14 @@ export async function eliminaLottoProduzione(tx: Tx, id: string): Promise<boolea
   return r.length > 0;
 }
 
+/** Lotti ricevuti disponibili nella sede: non esauriti e non bloccati (F-206). */
+const lottoDisponibile = (sedeId: string) =>
+  and(
+    eq(lotto.sedeId, sedeId),
+    isNull(lotto.esauritoIl),
+    sql`not exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
+  );
+
 /** Lotti ricevuti in giacenza (non bloccati, F-206) nella sede, con il residuo (null se la quantità manca). */
 export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
   const righe = await tx
@@ -395,17 +403,38 @@ export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
-    .where(
-      and(
-        eq(lotto.sedeId, sedeId),
-        isNull(lotto.esauritoIl),
-        sql`not exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
-      ),
-    )
+    .where(lottoDisponibile(sedeId))
     .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))
     .limit(2000);
   return righe.map((r) => ({
     ...r,
+    residuo: r.quantita === null ? null : arrotonda(r.quantita - r.consumato),
+  }));
+}
+
+/**
+ * F-241, issue #186: residuo dei lotti disponibili delle materie indicate, per la giacenza della
+ * scorta minima. Stesso calcolo di `lottiMateriaPrimaConResiduo` («Lotti in scadenza» del
+ * cruscotto): ricevuto meno il consumato nei lotti di produzione, null se la quantità manca.
+ */
+export async function residuiLottiMateria(
+  tx: Tx,
+  sedeId: string,
+  materiaIds: readonly string[],
+): Promise<{ materiaPrimaId: string; unita: string | null; residuo: number | null }[]> {
+  if (materiaIds.length === 0) return [];
+  const righe = await tx
+    .select({
+      materiaPrimaId: lotto.materiaPrimaId,
+      quantita: lotto.quantita,
+      unita: lotto.unita,
+      consumato: consumatoDaLotto,
+    })
+    .from(lotto)
+    .where(and(lottoDisponibile(sedeId), inArray(lotto.materiaPrimaId, [...materiaIds])));
+  return righe.map((r) => ({
+    materiaPrimaId: r.materiaPrimaId,
+    unita: r.unita,
     residuo: r.quantita === null ? null : arrotonda(r.quantita - r.consumato),
   }));
 }

@@ -224,25 +224,6 @@ export function elencoScorteMinime(tx: Tx, sedeId: string) {
     .orderBy(asc(materiaPrima.nome));
 }
 
-/** F-241: lotti non esauriti della sede per le materie prime indicate (per la giacenza). */
-export function lottiInGiacenza(tx: Tx, sedeId: string, materiaIds: readonly string[]) {
-  if (materiaIds.length === 0) return Promise.resolve([]);
-  return tx
-    .select({
-      materiaPrimaId: lotto.materiaPrimaId,
-      quantita: lotto.quantita,
-      unita: lotto.unita,
-    })
-    .from(lotto)
-    .where(
-      and(
-        eq(lotto.sedeId, sedeId),
-        isNull(lotto.esauritoIl),
-        inArray(lotto.materiaPrimaId, [...materiaIds]),
-      ),
-    );
-}
-
 export async function leggiScortaMinima(
   tx: Tx,
   sedeId: string,

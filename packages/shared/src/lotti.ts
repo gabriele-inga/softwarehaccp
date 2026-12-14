@@ -254,10 +254,13 @@ export const schemaScortaMateria = z
     attiva: z.boolean(),
     minimo: z.number(),
     unita: z.string(),
-    /** Somma delle quantità dei lotti non esauriti della sede nella stessa unità del minimo. */
+    /**
+     * Somma dei residui dei lotti disponibili della sede (non esauriti né bloccati, ricevuto meno
+     * il consumato nei lotti di produzione) nella stessa unità del minimo (issue #186).
+     */
     giacenza: z.number(),
     lottiConteggiati: z.number().int(),
-    /** Lotti non esauriti con un'altra unità o senza quantità: segnalati, non sommati. */
+    /** Lotti disponibili con un'altra unità o senza quantità: segnalati, non sommati. */
     lottiNonConfrontabili: z.number().int(),
     sottoScorta: z.boolean(),
     aggiornatoIl: z.iso.datetime({ offset: true }),
@@ -273,7 +276,7 @@ export const stessaUnita = (a: string | null, b: string | null) =>
 
 /**
  * F-241: giacenza di una materia prima rispetto al minimo. Somma solo i lotti non esauriti con
- * quantità nella stessa unità del minimo (in millesimi, per non accumulare errori); gli altri
+ * quantità (il residuo, issue #186) nella stessa unità del minimo (in millesimi, per non accumulare errori); gli altri
  * sono "non confrontabili". Sotto scorta = giacenza strettamente minore del minimo.
  */
 export function calcolaScorta(

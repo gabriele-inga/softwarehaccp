@@ -150,9 +150,9 @@ export const testiLotti = {
     scorte: {
       titolo: 'Scorta minima',
       spiegazione:
-        'Il minimo di ogni materia prima in questa sede, deciso dall’azienda. La giacenza somma i lotti non esauriti nella stessa unità del minimo.',
+        'Il minimo di ogni materia prima in questa sede, deciso dall’azienda. La giacenza somma quanto resta dei lotti non esauriti e non bloccati (ricevuto meno quanto usato nei lotti di produzione), nella stessa unità del minimo.',
       limite:
-        'I lotti restano in giacenza finché non li segni esauriti: la giacenza può risultare più alta di quella reale.',
+        'Conta solo quanto è usato nei lotti di produzione: ciò che consumi in altro modo resta in giacenza finché non segni il lotto esaurito, quindi la giacenza può risultare più alta di quella reale.',
       soloSotto: 'Mostra solo le materie sotto scorta',
       nessuna: 'Nessuna scorta minima impostata in questa sede.',
       nessunaSotto: 'Nessuna materia prima sotto scorta.',
@@ -186,7 +186,9 @@ export const testiLotti = {
       nonTrovato:
         'Lotto non trovato: non esiste oppure non hai accesso a questa azienda o a questa sede.',
       materia: 'Materia prima',
-      codice: 'Lotto interno',
+      codiceInterno: 'Lotto interno',
+      codiceFornitore: 'Lotto del fornitore',
+      codice: 'Lotto',
       fornitore: 'Fornitore',
       senzaFornitore: 'non indicato',
       scadenza: 'Scadenza',
@@ -210,7 +212,7 @@ export const testiLotti = {
       stampaDi: 'Stampa l’etichetta del lotto {{codice}} di {{materia}}',
       titolo: 'Etichetta del lotto',
       spiegazione:
-        'Lotto interno, materia prima, fornitore, scadenza e un QR che apre la scheda del lotto solo a chi ha accesso a questa sede.',
+        'Lotto interno e lotto del fornitore, materia prima, fornitore, scadenza e un QR che apre la scheda del lotto solo a chi ha accesso a questa sede.',
       copie: 'Numero di etichette',
       copieNonValide: 'Da 1 a 100 etichette.',
       conferma: 'Registra e stampa',
@@ -222,7 +224,9 @@ export const testiLotti = {
       ristampaRegistrata_one: 'Ristampa registrata ({{count}} etichetta).',
       ristampaRegistrata_other: 'Ristampa registrata ({{count}} etichette).',
       stampaDiNuovo: 'Stampa di nuovo',
-      lotto: 'Lotto interno: {{codice}}',
+      lottoInterno: 'Lotto interno: {{codice}}',
+      lottoFornitore: 'Lotto del fornitore: {{codice}}',
+      lotto: 'Lotto: {{codice}}',
       fornitore: 'Fornitore: {{nome}}',
       scadenza: 'Scadenza: {{data}}',
       tmc: 'TMC: {{data}}',

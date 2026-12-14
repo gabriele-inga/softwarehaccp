@@ -1,0 +1,34 @@
+## 2026-12-14 — F-242, F-241/F-250 Correzioni dal collaudo dei lotti (issue #186, punti 5–7)
+
+- Fatto:
+  - **Punto 5 (F-242):** scheda ed etichetta del lotto scrivevano «Lotto interno: MZ-0916», cioè il lotto del fornitore, e il codice interno di F-240 non compariva.
+    - Con il codice interno: «Lotto interno: MP261214-MOZ-01» e, a parte, «Lotto del fornitore: MZ-0916», nella scheda (anche nel titolo) e sull'etichetta (anteprima e foglio stampato).
+    - Senza codice interno: «Lotto: MZ-0915».
+    - Il QR contiene solo il link alla scheda; non esiste un PDF del lotto.
+    - File: `EtichettaLotto.tsx` (`codiceLotto`), `PaginaLotto.tsx`, `i18n/it/lotti.ts`.
+  - **Punto 6 (F-241, F-250):** la giacenza della scorta minima è ora il **residuo**: ricevuto meno il consumato nei lotti di produzione, con lo stesso calcolo di «Lotti in scadenza» del cruscotto.
+    - `residuiLottiMateria` in `packages/db/src/lotti-produzione.ts` condivide con `lottiMateriaPrimaConResiduo` la condizione del lotto disponibile (non esaurito, non bloccato).
+    - `lottiInGiacenza` è tolto.
+    - I lotti consumati del tutto non contano più.
+    - Aggiornati `docs/06` e i testi della sezione «Scorta minima» su `/lotti`. L'avviso resta, perché ciò che si consuma fuori dai lotti di produzione rimane in giacenza finché il lotto non è segnato esaurito.
+  - **Punto 7:**
+    - Su `/impostazioni/materie-prime` i fornitori si chiedono solo se si scrive l'anagrafica, perché servono solo al modulo della nuova materia. Il Dipendente non riceve più il 403.
+    - Nella scheda del lotto, la data dell'ultima stampa ha l'anno a 4 cifre.
+  - **Test:**
+    - Web:
+      - scheda ed etichetta con codice interno e lotto del fornitore separati;
+      - etichetta senza codice interno con «Lotto:»;
+      - anno a 4 cifre;
+      - nessuna richiesta dei fornitori senza anagrafica.
+    - Api: un lotto usato in parte in produzione porta la materia sotto scorta, i lotti bloccati non contano e la giacenza è uguale al residuo di «Lotti in scadenza».
+    - E2E: anteprima e scheda del lotto demo MZ-0916.
+    - Tutti questi test falliscono senza la correzione.
+- Decisioni:
+  - Prendendo «lo stesso calcolo di Lotti in scadenza», escono dalla giacenza della scorta anche i lotti bloccati, che non sono utilizzabili.
+  - Il titolo della scheda usa il codice interno quando c'è.
+  - Nell'elenco `/lotti` resta il codice del fornitore con «interno …» accanto, come prima.
+  - Dati demo: la Mozzarella resta sotto scorta (6,5 kg residui con minimo 10 kg). La Ricotta ha 1 kg residuo con minimo 1 kg, quindi non è sotto scorta.
+- Problemi / debito tecnico:
+  - Il punto 4 della issue (export dell'Auditor) è della corsia B (#188): non toccato.
+  - Le quantità usate in cucina senza un lotto di produzione non scalano la giacenza.
+- Prossima feature suggerita: la prossima `[ ]` di `docs/backlog/corsia-a.md`.

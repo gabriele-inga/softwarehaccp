@@ -35,7 +35,8 @@ test('Lotto di materia prima: etichetta con QR, stampa registrata e scheda dal l
     .getByRole('button', { name: `Stampa l’etichetta del lotto ${codice} di ${materia}` })
     .click();
   const anteprima = page.getByRole('region', { name: 'Anteprima dell’etichetta' });
-  await expect(anteprima.getByText(`Lotto interno: ${codice}`)).toBeVisible();
+  // Lotti ricevuti prima del codice interno (F-240): «Lotto» con il codice del fornitore.
+  await expect(anteprima.getByText(`Lotto: ${codice}`)).toBeVisible();
   await expect(anteprima.getByText('Fornitore: Latteria Val di Sole (demo)')).toBeVisible();
   await expect(anteprima.getByText(/^Scadenza: \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
   await expect(anteprima.getByRole('img', { name: `QR del lotto ${codice}` })).toBeVisible();
@@ -45,7 +46,7 @@ test('Lotto di materia prima: etichetta con QR, stampa registrata e scheda dal l
   expect(await page.evaluate(() => (window as unknown as { stampe: number }).stampe)).toBe(1);
   const foglio = page.locator('[data-foglio-etichette]');
   await expect(foglio.locator(':scope > div')).toHaveCount(2);
-  await expect(foglio).toContainText(`Lotto interno: ${codice}`);
+  await expect(foglio).toContainText(`Lotto: ${codice}`);
 
   // Scheda del lotto: dati, QR e stampe registrate.
   await page.getByRole('link', { name: `Scheda del lotto ${codice} di ${materia}` }).click();
@@ -68,4 +69,19 @@ test('Lotto di materia prima: etichetta con QR, stampa registrata e scheda dal l
   await telefono.getByRole('button', { name: 'Accedi' }).click();
   await expect(telefono.getByRole('heading', { level: 1, name: `Lotto ${codice}` })).toBeVisible();
   await altro.close();
+
+  // Lotto con codice interno (F-240, issue #186): «Lotto interno» è il codice interno e il lotto
+  // del fornitore resta a parte, nell'etichetta e nella scheda. Solo anteprima, senza stampa.
+  await page.goto(`/t/${demo.tenantId}/lotti`);
+  await page
+    .getByRole('button', { name: 'Stampa l’etichetta del lotto MZ-0916 di Mozzarella (demo)' })
+    .click();
+  const conInterno = page.getByRole('region', { name: 'Anteprima dell’etichetta' });
+  await expect(conInterno.getByText(/^Lotto interno: MP\d{6}-MOZ-\d{2}$/)).toBeVisible();
+  await expect(conInterno.getByText('Lotto del fornitore: MZ-0916')).toBeVisible();
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('link', { name: 'Scheda del lotto MZ-0916 di Mozzarella (demo)' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: /^Lotto MP\d{6}-MOZ-\d{2}$/ }),
+  ).toBeVisible();
 });

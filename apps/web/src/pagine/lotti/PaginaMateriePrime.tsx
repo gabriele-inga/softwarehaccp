@@ -21,15 +21,18 @@ export function PaginaMateriePrime() {
   const [tutte, setTutte] = useState(false);
   const [inModifica, setInModifica] = useState<string | null>(null);
   const materie = useQuery(queryMateriePrime(tenantId, tutte));
+  const scrive = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.anagrafica.livello ?? 'nessuno',
+  );
+  // I fornitori servono solo al modulo della nuova materia: chi non scrive l'anagrafica (es. il
+  // Dipendente) non li chiede, altrimenti riceverebbe 403 (issue #186).
   const fornitori = useQuery({
     queryKey: ['t', tenantId, 'fornitori', 'attivi'],
     queryFn: ({ signal }) =>
       api.get(`/t/${encodeURIComponent(tenantId)}/fornitori`, schemaElencoFornitori, signal),
+    enabled: scrive,
   });
   const op = useMateriePrime(tenantId);
-  const scrive = ['scrittura', 'gestione'].includes(
-    contesto.data?.permessi.anagrafica.livello ?? 'nessuno',
-  );
   const [nuova, setNuova] = useState({
     nome: '',
     categoria: '',

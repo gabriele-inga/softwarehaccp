@@ -26,8 +26,15 @@ const dataBreve = (d: string) => d.split('-').reverse().join('/');
 
 type DatiLotto = Pick<
   SchedaLotto,
-  'codice' | 'materia' | 'fornitore' | 'scadenza' | 'tipoScadenza' | 'qr'
+  'codice' | 'codiceInterno' | 'materia' | 'fornitore' | 'scadenza' | 'tipoScadenza' | 'qr'
 >;
+
+/**
+ * Codice con cui si riconosce il lotto: l'interno (F-240) se c'è, altrimenti quello del
+ * fornitore. Il lotto del fornitore non va mai presentato come interno (issue #186).
+ */
+export const codiceLotto = (s: Pick<SchedaLotto, 'codice' | 'codiceInterno'>) =>
+  s.codiceInterno ?? s.codice;
 
 export function EtichettaLotto({ s, compatta = false }: { s: DatiLotto; compatta?: boolean }) {
   const { t } = useTranslation('lotti');
@@ -43,7 +50,16 @@ export function EtichettaLotto({ s, compatta = false }: { s: DatiLotto; compatta
     >
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
         <p className={compatta ? 'text-[1.15em] font-bold' : 'text-base font-bold'}>{s.materia}</p>
-        <p className="font-semibold">{t('etichetta.lotto', { codice: s.codice })}</p>
+        {s.codiceInterno ? (
+          <>
+            <p className="font-semibold">
+              {t('etichetta.lottoInterno', { codice: s.codiceInterno })}
+            </p>
+            <p>{t('etichetta.lottoFornitore', { codice: s.codice })}</p>
+          </>
+        ) : (
+          <p className="font-semibold">{t('etichetta.lotto', { codice: s.codice })}</p>
+        )}
         <p>{t('etichetta.fornitore', { nome: s.fornitore ?? vuoto })}</p>
         <p className="font-semibold">
           {s.tipoScadenza === 'tmc'
@@ -53,7 +69,7 @@ export function EtichettaLotto({ s, compatta = false }: { s: DatiLotto; compatta
       </div>
       <img
         src={s.qr}
-        alt={t('etichetta.qr', { codice: s.codice })}
+        alt={t('etichetta.qr', { codice: codiceLotto(s) })}
         className={compatta ? 'aspect-square h-full max-w-[45%] shrink-0' : 'size-24 shrink-0'}
       />
     </div>

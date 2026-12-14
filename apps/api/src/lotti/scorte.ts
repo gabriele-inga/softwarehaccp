@@ -1,7 +1,9 @@
 /**
  * Scorta minima delle materie prime per sede (F-241, docs/06). Minimo e unità decisi
- * dall'azienda (nessun default). Giacenza = somma dei lotti non esauriti della sede nella stessa
- * unità del minimo; lotti con altra unità o senza quantità contati come "non confrontabili".
+ * dall'azienda (nessun default). Giacenza = somma dei residui dei lotti disponibili della sede
+ * (non esauriti né bloccati: ricevuto meno il consumato nei lotti di produzione, come «Lotti in
+ * scadenza» del cruscotto, issue #186) nella stessa unità del minimo; i lotti già consumati del
+ * tutto non contano, quelli con altra unità o senza quantità sono "non confrontabili".
  * Lettura con `registri` in lettura sulla sede (come la giacenza dei lotti); impostare o togliere
  * il minimo con `anagrafica` in scrittura sulla sede. Ogni modifica va nell'audit log.
  */
@@ -11,7 +13,7 @@ import {
   elencoScorteMinime,
   leggiMateriaPrima,
   leggiScortaMinima,
-  lottiInGiacenza,
+  residuiLottiMateria,
   salvaScortaMinima,
   withTenant,
   type Db,
@@ -37,12 +39,12 @@ import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 
-type Lotti = Awaited<ReturnType<typeof lottiInGiacenza>>;
+type Lotti = Awaited<ReturnType<typeof residuiLottiMateria>>;
 
 /** Scorte minime della sede con la giacenza calcolata (anche per il cruscotto, F-250). */
 export async function scorteDellaSede(tx: Tx, sedeId: string): Promise<ScortaMateria[]> {
   const righe = await elencoScorteMinime(tx, sedeId);
-  const lotti = await lottiInGiacenza(
+  const lotti = await residuiLottiMateria(
     tx,
     sedeId,
     righe.map((r) => r.scorta.materiaPrimaId),
@@ -58,8 +60,9 @@ function scortaPubblica(
   const c = calcolaScorta(
     s,
     lotti
-      .filter((l) => l.materiaPrimaId === s.materiaPrimaId)
-      .map((l) => ({ quantita: l.quantita, unita: l.unita, esaurito: false })),
+      // Come il cruscotto: un lotto consumato del tutto non è più disponibile.
+      .filter((l) => l.materiaPrimaId === s.materiaPrimaId && (l.residuo === null || l.residuo > 0))
+      .map((l) => ({ quantita: l.residuo, unita: l.unita, esaurito: false })),
   );
   return {
     materiaPrimaId: s.materiaPrimaId,
@@ -144,7 +147,7 @@ export function rotteScorte(istanza: FastifyInstance, { db }: { db: Db }): void 
           prima: prima ? datiAudit(prima) : undefined,
           dopo: datiAudit(riga),
         });
-        return scortaPubblica(riga, m, await lottiInGiacenza(tx, sedeId, [m.id]));
+        return scortaPubblica(riga, m, await residuiLottiMateria(tx, sedeId, [m.id]));
       });
     },
   );

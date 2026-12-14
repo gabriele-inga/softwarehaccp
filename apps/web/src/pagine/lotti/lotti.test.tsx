@@ -102,8 +102,12 @@ let scorte: Record<string, unknown>[] = [];
 let stampe = 0;
 const ALTRO = 'a2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const QR = 'data:image/svg+xml;base64,PHN2Zy8+';
+/** F-240: codice interno del lotto (la scheda lo mostra come «Lotto interno», issue #186). */
+const INTERNO = 'MP261003-MOZ-01';
+let interno: string | null = INTERNO;
 const scheda = () => ({
   ...lotto(),
+  codiceInterno: interno,
   url: `http://localhost:5173/t/${T}/lotti/${S}/${L1}`,
   qr: QR,
   stampe,
@@ -142,13 +146,13 @@ const lotto = () => ({
   codiceInterno: null,
   motivoBlocco: null,
 });
-function rispondi(livello = 'scrittura') {
+function rispondi(livello = 'scrittura', anagrafica = livello) {
   const ctx = {
     ...contesto,
     permessi: {
       ...contesto.permessi,
       registri: { livello, approvazione: false },
-      anagrafica: { livello, approvazione: false },
+      anagrafica: { livello: anagrafica, approvazione: false },
     },
   };
   fetchFinto.mockImplementation((url, init) => {
@@ -306,6 +310,7 @@ beforeEach(() => {
   preparazioni = [];
   scorte = [];
   stampe = 0;
+  interno = INTERNO;
 });
 
 describe('lotti e materie prime', () => {
@@ -362,6 +367,28 @@ describe('lotti e materie prime', () => {
       });
     });
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+  });
+
+  it('materie prime: senza anagrafica (Dipendente) niente modulo e nessuna richiesta dei fornitori', async () => {
+    rispondi('scrittura', 'nessuno');
+    materie = [
+      {
+        id: MP,
+        nome: 'Mozzarella',
+        categoria: null,
+        unita: 'kg',
+        fornitori: [],
+        attiva: true,
+        durataGiorni: null,
+      },
+    ];
+    await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    expect(await screen.findByText('Mozzarella')).toBeDefined();
+    expect(screen.queryByLabelText('Nome')).toBeNull();
+    // issue #186: la richiesta darebbe 403 (errore in console a ogni apertura).
+    expect(
+      fetchFinto.mock.calls.map(([url]) => String(url)).filter((u) => u.includes('/fornitori')),
+    ).toEqual([]);
   });
 
   it('archivio DDT (F-140): elenco con le pagine e ricerca per numero', async () => {
@@ -578,6 +605,8 @@ describe('lotti e materie prime', () => {
   });
 
   it('etichetta del lotto (F-242): dall’elenco con anteprima, registra e stampa; poi ristampa', async () => {
+    // Lotto senza codice interno: l'etichetta riporta «Lotto» con il codice del fornitore.
+    interno = null;
     rispondi();
     const stampa = vi.fn();
     vi.stubGlobal('print', stampa);
@@ -588,7 +617,9 @@ describe('lotti e materie prime', () => {
       }),
     );
     const anteprima = await screen.findByRole('region', { name: 'Anteprima dell’etichetta' });
-    expect(anteprima.textContent).toContain('Lotto interno: L123');
+    // Mai «Lotto interno» con il codice del fornitore (issue #186).
+    expect(anteprima.textContent).toContain('Lotto: L123');
+    expect(anteprima.textContent).not.toContain('Lotto interno');
     expect(anteprima.textContent).toContain('Fornitore: Latteria Rossi');
     expect(anteprima.textContent).toContain('TMC: 15/10/2026');
     expect(screen.getAllByRole('img', { name: 'QR del lotto L123' })[0]?.getAttribute('src')).toBe(
@@ -609,7 +640,7 @@ describe('lotti e materie prime', () => {
     // Foglio da stampare (A4 a due colonne senza formato aziendale): due etichette.
     const foglio = document.querySelector('[data-foglio-etichette]');
     expect(foglio?.children.length).toBe(2);
-    expect(foglio?.textContent).toContain('Lotto interno: L123');
+    expect(foglio?.textContent).toContain('Lotto: L123');
     fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
     expect(await screen.findByText('Ristampa registrata (2 etichette).')).toBeDefined();
     await waitFor(() => {
@@ -622,12 +653,20 @@ describe('lotti e materie prime', () => {
     stampe = 1;
     vi.stubGlobal('print', vi.fn());
     await apriPagina(`/t/${T}/lotti/${S}/${L1}`);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Lotto L123' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: `Lotto ${INTERNO}` }),
+    ).toBeDefined();
+    // Lotto interno (F-240) e lotto del fornitore, ognuno al suo posto (issue #186).
+    const dato = (etichetta: string) => screen.getByText(etichetta).nextElementSibling?.textContent;
+    expect(dato('Lotto interno:')).toBe(INTERNO);
+    expect(dato('Lotto del fornitore:')).toBe('L123');
     expect(screen.getByText('Latteria Rossi')).toBeDefined();
     expect(screen.getByText('Da consumarsi preferibilmente entro (TMC):')).toBeDefined();
     expect(screen.getByText('15/10/2026')).toBeDefined();
     expect(screen.getByText('in giacenza')).toBeDefined();
-    expect(screen.getByText(/Etichetta stampata 1 volta, l’ultima il 03\/10\/26/)).toBeDefined();
+    expect(
+      screen.getByText(/Etichetta stampata 1 volta, l’ultima il 03\/10\/2026, 11:30/),
+    ).toBeDefined();
     expect(
       screen.getByRole('img', { name: 'QR del lotto: inquadralo per aprire questa scheda' }),
     ).toBeDefined();
@@ -639,14 +678,22 @@ describe('lotti e materie prime', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Stampa etichetta' }));
+    const anteprima = await screen.findByRole('region', { name: 'Anteprima dell’etichetta' });
+    expect(anteprima.textContent).toContain(`Lotto interno: ${INTERNO}`);
+    expect(anteprima.textContent).toContain('Lotto del fornitore: L123');
     fireEvent.click(await screen.findByRole('button', { name: 'Registra e stampa' }));
     expect(await screen.findByText('Ristampa registrata (1 etichetta).')).toBeDefined();
+    expect(document.querySelector('[data-foglio-etichette]')?.textContent).toContain(
+      `Lotto interno: ${INTERNO}`,
+    );
   });
 
   it('scheda del lotto (F-242): non trovato o senza accesso, e sola lettura senza stampa', async () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/lotti/${S}/${L1}`);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Lotto L123' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: `Lotto ${INTERNO}` }),
+    ).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Stampa etichetta' })).toBeNull();
     cleanup();
     await apriPagina(`/t/${T}/lotti/${S}/${ALTRO}`);
