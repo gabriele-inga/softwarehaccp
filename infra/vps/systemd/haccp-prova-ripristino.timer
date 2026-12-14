@@ -1,0 +1,10 @@
+# F-091: prova di ripristino mensile, il primo del mese dopo il backup (ora di Roma).
+[Unit]
+Description=HACCP - prova di ripristino mensile
+
+[Timer]
+OnCalendar=*-*-01 03:45:00 Europe/Rome
+Persistent=true
+
+[Install]
+WantedBy=timers.target
