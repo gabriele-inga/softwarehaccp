@@ -3,6 +3,7 @@
  * criteri configurati, esiti valutati dal server, referti, NC, valutazione degli esiti "da
  * valutare", scadenze, ispezione, permessi, audit, isolamento.
  */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -12,7 +13,7 @@ const appTest = creaAppTest();
 afterAll(appTest.chiudi);
 const { chiama, azienda } = scenario(appTest);
 const { admin } = appTest;
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const giorno = (n: number) => dataLocale(new Date(Date.now() + n * 86_400_000));
 
 interface Voce {
   id: string;

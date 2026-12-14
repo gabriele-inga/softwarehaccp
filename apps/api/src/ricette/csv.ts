@@ -42,6 +42,7 @@ import {
   trovaCiclo,
   type CodiceAllergene,
   type EsitoImportCsv,
+  dataLocale,
 } from '@haccp/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -62,10 +63,7 @@ const LIMITE_CORPO_IMPORT = LIMITI_IMPORT_CSV.caratteri * 4 + 1024;
 function inviaCsv(reply: FastifyReply, nome: string, testo: string) {
   return reply
     .header('content-type', 'text/csv; charset=utf-8')
-    .header(
-      'content-disposition',
-      `attachment; filename="${nome}-${new Date().toISOString().slice(0, 10)}.csv"`,
-    )
+    .header('content-disposition', `attachment; filename="${nome}-${dataLocale(new Date())}.csv"`)
     .send(testo);
 }
 

@@ -30,7 +30,7 @@ interface Disponibilita {
 
 // Il giorno di Europe/Rome, come la rotta (in UTC sbaglia tra mezzanotte e l'una o le due).
 const oggi = () => dataLocale(new Date());
-const giorniFa = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+const giorniFa = (n: number) => dataLocale(new Date(Date.now() - n * 86_400_000));
 
 describe('disponibilità alla manipolazione (F-220)', () => {
   it('ruoli, ambito, notifica e audit senza motivo, segnalazione e cancellazione', async () => {
