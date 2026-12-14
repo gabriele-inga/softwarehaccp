@@ -135,6 +135,7 @@ const SOLO_AGGIUNTE = [
   'spedizione_riga',
   'emergenza_evento',
   'lotto_interno',
+  'valutazione_fornitore',
   // ── fine corsia A ──
   // ── corsia B ──
   'etichetta_interna',
@@ -173,6 +174,9 @@ const MAI_CANCELLATI = [
   'documento_testo',
   'avviso_richiamo',
   'planimetria_locale',
+  'qualifica_fornitori_config',
+  'criterio_qualifica',
+  'valutazione_fornitore',
   // ── fine corsia A ──
   // ── corsia B ──
   'materia_prima_scheda',
@@ -296,6 +300,9 @@ const GRANT_ATTESI: Record<string, string> = {
   emergenza_evento: 'SI',
   documento_testo: 'SIU',
   planimetria_locale: 'SIU',
+  qualifica_fornitori_config: 'SIU',
+  criterio_qualifica: 'SIU',
+  valutazione_fornitore: 'SI',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
