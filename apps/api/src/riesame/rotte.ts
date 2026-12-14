@@ -67,6 +67,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { contenutoRiesame, hashCanonico } from '../firme/servizio.js';
+import { soloVersioneInVigore, versioneLeggibile } from '../piano/in-vigore.js';
 import {
   contesto,
   contestoAudit,
@@ -320,12 +321,17 @@ export function rotteRiesame(istanza: FastifyInstance, { db }: { db: Db }): void
           puoConfigurare: can(ctx, 'piano', 'gestione', sede),
           puoFirmare: can(ctx, 'piano', 'approvazione', sede),
           riesami: await riesamiPubblici(tx, await riesamiPiano(tx, p.id)),
-          proposteAperte: (await proposteAperte(tx, p.id)).map(propostaPubblica),
-          versioniPiano: (await versioniPiano(tx, p.id)).map((v) => ({
-            id: v.id,
-            numero: v.numero,
-            stato: v.stato,
-          })),
+          // F-332: il Dipendente non vede proposte né versioni diverse da quella in vigore.
+          proposteAperte: soloVersioneInVigore(ctx)
+            ? []
+            : (await proposteAperte(tx, p.id)).map(propostaPubblica),
+          versioniPiano: (await versioniPiano(tx, p.id))
+            .filter((v) => versioneLeggibile(ctx, v))
+            .map((v) => ({
+              id: v.id,
+              numero: v.numero,
+              stato: v.stato,
+            })),
           manuali: await manualiSelezionabili(tx, ctx, p),
         };
       });
