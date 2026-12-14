@@ -1,0 +1,12 @@
+# F-091: backup notturno (database, file, ancore dell'audit, configurazione) nel repository
+# restic cifrato di /etc/haccp/backup.env. Esito in /var/lib/haccp/stato-backup, letto dal worker.
+[Unit]
+Description=HACCP - backup
+Wants=postgresql.service
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/haccp/corrente/backup/backup.sh
+Nice=10
+IOSchedulingClass=idle

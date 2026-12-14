@@ -93,12 +93,13 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 - **Prova:** `infra/vps/prova.sh` su un runner Ubuntu pulito a ogni CI (installazione, controlli, secondo giro come aggiornamento).
 - **Ripristino su un altro VPS:** stessa installazione + restore del backup (F-091) + cambio DNS.
 
-## Backup e restore
-- Postgres: `pg_dump` giornaliero cifrato + WAL archiving (PITR) se possibile. Retention ESEMPIO: 7 giornalieri, 4 settimanali, 12 mensili (Q-206).
-- File caricati: la cartella `FILE_CARTELLA` (`/var/lib/haccp/file`) nella copia restic (con uno storage S3: versioning sul bucket dove supportato).
-- Ancore della catena di audit (F-123): la cartella `ANCORAGGIO_AUDIT_DIR` del worker va inclusa nel backup off-site e **non** deve stare sullo stesso volume del DB.
-- **Off-site obbligatorio:** restic verso uno storage esterno (S3 UE o disco in un'altra sede, Q-113), cifrato con una chiave tenuta separata.
-- **Test di restore automatico** mensile su un DB temporaneo, con esito loggato e alert se fallisce.
+## Backup e restore (F-091, sul VPS di F-333)
+- **Cosa:** ogni notte (`haccp-backup.timer`, 02:15 ora di Roma) `pg_dump` del database in formato custom, cartella dei file caricati (`/var/lib/haccp/file`), ancore della catena di audit (`/var/lib/haccp/ancore-audit`, F-123) e `/etc/haccp/haccp.env`, in un repository **restic cifrato** (`infra/vps/backup/backup.sh`).
+- **Dove:** off-site obbligatorio, in un altro datacenter UE (S3 compatibile o SFTP) indicato in `/etc/haccp/backup.env`; la chiave (`RESTIC_PASSWORD`) va tenuta anche fuori dal VPS. Così le ancore dell'audit non stanno solo sul volume del DB.
+- **Conservazione:** ESEMPIO dal default di Q-206: 7 giornalieri e 13 settimanali (circa 90 giorni), nessun mensile; configurabile in `backup.env`. Differenza da Q-206: niente WAL archiving (PITR), il punto di ripristino più vicino è il dump della notte prima (RPO fino a 24 ore); la copia off-site è giornaliera invece che settimanale.
+- **Prova di ripristino** mensile (`haccp-prova-ripristino.timer`, il primo del mese alle 03:45): l'ultimo snapshot in un DB e una cartella temporanei, con controlli su migrazioni, aziende, file e ancore.
+- **Allarme:** gli esiti stanno in `/var/lib/haccp/stato-backup/*.json`; il job `controllo-backup` del worker manda `backup.fallito` all'operatore se un backup o una prova falliscono o se manca un backup riuscito da più di 30 ore.
+- **Ripristino reale:** `CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh [snapshot] [--con-configurazione]` (guida in `infra/README.md`); tutto il ciclo è provato da `infra/vps/prova.sh` nella CI.
 
 ## Ambiente di sviluppo
 - Node 22 LTS, pnpm via `corepack enable`.

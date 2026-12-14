@@ -5,7 +5,7 @@
 # Prima installazione: crea /etc/haccp/haccp.env con i segreti casuali; se restano valori
 # DA_COMPILARE si ferma prima di avviare i servizi (compilali e rilancia). Le variabili
 # URL_PUBBLICO, SMTP_URL, EMAIL_MITTENTE e OPERATORE_EMAIL, se presenti nell'ambiente, li
-# compilano subito. Ogni esecuzione successiva è un aggiornamento: costruisce un nuovo rilascio
+# compilano subito, RESTIC_REPOSITORY e AWS_* quelli di /etc/haccp/backup.env (F-091). Ogni esecuzione successiva è un aggiornamento: costruisce un nuovo rilascio
 # in /opt/haccp/rilasci/, applica le migrazioni, riavvia api e worker e tiene gli ultimi 3
 # rilasci. Guida: infra/README.md.
 set -euo pipefail
@@ -34,7 +34,7 @@ casuale() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 40; }
 
 passo 'Pacchetti di sistema: PostgreSQL 16, Caddy, Node.js 22'
 apt-get update -q
-apt-get install -y -q ca-certificates curl gnupg tar postgresql-16 >/dev/null
+apt-get install -y -q ca-certificates curl gnupg tar postgresql-16 restic >/dev/null
 install -d -m 0755 /etc/apt/keyrings
 if [ ! -f /etc/apt/sources.list.d/caddy-stable.list ]; then
   curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
@@ -68,6 +68,8 @@ id haccp >/dev/null 2>&1 || useradd --system --home-dir "$DATI" --shell /usr/sbi
 install -d -m 0755 "$BASE" "$BASE/rilasci"
 # File caricati, ancore della catena di audit (F-123) ed esiti dei backup (F-091).
 install -d -m 0750 -o haccp -g haccp "$DATI" "$DATI/file" "$DATI/ancore-audit" "$DATI/stato-backup"
+# Dump del database e ripristini temporanei dei backup (F-091), solo root.
+install -d -m 0700 /var/lib/haccp-backup
 install -d -m 0750 "$CONF"
 
 passo 'Configurazione (/etc/haccp)'
@@ -88,6 +90,18 @@ if [ ! -f "$CONF/haccp.env" ]; then
     valore=$(printf '%s' "$valore" | sed 's/[|&\\]/\\&/g')
     sed -i "s|^$nome=.*|$nome=$valore|" "$CONF/haccp.env"
   done
+fi
+if [ ! -f "$CONF/backup.env" ]; then
+  sed -e "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(casuale)$(casuale)|" \
+    "$REPO/infra/vps/backup.env.example" > "$CONF/backup.env"
+  chmod 0600 "$CONF/backup.env"
+  for nome in RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+    valore=${!nome:-}
+    [ -z "$valore" ] && continue
+    valore=$(printf '%s' "$valore" | sed 's/[|&\\]/\\&/g')
+    sed -i "s|^$nome=.*|$nome=$valore|" "$CONF/backup.env"
+  done
+  echo "Generata la chiave dei backup in $CONF/backup.env (RESTIC_PASSWORD): copiala anche fuori dal VPS."
 fi
 if [ "$ANTIVIRUS" = si ] && grep -q '^CLAMAV_URL=$' "$CONF/haccp.env"; then
   sed -i 's|^CLAMAV_URL=$|CLAMAV_URL=tcp://127.0.0.1:3310|' "$CONF/haccp.env"
@@ -124,6 +138,7 @@ tar -C "$REPO" --exclude=./node_modules --exclude='*/node_modules' --exclude=./.
   "${PNPM[@]}" --filter @haccp/worker deploy --prod "$RILASCIO/worker"
   "${PNPM[@]}" --filter @haccp/db deploy --prod "$RILASCIO/db"
   cp -a apps/web/dist "$RILASCIO/web"
+  cp -a infra/vps/backup "$RILASCIO/backup"
 )
 rm -rf "$COSTRUZIONE"
 chmod -R a+rX "$RILASCIO"
@@ -136,7 +151,8 @@ PLAYWRIGHT_BROWSERS_PATH="$BROWSER" "${PLAYWRIGHT[@]}" install chromium
 chmod -R a+rX "$BROWSER"
 
 passo 'Servizi systemd e Caddy'
-for unita in haccp-migra.service haccp-api.service haccp-worker.service; do
+for unita in haccp-migra.service haccp-api.service haccp-worker.service haccp-backup.service \
+  haccp-backup.timer haccp-prova-ripristino.service haccp-prova-ripristino.timer; do
   sed -e "s|@BROWSER@|$BROWSER|g" "$REPO/infra/vps/systemd/$unita" > "/etc/systemd/system/$unita"
 done
 # Con un URL https Caddy ottiene e rinnova da solo il certificato per quel dominio (porte 80 e
@@ -150,10 +166,10 @@ printf '[Service]\nEnvironment=DOMINIO=%s\n' "$DOMINIO" > /etc/systemd/system/ca
 install -m 0644 "$REPO/infra/vps/Caddyfile" /etc/caddy/Caddyfile
 systemctl daemon-reload
 
-if grep -q '=DA_COMPILARE$' "$CONF/haccp.env"; then
+if grep -q '=DA_COMPILARE$' "$CONF/haccp.env" "$CONF/backup.env"; then
   echo
-  echo "Rilascio pronto in $RILASCIO, ma $CONF/haccp.env ha ancora valori DA_COMPILARE:"
-  grep -n '=DA_COMPILARE$' "$CONF/haccp.env"
+  echo "Rilascio pronto in $RILASCIO, ma in $CONF restano valori DA_COMPILARE:"
+  grep -n '=DA_COMPILARE$' "$CONF/haccp.env" "$CONF/backup.env"
   echo 'Compilali e rilancia lo script: i servizi non sono stati avviati.'
   exit 3
 fi
@@ -161,6 +177,8 @@ fi
 passo 'Migrazioni e avvio'
 ln -sfn "$RILASCIO" "$BASE/corrente"
 systemctl enable haccp-api.service haccp-worker.service caddy.service >/dev/null
+# Backup notturno e prova di ripristino mensile (F-091).
+systemctl enable --now haccp-backup.timer haccp-prova-ripristino.timer >/dev/null
 # haccp-api e haccp-worker richiedono haccp-migra: il riavvio applica prima le migrazioni.
 systemctl restart haccp-migra.service
 systemctl restart haccp-api.service haccp-worker.service caddy.service

@@ -49,7 +49,7 @@ const schemaEnv = z
       )
       .optional(),
     ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
-    // F-091: cartella con gli esiti del servizio di backup (volume condiviso in sola lettura).
+    // F-091: cartella con gli esiti dei backup (sul VPS /var/lib/haccp/stato-backup, scritti da root).
     BACKUP_STATO_DIR: z.string().trim().min(1).optional(),
     // F-100: ClamAV (clamd) per la scansione dei file caricati, come nell'api.
     CLAMAV_URL: z

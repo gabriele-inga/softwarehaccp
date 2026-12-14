@@ -19,6 +19,7 @@ Cartelle:
 | ----------------------------------- | ---------------------------------------------------------------------- |
 | `/etc/haccp/haccp.env`              | configurazione dei servizi (solo root, la legge systemd)               |
 | `/etc/haccp/migra.env`              | superutente del DB, solo per le migrazioni (solo root)                 |
+| `/etc/haccp/backup.env`             | destinazione e chiave dei backup (solo root, F-091)                    |
 | `/opt/haccp/rilasci/<data-ora>/`    | rilasci costruiti (`api`, `worker`, `db`, `web`); restano gli ultimi 3 |
 | `/opt/haccp/corrente`               | collegamento al rilascio in uso                                        |
 | `/opt/haccp/browser`                | Chromium per i PDF, alla versione di `playwright-core` del worker      |
@@ -103,7 +104,58 @@ generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella C
     /usr/bin/node --import tsx src/ops/accessi.ts --email utente@esempio.it
   ```
 
-- Backup e ripristino (database, file e ancore dell'audit): F-091.
+
+## Backup e ripristino (F-091)
+
+Ogni notte alle 02:15 (ora di Roma) `haccp-backup.timer` salva in un repository **restic
+cifrato**: dump del database, file caricati, ancore della catena di audit e
+`/etc/haccp/haccp.env`. Poi applica la conservazione: 7 giornalieri e 13 settimanali, cioè circa
+90 giorni (ESEMPIO dal default di Q-206, modificabile in `backup.env`). Il primo di ogni mese
+alle 03:45 `haccp-prova-ripristino.timer` ripristina l'ultimo backup in un database e in una
+cartella temporanei, li controlla e li cancella. Se un backup o una prova falliscono, o se manca
+un backup riuscito da più di 30 ore, il worker manda l'allarme `backup.fallito` a
+`OPERATORE_EMAIL`.
+
+Configurazione in `/etc/haccp/backup.env` (da `infra/vps/backup.env.example`):
+
+- `RESTIC_REPOSITORY`: destinazione **off-site** in un altro datacenter UE, per esempio
+  `s3:https://s3.esempio.eu/bucket/haccp` (con `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY`)
+  oppure `sftp:backup@backup.esempio.it:/srv/haccp`. Il fornitore va aggiunto ai
+  sub-responsabili (`SUB_RESPONSABILI`).
+- `RESTIC_PASSWORD`: generata da `installa.sh`. **Copiala subito fuori dal VPS** (gestore di
+  password): senza, i backup non si aprono.
+
+Comandi (come root):
+
+```bash
+systemctl list-timers 'haccp-*'                       # prossimi backup e prove
+/opt/haccp/corrente/backup/backup.sh                  # backup subito
+/opt/haccp/corrente/backup/prova-ripristino.sh        # prova di ripristino subito
+cat /var/lib/haccp/stato-backup/*.json                # ultimi esiti
+set -a; . /etc/haccp/backup.env; set +a; restic snapshots   # elenco dei backup
+```
+
+Orari diversi: `systemctl edit haccp-backup.timer` (sezione `[Timer]`, prima `OnCalendar=` vuoto
+e poi il nuovo orario).
+
+**Ripristino reale** (sostituisce database, file e ancore con quelli dello snapshot; i dati
+attuali vanno persi):
+
+```bash
+CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh            # ultimo snapshot
+CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh 1a2b3c4d   # uno snapshot preciso
+```
+
+Lo script ferma api e worker, ricrea il database dal dump, rimette file e ancore e riavvia i
+servizi. Al riavvio le migrazioni portano un backup vecchio alla versione installata.
+
+**Su un VPS nuovo** (il vecchio è perso):
+
+1. installa la stessa versione con `installa.sh`;
+2. scrivi in `/etc/haccp/backup.env` lo stesso `RESTIC_REPOSITORY` e la stessa `RESTIC_PASSWORD`;
+3. lancia `CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh latest --con-configurazione`,
+   che rimette anche `haccp.env` (segreti, SMTP, URL);
+4. sposta il DNS sul nuovo indirizzo.
 
 ## Sviluppo
 

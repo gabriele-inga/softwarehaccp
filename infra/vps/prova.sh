@@ -11,6 +11,8 @@ export URL_PUBBLICO=http://localhost
 export SMTP_URL=smtp://127.0.0.1:2525
 export EMAIL_MITTENTE='Registri HACCP <noreply@localhost>'
 export OPERATORE_EMAIL=operatore@esempio.it
+# Repository dei backup in una cartella locale (in produzione: off-site, F-091).
+export RESTIC_REPOSITORY=/var/backups/haccp-prova
 BASE=http://localhost
 
 echo '=== installazione'
@@ -28,6 +30,7 @@ test -z "$esposte" || { echo "porte esposte all'esterno: $esposte"; exit 1; }
 echo '--- configurazione e file solo per i servizi'
 test "$(stat -c %a /etc/haccp/haccp.env)" = 600
 test "$(stat -c %a /etc/haccp/migra.env)" = 600
+test "$(stat -c %a /etc/haccp/backup.env)" = 600
 test "$(stat -c %U:%a /var/lib/haccp/file)" = haccp:750
 
 COOKIE=$(mktemp)
@@ -69,6 +72,22 @@ genera_pdf() {
   rm -f "$pdf"
 }
 genera_pdf
+
+echo '--- backup, prova di ripristino e ripristino reale (F-091)'
+BACKUP=/opt/haccp/corrente/backup
+"$BACKUP/backup.sh" >/dev/null
+grep -q '"esito":"ok"' /var/lib/haccp/stato-backup/backup.json
+"$BACKUP/prova-ripristino.sh"
+grep -q '"esito":"ok"' /var/lib/haccp/stato-backup/prova-ripristino.json
+# Il worker (utente haccp) legge gli esiti per l'allarme `backup.fallito`.
+runuser -u haccp -- cat /var/lib/haccp/stato-backup/backup.json >/dev/null
+# Un'azienda creata dopo il backup sparisce col ripristino; il file caricato prima resta.
+chiama POST /tenant '{"ragioneSociale":"Dopo il backup"}' >/dev/null
+test "$(chiama GET /me | json .membership.length)" = 2
+CONFERMA=si "$BACKUP/ripristina.sh" >/dev/null
+for _ in $(seq 1 60); do curl -fsS "$BASE/ready" >/dev/null 2>&1 && break; sleep 2; done
+test "$(chiama GET /me | json .membership.length)" = 1
+test "$(curl -fsS "$(chiama GET "/t/$T/file/$ID/download" | json .url)")" = "$CONTENUTO"
 
 echo '=== aggiornamento (secondo giro di installa.sh): dati e file restano'
 PRIMO=$(readlink -f /opt/haccp/corrente)
