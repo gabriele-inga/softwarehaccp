@@ -15,7 +15,7 @@ const schemaEnv = z
     PULIZIA_AUTH_GIORNI: giorni.default(30),
     ANCORAGGIO_AUDIT_DIR: z.string().trim().min(1).optional(),
     // Email (F-009). In sviluppo `console://` (F-133, default: email stampate nel terminale)
-    // oppure Mailpit di infra/docker-compose.dev.yml (`smtp://127.0.0.1:1025`).
+    // oppure un server SMTP di prova (per esempio Mailpit su `smtp://127.0.0.1:1025`).
     SMTP_URL: z
       .string()
       .refine(
@@ -95,6 +95,14 @@ const schemaEnv = z
     for (const k of ['SMTP_URL', 'EMAIL_MITTENTE', 'AUTH_BASE_URL', 'OPERATORE_EMAIL'] as const) {
       if (env[k] === undefined)
         c.addIssue({ code: 'custom', path: [k], message: 'obbligatoria in produzione' });
+    }
+    // F-333: file su disco in produzione solo in una cartella esplicita, come nell'api.
+    if (!env.S3_ENDPOINT && !env.FILE_CARTELLA?.startsWith('/')) {
+      c.addIssue({
+        code: 'custom',
+        path: ['FILE_CARTELLA'],
+        message: 'in produzione serve un percorso assoluto (oppure S3)',
+      });
     }
   });
 

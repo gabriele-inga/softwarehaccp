@@ -86,6 +86,22 @@ describe('leggiConfigWorker', () => {
     ).toThrow(/console:\/\/ non ammesso/);
   });
 
+  it('F-333: in produzione file su disco solo in una cartella assoluta, oppure S3', () => {
+    const prod = {
+      NODE_ENV: 'production',
+      SMTP_URL: 'smtp://127.0.0.1:25',
+      EMAIL_MITTENTE: 'x <a@b.it>',
+      AUTH_BASE_URL: 'https://app.esempio.it',
+      OPERATORE_EMAIL: 'op@esempio.it',
+    };
+    expect(() => leggiConfigWorker(prod)).toThrow(/FILE_CARTELLA/);
+    expect(() => leggiConfigWorker({ ...prod, FILE_CARTELLA: 'file' })).toThrow(/FILE_CARTELLA/);
+    expect(leggiConfigWorker({ ...prod, FILE_CARTELLA: '/var/lib/haccp/file' }).storage).toEqual({
+      tipo: 'locale',
+      cartella: '/var/lib/haccp/file',
+    });
+  });
+
   it('in produzione SMTP, mittente e URL pubblico sono obbligatori', () => {
     expect(() => leggiConfigWorker({ NODE_ENV: 'production' })).toThrow(
       /SMTP_URL.*EMAIL_MITTENTE.*AUTH_BASE_URL.*OPERATORE_EMAIL/,
