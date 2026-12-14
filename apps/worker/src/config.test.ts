@@ -102,6 +102,22 @@ describe('leggiConfigWorker', () => {
     });
   });
 
+  it('F-092: controllo del disco solo con DISCO_CARTELLE (percorsi assoluti), soglia 85 di default', () => {
+    expect(leggiConfigWorker({}).disco).toBeUndefined();
+    expect(leggiConfigWorker({ DISCO_CARTELLE: '' }).disco).toBeUndefined();
+    expect(leggiConfigWorker({ DISCO_CARTELLE: '/,/var/lib/haccp' }).disco).toEqual({
+      cartelle: ['/', '/var/lib/haccp'],
+      sogliaPercento: 85,
+    });
+    expect(
+      leggiConfigWorker({ DISCO_CARTELLE: '/', DISCO_SOGLIA_PERCENTO: '90' }).disco?.sogliaPercento,
+    ).toBe(90);
+    expect(() => leggiConfigWorker({ DISCO_CARTELLE: 'var/lib' })).toThrow(/DISCO_CARTELLE/);
+    expect(() => leggiConfigWorker({ DISCO_CARTELLE: '/', DISCO_SOGLIA_PERCENTO: '100' })).toThrow(
+      /DISCO_SOGLIA_PERCENTO/,
+    );
+  });
+
   it('in produzione SMTP, mittente e URL pubblico sono obbligatori', () => {
     expect(() => leggiConfigWorker({ NODE_ENV: 'production' })).toThrow(
       /SMTP_URL.*EMAIL_MITTENTE.*AUTH_BASE_URL.*OPERATORE_EMAIL/,

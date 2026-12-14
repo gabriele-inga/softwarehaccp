@@ -39,6 +39,8 @@ const schemaEnv = z.object({
     )
     .optional(),
   ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
+  // F-092: file del battito del worker (stessa variabile del worker), controllato da `/ready`.
+  WORKER_BATTITO_FILE: z.string().trim().min(1).optional(),
   // F-082: limiti sulle rotte di accesso (disattivabili solo fuori produzione, es. test E2E) e
   // fiducia nell'header X-Forwarded-For del reverse proxy (per l'IP dei limiti).
   LIMITI_ACCESSO: z.enum(['attivi', 'disattivati']).default('attivi'),
@@ -87,6 +89,8 @@ export interface ConfigApi {
   sicurezza: { limitiAccesso: boolean; hsts: boolean; trustProxy: boolean };
   /** F-015: livello del log; DSN degli errori remoti (assente = disattivato) e ambiente. */
   log: { livello: string; dsnErrori?: string; ambiente: string };
+  /** F-092: file del battito del worker controllato da `/ready` (assente = non controllato). */
+  battitoWorkerFile?: string;
   /** F-083: sub-responsabili del trattamento (vuoto se non configurato). */
   subResponsabili: SubResponsabile[];
   /** F-094: chiave pubblica VAPID (assente = notifiche push non configurate). */
@@ -162,6 +166,7 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
       hsts: produzione,
       trustProxy: e.TRUST_PROXY === 'true',
     },
+    ...(e.WORKER_BATTITO_FILE ? { battitoWorkerFile: e.WORKER_BATTITO_FILE } : {}),
     log: {
       livello: e.LOG_LEVEL,
       ...(e.ERROR_TRACKING_DSN ? { dsnErrori: e.ERROR_TRACKING_DSN } : {}),

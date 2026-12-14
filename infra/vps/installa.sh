@@ -103,6 +103,17 @@ if [ ! -f "$CONF/backup.env" ]; then
   done
   echo "Generata la chiave dei backup in $CONF/backup.env (RESTIC_PASSWORD): copiala anche fuori dal VPS."
 fi
+# Aggiornamento: le variabili nuove dell'esempio che mancano si aggiungono col valore di default.
+aggiungi_mancanti() { # esempio destinazione
+  local riga nome
+  while IFS= read -r riga; do
+    [[ "$riga" =~ ^([A-Z_][A-Z0-9_]*)= ]] || continue
+    nome=${BASH_REMATCH[1]}
+    grep -q "^$nome=" "$2" || { printf '%s\n' "$riga" >> "$2"; echo "Aggiunta a $2: $nome"; }
+  done < "$1"
+}
+aggiungi_mancanti "$REPO/infra/vps/haccp.env.example" "$CONF/haccp.env"
+aggiungi_mancanti "$REPO/infra/vps/backup.env.example" "$CONF/backup.env"
 if [ "$ANTIVIRUS" = si ] && grep -q '^CLAMAV_URL=$' "$CONF/haccp.env"; then
   sed -i 's|^CLAMAV_URL=$|CLAMAV_URL=tcp://127.0.0.1:3310|' "$CONF/haccp.env"
 fi
@@ -164,6 +175,10 @@ esac
 install -d /etc/systemd/system/caddy.service.d
 printf '[Service]\nEnvironment=DOMINIO=%s\n' "$DOMINIO" > /etc/systemd/system/caddy.service.d/haccp.conf
 install -m 0644 "$REPO/infra/vps/Caddyfile" /etc/caddy/Caddyfile
+# Log di api, worker e Caddy nel journal: rotazione e conservazione (F-092, docs/10).
+install -d /etc/systemd/journald.conf.d
+install -m 0644 "$REPO/infra/vps/journald-haccp.conf" /etc/systemd/journald.conf.d/haccp.conf
+systemctl restart systemd-journald
 systemctl daemon-reload
 
 if grep -q '=DA_COMPILARE$' "$CONF/haccp.env" "$CONF/backup.env"; then
