@@ -173,7 +173,7 @@ export const MATRICE_DEFAULT: Readonly<Record<Ruolo, Tabella>> = {
     manutenzioni: L,
     notifiche: NO,
     dashboard: L,
-    // Solo il pacchetto ispezione (l'export completo è una capacità del solo Admin).
+    // Ogni export PDF (issue #186); l'export completo è una capacità del solo Admin.
     export: S,
     audit: NO,
     produzione: L,
@@ -195,7 +195,7 @@ export const TETTI: Readonly<Record<Ruolo, Tabella>> = {
   dipendente: { ...tutte(S), utenti: NO, audit: NO, config_registri: NO },
   // Niente gestione di `utenti`; `A` sul piano solo se concessa esplicitamente (Q-018).
   consulente: { ...tutte(GA), utenti: S },
-  // Tutto ≤ L; export solo del pacchetto ispezione.
+  // Tutto ≤ L tranne l'export (ogni PDF; niente export completo).
   auditor: { ...tutte(L), utenti: NO, audit: NO, export: S },
 };
 
