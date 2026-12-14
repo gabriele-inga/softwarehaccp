@@ -1352,6 +1352,20 @@
       "when": 1797198392403,
       "tag": "0192_planimetria_locale_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1797252014993,
+      "tag": "0193_qualifica_fornitori",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1797252017623,
+      "tag": "0194_qualifica_fornitori_rls",
+      "breakpoints": true
     }
   ]
 }
