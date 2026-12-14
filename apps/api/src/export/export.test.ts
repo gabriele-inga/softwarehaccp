@@ -158,11 +158,12 @@ describe('esportazioni', () => {
       (await chiama('POST', `${t}/export`, responsabile, { tipo: 'piano', versioneId: vAziendale }))
         .statusCode,
     ).toBe(202);
+    // F-332: la versione è in bozza e il Dipendente vede solo quella in vigore: non trovata.
     const dipendente = await membro('dipendente', [s1]);
     expect(
       (await chiama('POST', `${t}/export`, dipendente, { tipo: 'piano', versioneId: vAziendale }))
         .statusCode,
-    ).toBe(403);
+    ).toBe(404);
     expect(
       (
         await chiama('POST', `${t}/export`, amministratore, {
