@@ -1,5 +1,6 @@
 /** F-241: durata delle materie prime e scorta minima per sede (giacenza, permessi, ambito, audit). */
 import { randomUUID } from 'node:crypto';
+import { aggiungiGiorni, dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { scenario } from '../../test/scenario.js';
@@ -22,6 +23,70 @@ interface Scorta {
 }
 
 describe('durata e scorta minima delle materie prime', () => {
+  it('giacenza = residuo (issue #186): un lotto usato in parte in produzione porta sotto scorta, come nel cruscotto', async () => {
+    const { t, tenantId, s1, amministratore } = await azienda();
+    const oggi = dataLocale(new Date());
+    const materia = randomUUID();
+    await admin`insert into materia_prima (id, tenant_id, nome, unita) values (${materia}, ${tenantId}, 'Mozzarella', 'kg')`;
+    // ESEMPIO – valori dimostrativi: quantità e minimo solo per la prova.
+    const lotto = async (codice: string, quantita: number) => {
+      const id = randomUUID();
+      await admin`insert into lotto (id, tenant_id, sede_id, materia_prima_id, codice, quantita, unita, scadenza, ricevuto_il, creato_da)
+        values (${id}, ${tenantId}, ${s1}, ${materia}, ${codice}, ${quantita}, 'kg', ${aggiungiGiorni(oggi, 3)}, now(), ${amministratore.id})`;
+      return id;
+    };
+    const mz1 = await lotto('MZ-1', 5);
+    await lotto('MZ-2', 3);
+    const mz3 = await lotto('MZ-3', 2);
+    const bloccato = await lotto('MZ-B', 4);
+    await admin`insert into lotto_blocco (tenant_id, sede_id, lotto_id, motivo, bloccato_da)
+      values (${tenantId}, ${s1}, ${bloccato}, 'Prova', ${amministratore.id})`;
+    const base = `${t}/sedi/${s1}/scorte-minime`;
+    // Il lotto bloccato non è disponibile: 5 + 3 + 2 kg.
+    const prima = await chiama('PUT', `${base}/${materia}`, amministratore, {
+      minimo: 7,
+      unita: 'kg',
+    });
+    expect(prima.json()).toMatchObject({ giacenza: 10, lottiConteggiati: 3, sottoScorta: false });
+
+    // Produzione: 1,5 kg di MZ-1 e tutto MZ-3. Restano 3,5 + 3 = 6,5 kg, sotto i 7 kg.
+    const pizza = randomUUID();
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${pizza}, ${tenantId}, 'Pizza', 'prodotto')`;
+    const prodotto = await chiama('POST', `${t}/sedi/${s1}/lotti-produzione`, amministratore, {
+      ricettaId: pizza,
+      prodottoIl: oggi,
+      quantita: 10,
+      unita: 'pz',
+      codice: 'PIZ-1',
+      stato: 'rilasciato',
+      consumi: [
+        { lottoId: mz1, quantita: 1.5 },
+        { lottoId: mz3, quantita: 2 },
+      ],
+    });
+    expect(prodotto.statusCode, prodotto.body).toBe(201);
+    const scorte = (await chiama('GET', `${base}?sottoScorta=true`, amministratore)).json<{
+      scorte: Scorta[];
+    }>().scorte;
+    expect(scorte).toEqual([
+      // MZ-3, consumato del tutto, non conta più.
+      expect.objectContaining({ giacenza: 6.5, lottiConteggiati: 2, sottoScorta: true }),
+    ]);
+
+    // Stessa giacenza nelle due card del cruscotto: «Sotto scorta» e «Lotti in scadenza».
+    const cruscotto = (
+      await chiama('GET', `${t}/sedi/${s1}/cruscotto-produzione`, amministratore)
+    ).json<{
+      sottoScorta: { giacenza: number }[];
+      inScadenza: { tipo: string; residuo: number | null }[];
+    }>();
+    expect(cruscotto.sottoScorta.map((s) => s.giacenza)).toEqual([6.5]);
+    const residui = cruscotto.inScadenza
+      .filter((l) => l.tipo === 'materia')
+      .reduce((somma, l) => somma + (l.residuo ?? 0), 0);
+    expect(residui).toBe(6.5);
+  });
+
   it('durata senza default, modificabile e nell’audit', async () => {
     const { t, tenantId, amministratore } = await azienda();
     const senza = await chiama('POST', `${t}/materie-prime`, amministratore, { nome: 'Sale' });

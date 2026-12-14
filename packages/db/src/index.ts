@@ -483,7 +483,6 @@ export {
   elencoScorteMinime,
   eliminaScortaMinima,
   leggiScortaMinima,
-  lottiInGiacenza,
   salvaScortaMinima,
   type RigaScortaMinima,
 } from './lotti.js';

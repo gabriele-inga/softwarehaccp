@@ -8,7 +8,12 @@ import { querySchedaLotto } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
 import { scegliSede } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { FoglioEtichettaLotto, ModuloEtichettaLotto, type StampaLotto } from './EtichettaLotto.js';
+import {
+  codiceLotto,
+  FoglioEtichettaLotto,
+  ModuloEtichettaLotto,
+  type StampaLotto,
+} from './EtichettaLotto.js';
 
 const rotta = getRouteApi('/t/$tenantId/lotti/$sedeId/$lottoId');
 const data = (d: string) => d.slice(0, 10).split('-').reverse().join('/');
@@ -17,8 +22,12 @@ const giorno = (iso: string) =>
 const dataOra = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', {
     timeZone: 'Europe/Rome',
-    dateStyle: 'short',
-    timeStyle: 'short',
+    // Anno a 4 cifre come nel resto della scheda (issue #186).
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 const classeLink = 'flex min-h-tocco items-center font-medium text-accento underline';
 
@@ -46,7 +55,7 @@ export function PaginaLotto() {
   return (
     <ContenitorePagina larghezza="stretta">
       <IntestazionePagina
-        titolo={s ? t('scheda.titolo', { codice: s.codice }) : t('scheda.caricamento')}
+        titolo={s ? t('scheda.titolo', { codice: codiceLotto(s) }) : t('scheda.caricamento')}
         sottotitolo={s?.materia}
       />
       {nonTrovato ? <Avviso tono="attenzione">{t('scheda.nonTrovato')}</Avviso> : null}
@@ -58,8 +67,19 @@ export function PaginaLotto() {
               <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt className="text-neutro-600">{t('scheda.materia')}:</dt>
                 <dd>{s.materia}</dd>
-                <dt className="text-neutro-600">{t('scheda.codice')}:</dt>
-                <dd className="font-semibold">{s.codice}</dd>
+                {s.codiceInterno ? (
+                  <>
+                    <dt className="text-neutro-600">{t('scheda.codiceInterno')}:</dt>
+                    <dd className="font-semibold">{s.codiceInterno}</dd>
+                    <dt className="text-neutro-600">{t('scheda.codiceFornitore')}:</dt>
+                    <dd>{s.codice}</dd>
+                  </>
+                ) : (
+                  <>
+                    <dt className="text-neutro-600">{t('scheda.codice')}:</dt>
+                    <dd className="font-semibold">{s.codice}</dd>
+                  </>
+                )}
                 <dt className="text-neutro-600">{t('scheda.fornitore')}:</dt>
                 <dd>{s.fornitore ?? t('scheda.senzaFornitore')}</dd>
                 <dt className="text-neutro-600">
