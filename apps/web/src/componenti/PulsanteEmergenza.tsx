@@ -15,9 +15,12 @@ export function PulsanteEmergenza({ tenantId }: { tenantId: string }) {
       params={{ tenantId }}
       aria-label={t('pulsante')}
       title={t('pulsante')}
-      className="flex size-12 shrink-0 items-center justify-center rounded-lg text-tono-critico-forte hover:bg-barra-tenue md:size-10"
+      className="group flex size-12 shrink-0 items-center justify-center md:size-10"
     >
-      <Siren aria-hidden="true" className="size-6 md:size-5" />
+      {/* F-260: sulla barra blu il rosso non si legge: sirena bianca su tassello rosso. */}
+      <span className="flex size-9 items-center justify-center rounded-md bg-tono-critico-forte text-tono-critico-forte-testo shadow-pulsante-scuro group-hover:bg-tono-critico-forte-hover md:size-8">
+        <Siren aria-hidden="true" className="size-5" />
+      </span>
     </Link>
   );
 }

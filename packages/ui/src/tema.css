@@ -1,51 +1,54 @@
 /*
- * Design token dell'interfaccia (Tailwind v4, F-200; documentazione: docs/design/design-system.md).
- * Direzione: gestionale chiaro e denso — sfondo grigio, schede bianche con ombra leggera,
- * barra superiore scura, pulsante primario scuro, badge colorati che staccano.
+ * Design token dell'interfaccia (Tailwind v4; documentazione: docs/design/design-system.md).
+ * F-260: palette blu scelta da Gabriele (#97DFF7 #84C7E4 #72B0D1 #5F98BF #4C80AC #3A6999
+ * #275186) e superfici in vetro satinato "leggero": sfondo a sfumatura chiara, schede bianche
+ * semitrasparenti con bordo luminoso, barre e pannelli con sfocatura.
  * Ogni stato va sempre mostrato con icona e testo (IndicatoreStato), mai con il solo colore.
- * Coppie testo/sfondo con contrasto AA (verificate in tema.test.ts).
+ * I token di colore restano pieni (#rrggbb): le coppie testo/sfondo hanno contrasto AA,
+ * verificato in tema.test.ts. La trasparenza si applica dove il token viene usato (regole del
+ * vetro in fondo al file).
  */
 @theme {
   --font-sans:
     'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
 
-  /* Neutri (grigi) */
-  --color-neutro-50: #f7f7f7;
-  --color-neutro-100: #f1f1f1;
-  --color-neutro-200: #e3e3e3;
-  --color-neutro-300: #cccccc;
-  --color-neutro-500: #707070;
-  --color-neutro-600: #5c5c5c;
-  --color-neutro-700: #474747;
-  --color-neutro-900: #1a1a1a;
+  /* Neutri: grigi virati al blu della palette */
+  --color-neutro-50: #f4f9fc;
+  --color-neutro-100: #e9f2f8;
+  --color-neutro-200: #d7e4ef;
+  --color-neutro-300: #bccde0;
+  --color-neutro-500: #566b8a;
+  --color-neutro-600: #3f5576;
+  --color-neutro-700: #2c4263;
+  --color-neutro-900: #10294a;
 
-  /* Superfici */
-  --color-sfondo: #f1f1f1;
+  /* Superfici. `sfondo` è il colore pieno di riserva: a schermo c'è la sfumatura --sfondo-pagina */
+  --color-sfondo: #dcedf8;
   --color-superficie: #ffffff;
-  --color-superficie-tenue: #f7f7f7;
-  --color-laterale: #ebebeb;
-  --color-bordo: #e3e3e3;
-  --color-bordo-controllo: #8a8a8a;
+  --color-superficie-tenue: #f1f7fb;
+  --color-laterale: #e3eff8;
+  --color-bordo: #d3e1ed;
+  --color-bordo-controllo: #6f87a6;
 
   /* Velo dietro i dialoghi modali: scuro in entrambi i temi (F-247). */
-  --color-velo: rgb(0 0 0 / 0.5);
+  --color-velo: rgb(16 41 74 / 0.45);
 
-  /* Barra superiore scura */
-  --color-barra: #1a1a1a;
-  --color-barra-tenue: #303030;
-  --color-barra-bordo: #737373;
+  /* Barra superiore: Dusk Blue e Baltic Blue */
+  --color-barra: #275186;
+  --color-barra-tenue: #3a6999;
+  --color-barra-bordo: #8fb4d6;
   --color-barra-testo: #ffffff;
-  --color-barra-testo-tenue: #d4d4d4;
+  --color-barra-testo-tenue: #e3eef8;
 
-  /* Azione primaria: pulsante scuro. L'accento (marchio, link, focus) resta il verde petrolio. */
-  --color-primario: #303030;
-  --color-primario-scuro: #1a1a1a;
+  /* Azione primaria e accento (marchio, link, focus): Dusk Blue */
+  --color-primario: #275186;
+  --color-primario-scuro: #1f4372;
   --color-primario-testo: #ffffff;
-  --color-primario-tenue: #e3e3e3;
-  --color-accento: #0f766e;
-  --color-accento-scuro: #115e59;
-  --color-accento-tenue: #ccfbf1;
+  --color-primario-tenue: #d5e6f4;
+  --color-accento: #275186;
+  --color-accento-scuro: #1f4372;
+  --color-accento-tenue: #cfeaf8;
 
   /* Toni dei badge: sfondo saturo-tenue e testo scuro dello stesso colore. */
   --color-tono-successo: #0c5132;
@@ -56,8 +59,8 @@
   --color-tono-critico-sfondo: #fecdd3;
   --color-tono-info: #00466e;
   --color-tono-info-sfondo: #c6e6ff;
-  --color-tono-neutro: #303030;
-  --color-tono-neutro-sfondo: #e3e3e3;
+  --color-tono-neutro: #27406a;
+  --color-tono-neutro-sfondo: #dde8f2;
   --color-tono-critico-forte: #c41230;
   --color-tono-critico-forte-hover: #8e1022;
   --color-tono-critico-forte-testo: #ffffff;
@@ -70,25 +73,32 @@
   --color-stato-critico: #8e1022;
   --color-stato-critico-sfondo: #fecdd3;
 
-  /* Raggi (rounded-lg = schede e pulsanti) */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  /* Raggi: controlli e pulsanti `rounded-md`, schede `rounded-lg`, pannelli `rounded-xl` */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.375rem;
 
-  /* Ombre */
-  --shadow-scheda: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.05);
+  /*
+   * Ombre: bordo luminoso del vetro più un'ombra morbida. Tailwind copia il valore letterale
+   * nella utility, quindi i colori sono variabili (--ombra-*) che ogni tema ridefinisce: un
+   * token --shadow riscritto nel tema scuro non avrebbe effetto.
+   */
+  --shadow-scheda:
+    inset 0 0 0 1px var(--vetro-bordo), 0 1px 2px 0 var(--ombra-linea),
+    0 12px 28px -18px var(--ombra-scheda);
   --shadow-pulsante:
-    inset 0 -1px 0 0 #b5b5b5, inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 0.5px 0 1.5px #ffffff;
+    inset 0 0 0 1px var(--ombra-pulsante-bordo), inset 0 1px 0 0 var(--ombra-pulsante-luce),
+    0 1px 2px 0 var(--ombra-linea);
   --shadow-pulsante-scuro:
-    inset 0 -1px 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px #303030,
-    inset 0 0.5px 0 1.5px rgb(255 255 255 / 0.25);
-  --shadow-voce-attiva: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.06);
+    inset 0 1px 0 0 var(--ombra-primario-luce), 0 8px 16px -10px var(--ombra-primario);
+  --shadow-voce-attiva: inset 0 0 0 1px var(--ombra-voce-bordo), 0 6px 14px -10px var(--ombra-voce);
 
   /* Tipografia (scala ridotta, densità da gestionale) */
-  --text-titolo-pagina: 1.5rem;
+  --text-titolo-pagina: 1.625rem;
   --text-titolo-pagina--line-height: 2rem;
-  --text-titolo-pagina--font-weight: 700;
+  --text-titolo-pagina--font-weight: 750;
+  --text-titolo-pagina--letter-spacing: -0.022em;
   --text-titolo-sezione: 1.0625rem;
   --text-titolo-sezione--line-height: 1.5rem;
   --text-titolo-sezione--font-weight: 650;
@@ -104,6 +114,7 @@
  * CSS, quindi basta l'attributo `data-tema="scuro"` su <html>, messo prima del primo disegno da
  * `apps/web/public/tema-iniziale.js` (preferenza: chiaro, scuro, come il sistema). I toni
  * restano riconoscibili (verde, giallo, rosso, blu) con testo chiaro su sfondo scuro tenue.
+ * F-260: blu notte della stessa tinta, con l'azzurro della palette come primario.
  * Coppie testo/sfondo AA verificate in tema.test.ts.
  */
 /* Solo a schermo: la stampa resta chiara, come i PDF. */
@@ -111,36 +122,36 @@
   :root[data-tema='scuro'] {
     color-scheme: dark;
 
-    --color-neutro-50: #1c1c1c;
-    --color-neutro-100: #242424;
-    --color-neutro-200: #333333;
-    --color-neutro-300: #4d4d4d;
-    --color-neutro-500: #a3a3a3;
-    --color-neutro-600: #b8b8b8;
-    --color-neutro-700: #d1d1d1;
-    --color-neutro-900: #f0f0f0;
+    --color-neutro-50: #111b2b;
+    --color-neutro-100: #162338;
+    --color-neutro-200: #22344f;
+    --color-neutro-300: #34496a;
+    --color-neutro-500: #93a7c2;
+    --color-neutro-600: #adbed4;
+    --color-neutro-700: #c7d5e6;
+    --color-neutro-900: #edf4fb;
 
-    --color-sfondo: #121212;
-    --color-superficie: #1c1c1c;
-    --color-superficie-tenue: #242424;
-    --color-laterale: #171717;
-    --color-bordo: #333333;
-    --color-bordo-controllo: #8a8a8a;
+    --color-sfondo: #0b1422;
+    --color-superficie: #131f31;
+    --color-superficie-tenue: #18273d;
+    --color-laterale: #0f1a2b;
+    --color-bordo: #22344f;
+    --color-bordo-controllo: #7f95b3;
 
-    --color-barra: #0a0a0a;
-    --color-barra-tenue: #262626;
-    --color-barra-bordo: #737373;
+    --color-barra: #0d1a2e;
+    --color-barra-tenue: #1b2d49;
+    --color-barra-bordo: #6f87a6;
     --color-barra-testo: #ffffff;
-    --color-barra-testo-tenue: #d4d4d4;
+    --color-barra-testo-tenue: #c7d5e6;
 
     /* Nel tema scuro il pulsante primario è chiaro: resta il più evidente della pagina. */
-    --color-primario: #e3e3e3;
-    --color-primario-scuro: #ffffff;
-    --color-primario-testo: #1a1a1a;
-    --color-primario-tenue: #333333;
-    --color-accento: #2dd4bf;
-    --color-accento-scuro: #5eead4;
-    --color-accento-tenue: #134e4a;
+    --color-primario: #97dff7;
+    --color-primario-scuro: #c1ecfb;
+    --color-primario-testo: #0b1f38;
+    --color-primario-tenue: #1d3352;
+    --color-accento: #84c7e4;
+    --color-accento-scuro: #b3e3f7;
+    --color-accento-tenue: #173654;
 
     --color-tono-successo: #86efac;
     --color-tono-successo-sfondo: #14532d;
@@ -150,8 +161,8 @@
     --color-tono-critico-sfondo: #6b1020;
     --color-tono-info: #bae6fd;
     --color-tono-info-sfondo: #0c3d5e;
-    --color-tono-neutro: #e3e3e3;
-    --color-tono-neutro-sfondo: #3a3a3a;
+    --color-tono-neutro: #dbe7f2;
+    --color-tono-neutro-sfondo: #2a3d5a;
     --color-tono-critico-forte: #d42a3f;
     --color-tono-critico-forte-hover: #a8172b;
     --color-tono-critico-forte-testo: #ffffff;
@@ -163,10 +174,21 @@
     --color-stato-critico: #fecdd3;
     --color-stato-critico-sfondo: #6b1020;
 
-    --shadow-scheda: 0 0 0 1px rgb(255 255 255 / 0.08);
-    --shadow-pulsante: inset 0 0 0 1px #4d4d4d, inset 0 1px 0 0 rgb(255 255 255 / 0.06);
-    --shadow-pulsante-scuro: inset 0 -1px 0 0 rgb(0 0 0 / 0.35), inset 0 0 0 1px #ffffff;
-    --shadow-voce-attiva: 0 0 0 1px rgb(255 255 255 / 0.1);
+    --ombra-linea: transparent;
+    --ombra-scheda: rgb(0 0 0 / 0.7);
+    --ombra-pulsante-bordo: rgb(151 223 247 / 0.22);
+    --ombra-pulsante-luce: rgb(255 255 255 / 0.06);
+    --ombra-primario-luce: rgb(255 255 255 / 0.45);
+    --ombra-primario: rgb(0 0 0 / 0.8);
+    --ombra-voce-bordo: rgb(255 255 255 / 0.12);
+    --ombra-voce: transparent;
+
+    --sfondo-pagina:
+      radial-gradient(58% 48% at 10% 0%, rgb(39 81 134 / 0.55), transparent 70%),
+      radial-gradient(46% 42% at 100% 28%, rgb(58 105 153 / 0.32), transparent 70%),
+      radial-gradient(52% 46% at 58% 100%, rgb(39 81 134 / 0.28), transparent 70%),
+      linear-gradient(160deg, #0d1828, #0b1422 55%, #0a1220);
+    --vetro-bordo: rgb(255 255 255 / 0.09);
   }
 }
 
@@ -179,38 +201,59 @@
 @layer base {
   :root {
     color-scheme: light;
+
+    /* F-260: sfumatura della pagina (luci Frosted Blue e Sky Blue) e misure del vetro. */
+    --sfondo-pagina:
+      radial-gradient(58% 48% at 10% 0%, rgb(151 223 247 / 0.6), transparent 70%),
+      radial-gradient(46% 42% at 100% 28%, rgb(132 199 228 / 0.5), transparent 70%),
+      radial-gradient(52% 46% at 58% 100%, rgb(95 152 191 / 0.3), transparent 70%),
+      linear-gradient(160deg, #f0f9fd, #deeef8 55%, #d3e6f3);
+    --vetro-scheda: 72%;
+    --vetro-pannello: 86%;
+    --vetro-barra: 92%;
+    --vetro-sfocatura: 18px;
+    --vetro-sfocatura-forte: 28px;
+    --vetro-bordo: rgb(255 255 255 / 0.85);
+    --ombra-linea: rgb(39 81 134 / 0.06);
+    --ombra-scheda: rgb(39 81 134 / 0.4);
+    --ombra-pulsante-bordo: rgb(39 81 134 / 0.2);
+    --ombra-pulsante-luce: #ffffff;
+    --ombra-primario-luce: rgb(255 255 255 / 0.28);
+    --ombra-primario: rgb(39 81 134 / 0.9);
+    --ombra-voce-bordo: rgb(255 255 255 / 0.9);
+    --ombra-voce: rgb(39 81 134 / 0.5);
   }
 
   .tema-chiaro {
     color-scheme: light;
     color: var(--color-neutro-900);
 
-    --color-neutro-50: #f7f7f7;
-    --color-neutro-100: #f1f1f1;
-    --color-neutro-200: #e3e3e3;
-    --color-neutro-300: #cccccc;
-    --color-neutro-500: #707070;
-    --color-neutro-600: #5c5c5c;
-    --color-neutro-700: #474747;
-    --color-neutro-900: #1a1a1a;
-    --color-sfondo: #f1f1f1;
+    --color-neutro-50: #f4f9fc;
+    --color-neutro-100: #e9f2f8;
+    --color-neutro-200: #d7e4ef;
+    --color-neutro-300: #bccde0;
+    --color-neutro-500: #566b8a;
+    --color-neutro-600: #3f5576;
+    --color-neutro-700: #2c4263;
+    --color-neutro-900: #10294a;
+    --color-sfondo: #dcedf8;
     --color-superficie: #ffffff;
-    --color-superficie-tenue: #f7f7f7;
-    --color-laterale: #ebebeb;
-    --color-bordo: #e3e3e3;
-    --color-bordo-controllo: #8a8a8a;
-    --color-barra: #1a1a1a;
-    --color-barra-tenue: #303030;
-    --color-barra-bordo: #737373;
+    --color-superficie-tenue: #f1f7fb;
+    --color-laterale: #e3eff8;
+    --color-bordo: #d3e1ed;
+    --color-bordo-controllo: #6f87a6;
+    --color-barra: #275186;
+    --color-barra-tenue: #3a6999;
+    --color-barra-bordo: #8fb4d6;
     --color-barra-testo: #ffffff;
-    --color-barra-testo-tenue: #d4d4d4;
-    --color-primario: #303030;
-    --color-primario-scuro: #1a1a1a;
+    --color-barra-testo-tenue: #e3eef8;
+    --color-primario: #275186;
+    --color-primario-scuro: #1f4372;
     --color-primario-testo: #ffffff;
-    --color-primario-tenue: #e3e3e3;
-    --color-accento: #0f766e;
-    --color-accento-scuro: #115e59;
-    --color-accento-tenue: #ccfbf1;
+    --color-primario-tenue: #d5e6f4;
+    --color-accento: #275186;
+    --color-accento-scuro: #1f4372;
+    --color-accento-tenue: #cfeaf8;
     --color-tono-successo: #0c5132;
     --color-tono-successo-sfondo: #b4f3c8;
     --color-tono-attenzione: #4f4200;
@@ -219,8 +262,8 @@
     --color-tono-critico-sfondo: #fecdd3;
     --color-tono-info: #00466e;
     --color-tono-info-sfondo: #c6e6ff;
-    --color-tono-neutro: #303030;
-    --color-tono-neutro-sfondo: #e3e3e3;
+    --color-tono-neutro: #27406a;
+    --color-tono-neutro-sfondo: #dde8f2;
     --color-tono-critico-forte: #c41230;
     --color-tono-critico-forte-hover: #8e1022;
     --color-tono-critico-forte-testo: #ffffff;
@@ -231,15 +274,86 @@
     --color-stato-critico: #8e1022;
     --color-stato-critico-sfondo: #fecdd3;
 
-    --shadow-scheda: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.05);
-    --shadow-pulsante:
-      inset 0 -1px 0 0 #b5b5b5, inset 0 0 0 1px rgb(0 0 0 / 0.1), inset 0 0.5px 0 1.5px #ffffff;
-    --shadow-pulsante-scuro:
-      inset 0 -1px 0 1px rgb(0 0 0 / 0.8), inset 0 0 0 1px #303030,
-      inset 0 0.5px 0 1.5px rgb(255 255 255 / 0.25);
-    --shadow-voce-attiva: 0 1px 0 0 rgb(26 26 26 / 0.07), 0 0 0 1px rgb(26 26 26 / 0.06);
+    --vetro-bordo: rgb(255 255 255 / 0.85);
+    --ombra-linea: rgb(39 81 134 / 0.06);
+    --ombra-scheda: rgb(39 81 134 / 0.4);
+    --ombra-pulsante-bordo: rgb(39 81 134 / 0.2);
+    --ombra-pulsante-luce: #ffffff;
+    --ombra-primario-luce: rgb(255 255 255 / 0.28);
+    --ombra-primario: rgb(39 81 134 / 0.9);
+    --ombra-voce-bordo: rgb(255 255 255 / 0.9);
+    --ombra-voce: rgb(39 81 134 / 0.5);
   }
 }
 
 /* Varianti `dark:` per i rari casi fuori dai token (es. immagini). */
 @custom-variant dark (&:where([data-tema='scuro'], [data-tema='scuro'] *));
+
+/*
+ * F-260: vetro satinato "leggero".
+ * - `sfondo-pagina`: la sfumatura sta in un livello fisso dietro il contenuto, così non viene
+ *   ridisegnata mentre si scorre.
+ * - `vetro`: barre e pannelli che passano sopra il contenuto (barra laterale, barra in basso,
+ *   menu): bianco semitrasparente con sfocatura. `vetro-forte` per ciò che si apre sopra.
+ * - `vetro-barra`: la barra superiore blu, appena trasparente.
+ * - Schede: ogni superficie con `bg-superficie` e `shadow-scheda` (la primitiva `Scheda` e le
+ *   schede scritte a mano) diventa semitrasparente. Niente sfocatura: sotto c'è solo la
+ *   sfumatura della pagina, quindi l'effetto è lo stesso e non pesa sui telefoni.
+ * I controlli dei moduli restano pieni: si devono leggere sempre.
+ */
+@utility sfondo-pagina {
+  isolation: isolate;
+
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--sfondo-pagina);
+    pointer-events: none;
+  }
+}
+
+@utility vetro {
+  background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-scheda), transparent);
+  -webkit-backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
+  backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
+}
+
+@utility vetro-forte {
+  background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-pannello), transparent);
+  -webkit-backdrop-filter: blur(var(--vetro-sfocatura-forte)) saturate(1.6);
+  backdrop-filter: blur(var(--vetro-sfocatura-forte)) saturate(1.6);
+}
+
+@utility vetro-barra {
+  background-color: color-mix(in srgb, var(--color-barra) var(--vetro-barra), transparent);
+  -webkit-backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
+  backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
+}
+
+.bg-superficie.shadow-scheda {
+  background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-scheda), transparent);
+}
+
+/* Chi chiede meno trasparenza al sistema, e la stampa, hanno superfici piene e nessuna sfocatura. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --vetro-scheda: 100%;
+    --vetro-pannello: 100%;
+    --vetro-barra: 100%;
+    --vetro-sfocatura: 0px;
+    --vetro-sfocatura-forte: 0px;
+  }
+}
+
+@media print {
+  :root {
+    --vetro-scheda: 100%;
+    --vetro-pannello: 100%;
+  }
+
+  .sfondo-pagina::before {
+    display: none;
+  }
+}

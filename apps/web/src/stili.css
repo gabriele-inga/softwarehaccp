@@ -21,6 +21,20 @@
     font-family: var(--font-sans);
   }
 
+  /* F-260: le parti del browser prendono la palette (selezione, cursore, barre di scorrimento). */
+  ::selection {
+    background-color: var(--color-accento-tenue);
+    color: var(--color-neutro-900);
+  }
+
+  :where(input, textarea, [contenteditable]) {
+    caret-color: var(--color-accento);
+  }
+
+  * {
+    scrollbar-color: var(--color-neutro-300) transparent;
+  }
+
   :where(
     input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
     select,

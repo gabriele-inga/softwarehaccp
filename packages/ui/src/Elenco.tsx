@@ -6,7 +6,7 @@ import { classi } from './classi.js';
  * a tutta larghezza, con evidenza al passaggio. Da applicare al link/pulsante della riga.
  */
 export const classiRigaElenco =
-  'flex min-h-tocco w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento';
+  'flex min-h-tocco w-full items-center justify-between gap-3 px-4 py-2.5 text-left hover:bg-superficie-tenue/70 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento';
 
 export type ProprietaElencoRighe = ComponentProps<'ul'>;
 

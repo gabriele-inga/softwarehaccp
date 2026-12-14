@@ -142,3 +142,71 @@ describe('tema scuro (F-247)', () => {
     expect(CARTA).toEqual(CHIARO);
   });
 });
+
+describe('palette blu e vetro (F-260)', () => {
+  // Palette scelta da Gabriele: i colori pieni usati nei token devono venire da lì.
+  it.each([
+    ['primario', '#275186'],
+    ['accento', '#275186'],
+    ['barra', '#275186'],
+    ['barra-tenue', '#3a6999'],
+  ])('%s è un colore della palette (%s)', (nome, atteso) => {
+    expect(CHIARO.get(nome)).toBe(atteso);
+  });
+
+  it('nel tema scuro il primario è il Frosted Blue della palette', () => {
+    expect(SCURO.get('primario')).toBe('#97dff7');
+  });
+
+  // Tailwind copia il valore letterale di --shadow-* nella utility: per cambiare con il tema le
+  // ombre devono riferirsi a variabili, e ogni tema deve definirle tutte.
+  const ombre = [...blocco('@theme').matchAll(/--shadow-[a-z-]+:([^;]+);/g)].map((m) => m[1] ?? '');
+  const variabiliOmbra = [
+    ...new Set(ombre.flatMap((o) => [...o.matchAll(/var\((--[a-z-]+)\)/g)].map((m) => m[1] ?? ''))),
+  ];
+
+  it('le ombre non contengono colori letterali', () => {
+    expect(ombre.length).toBeGreaterThanOrEqual(4);
+    for (const ombra of ombre) expect(ombra).not.toMatch(/#[0-9a-f]{3,8}|rgb\(/i);
+    expect(variabiliOmbra.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['chiaro', blocco(':root')],
+    ['scuro', blocco(":root[data-tema='scuro']")],
+    ['carta', blocco('.tema-chiaro')],
+  ])('il tema %s definisce ogni variabile usata dalle ombre', (_nome, testo) => {
+    for (const variabile of variabiliOmbra) expect(testo).toContain(`${variabile}:`);
+  });
+
+  it('le schede (bg-superficie + shadow-scheda) sono semitrasparenti, senza sfocatura', () => {
+    const regola = blocco('.bg-superficie.shadow-scheda');
+    expect(regola).toContain('var(--vetro-scheda)');
+    expect(regola).not.toContain('backdrop-filter');
+    expect(blocco(':root')).toMatch(/--vetro-scheda:\s*72%/);
+  });
+
+  it('chi chiede meno trasparenza ha superfici piene e nessuna sfocatura', () => {
+    const inizio = tema.indexOf('@media (prefers-reduced-transparency: reduce)');
+    expect(inizio).toBeGreaterThan(0);
+    const ridotta = tema.slice(inizio, tema.indexOf('@media print'));
+    expect(ridotta).toMatch(/--vetro-scheda:\s*100%/);
+    expect(ridotta).toMatch(/--vetro-pannello:\s*100%/);
+    expect(ridotta).toMatch(/--vetro-barra:\s*100%/);
+    expect(ridotta).toMatch(/--vetro-sfocatura:\s*0px/);
+  });
+
+  // Il testo bianco della barra laterale e dei pulsanti regge solo sui due blu più scuri.
+  it('il bianco è leggibile su Dusk Blue e Baltic Blue, non su Steel Blue', () => {
+    expect(contrasto('#ffffff', '#275186')).toBeGreaterThanOrEqual(4.5);
+    expect(contrasto('#ffffff', '#3a6999')).toBeGreaterThanOrEqual(4.5);
+    expect(contrasto('#ffffff', '#4c80ac')).toBeLessThan(4.5);
+  });
+
+  it('il testo secondario regge anche sulla luce più intensa della sfumatura di pagina', () => {
+    // Luce Frosted Blue al 60% sul fondo più chiaro della sfumatura (#f0f9fd).
+    const luce = '#bbe9f9';
+    expect(contrasto(CHIARO.get('neutro-600') ?? '', luce)).toBeGreaterThanOrEqual(4.5);
+    expect(contrasto(CHIARO.get('neutro-900') ?? '', luce)).toBeGreaterThanOrEqual(4.5);
+  });
+});

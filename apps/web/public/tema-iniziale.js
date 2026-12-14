@@ -19,5 +19,5 @@
   var radice = document.documentElement;
   radice.setAttribute('data-tema', scuro ? 'scuro' : 'chiaro');
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', scuro ? '#0a0a0a' : '#0f766e');
+  if (meta) meta.setAttribute('content', scuro ? '#0d1a2e' : '#275186');
 })();

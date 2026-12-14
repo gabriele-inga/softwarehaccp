@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/index.js';
@@ -51,7 +51,7 @@ const coloreBarra = () =>
 beforeEach(() => {
   localStorage.clear();
   document.documentElement.removeAttribute('data-tema');
-  document.head.innerHTML = '<meta name="theme-color" content="#0f766e" />';
+  document.head.innerHTML = '<meta name="theme-color" content="#275186" />';
 });
 
 afterEach(() => {
@@ -172,7 +172,8 @@ describe('niente colori fuori dai token', () => {
 
   it('nessuna classe della tavolozza Tailwind né colore esadecimale nei componenti', () => {
     const trovati = RADICI.flatMap(sorgenti)
-      .filter((f) => !ECCEZIONI.has(f.split('/').at(-1) ?? ''))
+      // basename: il separatore dei percorsi cambia con il sistema operativo.
+      .filter((f) => !ECCEZIONI.has(basename(f)))
       .flatMap((f) =>
         readFileSync(f, 'utf8')
           .split('\n')

@@ -13,8 +13,8 @@ export type Tema = 'chiaro' | 'scuro';
 
 /** Colore della barra del browser/PWA (`<meta name="theme-color">`) per tema. */
 export const COLORE_BARRA_BROWSER: Record<Tema, string> = {
-  chiaro: '#0f766e', // = --color-accento (tema chiaro) e theme_color del manifest
-  scuro: '#0a0a0a', // = --color-barra (tema scuro)
+  chiaro: '#275186', // = --color-barra (tema chiaro) e theme_color del manifest
+  scuro: '#0d1a2e', // = --color-barra (tema scuro)
 };
 
 const QUERY_SCURO = '(prefers-color-scheme: dark)';

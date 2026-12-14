@@ -28,7 +28,7 @@ test.describe('sistema scuro', () => {
     await page.route(/\/(src|assets|@vite|@react-refresh|node_modules)\//, (r) => r.abort());
     await page.goto('/accedi', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0a0a0a');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0d1a2e');
   });
 
   test('Come il sistema segue il browser; la scelta nel profilo vince e resta', async ({
@@ -44,7 +44,7 @@ test.describe('sistema scuro', () => {
     await scelta.getByText('Chiaro', { exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'chiaro');
     expect(await sfondo(page)).toBe(SFONDO_CHIARO);
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f766e');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#275186');
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'chiaro');

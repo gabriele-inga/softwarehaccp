@@ -5,7 +5,8 @@ import { classi } from './classi.js';
 
 export const variantiPulsante = cva(
   // F-200: compatto su desktop (h 36 px, testo 14 px), sempre ≥ 48 px su mobile (docs/07).
-  'inline-flex min-h-tocco items-center justify-center gap-2 rounded-lg px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento disabled:pointer-events-none disabled:opacity-50',
+  // F-260: angoli `rounded-md` (12 px); `rounded-lg` è delle schede.
+  'inline-flex min-h-tocco items-center justify-center gap-2 rounded-md px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variante: {
