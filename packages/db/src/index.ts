@@ -478,6 +478,15 @@ export * from './planimetrie.js';
 export * from './qualifica-fornitori.js';
 // F-233: cultura della sicurezza alimentare.
 export * from './cultura-sicurezza.js';
+// F-241: scorta minima delle materie prime per sede.
+export {
+  elencoScorteMinime,
+  eliminaScortaMinima,
+  leggiScortaMinima,
+  lottiInGiacenza,
+  salvaScortaMinima,
+  type RigaScortaMinima,
+} from './lotti.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

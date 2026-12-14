@@ -24,6 +24,7 @@ import { seminaRichiami } from './richiami.js';
 import { seminaQualificaFornitori } from './qualifica-fornitori.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
+import { seminaScorte } from './scorte.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
@@ -68,4 +69,7 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaQualificaFornitori(ctx);
   // F-233: cultura della sicurezza alimentare (comunicazioni, riunione, segnalazione ⇒ NC).
   await seminaCultura(ctx);
+
+  // F-241: durata delle materie prime e scorta minima della sede.
+  await seminaScorte(ctx);
 }

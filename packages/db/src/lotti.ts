@@ -2,7 +2,7 @@
  * Materie prime e lotti ricevuti (F-139), dentro `withTenant`: la RLS limita i lotti alle sedi
  * in ambito.
  */
-import { and, asc, desc, eq, gte, ilike, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
 import {
   ddt,
@@ -12,6 +12,7 @@ import {
   lottoCosto,
   lottoInterno,
   materiaPrima,
+  scortaMinimaMateria,
 } from './schema.js';
 
 export type RigaMateriaPrima = typeof materiaPrima.$inferSelect;
@@ -32,7 +33,8 @@ export async function leggiMateriaPrima(tx: Tx, id: string): Promise<RigaMateria
 
 export async function creaMateriaPrima(
   tx: Tx,
-  d: Pick<RigaMateriaPrima, 'tenantId' | 'nome' | 'categoria' | 'unita' | 'fornitori'>,
+  d: Pick<RigaMateriaPrima, 'tenantId' | 'nome' | 'categoria' | 'unita' | 'fornitori'> &
+    Partial<Pick<RigaMateriaPrima, 'durataGiorni'>>,
 ): Promise<RigaMateriaPrima | null> {
   const [r] = await tx.insert(materiaPrima).values(d).onConflictDoNothing().returning();
   return r ?? null;
@@ -41,7 +43,9 @@ export async function creaMateriaPrima(
 export async function modificaMateriaPrima(
   tx: Tx,
   id: string,
-  campi: Partial<Pick<RigaMateriaPrima, 'nome' | 'categoria' | 'unita' | 'fornitori' | 'attiva'>>,
+  campi: Partial<
+    Pick<RigaMateriaPrima, 'nome' | 'categoria' | 'unita' | 'fornitori' | 'attiva' | 'durataGiorni'>
+  >,
 ): Promise<RigaMateriaPrima | null> {
   const [r] = await tx
     .update(materiaPrima)
@@ -201,4 +205,90 @@ export function elencoDdt(
     )
     .orderBy(desc(ddt.data), desc(ddt.creatoIl))
     .limit(500);
+}
+
+export type RigaScortaMinima = typeof scortaMinimaMateria.$inferSelect;
+
+/** F-241: scorte minime della sede con il nome della materia prima. */
+export function elencoScorteMinime(tx: Tx, sedeId: string) {
+  return tx
+    .select({
+      scorta: scortaMinimaMateria,
+      materia: materiaPrima.nome,
+      attiva: materiaPrima.attiva,
+    })
+    .from(scortaMinimaMateria)
+    .innerJoin(materiaPrima, eq(materiaPrima.id, scortaMinimaMateria.materiaPrimaId))
+    .where(eq(scortaMinimaMateria.sedeId, sedeId))
+    .orderBy(asc(materiaPrima.nome));
+}
+
+/** F-241: lotti non esauriti della sede per le materie prime indicate (per la giacenza). */
+export function lottiInGiacenza(tx: Tx, sedeId: string, materiaIds: readonly string[]) {
+  if (materiaIds.length === 0) return Promise.resolve([]);
+  return tx
+    .select({
+      materiaPrimaId: lotto.materiaPrimaId,
+      quantita: lotto.quantita,
+      unita: lotto.unita,
+    })
+    .from(lotto)
+    .where(
+      and(
+        eq(lotto.sedeId, sedeId),
+        isNull(lotto.esauritoIl),
+        inArray(lotto.materiaPrimaId, [...materiaIds]),
+      ),
+    );
+}
+
+export async function leggiScortaMinima(
+  tx: Tx,
+  sedeId: string,
+  materiaPrimaId: string,
+): Promise<RigaScortaMinima | null> {
+  const [r] = await tx
+    .select()
+    .from(scortaMinimaMateria)
+    .where(
+      and(
+        eq(scortaMinimaMateria.sedeId, sedeId),
+        eq(scortaMinimaMateria.materiaPrimaId, materiaPrimaId),
+      ),
+    );
+  return r ?? null;
+}
+
+/** F-241: imposta (o aggiorna) la scorta minima di una materia prima nella sede. */
+export async function salvaScortaMinima(
+  tx: Tx,
+  d: Pick<
+    RigaScortaMinima,
+    'tenantId' | 'sedeId' | 'materiaPrimaId' | 'minimo' | 'unita' | 'aggiornatoDa'
+  >,
+): Promise<RigaScortaMinima> {
+  const [r] = await tx
+    .insert(scortaMinimaMateria)
+    .values(d)
+    .onConflictDoUpdate({
+      target: [
+        scortaMinimaMateria.tenantId,
+        scortaMinimaMateria.sedeId,
+        scortaMinimaMateria.materiaPrimaId,
+      ],
+      set: {
+        minimo: d.minimo,
+        unita: d.unita,
+        aggiornatoDa: d.aggiornatoDa,
+        aggiornatoIl: sql`now()`,
+      },
+    })
+    .returning();
+  if (!r) throw new Error('Scorta minima non salvata');
+  return r;
+}
+
+/** F-241: toglie la scorta minima (la storia resta nell'audit log). */
+export async function eliminaScortaMinima(tx: Tx, id: string): Promise<void> {
+  await tx.delete(scortaMinimaMateria).where(eq(scortaMinimaMateria.id, id));
 }
