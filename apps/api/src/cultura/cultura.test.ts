@@ -5,7 +5,7 @@
  * audit.
  */
 import { randomUUID } from 'node:crypto';
-import { CHIAVE_SEZIONE_CULTURA, PUNTI_SEZIONE_CULTURA } from '@haccp/shared';
+import { CHIAVE_SEZIONE_CULTURA, PUNTI_SEZIONE_CULTURA, dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -14,7 +14,7 @@ const appTest = creaAppTest();
 afterAll(appTest.chiudi);
 const { chiama, azienda } = scenario(appTest);
 const { admin } = appTest;
-const oggi = () => new Date().toISOString().slice(0, 10);
+const oggi = () => dataLocale(new Date());
 
 interface Pagina {
   riepilogo: {

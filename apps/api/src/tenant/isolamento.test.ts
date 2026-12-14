@@ -7,6 +7,7 @@
  * L'isolamento nel database (RLS) è in `packages/db/src/{rls,isolamento}.test.ts`, quello dei
  * job nel worker in `apps/worker/src/worker.test.ts`.
  */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { creaAppTest, CSRF } from '../../test/app-test.js';
@@ -154,7 +155,7 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   // F-233 (corsia A): evidenza, comunicazione e segnalazione della cultura della sicurezza.
   const cultura = `${t}/sedi/${sedeId}/cultura`;
   const evidenza = await chiama('POST', `${cultura}/evidenze`, admin, {
-    data: new Date().toISOString().slice(0, 10),
+    data: dataLocale(new Date()),
     componente: 'comunicazione',
     tipo: `Riunione ${marca}`,
     descrizione: `Evidenza ${marca}`,
