@@ -1380,6 +1380,20 @@
       "when": 1797259155364,
       "tag": "0196_cultura_sicurezza_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1797263899155,
+      "tag": "0197_durata_scorta_materie",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797263901598,
+      "tag": "0198_durata_scorta_materie_rls",
+      "breakpoints": true
     }
   ]
 }

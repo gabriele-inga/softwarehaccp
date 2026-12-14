@@ -92,7 +92,7 @@ Convenzioni:
 |---|---|---|---|
 | `firma` | 🏢🔒 | tenant_id, utente_id, entita_tipo, entita_id, azione (`approva`/`chiude`/`conferma`), hash_contenuto (SHA-256 del JSON canonico), firmata_il, metodo (`conferma_autenticata`/`grafometrica`), immagine_file_id, ip, user_agent | Firma elettronica semplice (Q-016) |
 | `scadenza_avvisata` | 🏢 | tenant_id, entita_tipo (`documento`/`attestato_formazione`/`manutenzione_piano`), entita_id, scadenza, soglia (`in_scadenza`/`scaduto`), creata_il | F-070 (0087–0088): unique su tutte le colonne chiave ⇒ un avviso per soglia e per data di scadenza; solo SELECT/INSERT per `app_user` |
-| `materia_prima` | 🏢 | tenant_id, nome (unico), categoria, unita, fornitori uuid[], attiva | F-139 (0095–0096): nessun elenco precaricato |
+| `materia_prima` | 🏢 | tenant_id, nome (unico), categoria, unita, fornitori uuid[], attiva, durata_giorni (F-241, check > 0, nessun default) | F-139 (0095–0096): nessun elenco precaricato |
 | `lotto` | 📍 | tenant_id, sede_id, materia_prima_id, codice, scadenza, tipo_scadenza (`scadenza`/`tmc`), quantita numeric, unita, fornitore_id, registrazione_id (ricevimento), ricevuto_il, esaurito_il, creato_da | F-139: RLS tenant + sede; giacenza = `esaurito_il` nullo |
 | `ddt` | 📍 | tenant_id, sede_id, fornitore_id, numero, data, registrazione_id (ricevimento), pagine uuid[] (1–20 file), note, creato_da | F-140 (0097–0098): RLS tenant + sede; solo SELECT/INSERT |
 | `ricetta` | 🏢 | tenant_id, nome (unico), note (F-315: per le ricette senza composizione contiene i nomi delle materie prime della vecchia colonna `ingredienti uuid[]`, tolta con 0135–0136), attiva, tipo (`prodotto`\|`semilavorato`), resa_percentuale numeric(6,2) (>0, ≤1000, nessun default), peso_porzione_g numeric, porzioni_per_ricetta int, aggiornato_da | F-142 (0099–0100), F-300 (0112–0113), F-315 (0135–0136): RLS tenant; SELECT/INSERT/UPDATE |
@@ -620,3 +620,19 @@ Reg. (CE) 852/2004, all. II, cap. XI bis (Reg. (UE) 2021/382); scelte in `docs/r
 | `segnalazione_personale` | `sede_id`, `testo`, `autore_id`, `stato` (check `aperta`, `gestita`, `nc`), `nc_id` (FK composta → `non_conformita`; check: valorizzato solo con stato `nc`), `nota_gestione`, `gestita_da`, `gestita_il` | cambia solo lo stato |
 
 Tutte con FK composta sulla sede, RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` su `cultura_impostazioni`, `evidenza_cultura`, `segnalazione_personale`, `SELECT, INSERT` su `comunicazione_personale` e `presa_visione_comunicazione` (nessun DELETE). Migrazioni `0195_cultura_sicurezza.sql`, `0196_cultura_sicurezza_rls.sql`.
+
+### `materia_prima.durata_giorni` e `scorta_minima_materia` (F-241)
+`materia_prima.durata_giorni integer` (nullable, check `> 0`, **nessun default**): durata decisa dall'azienda, vale per tutte le sedi; al ricevimento la UI propone scadenza = data di ricevimento + durata (l'api non la calcola). Scorta minima **per sede** in una tabella a parte (unique `(tenant_id, sede_id, materia_prima_id)`):
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta `(tenant_id, sede_id)` → `sede` |
+| `materia_prima_id` | uuid not null | FK composta `(tenant_id, materia_prima_id)` → `materia_prima` |
+| `minimo` | numeric(12,3) not null | check `> 0`, deciso dall'azienda |
+| `unita` | text not null | unità del minimo (non vuota): la giacenza somma solo i lotti non esauriti in questa unità |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0191_durata_scorta_materie.sql`, `0192_durata_scorta_materie_rls.sql`.

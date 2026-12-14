@@ -201,6 +201,7 @@ describe('ruoli e configurazione RLS', () => {
       'scadenza_avvisata',
       'scheda_prodotto',
       'scia_sede',
+      'scorta_minima_materia',
       'sede',
       'segnalazione_personale',
       'spedizione',

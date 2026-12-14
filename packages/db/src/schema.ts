@@ -2177,12 +2177,19 @@ export const materiaPrima = pgTable(
       .notNull()
       .default(sql`'{}'::uuid[]`),
     attiva: boolean('attiva').notNull().default(true),
+    /**
+     * F-241 (corsia A): durata in giorni decisa dall'azienda, per proporre la scadenza al
+     * ricevimento (data + durata). Nessun default: vuota = nessuna proposta.
+     */
+    durataGiorni: integer('durata_giorni'),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [
     unique('materia_prima_tenant_id_id_key').on(t.tenantId, t.id),
     unique('materia_prima_nome_key').on(t.tenantId, t.nome),
+    // F-241 (corsia A)
+    check('materia_prima_durata', sql`${t.durataGiorni} IS NULL OR ${t.durataGiorni} > 0`),
   ],
 );
 
@@ -4343,6 +4350,46 @@ export const segnalazionePersonale = pgTable(
     check('segnalazione_personale_stato', sql`${t.stato} IN ('aperta', 'gestita', 'nc')`),
     check('segnalazione_personale_nc', sql`(${t.stato} = 'nc') = (${t.ncId} IS NOT NULL)`),
     index('segnalazione_personale_sede_idx').on(t.tenantId, t.sedeId, t.stato),
+  ],
+);
+
+/**
+ * F-241: scorta minima di una materia prima in una sede, decisa dall'azienda (nessun default).
+ * La giacenza si confronta solo con i lotti non esauriti nella stessa unità. Togliere il minimo
+ * cancella la riga (storia nell'audit).
+ */
+export const scortaMinimaMateria = pgTable(
+  'scorta_minima_materia',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    materiaPrimaId: uuid('materia_prima_id').notNull(),
+    minimo: numeric('minimo', { precision: 12, scale: 3, mode: 'number' }).notNull(),
+    unita: text('unita').notNull(),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('scorta_minima_materia_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('scorta_minima_materia_key').on(t.tenantId, t.sedeId, t.materiaPrimaId),
+    foreignKey({
+      name: 'scorta_minima_materia_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'scorta_minima_materia_materia_fk',
+      columns: [t.tenantId, t.materiaPrimaId],
+      foreignColumns: [materiaPrima.tenantId, materiaPrima.id],
+    }),
+    check('scorta_minima_materia_minimo', sql`${t.minimo} > 0`),
+    check('scorta_minima_materia_unita', sql`length(trim(${t.unita})) > 0`),
   ],
 );
 

@@ -313,6 +313,8 @@ const GRANT_ATTESI: Record<string, string> = {
   comunicazione_personale: 'SI',
   presa_visione_comunicazione: 'SI',
   segnalazione_personale: 'SIU',
+  // F-241: togliere il minimo cancella la riga (configurazione, storia nell'audit).
+  scorta_minima_materia: 'SIUD',
   // ── fine corsia A ──
   // ── corsia B ──
   materia_prima_scheda: 'SIU',
