@@ -45,7 +45,7 @@
 | manutenzioni | G | S | S (registra interventi) | L | L |
 | notifiche | G | G (proprie sedi) | — | S | — |
 | dashboard | L | L | — (vede solo "Oggi") | L | L |
-| export | S (+ export completo) | S | — | S | S (solo pacchetto ispezione, se concesso) |
+| export | S (+ export completo) | S | — | S | S (ogni export PDF, compreso il pacchetto ispezione; niente export completo) |
 | audit | L | L (proprie sedi) | — | L | — |
 | produzione | G + A | S + A | S | L | L |
 | spedizioni | G + A | S + A | S | L | L |
@@ -62,7 +62,7 @@ F-248: le ultime cinque righe replicano i permessi che quei moduli usavano prima
 | Responsabile HACCP | `utenti` ≤ L (tranne il reset PIN); niente export completo |
 | Dipendente | tutto ≤ S; niente `A`; `utenti`, `audit`, `config_registri` = — |
 | Consulente | niente export completo, niente gestione di `utenti`; `A` sul piano solo se concessa esplicitamente (Q-018) |
-| Auditor | tutto ≤ L (export solo del pacchetto ispezione); `utenti` e `audit` = —; **`valido_al` obbligatorio**; la scadenza revoca l'accesso in automatico |
+| Auditor | tutto ≤ L tranne `export` = S (ogni export PDF; l'export completo resta del solo Amministratore — decisione di Robert e Gabriele, 2026-12-14, issue #186); `utenti` e `audit` = —; **`valido_al` obbligatorio**; la scadenza revoca l'accesso in automatico |
 
 ## Ambito sede
 - `tutte_le_sedi = true` → accesso alle sedi presenti e future.
