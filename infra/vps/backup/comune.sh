@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# F-091: impostazioni e funzioni comuni agli script di backup sul VPS (F-333). Girano come root:
+# dalle unità `haccp-backup` e `haccp-prova-ripristino` o a mano (ripristina.sh).
+set -euo pipefail
+# Destinazione e chiave del repository restic (solo root): /etc/haccp/backup.env.
+if [ -f /etc/haccp/backup.env ]; then set -a; . /etc/haccp/backup.env; set +a; fi
+: "${RESTIC_REPOSITORY:?manca RESTIC_REPOSITORY (destinazione off-site del backup)}"
+: "${RESTIC_PASSWORD:?manca RESTIC_PASSWORD (chiave di cifratura, da tenere anche fuori dal VPS)}"
+export RESTIC_REPOSITORY RESTIC_PASSWORD
+: "${DB_NOME:=haccp}"
+# Cartelle salvate: file caricati, ancore della catena di audit (F-123), configurazione
+# dell'app (non backup.env, che contiene la chiave del backup stesso).
+SORGENTI=(/var/lib/haccp/file /var/lib/haccp/ancore-audit /etc/haccp/haccp.env)
+# Dump del database, scritto qui prima di ogni backup (solo root).
+CARTELLA_DUMP=/var/lib/haccp-backup
+STATO=/var/lib/haccp/stato-backup
+pg() { runuser -u postgres -- "$@"; }
+
+# Esito di un'operazione (`backup` o `prova-ripristino`) in $STATO/<operazione>.json, letto dal
+# worker per l'allarme `backup.fallito`. Messaggio senza virgolette né caratteri di controllo.
+scrivi_stato() { # operazione esito messaggio
+  local ora messaggio
+  ora=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  messaggio=$(printf '%s' "$3" | tr -d '"\\' | tr '\n\r\t' '   ' | cut -c1-300)
+  install -d -m 0750 -o haccp -g haccp "$STATO"
+  printf '{"il":"%s","esito":"%s","messaggio":"%s"}\n' "$ora" "$2" "$messaggio" > "$STATO/$1.json.tmp"
+  chmod 0644 "$STATO/$1.json.tmp"
+  mv "$STATO/$1.json.tmp" "$STATO/$1.json"
+  echo "[$ora] $1: $2 $messaggio"
+}
+
+# Il repository restic si inizializza alla prima esecuzione.
+assicura_repository() {
+  restic cat config >/dev/null 2>&1 || restic init
+}

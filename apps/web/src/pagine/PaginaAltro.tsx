@@ -260,6 +260,17 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.registri.livello === 'nessuno' ? null : (
+                <li>
+                  <Link
+                    to="/t/$tenantId/impostazioni/planimetrie"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce>{t('planimetrie')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.formazione.livello === 'nessuno' ? null : (
                 <li>
                   <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={classeVoce}>
@@ -271,6 +282,13 @@ export function PaginaAltro() {
                 <li>
                   <Link to="/t/$tenantId/piano" params={{ tenantId }} className={classeVoce}>
                     <Voce>{t('pianoHaccp')}</Voce>
+                  </Link>
+                </li>
+              )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/cultura" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('cultura')}</Voce>
                   </Link>
                 </li>
               )}

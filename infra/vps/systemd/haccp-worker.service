@@ -1,0 +1,26 @@
+# F-333: worker (pg-boss): scadenze, notifiche, email, PDF con Chromium, controlli notturni.
+[Unit]
+Description=HACCP - worker
+Requires=haccp-migra.service
+After=haccp-migra.service postgresql.service network.target
+
+[Service]
+Type=simple
+User=haccp
+Group=haccp
+WorkingDirectory=/opt/haccp/corrente/worker
+EnvironmentFile=/etc/haccp/haccp.env
+Environment=HOME=/var/lib/haccp
+# Chromium scaricato da installa.sh alla versione di playwright-core.
+Environment=PLAYWRIGHT_BROWSERS_PATH=@BROWSER@
+ExecStart=/usr/bin/node --import tsx src/main.ts
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/haccp
+
+[Install]
+WantedBy=multi-user.target

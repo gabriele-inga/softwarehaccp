@@ -1,7 +1,7 @@
 import { normalizzaPartitaIva, type Fornitore } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryFornitori, useSalvaFornitore } from '../../api/fornitori.js';
@@ -9,6 +9,7 @@ import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { BadgeStatoQualifica } from '../qualifica-fornitori/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/fornitori');
 
@@ -143,6 +144,7 @@ function Modulo({
 /** F-038: anagrafica semplice dei fornitori con ricerca per nome. */
 export function PaginaFornitori() {
   const { t } = useTranslation('fornitori');
+  const { t: tq } = useTranslation('qualificaFornitori');
   const { tenantId } = rotta.useParams();
   const [q, setQ] = useState('');
   const [tutti, setTutti] = useState(false);
@@ -159,6 +161,14 @@ export function PaginaFornitori() {
   return (
     <ContenitorePagina larghezza="stretta">
       <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
+      {/* F-232: impostazioni della qualifica (facoltativa). */}
+      <Link
+        to="/t/$tenantId/impostazioni/qualifica-fornitori"
+        params={{ tenantId }}
+        className="self-start font-medium text-accento hover:underline"
+      >
+        {tq('vediImpostazioni')}
+      </Link>
       <Campo
         etichetta={t('cerca')}
         type="search"
@@ -219,10 +229,18 @@ export function PaginaFornitori() {
       <ul className="flex flex-col gap-2">
         {fornitori.data?.fornitori.map((f) => (
           <li key={f.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
-            <span className="font-medium">
-              {f.ragioneSociale}
-              {f.attivo ? '' : ` · ${t('disattivato')}`}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to="/t/$tenantId/fornitori/$fornitoreId"
+                params={{ tenantId, fornitoreId: f.id }}
+                aria-label={tq('apriScheda', { nome: f.ragioneSociale })}
+                className="font-medium text-accento hover:underline"
+              >
+                {f.ragioneSociale}
+                {f.attivo ? '' : ` · ${t('disattivato')}`}
+              </Link>
+              {f.statoQualifica ? <BadgeStatoQualifica stato={f.statoQualifica} /> : null}
+            </div>
             {f.partitaIva ? (
               <span className="text-sm text-neutro-600">
                 {t('pivaBreve', { piva: f.partitaIva })}

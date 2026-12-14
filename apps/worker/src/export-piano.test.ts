@@ -83,4 +83,35 @@ describe('dati del PDF del piano', () => {
     ]);
     expect(pdfPiano({ azienda: 'T' }, d2, new Date()).html).toContain('>BOZZA<');
   });
+  it('F-233: con la sezione della cultura, riepilogo delle evidenze della sede del piano', async () => {
+    const tenantId = randomUUID();
+    const utente = randomUUID();
+    const s1 = randomUUID();
+    const s2 = randomUUID();
+    const piano = randomUUID();
+    const v = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'T')`;
+    await admin`insert into utente (id, email) values (${utente}, ${`${utente}@esempio.test`})`;
+    await admin`insert into sede (id, tenant_id, nome) values (${s1}, ${tenantId}, 'S1'), (${s2}, ${tenantId}, 'S2')`;
+    await admin`insert into piano (id, tenant_id, sede_id, titolo) values (${piano}, ${tenantId}, ${s1}, 'Piano S1')`;
+    await admin`insert into piano_versione (id, tenant_id, piano_id, numero, stato)
+      values (${v}, ${tenantId}, ${piano}, 1, 'bozza')`;
+    await admin`insert into evidenza_cultura (tenant_id, sede_id, data, componente, tipo, descrizione, registrato_da)
+      values (${tenantId}, ${s1}, '2026-11-02', 'comunicazione', 'Riunione', 'Briefing', ${utente}),
+             (${tenantId}, ${s2}, '2026-11-03', 'comunicazione', 'Riunione', 'Altra sede', ${utente})`;
+    const leggi = () =>
+      withTenant(conn.db, contestoSistema(tenantId), (tx) => datiPiano(tx, v, archivio));
+    // Senza la sezione: nessun riepilogo.
+    expect((await leggi()).cultura).toBeNull();
+    await admin`insert into piano_sezione (tenant_id, versione_id, chiave, titolo, contenuto)
+      values (${tenantId}, ${v}, 'cultura_sicurezza', 'Cultura della sicurezza alimentare', '')`;
+    const d = await leggi();
+    expect(d.cultura?.punti.find((p) => p.chiave === 'comunicazione')).toMatchObject({
+      evidenze: 1,
+      ultimaEvidenzaIl: '2026-11-02',
+    });
+    expect(pdfPiano({ azienda: 'T' }, d, new Date()).html).toContain(
+      'Evidenze registrate nel programma',
+    );
+  });
 });

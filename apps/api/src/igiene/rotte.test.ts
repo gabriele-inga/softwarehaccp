@@ -3,6 +3,7 @@
  * sedi); l'addetto vede il proprio stato e segnala; notifica e audit senza motivo; cancellazione
  * dei periodi chiusi; conservazione decisa dall'Amministratore.
  */
+import { dataLocale } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { codiceErrore, scenario } from '../../test/scenario.js';
@@ -27,8 +28,9 @@ interface Disponibilita {
   storico: Periodo[];
 }
 
-const oggi = () => new Date().toISOString().slice(0, 10);
-const giorniFa = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+// Il giorno di Europe/Rome, come la rotta (in UTC sbaglia tra mezzanotte e l'una o le due).
+const oggi = () => dataLocale(new Date());
+const giorniFa = (n: number) => dataLocale(new Date(Date.now() - n * 86_400_000));
 
 describe('disponibilità alla manipolazione (F-220)', () => {
   it('ruoli, ambito, notifica e audit senza motivo, segnalazione e cancellazione', async () => {

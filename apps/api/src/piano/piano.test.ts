@@ -107,12 +107,15 @@ describe('piano HACCP', () => {
     expect((await chiama('GET', `${t}/piani/${sede2}`, consulente)).statusCode).toBe(404);
 
     const dipendente = await membro('dipendente', [s1]);
-    // Il Dipendente legge il piano (lettura) ma non lo modifica.
+    // Il Dipendente legge il piano (lettura) ma non lo modifica. F-332: solo la versione in
+    // vigore, e qui sono tutti in bozza: nessun piano visibile.
     const elenco = await chiama('GET', `${t}/piani`, dipendente);
     expect(elenco.statusCode).toBe(200);
-    const [p] = elenco.json<{ piani: { id: string; versione: { id: string } }[] }>().piani;
-    const d = (await chiama('GET', `${t}/piani/${p?.id ?? ''}`, dipendente)).json<Dettaglio>();
-    expect(d.modificabile).toBe(false);
+    expect(elenco.json<{ piani: unknown[] }>().piani).toEqual([]);
+    const [p] = (await chiama('GET', `${t}/piani`, consulente)).json<{
+      piani: { id: string; versione: { id: string } }[];
+    }>().piani;
+    expect((await chiama('GET', `${t}/piani/${p?.id ?? ''}`, dipendente)).statusCode).toBe(404);
     expect(
       (
         await chiama('POST', `${t}/versioni/${p?.versione.id ?? ''}/sezioni`, dipendente, {

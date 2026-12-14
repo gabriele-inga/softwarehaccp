@@ -67,6 +67,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { contenutoRiesame, hashCanonico } from '../firme/servizio.js';
+import { soloVersioneInVigore, versioneLeggibile } from '../piano/in-vigore.js';
 import {
   contesto,
   contestoAudit,
@@ -164,6 +165,29 @@ async function riesamiPubblici(tx: Tx, righe: readonly RigaRiesame[]): Promise<R
     });
   }
   return risultato;
+}
+
+/**
+ * F-258: il Dipendente legge il registro dei riesami «solo nella versione in vigore» (docs/08,
+ * stessa regola di F-332): niente riesami in bozza, nessuna proposta e, come versione del
+ * piano, solo quella in vigore. Gli altri ruoli con la lettura vedono tutto.
+ */
+const perIlLettoreRighe = (ctx: ContestoRichiesta, righe: readonly RigaRiesame[]) =>
+  soloVersioneInVigore(ctx) ? righe.filter((r) => r.stato !== 'bozza') : righe;
+
+function perIlLettore(
+  ctx: ContestoRichiesta,
+  riesami: Riesame[],
+  leggibili: readonly { id: string }[],
+): Riesame[] {
+  if (!soloVersioneInVigore(ctx)) return riesami;
+  const inVigore = new Set(leggibili.map((v) => v.id));
+  return riesami.map((r) => ({
+    ...r,
+    proposte: [],
+    propostaId: null,
+    pianoVersione: r.pianoVersione && inVigore.has(r.pianoVersione.id) ? r.pianoVersione : null,
+  }));
 }
 
 /** Versioni dei manuali selezionabili: della sede del piano (aziendale ⇒ sedi visibili). */
@@ -312,6 +336,9 @@ export function rotteRiesame(istanza: FastifyInstance, { db }: { db: Db }): void
         const p = await pianoVisibile(tx, ctx, req.params.pianoId);
         const sede = p.sedeId ?? undefined;
         const configurazione = configurazioneDi(p);
+        const versioni = (await versioniPiano(tx, p.id)).filter((v) => versioneLeggibile(ctx, v));
+        // F-258: per il Dipendente un piano senza versione in vigore non esiste (come in F-332).
+        if (soloVersioneInVigore(ctx) && versioni.length === 0) throw nonTrovato();
         return {
           piano: { id: p.id, titolo: p.titolo, sedeId: p.sedeId },
           configurazione,
@@ -319,13 +346,16 @@ export function rotteRiesame(istanza: FastifyInstance, { db }: { db: Db }): void
           puoScrivere: can(ctx, 'piano', 'scrittura', sede),
           puoConfigurare: can(ctx, 'piano', 'gestione', sede),
           puoFirmare: can(ctx, 'piano', 'approvazione', sede),
-          riesami: await riesamiPubblici(tx, await riesamiPiano(tx, p.id)),
-          proposteAperte: (await proposteAperte(tx, p.id)).map(propostaPubblica),
-          versioniPiano: (await versioniPiano(tx, p.id)).map((v) => ({
-            id: v.id,
-            numero: v.numero,
-            stato: v.stato,
-          })),
+          riesami: perIlLettore(
+            ctx,
+            await riesamiPubblici(tx, perIlLettoreRighe(ctx, await riesamiPiano(tx, p.id))),
+            versioni,
+          ),
+          // F-332: il Dipendente non vede proposte né versioni diverse da quella in vigore.
+          proposteAperte: soloVersioneInVigore(ctx)
+            ? []
+            : (await proposteAperte(tx, p.id)).map(propostaPubblica),
+          versioniPiano: versioni.map((v) => ({ id: v.id, numero: v.numero, stato: v.stato })),
           manuali: await manualiSelezionabili(tx, ctx, p),
         };
       });

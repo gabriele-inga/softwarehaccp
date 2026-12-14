@@ -78,6 +78,20 @@ const fornitore = {
   contatti: { referente: 'Paolo', telefono: null, email: null },
   note: null,
   attivo: true,
+  // F-232: anagrafica ampliata (qualifica non usata).
+  tipo: null,
+  indirizzo: null,
+  stabilimento: null,
+  numeroRegistrazione: null,
+  numeroRiconoscimento: null,
+  numeroVerificatoIl: null,
+  numeroVerificatoDove: null,
+  origineAnimale: false,
+  trasporto: null,
+  temperaturaControllata: null,
+  acquistoOccasionale: false,
+  statoQualifica: null,
+  prossimaRivalutazioneIl: null,
 };
 let corpi: { k: string; corpo: unknown }[] = [];
 let richieste: string[] = [];

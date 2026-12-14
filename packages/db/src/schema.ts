@@ -1055,6 +1055,8 @@ export const documento = pgTable(
     scadenza: date('scadenza'),
     versioneCorrenteId: uuid('versione_corrente_id'),
     stato: text('stato').notNull().default('attivo'),
+    /** F-232: documento di un fornitore (scheda tecnica, dichiarazione allergeni…). */
+    fornitoreId: uuid('fornitore_id'),
     creatoDa: uuid('creato_da')
       .notNull()
       .references(() => utente.id),
@@ -1063,6 +1065,12 @@ export const documento = pgTable(
   },
   (t) => [
     unique('documento_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'documento_fornitore_fk',
+      columns: [t.tenantId, t.fornitoreId],
+      foreignColumns: [fornitore.tenantId, fornitore.id],
+    }),
+    index('documento_fornitore_idx').on(t.tenantId, t.fornitoreId),
     foreignKey({
       name: 'documento_sede_fk',
       columns: [t.tenantId, t.sedeId],
@@ -1136,12 +1144,44 @@ export const fornitore = pgTable(
     contatti: jsonb('contatti').notNull().default({}),
     note: text('note'),
     attivo: boolean('attivo').notNull().default(true),
+    // F-232: anagrafica ampliata (docs/ricerche/F-232-qualifica-fornitori.md, "Estensione").
+    /** Tipo di fornitore, da `qualifica_fornitori_config.tipi_fornitore` (testo libero). */
+    tipo: text('tipo'),
+    indirizzo: text('indirizzo'),
+    /** Stabilimento di provenienza, se diverso dalla sede. */
+    stabilimento: text('stabilimento'),
+    /** Numero di registrazione (Reg. CE 852/2004) e/o di riconoscimento (Reg. CE 853/2004). */
+    numeroRegistrazione: text('numero_registrazione'),
+    numeroRiconoscimento: text('numero_riconoscimento'),
+    numeroVerificatoIl: date('numero_verificato_il', { mode: 'string' }),
+    numeroVerificatoDove: text('numero_verificato_dove'),
+    origineAnimale: boolean('origine_animale').notNull().default(false),
+    /** `proprio` | `vettore` (nullo = non indicato). */
+    trasporto: text('trasporto'),
+    temperaturaControllata: boolean('temperatura_controllata'),
+    /** Piccoli acquisti occasionali con scontrino (GDO, vicinato). */
+    acquistoOccasionale: boolean('acquisto_occasionale').notNull().default(false),
+    /**
+     * F-232: stato di qualifica deciso dall'azienda (nullo = mai valutato). Cambia solo con una
+     * valutazione motivata (`valutazione_fornitore`).
+     */
+    statoQualifica: text('stato_qualifica'),
+    statoQualificaIl: timestamp('stato_qualifica_il', { withTimezone: true }),
+    prossimaRivalutazioneIl: date('prossima_rivalutazione_il', { mode: 'string' }),
     creatoIl: creatoIl(),
     aggiornatoIl: aggiornatoIl(),
   },
   (t) => [
     unique('fornitore_tenant_id_id_key').on(t.tenantId, t.id),
     index('fornitore_nome_idx').on(t.tenantId, t.ragioneSociale),
+    check(
+      'fornitore_trasporto',
+      sql`${t.trasporto} IS NULL OR ${t.trasporto} IN ('proprio', 'vettore')`,
+    ),
+    check(
+      'fornitore_stato_qualifica',
+      sql`${t.statoQualifica} IS NULL OR ${t.statoQualifica} IN ('da_valutare', 'qualificato', 'qualificato_con_riserva', 'sospeso', 'non_qualificato')`,
+    ),
   ],
 );
 
@@ -1981,7 +2021,8 @@ export const scadenzaAvvisata = pgTable(
       'scadenza_avvisata_tipo',
       // F-221: anche la prossima verifica degli strumenti di misura; F-228: il riesame del piano;
       // F-222: il prossimo campionamento del piano delle analisi.
-      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano', 'voce_campionamento')`,
+      // F-232: la prossima rivalutazione di un fornitore.
+      sql`${t.entitaTipo} IN ('documento', 'attestato_formazione', 'manutenzione_piano', 'strumento_misura', 'riesame_piano', 'voce_campionamento', 'fornitore_rivalutazione')`,
     ),
   ],
 );
@@ -3929,6 +3970,386 @@ export const avvisoRichiamo = pgTable(
     }),
     check('avviso_richiamo_tipo', sql`${t.tipo} IN ('richiamo', 'revoca')`),
     check('avviso_richiamo_stampe', sql`(${t.stampe} = 0) = (${t.ultimaStampaIl} IS NULL)`),
+  ],
+);
+
+/**
+ * F-226: planimetria di un locale (una per locale) con attrezzature, punti di controllo, note e
+ * frecce di flusso. Coordinate normalizzate 0–1 sull'immagine (o su un foglio bianco senza
+ * immagine); `proporzione` = altezza/larghezza dell'immagine. Marcatori e flussi sono un unico
+ * disegno validato dall'api (`schemaDisegnoPlanimetria` di `@haccp/shared`). Mai cancellata da
+ * `app_user`: si svuota.
+ */
+export const planimetriaLocale = pgTable(
+  'planimetria_locale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    localeId: uuid('locale_id').notNull(),
+    /** Immagine della pianta (tabella `file`, PNG/JPEG/WebP della stessa sede), facoltativa. */
+    fileId: uuid('file_id'),
+    proporzione: numeric('proporzione', { precision: 6, scale: 4, mode: 'number' }).notNull(),
+    marcatori: jsonb('marcatori').notNull().default([]),
+    flussi: jsonb('flussi').notNull().default([]),
+    note: text('note'),
+    aggiornatoDa: uuid('aggiornato_da')
+      .notNull()
+      .references(() => utente.id),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('planimetria_locale_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('planimetria_locale_locale_key').on(t.tenantId, t.localeId),
+    foreignKey({
+      name: 'planimetria_locale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'planimetria_locale_locale_fk',
+      columns: [t.tenantId, t.localeId],
+      foreignColumns: [locale.tenantId, locale.id],
+    }),
+    foreignKey({
+      name: 'planimetria_locale_file_fk',
+      columns: [t.tenantId, t.fileId],
+      foreignColumns: [file.tenantId, file.id],
+    }),
+    index('planimetria_locale_sede_idx').on(t.tenantId, t.sedeId),
+    check(
+      'planimetria_locale_proporzione',
+      sql`${t.proporzione} >= 0.1 AND ${t.proporzione} <= 10`,
+    ),
+  ],
+);
+
+/**
+ * F-232: configurazione della qualifica fornitori dell'azienda (una riga per tenant, facoltativa:
+ * senza riga la qualifica è spenta). Nessun default normativo: tipi, soglia NC, intervallo di
+ * rivalutazione e preavviso restano vuoti finché l'azienda non li decide
+ * (docs/ricerche/F-232-qualifica-fornitori.md, "Cosa NON fissano").
+ */
+export const qualificaFornitoriConfig = pgTable(
+  'qualifica_fornitori_config',
+  {
+    tenantId: uuid('tenant_id')
+      .primaryKey()
+      .references(() => tenant.id),
+    attiva: boolean('attiva').notNull().default(false),
+    tipiFornitore: text('tipi_fornitore')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Lo stato «con riserva» è facoltativo. */
+    conRiserva: boolean('con_riserva').notNull().default(true),
+    /** Ricevimento da fornitore sospeso o non qualificato: `avviso` (default) o `blocco`. */
+    azioneRicevimento: text('azione_ricevimento').notNull().default('avviso'),
+    /** NC dall'ultima valutazione oltre cui si propone un riesame (nullo = mai). */
+    sogliaNcRiesame: integer('soglia_nc_riesame'),
+    /** `{ogni, unita}` come le manutenzioni; nullo = nessuna rivalutazione periodica. */
+    rivalutazioneIntervallo: jsonb('rivalutazione_intervallo'),
+    preavvisoRivalutazioneGiorni: integer('preavviso_rivalutazione_giorni'),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    check('qualifica_fornitori_config_azione', sql`${t.azioneRicevimento} IN ('avviso', 'blocco')`),
+    check(
+      'qualifica_fornitori_config_soglia',
+      sql`${t.sogliaNcRiesame} IS NULL OR ${t.sogliaNcRiesame} BETWEEN 1 AND 1000`,
+    ),
+    check(
+      'qualifica_fornitori_config_preavviso',
+      sql`${t.preavvisoRivalutazioneGiorni} IS NULL OR ${t.preavvisoRivalutazioneGiorni} BETWEEN 1 AND 365`,
+    ),
+  ],
+);
+
+/**
+ * F-232: catalogo dei criteri di qualifica dell'azienda. I criteri di esempio (`esempio`) nascono
+ * disattivati: li attiva l'utente. Non si cancellano, si disattivano (le valutazioni ne tengono
+ * una fotografia).
+ */
+export const criterioQualifica = pgTable(
+  'criterio_qualifica',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    nome: text('nome').notNull(),
+    descrizione: text('descrizione'),
+    /** `si_no` | `punteggio` (scala 0…`punteggio_max`) | `documento` (categoria richiesta). */
+    tipoRisposta: text('tipo_risposta').notNull(),
+    punteggioMax: integer('punteggio_max'),
+    categoriaDocumentoId: uuid('categoria_documento_id'),
+    obbligatorio: boolean('obbligatorio').notNull().default(false),
+    /** Tipi di fornitore a cui si applica (vuoto = a tutti). */
+    tipiFornitore: text('tipi_fornitore')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    fonte: text('fonte'),
+    esempio: boolean('esempio').notNull().default(false),
+    attivo: boolean('attivo').notNull().default(true),
+    ordine: integer('ordine').notNull().default(0),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('criterio_qualifica_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'criterio_qualifica_categoria_fk',
+      columns: [t.tenantId, t.categoriaDocumentoId],
+      foreignColumns: [categoriaDocumento.tenantId, categoriaDocumento.id],
+    }),
+    check('criterio_qualifica_tipo', sql`${t.tipoRisposta} IN ('si_no', 'punteggio', 'documento')`),
+    check(
+      'criterio_qualifica_punteggio',
+      sql`(${t.tipoRisposta} = 'punteggio') = (${t.punteggioMax} IS NOT NULL) AND (${t.punteggioMax} IS NULL OR ${t.punteggioMax} BETWEEN 1 AND 100)`,
+    ),
+    check(
+      'criterio_qualifica_documento',
+      sql`${t.tipoRisposta} <> 'documento' OR ${t.categoriaDocumentoId} IS NOT NULL`,
+    ),
+  ],
+);
+
+/**
+ * F-232: storico delle valutazioni di un fornitore. Ogni cambio di stato ha motivazione
+ * obbligatoria e la fotografia degli esiti dei criteri; immutabile (solo SELECT/INSERT).
+ */
+export const valutazioneFornitore = pgTable(
+  'valutazione_fornitore',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    fornitoreId: uuid('fornitore_id').notNull(),
+    statoPrecedente: text('stato_precedente'),
+    stato: text('stato').notNull(),
+    motivazione: text('motivazione').notNull(),
+    /** `[{criterioId, nome, tipoRisposta, valore, nota}]` al momento della valutazione. */
+    esiti: jsonb('esiti').notNull().default([]),
+    /** NC del fornitore dall'ultima valutazione (fotografia). */
+    ncPeriodo: integer('nc_periodo'),
+    prossimaRivalutazioneIl: date('prossima_rivalutazione_il', { mode: 'string' }),
+    valutatoDa: uuid('valutato_da')
+      .notNull()
+      .references(() => utente.id),
+    valutatoIl: timestamp('valutato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('valutazione_fornitore_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'valutazione_fornitore_fornitore_fk',
+      columns: [t.tenantId, t.fornitoreId],
+      foreignColumns: [fornitore.tenantId, fornitore.id],
+    }),
+    check(
+      'valutazione_fornitore_stato',
+      sql`${t.stato} IN ('da_valutare', 'qualificato', 'qualificato_con_riserva', 'sospeso', 'non_qualificato')`,
+    ),
+    check('valutazione_fornitore_motivazione', sql`length(trim(${t.motivazione})) > 0`),
+    index('valutazione_fornitore_idx').on(t.tenantId, t.fornitoreId, t.valutatoIl),
+  ],
+);
+
+/**
+ * F-233: impostazioni della cultura della sicurezza alimentare per sede (una riga per sede,
+ * creata alla prima modifica). Il questionario al personale è facoltativo e spento di default
+ * (docs/ricerche/F-233-cultura-sicurezza-alimentare.md, "Cosa NON fissano").
+ */
+export const culturaImpostazioni = pgTable(
+  'cultura_impostazioni',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    questionarioAttivo: boolean('questionario_attivo').notNull().default(false),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('cultura_impostazioni_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('cultura_impostazioni_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'cultura_impostazioni_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/** Componenti della cultura (lettere del cap. XI bis): stessi valori di `@haccp/shared`. */
+const COMPONENTI_CULTURA_SQL = sql.raw(
+  "('impegno', 'ruolo_guida', 'consapevolezza', 'comunicazione', 'risorse', 'ruoli', 'modifiche', 'verifica_controlli', 'formazione_supervisione', 'requisiti_normativi', 'miglioramento')",
+);
+
+/**
+ * F-233: evidenza della cultura della sicurezza alimentare registrata dalla sede (riunione,
+ * affiancamento, investimento…). Tipo libero (esempi in `@haccp/shared`, prassi e non obbligo);
+ * `medie` solo per un questionario, con il questionario attivo. Si modifica e si elimina in modo
+ * logico (`eliminata_il`), mai cancellata da app_user.
+ */
+export const evidenzaCultura = pgTable(
+  'evidenza_cultura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    data: date('data', { mode: 'string' }).notNull(),
+    componente: text('componente').notNull(),
+    tipo: text('tipo').notNull(),
+    descrizione: text('descrizione').notNull(),
+    partecipanti: text('partecipanti'),
+    /** Medie (1–5) per componente di un questionario facoltativo: nessuna soglia. */
+    medie: jsonb('medie'),
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    eliminataIl: timestamp('eliminata_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('evidenza_cultura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'evidenza_cultura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('evidenza_cultura_componente', sql`${t.componente} IN ${COMPONENTI_CULTURA_SQL}`),
+    index('evidenza_cultura_sede_idx').on(t.tenantId, t.sedeId, t.data),
+  ],
+);
+
+/**
+ * F-233: comunicazione al personale della sede (tutti o i ruoli indicati). La presa visione è
+ * facoltativa (nessuna fonte la richiede); la notifica ai destinatari solo se chiesta.
+ */
+export const comunicazionePersonale = pgTable(
+  'comunicazione_personale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    titolo: text('titolo').notNull(),
+    testo: text('testo').notNull(),
+    componente: text('componente').notNull().default('comunicazione'),
+    /** Ruoli destinatari; vuoto = tutto il personale della sede. */
+    destinatariRuoli: text('destinatari_ruoli')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    presaVisione: boolean('presa_visione').notNull().default(false),
+    notifica: boolean('notifica').notNull().default(false),
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    pubblicataDa: uuid('pubblicata_da')
+      .notNull()
+      .references(() => utente.id),
+    pubblicataIl: timestamp('pubblicata_il', { withTimezone: true }).notNull().defaultNow(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('comunicazione_personale_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'comunicazione_personale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('comunicazione_personale_componente', sql`${t.componente} IN ${COMPONENTI_CULTURA_SQL}`),
+    index('comunicazione_personale_sede_idx').on(t.tenantId, t.sedeId, t.pubblicataIl),
+  ],
+);
+
+/** F-233: presa visione di una comunicazione (una per utente; solo aggiunta). */
+export const presaVisioneComunicazione = pgTable(
+  'presa_visione_comunicazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    comunicazioneId: uuid('comunicazione_id').notNull(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    lettaIl: timestamp('letta_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('presa_visione_comunicazione_key').on(t.comunicazioneId, t.utenteId),
+    foreignKey({
+      name: 'presa_visione_comunicazione_fk',
+      columns: [t.tenantId, t.comunicazioneId],
+      foreignColumns: [comunicazionePersonale.tenantId, comunicazionePersonale.id],
+    }),
+    foreignKey({
+      name: 'presa_visione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/**
+ * F-233: segnalazione di una deviazione o di un problema da parte del personale (cap. XI bis,
+ * p. 1 d). Chi gestisce la sede la segna come gestita o la trasforma in NC (origine `manuale`).
+ */
+export const segnalazionePersonale = pgTable(
+  'segnalazione_personale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    testo: text('testo').notNull(),
+    autoreId: uuid('autore_id')
+      .notNull()
+      .references(() => utente.id),
+    stato: text('stato').notNull().default('aperta'),
+    ncId: uuid('nc_id'),
+    notaGestione: text('nota_gestione'),
+    gestitaDa: uuid('gestita_da').references(() => utente.id),
+    gestitaIl: timestamp('gestita_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('segnalazione_personale_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'segnalazione_personale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'segnalazione_personale_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('segnalazione_personale_stato', sql`${t.stato} IN ('aperta', 'gestita', 'nc')`),
+    check('segnalazione_personale_nc', sql`(${t.stato} = 'nc') = (${t.ncId} IS NOT NULL)`),
+    index('segnalazione_personale_sede_idx').on(t.tenantId, t.sedeId, t.stato),
   ],
 );
 
