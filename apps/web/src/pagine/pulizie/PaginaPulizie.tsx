@@ -181,7 +181,9 @@ export function PaginaPulizie() {
           </Pulsante>
         }
       />
-      {piano.error ? <AvvisoErrore errore={piano.error} /> : null}
+      {/* Collaudo 2026-12-14: anche l'errore dei controlli di oggi (es. 403 a chi ha solo la
+          lettura dei registri), altrimenti la pagina restava vuota senza spiegazioni. */}
+      {piano.error || oggi.error ? <AvvisoErrore errore={piano.error ?? oggi.error} /> : null}
       {piano.isSuccess && oggi.isSuccess && daFare.length === 0 ? (
         <p className="text-neutro-600">{t('nessunaDaFare')}</p>
       ) : null}
