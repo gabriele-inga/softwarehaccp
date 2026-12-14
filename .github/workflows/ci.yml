@@ -3,9 +3,21 @@
 name: CI
 
 on:
+  # Su master gira sempre tutto, anche dopo il merge di una PR di soli documenti.
   push:
     branches: [master]
+  # Minuti di Actions contati (da privato il piano gratuito ne include 2.000 al mese):
+  # - solo le PR verso master. Una PR impilata parte quando la sua base diventa master e
+  #   ci si porta master con un push, come fanno le corsie dopo ogni merge;
+  # - niente CI per le PR che cambiano solo documenti (nessun test legge i file `.md`);
+  # - sulle PR in bozza niente E2E: partono quando la PR è segnata «pronta per la revisione»;
+  # - l'audit sulle PR sta in `audit.yml` e parte solo se cambiano le dipendenze.
   pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 # Runner fissato a 24.04: su ubuntu-latest (26.04) Playwright 1.56 non installa Chromium.
@@ -73,6 +85,8 @@ jobs:
 
   e2e:
     name: E2E (desktop e mobile)
+    # Il job più lungo: non sulle PR in bozza (vedi `on.pull_request` sopra).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -101,6 +115,8 @@ jobs:
   audit:
     name: Audit delle dipendenze
     runs-on: ubuntu-24.04
+    # Qui solo su master; sulle PR lo fa `audit.yml` quando cambiano le dipendenze, e ogni giorno.
+    if: github.event_name != 'pull_request'
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
