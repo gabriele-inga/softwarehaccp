@@ -48,6 +48,7 @@ import {
   schemaParametriManualeAutocontrollo,
   intestazioneExport,
   LOGO_MAX_BYTE_EXPORT,
+  dataLocale,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
@@ -64,6 +65,7 @@ import { pacchettoIspezione } from './export-pacchetto.js';
 import { datiPiano } from './export-piano.js';
 import { datiRegistri } from './export-registri.js';
 import { datiVerifica } from './export-verifica.js';
+import { planimetrieDelManuale } from './export-planimetrie.js';
 import { contestoSistema, definisciJob, type DefinizioneJob } from './coda.js';
 import type { StampaPdf } from './pdf.js';
 import type { ArchivioWorker } from './storage.js';
@@ -158,9 +160,10 @@ const MODELLI: Record<string, Componi> = {
   // F-166: modello compilato (valori controllati alla compilazione).
   documento_compilato: async (tx, e, intestazione, adesso, archivio) => {
     const p = schemaParametriCompilazione.parse(e.parametri);
-    const genera = comePdf(
-      pdfModulo(intestazione, await datiCompilazione(tx, p.compilazioneId), adesso),
-    );
+    const dati = await datiCompilazione(tx, p.compilazioneId);
+    // F-226: il manuale HACCP della sede porta in appendice le planimetrie dei locali.
+    const planimetrie = await planimetrieDelManuale(tx, p.compilazioneId, archivio);
+    const genera = comePdf(pdfModulo(intestazione, { ...dati, planimetrie }, adesso));
     // F-167: il PDF va anche nell'archivio documenti, se richiesto alla compilazione.
     return async (stampa) => ({
       ...(await genera(stampa)),
@@ -239,7 +242,7 @@ const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const a = schemaParametriAllergeniMenu.safeParse(e.parametri);
   if (a.success)
     return `allergeni-${a.data.formato}-versione-${String(a.data.versione)}.${estensione}`;
-  return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
+  return `${tipo}-${dataLocale(adesso)}.${estensione}`;
 };
 
 async function intestazioneDi(

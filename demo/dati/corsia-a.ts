@@ -5,6 +5,7 @@
  */
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
+import { seminaCultura } from './cultura.js';
 import { seminaConservazione } from './conservazione.js';
 import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
@@ -14,13 +15,17 @@ import { seminaManualeAutocontrollo } from './manuale-autocontrollo.js';
 import { seminaLottiProduzione } from './lotti-produzione.js';
 import { seminaSpedizioni } from './spedizioni.js';
 import { seminaTracciabilita } from './tracciabilita.js';
+import { seminaEventi } from './eventi.js';
 import { seminaManuali } from './manuali.js';
 import { seminaProcedure } from './procedure.js';
+import { seminaPlanimetrie } from './planimetrie.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiferimenti } from './riferimenti.js';
 import { seminaRichiami } from './richiami.js';
+import { seminaQualificaFornitori } from './qualifica-fornitori.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
+import { seminaScorte } from './scorte.js';
 
 export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   // F-174: manuale HACCP della sede, approvato con firma.
@@ -45,6 +50,8 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaManualeAutocontrollo(ctx);
   // F-204: formato dei codici lotto e due lotti di produzione (uno con i lotti consumati).
   await seminaLottiProduzione(ctx);
+  // F-226: planimetrie dei locali con attrezzature, punti, note e flussi.
+  await seminaPlanimetrie(ctx);
   // F-205: clienti delle spedizioni e una spedizione del lotto di ravioli rilasciato.
   await seminaSpedizioni(ctx);
   // F-206: spedizione del lotto che consuma la mozzarella MZ-0915 (albero fino ai clienti).
@@ -57,6 +64,15 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaFoodCost(ctx);
   // F-209: due tipi di emergenza e un'emergenza di prova chiusa.
   await seminaEmergenze(ctx);
+  // F-223: scongelamento, mantenimento a caldo ed esposizione, trasporto (a evento, senza limiti).
+  await seminaEventi(ctx);
+  // F-232: qualifica fornitori (qualificato, con riserva, sospeso) e scheda tecnica.
+  await seminaQualificaFornitori(ctx);
+  // F-233: cultura della sicurezza alimentare (comunicazioni, riunione, segnalazione ⇒ NC).
+  await seminaCultura(ctx);
+
+  // F-241: durata delle materie prime e scorta minima della sede.
+  await seminaScorte(ctx);
   // F-106: durata di conservazione della tracciabilità (ESEMPIO), le altre senza limite.
   await seminaConservazione(ctx);
 }

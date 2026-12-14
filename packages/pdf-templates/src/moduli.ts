@@ -3,6 +3,7 @@
  * vuoti dei registri (F-165). Solo i campi configurati: nessun valore precompilato.
  */
 import { documentoPdf, escapa, type Intestazione } from './documento.js';
+import { htmlPlanimetrie, type PlanimetriaPdf } from './planimetrie.js';
 
 export interface CampoModuloPdf {
   id: string;
@@ -21,6 +22,8 @@ export interface DatiModuloPdf {
   valori: Record<string, unknown> | null;
   compilatoDa?: string | null;
   compilatoIl?: string | null;
+  /** F-226: planimetrie dei locali della sede (manuale HACCP compilato), in appendice. */
+  planimetrie?: PlanimetriaPdf[] | undefined;
 }
 
 /** Righe vuote di una tabella da compilare a mano. */
@@ -116,7 +119,12 @@ ${s.campi
   const corpo = `${STILE_MODULO}<h1>${escapa(d.titolo)}</h1>
 ${d.descrizione && !d.valori ? `<p class="nota">${escapa(d.descrizione)}</p>` : ''}
 ${sezioni}
-${firma}`;
+${firma}
+${
+  d.planimetrie?.length
+    ? `<h2 style="break-before:page">Planimetrie dei locali</h2>\n${htmlPlanimetrie(d.planimetrie, 'h3')}`
+    : ''
+}`;
   return documentoPdf({
     intestazione: { ...intestazione, titolo: d.titolo },
     corpo,

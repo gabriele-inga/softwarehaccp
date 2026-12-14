@@ -11,6 +11,7 @@ import {
   type RegistroRiesame,
   type Riesame,
   type StatoScadenzaRiesame,
+  dataLocale,
 } from '@haccp/shared';
 import {
   Avviso,
@@ -37,7 +38,8 @@ import { dataIt } from '../documenti/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano/$pianoId/riesame');
 const classeCampo = classiControllo();
-const oggi = () => new Date().toISOString().slice(0, 10);
+// F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
+const oggi = () => dataLocale(new Date());
 type Unita = (typeof UNITA_FREQUENZA_MANUTENZIONE)[number];
 type StatoVersionePiano = (typeof STATI_VERSIONE_PIANO)[number];
 

@@ -84,6 +84,7 @@ const materiaPubblica = (m: RigaMateriaPrima): MateriaPrima => ({
   unita: m.unita,
   fornitori: m.fornitori,
   attiva: m.attiva,
+  durataGiorni: m.durataGiorni,
 });
 
 /**
@@ -266,6 +267,7 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
           categoria: b.categoria ?? null,
           unita: b.unita ?? null,
           fornitori: b.fornitori ?? [],
+          durataGiorni: b.durataGiorni ?? null,
         });
         if (!riga)
           throw new ErroreApi(
@@ -309,8 +311,8 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
           if (!(await leggiFornitore(tx, f)))
             throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente');
         const campi = Object.fromEntries(
-          (['nome', 'categoria', 'unita', 'fornitori', 'attiva'] as const).flatMap((k) =>
-            b[k] === undefined ? [] : [[k, b[k]]],
+          (['nome', 'categoria', 'unita', 'fornitori', 'attiva', 'durataGiorni'] as const).flatMap(
+            (k) => (b[k] === undefined ? [] : [[k, b[k]]]),
           ),
         );
         let dopo;

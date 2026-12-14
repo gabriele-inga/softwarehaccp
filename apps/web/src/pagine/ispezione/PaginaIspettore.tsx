@@ -9,11 +9,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { queryVistaIspettore } from '../../api/accesso-ispettore.js';
+import { queryVistaIspettore, urlIspettore } from '../../api/accesso-ispettore.js';
 import { ErroreApi } from '../../api/errori.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteIspettore } from '../../componenti/anteprima/sorgenti.js';
+import { SezionePlanimetrie } from '../planimetrie/VistaPlanimetria.js';
 import { data, SezioniIspezione } from './sezioni.js';
 
 const quando = (iso: string) =>
@@ -136,6 +137,16 @@ function Vista({ token }: { token: string }) {
         v={v}
         conManuale={v.sezioni.includes('manuale')}
         scarica={(fileId, nome) => <ScaricaConToken token={token} cosa={{ fileId }} nome={nome} />}
+        planimetrie={
+          v.planimetrie && v.planimetrie.length > 0 ? (
+            // F-226: planimetrie dei locali, incluse con il manuale; immagini con il token.
+            <SezionePlanimetrie
+              planimetrie={v.planimetrie}
+              chiaveUrl={token}
+              caricaUrl={(fileId) => urlIspettore(token, { fileId }).then((r) => r.url)}
+            />
+          ) : null
+        }
       />
     </>
   );

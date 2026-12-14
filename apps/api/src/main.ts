@@ -15,7 +15,7 @@ import {
 import { buildApp } from './app.js';
 import { creaAuth } from './auth/auth.js';
 import { leggiConfigApi } from './config.js';
-import { opzioniLog } from './osservabilita.js';
+import { battitoWorkerDaFile, opzioniLog } from './osservabilita.js';
 import { archivioS3 } from './file/archivio.js';
 import { archivioLocale, CARTELLA_FILE_LOCALI_DEFAULT } from './file/archivio-locale.js';
 import { createHmac } from 'node:crypto';
@@ -88,6 +88,9 @@ const app = buildApp({
       }
     : {}),
   hsts: config.sicurezza.hsts,
+  ...(config.battitoWorkerFile
+    ? { battitoWorker: battitoWorkerDaFile(config.battitoWorkerFile) }
+    : {}),
   tracciatoErrori: creaTracciatoErrori({
     dsn: config.log.dsnErrori,
     ambiente: config.log.ambiente,

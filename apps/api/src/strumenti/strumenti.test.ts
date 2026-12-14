@@ -2,6 +2,7 @@
  * Strumenti di misura (F-221): anagrafica, verifiche con esito sulla tolleranza configurata,
  * prossima data, certificati, NC, scadenze, strumento nelle registrazioni, permessi, audit.
  */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -11,7 +12,7 @@ const appTest = creaAppTest();
 afterAll(appTest.chiudi);
 const { chiama, azienda } = scenario(appTest);
 const { admin } = appTest;
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const giorno = (n: number) => dataLocale(new Date(Date.now() + n * 86_400_000));
 
 interface Strumento {
   id: string;

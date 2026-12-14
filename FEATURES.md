@@ -144,7 +144,7 @@ Obiettivo: **prima un programma completo e dimostrabile in locale** (`pnpm demo`
 
 ### ★ Percorso 5 — Pubblicazione della web app (dopo il percorso 4)
 
-Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, sicurezza, test trasversali, Docker di produzione, backup, monitoraggio, notifiche push. Si inizia **solo a percorso 4 esaurito**. Bloccate fino alle risposte: F-093 (Q-113, esposizione pubblica e TLS), F-089 (disclaimer definitivo). Dopo questo percorso si segue l'ordine normale del backlog (Pro/Enterprise rimanenti).
+Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, sicurezza, test trasversali, Docker di produzione, backup, monitoraggio, notifiche push. Si inizia **solo a percorso 4 esaurito**. Bloccate fino alle risposte: F-093 (Q-113, esposizione pubblica e TLS; sbloccata e fatta il 2026-12-14 sul VPS senza container), F-089 (disclaimer definitivo). Dopo questo percorso si segue l'ordine normale del backlog (Pro/Enterprise rimanenti).
 
 1. F-015 Logging strutturato, health check, error tracking
 2. F-016 CI GitHub Actions
@@ -1174,30 +1174,31 @@ Obiettivo: rendere pubblicabile il programma già completo: osservabilità, CI, 
   - Guida `infra/README.md` per Linux (e note per Windows + WSL2)
   - Avvio da zero su una macchina pulita con `docker compose up -d` e smoke test `/ready` verde
 - Completata il: 2026-10-06 · File: `infra/docker/Dockerfile`, `infra/docker-compose.prod.yml`, `infra/caddy/Caddyfile`, `infra/.env.prod.example`, `infra/smoke-test.sh`, `infra/README.md`, `infra/docker-compose.dev.yml`, `.dockerignore`, `.github/workflows/ci.yml`, `apps/api/src/ops/prepara-storage.ts`, `packages/db/scripts/migra.ts`, `apps/{api,worker}/src/config.ts` (+ test), `apps/worker/src/immagine-docker.test.ts`, `apps/web/src/sicurezza-web.test.ts`, `apps/{api,worker}/package.json`, `packages/db/package.json`, `pnpm-lock.yaml`, `.env.example`, `README.md`, `CLAUDE.md`, `docs/04`, `docs/10`
+- **Superata (2026-12-14):** Docker eliminato ovunque (Q-112, decisione di Gabriele in `docs/decisioni-aperte.md`, #172). Al posto della compose c'è l'installazione senza container sul VPS, F-333 della corsia B (`docs/backlog/corsia-b.md`, PR #176).
 
-### [~] F-091 Backup e restore testati · M
-- Dipende da: F-090
+### [x] F-091 Backup e restore testati · M
+- Dipende da: F-090 (rifatta su F-333)
 - Criteri di accettazione:
   - Servizio `backup` (pg_dump cifrato + restic di DB e MinIO) con retention ESEMPIO configurabile e destinazione off-site da env
   - Script di restore documentato + job mensile di restore di prova su DB temporaneo con esito loggato
   - Alert `backup.fallito`
-- Completata il: — · File: —
+- Completata il: 2026-12-14 · PR #177 · Rifatta senza container: restic con timer systemd, file in `infra/vps/backup/`; dettagli e file in `docs/backlog/corsia-b.md` (F-091)
 
-### [ ] F-092 Monitoraggio di produzione · S
-- Dipende da: F-090
+### [x] F-092 Monitoraggio di produzione · S
+- Dipende da: F-090 (rifatta su F-333)
 - Criteri di accettazione:
   - Uptime Kuma con check su `/health` e `/ready`; heartbeat del worker e dello scheduler
   - Rotazione dei log; spazio disco monitorato
   - Documentazione degli alert nella guida
-- Completata il: — · File: —
+- Completata il: 2026-12-14 · PR #178 · `/ready` con il battito del worker, controllo del disco, rotazione del journal; Uptime Kuma facoltativo su un'altra macchina; dettagli e file in `docs/backlog/corsia-b.md` (F-092)
 
-### [!] F-093 Esposizione pubblica e TLS · S
-- Dipende da: F-090
-- Bloccata da: Q-113
+### [x] F-093 Esposizione pubblica e TLS · S
+- Dipende da: F-090 (rifatta su F-333)
+- Sbloccata il 2026-12-14: Q-113 risolta (server domestico scartato, VPS UE; decisione di Gabriele in `docs/decisioni-aperte.md`, #172)
 - Criteri di accettazione:
   - Configurazione Cloudflare Tunnel **oppure** port forwarding + DNS dinamico + Let's Encrypt, secondo la risposta
   - HTTPS valido, HSTS attivo, nessuna porta di DB/MinIO raggiungibile dall'esterno (verifica documentata)
-- Completata il: — · File: —
+- Completata il: 2026-12-14 · PR #181 · Sul VPS: TLS automatico di Caddy con HSTS, firewall `ufw` con solo SSH, 80 e 443, SSH solo con chiave; niente tunnel; dettagli e file in `docs/backlog/corsia-b.md` (F-093)
 
 ---
 
@@ -1223,9 +1224,9 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Test: DDT visibile solo alle sedi dell'ambito
 - Completata il: 2026-10-02 · File: `packages/db/migrations/{0097_ddt,0098_ddt_rls}.sql`, `packages/db/src/{lotti,schema,index}.ts`, `packages/shared/src/lotti.ts`, `apps/api/src/lotti/rotte.ts` (+ test), `apps/worker/src/export-pacchetto.ts` (+ test), `apps/web/src/pagine/lotti/{DdtRicevimento,PaginaDdt}.tsx` (+ test), `apps/web/src/pagine/compila/PaginaCompila.tsx` (+ test), `apps/web/src/api/lotti.ts`, `apps/web/src/{router,i18n/it}.ts*`, `apps/web/src/pagine/PaginaAltro.tsx`, `demo/dati.ts`, `docs/05`, `docs/06`
 
-### [!] F-141 Lettura automatica del DDT da foto · M
+### [ ] F-141 Lettura automatica del DDT da foto · M
 - Dipende da: F-140
-- Bloccata da: Q-114
+- Sbloccata il 2026-12-14: Q-114 (risposta parziale di Gabriele, `docs/decisioni-aperte.md`, #172) sblocca solo F-141. Fornitore da scegliere nella pianificazione dell'assistente AI (Q-114, `docs/assistente-ai.md`); lettore dietro un'interfaccia neutra, in demo e nei test un lettore finto, nessuna chiamata esterna finché il fornitore non è scelto. Vincoli: dati in UE con DPA, funzione spenta di default, solo la foto del DDT inviata
 - Criteri di accettazione:
   - Dalla foto del DDT si propongono fornitore, numero, righe (prodotto, lotto, scadenza, quantità); l'operatore conferma o corregge ogni riga prima del salvataggio
   - Nulla viene registrato senza conferma; si conserva l'originale
@@ -1311,7 +1312,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 
 ### [!] F-151 Assistente AI sui dati dell'azienda · L
 - Dipende da: F-049, F-051, F-072
-- Bloccata da: Q-114, Q-022
+- Bloccata da: pianificazione dell'assistente AI (Q-114, aggiornata 2026-12-14), Q-022
 - Criteri di accettazione:
   - Domande in linguaggio naturale sui propri dati ("quali controlli mancano oggi?", "quali frigo sono andati fuori limite questa settimana?") con risposte che citano registrazioni e NC collegate
   - Riepilogo proattivo di mancanze e anomalie per ruolo; mai indicazioni normative né valori HACCP proposti
@@ -1523,12 +1524,13 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Prova gratuita, sospensione per mancato pagamento con sola lettura
 - Completata il: — · File: —
 
-### [!] F-109 Lingue aggiuntive · M
+### [ ] F-109 Lingue aggiuntive · M
 - Dipende da: F-006
-- Bloccata da: Q-109
+- Sbloccata il 2026-12-14: Q-109 risposta (decisione di Gabriele, `docs/decisioni-aperte.md`, #172): da prendere **dopo il lancio** (dopo il percorso 5)
 - Criteri di accettazione:
   - Traduzione della UI operatore nelle lingue scelte, selettore della lingua per utente
   - Export PDF sempre in italiano
+  - (2026-12-14) Inglese per l'interfaccia operatore; altre lingue a richiesta di un cliente; contenuti del consulente ed export PDF in italiano; test di completezza delle chiavi
 - Completata il: — · File: —
 
 ---
@@ -1559,7 +1561,7 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
 
 ### [!] F-113 Ingestion sensori di temperatura · L
 - Dipende da: F-112
-- Bloccata da: Q-107
+- Bloccata da: richiesta di un cliente (Q-107, decisione di Gabriele del 2026-12-13, `docs/decisioni-aperte.md`)
 - Criteri di accettazione:
   - Registrazione dei dispositivi, letture automatiche come registrazioni con valutazione dei limiti
   - Alert in caso di sensore offline
@@ -1573,9 +1575,9 @@ Funzioni che il concorrente mette in evidenza e che il nostro piano non aveva. R
   - Verifica della firma dal dettaglio del documento
 - Completata il: — · File: —
 
-### [!] F-115 Notifiche SMS/WhatsApp · M
+### [x] F-115 Notifiche SMS/WhatsApp · M
+- `[x] ANNULLATA` – Q-108 (2026-12-13, decisione di Gabriele, `docs/decisioni-aperte.md`): bastano in-app, email e push; si riapre con una feature nuova se un cliente chiede gli SMS per gli allarmi critici
 - Dipende da: F-071
-- Bloccata da: Q-108
 - Criteri di accettazione:
   - Canale aggiuntivo con provider scelto, template approvati
   - Costi tracciati per tenant

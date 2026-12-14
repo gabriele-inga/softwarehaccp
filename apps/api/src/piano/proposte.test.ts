@@ -67,7 +67,7 @@ describe('proposte di aggiornamento del piano', () => {
     await chiama('POST', `${t}/fornitori`, amministratore, { ragioneSociale: 'Latteria' });
     expect((await proposte(sede2.id)).map((p) => p.evento)).toEqual(['fornitore']);
 
-    // Il Dipendente non prepara revisioni.
+    // Il Dipendente non prepara revisioni (F-332: per lui le proposte non esistono).
     const dipendente = await membro('dipendente', '*');
     expect(
       (
@@ -75,7 +75,7 @@ describe('proposte di aggiornamento del piano', () => {
           proposte: [aperte[0]?.id],
         })
       ).statusCode,
-    ).toBe(403);
+    ).toBe(404);
 
     // Preparazione: nasce la v2 in bozza, copia della v1, con le note; il piano in vigore resta.
     const r = await chiama('POST', `${t}/piani/${aziendale.id}/proposte/prepara`, amministratore, {

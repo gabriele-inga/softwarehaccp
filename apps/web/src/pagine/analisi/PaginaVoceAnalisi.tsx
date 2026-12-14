@@ -9,6 +9,7 @@ import {
   type ParametroAnalisi,
   type RisultatoAnalisi,
   type SchedaVoceAnalisi,
+  dataLocale,
 } from '@haccp/shared';
 import {
   Avviso,
@@ -41,7 +42,8 @@ import { ModuloVoceAnalisi } from './ModuloVoceAnalisi.js';
 
 const rotta = getRouteApi('/t/$tenantId/analisi/$sedeId/$voceId');
 const classeCampo = classiControllo();
-const oggi = () => new Date().toISOString().slice(0, 10);
+// F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
+const oggi = () => dataLocale(new Date());
 const scrive = (livello: string | undefined) => ['scrittura', 'gestione'].includes(livello ?? '');
 
 /** Risultato di un parametro in compilazione (testi come digitati). */

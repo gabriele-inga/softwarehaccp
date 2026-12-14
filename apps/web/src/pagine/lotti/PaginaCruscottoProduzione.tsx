@@ -12,6 +12,7 @@ import { queryCruscottoProduzione } from '../../api/cruscotto-produzione.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { ANCORA_SOTTO_SCORTA } from './ScorteMinime.js';
 
 const rotta = getRouteApi('/t/$tenantId/cruscotto-produzione');
 const classeRiquadro = 'flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda';
@@ -130,6 +131,49 @@ function Grafico({ c }: { c: CruscottoProduzione }) {
   );
 }
 
+/** F-250: materie prime sotto la scorta minima (F-241), con il collegamento all'elenco. */
+function SottoScorta({ c, tenantId }: { c: CruscottoProduzione; tenantId: string }) {
+  const { t } = useTranslation('cruscottoProduzione');
+  const quantita = (n: number, unita: string) => `${numero.format(n)} ${unita}`;
+  return (
+    <section aria-labelledby="cp-sotto-scorta" className="flex flex-col gap-2">
+      <h2 id="cp-sotto-scorta" className="font-semibold">
+        {t('sottoScorta')}
+      </h2>
+      {c.sottoScorta.length === 0 ? (
+        <p>{t('nessunaSottoScorta')}</p>
+      ) : (
+        <ul aria-label={t('sottoScorta')} className="flex flex-col gap-2">
+          {c.sottoScorta.map((s) => (
+            <li key={s.materiaPrimaId} className={classeRiquadro}>
+              <span className="font-medium">{s.materia}</span>
+              <IndicatoreStato stato="attenzione" className="self-start">
+                {t('giacenzaMinimo', {
+                  giacenza: quantita(s.giacenza, s.unita),
+                  minimo: quantita(s.minimo, s.unita),
+                })}
+              </IndicatoreStato>
+              {s.lottiNonConfrontabili > 0 ? (
+                <span className="text-sm text-neutro-600">
+                  {t('nonConfrontabili', { count: s.lottiNonConfrontabili })}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        to="/t/$tenantId/lotti"
+        params={{ tenantId }}
+        hash={ANCORA_SOTTO_SCORTA}
+        className={classeAzione}
+      >
+        {t('vaiSottoScorta')}
+      </Link>
+    </section>
+  );
+}
+
 function Scadenze({
   c,
   giorni,
@@ -244,6 +288,7 @@ export function PaginaCruscottoProduzione() {
           ))}
         </ul>
       </section>
+      {c ? <SottoScorta c={c} tenantId={tenantId} /> : null}
       {c ? <Grafico c={c} /> : null}
       <Scadenze c={c} giorni={giorni} setGiorni={aggiornaGiorni} />
     </ContenitorePagina>
