@@ -34,6 +34,14 @@ export {
   type DatiManualePdf,
 } from './manuale-autocontrollo.js';
 export {
+  ETICHETTE_FLUSSO_PDF,
+  htmlPlanimetrie,
+  pdfPlanimetrie,
+  svgPlanimetria,
+  type PlanimetriaPdf,
+  type TipoFlussoPdf,
+} from './planimetrie.js';
+export {
   pdfAllergeniMenu,
   pdfMatriceAllergeni,
   type DatiAllergeniMenuPdf,

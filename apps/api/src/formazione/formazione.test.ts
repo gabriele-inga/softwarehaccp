@@ -1,4 +1,5 @@
 /** Formazione (F-059): attestati, visibilità (il Dipendente solo i propri), scadenze, audit. */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -16,7 +17,7 @@ interface Attestato {
   statoScadenza: string;
 }
 
-const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const giorno = (n: number) => dataLocale(new Date(Date.now() + n * 86_400_000));
 
 describe('formazione', () => {
   it('attestati per addetto; il Dipendente vede solo i propri; scadenze e audit', async () => {

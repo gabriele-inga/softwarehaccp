@@ -41,6 +41,7 @@ import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { hashCanonico } from '../firme/servizio.js';
 import { snapshotPiano } from './snapshot.js';
+import { soloVersioneInVigore, versioneLeggibile } from './in-vigore.js';
 import {
   contesto,
   contestoAudit,
@@ -86,6 +87,8 @@ async function versioneVisibile(tx: Tx, ctx: ContestoRichiesta, versioneId: stri
   const v = await leggiVersionePiano(tx, versioneId);
   const p = v ? await leggiPiano(tx, v.pianoId) : null;
   if (!v || !p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) throw nonTrovato();
+  // F-332: per il Dipendente esiste solo la versione in vigore.
+  if (!versioneLeggibile(ctx, v)) throw nonTrovato();
   return { v, p };
 }
 
@@ -118,7 +121,8 @@ export function rotteRevisioni(istanza: FastifyInstance, { db }: { db: Db }): vo
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const p = await leggiPiano(tx, req.params.pianoId);
         if (!p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) throw nonTrovato();
-        return { versioni: await versioniPubbliche(tx, await versioniPiano(tx, p.id)) };
+        const versioni = (await versioniPiano(tx, p.id)).filter((x) => versioneLeggibile(ctx, x));
+        return { versioni: await versioniPubbliche(tx, versioni) };
       });
     },
   );
@@ -307,6 +311,8 @@ export function rotteRevisioni(istanza: FastifyInstance, { db }: { db: Db }): vo
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const p = await leggiPiano(tx, req.params.pianoId);
         if (!p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) throw nonTrovato();
+        // F-332: il Dipendente vede una sola versione: non c'è nulla da confrontare.
+        if (soloVersioneInVigore(ctx)) throw nonTrovato();
         const versioni = await versioniPiano(tx, p.id);
         const da = versioni.find((v) => v.id === req.query.da);
         const a = versioni.find((v) => v.id === req.query.a);

@@ -2,7 +2,7 @@
  * Preparazione al controllo (F-229): ambito di sede, permesso del cruscotto, voci secondo i
  * permessi di area, stati calcolati dai dati e nessuna dicitura di conformità.
  */
-import { VOCI_AUTOVALUTAZIONE } from '@haccp/shared';
+import { dataLocale, VOCI_AUTOVALUTAZIONE } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { scenario } from '../../test/scenario.js';
@@ -123,7 +123,7 @@ describe('preparazione al controllo', () => {
 
   it('strumenti di misura (F-221) e riesame del piano (F-228) della sede', async () => {
     const { t, s1, s2, amministratore, membro } = await azienda();
-    const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const giorno = (n: number) => dataLocale(new Date(Date.now() + n * 86_400_000));
     const auditor = await membro('auditor', [s1]);
     const leggi = async () =>
       voci(await chiama('GET', `${t}/sedi/${s1}/preparazione-controllo`, auditor));

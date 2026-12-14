@@ -42,6 +42,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
 import { ErroreApi } from '../errori.js';
+import { versioneLeggibile } from '../piano/in-vigore.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
 import { versioneDaStampare } from '../allergeni/menu.js';
 import { prodottoDaEtichettare } from '../etichette/rotte.js';
@@ -186,7 +187,13 @@ export function rotteExport(
         if (b.tipo === 'piano') {
           const v = await leggiVersionePiano(tx, b.versioneId ?? '');
           const p = v ? await leggiPiano(tx, v.pianoId) : null;
-          if (!v || !p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) {
+          // F-332: il Dipendente esporta solo la versione in vigore (se ha l'export).
+          if (
+            !v ||
+            !p ||
+            !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined) ||
+            !versioneLeggibile(ctx, v)
+          ) {
             throw new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
           }
           richiedi(ctx, 'export', 'scrittura', p.sedeId ?? undefined);

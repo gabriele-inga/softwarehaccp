@@ -33,9 +33,9 @@ describe('header di sicurezza della PWA', () => {
     for (const tag of html.match(/<script[^>]*>/g) ?? []) expect(tag).toMatch(/\bsrc=/);
   });
 
-  it('il Caddyfile di produzione (F-090) applica gli stessi header della PWA', () => {
+  it('il Caddyfile di produzione (F-090, F-333) applica gli stessi header della PWA', () => {
     const caddy = readFileSync(
-      join(import.meta.dirname, '../../../infra/caddy/Caddyfile'),
+      join(import.meta.dirname, '../../../infra/vps/Caddyfile'),
       'utf8',
     ).toLowerCase();
     for (const [nome, valore] of Object.entries(intestazioniSicurezzaWeb({}))) {

@@ -1,9 +1,11 @@
 /**
  * F-015: log strutturato (pino) con request-id, tenant_id e user_id; nessun dato personale oltre
  * agli id: niente IP, niente query string (può contenere token o email), cookie e authorization
- * redatti. Controlli `/health` (processo) e `/ready` (DB e storage).
+ * redatti. Controlli `/health` (processo) e `/ready` (DB, storage e, se configurato, battito del
+ * worker: F-092).
  */
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { dbRaggiungibile, type Db } from '@haccp/db';
 import { mascheraDatiPersonali } from '@haccp/shared';
@@ -68,10 +70,35 @@ export function registraRequestId(app: FastifyInstance): void {
 }
 
 /**
- * `/health`: il processo risponde (nessuna dipendenza). `/ready`: DB e storage raggiungibili
- * (503 altrimenti, senza dettagli tecnici nella risposta: il motivo va nel log).
+ * F-092: il worker scrive l'ora nel file del battito ogni 30 secondi (F-015); oltre questi
+ * secondi senza battito si considera fermo (parametro tecnico).
  */
-export function rotteSalute(app: FastifyInstance, o: { db: Db; archivio: ArchivioFile }): void {
+export const BATTITO_WORKER_MASSIMO_SECONDI = 120;
+
+/** Il battito del worker nel file è recente? (file assente o illeggibile: no). */
+export function battitoWorkerDaFile(
+  file: string,
+  adesso: () => number = Date.now,
+): () => Promise<boolean> {
+  return async () => {
+    try {
+      const il = Date.parse((await readFile(file, 'utf8')).trim());
+      return Number.isFinite(il) && adesso() - il <= BATTITO_WORKER_MASSIMO_SECONDI * 1000;
+    } catch {
+      return false;
+    }
+  };
+}
+
+/**
+ * `/health`: il processo risponde (nessuna dipendenza). `/ready`: DB e storage raggiungibili e,
+ * se configurato, worker vivo (503 altrimenti, senza dettagli tecnici nella risposta: il motivo
+ * va nel log). Così un solo controllo esterno su `/ready` copre api, DB, file e worker.
+ */
+export function rotteSalute(
+  app: FastifyInstance,
+  o: { db: Db; archivio: ArchivioFile; battitoWorker?: (() => Promise<boolean>) | undefined },
+): void {
   const nascosta = { schema: { hide: true }, logLevel: 'warn' as const };
   app.get('/health', nascosta, () => ({ stato: 'ok' }));
   app.get('/ready', nascosta, async (req, reply) => {
@@ -84,9 +111,16 @@ export function rotteSalute(app: FastifyInstance, o: { db: Db; archivio: Archivi
       req.log.warn({ err: e }, 'storage non raggiungibile');
     }
     if (!db) req.log.warn('database non raggiungibile');
-    const controlli = { db: db ? 'ok' : 'errore', storage: storage ? 'ok' : 'errore' };
-    return reply.code(db && storage ? 200 : 503).send({
-      stato: db && storage ? 'pronto' : 'non_pronto',
+    const worker = o.battitoWorker ? await o.battitoWorker() : null;
+    if (worker === false) req.log.warn('battito del worker assente o vecchio');
+    const controlli = {
+      db: db ? 'ok' : 'errore',
+      storage: storage ? 'ok' : 'errore',
+      ...(worker === null ? {} : { worker: worker ? 'ok' : 'errore' }),
+    };
+    const pronto = db && storage && worker !== false;
+    return reply.code(pronto ? 200 : 503).send({
+      stato: pronto ? 'pronto' : 'non_pronto',
       controlli,
     });
   });

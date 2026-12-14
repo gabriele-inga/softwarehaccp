@@ -1,0 +1,11 @@
+# F-091: prova di ripristino dell'ultimo backup in un database e una cartella temporanei.
+[Unit]
+Description=HACCP - prova di ripristino del backup
+Wants=postgresql.service
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/haccp/corrente/backup/prova-ripristino.sh
+Nice=10
+IOSchedulingClass=idle

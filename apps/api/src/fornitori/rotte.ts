@@ -1,10 +1,13 @@
 /**
- * Fornitori (F-038, docs/06): anagrafica semplice aziendale, ricerca per nome, disattivazione
- * al posto dell'eliminazione (le registrazioni che li citano restano leggibili). Lettura con
+ * Fornitori (F-038, docs/06): anagrafica aziendale, ricerca per nome, disattivazione al posto
+ * dell'eliminazione (le registrazioni che li citano restano leggibili). Lettura con
  * `anagrafica`; il Dipendente li sceglie nei registri tramite la compilazione del punto.
+ * F-232: anagrafica ampliata e stato di qualifica (in sola lettura qui: cambia solo con una
+ * valutazione motivata, `qualifica-fornitori/rotte.ts`).
  */
 import {
   audit,
+  leggiConfigQualifica,
   creaFornitore,
   elencoFornitori,
   leggiFornitore,
@@ -20,6 +23,8 @@ import {
   schemaFiltriFornitori,
   schemaFornitore,
   schemaParametriTenant,
+  statoQualificaPubblico,
+  type ConfigurazioneQualifica,
   type Fornitore,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -27,13 +32,17 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { proponiAggiornamento } from '../piano/proposte.js';
+import { configurazioneQualifica } from '../qualifica-fornitori/configurazione.js';
 import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 const parametriFornitore = z.object({ tenantId: z.uuid(), fornitoreId: z.uuid() });
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 
-export function fornitorePubblico(f: RigaFornitore): Fornitore {
+export function fornitorePubblico(
+  f: RigaFornitore,
+  config: Pick<ConfigurazioneQualifica, 'attiva'>,
+): Fornitore {
   const c = (f.contatti ?? {}) as Record<string, unknown>;
   const campo = (k: string) => (typeof c[k] === 'string' ? c[k] : null);
   return {
@@ -48,7 +57,40 @@ export function fornitorePubblico(f: RigaFornitore): Fornitore {
     },
     note: f.note,
     attivo: f.attivo,
+    tipo: f.tipo,
+    indirizzo: f.indirizzo,
+    stabilimento: f.stabilimento,
+    numeroRegistrazione: f.numeroRegistrazione,
+    numeroRiconoscimento: f.numeroRiconoscimento,
+    numeroVerificatoIl: f.numeroVerificatoIl,
+    numeroVerificatoDove: f.numeroVerificatoDove,
+    origineAnimale: f.origineAnimale,
+    trasporto: f.trasporto === 'proprio' || f.trasporto === 'vettore' ? f.trasporto : null,
+    temperaturaControllata: f.temperaturaControllata,
+    acquistoOccasionale: f.acquistoOccasionale,
+    statoQualifica: statoQualificaPubblico(config, f.statoQualifica),
+    prossimaRivalutazioneIl: config.attiva ? f.prossimaRivalutazioneIl : null,
   };
+}
+
+/** F-232: campi dell'anagrafica ampliata presenti nel corpo (PATCH parziale). */
+function campiAmpliati(b: Partial<z.output<typeof schemaDatiFornitore>>) {
+  const chiavi = [
+    'tipo',
+    'indirizzo',
+    'stabilimento',
+    'numeroRegistrazione',
+    'numeroRiconoscimento',
+    'numeroVerificatoIl',
+    'numeroVerificatoDove',
+    'origineAnimale',
+    'trasporto',
+    'temperaturaControllata',
+    'acquistoOccasionale',
+  ] as const;
+  const r: Record<string, unknown> = {};
+  for (const k of chiavi) if (b[k] !== undefined) r[k] = b[k];
+  return r as Partial<Pick<RigaFornitore, (typeof chiavi)[number]>>;
 }
 
 export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): void {
@@ -69,10 +111,11 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
     async (req) => {
       const ctx = contesto(req);
       richiedi(ctx, 'anagrafica', 'lettura');
-      const righe = await withTenant(db, contestoDb(ctx), (tx) =>
-        elencoFornitori(tx, { q: req.query.q, soloAttivi: !req.query.tutti }),
-      );
-      return { fornitori: righe.map(fornitorePubblico) };
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const config = configurazioneQualifica(await leggiConfigQualifica(tx));
+        const righe = await elencoFornitori(tx, { q: req.query.q, soloAttivi: !req.query.tutti });
+        return { fornitori: righe.map((f) => fornitorePubblico(f, config)) };
+      });
     },
   );
 
@@ -93,6 +136,7 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
       richiedi(ctx, 'anagrafica', 'scrittura');
       const b = req.body;
       const f = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const config = configurazioneQualifica(await leggiConfigQualifica(tx));
         const nuovo = await creaFornitore(tx, {
           tenantId: ctx.tenantId,
           ragioneSociale: b.ragioneSociale,
@@ -101,12 +145,13 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
           contatti: b.contatti ?? {},
           note: b.note ?? null,
           attivo: b.attivo ?? true,
+          ...campiAmpliati(b),
         });
         await audit(tx, contestoAudit(ctx), {
           azione: 'crea',
           entitaTipo: 'fornitore',
           entitaId: nuovo.id,
-          dopo: fornitorePubblico(nuovo),
+          dopo: fornitorePubblico(nuovo, config),
         });
         // F-152: un nuovo fornitore può richiedere di aggiornare il piano.
         await proponiAggiornamento(tx, ctx, {
@@ -115,9 +160,9 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
           sedeId: null,
           descrizione: `Nuovo fornitore: ${nuovo.ragioneSociale}`,
         });
-        return nuovo;
+        return fornitorePubblico(nuovo, config);
       });
-      return reply.code(201).send(fornitorePubblico(f));
+      return reply.code(201).send(f);
     },
   );
 
@@ -135,11 +180,11 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
     async (req) => {
       const ctx = contesto(req);
       richiedi(ctx, 'anagrafica', 'lettura');
-      const f = await withTenant(db, contestoDb(ctx), (tx) =>
-        leggiFornitore(tx, req.params.fornitoreId),
-      );
-      if (!f) throw nonTrovato();
-      return fornitorePubblico(f);
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const f = await leggiFornitore(tx, req.params.fornitoreId);
+        if (!f) throw nonTrovato();
+        return fornitorePubblico(f, configurazioneQualifica(await leggiConfigQualifica(tx)));
+      });
     },
   );
 
@@ -169,16 +214,18 @@ export function rotteFornitori(istanza: FastifyInstance, { db }: { db: Db }): vo
           ...(b.contatti !== undefined ? { contatti: b.contatti } : {}),
           ...(b.note !== undefined ? { note: b.note } : {}),
           ...(b.attivo !== undefined ? { attivo: b.attivo } : {}),
+          ...campiAmpliati(b),
         });
         if (!dopo) throw nonTrovato();
+        const config = configurazioneQualifica(await leggiConfigQualifica(tx));
         await audit(tx, contestoAudit(ctx), {
           azione: 'modifica',
           entitaTipo: 'fornitore',
           entitaId: prima.id,
-          prima: fornitorePubblico(prima),
-          dopo: fornitorePubblico(dopo),
+          prima: fornitorePubblico(prima, config),
+          dopo: fornitorePubblico(dopo, config),
         });
-        return fornitorePubblico(dopo);
+        return fornitorePubblico(dopo, config);
       });
     },
   );
