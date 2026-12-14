@@ -33,7 +33,7 @@ if [ "${HACCP_FIREWALL:-si}" != no ]; then
   echo '--- firewall: in ingresso solo SSH, 80 e 443 (F-093)'
   ufw status | grep -q '^Status: active'
   aperte=$(ufw status | awk '/ALLOW/ {print $1}' | sort -u | tr '\n' ' ')
-  test "$aperte" = '443/tcp 443/udp 80/tcp OpenSSH ' || { echo "regole inattese: $aperte"; exit 1; }
+  test "$aperte" = '22/tcp 443/tcp 443/udp 80/tcp ' || { echo "regole inattese: $aperte"; exit 1; }
   ufw status verbose | grep -q 'deny (incoming)'
 fi
 echo '--- configurazione e file solo per i servizi'

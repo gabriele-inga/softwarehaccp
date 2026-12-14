@@ -209,6 +209,8 @@ if command -v sshd >/dev/null 2>&1; then
   if find /root/.ssh /home/*/.ssh -maxdepth 1 -name authorized_keys -size +0 2>/dev/null | grep -q .; then
     install -d /etc/ssh/sshd_config.d
     install -m 0644 "$REPO/infra/vps/sshd-haccp.conf" /etc/ssh/sshd_config.d/10-haccp.conf
+    # Su Ubuntu 24.04 ssh parte su richiesta (socket): la cartella può non esserci ancora.
+    install -d -m 0755 /run/sshd
     sshd -t
     systemctl reload ssh.service 2>/dev/null || systemctl restart ssh.service || true
     echo 'SSH: solo accesso con chiave (password disattivate).'
