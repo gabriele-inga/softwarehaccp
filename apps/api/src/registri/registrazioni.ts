@@ -73,6 +73,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { apriNc } from '../nc/servizio.js';
+import { lottiDaAnagrafica, lottiPerCompilazione } from './campi-lotto.js';
 import { controllaStrumentoRegistrazione, strumentiPerCompilazione } from '../strumenti/rotte.js';
 import {
   contesto,
@@ -259,6 +260,10 @@ async function compilazioneDi(
         ? await una(`str:${punto.sedeId}`, () => strumentiPerCompilazione(tx, punto.sedeId))
         : [],
     strumentoObbligatorio: punto.strumentoObbligatorio,
+    // F-223: lotti e preparazioni della sede da collegare, se il modello ha campi lotto.
+    ...(campi.some((c) => c.tipo === 'lotto')
+      ? { lotti: await una(`lot:${punto.sedeId}`, () => lottiPerCompilazione(tx, punto.sedeId)) }
+      : {}),
   };
 }
 
@@ -450,6 +455,7 @@ export function rotteRegistrazioni(
         }
       }
       await fornitoriDaAnagrafica(tx, campi, valori, {});
+      await lottiDaAnagrafica(tx, campi, valori, sedeId);
       const strumentoId = b.strumentoId ?? null;
       if (strumentoId) await controllaStrumentoRegistrazione(tx, strumentoId, sedeId);
       richiediStrumento(punto.strumentoObbligatorio, strumentoId);
@@ -798,6 +804,13 @@ export function rotteRegistrazioni(
           tx,
           campi,
           valori,
+          daCorreggere.valori as Record<string, unknown>,
+        );
+        await lottiDaAnagrafica(
+          tx,
+          campi,
+          valori,
+          daCorreggere.sedeId,
           daCorreggere.valori as Record<string, unknown>,
         );
         const punto = await leggiPunto(tx, daCorreggere.puntoControlloId);

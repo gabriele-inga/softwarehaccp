@@ -21,7 +21,7 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
     await dati.conta(
       'select count(*)::int as n from punto_controllo where configurato and valori_esempio',
     ),
-  ).toBe(21); // temperature 4, ricevimento, pulizie 4, sanificazioni 2, infestanti 3, scadenze 2, olio, cottura, acqua, bonifica, rifiuti (F-224)
+  ).toBe(24); // temperature 4, ricevimento, pulizie 4, sanificazioni 2, infestanti 3, scadenze 2, olio, cottura, acqua, bonifica, rifiuti (F-224), scongelamento, mantenimento, trasporto (F-223)
   expect(
     await dati.conta(
       "select count(*)::int as n from addetto where (nome, cognome) in (('Marco','Bianchi'),('Giulia','Verdi'),('Ahmed','Karim'),('Sara','Neri'),('Luca','Gallo'))",

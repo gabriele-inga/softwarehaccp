@@ -52,7 +52,7 @@ Convenzioni:
 ## 4. Registri
 | Tabella | Tipo | Colonne principali | Note |
 |---|---|---|---|
-| `modello_registro` | 🏢 | tenant_id, tipo (`temperatura`/`ricevimento`/`pulizia`/`infestanti`/`scadenze`/`olio`/`cottura_raffreddamento`/`acqua`/`abbattimento`/`manutenzione`/`personalizzato`), nome, template (codice del template di origine, opz.), versione_corrente, attivo | I template di sistema vengono **copiati** nel tenant: niente righe condivise. F-026: i campi stanno nelle versioni |
+| `modello_registro` | 🏢 | tenant_id, tipo (`temperatura`/`ricevimento`/`pulizia`/`infestanti`/`scadenze`/`olio`/`cottura_raffreddamento`/`acqua`/`abbattimento`/`scongelamento`/`mantenimento`/`trasporto`/`manutenzione`/`personalizzato`), nome, template (codice del template di origine, opz.), versione_corrente, attivo | I template di sistema vengono **copiati** nel tenant: niente righe condivise. F-026: i campi stanno nelle versioni |
 | `modello_registro_versione` | 🏢🔒 | tenant_id, modello_id, versione, campi jsonb (array di `{chiave, etichetta, tipo, obbligatorio, unita?, decimali?, opzioni?, da?, a?}`, tipi `numero`/`si_no`/`scelta_singola`/`scelta_multipla`/`testo`/`data`/`foto`/`firma`/`fornitore`/`ora`/`data_ora`/`durata`/`allegato` (F-046: id di file PDF o immagine della sede); F-045: `durata` = minuti tra i campi `ora` `da` e `a`, calcolata dal server, oltre la mezzanotte se la fine è prima dell'inizio; F-147: tra due `data_ora` la fine deve seguire l'inizio, al massimo 31 giorni), creata_da, creata_il | F-026: immutabile (solo INSERT/SELECT); ogni modifica dei campi crea la versione successiva, le registrazioni puntano alla versione compilata |
 | `punto_controllo` | 📍 | tenant_id, sede_id, locale_id, modello_id, attrezzatura_id, nome, qr_token (unique), limiti jsonb (per campo: min/max/valori ammessi — **nessun default**), frequenza jsonb (regola ricorrente + finestra in minuti, oppure `a_evento`), apre_nc_auto bool, gravita_nc_id, azioni_correttive text[], punto_critico_codice, attivo, configurato bool | `configurato=false` finché mancano limiti/frequenza → nessun alert. F-039: `valori_esempio` = limiti/frequenza di esempio da mostrare come tali. F-028: `attrezzatura_id` senza FK finché non esiste la tabella (F-047); `gravita_nc_id` con FK composta da F-050; RLS tenant + `sede_scope` |
 | `controllo_atteso` | 📍 | tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato (`atteso`/`eseguito`/`mancato`/`annullato`), registrazione_id, avvisato_in_scadenza (F-161, 0086) | Generati dal job; unique(punto_controllo_id, finestra_inizio). F-029: `finestre()` in `@haccp/shared` (Europe/Rome, ora legale), orizzonte 7 giorni; l'api riallinea alla modifica del punto, il job `pianificazione` (ogni ora, tutti i tenant) estende l'orizzonte e segna i `mancato` (audit `segna_mancati` di sistema); si rigenerano solo le finestre future, le cambiate diventano `annullato`; F-068: anche il job `controlli-mancati` (ogni 5 min) segna i mancati e avvisa; RLS tenant + sede, nessun DELETE |
@@ -421,6 +421,25 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 `lotto_produzione_consumo`. GRANT: formato e contatore `SELECT, INSERT, UPDATE`; `codice_prodotto`
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
+
+### `planimetria_locale` (F-226)
+Planimetria di un **locale** (F-018) con attrezzature (F-047), punti di controllo (F-028), note e frecce di flusso (materie prime, prodotti, rifiuti, sporco/pulito, personale, altro). Una per locale (unique `(tenant_id, locale_id)`). L'immagine è facoltativa (senza: foglio bianco) e può essere la stessa planimetria della sede usata per gli infestanti (F-042/F-156). Il disegno è un documento JSON validato dall'api con `schemaDisegnoPlanimetria` di `@haccp/shared`: coordinate normalizzate 0–1, riferimenti ad attrezzature e punti **della stessa sede** controllati a ogni salvataggio (i nomi si leggono dalle anagrafiche, non si copiano). Nessun valore HACCP.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` (la sede del locale, verificata dall'api) |
+| `locale_id` | uuid not null | FK composta → `locale` |
+| `file_id` | uuid | FK composta → `file` (PNG/JPEG/WebP caricato per la sede) |
+| `proporzione` | numeric(6,4) not null | altezza/larghezza dell'immagine (check 0,1–10): il disegno resta allineato su schermo e nel PDF |
+| `marcatori` | jsonb not null | `[{id, tipo: attrezzatura/punto/nota, riferimentoId, etichetta, x, y}]` |
+| `flussi` | jsonb not null | `[{id, tipo, etichetta, punti: [{x, y}] (2–20)}]`, disegnati come frecce |
+| `note` | text | |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0191_planimetria_locale.sql`, `0192_planimetria_locale_rls.sql`.
 
 ### Clienti delle spedizioni e spedizioni (F-205)
 `cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
