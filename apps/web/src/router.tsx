@@ -100,6 +100,7 @@ import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
 import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
 import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
 import { PaginaCultura } from './pagine/cultura/PaginaCultura.js';
+import { PaginaLotto } from './pagine/lotti/PaginaLotto.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
@@ -656,6 +657,12 @@ const cultura = createRoute({
   path: '/cultura',
   component: PaginaCultura,
 });
+// F-242: scheda del lotto di materia prima (aperta anche dal QR dell'etichetta).
+const schedaLotto = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti/$sedeId/$lottoId',
+  component: PaginaLotto,
+});
 // F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
@@ -1034,6 +1041,7 @@ const alberoRotte = radice.addChildren([
     schedaFornitore,
     impostazioniQualificaFornitori,
     cultura,
+    schedaLotto,
     spedizioni,
     clientiSpedizioni,
     richiamo,

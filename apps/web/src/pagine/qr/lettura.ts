@@ -16,3 +16,22 @@ export function tokenDaTesto(testo: string): string | null {
     return null;
   }
 }
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+const PERCORSO_LOTTO = new RegExp(`^/t/(${UUID})/lotti/(${UUID})/(${UUID})/?$`, 'i');
+
+/**
+ * F-242: QR dell'etichetta del lotto di materia prima (`…/t/<azienda>/lotti/<sede>/<lotto>`).
+ * Solo il percorso interno: i dati li mostra l'api a chi ha accesso.
+ */
+export function lottoDaTesto(
+  testo: string,
+): { tenantId: string; sedeId: string; lottoId: string } | null {
+  try {
+    const m = PERCORSO_LOTTO.exec(new URL(testo.trim()).pathname);
+    if (!m?.[1] || !m[2] || !m[3]) return null;
+    return { tenantId: m[1], sedeId: m[2], lottoId: m[3] };
+  } catch {
+    return null;
+  }
+}

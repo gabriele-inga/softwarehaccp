@@ -487,6 +487,8 @@ export {
   salvaScortaMinima,
   type RigaScortaMinima,
 } from './lotti.js';
+// F-242: stampe dell'etichetta del lotto di materia prima (dall'audit).
+export { AZIONI_STAMPA_ETICHETTA_LOTTO, stampeEtichettaLotto } from './lotti.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {
