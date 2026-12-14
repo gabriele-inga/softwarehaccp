@@ -4,6 +4,7 @@
  */
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Tx } from './client.js';
+import { elencoPiani, sezioniVersione, versioniPiano } from './piano-haccp.js';
 import { modelloRegistro, procedura, proceduraVersione, puntoControllo } from './schema.js';
 
 export type RigaProcedura = typeof procedura.$inferSelect;
@@ -113,4 +114,40 @@ export function puntiControlloPerId(
     .select({ id: puntoControllo.id, nome: puntoControllo.nome, sedeId: puntoControllo.sedeId })
     .from(puntoControllo)
     .where(inArray(puntoControllo.id, [...ids]));
+}
+
+/**
+ * Nomi per risolvere il contenuto salvato di una procedura (`risolviContenutoProcedura` di
+ * @haccp/shared, issue #186): titoli delle sezioni dei piani in vigore (prima l'aziendale, poi
+ * quello della sede, che vince), modelli di registro e punti di controllo visibili.
+ */
+export async function collegamentiProcedura(
+  tx: Tx,
+  sedeId: string | null,
+  c: { modelliRegistro: readonly string[]; puntiControllo: readonly string[] },
+): Promise<{
+  titoliPiano: Map<string, string>;
+  modelli: Map<string, { nome: string }>;
+  punti: Map<string, { nome: string; sedeId: string }>;
+}> {
+  const titoliPiano = new Map<string, string>();
+  const piani = (await elencoPiani(tx)).filter((p) => p.sedeId === null || p.sedeId === sedeId);
+  piani.sort((a, b) => (a.sedeId === null ? -1 : 0) - (b.sedeId === null ? -1 : 0));
+  for (const p of piani) {
+    const v = (await versioniPiano(tx, p.id)).find((x) => x.stato === 'approvata');
+    if (!v) continue;
+    for (const s of await sezioniVersione(tx, v.id)) titoliPiano.set(s.chiave, s.titolo);
+  }
+  return {
+    titoliPiano,
+    modelli: new Map(
+      (await modelliRegistroPerId(tx, c.modelliRegistro)).map((m) => [m.id, { nome: m.nome }]),
+    ),
+    punti: new Map(
+      (await puntiControlloPerId(tx, c.puntiControllo)).map((p) => [
+        p.id,
+        { nome: p.nome, sedeId: p.sedeId },
+      ]),
+    ),
+  };
 }

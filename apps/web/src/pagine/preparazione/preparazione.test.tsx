@@ -198,6 +198,12 @@ describe('preparazione al controllo', () => {
     ).toBeDefined();
     expect(riesame.getByRole('link').getAttribute('href')).toBe(`/t/${T}/piano/${P}/riesame`);
 
+    // Piano pulizia: con `registri` in sola lettura (come Consulente e Auditor) il link porta al
+    // piano delle pulizie, leggibile, e non a «Pulizie da fare», che dava 403 (issue #186).
+    expect(riga('Piano pulizia aggiornato').getByRole('link').getAttribute('href')).toBe(
+      `/t/${T}/impostazioni/piano-pulizie`,
+    );
+
     // Non calcolabile: da verificare a mano, senza link.
     const allergeni = riga('Allergeni gestiti');
     expect(allergeni.getByText('Da verificare a mano')).toBeDefined();

@@ -77,7 +77,9 @@ const COLLEGAMENTI: Partial<
   },
   controlli_registrati: { to: '/t/$tenantId/registri', funzionalita: 'registri' },
   registro_temperature: { to: '/t/$tenantId/registri', funzionalita: 'registri' },
-  piano_pulizia: { to: '/t/$tenantId/pulizie', funzionalita: 'registri' },
+  // Il piano (leggibile con `registri` in lettura), non «Pulizie da fare» che vuole la
+  // scrittura: Consulente e Auditor finivano su un 403 (issue #186).
+  piano_pulizia: { to: '/t/$tenantId/impostazioni/piano-pulizie', funzionalita: 'registri' },
   detergenti: { to: '/t/$tenantId/impostazioni/piano-pulizie', funzionalita: 'config_registri' },
   piano_infestanti: {
     to: '/t/$tenantId/impostazioni/infestanti',
