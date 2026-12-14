@@ -285,6 +285,13 @@ export function PaginaAltro() {
                   </Link>
                 </li>
               )}
+              {permessi.piano.livello === 'nessuno' ? null : (
+                <li>
+                  <Link to="/t/$tenantId/cultura" params={{ tenantId }} className={classeVoce}>
+                    <Voce>{t('cultura')}</Voce>
+                  </Link>
+                </li>
+              )}
               {permessi.documenti.livello === 'nessuno' ? null : (
                 <li>
                   <Link

@@ -479,3 +479,22 @@ Una planimetria per locale: immagine facoltativa (PNG/JPEG/WebP caricata per la 
 
 - Vista dell'organo di controllo (F-172): `planimetrie` presenti con la sezione `manuale`; le immagini si scaricano con `GET /ispettore/file/:fileId`.
 - PDF: appendice "Planimetrie dei locali" nel modello compilato che è il manuale HACCP della sede (F-174) e `planimetrie.pdf` nel pacchetto ispezione (F-079).
+
+### Cultura della sicurezza alimentare (F-233, sblocca F-107)
+Reg. (CE) 852/2004, all. II, cap. XI bis; ricerca `docs/ricerche/F-233-cultura-sicurezza-alimentare.md`. Nessuna frequenza, soglia o giudizio: il riepilogo conta le evidenze registrate e i dati già presenti (formazione, comunicazioni, segnalazioni, attrezzature e strumenti, revisioni/proposte/riesame del piano, NC aperte, audit interni completati) per i nove punti di `PUNTI_SEZIONE_CULTURA`, con la lettera del capitolo (`riepilogoCultura` di `@haccp/shared`).
+
+| Metodo | Percorso | Descrizione | Permesso | Audit |
+|---|---|---|---|---|
+| GET | `/t/:t/sedi/:s/cultura` | `PaginaCultura`: `riepilogo` (per punto: `evidenze`, `ultimaEvidenzaIl`, `indicatori`), `evidenze` (non eliminate), `comunicazioni` (chi non gestisce vede solo quelle per il proprio ruolo; `letture` solo a chi gestisce; `lettaIl` di chi chiede), `segnalazioni` (chi non gestisce vede solo le proprie), `impostazioni`, `piani` della sede e aziendali (`conSezione`, `bozzaId`), `gestione`, `segnala` | piano:lettura | — |
+| PUT | `/t/:t/sedi/:s/cultura/impostazioni` | `{questionarioAttivo}` (spento di default) | piano:scrittura | ✓ `cultura_impostazioni` modifica |
+| POST | `/t/:t/sedi/:s/cultura/evidenze` | `{data, componente, tipo, descrizione, partecipanti?, medie?, allegati?}` → 201. Data futura ⇒ 422 `DATA_NEL_FUTURO`; `medie` con il questionario spento ⇒ 422 `QUESTIONARIO_NON_ATTIVO`; allegato non `piano` della sede ⇒ 422 `ALLEGATO_NON_VALIDO` | piano:scrittura | ✓ `evidenza_cultura` crea |
+| PATCH | `/t/:t/sedi/:s/cultura/evidenze/:id` | stessi campi, facoltativi | piano:scrittura | ✓ modifica (prima → dopo) |
+| DELETE | `/t/:t/sedi/:s/cultura/evidenze/:id` | eliminazione logica → 204 | piano:scrittura | ✓ elimina |
+| POST | `/t/:t/sedi/:s/cultura/comunicazioni` | `{titolo, testo, componente?, destinatariRuoli?, presaVisione?, notifica?, allegati?}` → 201; con `notifica` evento `cultura.comunicazione` ai ruoli destinatari | piano:scrittura | ✓ `comunicazione_personale` crea |
+| POST | `/t/:t/sedi/:s/cultura/comunicazioni/:id/presa-visione` | conferma (idempotente) di un destinatario; comunicazione senza presa visione ⇒ 422 `PRESA_VISIONE_NON_RICHIESTA`; non destinatario ⇒ 404 | piano:lettura | ✓ `presa_visione_comunicazione` crea (una volta) |
+| POST | `/t/:t/sedi/:s/cultura/segnalazioni` | `{testo}` → 201; evento `cultura.segnalazione` ai responsabili HACCP | nc:scrittura | ✓ `segnalazione_personale` crea |
+| POST | `/t/:t/sedi/:s/cultura/segnalazioni/:id/gestione` | `{azione: 'gestita', nota?}` oppure `{azione: 'nc', titolo?}` (NC con origine `manuale`, descrizione "Da segnalazione del personale: …"); già gestita ⇒ 409 `SEGNALAZIONE_GESTITA` | piano:scrittura (+ nc:scrittura per `nc`) | ✓ modifica (+ NC crea) |
+| POST | `/t/:t/versioni/:versioneId/sezione-cultura` | aggiunge alla bozza la sezione `cultura_sicurezza` con i soli titoli dei punti (lettere XI bis) → 201; già presente ⇒ 409 `SEZIONE_PRESENTE`; versione non in bozza ⇒ 409 | piano:scrittura | ✓ `piano_sezione` crea |
+
+- PDF del piano (F-078): dopo la sezione `cultura_sicurezza` il worker aggiunge "Evidenze registrate nel programma al …" (conteggi della sede del piano, o di tutte le sedi per un piano aziendale, alla data del documento). Non fa parte dello snapshot approvato né dell'impronta.
+- La checklist di verifica di esempio (`CHECKLIST_CULTURA_ESEMPIO`) si crea con `POST /t/:t/checklist-verifica` (F-098, funzione `audit_interni`): nessuna frequenza, la verifica si pianifica a mano.

@@ -476,6 +476,8 @@ export * from './manuale-autocontrollo.js';
 export * from './intestazione-export.js';
 export * from './planimetrie.js';
 export * from './qualifica-fornitori.js';
+// F-233: cultura della sicurezza alimentare.
+export * from './cultura-sicurezza.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

@@ -188,3 +188,7 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Configurare la qualifica, i criteri e registrare una valutazione (cambio di stato con motivazione obbligatoria): `anagrafica` in scrittura (Admin, Consulente; il Responsabile HACCP no, salvo override).
 - Documenti del fornitore nella scheda: solo con `documenti` in lettura e per le categorie visibili; caricarli segue `documenti` in scrittura.
 - Al ricevimento lo stato del fornitore scelto lo vede chi compila (permesso dei registri); la motivazione richiesta con l'azione `blocco` non chiede permessi aggiuntivi.
+## Cultura della sicurezza alimentare (F-233, corsia A)
+- Vedere la pagina della sede (riepilogo, evidenze, comunicazioni per il proprio ruolo, proprie segnalazioni) e confermare la presa visione: `piano` in lettura (tutti i ruoli).
+- Registrare, modificare ed eliminare evidenze, pubblicare comunicazioni, cambiare le impostazioni, gestire le segnalazioni, aggiungere la sezione al piano in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Chi gestisce vede tutte le comunicazioni e le prese visione.
+- Inviare una segnalazione: `nc` in scrittura (anche il Dipendente; non l'Auditor). Trasformarla in NC: anche `nc` in scrittura.

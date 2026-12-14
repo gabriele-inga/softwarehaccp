@@ -5,6 +5,7 @@
  */
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
+import { seminaCultura } from './cultura.js';
 import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaEmergenze } from './emergenze.js';
@@ -65,4 +66,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaEventi(ctx);
   // F-232: qualifica fornitori (qualificato, con riserva, sospeso) e scheda tecnica.
   await seminaQualificaFornitori(ctx);
+  // F-233: cultura della sicurezza alimentare (comunicazioni, riunione, segnalazione ⇒ NC).
+  await seminaCultura(ctx);
 }

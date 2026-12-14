@@ -608,3 +608,15 @@ Colonne nuove di `fornitore` (tutte facoltative): `tipo` (testo dal catalogo dei
 `valutazione_fornitore` (solo aggiunte): `fornitore_id` (FK composta), `stato_precedente`, `stato` (check come sopra), `motivazione` (check non vuota dopo trim), `esiti jsonb` (`[{criterioId, nome, tipoRisposta, punteggioMax, obbligatorio, valore, nota}]`, fotografia dei criteri), `nc_periodo int`, `prossima_rivalutazione_il date`, `valutato_da` (FK `utente`), `valutato_il`.
 
 RLS + FORCE e `tenant_isolation` su tutte e tre; GRANT `SELECT, INSERT, UPDATE` su config e criteri, `SELECT, INSERT` su `valutazione_fornitore`. Migrazioni `0193_qualifica_fornitori.sql`, `0194_qualifica_fornitori_rls.sql`. Lo storico NC del fornitore si calcola dalle registrazioni collegate alle NC (valore di un campo `fornitore` con quell'id): nessuna colonna nuova su `non_conformita`.
+### Cultura della sicurezza alimentare (F-233)
+Reg. (CE) 852/2004, all. II, cap. XI bis (Reg. (UE) 2021/382); scelte in `docs/ricerche/F-233-cultura-sicurezza-alimentare.md`. Nessun modulo, frequenza, indicatore o soglia fissati: le tabelle raccolgono solo evidenze facoltative. La **sezione del piano** è una normale `piano_sezione` con chiave `cultura_sicurezza` (`CHIAVE_SEZIONE_CULTURA` di `@haccp/shared`), quindi versionata, approvata ed esportata con il piano.
+
+| Tabella | Colonne principali | Note |
+|---|---|---|
+| `cultura_impostazioni` | `sede_id`, `questionario_attivo boolean default false` | una riga per sede (unique `tenant_id, sede_id`), creata alla prima modifica; senza riga il questionario è spento |
+| `evidenza_cultura` | `sede_id`, `data date`, `componente` (check: `impegno`, `ruolo_guida`, `consapevolezza`, `comunicazione`, `risorse`, `ruoli`, `modifiche`, `verifica_controlli`, `formazione_supervisione`, `requisiti_normativi`, `miglioramento`), `tipo` (testo libero), `descrizione`, `partecipanti`, `medie jsonb` (solo questionario: media 1–5 per componente del p. 1, nessuna soglia), `allegati uuid[]` (file `piano` della sede), `registrato_da`, `eliminata_il` | si modifica; l'eliminazione è logica |
+| `comunicazione_personale` | `sede_id`, `titolo`, `testo`, `componente` (default `comunicazione`), `destinatari_ruoli text[]` (vuoto = tutti), `presa_visione bool default false`, `notifica bool default false`, `allegati uuid[]`, `pubblicata_da`, `pubblicata_il` | solo aggiunta |
+| `presa_visione_comunicazione` | `sede_id`, `comunicazione_id` (FK composta), `utente_id`, `letta_il` | unique (`comunicazione_id`, `utente_id`); solo aggiunta |
+| `segnalazione_personale` | `sede_id`, `testo`, `autore_id`, `stato` (check `aperta`, `gestita`, `nc`), `nc_id` (FK composta → `non_conformita`; check: valorizzato solo con stato `nc`), `nota_gestione`, `gestita_da`, `gestita_il` | cambia solo lo stato |
+
+Tutte con FK composta sulla sede, RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` su `cultura_impostazioni`, `evidenza_cultura`, `segnalazione_personale`, `SELECT, INSERT` su `comunicazione_personale` e `presa_visione_comunicazione` (nessun DELETE). Migrazioni `0195_cultura_sicurezza.sql`, `0196_cultura_sicurezza_rls.sql`.

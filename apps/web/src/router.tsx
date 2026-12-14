@@ -99,6 +99,7 @@ import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
 import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
 import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
+import { PaginaCultura } from './pagine/cultura/PaginaCultura.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
@@ -649,6 +650,12 @@ const impostazioniQualificaFornitori = createRoute({
   path: '/impostazioni/qualifica-fornitori',
   component: PaginaQualificaFornitori,
 });
+// F-233: cultura della sicurezza alimentare della sede corrente.
+const cultura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/cultura',
+  component: PaginaCultura,
+});
 // F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
@@ -1026,6 +1033,7 @@ const alberoRotte = radice.addChildren([
     impostazioniPlanimetrie,
     schedaFornitore,
     impostazioniQualificaFornitori,
+    cultura,
     spedizioni,
     clientiSpedizioni,
     richiamo,

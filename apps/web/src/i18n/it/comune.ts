@@ -44,6 +44,7 @@ export const testiComune = {
     planimetrie: 'Planimetrie e flussi',
     formazione: 'Formazione del personale',
     pianoHaccp: 'Piano HACCP',
+    cultura: 'Cultura della sicurezza alimentare',
     manualeHaccp: 'Manuale HACCP',
     procedure: 'Procedure operative',
     riferimenti: 'Riferimenti normativi',

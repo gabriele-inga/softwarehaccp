@@ -103,6 +103,60 @@ describe('pdf del piano', () => {
     expect(c.impronta).not.toBe(a.impronta);
   });
 
+  it('F-233: riepilogo della cultura dopo la sua sezione, senza giudizi né effetti sull’impronta', () => {
+    const conSezione: DatiPiano['snapshot'] = {
+      ...snapshot,
+      sezioni: [
+        ...snapshot.sezioni,
+        {
+          chiave: 'cultura_sicurezza',
+          titolo: 'Cultura della sicurezza alimentare',
+          contenuto: '## Comunicazione (XI bis, 1 d)',
+          riferimenti: [],
+        },
+      ],
+    };
+    const cultura = {
+      alIl: '2026-12-12',
+      punti: [
+        {
+          chiave: 'comunicazione',
+          titolo: 'Comunicazione',
+          riferimento: 'XI bis, 1 d',
+          evidenze: 2,
+          ultimaEvidenzaIl: '2026-12-01',
+          indicatori: [{ chiave: 'segnalazioni', valore: 3 }],
+        },
+        {
+          chiave: 'risorse',
+          titolo: 'Risorse <b>',
+          riferimento: 'XI bis, 1 e',
+          evidenze: 0,
+          ultimaEvidenzaIl: null,
+          indicatori: [{ chiave: 'ultimoRiesameIl', valore: '2026-11-30' }],
+        },
+      ],
+    };
+    const senza = pdfPiano({ azienda: 'T' }, dati({ snapshot: conSezione }), new Date());
+    const con = pdfPiano({ azienda: 'T' }, dati({ snapshot: conSezione, cultura }), new Date());
+    expect(senza.html).not.toContain('Evidenze registrate nel programma');
+    expect(con.html).toContain('Evidenze registrate nel programma al 12/12/2026');
+    expect(con.html).toContain('evidenze registrate: 2 (ultima il 01/12/2026)');
+    expect(con.html).toContain('nessuna evidenza registrata');
+    expect(con.html).toContain('Segnalazioni del personale: 3');
+    expect(con.html).toContain('Ultimo riesame firmato: 30/11/2026');
+    expect(con.html).toContain('Risorse &lt;b&gt;');
+    expect(con.html.indexOf('Evidenze registrate nel programma')).toBeGreaterThan(
+      con.html.indexOf('Cultura della sicurezza alimentare'),
+    );
+    expect(con.html).not.toMatch(/conforme|certificat|a norma|adeguat/i);
+    expect(con.impronta).toBe(senza.impronta);
+    // Senza la sezione nel piano il riepilogo non compare.
+    expect(pdfPiano({ azienda: 'T' }, dati({ cultura }), new Date()).html).not.toContain(
+      'Evidenze registrate nel programma',
+    );
+  });
+
   it('markdown: testo mai interpretato come HTML', () => {
     const h = markdownHtml('# Titolo\nRiga **forte** <img src=x onerror=alert(1)>\n1. a\n2. b');
     expect(h).toContain('<p><strong>Titolo</strong></p>');
