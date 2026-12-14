@@ -16,7 +16,7 @@ F-260 (dicembre 2026, scelta di Gabriele): **palette blu e vetro satinato «legg
 - **badge colorati** saturi-tenui e **stati HACCP** pieni, mai trasparenti;
 - su mobile: tutto ≥ 48 px (docs/07, F-088), barra inferiore con l'icona attiva in una pillola colorata.
 
-Il guscio con la barra laterale a sezioni e il menu del profilo arriva con F-261.
+**Guscio (F-261).** `apps/web/src/menu.ts` definisce sezioni, voci e pagine con le condizioni di visibilità; `componenti/Shell.tsx` ne ricava la barra laterale (desktop, vetro blu `vetro-menu`), le schede delle pagine della voce corrente e, con `pagine/PaginaAltro.tsx`, la pagina «Menu» del telefono. La barra in alto del desktop è di vetro chiaro: ridefinisce sul posto i token `barra-*`, così i pulsanti disegnati per la barra blu (ricerca, emergenza, ispezione, notifiche) non cambiano. L'utente e le cose personali sono in `componenti/MenuProfilo.tsx`. Una pagina nuova si aggiunge a una voce di `menu.ts` (nel blocco della propria corsia), non a Shell.
 
 ## Token
 
@@ -98,7 +98,7 @@ Esempio:
 - Vetro: una scheda è `bg-superficie` + `shadow-scheda` (meglio la primitiva `Scheda`); `vetro`/`vetro-forte` solo per barre, menu e pannelli sopra il contenuto. Niente `backdrop-blur` sparsi nelle pagine.
 - Mobile: bersagli ≥ 48 px; le riduzioni di altezza solo con prefisso `md:`.
 - Le pagine esistenti prendono già sfondo, font, controlli e focus dagli stili di base; il restyling pagina per pagina è in F-201…F-203 (sostituire le stringhe ripetute `rounded-lg bg-white p-4`, `text-2xl font-bold` ecc. con le primitive).
-- Invarianti della shell usati dai test: `data-testid="sidebar"` e `"barra-inferiore"`, `main#contenuto` con focus al cambio pagina, link "Vai al contenuto".
+- Invarianti della shell usati dai test: `data-testid="sidebar"`, `"barra-inferiore"`, `"azienda-attiva"` (azienda e sede: barra laterale su desktop, barra in alto su telefono, una sola copia), `"menu-profilo"`, `main#contenuto` con focus al cambio pagina, link "Vai al contenuto". Negli E2E i link del contenuto che hanno lo stesso nome di una voce del menu si cercano dentro `getByRole('main')`.
 
 ## Screenshot
 

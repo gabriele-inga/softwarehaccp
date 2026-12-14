@@ -119,7 +119,8 @@ async function apriAltro(senza: Funzionalita[] = []) {
 describe('ricerca globale (F-246)', () => {
   it('Ctrl+K apre la ricerca col focus nel campo; Esc chiude e il focus torna dov’era', async () => {
     await apriAltro();
-    const link = screen.getByRole('link', { name: /Piano HACCP/ });
+    // Nel contenuto: la stessa voce è anche nel menu.
+    const link = within(screen.getByRole('main')).getByRole('link', { name: /Piano HACCP/ });
     link.focus();
     ctrlK();
     expect(await screen.findByRole('dialog', { name: 'Ricerca globale' })).toBeTruthy();

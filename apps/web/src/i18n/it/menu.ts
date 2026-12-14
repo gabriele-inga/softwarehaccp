@@ -66,6 +66,7 @@ export const testiMenu = {
     },
     profilo: {
       apri: 'Menu del profilo',
+      tornaAzienda: 'Torna all’azienda',
       profilo: 'Profilo e sicurezza',
       clienti: 'I miei clienti',
       nuovaAzienda: 'Crea un’altra azienda',

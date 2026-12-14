@@ -4,6 +4,7 @@ import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import {
   Building2,
   ChevronDown,
+  House,
   LogOut,
   RefreshCw,
   UserRound,
@@ -54,7 +55,15 @@ export function MenuProfilo({
   const percorso = useRouterState({ select: (s) => s.location.pathname });
   const sessione = useQuery(querySessione);
   const contesto = useQuery({ ...queryContesto(tenantId ?? ''), enabled: Boolean(tenantId) });
-  const [aperto, setAperto] = useState(false);
+  // Il menu è aperto solo sulla pagina in cui lo si è aperto: cambiando pagina si chiude da sé.
+  const [apertoSu, setApertoSu] = useState<string | null>(null);
+  const aperto = apertoSu === percorso;
+  const setAperto = (valore: boolean | ((prima: boolean) => boolean)) => {
+    setApertoSu((prima) => {
+      const era = prima === percorso;
+      return (typeof valore === 'function' ? valore(era) : valore) ? percorso : null;
+    });
+  };
   const radice = useRef<HTMLDivElement>(null);
   const pulsante = useRef<HTMLButtonElement>(null);
 
@@ -73,19 +82,16 @@ export function MenuProfilo({
     },
   });
 
-  // Il menu si chiude cambiando pagina, con Esc e toccando fuori.
-  useEffect(() => {
-    setAperto(false);
-  }, [percorso]);
+  // Il menu si chiude con Esc e toccando fuori.
   useEffect(() => {
     if (!aperto) return;
     const suTasto = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      setAperto(false);
+      setApertoSu(null);
       pulsante.current?.focus();
     };
     const suClic = (e: MouseEvent) => {
-      if (!radice.current?.contains(e.target as Node)) setAperto(false);
+      if (!radice.current?.contains(e.target as Node)) setApertoSu(null);
     };
     document.addEventListener('keydown', suTasto);
     document.addEventListener('mousedown', suClic);
@@ -171,6 +177,12 @@ export function MenuProfilo({
               </div>
             </div>
             <div className="border-t border-bordo" />
+            {tenantId ? null : (
+              // Fuori dall'azienda (profilo, clienti) non c'è il menu: da qui si rientra.
+              <Link to="/" className={classeVoce}>
+                <Voce Icona={House}>{t('menu:profilo.tornaAzienda')}</Voce>
+              </Link>
+            )}
             <Link to="/profilo" className={classeVoce}>
               <Voce Icona={UserRound}>{t('menu:profilo.profilo')}</Voce>
             </Link>

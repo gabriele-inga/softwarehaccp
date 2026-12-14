@@ -8,6 +8,7 @@ import {
   sezioniVisibili,
   voceDelPercorso,
   type ContestoMenu,
+  type VoceMenu,
 } from './menu.js';
 
 const T = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
@@ -55,7 +56,7 @@ describe('menu dell’azienda (F-261)', () => {
   });
 
   it('con tutti i permessi mostra tutte le voci e tutti i gruppi', () => {
-    expect(voci(TUTTO)).toHaveLength(SEZIONI_MENU.flatMap((s) => s.voci).length);
+    expect(voci(TUTTO)).toHaveLength(SEZIONI_MENU.reduce((n, s) => n + s.voci.length, 0));
     expect(gruppiVisibili(TUTTO)).toHaveLength(GRUPPI_IMPOSTAZIONI.length);
   });
 
@@ -116,7 +117,9 @@ describe('menu dell’azienda (F-261)', () => {
   });
 
   it('«Statistiche e report» apre le statistiche (lo usano i test E2E)', () => {
-    const statistiche = SEZIONI_MENU.flatMap((s) => s.voci).find((v) => v.id === 'statistiche');
+    const tutte: VoceMenu[] = [];
+    for (const sezione of SEZIONI_MENU) tutte.push(...sezione.voci);
+    const statistiche = tutte.find((v) => v.id === 'statistiche');
     expect(statistiche && percorsoPagina(statistiche.pagine[0], T)).toBe(`/t/${T}/statistiche`);
   });
 });

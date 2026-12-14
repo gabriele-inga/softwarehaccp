@@ -86,7 +86,10 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
   // Dalla modalità ispezione.
   await page.getByRole('main').getByRole('link', { name: 'Apri la modalità ispezione' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ispezione in corso' })).toBeVisible();
-  await page.getByRole('link', { name: 'Preparazione al controllo', exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Preparazione al controllo', exact: true })
+    .click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Preparazione al controllo' }),
   ).toBeVisible();
