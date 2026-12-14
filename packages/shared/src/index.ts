@@ -80,6 +80,7 @@ export * from './emergenze.js';
 export * from './cruscotto-produzione.js';
 export * from './testi-documento.js';
 export * from './avviso-richiamo.js';
+export * from './planimetrie.js';
 export * from './qualifica-fornitori.js';
 export * from './qualifica-fornitori-esempi.js';
 

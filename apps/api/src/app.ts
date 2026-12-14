@@ -85,6 +85,7 @@ import { rotteStatistiche } from './lotti/statistiche.js';
 import { rotteEmergenze } from './emergenze/rotte.js';
 import { rotteCruscottoProduzione } from './lotti/cruscotto.js';
 import { rotteTestiDocumento } from './testi/rotte.js';
+import { rottePlanimetrie } from './planimetrie/rotte.js';
 import { rotteQualificaFornitori } from './qualifica-fornitori/rotte.js';
 
 // ── fine corsia A ──
@@ -296,6 +297,7 @@ export function buildApp({
         rotteEmergenze(t, dipendenze); // F-209
         rotteCruscottoProduzione(t, dipendenze); // F-245
         rotteTestiDocumento(t, { db: dipendenze.db, archivio }); // F-238, F-251
+        rottePlanimetrie(t, { db: dipendenze.db, archivio }); // F-226
         rotteQualificaFornitori(t, dipendenze); // F-232
 
         // ── fine corsia A ──

@@ -474,6 +474,7 @@ export * from './ricerca.js';
 export * from './manuale-autocontrollo.js';
 // Intestazione dei PDF (worker e anteprime dell'api).
 export * from './intestazione-export.js';
+export * from './planimetrie.js';
 export * from './qualifica-fornitori.js';
 
 // F-236: verifica in due passaggi con codice via email.
