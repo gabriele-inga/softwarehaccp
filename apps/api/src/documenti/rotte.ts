@@ -16,6 +16,7 @@ import {
   leggiCategoria,
   leggiDocumento,
   leggiFile,
+  leggiFornitore,
   leggiSede,
   leggiVersioneDocumento,
   modificaCategoria,
@@ -204,6 +205,12 @@ export async function pubblici(
     tx,
     [...correnti.values()].map((v) => v.caricataDa),
   );
+  // F-232: nome del fornitore dei documenti collegati a un fornitore.
+  const fornitori = new Map<string, string>();
+  for (const id of new Set(righe.flatMap((d) => (d.fornitoreId ? [d.fornitoreId] : [])))) {
+    const f = await leggiFornitore(tx, id);
+    if (f) fornitori.set(id, f.ragioneSociale);
+  }
   return righe.map((d) => {
     const c = categorie.find((x) => x.id === d.categoriaId);
     const v = correnti.get(d.id);
@@ -218,6 +225,9 @@ export async function pubblici(
       stato: d.stato as 'attivo' | 'archiviato',
       versioneCorrente: v ? versionePubblica(v, nomi, d.versioneCorrenteId) : null,
       modificabile: puoScrivere(ctx, d.sedeId),
+      fornitore: d.fornitoreId
+        ? { id: d.fornitoreId, nome: fornitori.get(d.fornitoreId) ?? '' }
+        : null,
     };
   });
 }
@@ -390,6 +400,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
           sede: q.sede,
           archiviati: q.archiviati,
           soloCategorie: categorie.map((c) => c.id),
+          fornitoreId: q.fornitore,
         });
         const documenti = await pubblici(tx, ctx, righe, categorie);
         return {
@@ -427,7 +438,12 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
         if (f?.stato !== 'caricato' || f.funzionalita !== 'documenti' || f.sedeId !== b.sedeId) {
           throw new ErroreApi(422, 'FILE_NON_VALIDO', 'File non caricato o di un’altra sede');
         }
+        // F-232: documento di un fornitore dell'anagrafica (scheda tecnica, allergeni…).
+        if (b.fornitoreId && !(await leggiFornitore(tx, b.fornitoreId))) {
+          throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente');
+        }
         const nuovo = await creaDocumento(tx, {
+          fornitoreId: b.fornitoreId ?? null,
           tenantId: ctx.tenantId,
           sedeId: b.sedeId,
           categoriaId: categoria.id,
@@ -461,6 +477,7 @@ export function rotteDocumenti(istanza: FastifyInstance, { db }: { db: Db }): vo
             versione: versione.numero,
             fileId: f.id,
             statoVersione: versione.stato,
+            fornitoreId: b.fornitoreId ?? null,
           },
         });
         const [pubblico] = await pubblici(tx, ctx, [finale], await elencoCategorie(tx));

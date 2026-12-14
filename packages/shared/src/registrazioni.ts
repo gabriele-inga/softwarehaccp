@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { schemaLimiti } from './punti.js';
+import { AZIONI_RICEVIMENTO, STATI_QUALIFICA } from './qualifica-fornitori.js';
 import { ORIGINI_LOTTO, schemaCampo } from './registri.js';
 import { schemaStrumentoCompilazione } from './strumenti.js';
 
@@ -125,7 +126,18 @@ export const schemaCompilazione = z
     limiti: schemaLimiti,
     azioniCorrettive: z.array(z.string()),
     /** F-038: fornitori attivi da scegliere (vuoto se il modello non ha campi fornitore). */
-    fornitori: z.array(z.object({ id: z.uuid(), nome: z.string() })),
+    fornitori: z.array(
+      z.object({
+        id: z.uuid(),
+        nome: z.string(),
+        /** F-232: stato di qualifica (assente o nullo se l'azienda non usa la qualifica). */
+        statoQualifica: z.enum(STATI_QUALIFICA).nullable().optional(),
+        /** F-232: al ricevimento un avviso o un blocco superabile con motivazione. */
+        azioneQualifica: z.enum(AZIONI_RICEVIMENTO).nullable().optional(),
+        /** F-232: documenti richiesti dall'azienda mancanti o scaduti. */
+        documentiDaVerificare: z.number().int().optional(),
+      }),
+    ),
     /** F-156: template di sistema da cui viene il modello (es. `infestanti`), se c'è. */
     template: z.string().nullable().optional(),
     /**

@@ -20,6 +20,7 @@ import { seminaPlanimetrie } from './planimetrie.js';
 import { seminaPulizie } from './pulizie.js';
 import { seminaRiferimenti } from './riferimenti.js';
 import { seminaRichiami } from './richiami.js';
+import { seminaQualificaFornitori } from './qualifica-fornitori.js';
 import { seminaRiesame } from './riesame.js';
 import { seminaStrumenti } from './strumenti.js';
 
@@ -62,4 +63,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
   await seminaEmergenze(ctx);
   // F-223: scongelamento, mantenimento a caldo ed esposizione, trasporto (a evento, senza limiti).
   await seminaEventi(ctx);
+  // F-232: qualifica fornitori (qualificato, con riserva, sospeso) e scheda tecnica.
+  await seminaQualificaFornitori(ctx);
 }

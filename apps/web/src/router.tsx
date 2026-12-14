@@ -97,6 +97,8 @@ import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutoco
 import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
 import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
 import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
+import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
+import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
@@ -636,6 +638,17 @@ const impostazioniPlanimetrie = createRoute({
   path: '/impostazioni/planimetrie',
   component: PaginaPlanimetrie,
 });
+// F-232: scheda del fornitore (qualifica, documenti, storico) e impostazioni della qualifica.
+const schedaFornitore = createRoute({
+  getParentRoute: () => tenant,
+  path: '/fornitori/$fornitoreId',
+  component: PaginaFornitore,
+});
+const impostazioniQualificaFornitori = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/qualifica-fornitori',
+  component: PaginaQualificaFornitori,
+});
 // F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
@@ -1011,6 +1024,8 @@ const alberoRotte = radice.addChildren([
     lottiProduzione,
     codiciLotto,
     impostazioniPlanimetrie,
+    schedaFornitore,
+    impostazioniQualificaFornitori,
     spedizioni,
     clientiSpedizioni,
     richiamo,

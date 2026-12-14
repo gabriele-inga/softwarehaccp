@@ -37,6 +37,7 @@ export const testiNotifiche = {
       'piano.riesame_scaduto': 'Riesame periodico del piano in scadenza o scaduto',
       'analisi.campionamento_scaduto':
         'Campionamento per le analisi di laboratorio in scadenza o scaduto',
+      'fornitore.rivalutazione_scaduta': 'Rivalutazione di un fornitore in scadenza o scaduta',
       'giacenza.in_scadenza': 'Alimento etichettato in scadenza',
       'giacenza.scaduta': 'Alimento etichettato scaduto',
       'emergenza.attivata': 'Emergenza attivata',

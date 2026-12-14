@@ -96,8 +96,16 @@ export function valoriDaStato(
     } else if (c.tipo === 'scelta_multipla' || c.tipo === 'foto' || c.tipo === 'allegato') {
       if (Array.isArray(v) && v.length > 0) valori[c.chiave] = v;
     } else if (c.tipo === 'fornitore') {
-      // Il nome lo prende il server dall'anagrafica.
-      if (typeof v === 'string' && v !== '') valori[c.chiave] = { id: v, nome: '' };
+      // Il nome lo prende il server dall'anagrafica. F-232: motivazione dell'accettazione.
+      const motivo = stato[chiaveMotivoFornitore(c.chiave)];
+      if (typeof v === 'string' && v !== '')
+        valori[c.chiave] = {
+          id: v,
+          nome: '',
+          ...(typeof motivo === 'string' && motivo.trim() !== ''
+            ? { motivoQualifica: motivo.trim() }
+            : {}),
+        };
     } else if (c.tipo === 'lotto') {
       // F-223: codice e nome li prende il server dall'anagrafica della sede.
       const l = lottoDaStato(v);
@@ -107,6 +115,31 @@ export function valoriDaStato(
     }
   }
   return valori;
+}
+
+/** F-232: chiave dello stato con la motivazione per un fornitore sospeso o non qualificato. */
+export const chiaveMotivoFornitore = (chiave: string) => `${chiave}:motivoQualifica`;
+
+/**
+ * F-232: campi fornitore in cui è scelto un fornitore che l'azienda blocca al ricevimento e
+ * manca la motivazione dell'accettazione.
+ */
+export function motiviFornitoreMancanti(
+  campi: readonly CampoModello[],
+  stato: StatoCompilazione,
+  fornitori: readonly { id: string; azioneQualifica?: string | null | undefined }[],
+): string[] {
+  return campi
+    .filter((c) => c.tipo === 'fornitore')
+    .filter((c) => {
+      const scelto = stato[c.chiave];
+      const f = fornitori.find((x) => x.id === scelto);
+      const motivo = stato[chiaveMotivoFornitore(c.chiave)];
+      return (
+        f?.azioneQualifica === 'blocco' && !(typeof motivo === 'string' && motivo.trim() !== '')
+      );
+    })
+    .map((c) => c.chiave);
 }
 
 /** Chiavi dei campi obbligatori ancora senza valore (la durata deriva dagli orari). */

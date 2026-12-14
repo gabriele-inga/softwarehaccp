@@ -12,8 +12,11 @@ import { CampoAllegato } from './CampoAllegato.js';
 import { CampoFoto } from './CampoFoto.js';
 import { SceltaStrumento } from '../strumenti/comune.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { BadgeStatoQualifica } from '../qualifica-fornitori/comune.js';
 import {
   campoSupportato,
+  chiaveMotivoFornitore,
+  motiviFornitoreMancanti,
   digita,
   formattaDurata,
   mancanti,
@@ -420,6 +423,65 @@ function CampoGenerico({
   }
 }
 
+/**
+ * F-232: stato di qualifica del fornitore scelto (deciso dall'azienda). Per un fornitore sospeso
+ * o non qualificato un avviso; se l'azienda ha scelto il blocco, la motivazione dell'accettazione.
+ */
+function QualificaFornitoreScelto({
+  fornitore,
+  motivo,
+  mostraErrore,
+  onMotivo,
+}: {
+  fornitore: Compilazione['fornitori'][number] | undefined;
+  motivo: string;
+  mostraErrore: boolean;
+  onMotivo: (v: string) => void;
+}) {
+  const { t } = useTranslation('qualificaFornitori');
+  const id = useId();
+  if (!fornitore?.statoQualifica) return null;
+  const stato = fornitore.statoQualifica;
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="flex flex-wrap items-center gap-2 text-sm">
+        {t('statoFornitore')}
+        <BadgeStatoQualifica stato={stato} />
+      </span>
+      {fornitore.documentiDaVerificare ? (
+        <p className="text-sm text-tono-attenzione">
+          {t('documentiDaVerificare', { count: fornitore.documentiDaVerificare })}
+        </p>
+      ) : null}
+      {fornitore.azioneQualifica ? (
+        <Avviso tono="attenzione">
+          <p>{t('avvisoRicevimento', { stato: t(`stati.${stato}`).toLowerCase() })}</p>
+        </Avviso>
+      ) : null}
+      {fornitore.azioneQualifica === 'blocco' ? (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={id} className="font-medium">
+            {t('motivoRicevimento')}
+          </label>
+          <textarea
+            id={id}
+            rows={2}
+            maxLength={500}
+            className={classi(classeCampo, 'py-2')}
+            value={motivo}
+            onChange={(e) => {
+              onMotivo(e.target.value);
+            }}
+          />
+          {mostraErrore && !motivo.trim() ? (
+            <p className="text-sm font-medium text-tono-critico">{t('obbligatoria')}</p>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export interface DatiConfermati {
   valori: Record<string, unknown>;
   azioneCorrettiva: string | null;
@@ -487,6 +549,7 @@ export function ModuloCompilazione({
     e.preventDefault();
     setTentato(true);
     if (daCompilare.length > 0 || (nonConforme && !azioneScelta)) return;
+    if (motiviFornitoreMancanti(campi, stato, dati.fornitori).length > 0) return;
     if (conMotivo && !motivo.trim()) return;
     if (strumentoObbligatorio && !strumentoId) return;
     onConferma({
@@ -562,6 +625,20 @@ export function ModuloCompilazione({
                   const prima =
                     typeof stato[c.chiave] === 'string' ? (stato[c.chiave] as string) : '';
                   imposta(c.chiave, digita(prima, k, c.decimali ?? 3));
+                }}
+              />
+            ) : null}
+            {c.tipo === 'fornitore' ? (
+              <QualificaFornitoreScelto
+                fornitore={dati.fornitori.find((f) => f.id === stato[c.chiave])}
+                motivo={
+                  typeof stato[chiaveMotivoFornitore(c.chiave)] === 'string'
+                    ? (stato[chiaveMotivoFornitore(c.chiave)] as string)
+                    : ''
+                }
+                mostraErrore={tentato}
+                onMotivo={(v) => {
+                  imposta(chiaveMotivoFornitore(c.chiave), v);
                 }}
               />
             ) : null}
