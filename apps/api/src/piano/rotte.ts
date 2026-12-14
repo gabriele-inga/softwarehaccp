@@ -61,6 +61,7 @@ import {
   richiedi,
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
+import { soloVersioneInVigore, versioneLeggibile } from './in-vigore.js';
 
 const errori = {
   400: schemaErrore,
@@ -163,6 +164,12 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
         const piani = (await elencoPiani(tx)).filter((p) => visibile(ctx, p));
         const risultato: PianoHaccp[] = [];
         for (const p of piani) {
+          // F-332: il Dipendente vede solo i piani con una versione in vigore, e quella.
+          if (soloVersioneInVigore(ctx)) {
+            const v = (await versioniPiano(tx, p.id)).find((x) => x.stato === 'approvata');
+            if (v) risultato.push(pianoPubblico(p, v));
+            continue;
+          }
           const v = p.versioneCorrenteId
             ? await leggiVersionePiano(tx, p.versioneCorrenteId)
             : null;
@@ -229,7 +236,9 @@ export function rottePianoHaccp(istanza: FastifyInstance, { db }: { db: Db }): v
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const p = await leggiPiano(tx, req.params.pianoId);
         if (!p || !visibile(ctx, p)) throw nonTrovato();
-        const versioni = await versioniPiano(tx, p.id);
+        // F-332: il Dipendente non vede bozze né versioni passate; senza in vigore, niente.
+        const versioni = (await versioniPiano(tx, p.id)).filter((x) => versioneLeggibile(ctx, x));
+        if (soloVersioneInVigore(ctx) && versioni.length === 0) throw nonTrovato();
         const v = req.query.versione
           ? (versioni.find((x) => x.id === req.query.versione) ?? null)
           : (versioni[0] ?? null);

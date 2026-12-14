@@ -3,7 +3,7 @@ import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { tokenDaTesto } from './lettura.js';
+import { lottoDaTesto, tokenDaTesto } from './lettura.js';
 
 const rotta = getRouteApi('/t/$tenantId/scansiona');
 
@@ -14,7 +14,7 @@ type CostruttoreRilevatore = new (o: { formats: string[] }) => RilevatoreCodici;
 
 /**
  * F-036: scansione in-app del QR di un punto con la fotocamera: `BarcodeDetector` dove c'è,
- * altrimenti la libreria zxing. Un QR valido apre `/qr/<token>` (F-170).
+ * altrimenti la libreria zxing. Un QR valido apre `/qr/<token>` (F-170) o la scheda del lotto (F-242).
  */
 export function PaginaScansiona() {
   const { t } = useTranslation('qr');
@@ -27,6 +27,14 @@ export function PaginaScansiona() {
     let finito = false;
     let ferma: (() => void) | undefined;
     const trovato = (testo: string) => {
+      // F-242: QR dell'etichetta di un lotto di materia prima.
+      const lotto = lottoDaTesto(testo);
+      if (lotto) {
+        finito = true;
+        ferma?.();
+        void navigate({ to: '/t/$tenantId/lotti/$sedeId/$lottoId', params: lotto });
+        return true;
+      }
       const token = tokenDaTesto(testo);
       if (!token) {
         setErrore('codice');

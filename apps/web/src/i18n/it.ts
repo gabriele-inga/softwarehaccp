@@ -46,6 +46,9 @@ import { testiEmergenze } from './it/emergenze.js';
 import { testiCruscottoProduzione } from './it/cruscotto-produzione.js';
 import { testiTesti } from './it/testi.js';
 import { testiAvvisiRichiamo } from './it/avvisi-richiamo.js';
+import { testiPlanimetrie } from './it/planimetrie.js';
+import { testiQualificaFornitori } from './it/qualifica-fornitori.js';
+import { testiCultura } from './it/cultura.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -109,6 +112,9 @@ export const it = {
   ...testiCruscottoProduzione,
   ...testiTesti,
   ...testiAvvisiRichiamo,
+  ...testiPlanimetrie,
+  ...testiQualificaFornitori,
+  ...testiCultura,
 
   // ── fine corsia A ──
   // ── corsia B ──

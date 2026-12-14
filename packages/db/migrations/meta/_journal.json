@@ -1342,15 +1342,57 @@
     {
       "idx": 191,
       "version": "7",
-      "when": 1797199760901,
-      "tag": "0191_conservazione_dati",
+      "when": 1797198390643,
+      "tag": "0191_planimetria_locale",
       "breakpoints": true
     },
     {
       "idx": 192,
       "version": "7",
-      "when": 1797199762984,
-      "tag": "0192_conservazione_dati_rls",
+      "when": 1797198392403,
+      "tag": "0192_planimetria_locale_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1797252014993,
+      "tag": "0193_qualifica_fornitori",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1797252017623,
+      "tag": "0194_qualifica_fornitori_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1797259153043,
+      "tag": "0195_cultura_sicurezza",
+      "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1797259155364,
+      "tag": "0196_cultura_sicurezza_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1797263899155,
+      "tag": "0197_durata_scorta_materie",
+      "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1797263901598,
+      "tag": "0198_durata_scorta_materie_rls",
       "breakpoints": true
     }
   ]

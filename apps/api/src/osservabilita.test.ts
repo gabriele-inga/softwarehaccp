@@ -6,7 +6,12 @@ import type { ContestoErrore, TracciatoErrori } from '@haccp/shared';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../test/app-test.js';
 import { scenario } from '../test/scenario.js';
-import { opzioniLog } from './osservabilita.js';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { battitoWorkerDaFile, opzioniLog } from './osservabilita.js';
+
+let workerVivo = true;
 
 const righe: Record<string, unknown>[] = [];
 const segnalati: { errore: unknown; contesto: ContestoErrore }[] = [];
@@ -17,6 +22,7 @@ const tracciato: TracciatoErrori = {
   },
 };
 const appTest = creaAppTest({
+  battitoWorker: () => Promise.resolve(workerVivo),
   fastify: opzioniLog('info', {
     write: (r: string) => {
       righe.push(JSON.parse(r) as Record<string, unknown>);
@@ -35,17 +41,52 @@ describe('osservabilità', () => {
     expect((await appTest.app.inject({ url: '/health' })).json()).toEqual({ stato: 'ok' });
     const pronto = await appTest.app.inject({ url: '/ready' });
     expect(pronto.statusCode).toBe(200);
-    expect(pronto.json()).toEqual({ stato: 'pronto', controlli: { db: 'ok', storage: 'ok' } });
+    expect(pronto.json()).toEqual({
+      stato: 'pronto',
+      controlli: { db: 'ok', storage: 'ok', worker: 'ok' },
+    });
     appTest.archivio.guasto = true;
     try {
       const guasto = await appTest.app.inject({ url: '/ready' });
       expect(guasto.statusCode).toBe(503);
       expect(guasto.json()).toEqual({
         stato: 'non_pronto',
-        controlli: { db: 'ok', storage: 'errore' },
+        controlli: { db: 'ok', storage: 'errore', worker: 'ok' },
       });
     } finally {
       appTest.archivio.guasto = false;
+    }
+  });
+
+  it('F-092: ready 503 se il worker non batte più', async () => {
+    workerVivo = false;
+    try {
+      const fermo = await appTest.app.inject({ url: '/ready' });
+      expect(fermo.statusCode).toBe(503);
+      expect(fermo.json()).toEqual({
+        stato: 'non_pronto',
+        controlli: { db: 'ok', storage: 'ok', worker: 'errore' },
+      });
+    } finally {
+      workerVivo = true;
+    }
+  });
+
+  it('F-092: battito dal file del worker, vecchio oltre 120 secondi o assente = fermo', async () => {
+    const cartella = mkdtempSync(join(tmpdir(), 'battito-'));
+    try {
+      const file = join(cartella, 'battito');
+      const adesso = Date.parse('2026-12-14T10:00:00.000Z');
+      const battito = battitoWorkerDaFile(file, () => adesso);
+      expect(await battito()).toBe(false);
+      writeFileSync(file, '2026-12-14T09:59:00.000Z');
+      expect(await battito()).toBe(true);
+      writeFileSync(file, '2026-12-14T09:57:59.000Z');
+      expect(await battito()).toBe(false);
+      writeFileSync(file, 'rotto');
+      expect(await battito()).toBe(false);
+    } finally {
+      rmSync(cartella, { recursive: true, force: true });
     }
   });
 

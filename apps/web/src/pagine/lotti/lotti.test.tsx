@@ -1,9 +1,14 @@
-/** Lotti in giacenza e materie prime (F-139). */
+/**
+ * Lotti in giacenza e materie prime (F-139); durata e scorta minima (F-241); scheda ed etichetta
+ * con QR del lotto (F-242).
+ */
 import { FUNZIONALITA } from '@haccp/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
+import { LottiRicevimento } from './LottiRicevimento.js';
 
 const fetchFinto = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -92,6 +97,30 @@ let esaurito = false;
 let materie: Record<string, unknown>[] = [];
 let ricette: Record<string, unknown>[] = [];
 let preparazioni: Record<string, unknown>[] = [];
+let scorte: Record<string, unknown>[] = [];
+/** F-242: stampe registrate dell'etichetta del lotto (dal finto api). */
+let stampe = 0;
+const ALTRO = 'a2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const QR = 'data:image/svg+xml;base64,PHN2Zy8+';
+const scheda = () => ({
+  ...lotto(),
+  url: `http://localhost:5173/t/${T}/lotti/${S}/${L1}`,
+  qr: QR,
+  stampe,
+  ultimaStampa: stampe > 0 ? '2026-10-03T09:30:00.000Z' : null,
+});
+const scorta = (minimo: number) => ({
+  materiaPrimaId: MP,
+  materia: 'Mozzarella',
+  attiva: true,
+  minimo,
+  unita: 'kg',
+  giacenza: 2.5,
+  lottiConteggiati: 1,
+  lottiNonConfrontabili: 1,
+  sottoScorta: 2.5 < minimo,
+  aggiornatoIl: '2026-10-02T08:00:00.000Z',
+});
 const RIC = 'e1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PREP = 'e2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const lotto = () => ({
@@ -137,7 +166,34 @@ function rispondi(livello = 'scrittura') {
         esaurito = (corpi.at(-1)?.corpo as { esaurito: boolean }).esaurito;
         return new Response(null, { status: 204 });
       },
+      [`GET /sedi/${S}/lotti/${L1}`]: () => json(scheda()),
+      [`GET /sedi/${S}/lotti/${ALTRO}`]: () =>
+        json({ errore: { codice: 'NON_TROVATO', messaggio: 'Risorsa non trovata' } }, 404),
+      [`POST /sedi/${S}/lotti/${L1}/etichetta`]: () => {
+        const c = corpi.at(-1)?.corpo as { copie: number };
+        const ristampa = stampe > 0;
+        stampe += 1;
+        return json({ scheda: scheda(), copie: c.copie, formato: null, ristampa }, 201);
+      },
+      'GET /etichette/formati': () => json({ formati: [] }),
       'GET /materie-prime': () => json({ materie }),
+      [`GET /sedi/${S}/scorte-minime`]: () => json({ scorte }),
+      [`GET /sedi/${S}/scorte-minime?sottoScorta=true`]: () =>
+        json({ scorte: scorte.filter((x) => x['sottoScorta']) }),
+      [`PUT /sedi/${S}/scorte-minime/${MP}`]: () => {
+        const c = corpi.at(-1)?.corpo as { minimo: number };
+        scorte = [scorta(c.minimo)];
+        return json(scorte[0]);
+      },
+      [`DELETE /sedi/${S}/scorte-minime/${MP}`]: () => {
+        scorte = [];
+        return new Response(null, { status: 204 });
+      },
+      [`PATCH /materie-prime/${MP}`]: () => {
+        const c = corpi.at(-1)?.corpo as Record<string, unknown>;
+        materie = materie.map((m) => ({ ...m, ...c }));
+        return json(materie[0]);
+      },
       [`GET /sedi/${S}/ddt`]: () =>
         json({ ddt: [ddt('DDT 145', '2026-10-01'), ddt('DDT 9', '2026-09-01')] }),
       [`GET /sedi/${S}/ddt?numero=145`]: () => json({ ddt: [ddt('DDT 145', '2026-10-01')] }),
@@ -154,6 +210,19 @@ function rispondi(livello = 'scrittura') {
               contatti: { referente: null, telefono: null, email: null },
               note: null,
               attivo: true,
+              tipo: null,
+              indirizzo: null,
+              stabilimento: null,
+              numeroRegistrazione: null,
+              numeroRiconoscimento: null,
+              numeroVerificatoIl: null,
+              numeroVerificatoDove: null,
+              origineAnimale: false,
+              trasporto: null,
+              temperaturaControllata: null,
+              acquistoOccasionale: false,
+              statoQualifica: null,
+              prossimaRivalutazioneIl: null,
             },
           ],
         }),
@@ -235,6 +304,8 @@ beforeEach(() => {
   materie = [];
   ricette = [];
   preparazioni = [];
+  scorte = [];
+  stampe = 0;
 });
 
 describe('lotti e materie prime', () => {
@@ -267,6 +338,8 @@ describe('lotti e materie prime', () => {
     await apriPagina(`/t/${T}/lotti`);
     expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
     expect(screen.queryByRole('button', { name: /Segna esaurito/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Imposta un minimo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Stampa l’etichetta/ })).toBeNull();
   });
 
   it('materie prime: nuova con fornitore abituale', async () => {
@@ -285,6 +358,7 @@ describe('lotti e materie prime', () => {
         categoria: null,
         unita: 'kg',
         fornitori: [FORN],
+        durataGiorni: null,
       });
     });
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
@@ -380,5 +454,206 @@ describe('lotti e materie prime', () => {
     expect((screen.getByLabelText(/Descrizione/) as HTMLTextAreaElement).value).toBe(
       'Origine: Mozzarella · lotto L123. Preparazioni coinvolte a valle: Pizza margherita · lotto 20261002-1.',
     );
+  });
+
+  it('scorta minima (F-241): sotto scorta con giacenza e minimo, modifica e rimozione', async () => {
+    rispondi();
+    materie = [
+      {
+        id: MP,
+        nome: 'Mozzarella',
+        categoria: null,
+        unita: 'kg',
+        fornitori: [],
+        attiva: true,
+        durataGiorni: null,
+      },
+    ];
+    // ESEMPIO – valore dimostrativo: il minimo lo decide l'azienda.
+    scorte = [scorta(5)];
+    await apriPagina(`/t/${T}/lotti`);
+    expect(await screen.findByText('Sotto scorta')).toBeDefined();
+    expect(screen.getByText('Giacenza 2,5 kg · minimo 5 kg')).toBeDefined();
+    expect(
+      screen.getByText('1 lotto con un’altra unità o senza quantità non è conteggiato.'),
+    ).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostra solo le materie sotto scorta' }));
+    expect(await screen.findByText('Sotto scorta')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifica il minimo di Mozzarella' }));
+    fireEvent.change(screen.getByLabelText('Minimo'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il minimo' }));
+    expect(await screen.findByText('Nessuna materia prima sotto scorta.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `PUT /sedi/${S}/scorte-minime/${MP}`)?.corpo).toEqual({
+      minimo: 2,
+      unita: 'kg',
+    });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostra solo le materie sotto scorta' }));
+    expect(await screen.findByText('Non sotto scorta')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Togli il minimo di Mozzarella' }));
+    expect(
+      await screen.findByText('Nessuna scorta minima impostata in questa sede.'),
+    ).toBeDefined();
+  });
+
+  it('scorta minima (F-250): dal cruscotto si apre con il filtro «sotto scorta» attivo', async () => {
+    rispondi();
+    scorte = [scorta(5)];
+    await apriPagina(`/t/${T}/lotti#sotto-scorta`);
+    const filtro = await screen.findByRole('checkbox', {
+      name: 'Mostra solo le materie sotto scorta',
+    });
+    expect((filtro as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText('Giacenza 2,5 kg · minimo 5 kg')).toBeDefined();
+  });
+
+  it('materie prime (F-241): durata alla creazione e modifica (vuota = nessuna)', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    fireEvent.change(await screen.findByLabelText('Nome'), { target: { value: 'Mozzarella' } });
+    // ESEMPIO – valore dimostrativo: la durata la decide l'azienda.
+    fireEvent.change(screen.getByLabelText('Durata in giorni (facoltativa)'), {
+      target: { value: '5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /materie-prime')?.corpo).toMatchObject({
+        durataGiorni: 5,
+      });
+    });
+    expect(await screen.findByText('durata 5 giorni')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Modifica la durata di Mozzarella' }));
+    fireEvent.change(screen.getByLabelText('Durata in giorni di Mozzarella'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la durata' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PATCH /materie-prime/${MP}`)?.corpo).toEqual({
+        durataGiorni: null,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('durata 5 giorni')).toBeNull();
+    });
+  });
+
+  it('ricevimento (F-241): scadenza proposta da oggi + durata, modificabile', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-12T10:00:00.000Z'));
+    rispondi();
+    const OV = 'c1c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    const base = { categoria: null, unita: 'kg', fornitori: [], attiva: true };
+    materie = [
+      { ...base, id: MP, nome: 'Mozzarella', durataGiorni: 5 },
+      { ...base, id: OV, nome: 'Sale', durataGiorni: null },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LottiRicevimento tenantId={T} sedeId={S} registrazioneId={L1} />
+      </QueryClientProvider>,
+    );
+    const materia = await screen.findByLabelText('Materia prima');
+    await screen.findByRole('option', { name: 'Mozzarella' });
+    const scadenza = () =>
+      (screen.getByLabelText('Scadenza (facoltativa)') as HTMLInputElement).value;
+    fireEvent.change(materia, { target: { value: MP } });
+    expect(scadenza()).toBe('2026-12-17');
+    expect(screen.getByRole('status').textContent).toContain('(5 giorni)');
+    // Senza durata nessuna proposta; la scadenza proposta prima si toglie.
+    fireEvent.change(materia, { target: { value: OV } });
+    expect(scadenza()).toBe('');
+    expect(screen.queryByRole('status')).toBeNull();
+    // Una scadenza scritta a mano non viene sostituita.
+    fireEvent.change(screen.getByLabelText('Scadenza (facoltativa)'), {
+      target: { value: '2026-12-20' },
+    });
+    fireEvent.change(materia, { target: { value: MP } });
+    expect(scadenza()).toBe('2026-12-20');
+    vi.useRealTimers();
+  });
+
+  it('etichetta del lotto (F-242): dall’elenco con anteprima, registra e stampa; poi ristampa', async () => {
+    rispondi();
+    const stampa = vi.fn();
+    vi.stubGlobal('print', stampa);
+    await apriPagina(`/t/${T}/lotti`);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Stampa l’etichetta del lotto L123 di Mozzarella',
+      }),
+    );
+    const anteprima = await screen.findByRole('region', { name: 'Anteprima dell’etichetta' });
+    expect(anteprima.textContent).toContain('Lotto interno: L123');
+    expect(anteprima.textContent).toContain('Fornitore: Latteria Rossi');
+    expect(anteprima.textContent).toContain('TMC: 15/10/2026');
+    expect(screen.getAllByRole('img', { name: 'QR del lotto L123' })[0]?.getAttribute('src')).toBe(
+      QR,
+    );
+    fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
+    expect(await screen.findByText('Da 1 a 100 etichette.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
+    expect(await screen.findByText('Stampa registrata (2 etichette).')).toBeDefined();
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(1);
+    });
+    expect(corpi).toEqual([
+      { k: `POST /sedi/${S}/lotti/${L1}/etichetta`, corpo: { copie: 2, formatoId: null } },
+    ]);
+    // Foglio da stampare (A4 a due colonne senza formato aziendale): due etichette.
+    const foglio = document.querySelector('[data-foglio-etichette]');
+    expect(foglio?.children.length).toBe(2);
+    expect(foglio?.textContent).toContain('Lotto interno: L123');
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
+    expect(await screen.findByText('Ristampa registrata (2 etichette).')).toBeDefined();
+    await waitFor(() => {
+      expect(stampa).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('scheda del lotto (F-242): dati, QR, stampe e collegamenti; stampa dalla scheda', async () => {
+    rispondi();
+    stampe = 1;
+    vi.stubGlobal('print', vi.fn());
+    await apriPagina(`/t/${T}/lotti/${S}/${L1}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lotto L123' })).toBeDefined();
+    expect(screen.getByText('Latteria Rossi')).toBeDefined();
+    expect(screen.getByText('Da consumarsi preferibilmente entro (TMC):')).toBeDefined();
+    expect(screen.getByText('15/10/2026')).toBeDefined();
+    expect(screen.getByText('in giacenza')).toBeDefined();
+    expect(screen.getByText(/Etichetta stampata 1 volta, l’ultima il 03\/10\/26/)).toBeDefined();
+    expect(
+      screen.getByRole('img', { name: 'QR del lotto: inquadralo per aprire questa scheda' }),
+    ).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Tracciabilità del lotto' })).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa etichetta' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registra e stampa' }));
+    expect(await screen.findByText('Ristampa registrata (1 etichetta).')).toBeDefined();
+  });
+
+  it('scheda del lotto (F-242): non trovato o senza accesso, e sola lettura senza stampa', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/lotti/${S}/${L1}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lotto L123' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Stampa etichetta' })).toBeNull();
+    cleanup();
+    await apriPagina(`/t/${T}/lotti/${S}/${ALTRO}`);
+    expect(
+      await screen.findByText(
+        'Lotto non trovato: non esiste oppure non hai accesso a questa azienda o a questa sede.',
+      ),
+    ).toBeDefined();
   });
 });

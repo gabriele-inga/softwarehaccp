@@ -52,6 +52,20 @@ export const schemaCruscottoProduzione = z
         scaduto: z.boolean(),
       }),
     ),
+    /**
+     * F-250: materie prime attive della sede sotto la scorta minima decisa dall'azienda (F-241),
+     * con giacenza e minimo nella stessa unità. Vuoto se nessun minimo è impostato.
+     */
+    sottoScorta: z.array(
+      z.object({
+        materiaPrimaId: z.uuid(),
+        materia: z.string(),
+        giacenza: z.number(),
+        minimo: z.number(),
+        unita: z.string(),
+        lottiNonConfrontabili: z.number().int(),
+      }),
+    ),
   })
   .meta({ id: 'CruscottoProduzione' });
 export type CruscottoProduzione = z.infer<typeof schemaCruscottoProduzione>;

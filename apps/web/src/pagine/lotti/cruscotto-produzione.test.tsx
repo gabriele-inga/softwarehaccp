@@ -115,6 +115,16 @@ const cruscotto = (giorni: number) => ({
         ]
       : []),
   ],
+  sottoScorta: [
+    {
+      materiaPrimaId: '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+      materia: 'Farina',
+      giacenza: 4,
+      minimo: 10,
+      unita: 'kg',
+      lottiNonConfrontabili: 1,
+    },
+  ],
 });
 
 let richieste: string[] = [];
@@ -160,6 +170,13 @@ describe('cruscotto di produzione', () => {
     const scadenze = screen.getByRole('list', { name: 'Lotti in scadenza' });
     expect(within(scadenze).getByText('Scaduto il 10/12/2026')).toBeDefined();
     expect(within(scadenze).getByText(/Giacenza: 12,5\skg/)).toBeDefined();
+    // F-250: materie sotto scorta con giacenza e minimo, e il collegamento all'elenco.
+    const sotto = screen.getByRole('list', { name: 'Sotto scorta' });
+    expect(within(sotto).getByText(/Giacenza 4\skg, minimo 10\skg/)).toBeDefined();
+    expect(within(sotto).getByText(/1 lotto con un’altra unità/)).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Elenco delle materie sotto scorta' }).getAttribute('href'),
+    ).toBe(`/t/${T}/lotti#sotto-scorta`);
     expect(screen.getByRole('link', { name: 'Registro dei richiami' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Lotti di produzione' })).toBeDefined();
 

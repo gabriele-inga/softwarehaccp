@@ -4,7 +4,7 @@
  */
 import { registrazioniPeriodo, storicoPulizie, type Tx } from '@haccp/db';
 import type { DatiRegistri, EsecuzionePuliziaPdf, VersioneRegistro } from '@haccp/pdf-templates';
-import { giornoLocale, schemaCampo, type CampoModello } from '@haccp/shared';
+import { giornoLocale, schemaCampo, testoValoreLotto, type CampoModello } from '@haccp/shared';
 import { z } from 'zod';
 
 const numero = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
@@ -25,6 +25,7 @@ export function testoValore(c: CampoModello, v: unknown): string | null {
       ? `${String(v.length)} ${v.length === 1 ? 'allegato' : 'allegati'} nell’app`
       : null;
   if (c.tipo === 'fornitore' && typeof v === 'object' && 'nome' in v) return String(v.nome);
+  if (c.tipo === 'lotto') return testoValoreLotto(v);
   if (c.tipo === 'firma') return 'firmato';
   if (Array.isArray(v)) return v.length > 0 ? v.map(String).join(', ') : null;
   if (c.tipo === 'data_ora' && typeof v === 'string') {

@@ -105,7 +105,7 @@ describe('leggiConfigApi', () => {
     expect(config).not.toHaveProperty('chiaveDueFattori');
   });
 
-  it('senza S3 fuori produzione i file vanno su disco (F-134); in produzione S3 è obbligatorio', () => {
+  it('senza S3 i file vanno su disco (F-134); in produzione in una cartella assoluta (F-333)', () => {
     const senzaS3 = {
       ...base,
       S3_ENDPOINT: undefined,
@@ -118,7 +118,14 @@ describe('leggiConfigApi', () => {
       tipo: 'locale',
       cartella: '/tmp/file',
     });
-    expect(() => leggiConfigApi({ ...senzaS3, NODE_ENV: 'production' })).toThrow(/S3_ENDPOINT/);
+    expect(() => leggiConfigApi({ ...senzaS3, NODE_ENV: 'production' })).toThrow(/FILE_CARTELLA/);
+    expect(() =>
+      leggiConfigApi({ ...senzaS3, NODE_ENV: 'production', FILE_CARTELLA: 'file' }),
+    ).toThrow(/percorso assoluto/);
+    expect(
+      leggiConfigApi({ ...senzaS3, NODE_ENV: 'production', FILE_CARTELLA: '/var/lib/haccp/file' })
+        .storage,
+    ).toEqual({ tipo: 'locale', cartella: '/var/lib/haccp/file' });
     expect(() => leggiConfigApi({ ...senzaS3, S3_ENDPOINT: 'http://127.0.0.1:9000' })).toThrow(
       /vanno impostate insieme/,
     );

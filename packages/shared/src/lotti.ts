@@ -1,13 +1,22 @@
 /** Materie prime e lotti al ricevimento (F-139). Nessun elenco di materie prime precaricato. */
 import { z } from 'zod';
+import { schemaFormatoStampa } from './formati-stampa.js';
 
 const testo = (max: number) => z.string().trim().max(max);
+
+/** F-241: limite tecnico di inserimento della durata (non un valore HACCP). */
+export const MAX_DURATA_GIORNI = 3650;
 
 export const schemaDatiMateriaPrima = z.object({
   nome: testo(80).min(1, { error: 'Campo obbligatorio' }),
   categoria: testo(60).nullable().optional(),
   unita: testo(20).nullable().optional(),
   fornitori: z.array(z.uuid()).max(20).optional(),
+  /**
+   * F-241: durata in giorni decisa dall'azienda (nessun default), per proporre la scadenza al
+   * ricevimento. Il massimo è solo un limite tecnico di inserimento.
+   */
+  durataGiorni: z.number().int().positive().max(MAX_DURATA_GIORNI).nullable().optional(),
 });
 export type DatiMateriaPrima = z.input<typeof schemaDatiMateriaPrima>;
 
@@ -23,6 +32,8 @@ export const schemaMateriaPrima = z
     unita: z.string().nullable(),
     fornitori: z.array(z.uuid()),
     attiva: z.boolean(),
+    /** F-241: durata in giorni decisa dall'azienda, `null` = nessuna. */
+    durataGiorni: z.number().int().nullable().default(null),
   })
   .meta({ id: 'MateriaPrima' });
 export type MateriaPrima = z.infer<typeof schemaMateriaPrima>;
@@ -216,3 +227,112 @@ export const schemaTracciabilita = z
   })
   .meta({ id: 'Tracciabilita' });
 export type Tracciabilita = z.infer<typeof schemaTracciabilita>;
+
+/**
+ * F-241: scadenza proposta al ricevimento = data di ricevimento (`AAAA-MM-GG`) + durata in giorni.
+ * Solo una proposta per la UI (modificabile); senza durata nessuna proposta.
+ */
+export function scadenzaProposta(data: string, durataGiorni: number | null): string | null {
+  if (durataGiorni === null || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return null;
+  const d = new Date(`${data}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setUTCDate(d.getUTCDate() + durataGiorni);
+  return d.toISOString().slice(0, 10);
+}
+
+/** F-241: scorta minima di una materia prima nella sede, decisa dall'azienda. */
+export const schemaDatiScortaMinima = z.object({
+  minimo: z.number().positive().max(1_000_000),
+  unita: testo(20).min(1, { error: 'Campo obbligatorio' }),
+});
+export type DatiScortaMinima = z.input<typeof schemaDatiScortaMinima>;
+
+export const schemaScortaMateria = z
+  .object({
+    materiaPrimaId: z.uuid(),
+    materia: z.string(),
+    attiva: z.boolean(),
+    minimo: z.number(),
+    unita: z.string(),
+    /** Somma delle quantità dei lotti non esauriti della sede nella stessa unità del minimo. */
+    giacenza: z.number(),
+    lottiConteggiati: z.number().int(),
+    /** Lotti non esauriti con un'altra unità o senza quantità: segnalati, non sommati. */
+    lottiNonConfrontabili: z.number().int(),
+    sottoScorta: z.boolean(),
+    aggiornatoIl: z.iso.datetime({ offset: true }),
+  })
+  .meta({ id: 'ScortaMateria' });
+export type ScortaMateria = z.infer<typeof schemaScortaMateria>;
+export const schemaElencoScorte = z.object({ scorte: z.array(schemaScortaMateria) });
+export const schemaFiltriScorte = z.object({ sottoScorta: z.stringbool().optional() });
+
+/** Unità confrontabili: stesse lettere a meno di spazi e maiuscole (nessuna conversione). */
+export const stessaUnita = (a: string | null, b: string | null) =>
+  a !== null && b !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * F-241: giacenza di una materia prima rispetto al minimo. Somma solo i lotti non esauriti con
+ * quantità nella stessa unità del minimo (in millesimi, per non accumulare errori); gli altri
+ * sono "non confrontabili". Sotto scorta = giacenza strettamente minore del minimo.
+ */
+export function calcolaScorta(
+  minimo: { minimo: number; unita: string },
+  lotti: readonly { quantita: number | null; unita: string | null; esaurito: boolean }[],
+) {
+  let millesimi = 0;
+  let lottiConteggiati = 0;
+  let lottiNonConfrontabili = 0;
+  for (const l of lotti) {
+    if (l.esaurito) continue;
+    if (l.quantita === null || !stessaUnita(l.unita, minimo.unita)) {
+      lottiNonConfrontabili++;
+      continue;
+    }
+    millesimi += Math.round(l.quantita * 1000);
+    lottiConteggiati++;
+  }
+  const giacenza = millesimi / 1000;
+  return {
+    giacenza,
+    lottiConteggiati,
+    lottiNonConfrontabili,
+    sottoScorta: millesimi < Math.round(minimo.minimo * 1000),
+  };
+}
+
+/**
+ * F-242: scheda del lotto di materia prima (destinazione del QR dell'etichetta). `url` è il link
+ * interno all'app scritto nel QR (nessun dato oltre al link); `qr` l'immagine SVG del QR come
+ * data URL, generata dall'api. `stampe` conta stampe e ristampe dell'etichetta registrate.
+ */
+export const schemaSchedaLotto = schemaLotto
+  .extend({
+    url: z.string(),
+    qr: z.string(),
+    stampe: z.number().int(),
+    ultimaStampa: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .meta({ id: 'SchedaLotto' });
+export type SchedaLotto = z.infer<typeof schemaSchedaLotto>;
+
+/** Limite tecnico di copie per una stampa (come le etichette interne). */
+export const MAX_COPIE_ETICHETTA_LOTTO = 100;
+
+export const schemaRichiestaEtichettaLotto = z.object({
+  copie: z.number().int().min(1).max(MAX_COPIE_ETICHETTA_LOTTO),
+  /** Formato di stampa aziendale (F-145); vuoto = A4 a due colonne. */
+  formatoId: z.uuid().nullable().optional(),
+});
+export type RichiestaEtichettaLotto = z.input<typeof schemaRichiestaEtichettaLotto>;
+
+/** Etichetta registrata (audit) e pronta per la stampa dal browser. */
+export const schemaEtichettaLotto = z
+  .object({
+    scheda: schemaSchedaLotto,
+    copie: z.number().int(),
+    formato: schemaFormatoStampa.nullable(),
+    ristampa: z.boolean(),
+  })
+  .meta({ id: 'EtichettaLotto' });
+export type EtichettaLotto = z.infer<typeof schemaEtichettaLotto>;

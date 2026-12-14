@@ -13,7 +13,10 @@ import {
   correzioneDi,
   inserisciCorrezione,
   inserisciRegistrazione,
+  documentiDeiFornitori,
+  elencoCriteriQualifica,
   elencoFornitori,
+  leggiConfigQualifica,
   elencoPunti,
   leggiFile,
   leggiFornitore,
@@ -36,8 +39,14 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  azioneRicevimento,
   can,
   conDurate,
+  criteriApplicabili,
+  statoDocumentoRichiesto,
+  statoQualificaPubblico,
+  statoScadenza,
+  type ConfigurazioneQualifica,
   dataLocale,
   descriviFuoriLimite,
   giornoLocale,
@@ -73,6 +82,8 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { apriNc } from '../nc/servizio.js';
+import { lottiDaAnagrafica, lottiPerCompilazione } from './campi-lotto.js';
+import { configurazioneQualifica } from '../qualifica-fornitori/configurazione.js';
 import { controllaStrumentoRegistrazione, strumentiPerCompilazione } from '../strumenti/rotte.js';
 import {
   contesto,
@@ -187,6 +198,8 @@ export function decodificaCursore(c: string): { eseguitaIl: Date; id: string } {
 /**
  * F-038: i campi fornitore devono indicare un fornitore dell'anagrafica, attivo (o lo stesso
  * della versione corretta); il nome si prende dall'anagrafica e resta come fotografia.
+ * F-232: con la qualifica attiva e un fornitore sospeso o non qualificato si fotografa anche lo
+ * stato; se l'azienda ha scelto il blocco serve la motivazione dell'accettazione.
  */
 async function fornitoriDaAnagrafica(
   tx: Tx,
@@ -194,20 +207,67 @@ async function fornitoriDaAnagrafica(
   valori: Record<string, unknown>,
   precedenti: Record<string, unknown>,
 ): Promise<void> {
+  let config: ConfigurazioneQualifica | undefined;
   for (const c of campi.filter((x) => x.tipo === 'fornitore')) {
-    const v = valori[c.chiave] as { id: string; nome: string } | null | undefined;
+    const v = valori[c.chiave] as
+      { id: string; nome: string; motivoQualifica?: string } | null | undefined;
     if (!v) continue;
     const prima = precedenti[c.chiave] as { id?: unknown; nome?: unknown } | null | undefined;
     if (prima?.id === v.id && typeof prima.nome === 'string') {
-      valori[c.chiave] = { id: v.id, nome: prima.nome };
+      valori[c.chiave] = { ...prima, id: v.id, nome: prima.nome };
       continue;
     }
     const f = await leggiFornitore(tx, v.id);
     if (!f?.attivo) {
       throw new ErroreApi(422, 'FORNITORE_NON_VALIDO', 'Fornitore inesistente o disattivato');
     }
-    valori[c.chiave] = { id: f.id, nome: f.ragioneSociale };
+    config ??= configurazioneQualifica(await leggiConfigQualifica(tx));
+    const stato = statoQualificaPubblico(config, f.statoQualifica);
+    const azione = azioneRicevimento(config, stato);
+    if (azione === 'blocco' && !v.motivoQualifica) {
+      throw new ErroreApi(
+        422,
+        'FORNITORE_DA_MOTIVARE',
+        'Fornitore sospeso o non qualificato: scrivi perché accetti la merce',
+      );
+    }
+    valori[c.chiave] = {
+      id: f.id,
+      nome: f.ragioneSociale,
+      ...(azione && stato ? { statoQualifica: stato } : {}),
+      ...(azione && v.motivoQualifica ? { motivoQualifica: v.motivoQualifica } : {}),
+    };
   }
+}
+
+/** F-232: stato di qualifica e documenti da verificare dei fornitori, per la compilazione. */
+async function fornitoriPerCompilazione(tx: Tx): Promise<Compilazione['fornitori']> {
+  const config = configurazioneQualifica(await leggiConfigQualifica(tx));
+  const fornitori = await elencoFornitori(tx, { soloAttivi: true });
+  if (!config.attiva) return fornitori.map((f) => ({ id: f.id, nome: f.ragioneSociale }));
+  const criteri = (await elencoCriteriQualifica(tx)).map((r) => r.criterio);
+  const oggi = dataLocale(new Date());
+  const documenti = await documentiDeiFornitori(tx);
+  return fornitori.map((f) => {
+    const stato = statoQualificaPubblico(config, f.statoQualifica);
+    const daVerificare = criteriApplicabili(criteri, f.tipo)
+      .filter((c) => c.tipoRisposta === 'documento' && c.categoriaDocumentoId)
+      .filter((c) => {
+        const s = statoDocumentoRichiesto(
+          documenti
+            .filter((d) => d.fornitoreId === f.id && d.categoriaId === c.categoriaDocumentoId)
+            .map((d) => statoScadenza(d.scadenza, d.preavvisoGiorni, oggi)),
+        );
+        return s === 'mancante' || s === 'scaduto';
+      }).length;
+    return {
+      id: f.id,
+      nome: f.ragioneSociale,
+      statoQualifica: stato,
+      azioneQualifica: azioneRicevimento(config, stato),
+      documentiDaVerificare: daVerificare,
+    };
+  });
 }
 
 type CacheCompilazione = Map<string, Promise<unknown>>;
@@ -231,12 +291,7 @@ async function compilazioneDi(
   const loc = localeId ? await una(`l:${localeId}`, () => leggiLocale(tx, localeId)) : null;
   const campi = z.array(schemaCampo).parse(modello?.campi ?? []);
   const fornitori = campi.some((c) => c.tipo === 'fornitore')
-    ? await una('fornitori', async () =>
-        (await elencoFornitori(tx, { soloAttivi: true })).map((f) => ({
-          id: f.id,
-          nome: f.ragioneSociale,
-        })),
-      )
+    ? await una('fornitori', () => fornitoriPerCompilazione(tx))
     : [];
   return {
     puntoId: punto.id,
@@ -259,6 +314,10 @@ async function compilazioneDi(
         ? await una(`str:${punto.sedeId}`, () => strumentiPerCompilazione(tx, punto.sedeId))
         : [],
     strumentoObbligatorio: punto.strumentoObbligatorio,
+    // F-223: lotti e preparazioni della sede da collegare, se il modello ha campi lotto.
+    ...(campi.some((c) => c.tipo === 'lotto')
+      ? { lotti: await una(`lot:${punto.sedeId}`, () => lottiPerCompilazione(tx, punto.sedeId)) }
+      : {}),
   };
 }
 
@@ -450,6 +509,7 @@ export function rotteRegistrazioni(
         }
       }
       await fornitoriDaAnagrafica(tx, campi, valori, {});
+      await lottiDaAnagrafica(tx, campi, valori, sedeId);
       const strumentoId = b.strumentoId ?? null;
       if (strumentoId) await controllaStrumentoRegistrazione(tx, strumentoId, sedeId);
       richiediStrumento(punto.strumentoObbligatorio, strumentoId);
@@ -798,6 +858,13 @@ export function rotteRegistrazioni(
           tx,
           campi,
           valori,
+          daCorreggere.valori as Record<string, unknown>,
+        );
+        await lottiDaAnagrafica(
+          tx,
+          campi,
+          valori,
+          daCorreggere.sedeId,
           daCorreggere.valori as Record<string, unknown>,
         );
         const punto = await leggiPunto(tx, daCorreggere.puntoControlloId);

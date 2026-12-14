@@ -135,6 +135,9 @@ const SOLO_AGGIUNTE = [
   'spedizione_riga',
   'emergenza_evento',
   'lotto_interno',
+  'valutazione_fornitore',
+  'presa_visione_comunicazione',
+  'comunicazione_personale',
   // ── fine corsia A ──
   // ── corsia B ──
   'etichetta_interna',
@@ -172,6 +175,13 @@ const MAI_CANCELLATI = [
   'cliente',
   'documento_testo',
   'avviso_richiamo',
+  'planimetria_locale',
+  'qualifica_fornitori_config',
+  'criterio_qualifica',
+  'valutazione_fornitore',
+  'cultura_impostazioni',
+  'evidenza_cultura',
+  'segnalazione_personale',
   'conservazione_dati',
   // ── fine corsia A ──
   // ── corsia B ──
@@ -295,6 +305,17 @@ const GRANT_ATTESI: Record<string, string> = {
   emergenza: 'SIU',
   emergenza_evento: 'SI',
   documento_testo: 'SIU',
+  planimetria_locale: 'SIU',
+  qualifica_fornitori_config: 'SIU',
+  criterio_qualifica: 'SIU',
+  valutazione_fornitore: 'SI',
+  cultura_impostazioni: 'SIU',
+  evidenza_cultura: 'SIU',
+  comunicazione_personale: 'SI',
+  presa_visione_comunicazione: 'SI',
+  segnalazione_personale: 'SIU',
+  // F-241: togliere il minimo cancella la riga (configurazione, storia nell'audit).
+  scorta_minima_materia: 'SIUD',
   // F-106: una riga per categoria, la durata vuota si salva come null (mai cancellata).
   conservazione_dati: 'SIU',
   // ── fine corsia A ──
