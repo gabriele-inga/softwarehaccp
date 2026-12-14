@@ -7,8 +7,8 @@
 import type { Page } from '@playwright/test';
 import { datiDemo, expect, test } from './fixture.js';
 
-const SFONDO_CHIARO = 'rgb(241, 241, 241)'; // --color-sfondo, tema chiaro
-const SFONDO_SCURO = 'rgb(18, 18, 18)'; // --color-sfondo, tema scuro
+const SFONDO_CHIARO = 'rgb(220, 237, 248)'; // --color-sfondo, tema chiaro
+const SFONDO_SCURO = 'rgb(11, 20, 34)'; // --color-sfondo, tema scuro
 
 async function accedi(page: Page, email: string) {
   await page.goto('/accedi');
