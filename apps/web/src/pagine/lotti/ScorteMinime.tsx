@@ -1,5 +1,6 @@
 import { Avviso, Badge, classiControllo } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryMateriePrime, queryScorte, useScorte } from '../../api/lotti.js';
@@ -8,6 +9,9 @@ import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
 
 const numero = (n: number) => String(n).replace('.', ',');
+
+/** F-250: ancora dell'elenco «sotto scorta», aperta dal cruscotto di produzione con il filtro attivo. */
+export const ANCORA_SOTTO_SCORTA = 'sotto-scorta';
 const classeSelect = classiControllo();
 
 /**
@@ -24,7 +28,8 @@ export function ScorteMinime({
   scriveMinimi: boolean;
 }) {
   const { t } = useTranslation('lotti');
-  const [soloSotto, setSoloSotto] = useState(false);
+  const hash = useLocation({ select: (l) => l.hash });
+  const [soloSotto, setSoloSotto] = useState(hash === ANCORA_SOTTO_SCORTA);
   const scorte = useQuery(queryScorte(tenantId, sedeId, soloSotto));
   const materie = useQuery({ ...queryMateriePrime(tenantId), enabled: scriveMinimi });
   const op = useScorte(tenantId, sedeId);
@@ -63,7 +68,11 @@ export function ScorteMinime({
 
   const elenco = scorte.data?.scorte ?? [];
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-scorte">
+    <section
+      id={ANCORA_SOTTO_SCORTA}
+      className="flex scroll-mt-4 flex-col gap-3"
+      aria-labelledby="titolo-scorte"
+    >
       <h2 id="titolo-scorte" className="text-titolo-sezione">
         {t('scorte.titolo')}
       </h2>

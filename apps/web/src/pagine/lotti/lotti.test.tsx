@@ -501,6 +501,17 @@ describe('lotti e materie prime', () => {
     ).toBeDefined();
   });
 
+  it('scorta minima (F-250): dal cruscotto si apre con il filtro «sotto scorta» attivo', async () => {
+    rispondi();
+    scorte = [scorta(5)];
+    await apriPagina(`/t/${T}/lotti#sotto-scorta`);
+    const filtro = await screen.findByRole('checkbox', {
+      name: 'Mostra solo le materie sotto scorta',
+    });
+    expect((filtro as HTMLInputElement).checked).toBe(true);
+    expect(await screen.findByText('Giacenza 2,5 kg · minimo 5 kg')).toBeDefined();
+  });
+
   it('materie prime (F-241): durata alla creazione e modifica (vuota = nessuna)', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/materie-prime`);
