@@ -1,5 +1,6 @@
 /** Materie prime e lotti al ricevimento (F-139). Nessun elenco di materie prime precaricato. */
 import { z } from 'zod';
+import { schemaFormatoStampa } from './formati-stampa.js';
 
 const testo = (max: number) => z.string().trim().max(max);
 
@@ -299,3 +300,39 @@ export function calcolaScorta(
     sottoScorta: millesimi < Math.round(minimo.minimo * 1000),
   };
 }
+
+/**
+ * F-242: scheda del lotto di materia prima (destinazione del QR dell'etichetta). `url` è il link
+ * interno all'app scritto nel QR (nessun dato oltre al link); `qr` l'immagine SVG del QR come
+ * data URL, generata dall'api. `stampe` conta stampe e ristampe dell'etichetta registrate.
+ */
+export const schemaSchedaLotto = schemaLotto
+  .extend({
+    url: z.string(),
+    qr: z.string(),
+    stampe: z.number().int(),
+    ultimaStampa: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .meta({ id: 'SchedaLotto' });
+export type SchedaLotto = z.infer<typeof schemaSchedaLotto>;
+
+/** Limite tecnico di copie per una stampa (come le etichette interne). */
+export const MAX_COPIE_ETICHETTA_LOTTO = 100;
+
+export const schemaRichiestaEtichettaLotto = z.object({
+  copie: z.number().int().min(1).max(MAX_COPIE_ETICHETTA_LOTTO),
+  /** Formato di stampa aziendale (F-145); vuoto = A4 a due colonne. */
+  formatoId: z.uuid().nullable().optional(),
+});
+export type RichiestaEtichettaLotto = z.input<typeof schemaRichiestaEtichettaLotto>;
+
+/** Etichetta registrata (audit) e pronta per la stampa dal browser. */
+export const schemaEtichettaLotto = z
+  .object({
+    scheda: schemaSchedaLotto,
+    copie: z.number().int(),
+    formato: schemaFormatoStampa.nullable(),
+    ristampa: z.boolean(),
+  })
+  .meta({ id: 'EtichettaLotto' });
+export type EtichettaLotto = z.infer<typeof schemaEtichettaLotto>;

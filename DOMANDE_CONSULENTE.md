@@ -9,6 +9,11 @@ Legenda stato: `APERTA` · `RISPOSTA` (scrivere la risposta sotto la domanda) ·
 
 Gli ID feature citati nelle domande sono generici; il legame preciso domanda → feature bloccata è in `FEATURES.md` (campo "Bloccata da").
 
+## Aggiornamento 2026-12-14 — decisioni di Gabriele (`docs/decisioni-aperte.md`, PR #172)
+- **Risposte nuove:** Q-107, Q-108, Q-109, Q-112, Q-113; **risposta parziale:** Q-114; Q-104 allineata (server domestico scartato, VPS UE).
+- **In valutazione dal professionista** (schede B6–B10 di `docs/decisioni-aperte.md`, nessuna risposta ancora): Q-005, Q-012, Q-016, Q-021, Q-022, Q-023, Q-024, Q-208 e i default in uso del gruppo 5 (Q-002…Q-004, Q-006…Q-011, Q-013, Q-015, Q-017…Q-020, Q-025) e del gruppo 6 (Q-001, Q-014, Q-026).
+- Il riepilogo qui sotto è quello del 2026-09-29 e resta come storico.
+
 ## Riepilogo stato (aggiornato 2026-09-29)
 - **Risposte:** Q-101, Q-103, Q-104, Q-105, Q-201.
 - **Default in uso (tecniche/business, si procede con la proposta finché non indicato diversamente):** Q-102, Q-106 … Q-112, Q-115, Q-202 … Q-207.
@@ -19,6 +24,8 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 ---
 
 ## A. Domande normative (da decidere con il consulente HACCP / professionista competente)
+
+> **2026-12-14:** le domande di questa sezione sono **in valutazione dal professionista** con le schede B6–B10 di `docs/decisioni-aperte.md` (PR #172): il gruppo 5 della scheda B10 chiede di validare i default in uso, il gruppo 6 le ricerche già fatte. Dove Gabriele ha espresso una preferenza, è indicata sotto la domanda come proposta da validare, non come risposta.
 
 ### Q-001 — Perimetro normativo di riferimento da associare alle procedure · APERTA
 - **Domanda:** Quali riferimenti normativi europei, nazionali e regionali vanno precaricati come catalogo associabile alle procedure? Il catalogo deve essere unico (gestito da noi) o ogni consulente può crearne di propri?
@@ -49,6 +56,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Condiziona le policy di retention, le cancellazioni GDPR e i costi di storage. Non esiste un valore unico che possiamo assumere.
 - **Blocca:** retention/archiviazione, cancellazione account/tenant, GDPR.
 - **Ipotesi di default provvisoria:** **nessuna cancellazione automatica** dei registri HACCP. La retention è configurabile per tipo di registro dal consulente, con valore iniziale "illimitato". Nel codice compare solo come `// ESEMPIO – da definire dal consulente HACCP`.
+- **In valutazione dal professionista (2026-12-14):** scheda B10, gruppo 1, di `docs/decisioni-aperte.md`. Proposta di Gabriele, **da validare con il consulente/legale**: tre modalità disponibili (periodo unico, per tipo di registro, legato alla durata del prodotto), predefinita «per tipo di registro»; nessuna cancellazione finché non è impostato un periodo.
 
 ### Q-006 — Modifica e correzione delle registrazioni già inserite · APERTA
 - **Domanda:** Un operatore può correggere un valore registrato? Entro quanto tempo, con quali motivazioni e con quale approvazione? La correzione deve lasciare visibile il valore originale?
@@ -91,6 +99,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Riguarda la tracciabilità (art. 18 Reg. CE 178/2002, da verificare) e un possibile modulo fornitori.
 - **Blocca:** registro ricevimento merci, anagrafica fornitori.
 - **Ipotesi di default provvisoria:** checklist configurabile. **Anagrafica fornitori semplice** nell'MVP (nome, P.IVA, categoria merci, note). Qualifica/valutazione fornitori nella versione Pro.
+- **In valutazione dal professionista (2026-12-14):** scheda B10, gruppo 3, di `docs/decisioni-aperte.md` (criteri e scala di valutazione del consulente, frequenza di rivalutazione).
 
 ### Q-013 — Controllo infestanti · APERTA
 - **Domanda:** Il controllo è gestito da una ditta esterna (rapportini, planimetria delle postazioni, schede di sicurezza dei prodotti)? Che cosa registra l'operatore interno?
@@ -115,6 +124,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** La firma qualificata richiede un provider esterno (costi, integrazione, feature L). Il valore probatorio va valutato da un legale.
 - **Blocca:** approvazione del piano, approvazione dei documenti, firma sulle registrazioni.
 - **Ipotesi di default provvisoria:** **firma elettronica semplice**: conferma con utente autenticato, timestamp, hash del contenuto e, facoltativamente, firma disegnata a schermo. L'interfaccia **non** usa i termini "firma digitale" o "firma qualificata". Integrazione con un provider FEA/FEQ nella versione Enterprise.
+- **In valutazione dal professionista (2026-12-14):** scheda B10, gruppo 2, di `docs/decisioni-aperte.md`. Proposta di Gabriele, **da validare con il consulente/legale**: firma elettronica semplice ovunque, come oggi; firma avanzata o qualificata (F-114) solo se un cliente la chiede, nell'Enterprise.
 
 ### Q-017 — Accesso dell'autorità di controllo / ispettore · APERTA
 - **Domanda:** L'ispettore dell'autorità competente accede direttamente al sistema, oppure l'azienda gli mostra o esporta la documentazione? L'account "Auditor" è per auditor interni/di parte seconda o anche per l'autorità pubblica?
@@ -146,24 +156,28 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** È un rischio legale per i clienti: va valutato da un legale o dal DPO, non da noi.
 - **Blocca:** geolocalizzazione, eventuali report di produttività per operatore.
 - **Ipotesi di default provvisoria:** **nessuna geolocalizzazione**. L'attribuzione utente/timestamp resta solo ai fini della tracciabilità HACCP; nessun report di produttività individuale. Il testo dell'informativa è fornito dal cliente.
+- **In valutazione dal professionista (2026-12-14):** scheda B8 di `docs/decisioni-aperte.md`. Posizione «più prudente» proposta da Gabriele, **da validare con il legale**: autore e orari solo per la tracciabilità HACCP; nessuna geolocalizzazione né report di produttività per persona; filtro per addetto tolto dallo storico delle pulizie (F-173); nomi completi negli storici solo per Admin e Responsabile HACCP, iniziali per gli altri ruoli (da chiedere se il Consulente vede i nomi completi).
 
 ### Q-022 — Linguaggio e dichiarazioni in interfaccia e documenti · APERTA
 - **Domanda:** Quali disclaimer vanno mostrati (onboarding, export PDF, termini di servizio)? Quale formulazione è corretta per descrivere il prodotto?
 - **Perché conta:** Non possiamo dire né lasciar intendere che il software è "certificato HACCP" o che garantisce la conformità.
 - **Blocca:** onboarding, footer degli export PDF, termini di servizio.
 - **Ipotesi di default provvisoria:** frase standard negli export: *"Documento generato tramite software di supporto alla gestione dell'autocontrollo. La conformità normativa dipende dalla corretta applicazione delle procedure definite dall'operatore del settore alimentare e dal proprio consulente."* Il testo definitivo va validato da un legale.
+- **In valutazione dal professionista (2026-12-14):** scheda B6 di `docs/decisioni-aperte.md`. Impostazione proposta da Gabriele, **da validare con il legale**: «due livelli + avvisi sulle bozze» (frase breve sempre visibile; testo completo nei termini con approvazione specifica delle clausole; avviso «bozza» sui documenti generati da modelli). F-089 resta bloccata fino ai testi del legale.
 
 ### Q-023 — Cultura della sicurezza alimentare · APERTA
 - **Domanda:** Serve un modulo per documentare la cultura della sicurezza alimentare (Reg. UE 2021/382, da verificare): impegno della direzione, comunicazione, formazione, verifiche?
 - **Perché conta:** Può essere un modulo Pro distinto o una semplice sezione del piano.
 - **Blocca:** eventuale modulo cultura della sicurezza.
 - **Ipotesi di default provvisoria:** **sezione configurabile del piano** con allegati. Nessun modulo dedicato nell'MVP.
+- **In valutazione dal professionista (2026-12-14):** scheda B10, gruppo 4, di `docs/decisioni-aperte.md` (quali evidenze; sezione del piano o registro periodico).
 
 ### Q-024 — Dipendente cessato: cancellazione vs conservazione dei registri · APERTA
 - **Domanda:** Quando un dipendente lascia l'azienda o chiede la cancellazione dei propri dati (art. 17 GDPR), come si concilia con la conservazione dei registri HACCP che portano il suo nome come autore?
 - **Perché conta:** Cancellare il nome rompe la tracciabilità; conservarlo richiede una base giuridica e un periodo definito.
 - **Blocca:** F-084.
 - **Ipotesi di default provvisoria:** disattivazione immediata + **pseudonimizzazione** dell'anagrafica (`Utente cessato #1234`), con i registri intatti; la corrispondenza resta al titolare per il periodo di conservazione (Q-005). Da validare con un legale/DPO.
+- **In valutazione dal professionista (2026-12-14):** scheda B10, gruppo 1, di `docs/decisioni-aperte.md`, insieme a Q-005.
 
 ### Q-025 — Definizione degli "indicatori di conformità" in dashboard · DEFAULT IN USO
 - **Domanda:** Quali indicatori vuole vedere il consulente e come vanno chiamati? La specifica parla di "indicatori di conformità".
@@ -219,6 +233,7 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Risposta (2026-09-29):** provider non ancora deciso; **preferenza per il self-hosting su un server/computer del titolare sempre acceso**.
 - **Conseguenze adottate:** tutto containerizzato con Docker Compose e portabile su qualsiasi VPS UE senza modifiche. Stack self-hosted: Postgres, MinIO (S3 compatibile), Caddy (HTTPS), esposizione via Cloudflare Tunnel o port forwarding + DNS dinamico. **Backup off-site cifrato obbligatorio** (restic verso uno storage esterno), perché un singolo computer è un single point of failure. Dettagli e rischi in `docs/04-architettura.md`.
 - **Da decidere più avanti (Q-113):** come esporre il server (tunnel o IP pubblico), destinazione dei backup off-site, eventuale UPS.
+- **Aggiornamento (2026-12-14) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A5:** **server domestico scartato.** Si pubblica su un **VPS in UE senza container**: installazione con servizi systemd (F-333), backup restic (F-091), monitoraggio (F-092), firewall e TLS (F-093). Docker è eliminato da sviluppo, test e produzione (Q-112). Le conseguenze sopra su Docker Compose, MinIO e tunnel sono superate.
 - **Conferma (2026-09-29):** il titolare conferma consapevolmente il **server locale singolo per iniziare**, pur sapendo che non è un'infrastruttura SaaS scalabile. La scalabilità resta garantita a livello applicativo (multi-tenant con RLS, container stateless, storage S3); il passaggio a VPS/cluster UE è rimandato a quando i clienti lo richiederanno (vedi F-117, F-118). Docker Desktop viene installato sulla macchina di sviluppo (Q-112).
 - **Domanda:** Dove ospitiamo? Qual è il budget mensile iniziale indicativo? Preferisci un PaaS gestito o una VM?
 - **Perché conta:** GDPR (dati in UE), costi, backup, operatività.
@@ -243,20 +258,24 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Blocca:** notifiche push, fotocamera, QR.
 - **Proposta:** **solo PWA** nell'MVP (fotocamera e QR funzionano via browser). App su store con Capacitor, in un secondo momento, solo se servisse.
 
-### Q-107 — Sensori di temperatura / IoT · DEFAULT IN USO
+### Q-107 — Sensori di temperatura / IoT · RISPOSTA
+- **Risposta (2026-12-13) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A3:** **non ora.** I sensori si fanno **quando il primo cliente li chiede**, eventualmente partendo dal suo modello di sensore. Strada preferita per quando si riprende: **ingestione generica** («porta il tuo sensore», endpoint con token per dispositivo sopra l'API di F-112) **più un kit di riferimento LoRaWAN** provato e documentato, non rivenduto. F-113 resta bloccata fino alla richiesta di un cliente; F-149 e F-150 restano in backlog.
+- **Domande per il consulente quando si riprende** (scheda B10, gruppo 7): la lettura automatica continua di un sensore può valere come registrazione del punto di controllo? Con quale riepilogo per finestra? Come si documenta la taratura o verifica delle sonde?
 - **Domanda:** Vuoi integrare sonde wireless per la registrazione automatica delle temperature? Con quali dispositivi?
 - **Perché conta:** Cambia il modello "registrazione manuale" e richiede ingestion e gestione degli allarmi in tempo reale.
 - **Blocca:** registri temperature automatici.
 - **Proposta:** **non nell'MVP**. API di ingestion generica (webhook con token per dispositivo) nella versione Enterprise.
 - **Nota 2026-09-30:** il concorrente Norma fa dei sensori (temperatura e umidità, anche sugli abbattitori) un punto di forza; aggiunte F-149 e F-150. Da rivalutare la priorità: scelta dei dispositivi e del protocollo.
 
-### Q-108 — Canali di notifica · DEFAULT IN USO
+### Q-108 — Canali di notifica · RISPOSTA
+- **Risposta (2026-12-13) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A2:** **niente SMS né WhatsApp.** Bastano notifiche nell'app, email immediate e riepilogo giornaliero (F-071) e push web (F-094). F-115 è annullata; si riapre con una feature nuova se un cliente chiede gli SMS per gli allarmi critici.
 - **Domanda:** Bastano email, push web e notifiche in dashboard? Servono SMS, WhatsApp o Telegram?
 - **Perché conta:** SMS e WhatsApp hanno costi per messaggio e richiedono template approvati.
 - **Blocca:** modulo notifiche.
 - **Proposta:** **in-app + email** (provider UE, es. Brevo o Scaleway TEM) nell'MVP, **Web Push** nella versione Pro. SMS/WhatsApp nell'Enterprise, a pagamento.
 
-### Q-109 — Lingue · DEFAULT IN USO
+### Q-109 — Lingue · RISPOSTA
+- **Risposta (2026-12-13) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A4:** **inglese per l'interfaccia dell'operatore**, con il selettore della lingua per utente, **dopo il lancio**; altre lingue solo quando un cliente le chiede. I contenuti scritti dal consulente e gli export PDF restano in italiano.
 - **Domanda:** Solo italiano o anche altre lingue (molti addetti in cucina parlano altre lingue)?
 - **Perché conta:** Predisporre l'i18n dall'inizio costa poco, aggiungerla dopo costa molto.
 - **Blocca:** tutti i testi UI.
@@ -274,7 +293,8 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Blocca:** notifiche, export.
 - **Proposta:** **pg-boss** (code su PostgreSQL), senza Redis nell'MVP: un componente in meno da gestire.
 
-### Q-112 — Ambiente di esecuzione dei test nel loop automatico · APERTA
+### Q-112 — Ambiente di esecuzione dei test nel loop automatico · RISPOSTA
+- **Risposta (2026-12-13) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A5:** **chiusa.** I test non hanno bisogno di Docker: `pnpm test` avvia un PostgreSQL 16 embedded, gli E2E usano lo stesso avvio di `pnpm demo`, la CI ha un Postgres di servizio. **Docker è eliminato ovunque, produzione compresa** (fatto in F-333, 2026-12-14).
 - **Domanda:** Sulla macchina dove gira `loop.sh` sono disponibili Docker e Node.js ≥ 20? Posso aggiungere `docker` e `pnpm` ai comandi consentiti?
 - **Perché conta:** I test di isolamento tenant richiedono un Postgres reale. `loop.sh` oggi permette solo `npm`/`npx`/`pnpm`/`git`. Inoltre `git rev-parse HEAD` fallisce finché il repository non ha almeno un commit (il primo arriverà a fine Fase 1).
 - **Blocca:** Definition of Done di ogni feature.
@@ -282,7 +302,8 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Verifica (2026-09-29):** sulla macchina di sviluppo ci sono Node v22.15.0 e git 2.49; **Docker non è installato** e **pnpm non è installato** (si attiva con `corepack enable`). Senza Docker (Docker Desktop + WSL2 su Windows) F-002 non può chiudere la Definition of Done.
 - **Aggiornamento (2026-09-29, F-002):** aggirato per Postgres: i test di integrazione avviano da soli un PostgreSQL 16 reale dal pacchetto npm `embedded-postgres` (nessun comando oltre a `pnpm`), e `pnpm db:locale` lo offre anche per lo sviluppo. Docker resta necessario per MinIO (F-012), Mailpit (F-009) e per il deploy; la domanda resta aperta per quelle feature.
 
-### Q-113 — Esposizione del server self-hosted e backup off-site · APERTA
+### Q-113 — Esposizione del server self-hosted e backup off-site · RISPOSTA
+- **Risposta (2026-12-14) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A5:** il server domestico è scartato, quindi tunnel, port forwarding, DNS dinamico e UPS non servono. Si pubblica su un **VPS in UE** installato con servizi systemd (F-333), con **TLS automatico** di Caddy e firewall che apre solo SSH, 80 e 443 (F-093), e **backup restic cifrati** verso una destinazione off-site (F-091). Resta da scegliere il fornitore della destinazione off-site (`RESTIC_REPOSITORY`).
 - **Domanda:** Il server di casa/ufficio va esposto via Cloudflare Tunnel (niente porte aperte, ma il traffico TLS passa da Cloudflare) o con IP pubblico, port forwarding e DNS dinamico? Dove vanno i backup off-site (secondo disco in un'altra sede, storage S3 UE)? C'è un UPS?
 - **Perché conta:** Sicurezza perimetrale, GDPR (Cloudflare come sub-responsabile), continuità del servizio per i clienti.
 - **Blocca:** feature di deploy in produzione e backup off-site (non lo sviluppo).
@@ -290,7 +311,13 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 
 ---
 
-### Q-114 — Servizi di intelligenza artificiale esterni · APERTA
+### Q-114 — Servizi di intelligenza artificiale esterni · RISPOSTA PARZIALE
+- **Risposta parziale (2026-12-13) — decisione di Gabriele, `docs/decisioni-aperte.md` (#172), sezione A1:**
+  1. **Si sblocca solo F-141** (lettura del DDT da foto). **F-151 resta bloccata.**
+  2. Obiettivo finale: un assistente AI interno al programma (agente e supporto), da valutare prima in una **pianificazione dedicata** (`docs/assistente-ai.md`, PR #173).
+  3. Il fornitore si sceglie in quella pianificazione, così F-141 e l'assistente usano lo stesso fornitore.
+- **Vincoli fissati, per qualunque fornitore:** dati trattati in UE con DPA (art. 28 GDPR) e fornitore tra i sub-responsabili; funzione spenta di default, la attiva l'admin dell'azienda; nulla registrato senza conferma dell'operatore; minimizzazione (per F-141 solo la foto del DDT); nessun valore HACCP proposto dall'AI.
+- **Domanda per il consulente** (scheda B10, gruppo 7): i dati letti dalla foto e confermati dall'operatore hanno lo stesso valore di quelli inseriti a mano? L'originale va conservato insieme alla registrazione (il programma lo conserva già)?
 - **Domanda:** Possiamo inviare a un servizio AI esterno le foto dei DDT (F-141) e i dati aziendali (F-151)? Con quale fornitore, in quale regione, con quale accordo sul trattamento dei dati (DPA) e con quale informativa ai clienti?
 - **Perché conta:** Documenti e registri contengono dati di fornitori e dipendenti; serve una base giuridica e un fornitore con dati in UE.
 - **Blocca:** F-141, F-151.
@@ -356,4 +383,5 @@ Gli ID feature citati nelle domande sono generici; il legame preciso domanda →
 - **Perché conta:** Privacy (dati personali di titolare e dipendenti) e sicurezza di un accesso senza account.
 - **Blocca:** nulla (F-172 procede con il default).
 - **Ipotesi di default provvisoria:** l'azienda sceglie le sezioni a ogni generazione; link revocabile con durata scelta alla generazione; ogni accesso registrato. Da validare con un legale/DPO.
+- **In valutazione dal professionista (2026-12-14):** scheda B9 di `docs/decisioni-aperte.md`. Posizione «più prudente» proposta da Gabriele, **da validare con il legale**: iniziali degli addetti nella vista del link (pulizie, attestati); codice fiscale e telefono del titolare nascosti; nomi completi solo nel pacchetto PDF; durata massima del link 24 ore (default 8).
 

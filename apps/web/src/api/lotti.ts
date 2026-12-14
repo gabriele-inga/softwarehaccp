@@ -11,6 +11,9 @@ import {
   schemaMateriaPrima,
   schemaElencoScorte,
   schemaScortaMateria,
+  schemaEtichettaLotto,
+  schemaSchedaLotto,
+  type RichiestaEtichettaLotto,
   type DatiDdt,
   type DatiMateriaPrima,
   type DatiScortaMinima,
@@ -238,5 +241,35 @@ export function queryTracciabilita(
     queryKey: ['t', tenantId, 'sedi', sedeId, 'tracciabilita', origine, id] as const,
     queryFn: ({ signal }) =>
       api.get(percorsoTracciabilita(tenantId, sedeId, origine, id), schemaTracciabilita, signal),
+  });
+}
+
+/** F-242: scheda del lotto (aperta anche dal QR dell'etichetta). */
+export function querySchedaLotto(tenantId: string, sedeId: string, lottoId: string) {
+  return queryOptions({
+    queryKey: [...chiaveLotti(tenantId, sedeId), 'scheda', lottoId] as const,
+    queryFn: ({ signal }) =>
+      api.get(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/lotti/${encodeURIComponent(lottoId)}`,
+        schemaSchedaLotto,
+        signal,
+      ),
+  });
+}
+
+/** F-242: registra la stampa (o ristampa) dell'etichetta del lotto, poi si stampa dal browser. */
+export function useStampaEtichettaLotto(tenantId: string, sedeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ lottoId, ...d }: RichiestaEtichettaLotto & { lottoId: string }) =>
+      api.post(
+        `${t(tenantId)}/sedi/${encodeURIComponent(sedeId)}/lotti/${encodeURIComponent(lottoId)}/etichetta`,
+        d,
+        schemaEtichettaLotto,
+      ),
+    onSuccess: (_e, { lottoId }) =>
+      queryClient.invalidateQueries({
+        queryKey: [...chiaveLotti(tenantId, sedeId), 'scheda', lottoId],
+      }),
   });
 }

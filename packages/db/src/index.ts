@@ -474,6 +474,10 @@ export * from './ricerca.js';
 export * from './manuale-autocontrollo.js';
 // Intestazione dei PDF (worker e anteprime dell'api).
 export * from './intestazione-export.js';
+export * from './planimetrie.js';
+export * from './qualifica-fornitori.js';
+// F-233: cultura della sicurezza alimentare.
+export * from './cultura-sicurezza.js';
 // F-241: scorta minima delle materie prime per sede.
 export {
   elencoScorteMinime,
@@ -483,6 +487,8 @@ export {
   salvaScortaMinima,
   type RigaScortaMinima,
 } from './lotti.js';
+// F-242: stampe dell'etichetta del lotto di materia prima (dall'audit).
+export { AZIONI_STAMPA_ETICHETTA_LOTTO, stampeEtichettaLotto } from './lotti.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

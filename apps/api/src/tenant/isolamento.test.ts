@@ -7,6 +7,7 @@
  * L'isolamento nel database (RLS) è in `packages/db/src/{rls,isolamento}.test.ts`, quello dei
  * job nel worker in `apps/worker/src/worker.test.ts`.
  */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { creaAppTest, CSRF } from '../../test/app-test.js';
@@ -33,7 +34,9 @@ let limitato: Utente;
 /** Dati marcati in una sede: locale, punto di controllo, NC, attrezzatura, dispositivo. */
 async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
   await chiama('PATCH', `${t}/sedi/${sedeId}`, admin, { nome: `Sede ${marca}` });
-  await chiama('POST', `${t}/sedi/${sedeId}/locali`, admin, { nome: `Locale ${marca}` });
+  const locale = await chiama('POST', `${t}/sedi/${sedeId}/locali`, admin, {
+    nome: `Locale ${marca}`,
+  });
   const modelloId = (
     await chiama('POST', `${t}/modelli-registro/da-template`, admin, { codice: 'ricevimento' })
   ).json<{ id: string }>().id;
@@ -115,6 +118,20 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     linea: `Linea ${marca}`,
   });
   expect(lottoProduzione.statusCode).toBe(201);
+  // F-226 (corsia A): planimetria del locale con una nota marcata.
+  const pianta = await chiama(
+    'PUT',
+    `${t}/sedi/${sedeId}/locali/${locale.json<{ id: string }>().id}/planimetria`,
+    admin,
+    {
+      fileId: null,
+      proporzione: 0.7,
+      marcatori: [{ id: 'n', tipo: 'nota', riferimentoId: null, etichetta: marca, x: 0, y: 0 }],
+      flussi: [],
+      note: `Nota ${marca}`,
+    },
+  );
+  expect(pianta.statusCode).toBe(200);
   // F-205 (corsia A): spedizione della sede con documento marcato (il cliente è aziendale,
   // quindi senza marca).
   const cliente = (
@@ -135,6 +152,20 @@ async function semina(t: string, sedeId: string, admin: Utente, marca: string) {
     motivo: `Richiamo ${marca}`,
   });
   expect(blocco.json()).toEqual({ modificati: 1 });
+  // F-233 (corsia A): evidenza, comunicazione e segnalazione della cultura della sicurezza.
+  const cultura = `${t}/sedi/${sedeId}/cultura`;
+  const evidenza = await chiama('POST', `${cultura}/evidenze`, admin, {
+    data: dataLocale(new Date()),
+    componente: 'comunicazione',
+    tipo: `Riunione ${marca}`,
+    descrizione: `Evidenza ${marca}`,
+  });
+  expect(evidenza.statusCode).toBe(201);
+  await chiama('POST', `${cultura}/comunicazioni`, admin, {
+    titolo: `Comunicazione ${marca}`,
+    testo: marca,
+  });
+  await chiama('POST', `${cultura}/segnalazioni`, admin, { testo: `Segnalazione ${marca}` });
 }
 
 beforeAll(async () => {

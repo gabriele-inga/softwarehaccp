@@ -35,7 +35,13 @@ export function Valori({
                 ? t('foto', { count: v.foto })
                 : 'allegati' in v
                   ? t('allegati', { count: v.allegati })
-                  : v.testo;
+                  : 'lotto' in v
+                    ? t(v.lotto.nome ? 'valoreLotto' : 'valoreLottoSenzaNome', {
+                        origine: t(`origineLotto.${v.lotto.origine}`),
+                        codice: v.lotto.codice,
+                        nome: v.lotto.nome,
+                      })
+                    : v.testo;
         return (
           <div key={c.chiave} className={compatti ? 'flex gap-1' : 'contents'}>
             <dt className="text-neutro-600">{c.etichetta}:</dt>
