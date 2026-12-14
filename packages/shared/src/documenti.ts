@@ -96,6 +96,8 @@ export const schemaDocumento = z
     stato: z.enum(['attivo', 'archiviato']),
     versioneCorrente: schemaVersioneDocumento.nullable(),
     modificabile: z.boolean(),
+    /** F-232: fornitore a cui si riferisce (scheda tecnica, dichiarazione allergeni…). */
+    fornitore: z.object({ id: z.uuid(), nome: z.string() }).nullable().optional(),
   })
   .meta({ id: 'Documento' });
 export type Documento = z.infer<typeof schemaDocumento>;
@@ -116,6 +118,8 @@ export const schemaNuovoDocumento = z.object({
   scadenza: z.iso.date().nullable().optional(),
   fileId: z.uuid(),
   note: testo(1000).nullable().optional(),
+  /** F-232: documento di un fornitore dell'anagrafica. */
+  fornitoreId: z.uuid().nullable().optional(),
 });
 export type NuovoDocumento = z.input<typeof schemaNuovoDocumento>;
 
@@ -143,6 +147,8 @@ export const schemaFiltriDocumenti = z.object({
   sede: z.union([z.uuid(), z.literal('aziendali')]).optional(),
   scadenza: z.enum(STATI_SCADENZA).optional(),
   archiviati: z.stringbool().optional(),
+  /** F-232: solo i documenti di un fornitore. */
+  fornitore: z.uuid().optional(),
 });
 export type FiltriDocumenti = z.input<typeof schemaFiltriDocumenti>;
 

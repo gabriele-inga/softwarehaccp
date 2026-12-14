@@ -85,6 +85,9 @@ import { rotteStatistiche } from './lotti/statistiche.js';
 import { rotteEmergenze } from './emergenze/rotte.js';
 import { rotteCruscottoProduzione } from './lotti/cruscotto.js';
 import { rotteTestiDocumento } from './testi/rotte.js';
+import { rottePlanimetrie } from './planimetrie/rotte.js';
+import { rotteQualificaFornitori } from './qualifica-fornitori/rotte.js';
+import { rotteCultura } from './cultura/rotte.js';
 import { rotteScorte } from './lotti/scorte.js';
 import { rotteEtichettaLotto } from './lotti/etichetta.js';
 
@@ -144,6 +147,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   smistaNotifiche?: (tenantId: string) => Promise<void>;
   /** F-094: chiave pubblica VAPID (assente = notifiche push non configurate). */
   chiavePubblicaPush?: string;
+  /** F-092: battito del worker in `/ready` (assente = non controllato). */
+  battitoWorker?: () => Promise<boolean>;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -166,6 +171,7 @@ export function buildApp({
   accodaScansione,
   hsts = false,
   chiavePubblicaPush,
+  battitoWorker,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -185,7 +191,7 @@ export function buildApp({
   registraRequestId(app);
   registraIntestazioni(app, { hsts });
   if (limitiAccesso) registraLimitiAccesso(app);
-  rotteSalute(app, { db: dipendenze.db, archivio });
+  rotteSalute(app, { db: dipendenze.db, archivio, battitoWorker });
   usaSchemiZod(app);
   if (documentazione) registraDocumentazione(app);
 
@@ -297,6 +303,9 @@ export function buildApp({
         rotteEmergenze(t, dipendenze); // F-209
         rotteCruscottoProduzione(t, dipendenze); // F-245
         rotteTestiDocumento(t, { db: dipendenze.db, archivio }); // F-238, F-251
+        rottePlanimetrie(t, { db: dipendenze.db, archivio }); // F-226
+        rotteQualificaFornitori(t, dipendenze); // F-232
+        rotteCultura(t, dipendenze); // F-233
         rotteScorte(t, dipendenze);
         rotteEtichettaLotto(t, { db: dipendenze.db, urlApp });
 

@@ -164,7 +164,25 @@ const MODELLI: Record<ModelloEmail, Modello<Record<string, string>>> = {
       titolo: 'Allarme backup',
       paragrafi: [
         `${MOTIVI_BACKUP[p.motivo ?? ''] ?? ''} (ultimo esito: ${p.il ?? ''}).`,
-        'Controlla i log del servizio "backup" e la destinazione off-site; la procedura di ripristino è in infra/README.md. L\'avviso si ripete ogni giorno finché il problema resta.',
+        "Controlla i log del backup (journalctl -u haccp-backup -u haccp-prova-ripristino) e la destinazione off-site; la procedura di ripristino è in infra/README.md. L'avviso si ripete ogni giorno finché il problema resta.",
+      ],
+    }),
+  },
+  // F-092: all'operatore piattaforma. Solo la cartella controllata e la percentuale occupata.
+  allarme_disco: {
+    parametri: z
+      .object({
+        cartella: z.string().regex(/^\/[\w./-]{0,200}$/),
+        occupato: z.string().regex(/^\d{1,3}$/),
+        soglia: z.string().regex(/^\d{1,2}$/),
+      })
+      .strict(),
+    componi: (p) => ({
+      oggetto: `[${NOME_PRODOTTO}] Allarme spazio su disco: ${p.cartella ?? ''} al ${p.occupato ?? ''}%`,
+      titolo: 'Allarme spazio su disco',
+      paragrafi: [
+        `Il disco che contiene ${p.cartella ?? ''} è occupato al ${p.occupato ?? ''}% (soglia ${p.soglia ?? ''}%).`,
+        "Libera spazio o ingrandisci il disco del VPS prima che si riempia: senza spazio si fermano database, caricamenti e backup (infra/README.md, «Monitoraggio»). L'avviso si ripete ogni giorno finché il problema resta.",
       ],
     }),
   },

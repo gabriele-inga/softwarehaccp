@@ -5,6 +5,7 @@ import {
   schemaCampi,
   schemaValori,
   TEMPLATE_REGISTRO,
+  testoValoreLotto,
   type CampoModello,
 } from './registri.js';
 
@@ -164,6 +165,96 @@ describe('modelli di registro (F-026)', () => {
     expect(
       schema.safeParse({ data_prelievo: '2026-09-30', esito: 'Conforme', referto: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+describe('template a evento (F-223)', () => {
+  const template = (codice: string) => TEMPLATE_REGISTRO.find((t) => t.codice === codice);
+
+  it('scongelamento, mantenimento e trasporto: durata calcolata, temperature facoltative, lotto', () => {
+    expect(template('scongelamento')?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual(
+      [
+        ['prodotto', 'testo', true],
+        ['lotto_origine', 'lotto', false],
+        ['metodo', 'scelta_singola', false],
+        ['apparecchio', 'testo', false],
+        ['inizio', 'data_ora', true],
+        ['temperatura_inizio', 'numero', false],
+        ['fine', 'data_ora', true],
+        ['temperatura_fine', 'numero', false],
+        ['durata', 'durata', false],
+        ['note', 'testo', false],
+      ],
+    );
+    expect(template('mantenimento')?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['modalita', 'scelta_singola', true],
+      ['prodotto', 'testo', true],
+      ['lotto_origine', 'lotto', false],
+      ['apparecchio', 'testo', false],
+      ['inizio', 'data_ora', true],
+      ['temperatura_inizio', 'numero', false],
+      ['fine', 'data_ora', true],
+      ['temperatura_fine', 'numero', false],
+      ['durata', 'durata', false],
+      ['residuo', 'testo', false],
+      ['note', 'testo', false],
+    ]);
+    expect(template('trasporto')?.campi.map((c) => [c.chiave, c.tipo, c.obbligatorio])).toEqual([
+      ['prodotto', 'testo', true],
+      ['lotto_origine', 'lotto', false],
+      ['mezzo', 'testo', false],
+      ['destinazione', 'testo', false],
+      ['partenza', 'data_ora', true],
+      ['temperatura_partenza', 'numero', false],
+      ['arrivo', 'data_ora', true],
+      ['temperatura_arrivo', 'numero', false],
+      ['durata', 'durata', false],
+      ['mezzo_pulito', 'si_no', false],
+      ['note', 'testo', false],
+    ]);
+    for (const codice of ['scongelamento', 'mantenimento', 'trasporto']) {
+      const t = template(codice);
+      expect(t?.tipo).toBe(codice);
+      // Nessun limite strutturale né NC automatica: tutto lo decide il consulente sul punto.
+      expect(t?.limitiStrutturali).toBeUndefined();
+      expect(t?.ncAutomatica).toBeUndefined();
+    }
+  });
+
+  it('durata dal trasporto oltre la mezzanotte; senza temperature i valori sono validi', () => {
+    const campi = template('trasporto')?.campi ?? [];
+    const valori = { prodotto: 'Teglie', partenza: '2026-12-10T23:30', arrivo: '2026-12-11T00:15' };
+    expect(schemaValori(campi).safeParse(valori).success).toBe(true);
+    expect(conDurate(campi, valori)).toMatchObject({ durata: 45 });
+    expect(schemaValori(campi).safeParse({ ...valori, arrivo: '2026-12-10T23:00' }).success).toBe(
+      false,
+    );
+  });
+
+  it('valore lotto: id e origine validi, testo leggibile', () => {
+    const campi: CampoModello[] = [
+      { chiave: 'l', etichetta: 'Lotto', tipo: 'lotto', obbligatorio: true },
+    ];
+    const schema = schemaValori(campi);
+    const id = '8a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    expect(
+      schema.safeParse({ l: { id, origine: 'lotto', codice: 'L1', nome: 'Salmone' } }).success,
+    ).toBe(true);
+    expect(schema.safeParse({ l: { id, origine: 'ricetta', codice: '', nome: '' } }).success).toBe(
+      false,
+    );
+    expect(
+      schema.safeParse({ l: { id: 'x', origine: 'lotto', codice: '', nome: '' } }).success,
+    ).toBe(false);
+    expect(schema.safeParse({ l: 'L1' }).success).toBe(false);
+    expect(schema.safeParse({}).success).toBe(false);
+    expect(testoValoreLotto({ id, origine: 'lotto', codice: 'L1', nome: 'Salmone' })).toBe(
+      'Lotto L1 – Salmone',
+    );
+    expect(testoValoreLotto({ id, origine: 'preparazione', codice: '20261210-1', nome: '' })).toBe(
+      'Preparazione 20261210-1',
+    );
+    expect(testoValoreLotto('L1')).toBeNull();
   });
 });
 

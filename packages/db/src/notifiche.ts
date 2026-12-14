@@ -284,7 +284,8 @@ export async function segnaSogliaAvvisata(
       | 'manutenzione_piano'
       | 'strumento_misura'
       | 'riesame_piano'
-      | 'voce_campionamento';
+      | 'voce_campionamento'
+      | 'fornitore_rivalutazione';
     entitaId: string;
     scadenza: string;
     soglia: 'in_scadenza' | 'scaduto';
