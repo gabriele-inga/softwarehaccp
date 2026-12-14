@@ -1,0 +1,38 @@
+# Audit delle dipendenze (F-016) fuori da `ci.yml`, per risparmiare minuti di Actions: sulle PR
+# solo quando cambiano le dipendenze, più un giro al giorno su master (su ogni push a master
+# lo fa già `ci.yml`). Fallisce con vulnerabilità alte o critiche: correzione con
+# `pnpm.overrides`, vedi CLAUDE.md.
+name: Audit delle dipendenze
+
+on:
+  pull_request:
+    paths:
+      - 'pnpm-lock.yaml'
+      - '**/package.json'
+  schedule:
+    # Ogni giorno alle 05:17 UTC: le vulnerabilità nuove compaiono anche senza modifiche al lockfile.
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit delle dipendenze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      # Niente cache: l'audit legge solo il lockfile, senza installare (lo store non esiste).
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # Senza install lo store pnpm non esiste: la cache automatica di setup-node v5 fallirebbe.
+          package-manager-cache: false
+      - run: pnpm audit --audit-level high

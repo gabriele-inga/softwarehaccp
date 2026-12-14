@@ -474,6 +474,8 @@ export * from './ricerca.js';
 export * from './manuale-autocontrollo.js';
 // Intestazione dei PDF (worker e anteprime dell'api).
 export * from './intestazione-export.js';
+export * from './planimetrie.js';
+export * from './qualifica-fornitori.js';
 // F-233: cultura della sicurezza alimentare.
 export * from './cultura-sicurezza.js';
 

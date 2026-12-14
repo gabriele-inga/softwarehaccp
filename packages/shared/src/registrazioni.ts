@@ -4,7 +4,8 @@
  */
 import { z } from 'zod';
 import { schemaLimiti } from './punti.js';
-import { schemaCampo } from './registri.js';
+import { AZIONI_RICEVIMENTO, STATI_QUALIFICA } from './qualifica-fornitori.js';
+import { ORIGINI_LOTTO, schemaCampo } from './registri.js';
 import { schemaStrumentoCompilazione } from './strumenti.js';
 
 /** Tolleranza sull'orologio del dispositivo: `eseguitaIl` non può essere più avanti di così. */
@@ -98,6 +99,15 @@ export const schemaOggi = z
   .meta({ id: 'Oggi' });
 export type Oggi = z.infer<typeof schemaOggi>;
 
+/** F-223: lotto o preparazione della sede proposto in un campo `lotto`. */
+export const schemaLottoCompilazione = z.object({
+  id: z.uuid(),
+  origine: z.enum(ORIGINI_LOTTO),
+  codice: z.string(),
+  nome: z.string(),
+});
+export type LottoCompilazione = z.infer<typeof schemaLottoCompilazione>;
+
 /**
  * F-033: dati per compilare un punto (docs/07 W-02): campi della versione corrente del modello,
  * limiti e azioni correttive definiti dal consulente. Leggibile da chi registra i controlli.
@@ -116,7 +126,18 @@ export const schemaCompilazione = z
     limiti: schemaLimiti,
     azioniCorrettive: z.array(z.string()),
     /** F-038: fornitori attivi da scegliere (vuoto se il modello non ha campi fornitore). */
-    fornitori: z.array(z.object({ id: z.uuid(), nome: z.string() })),
+    fornitori: z.array(
+      z.object({
+        id: z.uuid(),
+        nome: z.string(),
+        /** F-232: stato di qualifica (assente o nullo se l'azienda non usa la qualifica). */
+        statoQualifica: z.enum(STATI_QUALIFICA).nullable().optional(),
+        /** F-232: al ricevimento un avviso o un blocco superabile con motivazione. */
+        azioneQualifica: z.enum(AZIONI_RICEVIMENTO).nullable().optional(),
+        /** F-232: documenti richiesti dall'azienda mancanti o scaduti. */
+        documentiDaVerificare: z.number().int().optional(),
+      }),
+    ),
     /** F-156: template di sistema da cui viene il modello (es. `infestanti`), se c'è. */
     template: z.string().nullable().optional(),
     /**
@@ -128,6 +149,11 @@ export const schemaCompilazione = z
     strumenti: z.array(schemaStrumentoCompilazione).optional(),
     /** F-221: il punto richiede di indicare lo strumento usato. */
     strumentoObbligatorio: z.boolean().optional(),
+    /**
+     * F-223: lotti in giacenza e preparazioni recenti della sede da collegare (solo se il modello
+     * ha campi `lotto`).
+     */
+    lotti: z.array(schemaLottoCompilazione).optional(),
   })
   .meta({ id: 'Compilazione' });
 export type Compilazione = z.infer<typeof schemaCompilazione>;

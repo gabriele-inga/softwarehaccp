@@ -1,8 +1,8 @@
 /**
  * Scadenze (F-157, F-070): ogni ora, per ogni tenant, documenti, attestati di formazione, piani
- * di manutenzione, verifiche degli strumenti di misura (F-221), riesami del piano (F-228) e
- * campionamenti del piano delle analisi (F-222) generano un avviso quando entrano nel preavviso
- * ("in scadenza") e uno quando
+ * di manutenzione, verifiche degli strumenti di misura (F-221), riesami del piano (F-228),
+ * campionamenti del piano delle analisi (F-222) e rivalutazioni dei fornitori (F-232) generano un
+ * avviso quando entrano nel preavviso ("in scadenza") e uno quando
  * scadono, una sola volta per soglia e per data di scadenza (`scadenza_avvisata`): una nuova
  * data (rinnovo, intervento) riapre gli avvisi. Il preavviso è quello dell'elemento (categoria
  * del documento, attestato, piano), altrimenti l'anticipo della regola di notifica (F-067);
@@ -15,6 +15,7 @@ import {
   elencoRegole,
   manutenzioniInScadenza,
   riesamiInScadenza,
+  rivalutazioniInScadenza,
   segnaSogliaAvvisata,
   strumentiInScadenza,
   vociCampionamentoInScadenza,
@@ -40,7 +41,8 @@ interface Tipo {
     | 'manutenzione_piano'
     | 'strumento_misura'
     | 'riesame_piano'
-    | 'voce_campionamento';
+    | 'voce_campionamento'
+    | 'fornitore_rivalutazione';
   chiave: string;
   /** Evento per soglia e quello che porta l'anticipo nelle regole. */
   eventi: { in_scadenza: string; scaduto: string };
@@ -130,6 +132,23 @@ const TIPI: readonly Tipo[] = [
     elenco: vociCampionamentoInScadenza,
     link: (t, s) => `/t/${t}/analisi/${s.sedeId ?? ''}/${s.id}`,
     corpo: (s) => `Campionamento previsto entro il ${dataIt(s.scadenza)}`,
+  },
+  {
+    // F-232: prossima rivalutazione di un fornitore (solo con la qualifica attiva).
+    entitaTipo: 'fornitore_rivalutazione',
+    chiave: 'fornitore',
+    eventi: {
+      in_scadenza: 'fornitore.rivalutazione_scaduta',
+      scaduto: 'fornitore.rivalutazione_scaduta',
+    },
+    eventoAnticipo: 'fornitore.rivalutazione_scaduta',
+    titoli: {
+      in_scadenza: 'Rivalutazione del fornitore in scadenza',
+      scaduto: 'Rivalutazione del fornitore scaduta',
+    },
+    elenco: rivalutazioniInScadenza,
+    link: (t, s) => `/t/${t}/fornitori/${s.id}`,
+    corpo: (s) => `Rivalutazione prevista entro il ${dataIt(s.scadenza)}`,
   },
 ];
 

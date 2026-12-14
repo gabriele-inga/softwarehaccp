@@ -76,6 +76,12 @@ export const EVENTI_NOTIFICA = [
     predefiniti: ['responsabile_haccp', 'admin'],
     anticipo: true,
   },
+  // F-232: prossima rivalutazione di un fornitore (data facoltativa decisa dall'azienda).
+  {
+    evento: 'fornitore.rivalutazione_scaduta',
+    predefiniti: ['responsabile_haccp', 'admin'],
+    anticipo: true,
+  },
   // F-233: segnalazione del personale e comunicazione (solo se chi la pubblica chiede la notifica;
   // i destinatari sono quelli della comunicazione).
   { evento: 'cultura.segnalazione', predefiniti: ['responsabile_haccp'], anticipo: false },

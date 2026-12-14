@@ -41,6 +41,7 @@ export const testiComune = {
     attrezzature: 'Attrezzature',
     strumenti: 'Strumenti di misura',
     analisi: 'Analisi di laboratorio',
+    planimetrie: 'Planimetrie e flussi',
     formazione: 'Formazione del personale',
     pianoHaccp: 'Piano HACCP',
     cultura: 'Cultura della sicurezza alimentare',

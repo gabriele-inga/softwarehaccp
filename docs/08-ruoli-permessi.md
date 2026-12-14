@@ -175,10 +175,19 @@ Azioni che non si esprimono con un livello, legate al ruolo e non concedibili co
 - Generare il PDF: `documenti` in scrittura **e** `export` in scrittura sulla sede.
 - Approvare la versione generata con la firma: approvazione `A` su `documenti` (come ogni versione del manuale HACCP, F-058).
 
+## Piano «solo versione in vigore» per il Dipendente (F-332, corsia B)
+- Il Dipendente (`L (solo versione in vigore)` nella riga `piano`) vede solo i piani con una versione **approvata**, e solo quella: elenco dei piani, dettaglio (di default la versione in vigore), versioni, schede dei prodotti, riesame (solo la versione in vigore, nessuna proposta; nel registro dei riesami niente bozze, `proposte` vuote e `pianoVersione` solo se è quella in vigore — F-258) e PDF (se ha l'export). Bozze, versioni in approvazione, rifiutate e superate, confronto tra versioni e proposte di aggiornamento rispondono `404 NON_TROVATO`, come se non esistessero; un piano senza versione approvata non compare. Controllo sul server (`apps/api/src/piano/in-vigore.ts`, per ruolo come le procedure); le pagine mostrano solo ciò che il server restituisce.
+- L'Auditor e gli altri ruoli con `piano` in lettura vedono tutte le versioni.
+
 ## Descrizione dei prodotti nel piano (F-330, F-331, corsia B)
 - Vedere le schede dei prodotti finiti di una versione del piano (riquadro «Descrizione dei prodotti», scheda completa in sola lettura, sezione del PDF, confronto tra versioni): `piano` in lettura sulla sede del piano (piano aziendale: in almeno una sede). **Non** servono i permessi delle ricette (`config_registri` in lettura o `registri` in scrittura). Con i default dei ruoli non cambia nulla, perché chi ha `piano` in lettura vede già le ricette; la differenza riguarda solo chi ha override che tolgono le ricette ma lasciano il piano.
 - Decisione (2026-12-13, F-331): la descrizione del prodotto e l'uso previsto sono un passo preliminare del piano HACCP (Comunicazione 2022/C 355/01, All. II punti 4.2–4.3, vedi `docs/ricerche/F-322-scheda-prodotto.md`) e chi legge il piano deve leggerla per intero, come nel capitolo del manuale (F-324). Le informazioni sugli allergeni servono anche al personale che le comunica al cliente (Reg. UE 1169/2011 art. 9 e 44, `docs/ricerche/F-102-matrice-allergeni.md`). La scheda riporta solo nomi degli ingredienti e allergeni: quantità, rese e costi delle ricette restano visibili solo con i permessi delle ricette e del food cost.
 - Modificare le schede: dalle ricette, con i loro permessi (F-322). Dal piano non si modifica nulla; le versioni approvate mostrano la scheda congelata e firmata.
+## Qualifica fornitori (F-232, corsia A)
+- Vedere impostazioni, criteri, scheda del fornitore con stato, valutazioni e storico NC: `anagrafica` in lettura (Admin, Responsabile HACCP, Consulente, Auditor; il Dipendente no).
+- Configurare la qualifica, i criteri e registrare una valutazione (cambio di stato con motivazione obbligatoria): `anagrafica` in scrittura (Admin, Consulente; il Responsabile HACCP no, salvo override).
+- Documenti del fornitore nella scheda: solo con `documenti` in lettura e per le categorie visibili; caricarli segue `documenti` in scrittura.
+- Al ricevimento lo stato del fornitore scelto lo vede chi compila (permesso dei registri); la motivazione richiesta con l'azione `blocco` non chiede permessi aggiuntivi.
 ## Cultura della sicurezza alimentare (F-233, corsia A)
 - Vedere la pagina della sede (riepilogo, evidenze, comunicazioni per il proprio ruolo, proprie segnalazioni) e confermare la presa visione: `piano` in lettura (tutti i ruoli).
 - Registrare, modificare ed eliminare evidenze, pubblicare comunicazioni, cambiare le impostazioni, gestire le segnalazioni, aggiungere la sezione al piano in bozza: `piano` in scrittura (Admin, Responsabile HACCP, Consulente). Chi gestisce vede tutte le comunicazioni e le prese visione.

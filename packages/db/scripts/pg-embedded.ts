@@ -1,6 +1,6 @@
 /**
  * PostgreSQL 16 reale (binari del pacchetto `embedded-postgres`) avviato senza Docker.
- * Alternativa a `infra/docker-compose.dev.yml` per sviluppo e test (Q-112).
+ * Per sviluppo e test (Q-112: niente Docker).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';

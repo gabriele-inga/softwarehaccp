@@ -23,6 +23,7 @@ import {
   schemaDatiPersonali,
   schemaErrore,
   schemaMieiAccessi,
+  dataLocale,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -112,7 +113,7 @@ export function rotteDatiPersonali(
       }
       void reply.header(
         'content-disposition',
-        `attachment; filename="dati-personali-${new Date().toISOString().slice(0, 10)}.json"`,
+        `attachment; filename="dati-personali-${dataLocale(new Date())}.json"`,
       );
       return reply.send({
         generatoIl: new Date().toISOString(),
