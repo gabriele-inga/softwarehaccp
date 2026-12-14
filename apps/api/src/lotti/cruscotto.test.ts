@@ -26,6 +26,13 @@ interface Cruscotto {
     residuo: number | null;
     scaduto: boolean;
   }[];
+  sottoScorta: {
+    materia: string;
+    giacenza: number;
+    minimo: number;
+    unita: string;
+    lottiNonConfrontabili: number;
+  }[];
 }
 
 const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
@@ -143,5 +150,63 @@ describe('cruscotto di produzione', () => {
       lottiBloccati: 0,
     });
     expect(vuoto.inScadenza).toEqual([]);
+  });
+
+  it('sotto scorta (F-250): solo le materie attive della sede sotto il minimo', async () => {
+    const { t, tenantId, s1, s2, amministratore } = await azienda();
+    const materia = async (nome: string, unita: string, attiva = true) => {
+      const id = randomUUID();
+      await admin`insert into materia_prima (id, tenant_id, nome, unita, attiva)
+        values (${id}, ${tenantId}, ${nome}, ${unita}, ${attiva})`;
+      return id;
+    };
+    const lotto = async (sedeId: string, materiaId: string, quantita: number, unita: string) => {
+      await admin`insert into lotto (tenant_id, sede_id, materia_prima_id, codice, quantita, unita, ricevuto_il, creato_da)
+        values (${tenantId}, ${sedeId}, ${materiaId}, ${randomUUID().slice(0, 8)}, ${quantita}, ${unita}, now(), ${amministratore.id})`;
+    };
+    // ESEMPIO – valore dimostrativo: minimi e quantità solo per la prova.
+    const minimo = async (sedeId: string, materiaId: string, m: number, unita: string) => {
+      const r = await chiama(
+        'PUT',
+        `${t}/sedi/${sedeId}/scorte-minime/${materiaId}`,
+        amministratore,
+        { minimo: m, unita },
+      );
+      expect(r.statusCode, r.body).toBe(200);
+    };
+    const farina = await materia('Farina', 'kg');
+    const uova = await materia('Uova', 'pz');
+    const sale = await materia('Sale', 'kg');
+    // Sede 1: farina sotto (5 kg su 10, più un lotto in grammi non sommato), uova sopra.
+    await lotto(s1, farina, 5, 'kg');
+    await lotto(s1, farina, 500, 'g');
+    await minimo(s1, farina, 10, 'kg');
+    await lotto(s1, uova, 12, 'pz');
+    await minimo(s1, uova, 6, 'pz');
+    // Il sale sotto scorta ma disattivato non compare.
+    await minimo(s1, sale, 1, 'kg');
+    await admin`update materia_prima set attiva = false where id = ${sale}`;
+    // Sede 2: farina sopra, uova senza lotti (sotto).
+    await lotto(s2, farina, 50, 'kg');
+    await minimo(s2, farina, 10, 'kg');
+    await minimo(s2, uova, 30, 'pz');
+
+    const cruscotto = async (sedeId: string) => {
+      const r = await chiama('GET', `${t}/sedi/${sedeId}/cruscotto-produzione`, amministratore);
+      expect(r.statusCode, r.body).toBe(200);
+      return r.json<Cruscotto>().sottoScorta;
+    };
+    expect(await cruscotto(s1)).toEqual([
+      expect.objectContaining({
+        materia: 'Farina',
+        giacenza: 5,
+        minimo: 10,
+        unita: 'kg',
+        lottiNonConfrontabili: 1,
+      }),
+    ]);
+    expect(await cruscotto(s2)).toEqual([
+      expect.objectContaining({ materia: 'Uova', giacenza: 0, minimo: 30, unita: 'pz' }),
+    ]);
   });
 });

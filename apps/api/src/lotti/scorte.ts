@@ -16,6 +16,7 @@ import {
   withTenant,
   type Db,
   type RigaScortaMinima,
+  type Tx,
 } from '@haccp/db';
 import {
   calcolaScorta,
@@ -37,6 +38,17 @@ const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: s
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 
 type Lotti = Awaited<ReturnType<typeof lottiInGiacenza>>;
+
+/** Scorte minime della sede con la giacenza calcolata (anche per il cruscotto, F-250). */
+export async function scorteDellaSede(tx: Tx, sedeId: string): Promise<ScortaMateria[]> {
+  const righe = await elencoScorteMinime(tx, sedeId);
+  const lotti = await lottiInGiacenza(
+    tx,
+    sedeId,
+    righe.map((r) => r.scorta.materiaPrimaId),
+  );
+  return righe.map((r) => scortaPubblica(r.scorta, { nome: r.materia, attiva: r.attiva }, lotti));
+}
 
 function scortaPubblica(
   s: RigaScortaMinima,
@@ -88,17 +100,7 @@ export function rotteScorte(istanza: FastifyInstance, { db }: { db: Db }): void 
       const ctx = contesto(req);
       const { sedeId } = req.params;
       richiedi(ctx, 'registri', 'lettura', sedeId);
-      const scorte = await withTenant(db, contestoDb(ctx), async (tx) => {
-        const righe = await elencoScorteMinime(tx, sedeId);
-        const lotti = await lottiInGiacenza(
-          tx,
-          sedeId,
-          righe.map((r) => r.scorta.materiaPrimaId),
-        );
-        return righe.map((r) =>
-          scortaPubblica(r.scorta, { nome: r.materia, attiva: r.attiva }, lotti),
-        );
-      });
+      const scorte = await withTenant(db, contestoDb(ctx), (tx) => scorteDellaSede(tx, sedeId));
       return {
         scorte:
           req.query.sottoScorta === true ? scorte.filter((s) => s.attiva && s.sottoScorta) : scorte,

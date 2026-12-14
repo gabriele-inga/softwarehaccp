@@ -19,7 +19,8 @@ export async function seminaScorte(ctx: ContestoDemo): Promise<void> {
   if (mozzarella) {
     // ESEMPIO – valore dimostrativo: la durata la decide l'azienda.
     await api.chiama('PATCH', `${t}/materie-prime/${mozzarella}`, { durataGiorni: 7 }, marco);
-    // ESEMPIO – valore dimostrativo: con 5 kg in giacenza risulta sotto scorta.
+    // ESEMPIO – valore dimostrativo: con 5 kg in giacenza risulta sotto scorta (riquadro del
+    // cruscotto di produzione, F-250).
     await api.chiama(
       'PUT',
       `${t}/sedi/${sedeId}/scorte-minime/${mozzarella}`,

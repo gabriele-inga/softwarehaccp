@@ -1,6 +1,7 @@
 /**
  * F-245: cruscotto di produzione e tracciabilità della sede (docs/06). Indicatori degli ultimi
  * 30 giorni, lotti prodotti al giorno e lotti in scadenza entro N giorni scelti dall'utente.
+ * Riquadro «Sotto scorta» dalle scorte minime di F-241 (F-250).
  * Sola lettura con `registri` sulla sede (come le statistiche, F-208): nessuna voce di audit.
  */
 import {
@@ -25,6 +26,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { contesto, contestoDb, richiedi } from '../tenant/ambito.js';
+import { scorteDellaSede } from './scorte.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
@@ -96,6 +98,21 @@ export function rotteCruscottoProduzione(istanza: FastifyInstance, { db }: { db:
             await lottiProdottiAlGiorno(tx, sedeId, dal),
           ),
           inScadenza,
+          // F-250: materie attive sotto la scorta minima (F-241), dalla più scoperta.
+          sottoScorta: (await scorteDellaSede(tx, sedeId))
+            .filter((s) => s.attiva && s.sottoScorta)
+            .map((s) => ({
+              materiaPrimaId: s.materiaPrimaId,
+              materia: s.materia,
+              giacenza: s.giacenza,
+              minimo: s.minimo,
+              unita: s.unita,
+              lottiNonConfrontabili: s.lottiNonConfrontabili,
+            }))
+            .sort(
+              (a, b) =>
+                a.giacenza / a.minimo - b.giacenza / b.minimo || a.materia.localeCompare(b.materia),
+            ),
         };
       });
     },
