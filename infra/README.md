@@ -94,8 +94,7 @@ generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella C
 - Stato e log (JSON, solo identificativi):
   `systemctl status haccp-api haccp-worker`, `journalctl -u haccp-api -u haccp-worker -f`.
 - Dopo una modifica di `haccp.env`: `sudo systemctl restart haccp-api haccp-worker`.
-- Salute: `/health` (processo) e `/ready` (DB e storage) su `URL_PUBBLICO`; il worker scrive il
-  battito in `/var/lib/haccp/worker-battito`. Monitoraggio esterno: F-092.
+- Salute e allarmi: vedi «Monitoraggio».
 - Comandi dell'operatore (vedi `CLAUDE.md`), con la stessa configurazione dei servizi:
 
   ```bash
@@ -103,7 +102,6 @@ generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella C
     -p WorkingDirectory=/opt/haccp/corrente/api \
     /usr/bin/node --import tsx src/ops/accessi.ts --email utente@esempio.it
   ```
-
 
 ## Backup e ripristino (F-091)
 
@@ -156,6 +154,48 @@ servizi. Al riavvio le migrazioni portano un backup vecchio alla versione instal
 3. lancia `CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh latest --con-configurazione`,
    che rimette anche `haccp.env` (segreti, SMTP, URL);
 4. sposta il DNS sul nuovo indirizzo.
+
+## Monitoraggio (F-092)
+
+**Controllo esterno (obbligatorio).** Un servizio di monitoraggio fuori dal VPS (un servizio di
+uptime con sede in UE, oppure Uptime Kuma su un'altra macchina) interroga ogni 5 minuti
+`https://<dominio>/ready` e avvisa l'operatore se la risposta non è 200 per due controlli di
+seguito. `/ready` risponde 200 solo se:
+
+- l'api risponde;
+- il database è raggiungibile;
+- la cartella dei file (o lo storage S3) funziona;
+- il **worker** ha battuto negli ultimi 120 secondi (`WORKER_BATTITO_FILE`).
+
+Così un solo controllo copre VPS, Caddy, certificato, api, database, file e worker. La risposta
+dice quale parte è in errore (`{"controlli":{"db":"ok","storage":"ok","worker":"errore"}}`),
+senza dettagli tecnici; il motivo è nel log. `/health` risponde finché il processo dell'api è
+vivo. Se il servizio di monitoraggio tratta dati personali (per esempio l'email dell'operatore),
+va aggiunto ai sub-responsabili.
+
+**Allarmi via email** a `OPERATORE_EMAIL`, mandati dal worker:
+
+| Allarme              | Quando                                                                   | Riferimento        |
+| -------------------- | ------------------------------------------------------------------------ | ------------------ |
+| `disco.pieno`        | il disco di una cartella di `DISCO_CARTELLE` è oltre `DISCO_SOGLIA_PERCENTO` (85%) | F-092, ogni ora |
+| `backup.fallito`     | backup o prova di ripristino falliti, o nessun backup riuscito da 30 ore | F-091, ogni mattina |
+| integrità audit      | la verifica della catena di audit trova un problema                      | F-128, settimanale |
+
+Ogni allarme si ripete una volta al giorno finché il problema resta. Nel log compare come
+`ALLARME …`: `journalctl -u haccp-worker | grep ALLARME`.
+
+**Errori dell'applicazione:** con `ERROR_TRACKING_DSN` (Sentry in regione UE o GlitchTip, F-015)
+gli errori imprevisti di api e worker arrivano lì, con solo identificativi; va aggiunto ai
+sub-responsabili.
+
+**Riavvio automatico:** systemd riavvia api e worker se si fermano (`Restart=always`); se
+ripartono di continuo lo si vede da `systemctl status` e il controllo esterno lo segnala.
+
+**Log:** api, worker, migrazioni, backup e Caddy scrivono nel journal di systemd
+(`journalctl -u haccp-api`, `-u haccp-worker`, `-u haccp-backup`, `-u caddy`). La rotazione è
+automatica: `/etc/systemd/journald.conf.d/haccp.conf` tiene al massimo 1 GB e 90 giorni
+(ESEMPIO da docs/10). PostgreSQL scrive in `/var/log/postgresql`, ruotato da logrotate di
+Ubuntu.
 
 ## Sviluppo
 

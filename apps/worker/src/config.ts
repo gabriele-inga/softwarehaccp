@@ -51,6 +51,16 @@ const schemaEnv = z
     ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
     // F-091: cartella con gli esiti dei backup (sul VPS /var/lib/haccp/stato-backup, scritti da root).
     BACKUP_STATO_DIR: z.string().trim().min(1).optional(),
+    // F-092: cartelle di cui controllare lo spazio su disco (separate da virgole, percorsi
+    // assoluti; sul VPS `/,/var/lib/haccp`) e soglia di occupazione dell'allarme (parametro
+    // tecnico, non un valore HACCP).
+    DISCO_CARTELLE: z
+      .string()
+      .trim()
+      .regex(/^(\/[^,\s]*)(,\/[^,\s]*)*$/, { error: 'percorsi assoluti separati da virgole' })
+      .optional()
+      .or(z.literal('')),
+    DISCO_SOGLIA_PERCENTO: z.coerce.number().int().min(1).max(99).default(85),
     // F-100: ClamAV (clamd) per la scansione dei file caricati, come nell'api.
     CLAMAV_URL: z
       .string()
@@ -124,6 +134,8 @@ export interface ConfigWorker {
   backupStatoDir?: string;
   /** F-100: indirizzo di clamd (assente: antivirus non configurato). */
   clamavUrl?: string;
+  /** F-092: cartelle e soglia del controllo dello spazio su disco (assente: nessun controllo). */
+  disco?: { cartelle: string[]; sogliaPercento: number };
   /** F-094: chiavi VAPID e contatto (assenti: notifiche push non configurate). */
   vapid?: ChiaviVapid;
 }
@@ -179,6 +191,11 @@ export function leggiConfigWorker(
         }
       : {}),
     ...(e.BACKUP_STATO_DIR ? { backupStatoDir: e.BACKUP_STATO_DIR } : {}),
+    ...(e.DISCO_CARTELLE
+      ? {
+          disco: { cartelle: e.DISCO_CARTELLE.split(','), sogliaPercento: e.DISCO_SOGLIA_PERCENTO },
+        }
+      : {}),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
       ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,

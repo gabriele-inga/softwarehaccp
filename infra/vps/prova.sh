@@ -20,6 +20,8 @@ echo '=== installazione'
 
 echo '--- /ready e /api/v1/ping attraverso Caddy'
 curl -fsS "$BASE/ready" && echo
+# F-092: `/ready` controlla anche il battito del worker.
+curl -fsS "$BASE/ready" | grep -q '"worker":"ok"'
 curl -fsS "$BASE/api/v1/ping" && echo
 echo '--- PWA e header di sicurezza'
 curl -fsSI "$BASE/" | grep -i '^content-security-policy:'

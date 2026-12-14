@@ -44,7 +44,7 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD. E2E (F-014) nel pacchetto `e2e/`: `server.ts` come `webServer` di Playwright avvia PostgreSQL embedded, api e web su porte dedicate; utenti creati con l'api reale; il codice via email si legge dalla coda `email` di pg-boss (negli E2E non c'è il worker), aziende nel DB finché non esiste la rotta |
 | Lint | ESLint (typescript-eslint strict) + Prettier; `tsc --noEmit` | DoD |
 | Log | pino (JSON), request-id, nessun dato personale nei log oltre a user_id/tenant_id | GDPR |
-| Monitoraggio | endpoint `/health` e `/ready`; controllo di disponibilità esterno (F-092); Sentry (regione UE) o GlitchTip self-hosted, opzionale | Senza dipendenze obbligatorie |
+| Monitoraggio | endpoint `/health` e `/ready` (DB, file e battito del worker, F-092) interrogato da un controllo di disponibilità esterno; allarmi email all'operatore (disco pieno, backup, integrità audit); log nel journal con rotazione (1 GB, 90 giorni ESEMPIO); Sentry (regione UE) o GlitchTip, opzionale | Senza dipendenze obbligatorie; guida in `infra/README.md` |
 | CI | GitHub Actions: lint, typecheck, test con Postgres service, E2E, build immagini | |
 
 ## Strategia multi-tenant (dettaglio)
