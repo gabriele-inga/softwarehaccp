@@ -14,7 +14,7 @@ import {
 } from '@haccp/db';
 import {
   ESITI_VERIFICA_STRUMENTO,
-  schemaContenutoProcedura,
+  schemaContenutoProceduraGrezzo,
   SEZIONI_PROCEDURA,
   TIPI_STRUMENTO,
   TIPI_VERIFICA_STRUMENTO,
@@ -38,7 +38,8 @@ export async function procedureIspezione(
     .flatMap((p) => {
       const v = inVigore.get(p.id);
       if (!v) return [];
-      const c = schemaContenutoProcedura.parse(v.contenuto);
+      // Contenuto salvato grezzo (issue #186): qui servono solo titolo e testo delle sezioni.
+      const c = schemaContenutoProceduraGrezzo.parse(v.contenuto);
       return [
         {
           id: p.id,

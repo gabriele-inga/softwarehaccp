@@ -325,11 +325,12 @@ describe('accesso dell’organo di controllo', () => {
       await admin`insert into procedura_versione (tenant_id, procedura_id, sede_id, numero, contenuto, firma_id, approvata_da, approvata_il)
         values (${tenantId}, ${id}, ${sedeId}, 1, ${admin.json({
           titolo,
-          tipologie: [],
+          tipologie: ['ristorante'],
           sezioni,
-          sezioniPiano: [],
-          modelliRegistro: [],
-          puntiControllo: [],
+          // Contenuto come lo salva l'api (grezzo: chiavi e id). Prima dava 500 (issue #186).
+          sezioniPiano: ['prerequisiti'],
+          modelliRegistro: [randomUUID()],
+          puntiControllo: [randomUUID()],
         })}, ${firma}, ${utente}, '2026-09-10T08:00:00Z')`;
     };
     await procedura('Pulizia e sanificazione', null, true);

@@ -130,6 +130,19 @@ async function azienda() {
     verifica: '',
     documenti_collegati: '',
   };
+  // Collegamenti veri della procedura: un modello di registro e un punto di controllo per sede.
+  const modelloReg = randomUUID();
+  await admin`insert into modello_registro (id, tenant_id, tipo, nome) values (${modelloReg}, ${tenantId}, 'temperatura', 'Temperature')`;
+  const punto = async (sedeId: string, nome: string) => {
+    const locale = randomUUID();
+    const id = randomUUID();
+    await admin`insert into locale (id, tenant_id, sede_id, nome) values (${locale}, ${tenantId}, ${sedeId}, ${`Cucina ${nome}`})`;
+    await admin`insert into punto_controllo (id, tenant_id, sede_id, modello_id, locale_id, nome)
+      values (${id}, ${tenantId}, ${sedeId}, ${modelloReg}, ${locale}, ${nome})`;
+    return id;
+  };
+  const cella = await punto(sede, 'Cella 1');
+  const cellaAltrove = await punto(altraSede, 'Cella altrove');
   const procedura = async (
     titolo: string,
     sedeId: string | null,
@@ -148,12 +161,10 @@ async function azienda() {
         titolo,
         tipologie: [],
         sezioni,
-        sezioniPiano: [{ chiave: 'pulizia', titolo: 'Pulizia' }],
-        modelliRegistro: [],
-        puntiControllo: [
-          { id: randomUUID(), nome: 'Cella 1', sedeId: sede },
-          { id: randomUUID(), nome: 'Cella altrove', sedeId: altraSede },
-        ],
+        // Contenuto come lo salva l'api (grezzo: chiavi e id, issue #186).
+        sezioniPiano: ['prerequisiti'],
+        modelliRegistro: [modelloReg],
+        puntiControllo: [cella, cellaAltrove],
       })}, ${firma}, ${utente}, '2026-09-10T08:00:00Z')`;
   };
   await procedura('Pulizia e sanificazione', null, true);
@@ -220,7 +231,8 @@ describe('pacchetto ispezione e NC', () => {
       versione: 2,
       approvataIl: '2026-09-10',
       approvataDa: 'Giulia',
-      sezioniPiano: ['Pulizia'],
+      sezioniPiano: ['Programmi di prerequisiti'],
+      modelliRegistro: ['Temperature'],
       puntiControllo: ['Cella 1'],
     });
     expect(d.procedure[0]?.sezioni[0]).toEqual({

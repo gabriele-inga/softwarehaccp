@@ -713,6 +713,21 @@ export const schemaContenutoProcedura = z.object({
 });
 export type ContenutoProcedura = z.infer<typeof schemaContenutoProcedura>;
 
+/**
+ * Contenuto di una versione come è salvato in `procedura_versione.contenuto` (e firmato): chiavi
+ * delle sezioni del piano e id dei collegamenti, non ancora risolti. Per mostrarlo o stamparlo si
+ * passa da `risolviContenutoProcedura` (api, worker e vista dell'ispettore: issue #186).
+ */
+export const schemaContenutoProceduraGrezzo = z.object({
+  titolo: z.string(),
+  tipologie: z.array(z.string()),
+  sezioni: schemaSezioniProcedura,
+  sezioniPiano: z.array(z.string()),
+  modelliRegistro: z.array(z.uuid()),
+  puntiControllo: z.array(z.uuid()),
+});
+export type ContenutoProceduraGrezzo = z.infer<typeof schemaContenutoProceduraGrezzo>;
+
 export const schemaVersioneProcedura = z.object({
   id: z.uuid(),
   numero: z.number().int(),

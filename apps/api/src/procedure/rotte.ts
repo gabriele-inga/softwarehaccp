@@ -18,7 +18,7 @@ import {
   audit,
   creaProcedura,
   creaVersioneProcedura,
-  elencoPiani,
+  collegamentiProcedura,
   elencoProcedure,
   leggiFirma,
   leggiProcedura,
@@ -26,9 +26,7 @@ import {
   modelliRegistroPerId,
   nomiUtenti,
   puntiControlloPerId,
-  sezioniVersione,
   versioniInVigore,
-  versioniPiano,
   versioniProcedura,
   withTenant,
   type Db,
@@ -48,12 +46,13 @@ import {
   schemaNuovaProcedura,
   schemaParametriProcedura,
   schemaProcedura,
-  schemaSezioniProcedura,
-  SEZIONI_PIANO_PARTENZA,
+  risolviContenutoProcedura,
+  schemaContenutoProceduraGrezzo,
   sezioniVuote,
   TIPOLOGIE_ATTIVITA,
   VERSIONE_CATALOGO_PROCEDURE,
   type ContenutoProcedura,
+  type ContenutoProceduraGrezzo,
   type ElencoProcedure,
   type Procedura,
   type RiepilogoProcedura,
@@ -91,63 +90,21 @@ const tipologieDi = (v: readonly string[]): TipologiaAttivita[] =>
 
 type ContenutoGrezzo = ReturnType<typeof contenutoProcedura>;
 
-const schemaContenutoGrezzo = z.object({
-  titolo: z.string(),
-  tipologie: z.array(z.string()),
-  sezioni: schemaSezioniProcedura,
-  sezioniPiano: z.array(z.string()),
-  modelliRegistro: z.array(z.uuid()),
-  puntiControllo: z.array(z.uuid()),
-});
+const schemaContenutoGrezzo = schemaContenutoProceduraGrezzo;
 
-/** Titoli delle sezioni del piano: dal piano in vigore della sede (o aziendale), poi standard. */
-async function titoliSezioniPiano(tx: Tx, sedeId: string | null): Promise<Map<string, string>> {
-  const titoli = new Map(SEZIONI_PIANO_PARTENZA.map((s) => [s.chiave, s.titolo]));
-  const piani = (await elencoPiani(tx)).filter((p) => p.sedeId === null || p.sedeId === sedeId);
-  // Prima l'aziendale, poi quello della sede (che vince).
-  piani.sort((a, b) => (a.sedeId === null ? -1 : 0) - (b.sedeId === null ? -1 : 0));
-  for (const p of piani) {
-    const v = (await versioniPiano(tx, p.id)).find((x) => x.stato === 'approvata');
-    if (!v) continue;
-    for (const s of await sezioniVersione(tx, v.id)) titoli.set(s.chiave, s.titolo);
-  }
-  return titoli;
-}
-
-/** Collegamenti risolti con i nomi (quelli non più visibili si omettono). */
+/** Collegamenti risolti con i nomi (stessa funzione del worker e della vista dell'ispettore). */
 async function contenutoPubblico(
   tx: Tx,
   sedeId: string | null,
-  c: z.infer<typeof schemaContenutoGrezzo>,
-  titoli: Map<string, string>,
+  c: ContenutoProceduraGrezzo,
 ): Promise<ContenutoProcedura> {
-  const modelli = new Map(
-    (await modelliRegistroPerId(tx, c.modelliRegistro)).map((m) => [m.id, m]),
-  );
-  const punti = new Map((await puntiControlloPerId(tx, c.puntiControllo)).map((p) => [p.id, p]));
-  return {
-    titolo: c.titolo,
-    tipologie: tipologieDi(c.tipologie),
-    sezioni: c.sezioni,
-    sezioniPiano: c.sezioniPiano.map((k) => ({ chiave: k, titolo: titoli.get(k) ?? k })),
-    modelliRegistro: c.modelliRegistro.flatMap((id) => {
-      const m = modelli.get(id);
-      return m ? [{ id, nome: m.nome }] : [];
-    }),
-    puntiControllo: c.puntiControllo.flatMap((id) => {
-      const p = punti.get(id);
-      return p && (sedeId === null || p.sedeId === sedeId)
-        ? [{ id, nome: p.nome, sedeId: p.sedeId }]
-        : [];
-    }),
-  };
+  return risolviContenutoProcedura(c, sedeId, await collegamentiProcedura(tx, sedeId, c));
 }
 
 async function versioniPubbliche(
   tx: Tx,
   p: RigaProcedura,
   righe: readonly RigaVersioneProcedura[],
-  titoli: Map<string, string>,
 ): Promise<VersioneProcedura[]> {
   const nomi = await nomiUtenti(
     tx,
@@ -162,20 +119,14 @@ async function versioniPubbliche(
       approvataIl: v.approvataIl.toISOString(),
       approvataDa: nomi.get(v.approvataDa) ?? '',
       metodoFirma: (f?.metodo ?? 'conferma_autenticata') as VersioneProcedura['metodoFirma'],
-      contenuto: await contenutoPubblico(
-        tx,
-        p.sedeId,
-        schemaContenutoGrezzo.parse(v.contenuto),
-        titoli,
-      ),
+      contenuto: await contenutoPubblico(tx, p.sedeId, schemaContenutoGrezzo.parse(v.contenuto)),
     });
   }
   return risultato;
 }
 
 async function dettaglio(tx: Tx, ctx: ContestoRichiesta, p: RigaProcedura): Promise<Procedura> {
-  const titoli = await titoliSezioniPiano(tx, p.sedeId);
-  const versioni = await versioniPubbliche(tx, p, await versioniProcedura(tx, p.id), titoli);
+  const versioni = await versioniPubbliche(tx, p, await versioniProcedura(tx, p.id));
   const inVigore = versioni[0] ?? null;
   const soloApprovata = soloInVigore(ctx);
   if (soloApprovata && !inVigore) throw nonTrovato();
@@ -196,7 +147,7 @@ async function dettaglio(tx: Tx, ctx: ContestoRichiesta, p: RigaProcedura): Prom
     contenuto:
       soloApprovata && inVigore
         ? inVigore.contenuto
-        : await contenutoPubblico(tx, p.sedeId, contenutoProcedura(p), titoli),
+        : await contenutoPubblico(tx, p.sedeId, contenutoProcedura(p)),
     inVigore,
     versioni: soloApprovata ? (inVigore ? [inVigore] : []) : versioni,
     creataDa: nomi.get(p.creataDa) ?? '',

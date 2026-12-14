@@ -6,6 +6,7 @@
  * filtri espliciti).
  */
 import {
+  collegamentiProcedura,
   elencoPiani,
   elencoProcedure,
   elencoStrumenti,
@@ -27,7 +28,8 @@ import type {
 } from '@haccp/pdf-templates';
 import {
   dataLocale,
-  schemaContenutoProcedura,
+  risolviContenutoProcedura,
+  schemaContenutoProceduraGrezzo,
   SEZIONI_PROCEDURA,
   TITOLI_SEZIONI_PROCEDURA,
 } from '@haccp/shared';
@@ -76,9 +78,17 @@ export async function datiAutocontrolloIspezione(
       return v ? [{ p, v }] : [];
     });
   const nomi = await nomiUtenti(tx, [...new Set(scelte.map((x) => x.v.approvataDa))]);
-  const procedure = scelte.map(({ p, v }): DatiProceduraPdf => {
-    const c = schemaContenutoProcedura.parse(v.contenuto);
-    return {
+  const procedure: DatiProceduraPdf[] = [];
+  for (const { p, v } of scelte) {
+    // Il contenuto salvato è grezzo (chiavi e id): si risolve come nell'api (issue #186). I
+    // titoli delle sezioni del piano sono quelli dei piani in vigore della sede dell'ispezione.
+    const grezzo = schemaContenutoProceduraGrezzo.parse(v.contenuto);
+    const c = risolviContenutoProcedura(
+      grezzo,
+      p.sedeId,
+      await collegamentiProcedura(tx, o.sedeId, grezzo),
+    );
+    procedure.push({
       titolo: c.titolo,
       aziendale: p.sedeId === null,
       versione: v.numero,
@@ -92,8 +102,8 @@ export async function datiAutocontrolloIspezione(
       modelliRegistro: c.modelliRegistro.map((x) => x.nome),
       // Solo i punti di controllo di questa sede (una procedura aziendale li elenca tutti).
       puntiControllo: c.puntiControllo.filter((x) => x.sedeId === o.sedeId).map((x) => x.nome),
-    };
-  });
+    });
+  }
 
   // Strumenti attivi e verifiche del periodo con i certificati.
   const verifiche: DatiStrumentiIspezionePdf['verifiche'] = [];

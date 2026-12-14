@@ -65,6 +65,7 @@ export * from './riesame.js';
 export * from './analisi.js';
 export * from './analisi-esempi.js';
 export * from './procedure.js';
+export * from './procedure-risolte.js'; // issue #186
 export * from './ricerca.js';
 export * from './dati-normativi/pacchetti-tipologia.js';
 export * from './questionario-piano.js';
