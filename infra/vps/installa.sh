@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # F-333: installazione e aggiornamento di produzione su un VPS Ubuntu 24.04, senza container.
 # Si lancia come root da una copia del repository alla versione da installare:
-#   sudo infra/vps/installa.sh [--antivirus]
+#   sudo infra/vps/installa.sh [--antivirus] [--senza-firewall]
 # Prima installazione: crea /etc/haccp/haccp.env con i segreti casuali; se restano valori
 # DA_COMPILARE si ferma prima di avviare i servizi (compilali e rilancia). Le variabili
 # URL_PUBBLICO, SMTP_URL, EMAIL_MITTENTE e OPERATORE_EMAIL, se presenti nell'ambiente, li
-# compilano subito, RESTIC_REPOSITORY e AWS_* quelli di /etc/haccp/backup.env (F-091). Ogni esecuzione successiva è un aggiornamento: costruisce un nuovo rilascio
-# in /opt/haccp/rilasci/, applica le migrazioni, riavvia api e worker e tiene gli ultimi 3
-# rilasci. Guida: infra/README.md.
+# compilano subito; RESTIC_REPOSITORY e AWS_* fanno lo stesso con /etc/haccp/backup.env (F-091).
+# Ogni esecuzione successiva è un aggiornamento: costruisce un nuovo rilascio in
+# /opt/haccp/rilasci/, applica le migrazioni, riavvia api e worker e tiene gli ultimi 3 rilasci.
+# Firewall (F-093): entrano solo SSH, 80 e 443; `--senza-firewall` solo se lo fa già il
+# fornitore del VPS. Guida: infra/README.md.
 set -euo pipefail
 
 ANTIVIRUS=no
+FIREWALL=${HACCP_FIREWALL:-si}
 for argomento in "$@"; do
   case "$argomento" in
     --antivirus) ANTIVIRUS=si ;;
-    *) echo "Argomento sconosciuto: $argomento (uso: installa.sh [--antivirus])" >&2; exit 2 ;;
+    --senza-firewall) FIREWALL=no ;;
+    *)
+      echo "Argomento sconosciuto: $argomento (uso: installa.sh [--antivirus] [--senza-firewall])" >&2
+      exit 2
+      ;;
   esac
 done
 [ "$(id -u)" = 0 ] || { echo 'Lancia lo script come root (sudo).' >&2; exit 1; }
@@ -34,7 +41,7 @@ casuale() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 40; }
 
 passo 'Pacchetti di sistema: PostgreSQL 16, Caddy, Node.js 22'
 apt-get update -q
-apt-get install -y -q ca-certificates curl gnupg tar postgresql-16 restic >/dev/null
+apt-get install -y -q ca-certificates curl gnupg tar postgresql-16 restic ufw unattended-upgrades >/dev/null
 install -d -m 0755 /etc/apt/keyrings
 if [ ! -f /etc/apt/sources.list.d/caddy-stable.list ]; then
   curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
@@ -180,6 +187,38 @@ install -d /etc/systemd/journald.conf.d
 install -m 0644 "$REPO/infra/vps/journald-haccp.conf" /etc/systemd/journald.conf.d/haccp.conf
 systemctl restart systemd-journald
 systemctl daemon-reload
+
+passo 'Esposizione: firewall e accesso SSH (F-093)'
+# Da Internet entrano solo SSH e Caddy (80 per il certificato e il rimando a https, 443 anche
+# in UDP per HTTP/3). PostgreSQL, api e clamd ascoltano comunque solo su 127.0.0.1.
+if [ "$FIREWALL" = si ]; then
+  ufw --force reset >/dev/null
+  ufw default deny incoming >/dev/null
+  ufw default allow outgoing >/dev/null
+  ufw allow OpenSSH >/dev/null
+  ufw allow 80/tcp >/dev/null
+  ufw allow 443/tcp >/dev/null
+  ufw allow 443/udp >/dev/null
+  ufw --force enable >/dev/null
+  ufw status verbose
+else
+  echo 'Firewall non configurato (--senza-firewall): va fatto nel pannello del fornitore del VPS.'
+fi
+# SSH solo con chiave, ma solo se una chiave c'è già: altrimenti si resterebbe chiusi fuori.
+if command -v sshd >/dev/null 2>&1; then
+  if find /root/.ssh /home/*/.ssh -maxdepth 1 -name authorized_keys -size +0 2>/dev/null | grep -q .; then
+    install -d /etc/ssh/sshd_config.d
+    install -m 0644 "$REPO/infra/vps/sshd-haccp.conf" /etc/ssh/sshd_config.d/10-haccp.conf
+    # Su Ubuntu 24.04 ssh parte su richiesta (socket): la cartella può non esserci ancora.
+    install -d -m 0755 /run/sshd
+    sshd -t
+    systemctl reload ssh.service 2>/dev/null || systemctl restart ssh.service || true
+    echo 'SSH: solo accesso con chiave (password disattivate).'
+  else
+    echo 'ATTENZIONE: nessuna chiave SSH in authorized_keys; le password SSH restano attive.' >&2
+    echo 'Aggiungi la tua chiave (ssh-copy-id) e rilancia lo script per disattivarle.' >&2
+  fi
+fi
 
 if grep -q '=DA_COMPILARE$' "$CONF/haccp.env" "$CONF/backup.env"; then
   echo

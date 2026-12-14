@@ -36,7 +36,7 @@ storage S3 compatibile in UE compilando tutte le `S3_*` in `haccp.env`.
 - 2 vCPU, **4 GB di RAM senza antivirus, 8 GB con l'antivirus** (ClamAV tiene le firme in
   memoria), 40 GB di disco più i dati: valori indicativi, da verificare con l'uso reale.
 - Un dominio con il record DNS (A/AAAA) che punta al VPS e le porte 80 e 443 raggiungibili:
-  Caddy ottiene e rinnova il certificato da solo. Firewall ed esposizione: F-093.
+  Caddy ottiene e rinnova il certificato da solo. Firewall ed esposizione: vedi «Esposizione e TLS».
 - Un account SMTP presso un provider UE per le email.
 
 ## Primo avvio
@@ -67,6 +67,37 @@ Con le notifiche push (piano Pro, F-094): genera le chiavi una volta con
 `VAPID_PRIVATE_KEY` (ed eventualmente `VAPID_CONTATTO=mailto:…`) in `haccp.env`. Il worker deve
 poter raggiungere i servizi push dei browser (`fcm.googleapis.com`,
 `updates.push.services.mozilla.com`, `web.push.apple.com`, `*.notify.windows.com`).
+
+## Esposizione e TLS (F-093)
+
+Il VPS è raggiungibile direttamente sul suo IP pubblico, senza tunnel (decisione Q-113 del
+2026-12-13). Cosa si vede da Internet:
+
+| Porta     | Servizio                                                                       |
+| --------- | ------------------------------------------------------------------------------ |
+| 22/tcp    | SSH, **solo con chiave** (password disattivate)                                |
+| 80/tcp    | Caddy: rimando a https e verifica del certificato Let's Encrypt                |
+| 443/tcp   | Caddy: l'app in HTTPS (PWA e api)                                              |
+| 443/udp   | Caddy: HTTP/3                                                                  |
+
+Tutto il resto è chiuso dal firewall (`ufw`, configurato da `installa.sh`): PostgreSQL, l'api
+(127.0.0.1:3000) e clamd ascoltano comunque solo in locale, e i file caricati si raggiungono
+solo attraverso l'api con URL firmati a scadenza breve. `prova.sh` controlla nella CI sia il
+firewall sia le porte locali.
+
+- **TLS:** con `URL_PUBBLICO=https://…` Caddy ottiene e rinnova da solo il certificato di
+  Let's Encrypt (servono il record DNS verso il VPS e le porte 80 e 443 aperte) e rimanda
+  `http://` a `https://`. Le pagine e le risposte dell'api hanno l'header HSTS (un anno,
+  sottodomini compresi), gli altri header di sicurezza sono gli stessi della PWA.
+- **SSH:** `installa.sh` disattiva le password (`/etc/ssh/sshd_config.d/10-haccp.conf`) solo se
+  trova già una chiave in `authorized_keys`; altrimenti lo segnala e lascia le password attive.
+  Prima dell'installazione copia la tua chiave: `ssh-copy-id root@<ip-del-vps>`.
+- **Firewall del fornitore:** se il pannello del VPS ha un firewall proprio, aprire le stesse
+  porte (22, 80, 443 TCP e 443 UDP). Solo se si usa quello al posto di `ufw`:
+  `installa.sh --senza-firewall`.
+- **Aggiornamenti di sistema:** Ubuntu installa da solo gli aggiornamenti di sicurezza
+  (`unattended-upgrades`, installato da `installa.sh` e attivo di default su Ubuntu); i riavvii del kernel restano manuali
+  (`sudo reboot` in un momento tranquillo: i servizi ripartono da soli).
 
 ## Aggiornamento
 

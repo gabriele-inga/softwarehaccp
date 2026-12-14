@@ -29,6 +29,13 @@ curl -fsS "$BASE/qualsiasi/rotta" | grep -q '<div id="root">'
 echo '--- PostgreSQL e api ascoltano solo su 127.0.0.1 / ::1'
 esposte=$(ss -ltnH | awk '{print $4}' | grep -E ':(5432|3000)$' | grep -vE '^(127\.0\.0\.1|\[::1\]):' || true)
 test -z "$esposte" || { echo "porte esposte all'esterno: $esposte"; exit 1; }
+if [ "${HACCP_FIREWALL:-si}" != no ]; then
+  echo '--- firewall: in ingresso solo SSH, 80 e 443 (F-093)'
+  ufw status | grep -q '^Status: active'
+  aperte=$(ufw status verbose | awk '/ALLOW/ {print $1}' | sort -u | tr '\n' ' ')
+  test "$aperte" = '22/tcp 443/tcp 443/udp 80/tcp ' || { echo "regole inattese: $aperte"; exit 1; }
+  ufw status verbose | grep -q 'deny (incoming)'
+fi
 echo '--- configurazione e file solo per i servizi'
 test "$(stat -c %a /etc/haccp/haccp.env)" = 600
 test "$(stat -c %a /etc/haccp/migra.env)" = 600
