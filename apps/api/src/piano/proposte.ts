@@ -42,6 +42,7 @@ import {
   richiedi,
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
+import { soloVersioneInVigore } from './in-vigore.js';
 import { versioniPubbliche } from './revisioni.js';
 
 const errori = {
@@ -95,6 +96,8 @@ export async function proponiAggiornamento(
 async function pianoVisibile(tx: Tx, ctx: ContestoRichiesta, pianoId: string) {
   const p = await leggiPiano(tx, pianoId);
   if (!p || !can(ctx, 'piano', 'lettura', p.sedeId ?? undefined)) throw nonTrovato();
+  // F-332: le proposte riguardano la prossima revisione, non la versione in vigore.
+  if (soloVersioneInVigore(ctx)) throw nonTrovato();
   return p;
 }
 

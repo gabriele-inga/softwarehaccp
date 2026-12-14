@@ -1,0 +1,21 @@
+# F-333: migrazioni del database (ruoli, schema, RLS, coda dei job), idempotenti. Le avviano
+# haccp-api e haccp-worker prima di partire (Requires), quindi a ogni riavvio e aggiornamento.
+[Unit]
+Description=HACCP - migrazioni del database
+Wants=postgresql.service
+After=postgresql.service network.target
+
+[Service]
+Type=oneshot
+User=haccp
+Group=haccp
+WorkingDirectory=/opt/haccp/corrente/db
+# Le credenziali del superutente (migra.env) servono solo qui.
+EnvironmentFile=/etc/haccp/haccp.env
+EnvironmentFile=/etc/haccp/migra.env
+ExecStart=/usr/bin/node --import tsx scripts/migra.ts
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes

@@ -1,4 +1,5 @@
 /** Manutenzioni (F-048): piani, interventi, prossima data, NC facoltativa, permessi, audit. */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -139,7 +140,7 @@ describe('manutenzioni', () => {
 
   it('scadenze (F-157): piani scaduti o nel preavviso in /scadenze e nel cruscotto', async () => {
     const { t, s1, s2, amministratore, membro } = await azienda();
-    const giorno = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const giorno = (n: number) => dataLocale(new Date(Date.now() + n * 86_400_000));
     const a = (
       await chiama('POST', `${t}/sedi/${s1}/attrezzature`, amministratore, { nome: 'Forno' })
     ).json<{ id: string }>();

@@ -113,8 +113,11 @@ request e a mano ("Run workflow"). Lo stato è nel badge in cima a questo file e
 - **Build della PWA**: `pnpm --filter @haccp/web build`;
 - **E2E**: `pnpm e2e` (desktop e mobile 360×740, PostgreSQL embedded); se fallisce, il report di
   Playwright resta scaricabile per 7 giorni tra gli artefatti del run;
-- **Stack di produzione (Docker)**: `infra/smoke-test.sh` costruisce le immagini e avvia
-  `infra/docker-compose.prod.yml` da zero (`/ready`, PWA, rete interna, file, PDF; F-090);
+- **Installazione sul VPS** (workflow a parte, `.github/workflows/vps.yml`: su `master` e sulle
+  PR che cambiano `infra/`, le dipendenze o la configurazione di api e worker):
+  `infra/vps/prova.sh` installa da zero sul runner Ubuntu 24.04 con `infra/vps/installa.sh` e
+  controlla `/ready`, PWA e header, porte solo locali, file, PDF e un secondo giro come
+  aggiornamento (F-333);
 - **Audit delle dipendenze**: `pnpm audit --audit-level high` (fallisce con vulnerabilità alte o
   critiche; una dipendenza indiretta vulnerabile si corregge con `pnpm.overrides` in
   `package.json`).
@@ -122,8 +125,9 @@ request e a mano ("Run workflow"). Lo stato è nel badge in cima a questo file e
 Node arriva da `.nvmrc`, pnpm da `packageManager`; la cache dello store pnpm è attiva in tutti i
 job.
 
-## Produzione self-hosted
+## Produzione su VPS
 
-Immagini Docker e `infra/docker-compose.prod.yml` (Caddy, api, worker, PostgreSQL, storage S3,
-job di migrazione): guida in [`infra/README.md`](infra/README.md).
+Senza container, su un VPS Ubuntu 24.04 in UE: `sudo infra/vps/installa.sh` installa PostgreSQL
+16, Caddy, Node 22 e Chromium e avvia api e worker con systemd (F-333). Guida in
+[`infra/README.md`](infra/README.md).
 

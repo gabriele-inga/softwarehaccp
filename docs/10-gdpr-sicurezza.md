@@ -8,7 +8,7 @@
 | Azienda cliente (tenant) | **Titolare** dei dati di dipendenti, registri, documenti |
 | Noi (fornitore SaaS, anche in self-hosting) | **Responsabile** ex art. 28 → serve un DPA con ogni cliente |
 | Consulente esterno | Autonomo titolare o responsabile del cliente, secondo il suo contratto (da definire con il legale) |
-| Sub-responsabili | Solo quelli effettivamente usati: provider SMTP, eventuale Cloudflare (tunnel), storage di backup off-site, Sentry (se attivato). Elenco pubblicato e aggiornato |
+| Sub-responsabili | Solo quelli effettivamente usati: provider SMTP, storage di backup off-site, Sentry (se attivato). Elenco pubblicato e aggiornato |
 
 ## Dati trattati e minimizzazione
 | Categoria | Esempi | Note |
@@ -38,7 +38,7 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 | Audit log | Nessuna cancellazione automatica | Q-005 |
 | Sessioni scadute, token | Eliminati dopo 30 giorni (ESEMPIO) dal job notturno `pulizia-auth` del worker (F-120), soglia `PULIZIA_AUTH_GIORNI` | tecnico |
 | Log applicativi | 90 giorni (ESEMPIO) | tecnico |
-| Export generati | Link valido 7 giorni, file eliminato dopo 30 (ESEMPIO) | tecnico |
+| Export generati | Scaricabile per 7 giorni (`GIORNI_VALIDITA_EXPORT`), poi il PDF è eliminato dal job orario `pulizia-export` (F-162); la richiesta resta senza file. Durata confermata da Robert il 2026-12-13 | tecnico |
 | Tenant disdetto | Sola lettura per N giorni → export → cancellazione (Q-204). Tecnicamente (F-122): il periodo di sola lettura usa lo stato `sospeso`; `disdetto` = servizio cessato, tenant inaccessibile in attesa della cancellazione | da confermare |
 | Backup | Ciclo di rotazione (vedi `04-architettura.md`) | Q-206 |
 
@@ -63,8 +63,8 @@ Nessuna categoria particolare (art. 9) prevista. Se un cliente ne carica, resta 
 
 **Infrastruttura (self-hosted)**
 - Disco cifrato (LUKS/BitLocker), aggiornamenti automatici di sicurezza del sistema operativo, firewall (solo tunnel in uscita o 443), SSH solo a chiave.
-- Postgres e lo storage S3 (SeaweedFS) **non esposti** su Internet (solo rete Docker interna senza uscita; i file passano da Caddy con URL firmati).
-- Backup cifrati (restic), copia off-site, test di restore mensile.
+- Postgres e l'api **non esposti** su Internet: ascoltano solo su 127.0.0.1 del VPS, davanti c'è Caddy (F-333, verificato da `infra/vps/prova.sh`); i file stanno su disco in `/var/lib/haccp/file` e passano dall'api con URL firmati a scadenza breve.
+- Backup cifrati (restic) ogni notte in un altro datacenter UE, conservati circa 90 giorni (ESEMPIO, Q-206), prova di ripristino mensile automatica con allarme (F-091, `infra/README.md`). I dati cancellati dall'app restano nei backup fino alla loro rotazione.
 - UPS consigliato; monitoraggio di uptime ed errori.
 
 **Organizzative (da predisporre, non codice)**

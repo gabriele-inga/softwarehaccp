@@ -15,7 +15,7 @@ const schemaEnv = z
     PULIZIA_AUTH_GIORNI: giorni.default(30),
     ANCORAGGIO_AUDIT_DIR: z.string().trim().min(1).optional(),
     // Email (F-009). In sviluppo `console://` (F-133, default: email stampate nel terminale)
-    // oppure Mailpit di infra/docker-compose.dev.yml (`smtp://127.0.0.1:1025`).
+    // oppure un server SMTP di prova (per esempio Mailpit su `smtp://127.0.0.1:1025`).
     SMTP_URL: z
       .string()
       .refine(
@@ -49,13 +49,23 @@ const schemaEnv = z
       )
       .optional(),
     ERROR_TRACKING_AMBIENTE: z.string().trim().min(1).optional(),
-    // F-091: cartella con gli esiti del servizio di backup (volume condiviso in sola lettura).
+    // F-091: cartella con gli esiti dei backup (sul VPS /var/lib/haccp/stato-backup, scritti da root).
     BACKUP_STATO_DIR: z.string().trim().min(1).optional(),
+    // F-092: cartelle di cui controllare lo spazio su disco (separate da virgole, percorsi
+    // assoluti; sul VPS `/,/var/lib/haccp`) e soglia di occupazione dell'allarme (parametro
+    // tecnico, non un valore HACCP).
+    DISCO_CARTELLE: z
+      .string()
+      .trim()
+      .regex(/^(\/[^,\s]*)(,\/[^,\s]*)*$/, { error: 'percorsi assoluti separati da virgole' })
+      .optional()
+      .or(z.literal('')),
+    DISCO_SOGLIA_PERCENTO: z.coerce.number().int().min(1).max(99).default(85),
     // F-100: ClamAV (clamd) per la scansione dei file caricati, come nell'api.
     CLAMAV_URL: z
       .string()
       .trim()
-      // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+      // Vuoto = non configurato (l'esempio di configurazione del VPS la lascia vuota).
       .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
       .optional(),
     // F-094: chiavi VAPID delle notifiche push (base64url), insieme o nessuna. Vuote = push
@@ -96,6 +106,14 @@ const schemaEnv = z
       if (env[k] === undefined)
         c.addIssue({ code: 'custom', path: [k], message: 'obbligatoria in produzione' });
     }
+    // F-333: file su disco in produzione solo in una cartella esplicita, come nell'api.
+    if (!env.S3_ENDPOINT && !env.FILE_CARTELLA?.startsWith('/')) {
+      c.addIssue({
+        code: 'custom',
+        path: ['FILE_CARTELLA'],
+        message: 'in produzione serve un percorso assoluto (oppure S3)',
+      });
+    }
   });
 
 export interface ConfigWorker {
@@ -116,6 +134,8 @@ export interface ConfigWorker {
   backupStatoDir?: string;
   /** F-100: indirizzo di clamd (assente: antivirus non configurato). */
   clamavUrl?: string;
+  /** F-092: cartelle e soglia del controllo dello spazio su disco (assente: nessun controllo). */
+  disco?: { cartelle: string[]; sogliaPercento: number };
   /** F-094: chiavi VAPID e contatto (assenti: notifiche push non configurate). */
   vapid?: ChiaviVapid;
 }
@@ -171,6 +191,11 @@ export function leggiConfigWorker(
         }
       : {}),
     ...(e.BACKUP_STATO_DIR ? { backupStatoDir: e.BACKUP_STATO_DIR } : {}),
+    ...(e.DISCO_CARTELLE
+      ? {
+          disco: { cartelle: e.DISCO_CARTELLE.split(','), sogliaPercento: e.DISCO_SOGLIA_PERCENTO },
+        }
+      : {}),
     errori: {
       ...(e.ERROR_TRACKING_DSN ? { dsn: e.ERROR_TRACKING_DSN } : {}),
       ambiente: e.ERROR_TRACKING_AMBIENTE ?? e.NODE_ENV,

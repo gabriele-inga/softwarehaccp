@@ -195,6 +195,8 @@ const voceV1 = {
 const V2 = 'b2b20000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PR1 = 'c3c30000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let proposteAperte: unknown[] = [];
+// F-332: per il Dipendente le proposte rispondono «non trovato».
+let proposteNonTrovate = false;
 /** F-153: bozza senza fasi (il questionario si propone solo lì). */
 let senzaFasi = false;
 const riesameVuoto = {
@@ -266,7 +268,10 @@ function rispondi(livello = 'gestione', modificabile = true, stato = 'bozza') {
           pericoli,
           puntiCritici: [puntoCritico],
         }),
-      [`GET /piani/${P1}/proposte`]: () => json({ proposte: proposteAperte }),
+      [`GET /piani/${P1}/proposte`]: () =>
+        proposteNonTrovate
+          ? json({ codice: 'NON_TROVATO', messaggio: 'Risorsa non trovata' }, 404)
+          : json({ proposte: proposteAperte }),
       [`GET /versioni/${V1}/prodotti`]: () => json(prodottiVersione),
       [`POST /piani/${P1}/proposte/prepara`]: () =>
         json({ ...voceV1, id: V2, numero: 2, noteRevisione: 'Aggiornamenti proposti' }),
@@ -928,5 +933,15 @@ describe('piano HACCP', () => {
       await screen.findByText(/approvata prima che il piano includesse le schede dei prodotti/),
     ).toBeDefined();
     expect(screen.getByText(/come erano all’approvazione/)).toBeDefined();
+  });
+
+  it('F-332: Dipendente sulla versione in vigore: niente proposte, niente errori', async () => {
+    proposteNonTrovate = true;
+    rispondi('lettura', false, 'approvata');
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    expect(await screen.findByRole('heading', { name: 'Descrizione dei prodotti' })).toBeDefined();
+    expect(screen.queryByText(/proposte? di aggiornamento/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova revisione' })).toBeNull();
   });
 });

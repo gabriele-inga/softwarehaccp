@@ -48,6 +48,7 @@ import {
   schemaParametriManualeAutocontrollo,
   intestazioneExport,
   LOGO_MAX_BYTE_EXPORT,
+  dataLocale,
 } from '@haccp/shared';
 import { exportCompleto } from './export-completo.js';
 import { archiviaCompilazione } from './export-archivio.js';
@@ -241,7 +242,7 @@ const nomeFile = (e: RigaExport, adesso: Date, estensione: string) => {
   const a = schemaParametriAllergeniMenu.safeParse(e.parametri);
   if (a.success)
     return `allergeni-${a.data.formato}-versione-${String(a.data.versione)}.${estensione}`;
-  return `${tipo}-${adesso.toISOString().slice(0, 10)}.${estensione}`;
+  return `${tipo}-${dataLocale(adesso)}.${estensione}`;
 };
 
 async function intestazioneDi(
