@@ -1,7 +1,8 @@
 /**
  * F-134: storage su disco per sviluppo e demo, senza S3. Stesso contratto di
  * `archivioS3`: il browser carica e scarica con URL firmati (HMAC, scadenza) che però puntano
- * all'api stessa (`/api/v1/file-locali/…`). Mai attivo in produzione (lo impedisce la config).
+ * all'api stessa (`/api/v1/file-locali/…`). In produzione (F-333, VPS senza container) solo con
+ * `FILE_CARTELLA` assoluta, imposta dalla config.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { constants } from 'node:fs';

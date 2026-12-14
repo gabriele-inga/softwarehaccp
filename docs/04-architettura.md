@@ -7,13 +7,13 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
  Smartphone / Tablet / PC (PWA)
         │  HTTPS
         ▼
- [Cloudflare Tunnel o IP pubblico] ──► Caddy (TLS, header di sicurezza, compressione)
+ [IP pubblico del VPS UE]  ──► Caddy (TLS, header di sicurezza, compressione)
                                           ├── /        → file statici web (React PWA)
                                           └── /api/*   → api (Fastify, Node 22)
                                                         │
                         ┌───────────────────────────────┼─────────────────────┐
                         ▼                               ▼                     ▼
-                 PostgreSQL 16 (RLS)       SeaweedFS (S3, file)    SMTP (email)
+                 PostgreSQL 16 (RLS)       File su disco (F-333)    SMTP (email)
                         ▲
                         │ pg-boss (code su Postgres)
                   worker (Node 22): scheduler controlli attesi, notifiche, email, PDF (Chromium)
@@ -35,16 +35,16 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 | Auth | Better Auth (self-hosted, cookie httpOnly `SameSite=Lax`, sessioni in DB); verifica in due passaggi con codice via email per i ruoli scelti dall'azienda (F-236, al posto della TOTP di F-011); PIN operatore via plugin custom | Dati nel nostro DB, nessun costo per utente (Q-103) |
 | Password/PIN | argon2id | Standard attuale |
 | Autorizzazione | RBAC + override per sede in `packages/shared/src/permessi.ts`, verificato nel service | Una sola fonte di verità, testabile |
-| Storage | S3 compatibile: SeaweedFS in self-hosting (F-090: al posto di MinIO, le cui immagini community non sono più distribuite); qualsiasi S3 UE su VPS. URL firmati a scadenza breve; SHA-256 salvato | Portabile. Implementazione (F-012): AWS SDK v3 path-style dietro l'interfaccia `ArchivioFile` (`apps/api/src/file/archivio.ts`); il browser carica e scarica direttamente con URL firmati di 5 minuti (endpoint pubblico `S3_ENDPOINT_PUBBLICO` se diverso da quello interno); chiavi `t/<tenant>/<file>`; l'api rilegge l'oggetto solo alla conferma. Tipi ammessi: PDF, JPEG, PNG, WebP, riconosciuti dai primi byte; dimensione massima `FILE_DIMENSIONE_MAX_MB`. In sviluppo/demo senza S3 (F-134): `archivioLocale` su disco (`FILE_CARTELLA`) con URL firmati HMAC serviti dall'api su `/api/v1/file-locali/…` (esclusi dal controllo anti-CSRF: li protegge la firma); mai in produzione |
+| Storage | File su disco del VPS (F-333: cartella `FILE_CARTELLA` assoluta, inclusa nei backup) oppure qualsiasi S3 compatibile UE. URL firmati a scadenza breve; SHA-256 salvato | Portabile. Implementazione (F-012): AWS SDK v3 path-style dietro l'interfaccia `ArchivioFile` (`apps/api/src/file/archivio.ts`); il browser carica e scarica direttamente con URL firmati di 5 minuti (endpoint pubblico `S3_ENDPOINT_PUBBLICO` se diverso da quello interno); chiavi `t/<tenant>/<file>`; l'api rilegge l'oggetto solo alla conferma. Tipi ammessi: PDF, JPEG, PNG, WebP, riconosciuti dai primi byte; dimensione massima `FILE_DIMENSIONE_MAX_MB`. Senza S3 (F-134, in produzione dal 2026-12-14 con F-333): `archivioLocale` su disco (`FILE_CARTELLA`) con URL firmati HMAC serviti dall'api su `/api/v1/file-locali/…` (esclusi dal controllo anti-CSRF: li protegge la firma); in produzione la config vuole un percorso assoluto. SeaweedFS e la compose di F-090 sono stati tolti con Docker (Q-112, decisione del 2026-12-13) |
 | Anteprima dei file | Visualizzatore unico `AnteprimaFile` (F-237, `apps/web/src/componenti/anteprima/`): il browser legge il contenuto con `fetch` dall'URL firmato (il `Content-Disposition: attachment` non scarica nulla) e riconosce il tipo dai primi byte. PDF con **pdf.js** (`pdfjs-dist`, build legacy con polyfill per i browser meno recenti, pagina per pagina su canvas, worker della stessa origine), immagini con zoom, Word `.docx` convertito con **mammoth** e ricostruito con una lista di elementi ammessi (`sanifica.ts`), testo/CSV/JSON come testo semplice, ZIP come elenco dei file; `.doc` e tipi sconosciuti solo metadati + "Scarica". HTML/SVG mai interpretati. Motori caricati solo all'apertura (import dinamico, fuori dalla precache della PWA) | Niente iframe/`object`: Safari iOS e Chrome Android non mostrano i PDF incorporati e la CSP resta invariata (`frame-src`/`object-src` chiusi, `frame-ancestors 'none'`). Nessuno scaricamento automatico: "Scarica" chiede un nuovo URL (evento `scarica`) |
 | Code/job | pg-boss | Nessun Redis (Q-111) |
-| Email | Nodemailer via SMTP (provider UE in prod, Mailpit in dev); template in italiano. Invio **solo dal worker** con il job `email` (F-009): i dati in coda sono `{ modello, destinatario: { utenteId }, parametri }`, l'indirizzo si legge dal DB all'invio (utente attivo) | Semplice |
+| Email | Nodemailer via SMTP (provider UE in prod; in dev le email si stampano nel terminale, F-133); template in italiano. Invio **solo dal worker** con il job `email` (F-009): i dati in coda sono `{ modello, destinatario: { utenteId }, parametri }`, l'indirizzo si legge dal DB all'invio (utente attivo) | Semplice |
 | PDF | Playwright/Chromium nel worker, template HTML in `packages/pdf-templates` | Layout ricchi, CSS di stampa (Q-110) |
 | i18n | i18next con namespace; solo `it` (Q-109). Testi in `apps/web/src/i18n/it.ts` con chiavi tipizzate; un test (`testi-hardcoded.test.ts`) vieta testo JSX e `aria-label`/`title`/`alt`/`placeholder` letterali nei componenti | Predisposto per altre lingue |
 | Test | Vitest (unit + integrazione su Postgres reale), Playwright (E2E desktop + viewport mobile), axe-core | DoD. E2E (F-014) nel pacchetto `e2e/`: `server.ts` come `webServer` di Playwright avvia PostgreSQL embedded, api e web su porte dedicate; utenti creati con l'api reale; il codice via email si legge dalla coda `email` di pg-boss (negli E2E non c'è il worker), aziende nel DB finché non esiste la rotta |
 | Lint | ESLint (typescript-eslint strict) + Prettier; `tsc --noEmit` | DoD |
 | Log | pino (JSON), request-id, nessun dato personale nei log oltre a user_id/tenant_id | GDPR |
-| Monitoraggio | endpoint `/health` e `/ready`; Uptime Kuma (self-hosted); Sentry (regione UE) o GlitchTip self-hosted, opzionale | Senza dipendenze obbligatorie |
+| Monitoraggio | endpoint `/health` e `/ready`; controllo di disponibilità esterno (F-092); Sentry (regione UE) o GlitchTip self-hosted, opzionale | Senza dipendenze obbligatorie |
 | CI | GitHub Actions: lint, typecheck, test con Postgres service, E2E, build immagini | |
 
 ## Strategia multi-tenant (dettaglio)
@@ -86,24 +86,23 @@ Decisioni: Q-101 (stack), Q-102 (multi-tenant), Q-103 (auth), Q-104/Q-113 (hosti
 - Conflitti: le registrazioni sono append-only, quindi non ci sono conflitti di aggiornamento. Se il punto di controllo è stato disattivato nel frattempo, la registrazione viene accettata e marcata con un avviso.
 - Pro: cache completa dei dati di riferimento, pagina di stato della sincronizzazione, gestione del cambio utente con coda non vuota.
 
-## Deploy self-hosted (Q-104)
-- **Ambiente consigliato:** macchina sempre accesa con **Linux** (Ubuntu Server LTS / Debian) oppure una VM Linux. Su Windows è possibile Docker Desktop + WSL2, ma è meno affidabile come server 24/7.
-- `infra/docker-compose.prod.yml` (F-090, guida in `infra/README.md`, immagini da `infra/docker/Dockerfile` con `pnpm deploy --prod`; il worker parte dall'immagine ufficiale di Playwright): `caddy` (`web`: serve anche gli statici del web con gli header di sicurezza e inoltra `/api`, `/health`, `/ready` e `/haccp/*` dello storage; rete `dati` interna per DB e storage), `api`, `worker`, `postgres`, `storage` (SeaweedFS, S3) con `storage-init` (bucket e versioning), `uptime-kuma`, `backup` (restic + cron), job `migrate`.
-- Esposizione (Q-113, default): **Cloudflare Tunnel** (`cloudflared`), nessuna porta aperta sul router. Alternativa: port forwarding 443 + DNS dinamico + Caddy con Let's Encrypt.
-- Disco cifrato (LUKS / BitLocker) e UPS consigliati.
-- **Piano B:** la stessa compose gira su una VPS UE (Hetzner/Scaleway/OVH) senza modifiche; migrazione = restore del backup + cambio DNS.
-- Aggiornamenti: immagini con tag di versione; le migrazioni girano nel job `migrate` prima dell'avvio di `api`.
+## Deploy su VPS UE senza container (Q-104, Q-112, F-333)
+- **Ambiente:** un VPS in UE (Hetzner/Scaleway/OVH o simili) con **Ubuntu 24.04**; 2 vCPU, 4 GB di RAM senza antivirus, 8 GB con l'antivirus (valori indicativi, da verificare con l'uso reale). Niente server in casa, niente tunnel né UPS (decisione del 2026-12-13).
+- **Installazione e aggiornamento:** `infra/vps/installa.sh` (guida in `infra/README.md`): pacchetti di sistema (PostgreSQL 16 di Ubuntu, Caddy dal repository ufficiale, Node 22 da NodeSource, ClamAV facoltativo con `--antivirus`), rilascio costruito in `/opt/haccp/rilasci/<data-ora>` con `pnpm deploy --prod` per api, worker e db più la build della PWA, collegamento `/opt/haccp/corrente`, Chromium dei PDF scaricato da Playwright alla versione di `playwright-core`. Servizi systemd `haccp-api`, `haccp-worker` (utente `haccp`, file system in sola lettura tranne `/var/lib/haccp`) e `haccp-migra` (migrazioni idempotenti prima di ogni avvio, unico a ricevere il superutente del DB). Configurazione in `/etc/haccp/*.env`, leggibile solo da root.
+- **Rete:** solo Caddy ascolta su 80/443; api (127.0.0.1:3000), PostgreSQL e clamd solo in locale. Firewall e TLS pubblico: F-093.
+- **Prova:** `infra/vps/prova.sh` su un runner Ubuntu pulito a ogni CI (installazione, controlli, secondo giro come aggiornamento).
+- **Ripristino su un altro VPS:** stessa installazione + restore del backup (F-091) + cambio DNS.
 
 ## Backup e restore
 - Postgres: `pg_dump` giornaliero cifrato + WAL archiving (PITR) se possibile. Retention ESEMPIO: 7 giornalieri, 4 settimanali, 12 mensili (Q-206).
-- Storage S3 (SeaweedFS): versioning attivo sul bucket dove supportato, copia restic.
+- File caricati: la cartella `FILE_CARTELLA` (`/var/lib/haccp/file`) nella copia restic (con uno storage S3: versioning sul bucket dove supportato).
 - Ancore della catena di audit (F-123): la cartella `ANCORAGGIO_AUDIT_DIR` del worker va inclusa nel backup off-site e **non** deve stare sullo stesso volume del DB.
 - **Off-site obbligatorio:** restic verso uno storage esterno (S3 UE o disco in un'altra sede, Q-113), cifrato con una chiave tenuta separata.
 - **Test di restore automatico** mensile su un DB temporaneo, con esito loggato e alert se fallisce.
 
 ## Ambiente di sviluppo
 - Node 22 LTS, pnpm via `corepack enable`.
-- `infra/docker-compose.dev.yml`: Postgres 16, SeaweedFS (S3), Mailpit, ClamAV. **Docker è necessario** per i test di integrazione (Q-112; oggi non installato sulla macchina di sviluppo).
+- Nessun servizio da installare: `pnpm demo` (tutto in locale), `pnpm db:locale` (PostgreSQL 16 embedded per `pnpm dev`), `pnpm test` ed E2E avviano da soli un PostgreSQL embedded. Docker non serve (Q-112, F-333).
 
 ## Sicurezza (sintesi — dettagli in `10-gdpr-sicurezza.md`)
 TLS ovunque, header di sicurezza (CSP stretta, HSTS, frame-ancestors none; l'unica risposta HTML dell'api, l'anteprima del manuale F-210, ha una CSP propria ancora senza script e con `frame-ancestors 'none'`, mostrata nella PWA in un iframe `sandbox=""` via `srcdoc` che eredita la CSP della PWA: nessuna modifica agli header globali), rate limiting e blocco temporaneo dopo N tentativi (limitatore in memoria, F-082), protezione CSRF (cookie SameSite + header custom obbligatorio sulle mutazioni), validazione Zod su ogni input, upload con controllo di tipo/dimensione (antivirus nel Pro), segreti in `.env` non versionato, dipendenze controllate (`pnpm audit`, Renovate).

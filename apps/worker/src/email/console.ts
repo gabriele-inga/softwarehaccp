@@ -1,7 +1,7 @@
 /**
  * F-133: trasporto email di sviluppo. Non invia nulla: stampa nel terminale del worker
  * destinatario, oggetto e testo (con i collegamenti), così verifica email e recupero password
- * si provano in locale senza Mailpit né Docker. La configurazione lo rifiuta in produzione.
+ * si provano in locale senza un server SMTP di prova. La configurazione lo rifiuta in produzione.
  */
 import type { SendMailOptions, Transporter } from 'nodemailer';
 

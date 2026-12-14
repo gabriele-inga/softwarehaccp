@@ -12,8 +12,9 @@ const schemaEnv = z.object({
   AUTH_BASE_URL: z.url(),
   NODE_ENV: z.string().optional(),
   /**
-   * F-012: storage S3 compatibile (SeaweedFS in self-hosting). Obbligatorio in produzione; fuori
-   * produzione, se S3_ENDPOINT manca, i file vanno su disco in FILE_CARTELLA (F-134).
+   * F-012: storage S3 compatibile, facoltativo. Senza S3_ENDPOINT i file vanno su disco in
+   * FILE_CARTELLA (F-134); in produzione (F-333, VPS senza container) la cartella va indicata
+   * con un percorso assoluto, oppure si configura S3.
    */
   S3_ENDPOINT: z.url().optional(),
   /** Endpoint raggiunto dal browser negli URL firmati, se diverso da S3_ENDPOINT. */
@@ -47,7 +48,7 @@ const schemaEnv = z.object({
   CLAMAV_URL: z
     .string()
     .trim()
-    // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+    // Vuoto = non configurato (l'esempio di configurazione del VPS la lascia vuota).
     .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
     .optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
@@ -60,7 +61,7 @@ const schemaEnv = z.object({
   VAPID_PUBLIC_KEY: z
     .string()
     .trim()
-    // Vuota = non configurata (la compose di produzione passa la variabile anche vuota).
+    // Vuota = non configurata (l'esempio di configurazione del VPS la lascia vuota).
     .refine(
       (v) =>
         v === '' || (/^[A-Za-z0-9_-]{87}$/.test(v) && Buffer.from(v, 'base64url').length === 65),
@@ -120,11 +121,15 @@ export function leggiConfigApi(env: Record<string, string | undefined> = process
   const e = risultato.data;
   const produzione = e.NODE_ENV === 'production';
   const s3 = [e.S3_ENDPOINT, e.S3_BUCKET, e.S3_ACCESS_KEY, e.S3_SECRET_KEY];
-  if ((produzione || e.S3_ENDPOINT) && s3.some((v) => v === undefined)) {
+  if (e.S3_ENDPOINT && s3.some((v) => v === undefined)) {
     throw new Error(
-      `Configurazione api non valida — S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY: ${
-        produzione ? 'obbligatorie in produzione' : 'vanno impostate insieme'
-      }`,
+      'Configurazione api non valida — S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY: vanno impostate insieme',
+    );
+  }
+  // F-333: in produzione i file su disco solo in una cartella esplicita (mai quella del repo).
+  if (produzione && !e.S3_ENDPOINT && !e.FILE_CARTELLA?.startsWith('/')) {
+    throw new Error(
+      'Configurazione api non valida — FILE_CARTELLA: in produzione serve un percorso assoluto (oppure S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY, S3_SECRET_KEY)',
     );
   }
   if (produzione && e.LIMITI_ACCESSO === 'disattivati') {

@@ -1,28 +1,20 @@
-# F-090: unico punto di ingresso (api, storage dei file e PWA). Con DOMINIO=registri.esempio.it
-# Caddy ottiene e rinnova il certificato TLS da solo (porte 80 e 443 raggiungibili); senza,
-# ascolta in HTTP sulla porta 80
-# (prova in locale o dietro un tunnel che termina il TLS, Q-113).
+# F-090, F-333: unico punto di ingresso del VPS (api e PWA), installato da infra/vps/installa.sh
+# in /etc/caddy/Caddyfile. DOMINIO lo imposta l'unità di systemd (caddy.service.d/haccp.conf):
+# con DOMINIO=registri.esempio.it Caddy ottiene e rinnova il certificato TLS da solo (porte 80 e
+# 443 raggiungibili); senza, ascolta in HTTP sulla porta 80 (prove).
 {$DOMINIO::80} {
 	encode zstd gzip
 
 	# API e controlli di salute.
 	@api path /api/* /health /ready
 	handle @api {
-		reverse_proxy api:3000
+		reverse_proxy 127.0.0.1:3000
 	}
 
-	# Storage dei file (S3, SeaweedFS): gli URL firmati puntano allo stesso host con il bucket
-	# nel percorso; l'header Host passa invariato, così la firma resta valida.
-	handle /haccp/* {
-		request_body {
-			max_size 1GB
-		}
-		reverse_proxy storage:8333
-	}
-
-	# PWA: file statici, ogni altro percorso torna a index.html (rotte del client).
+	# PWA: file statici del rilascio corrente, ogni altro percorso torna a index.html (rotte del
+	# client). I file caricati passano dall'api (/api/v1/file-locali/…, URL firmati).
 	handle {
-		root * /srv
+		root * /opt/haccp/corrente/web
 		# Header di sicurezza: stessi valori di `intestazioniSicurezzaWeb`
 		# (apps/web/src/sicurezza-web.ts, F-082), verificati da un test.
 		header {

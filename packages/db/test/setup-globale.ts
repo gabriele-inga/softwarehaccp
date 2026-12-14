@@ -1,6 +1,6 @@
 /**
  * Setup globale dei test di integrazione: DB ricreato da zero e migrato a ogni esecuzione.
- * - Se sono definite DATABASE_URL_TEST e DATABASE_ADMIN_URL (Docker, CI) usa quel cluster.
+ * - Se sono definite DATABASE_URL_TEST e DATABASE_ADMIN_URL (un PostgreSQL già avviato, CI) usa quel cluster.
  * - Altrimenti avvia un PostgreSQL 16 embedded temporaneo su una porta libera (Q-112).
  */
 import { mkdtempSync } from 'node:fs';
