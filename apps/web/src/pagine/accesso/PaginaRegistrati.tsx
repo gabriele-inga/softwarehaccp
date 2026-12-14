@@ -84,7 +84,7 @@ export function PaginaRegistrati() {
         <Campo
           etichetta={t('password')}
           name="password"
-          type="password"
+          segreto="password"
           autoComplete="new-password"
           aiuto={t('aiutoPassword', { min: PASSWORD_MIN })}
           required

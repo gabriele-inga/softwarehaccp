@@ -28,8 +28,21 @@ test('password errata: messaggio generico, si resta sulla pagina', async ({ page
   const u = await dati.utente();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill(u.email);
-  await page.getByLabel('Password').fill('password-sbagliata-123');
+  const campo = page.getByLabel('Password');
+  await campo.fill('password-sbagliata-123');
+  // F-259: l'occhio mostra la password scritta, senza inviare il modulo né lasciare il campo.
+  await expect(campo).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Mostra password' }).click();
+  await expect(campo).toHaveAttribute('type', 'text');
+  await expect(campo).toHaveValue('password-sbagliata-123');
+  await expect(campo).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Nascondi password' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('alert')).toHaveText(/Email o password non corretti/);
   await expect(page).toHaveURL('/accedi');
+  // Dopo l'invio la password torna nascosta.
+  await expect(campo).toHaveAttribute('type', 'password');
 });

@@ -50,6 +50,7 @@ import { testiPlanimetrie } from './it/planimetrie.js';
 import { testiQualificaFornitori } from './it/qualifica-fornitori.js';
 import { testiCultura } from './it/cultura.js';
 import { testiConservazione } from './it/conservazione.js';
+import { testiCampoSegreto } from './it/campo-segreto.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -117,6 +118,7 @@ export const it = {
   ...testiQualificaFornitori,
   ...testiCultura,
   ...testiConservazione,
+  ...testiCampoSegreto,
 
   // ── fine corsia A ──
   // ── corsia B ──
