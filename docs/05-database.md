@@ -635,4 +635,4 @@ Tutte con FK composta sulla sede, RLS + FORCE, `tenant_isolation` e `sede_scope`
 | `aggiornato_da` | uuid not null | FK `utente` |
 | `creato_il`, `aggiornato_il` | timestamptz | |
 
-RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0191_durata_scorta_materie.sql`, `0192_durata_scorta_materie_rls.sql`.
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE, DELETE` ad `app_user`: togliere il minimo cancella la riga (configurazione, non registro; prima/dopo nell'audit log). Migrazioni `0197_durata_scorta_materie.sql`, `0198_durata_scorta_materie_rls.sql`.
