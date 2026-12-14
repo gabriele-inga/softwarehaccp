@@ -84,6 +84,7 @@ export * from './planimetrie.js';
 export * from './qualifica-fornitori.js';
 export * from './qualifica-fornitori-esempi.js';
 export * from './cultura-sicurezza.js';
+export * from './conservazione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──

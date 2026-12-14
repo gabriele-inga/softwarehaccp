@@ -489,6 +489,8 @@ export {
 } from './lotti.js';
 // F-242: stampe dell'etichetta del lotto di materia prima (dall'audit).
 export { AZIONI_STAMPA_ETICHETTA_LOTTO, stampeEtichettaLotto } from './lotti.js';
+// F-106: durate di conservazione e report «oltre il periodo».
+export * from './conservazione.js';
 
 // F-236: verifica in due passaggi con codice via email.
 export {

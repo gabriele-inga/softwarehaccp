@@ -84,6 +84,7 @@ import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
 import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
 import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
+import { PaginaConservazione } from './pagine/conservazione/PaginaConservazione.js';
 import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
 import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPreparazioneControllo.js';
 import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
@@ -566,6 +567,12 @@ const datiLegali = createRoute({
   path: '/impostazioni/dati-legali',
   component: PaginaDatiLegali,
 });
+// F-106: durate di conservazione dei dati e report «oltre il periodo» (solo Amministratore).
+const conservazione = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/conservazione',
+  component: PaginaConservazione,
+});
 // F-172: vista senza account per l'organo di controllo (token nel frammento `#…`).
 const ispettore = createRoute({
   getParentRoute: () => radice,
@@ -1026,6 +1033,7 @@ const alberoRotte = radice.addChildren([
     manualeHaccp,
     storicoPulizie,
     datiLegali,
+    conservazione,
     preparazioneControllo,
     impostazioniStrumenti,
     schedaStrumento,

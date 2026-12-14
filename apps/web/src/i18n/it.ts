@@ -49,6 +49,7 @@ import { testiAvvisiRichiamo } from './it/avvisi-richiamo.js';
 import { testiPlanimetrie } from './it/planimetrie.js';
 import { testiQualificaFornitori } from './it/qualifica-fornitori.js';
 import { testiCultura } from './it/cultura.js';
+import { testiConservazione } from './it/conservazione.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -115,6 +116,7 @@ export const it = {
   ...testiPlanimetrie,
   ...testiQualificaFornitori,
   ...testiCultura,
+  ...testiConservazione,
 
   // ── fine corsia A ──
   // ── corsia B ──

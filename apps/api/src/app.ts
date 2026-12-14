@@ -90,6 +90,7 @@ import { rotteQualificaFornitori } from './qualifica-fornitori/rotte.js';
 import { rotteCultura } from './cultura/rotte.js';
 import { rotteScorte } from './lotti/scorte.js';
 import { rotteEtichettaLotto } from './lotti/etichetta.js';
+import { rotteConservazione } from './conservazione/rotte.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -308,6 +309,7 @@ export function buildApp({
         rotteCultura(t, dipendenze); // F-233
         rotteScorte(t, dipendenze);
         rotteEtichettaLotto(t, { db: dipendenze.db, urlApp });
+        rotteConservazione(t, dipendenze); // F-106
 
         // ── fine corsia A ──
         // ── corsia B ──

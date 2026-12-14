@@ -6,6 +6,7 @@
 import { seminaAnalisi } from './analisi.js';
 import type { ContestoDemo } from './base.js';
 import { seminaCultura } from './cultura.js';
+import { seminaConservazione } from './conservazione.js';
 import { seminaCodiciLottoMaterie } from './codici-lotto-materie.js';
 import { seminaDatiLegali } from './dati-legali.js';
 import { seminaEmergenze } from './emergenze.js';
@@ -72,4 +73,6 @@ export async function seminaCorsiaA(ctx: ContestoDemo): Promise<void> {
 
   // F-241: durata delle materie prime e scorta minima della sede.
   await seminaScorte(ctx);
+  // F-106: durata di conservazione della tracciabilità (ESEMPIO), le altre senza limite.
+  await seminaConservazione(ctx);
 }
