@@ -15,6 +15,7 @@ import {
   type StampaEtichetta,
   type TipoCodiceEtichetta,
   type TipoDataEtichetta,
+  dataLocale,
 } from '@haccp/shared';
 import { Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -48,7 +49,8 @@ function numero(testo: string): number | null {
   return s === '' ? null : Number(s);
 }
 const testoDi = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
-const oggi = () => new Date().toISOString().slice(0, 10);
+// F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
+const oggi = () => dataLocale(new Date());
 
 /**
  * F-304: etichetta UE del prodotto: dati compilati dall'operatore (nessuna durata predefinita),

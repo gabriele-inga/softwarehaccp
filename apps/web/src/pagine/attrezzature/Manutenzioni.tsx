@@ -1,4 +1,4 @@
-import { UNITA_FREQUENZA_MANUTENZIONE, type SchedaAttrezzatura } from '@haccp/shared';
+import { dataLocale, UNITA_FREQUENZA_MANUTENZIONE, type SchedaAttrezzatura } from '@haccp/shared';
 import { classiControllo, ElencoRighe, Pulsante } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent } from 'react';
@@ -11,7 +11,8 @@ import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
 
 const classeCampo = classiControllo();
-const oggi = () => new Date().toISOString().slice(0, 10);
+// F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
+const oggi = () => dataLocale(new Date());
 
 function NuovoPiano({ tenantId, scheda }: { tenantId: string; scheda: SchedaAttrezzatura }) {
   const { t } = useTranslation('manutenzioni');

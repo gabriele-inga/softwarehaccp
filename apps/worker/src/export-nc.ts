@@ -1,7 +1,7 @@
 /** F-079: dati del PDF delle non conformità di una sede rilevate in un periodo. */
 import { elencoGravita, elencoNc, eventiNc, nomiUtenti, type Tx } from '@haccp/db';
 import type { DatiNc, NcPdf } from '@haccp/pdf-templates';
-import { giornoLocale } from '@haccp/shared';
+import { dataLocale, giornoLocale } from '@haccp/shared';
 
 const STATI: Record<string, string> = {
   aperta: 'Aperta',
@@ -83,7 +83,7 @@ export async function datiNc(tx: Tx, sedeId: string, dal: string, al: string): P
       esitoVerifica: n.esitoVerifica,
       verificata:
         n.verificataIl && n.verificataDa
-          ? `${nomi.get(n.verificataDa) ?? ''}, ${n.verificataIl.toISOString().slice(0, 10).split('-').reverse().join('/')}`
+          ? `${nomi.get(n.verificataDa) ?? ''}, ${dataLocale(n.verificataIl).split('-').reverse().join('/')}`
           : null,
       chiusaIl: n.chiusaIl?.toISOString() ?? null,
       eventi: ev.map((e) => ({

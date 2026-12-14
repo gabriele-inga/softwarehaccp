@@ -2,6 +2,7 @@
  * F-230: Regione dell'azienda e adempimenti regionali; lettura con `formazione`, modifica solo
  * con `config_registri` in gestione; allegato `documenti` dell'azienda; audit; nessun precarico.
  */
+import { dataLocale } from '@haccp/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
@@ -45,7 +46,7 @@ describe('profilo regionale (F-230)', () => {
     const allegato = await file(tenantId, 'documenti');
     const nuovo = (corpo: object, u = amministratore) =>
       chiama('POST', `${t}/adempimenti-regionali`, u, corpo);
-    const domani = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const domani = dataLocale(new Date(Date.now() + 86_400_000));
     const res = await nuovo({
       tipo: 'formazione',
       titolo: 'Aggiornamento formazione alimentaristi',
