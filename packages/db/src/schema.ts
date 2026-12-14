@@ -4152,6 +4152,200 @@ export const valutazioneFornitore = pgTable(
   ],
 );
 
+/**
+ * F-233: impostazioni della cultura della sicurezza alimentare per sede (una riga per sede,
+ * creata alla prima modifica). Il questionario al personale è facoltativo e spento di default
+ * (docs/ricerche/F-233-cultura-sicurezza-alimentare.md, "Cosa NON fissano").
+ */
+export const culturaImpostazioni = pgTable(
+  'cultura_impostazioni',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    questionarioAttivo: boolean('questionario_attivo').notNull().default(false),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('cultura_impostazioni_tenant_id_id_key').on(t.tenantId, t.id),
+    unique('cultura_impostazioni_sede_key').on(t.tenantId, t.sedeId),
+    foreignKey({
+      name: 'cultura_impostazioni_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/** Componenti della cultura (lettere del cap. XI bis): stessi valori di `@haccp/shared`. */
+const COMPONENTI_CULTURA_SQL = sql.raw(
+  "('impegno', 'ruolo_guida', 'consapevolezza', 'comunicazione', 'risorse', 'ruoli', 'modifiche', 'verifica_controlli', 'formazione_supervisione', 'requisiti_normativi', 'miglioramento')",
+);
+
+/**
+ * F-233: evidenza della cultura della sicurezza alimentare registrata dalla sede (riunione,
+ * affiancamento, investimento…). Tipo libero (esempi in `@haccp/shared`, prassi e non obbligo);
+ * `medie` solo per un questionario, con il questionario attivo. Si modifica e si elimina in modo
+ * logico (`eliminata_il`), mai cancellata da app_user.
+ */
+export const evidenzaCultura = pgTable(
+  'evidenza_cultura',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    data: date('data', { mode: 'string' }).notNull(),
+    componente: text('componente').notNull(),
+    tipo: text('tipo').notNull(),
+    descrizione: text('descrizione').notNull(),
+    partecipanti: text('partecipanti'),
+    /** Medie (1–5) per componente di un questionario facoltativo: nessuna soglia. */
+    medie: jsonb('medie'),
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    registratoDa: uuid('registrato_da')
+      .notNull()
+      .references(() => utente.id),
+    eliminataIl: timestamp('eliminata_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('evidenza_cultura_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'evidenza_cultura_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('evidenza_cultura_componente', sql`${t.componente} IN ${COMPONENTI_CULTURA_SQL}`),
+    index('evidenza_cultura_sede_idx').on(t.tenantId, t.sedeId, t.data),
+  ],
+);
+
+/**
+ * F-233: comunicazione al personale della sede (tutti o i ruoli indicati). La presa visione è
+ * facoltativa (nessuna fonte la richiede); la notifica ai destinatari solo se chiesta.
+ */
+export const comunicazionePersonale = pgTable(
+  'comunicazione_personale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    titolo: text('titolo').notNull(),
+    testo: text('testo').notNull(),
+    componente: text('componente').notNull().default('comunicazione'),
+    /** Ruoli destinatari; vuoto = tutto il personale della sede. */
+    destinatariRuoli: text('destinatari_ruoli')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    presaVisione: boolean('presa_visione').notNull().default(false),
+    notifica: boolean('notifica').notNull().default(false),
+    allegati: uuid('allegati')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
+    pubblicataDa: uuid('pubblicata_da')
+      .notNull()
+      .references(() => utente.id),
+    pubblicataIl: timestamp('pubblicata_il', { withTimezone: true }).notNull().defaultNow(),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('comunicazione_personale_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'comunicazione_personale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    check('comunicazione_personale_componente', sql`${t.componente} IN ${COMPONENTI_CULTURA_SQL}`),
+    index('comunicazione_personale_sede_idx').on(t.tenantId, t.sedeId, t.pubblicataIl),
+  ],
+);
+
+/** F-233: presa visione di una comunicazione (una per utente; solo aggiunta). */
+export const presaVisioneComunicazione = pgTable(
+  'presa_visione_comunicazione',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    comunicazioneId: uuid('comunicazione_id').notNull(),
+    utenteId: uuid('utente_id')
+      .notNull()
+      .references(() => utente.id),
+    lettaIl: timestamp('letta_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('presa_visione_comunicazione_key').on(t.comunicazioneId, t.utenteId),
+    foreignKey({
+      name: 'presa_visione_comunicazione_fk',
+      columns: [t.tenantId, t.comunicazioneId],
+      foreignColumns: [comunicazionePersonale.tenantId, comunicazionePersonale.id],
+    }),
+    foreignKey({
+      name: 'presa_visione_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+  ],
+);
+
+/**
+ * F-233: segnalazione di una deviazione o di un problema da parte del personale (cap. XI bis,
+ * p. 1 d). Chi gestisce la sede la segna come gestita o la trasforma in NC (origine `manuale`).
+ */
+export const segnalazionePersonale = pgTable(
+  'segnalazione_personale',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenant.id),
+    sedeId: uuid('sede_id').notNull(),
+    testo: text('testo').notNull(),
+    autoreId: uuid('autore_id')
+      .notNull()
+      .references(() => utente.id),
+    stato: text('stato').notNull().default('aperta'),
+    ncId: uuid('nc_id'),
+    notaGestione: text('nota_gestione'),
+    gestitaDa: uuid('gestita_da').references(() => utente.id),
+    gestitaIl: timestamp('gestita_il', { withTimezone: true }),
+    creatoIl: creatoIl(),
+    aggiornatoIl: aggiornatoIl(),
+  },
+  (t) => [
+    unique('segnalazione_personale_tenant_id_id_key').on(t.tenantId, t.id),
+    foreignKey({
+      name: 'segnalazione_personale_sede_fk',
+      columns: [t.tenantId, t.sedeId],
+      foreignColumns: [sede.tenantId, sede.id],
+    }),
+    foreignKey({
+      name: 'segnalazione_personale_nc_fk',
+      columns: [t.tenantId, t.ncId],
+      foreignColumns: [nonConformita.tenantId, nonConformita.id],
+    }),
+    check('segnalazione_personale_stato', sql`${t.stato} IN ('aperta', 'gestita', 'nc')`),
+    check('segnalazione_personale_nc', sql`(${t.stato} = 'nc') = (${t.ncId} IS NOT NULL)`),
+    index('segnalazione_personale_sede_idx').on(t.tenantId, t.sedeId, t.stato),
+  ],
+);
+
 // ── fine corsia A ──
 // ── corsia B ──
 
