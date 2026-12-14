@@ -203,6 +203,31 @@ describe('pulizie', () => {
     ).toEqual([]);
   });
 
+  it('senza accesso ai controlli di oggi (403) la pagina lo dice, non resta vuota', async () => {
+    rispondi();
+    const base = fetchFinto.getMockImplementation();
+    fetchFinto.mockImplementation((url, init) =>
+      String(url).endsWith(`/sedi/${S}/oggi`)
+        ? Promise.resolve(
+            json(
+              {
+                errore: {
+                  codice: 'PERMESSO_NEGATO',
+                  messaggio: 'Non hai il permesso per questa operazione',
+                },
+              },
+              403,
+            ),
+          )
+        : (base?.(url, init) ?? Promise.reject(new TypeError('non previsto'))),
+    );
+    await apriPagina(`/t/${T}/pulizie`);
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(
+      screen.queryByText('Nessuna pulizia o sanificazione del piano da fare adesso.'),
+    ).toBeNull();
+  });
+
   it('piano: nuova voce con locale, prodotto e metodo; senza gestione niente modulo', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
