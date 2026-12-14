@@ -1,6 +1,6 @@
 /**
- * Storage dei file (F-012): S3 compatibile (SeaweedFS in self-hosting, qualsiasi S3 UE su VPS,
- * docs/04). Il browser carica e scarica direttamente con URL firmati a scadenza breve; l'api
+ * Storage dei file (F-012): S3 compatibile (qualsiasi S3 UE, docs/04) oppure
+ * su disco (`archivio-locale.ts`). Il browser carica e scarica direttamente con URL firmati a scadenza breve; l'api
  * legge l'oggetto solo per verificarlo alla conferma.
  */
 import {

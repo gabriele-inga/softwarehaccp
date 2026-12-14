@@ -48,7 +48,7 @@ const schemaEnv = z.object({
   CLAMAV_URL: z
     .string()
     .trim()
-    // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+    // Vuoto = non configurato (l'esempio di configurazione del VPS la lascia vuota).
     .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
     .optional(),
   /** F-083: elenco JSON dei sub-responsabili mostrato nell'informativa privacy. */
@@ -61,7 +61,7 @@ const schemaEnv = z.object({
   VAPID_PUBLIC_KEY: z
     .string()
     .trim()
-    // Vuota = non configurata (la compose di produzione passa la variabile anche vuota).
+    // Vuota = non configurata (l'esempio di configurazione del VPS la lascia vuota).
     .refine(
       (v) =>
         v === '' || (/^[A-Za-z0-9_-]{87}$/.test(v) && Buffer.from(v, 'base64url').length === 65),

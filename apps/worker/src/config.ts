@@ -55,7 +55,7 @@ const schemaEnv = z
     CLAMAV_URL: z
       .string()
       .trim()
-      // Vuoto = non configurato (la compose di produzione passa la variabile anche vuota).
+      // Vuoto = non configurato (l'esempio di configurazione del VPS la lascia vuota).
       .regex(/^(tcp:\/\/[^\s:/]+:\d+)?$/, { error: 'formato atteso tcp://host:porta' })
       .optional(),
     // F-094: chiavi VAPID delle notifiche push (base64url), insieme o nessuna. Vuote = push

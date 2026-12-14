@@ -1,7 +1,6 @@
 /**
- * F-090: prepara lo storage S3 (job `storage-init` della compose di produzione, una tantum a ogni
- * avvio): crea il bucket se manca e attiva il versioning (docs/04) dove il server lo supporta.
- * Funziona con qualsiasi S3 compatibile (SeaweedFS in self-hosting, S3 UE su VPS).
+ * F-090: prepara lo storage S3, se si usa al posto dei file su disco (F-333): crea il bucket se manca e attiva il versioning (docs/04) dove il server lo supporta.
+ * Funziona con qualsiasi S3 compatibile (es. uno S3 UE).
  * Uso: `pnpm --filter @haccp/api ops:prepara-storage` con le variabili S3_* dell'api.
  */
 import {
