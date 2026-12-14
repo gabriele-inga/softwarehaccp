@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="it" data-pal="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registri HACCP — anteprima della nuova impostazione</title>
+<!--
+  Anteprima statica della proposta UX (dicembre 2026). Non è codice dell'app: serve solo a far
+  vedere menu, cruscotto, Documenti a card e telefono prima di scrivere il codice vero.
+  Tutti i numeri sono dati di esempio. Icone ridisegnate sul set lucide (già usato dall'app).
+-->
+<style>
+:root{
+  --font:'Inter Variable','Inter','Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,sans-serif;
+  --bg:#f3f5f8; --card:#fff; --line:#e2e7ed; --line2:#eef1f5;
+  --txt:#0f1b2a; --txt2:#4f5e70; --txt3:#788697;
+  --ok:#0c5132; --ok-bg:#c9f4d8; --warn:#5a4500; --warn-bg:#ffe89a; --crit:#8e1022; --crit-bg:#fed3d8;
+  --sh:0 1px 2px rgb(15 27 42/.06),0 0 0 1px rgb(15 27 42/.05);
+  --sh2:0 12px 32px -8px rgb(15 27 42/.22),0 0 0 1px rgb(15 27 42/.07);
+  --t1:#0f766e; --t1b:#d5f5ee; --t2:#1d4ed8; --t2b:#dde8ff; --t3:#a35207; --t3b:#ffedc9; --t4:#be123c; --t4b:#ffe1e6;
+}
+[data-pal=a]{
+  --side1:#0a1a2a; --side2:#0b2c34; --side-txt:#c8d5de; --side-dim:#8298a6; --side-over:#62808f;
+  --side-act:rgb(45 212 191/.15); --side-bar:#2dd4bf; --side-box:rgb(255 255 255/.06); --side-line:rgb(255 255 255/.11);
+  --pri:#0f766e; --pri2:#115e59; --pri-soft:#d5f5ee; --pri-ink:#0b5b55;
+  --grad:linear-gradient(112deg,#0b3157 0%,#0d5d74 46%,#0f9080 100%);
+  --logo:linear-gradient(135deg,#2dd4bf,#0ea5e9);
+}
+[data-pal=b]{
+  --side1:#0d102e; --side2:#1c1a4c; --side-txt:#cfd2ee; --side-dim:#8f93bd; --side-over:#7175a3;
+  --side-act:rgb(129 140 248/.22); --side-bar:#a5b4fc; --side-box:rgb(255 255 255/.06); --side-line:rgb(255 255 255/.12);
+  --pri:#4f46e5; --pri2:#4338ca; --pri-soft:#e5e6ff; --pri-ink:#3730a3;
+  --grad:linear-gradient(112deg,#3d35c4 0%,#6a4fe0 52%,#9a5be4 100%);
+  --logo:linear-gradient(135deg,#818cf8,#22d3ee);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--txt);background:#dfe4ea;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+
+/* barra dei comandi dell'anteprima (fuori dal mockup) */
+.ctl{position:sticky;top:0;z-index:30;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;background:#111a24;color:#e8eef3}
+.ctl b{font-size:13px;font-weight:650;letter-spacing:.01em}
+.ctl .grp{display:flex;gap:2px;padding:3px;border-radius:10px;background:rgb(255 255 255/.08)}
+.ctl .grp button{padding:6px 12px;border-radius:8px;font-size:13px;font-weight:550;color:#b9c6d1}
+.ctl .grp button[aria-pressed=true]{background:#fff;color:#111a24}
+.ctl small{color:#8ea0ae;font-size:12px}
+.stage{padding:18px 16px 40px;display:flex;justify-content:center}
+.view[hidden]{display:none}
+.nota{max-width:1100px;margin:14px auto 0;padding:0 16px 24px;color:#3c4a59;font-size:13px;text-align:center}
+
+/* cornice desktop */
+.desk{width:1440px;height:900px;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -20px rgb(10 20 35/.45);background:var(--bg);transform-origin:0 0}
+.app{display:grid;grid-template-columns:264px 1fr;height:100%}
+.side{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--side1),var(--side2));color:var(--side-txt);min-height:0}
+.brand{display:flex;gap:12px;align-items:center;padding:20px 18px 14px}
+.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--logo);color:#06202a;flex:none}
+.mark svg{width:21px;height:21px;stroke-width:2.2}
+.brand b{display:block;color:#fff;font-size:15.5px;font-weight:700;letter-spacing:-.01em}
+.brand small{color:var(--side-dim);font-size:11.5px}
+.org{display:grid;grid-template-columns:1fr auto;align-items:center;margin:4px 14px 10px;padding:10px 12px;border-radius:11px;background:var(--side-box);box-shadow:inset 0 0 0 1px var(--side-line);width:calc(100% - 28px)}
+.org small{grid-column:1/-1;color:var(--side-dim);font-size:11px}
+.org b{color:#fff;font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.org span{grid-column:1;color:var(--side-txt);font-size:12px}
+.org svg{grid-row:2/4;grid-column:2;color:var(--side-dim)}
+.nav{flex:1;overflow:auto;padding:2px 10px 10px;scrollbar-width:thin;scrollbar-color:rgb(255 255 255/.18) transparent}
+.over{margin:16px 10px 6px;font-size:10.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--side-over)}
+.it{display:flex;align-items:center;gap:11px;width:100%;height:35px;padding:0 10px;border-radius:9px;font-size:13.5px;font-weight:520;color:var(--side-txt)}
+.it svg{color:var(--side-dim)}
+.it:hover{background:rgb(255 255 255/.06);color:#fff}
+.it[aria-current=page]{background:var(--side-act);color:#fff;box-shadow:inset 3px 0 0 var(--side-bar)}
+.it[aria-current=page] svg{color:var(--side-bar)}
+.it .n{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:99px;font-size:11.5px;font-weight:650;text-align:center;background:rgb(255 255 255/.1);color:#fff}
+.it .n.r{background:rgb(251 113 133/.22);color:#fecdd3}
+.side .foot{margin:0 10px 12px;width:auto;border-top:1px solid var(--side-line);border-radius:0 0 9px 9px;padding-top:2px;height:44px}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:10px;height:64px;padding:0 28px;background:#fff;border-bottom:1px solid var(--line);position:relative;flex:none}
+.cerca{display:flex;align-items:center;gap:10px;width:440px;height:40px;padding:0 12px;border-radius:10px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);color:var(--txt3);font-size:13.5px;white-space:nowrap;overflow:hidden}
+.cerca kbd{margin-left:auto;padding:2px 7px;border-radius:6px;background:#fff;box-shadow:0 0 0 1px var(--line);font:600 11px var(--font);color:var(--txt2)}
+.top .sp{flex:1}
+.emerg{display:flex;align-items:center;gap:8px;height:38px;padding:0 13px;border-radius:10px;font-weight:650;font-size:13px;color:#b4142c;box-shadow:inset 0 0 0 1px #f1b9c1;background:#fff6f7}
+.ib{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--txt2);flex:none}
+.ib:hover{background:var(--bg)}
+.ib .dot{position:absolute;top:4px;right:3px;min-width:18px;padding:0 5px;border-radius:99px;background:#c41230;color:#fff;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;box-shadow:0 0 0 2px #fff}
+.sepv{width:1px;height:28px;background:var(--line);margin:0 6px}
+.prof{display:flex;align-items:center;gap:10px;padding:5px 8px 5px 5px;border-radius:12px}
+.prof:hover,.prof[aria-expanded=true]{background:var(--bg)}
+.av{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:13px;letter-spacing:.02em;flex:none}
+.prof b{display:block;font-size:13.5px;font-weight:650;line-height:1.2}
+.prof small{color:var(--txt3);font-size:12px}
+.menu{position:absolute;right:24px;top:60px;z-index:5;width:312px;padding:8px;border-radius:14px;background:#fff;box-shadow:var(--sh2)}
+.menu[hidden]{display:none}
+.who{display:flex;gap:12px;align-items:center;padding:10px 10px 12px}
+.who .av{width:44px;height:44px;font-size:15px}
+.who b{font-size:14.5px}.who small{display:block;color:var(--txt3);font-size:12.5px}
+.menu hr{border:0;border-top:1px solid var(--line2);margin:6px 2px}
+.mi{display:flex;align-items:center;gap:11px;width:100%;height:38px;padding:0 10px;border-radius:9px;font-size:13.5px;font-weight:520}
+.mi svg{color:var(--txt3)}
+.mi:hover{background:var(--bg)}
+.mi.out{color:#b4142c}.mi.out svg{color:#b4142c}
+.seg{margin-left:auto;display:flex;padding:2px;border-radius:8px;background:var(--bg);font-size:11.5px;font-weight:600;color:var(--txt2)}
+.seg span{padding:3px 8px;border-radius:6px}.seg .on{background:#fff;box-shadow:0 0 0 1px var(--line);color:var(--txt)}
+
+.content{flex:1;overflow:auto;padding:26px 32px 40px}
+.wrap{max-width:1320px;margin:0 auto}
+.wrap[hidden],#doc-cards[hidden],#doc-list[hidden]{display:none}
+.ph{display:flex;align-items:flex-end;gap:12px;margin-bottom:18px}
+.ph h1{font-size:26px;font-weight:750;letter-spacing:-.022em;line-height:1.15}
+.ph p{margin-top:5px;color:var(--txt2);font-size:14px}
+.ph .sp{flex:1}
+.seg2{display:flex;padding:3px;border-radius:10px;background:#e7ebf0}
+.seg2 span{padding:6px 13px;border-radius:8px;font-size:13px;font-weight:600;color:var(--txt2)}
+.seg2 .on{background:#fff;color:var(--txt);box-shadow:0 1px 2px rgb(15 27 42/.12)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;font-size:13.5px;font-weight:650;background:#fff;box-shadow:inset 0 0 0 1px #cfd6de,0 1px 1px rgb(15 27 42/.05);white-space:nowrap}
+.btn.p{background:var(--pri);color:#fff;box-shadow:inset 0 -1px 0 rgb(0 0 0/.18)}
+.btn.p:hover{background:var(--pri2)}
+
+.hero{position:relative;overflow:hidden;padding:26px 30px 28px;border-radius:18px;background:var(--grad);color:#fff;box-shadow:0 14px 30px -16px var(--pri)}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:26px solid rgb(255 255 255/.09)}
+.hero::before{width:230px;height:230px;right:-40px;top:-90px}
+.hero::after{width:120px;height:120px;right:190px;bottom:-70px;border-width:18px}
+.hero h2{font-size:25px;font-weight:750;letter-spacing:-.02em}
+.hero p{margin-top:6px;max-width:640px;color:rgb(255 255 255/.86);font-size:14.5px}
+.qa{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.qa button{display:flex;align-items:center;gap:9px;height:42px;padding:0 15px;border-radius:11px;font-size:14px;font-weight:650;color:#fff;background:rgb(255 255 255/.14);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3)}
+.qa button:hover{background:rgb(255 255 255/.22)}
+.qa button.w{background:#fff;color:var(--pri-ink);box-shadow:none}
+
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:18px}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.k{padding:17px 18px 16px}
+.k .h{display:flex;align-items:center;gap:11px;color:var(--txt2);font-size:13.5px;font-weight:550}
+.tile{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;flex:none}
+.tile svg{width:19px;height:19px}
+.c1{background:var(--t1b);color:var(--t1)}.c2{background:var(--t2b);color:var(--t2)}.c3{background:var(--t3b);color:var(--t3)}.c4{background:var(--t4b);color:var(--t4)}
+[data-pal=b] .c1{background:var(--pri-soft);color:var(--pri)}
+.k .v{margin-top:10px;font-size:31px;font-weight:750;letter-spacing:-.03em;line-height:1.1}
+.k .v small{font-size:17px;font-weight:600;color:var(--txt3);letter-spacing:0}
+.k .s{margin-top:4px;color:var(--txt3);font-size:12.5px}
+.bar{height:6px;margin-top:10px;border-radius:99px;background:#e7ebf0;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:var(--pri)}
+
+.g2{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.ch{display:flex;align-items:center;gap:10px;padding:15px 18px;border-bottom:1px solid var(--line2)}
+.ch>svg{color:var(--txt3)}
+.ch h3{font-size:15px;font-weight:680;letter-spacing:-.005em}
+.ch small{margin-left:auto;color:var(--txt3);font-size:12.5px}
+.ch a{margin-left:auto;color:var(--pri);font-size:13px;font-weight:650;text-decoration:none;white-space:nowrap}
+.chart{position:relative;height:196px;margin:20px 18px 6px 46px;display:flex;align-items:flex-end;gap:5px;border-bottom:1px solid var(--line)}
+.chart::before,.chart::after{content:"";position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.chart::before{top:0}.chart::after{top:50%}
+.chart b{flex:1;border-radius:4px 4px 0 0;background:var(--pri);opacity:.9;position:relative;z-index:1}
+.chart b.l{background:#d39a1c}.chart b.x{background:#c9354d}
+.yl{position:absolute;left:-34px;width:26px;text-align:right;font-size:11px;color:var(--txt3);transform:translateY(-50%)}
+.xl{display:flex;justify-content:space-between;margin:6px 18px 14px 46px;font-size:11px;color:var(--txt3)}
+.row{display:flex;align-items:center;gap:12px;padding:11px 18px;border-top:1px solid var(--line2)}
+.ch+.row{border-top:0}
+.row .tile{width:34px;height:34px;border-radius:10px}.row .tile svg{width:17px;height:17px}
+.row>div{min-width:0}
+.row b{display:block;font-size:13.5px;font-weight:620}
+.row small{color:var(--txt3);font-size:12.5px}
+.bd{margin-left:auto;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:680;white-space:nowrap}
+.bd.r{background:var(--crit-bg);color:var(--crit)}.bd.y{background:var(--warn-bg);color:var(--warn)}.bd.g{background:var(--ok-bg);color:var(--ok)}.bd.n{background:#e7ebf0;color:#3a4756}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{padding:10px 18px;text-align:left;font-size:11.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--txt3);background:#f8fafb;border-bottom:1px solid var(--line2)}
+td{padding:11px 18px;border-top:1px solid var(--line2);vertical-align:middle}
+td small{color:var(--txt3)}
+td .bd{margin:0}
+td>svg{color:#a9b4c0}
+.foot-n{margin-top:16px;color:var(--txt3);font-size:12.5px}
+
+/* documenti */
+.crumb{display:flex;align-items:center;gap:6px;margin-bottom:10px;color:var(--txt3);font-size:13px}
+.crumb button{color:var(--pri);font-weight:600}
+.crumb svg{width:14px;height:14px}
+.strip{display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;margin-bottom:6px;border-radius:12px;background:#fff8e1;box-shadow:inset 0 0 0 1px #f3dc97;font-size:13.5px}
+.strip a{margin-left:auto;color:var(--warn);font-weight:650;text-decoration:none;white-space:nowrap}
+.sec{margin:22px 2px 10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3)}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.cat{display:flex;gap:13px;align-items:flex-start;padding:16px;border-radius:14px;background:#fff;box-shadow:var(--sh);width:100%;transition:box-shadow .15s,transform .15s}
+.cat:hover{box-shadow:0 8px 22px -10px rgb(15 27 42/.3),0 0 0 1.5px var(--pri);transform:translateY(-1px)}
+.cat .tile{width:44px;height:44px;border-radius:12px}.cat .tile svg{width:22px;height:22px}
+.cat b{display:block;font-size:14.5px;font-weight:680;letter-spacing:-.005em}
+.cat small{display:block;margin-top:2px;color:var(--txt3);font-size:12.5px}
+.cat .bd{display:inline-block;margin:8px 0 0}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tool{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:12px;box-shadow:inset 0 0 0 1px #cfd6de;font-weight:620;font-size:13.5px;width:100%}
+.tool svg{color:var(--pri)}
+.tool:hover{background:#fff}
+
+/* telefono */
+.tels{display:flex;gap:34px;align-items:flex-start;transform-origin:50% 0;padding:10px 12px 0}
+.telw{text-align:center}
+.telw>p{margin-bottom:14px;font-size:13px;font-weight:650;color:#263545}
+.tel{position:relative;width:360px;height:740px;border-radius:30px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 9px #101820,0 30px 50px -18px rgb(10 20 35/.5);text-align:left;display:flex;flex-direction:column}
+.tt{display:flex;align-items:center;gap:2px;height:56px;padding:0 6px 0 10px;background:linear-gradient(90deg,var(--side1),var(--side2));color:#fff;flex:none}
+.chip{display:flex;align-items:center;gap:8px;min-width:0;flex:1;padding:5px 8px 5px 5px;margin-right:2px;border-radius:11px;background:var(--side-box);box-shadow:inset 0 0 0 1px var(--side-line)}
+.chip .mark{width:28px;height:28px;border-radius:8px}.chip .mark svg{width:16px;height:16px}
+.chip b{display:block;font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.chip small{display:block;font-size:11px;color:var(--side-dim);line-height:1.25}
+.chip>div{min-width:0;flex:1}
+.chip>svg{width:15px;height:15px;color:var(--side-dim)}
+.tt .ib{color:#dbe5ec;width:38px;height:44px}.tt .ib:hover{background:rgb(255 255 255/.08)}
+.tt .ib .dot{box-shadow:0 0 0 2px var(--side2);top:5px;right:1px}
+.tt .ib.em{color:#ff8e9c}
+.tt .av{width:32px;height:32px;font-size:12px;margin:0 4px 0 2px;box-shadow:0 0 0 2px rgb(255 255 255/.25)}
+.tb{flex:1;overflow:auto;padding:14px 14px 18px;scrollbar-width:none}
+.tb h1{font-size:21px;font-weight:750;letter-spacing:-.02em}
+.thero{padding:16px 16px 14px;border-radius:16px;background:var(--grad);color:#fff;position:relative;overflow:hidden}
+.thero::after{content:"";position:absolute;width:120px;height:120px;right:-34px;top:-44px;border-radius:50%;border:16px solid rgb(255 255 255/.1)}
+.thero h2{font-size:19px;font-weight:750;letter-spacing:-.015em}
+.thero p{margin-top:3px;font-size:13px;color:rgb(255 255 255/.88)}
+.tsec{display:flex;align-items:baseline;margin:16px 2px 8px;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3)}
+.tsec a{margin-left:auto;font-size:12.5px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--pri);text-decoration:none}
+.tq{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tq button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px 8px;border-radius:13px;background:#fff;box-shadow:var(--sh);font-size:11.5px;font-weight:620;line-height:1.2;text-align:center;min-height:82px}
+.tk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tk .k{padding:12px 13px}.tk .k .h{font-size:12.5px;gap:9px}.tk .tile{width:30px;height:30px;border-radius:9px}.tk .tile svg{width:16px;height:16px}
+.tk .k .v{font-size:24px;margin-top:8px}.tk .k .v small{font-size:14px}.tk .k .s{font-size:12px}
+.tl .row{padding:10px 13px;min-height:52px}
+.tn{display:flex;flex:none;background:#fff;border-top:1px solid var(--line);padding:5px 4px 8px}
+.tn button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;line-height:1.15;color:var(--txt3);text-align:center;min-height:52px}
+.tn span{display:grid;place-items:center;width:50px;height:28px;border-radius:99px}
+.tn svg{width:20px;height:20px}
+.tn .on{color:var(--txt)}.tn .on span{background:var(--pri-soft);color:var(--pri-ink)}
+.tsearch{display:flex;align-items:center;gap:9px;height:44px;margin:10px 0 2px;padding:0 12px;border-radius:12px;background:#fff;box-shadow:var(--sh);color:var(--txt3);font-size:14px}
+.tgrp{border-radius:14px;background:#fff;box-shadow:var(--sh);overflow:hidden}
+.tgrp+.tgrp{margin-top:8px}
+.tgh{display:flex;align-items:center;gap:10px;width:100%;padding:12px 13px;font-size:14px;font-weight:680}
+.tgh small{margin-left:auto;font-size:12px;font-weight:550;color:var(--txt3)}
+.tgh svg{color:var(--txt3);width:16px;height:16px}
+.tgr{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:7px 13px;border-top:1px solid var(--line2);font-size:14px;font-weight:540}
+.tgr .tile{width:32px;height:32px;border-radius:9px}.tgr .tile svg{width:17px;height:17px}
+.tgr .fine{margin-left:auto;display:flex;align-items:center;gap:6px;color:#a9b4c0}
+.tgr .fine svg{width:16px;height:16px}
+.tgr .bd{margin:0;font-size:11.5px}
+.veil{position:absolute;inset:0;background:rgb(8 16 26/.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;padding:10px 10px 14px;border-radius:22px 22px 0 0;background:#fff;box-shadow:0 -10px 30px rgb(8 16 26/.3)}
+.sheet::before{content:"";display:block;width:38px;height:4px;margin:0 auto 6px;border-radius:9px;background:#cfd6de}
+.sheet .mi{height:46px;font-size:14.5px}
+.sheet .who{padding:8px 10px 10px}
+.sheet .who .av{width:46px;height:46px}
+</style>
+</head>
+<body>
+
+<header class="ctl">
+  <b>Registri HACCP · anteprima della proposta</b>
+  <div class="grp" id="tabs">
+    <button data-v="cruscotto" aria-pressed="true">Desktop · Cruscotto</button>
+    <button data-v="documenti" aria-pressed="false">Desktop · Documenti</button>
+    <button data-v="telefono" aria-pressed="false">Telefono</button>
+  </div>
+  <div class="grp" id="pals">
+    <button data-p="a" aria-pressed="true">A · Blu notte e petrolio</button>
+    <button data-p="b" aria-pressed="false">B · Indaco e viola</button>
+  </div>
+  <div class="grp" id="sizes">
+    <button data-w="1440" aria-pressed="true">1440</button>
+    <button data-w="1280" aria-pressed="false">1280</button>
+  </div>
+  <small>Dati di esempio. Prova: clic sull'utente in alto a destra, clic su una card di Documenti.</small>
+</header>
+
+<main class="stage">
+  <!-- ───────────── DESKTOP ───────────── -->
+  <section class="view" id="v-desk">
+    <div class="desk" id="desk">
+      <div class="app">
+        <aside class="side">
+          <div class="brand"><span class="mark"><i data-i="shield-check"></i></span><div><b>Registri HACCP</b><small>Autocontrollo alimentare</small></div></div>
+          <button class="org"><small>Azienda attiva</small><b>Trattoria da Esempio S.r.l.</b><span>Via Roma 1</span><i data-i="chevrons"></i></button>
+          <nav class="nav" id="nav"></nav>
+          <button class="it foot"><i data-i="settings"></i>Impostazioni</button>
+        </aside>
+
+        <div class="main">
+          <div class="top">
+            <div class="cerca"><i data-i="search"></i>Cerca registrazioni, lotti, documenti, non conformità…<kbd>Ctrl K</kbd></div>
+            <span class="sp"></span>
+            <button class="emerg"><i data-i="siren"></i>Emergenza</button>
+            <button class="ib" title="Ispezione in corso"><i data-i="clipboard-check"></i></button>
+            <button class="ib" title="Notifiche"><i data-i="bell"></i><span class="dot">7</span></button>
+            <span class="sepv"></span>
+            <button class="prof" id="prof" aria-expanded="false"><span class="av">MB</span><span><b>Marco Bianchi</b><small>Amministratore</small></span><i data-i="chevron-down"></i></button>
+
+            <div class="menu" id="menu" hidden>
+              <div class="who"><span class="av">MB</span><div><b>Marco Bianchi</b><small>marco@esempio.it · Amministratore</small></div></div>
+              <hr>
+              <button class="mi"><i data-i="user"></i>Il mio profilo</button>
+              <button class="mi"><i data-i="lock"></i>Password e accesso</button>
+              <button class="mi"><i data-i="bell"></i>Le mie notifiche</button>
+              <button class="mi"><i data-i="moon"></i>Aspetto<span class="seg"><span class="on">Chiaro</span><span>Scuro</span><span>Sistema</span></span></button>
+              <button class="mi"><i data-i="clock"></i>I miei accessi e i miei dati</button>
+              <hr>
+              <button class="mi"><i data-i="users"></i>I miei clienti<span class="bd n">solo consulente</span></button>
+              <button class="mi"><i data-i="building"></i>Crea un'altra azienda</button>
+              <hr>
+              <button class="mi out"><i data-i="log-out"></i>Esci</button>
+            </div>
+          </div>
+
+          <div class="content">
+            <!-- CRUSCOTTO -->
+            <div class="wrap" id="p-cruscotto">
+              <div class="ph">
+                <div><h1>Cruscotto</h1><p>Via Roma 1 · lunedì 14 dicembre 2026</p></div>
+                <span class="sp"></span>
+                <div class="seg2"><span class="on">Oggi</span><span>7 giorni</span><span>30 giorni</span></div>
+              </div>
+
+              <div class="hero">
+                <h2>Buonasera, Marco</h2>
+                <p>Oggi restano 7 controlli da fare e ci sono 3 non conformità maggiori da gestire.</p>
+                <div class="qa">
+                  <button class="w"><i data-i="clipboard-check"></i>Registra un controllo</button>
+                  <button><i data-i="triangle-alert"></i>Nuova non conformità</button>
+                  <button><i data-i="package"></i>Ricevi merce</button>
+                  <button><i data-i="printer"></i>Stampa etichette</button>
+                  <button><i data-i="upload"></i>Carica un documento</button>
+                </div>
+              </div>
+
+              <div class="kpi">
+                <div class="card k"><div class="h"><span class="tile c1"><i data-i="clipboard-check"></i></span>Controlli di oggi</div><div class="v num">9 <small>su 16</small></div><div class="bar"><i style="width:56%"></i></div><div class="s">7 da fare, il prossimo alle 23:00</div></div>
+                <div class="card k"><div class="h"><span class="tile c4"><i data-i="triangle-alert"></i></span>Non conformità aperte</div><div class="v num">10</div><div class="s">3 maggiori · 7 senza gravità</div></div>
+                <div class="card k"><div class="h"><span class="tile c3"><i data-i="thermometer"></i></span>Valori fuori limite</div><div class="v num">2</div><div class="s">negli ultimi 7 giorni</div></div>
+                <div class="card k"><div class="h"><span class="tile c2"><i data-i="calendar"></i></span>Scadenze entro 30 giorni</div><div class="v num">6</div><div class="s">2 già scadute</div></div>
+              </div>
+
+              <div class="g2">
+                <div class="card">
+                  <div class="ch"><i data-i="activity"></i><h3>Controlli fatti nella loro finestra · ultimi 30 giorni</h3><small>% al giorno</small></div>
+                  <div class="chart" id="chart"><span class="yl" style="top:0">100</span><span class="yl" style="top:50%">50</span><span class="yl" style="top:100%">0</span></div>
+                  <div class="xl"><span>15/11</span><span>22/11</span><span>29/11</span><span>06/12</span><span>14/12</span></div>
+                </div>
+                <div class="card">
+                  <div class="ch"><i data-i="calendar"></i><h3>In scadenza</h3><a href="#">Vedi tutte</a></div>
+                  <div class="row"><span class="tile c4"><i data-i="graduation-cap"></i></span><div><b>Corso alimentaristi · Sara Neri</b><small>Attestato di formazione</small></div><span class="bd r">scaduto il 09/12</span></div>
+                  <div class="row"><span class="tile c4"><i data-i="wrench"></i></span><div><b>Controllo guarnizioni · Frigo carni</b><small>Manutenzione</small></div><span class="bd r">scaduto l'11/12</span></div>
+                  <div class="row"><span class="tile c3"><i data-i="file-text"></i></span><div><b>Contratto di disinfestazione</b><small>Documento · Contratti e servizi</small></div><span class="bd y">03/01/2027</span></div>
+                  <div class="row"><span class="tile c3"><i data-i="shield-check"></i></span><div><b>Riesame del piano HACCP</b><small>Piano · Trattoria da Esempio</small></div><span class="bd y">18/01/2027</span></div>
+                </div>
+              </div>
+
+              <div class="g2">
+                <div class="card">
+                  <div class="ch"><i data-i="clipboard-list"></i><h3>Da fare oggi</h3><a href="#">Apri i controlli di oggi</a></div>
+                  <table>
+                    <tr><th>Controllo</th><th>Locale</th><th>Finestra</th><th>Stato</th></tr>
+                    <tr><td><b>Affettatrice</b> <small>· pulizia</small></td><td>Cucina</td><td class="num">23:00–01:00</td><td><span class="bd y">più tardi</span></td></tr>
+                    <tr><td><b>Pavimento cucina</b> <small>· pulizia</small></td><td>Cucina</td><td class="num">23:00–01:00</td><td><span class="bd y">più tardi</span></td></tr>
+                    <tr><td><b>Tavoli sala</b> <small>· sanificazione</small></td><td>Sala</td><td class="num">23:00–01:00</td><td><span class="bd y">più tardi</span></td></tr>
+                    <tr><td><b>Frigo carni</b> <small>· temperatura</small></td><td>Cucina</td><td class="num">16:00–18:00</td><td><span class="bd g">fatto, nei limiti</span></td></tr>
+                  </table>
+                </div>
+                <div class="card">
+                  <div class="ch"><i data-i="triangle-alert"></i><h3>Non conformità da gestire</h3><a href="#">Vedi tutte</a></div>
+                  <div class="row"><div><b>Frigo carni: valore fuori limite</b><small>NC-2026-0010 · oggi, 20:26 · automatica</small></div><span class="bd r">Maggiore</span></div>
+                  <div class="row"><div><b>Cella frigo latticini: guarnizione da sostituire</b><small>NC-2026-0009 · oggi, 19:49</small></div><span class="bd n">Senza gravità</span></div>
+                  <div class="row"><div><b>Emergenza: guasto del freddo</b><small>NC-2026-0008 · oggi, 19:49</small></div><span class="bd n">Senza gravità</span></div>
+                </div>
+              </div>
+              <p class="foot-n">Gli indicatori misurano il completamento dei controlli configurati, non la conformità normativa.</p>
+            </div>
+
+            <!-- DOCUMENTI -->
+            <div class="wrap" id="p-documenti" hidden>
+              <div id="doc-cards">
+                <div class="ph">
+                  <div><h1>Documenti</h1><p>L'archivio dell'azienda, diviso per tipo. Ogni documento tiene le sue versioni.</p></div>
+                  <span class="sp"></span>
+                  <button class="btn"><i data-i="pencil"></i>Scrivi un documento</button>
+                  <button class="btn p"><i data-i="upload"></i>Carica un documento</button>
+                </div>
+                <div class="strip"><span class="tile c3" style="width:32px;height:32px"><i data-i="calendar"></i></span><span><b>1 documento in scadenza</b> entro 30 giorni: Contratto di disinfestazione (03/01/2027).</span><a href="#">Vedi le scadenze</a></div>
+                <div class="sec">Per tipo</div>
+                <div class="cats" id="cats"></div>
+                <div class="sec">Strumenti</div>
+                <div class="tools">
+                  <button class="tool"><i data-i="layout"></i>Modelli di documento</button>
+                  <button class="tool"><i data-i="printer"></i>Moduli da stampare</button>
+                  <button class="tool"><i data-i="settings"></i>Categorie dei documenti</button>
+                </div>
+                <div class="sec">Modificati di recente</div>
+                <div class="card"><table>
+                  <tr><th>Documento</th><th>Tipo</th><th>Per</th><th>Versione</th><th>Scadenza</th></tr>
+                  <tr><td><b>Manuale di autocontrollo 2026</b></td><td>Manuale HACCP</td><td>Via Roma 1</td><td>2 · in vigore</td><td>—</td></tr>
+                  <tr><td><b>Contratto analisi acqua</b></td><td>Contratti e servizi</td><td>Tutta l'azienda</td><td>2 · in vigore</td><td><span class="bd g">30/06/2027</span></td></tr>
+                  <tr><td><b>Contratto di disinfestazione</b></td><td>Contratti e servizi</td><td>Tutta l'azienda</td><td>1 · in vigore</td><td><span class="bd y">03/01/2027</span></td></tr>
+                </table></div>
+              </div>
+
+              <div id="doc-list" hidden>
+                <div class="crumb"><button id="doc-back">Documenti</button><i data-i="chevron-right"></i><span>Contratti e servizi</span></div>
+                <div class="ph">
+                  <div style="display:flex;gap:14px;align-items:center"><span class="tile c2" style="width:46px;height:46px;border-radius:13px"><i data-i="handshake"></i></span><div><h1>Contratti e servizi</h1><p>3 documenti · 1 in scadenza</p></div></div>
+                  <span class="sp"></span>
+                  <div class="cerca" style="width:260px;background:#fff"><i data-i="search"></i>Cerca per titolo</div>
+                  <button class="btn p"><i data-i="upload"></i>Carica un documento</button>
+                </div>
+                <div class="card"><table>
+                  <tr><th>Documento</th><th>Per</th><th>Versione</th><th>Caricato da</th><th>Scadenza</th><th></th></tr>
+                  <tr><td><b>Contratto di disinfestazione</b></td><td>Tutta l'azienda</td><td>1 · in vigore</td><td>Giulia Verdi · 14/12/2026</td><td><span class="bd y">in scadenza il 03/01/2027</span></td><td><i data-i="chevron-right"></i></td></tr>
+                  <tr><td><b>Contratto manutenzione frigoriferi</b></td><td>Via Roma 1</td><td>1 · in vigore</td><td>Giulia Verdi · 14/12/2026</td><td><span class="bd g">valido fino al 30/09/2027</span></td><td><i data-i="chevron-right"></i></td></tr>
+                  <tr><td><b>Contratto analisi acqua</b></td><td>Tutta l'azienda</td><td>2 · in vigore</td><td>Giulia Verdi · 14/12/2026</td><td><span class="bd g">valido fino al 30/06/2027</span></td><td><i data-i="chevron-right"></i></td></tr>
+                </table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── TELEFONO ───────────── -->
+  <section class="view" id="v-tel" hidden>
+    <div class="tels" id="tels">
+      <!-- Home -->
+      <div class="telw"><p>Inizio</p>
+        <div class="tel">
+          <div class="tt"><button class="chip"><span class="mark"><i data-i="shield-check"></i></span><div><b>Trattoria da Esempio</b><small>Via Roma 1</small></div><i data-i="chevron-down"></i></button><button class="ib"><i data-i="search"></i></button><button class="ib em"><i data-i="siren"></i></button><button class="ib"><i data-i="bell"></i><span class="dot">7</span></button><span class="av">GV</span></div>
+          <div class="tb">
+            <div class="thero"><h2>Buonasera, Giulia</h2><p>7 controlli da fare · 3 non conformità maggiori</p></div>
+            <div class="tsec">Azioni rapide</div>
+            <div class="tq">
+              <button><span class="tile c1"><i data-i="qr"></i></span>Scansiona QR</button>
+              <button><span class="tile c1"><i data-i="clipboard-check"></i></span>Controlli di oggi</button>
+              <button><span class="tile c4"><i data-i="triangle-alert"></i></span>Nuova NC</button>
+              <button><span class="tile c2"><i data-i="package"></i></span>Ricevi merce</button>
+              <button><span class="tile c2"><i data-i="sparkles"></i></span>Pulizie</button>
+              <button><span class="tile c3"><i data-i="tag"></i></span>Etichette</button>
+              <button><span class="tile c3"><i data-i="upload"></i></span>Carica documento</button>
+              <button><span class="tile c2"><i data-i="calendar"></i></span>Calendario</button>
+            </div>
+            <div class="tsec">Oggi</div>
+            <div class="tk">
+              <div class="card k"><div class="h"><span class="tile c1"><i data-i="clipboard-check"></i></span>Controlli</div><div class="v num">9 <small>su 16</small></div><div class="bar"><i style="width:56%"></i></div></div>
+              <div class="card k"><div class="h"><span class="tile c4"><i data-i="triangle-alert"></i></span>NC aperte</div><div class="v num">10</div><div class="s">3 maggiori</div></div>
+            </div>
+            <div class="tsec">Da fare oggi<a href="#">Tutti</a></div>
+            <div class="card tl">
+              <div class="row" style="border-top:0"><div><b>Affettatrice</b><small>Cucina · pulizia</small></div><span class="bd y">23:00–01:00</span></div>
+              <div class="row"><div><b>Pavimento cucina</b><small>Cucina · pulizia</small></div><span class="bd y">23:00–01:00</span></div>
+            </div>
+          </div>
+          <div class="tn"><button class="on"><span><i data-i="house"></i></span>Inizio</button><button><span><i data-i="clipboard-list"></i></span>Registri</button><button><span><i data-i="triangle-alert"></i></span>Non<br>conformità</button><button><span><i data-i="folder"></i></span>Documenti</button><button><span><i data-i="menu"></i></span>Menu</button></div>
+        </div>
+      </div>
+
+      <!-- Menu (ex Altro) -->
+      <div class="telw"><p>Menu (oggi «Altro»)</p>
+        <div class="tel">
+          <div class="tt"><button class="chip"><span class="mark"><i data-i="shield-check"></i></span><div><b>Trattoria da Esempio</b><small>Via Roma 1</small></div><i data-i="chevron-down"></i></button><button class="ib"><i data-i="search"></i></button><button class="ib em"><i data-i="siren"></i></button><button class="ib"><i data-i="bell"></i><span class="dot">7</span></button><span class="av">GV</span></div>
+          <div class="tb">
+            <h1>Menu</h1>
+            <div class="tsearch"><i data-i="search"></i>Cerca una pagina…</div>
+            <div class="tsec">Più usate</div>
+            <div class="tq">
+              <button><span class="tile c1"><i data-i="clipboard-check"></i></span>Controlli di oggi</button>
+              <button><span class="tile c2"><i data-i="package"></i></span>Ricevimento e lotti</button>
+              <button><span class="tile c3"><i data-i="tag"></i></span>Etichette</button>
+              <button><span class="tile c1"><i data-i="shield-check"></i></span>Piano HACCP</button>
+            </div>
+            <div class="tsec">Tutte le sezioni</div>
+            <div id="tmenu"></div>
+          </div>
+          <div class="tn"><button><span><i data-i="house"></i></span>Inizio</button><button><span><i data-i="clipboard-list"></i></span>Registri</button><button><span><i data-i="triangle-alert"></i></span>Non<br>conformità</button><button><span><i data-i="folder"></i></span>Documenti</button><button class="on"><span><i data-i="menu"></i></span>Menu</button></div>
+        </div>
+      </div>
+
+      <!-- Profilo -->
+      <div class="telw"><p>Profilo (tocco sull'avatar)</p>
+        <div class="tel">
+          <div class="tt"><button class="chip"><span class="mark"><i data-i="shield-check"></i></span><div><b>Trattoria da Esempio</b><small>Via Roma 1</small></div><i data-i="chevron-down"></i></button><button class="ib"><i data-i="search"></i></button><button class="ib em"><i data-i="siren"></i></button><button class="ib"><i data-i="bell"></i><span class="dot">7</span></button><span class="av">GV</span></div>
+          <div class="tb"><div class="thero"><h2>Buonasera, Giulia</h2><p>7 controlli da fare · 3 non conformità maggiori</p></div></div>
+          <div class="tn"><button class="on"><span><i data-i="house"></i></span>Inizio</button><button><span><i data-i="clipboard-list"></i></span>Registri</button><button><span><i data-i="triangle-alert"></i></span>Non<br>conformità</button><button><span><i data-i="folder"></i></span>Documenti</button><button><span><i data-i="menu"></i></span>Menu</button></div>
+          <div class="veil"></div>
+          <div class="sheet">
+            <div class="who"><span class="av">GV</span><div><b>Giulia Verdi</b><small>giulia@esempio.it · Responsabile HACCP</small></div></div>
+            <button class="mi"><i data-i="user"></i>Il mio profilo</button>
+            <button class="mi"><i data-i="lock"></i>Password e accesso</button>
+            <button class="mi"><i data-i="bell"></i>Le mie notifiche</button>
+            <button class="mi"><i data-i="moon"></i>Aspetto<span class="seg"><span class="on">Chiaro</span><span>Scuro</span><span>Sistema</span></span></button>
+            <button class="mi"><i data-i="clock"></i>I miei accessi e i miei dati</button>
+            <button class="mi"><i data-i="building"></i>Cambia azienda o creane un'altra</button>
+            <button class="mi out"><i data-i="log-out"></i>Esci</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<p class="nota">Anteprima statica: mostra l'impostazione, non è l'app. Menu e gruppi sono gli stessi su desktop e telefono; le voci si vedono secondo i permessi del ruolo.</p>
+
+<script>
+const P = {
+ 'house':'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ 'clipboard-list':'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+ 'clipboard-check':'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+ 'triangle-alert':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+ 'file-text':'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+ 'calendar':'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+ 'package':'<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+ 'truck':'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+ 'tag':'<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".6" fill="currentColor"/>',
+ 'search':'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ 'bell':'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+ 'users':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ 'settings':'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+ 'chevron-right':'<path d="m9 18 6-6-6-6"/>','chevron-down':'<path d="m6 9 6 6 6-6"/>',
+ 'chevrons':'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+ 'shield-check':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+ 'book-open':'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+ 'folder':'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+ 'printer':'<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+ 'qr':'<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
+ 'flask':'<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
+ 'chart':'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+ 'menu':'<path d="M4 12h16"/><path d="M4 18h16"/><path d="M4 6h16"/>',
+ 'log-out':'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+ 'user':'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ 'lock':'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ 'moon':'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+ 'clock':'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ 'building':'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+ 'siren':'<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/>',
+ 'utensils':'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+ 'layers':'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+ 'git-branch':'<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+ 'graduation-cap':'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+ 'thermometer':'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
+ 'calculator':'<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+ 'leaf':'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+ 'activity':'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+ 'factory':'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+ 'upload':'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+ 'pencil':'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+ 'wrench':'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+ 'layout':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/>',
+ 'handshake':'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+ 'stamp':'<path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/>',
+ 'sparkles':'<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>'
+};
+const svg = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
+
+// Stesso menu per desktop e telefono: sezioni → voci [nome, icona, conteggio, tono]
+const NAV = [
+  ['Oggi', [['Controlli di oggi','clipboard-check','7'],['Registri','clipboard-list'],['Non conformità','triangle-alert','10','r'],['Calendario','calendar']]],
+  ['Produzione e lotti', [['Ricevimento e lotti','package'],['Preparazioni','layers'],['Lotti di produzione','factory'],['Spedizioni','truck'],['Tracciabilità e richiami','git-branch']]],
+  ['Prodotti ed etichette', [['Ricette e prodotti','utensils'],['Materie prime e allergeni','leaf'],['Etichette e giacenze','tag'],['Food cost','calculator']]],
+  ['Piano e documenti', [['Piano HACCP','shield-check'],['Manuale e procedure','book-open'],['Documenti','folder'],['Formazione','graduation-cap']]],
+  ['Verifiche e manutenzioni', [['Audit e analisi','flask'],['Attrezzature e strumenti','wrench'],['Preparazione al controllo','clipboard-check'],['Statistiche e report','chart']]],
+];
+const TONI = ['c1','c2','c3','c1','c2'];
+
+function disegnaNav(attiva){
+  document.getElementById('nav').innerHTML =
+    `<button class="it" ${attiva==='Cruscotto'?'aria-current="page"':''} style="margin-top:4px">${svg('house')}Cruscotto</button>` +
+    NAV.map(([t, voci]) => `<div class="over">${t}</div>` + voci.map(([n, ic, c, tono]) =>
+      `<button class="it" ${attiva===n?'aria-current="page"':''}>${svg(ic)}${n}${c?`<span class="n ${tono||''}">${c}</span>`:''}</button>`).join('')).join('');
+}
+function disegnaMenuTelefono(){
+  document.getElementById('tmenu').innerHTML = NAV.map(([t, voci], i) => i < 2
+    ? `<div class="tgrp"><div class="tgh">${t}<small>${voci.length} voci</small>${svg('chevron-down')}</div>` + voci.map(([n, ic, c, tono]) =>
+        `<button class="tgr"><span class="tile ${TONI[i]}">${svg(ic)}</span>${n}<span class="fine">${c?`<span class="bd ${tono==='r'?'r':'n'}">${c}</span>`:''}${svg('chevron-right')}</span></button>`).join('') + `</div>`
+    : `<div class="tgrp"><button class="tgh">${t}<small>${voci.length} voci</small>${svg('chevron-right')}</button></div>`).join('') +
+    `<div class="tgrp"><button class="tgr" style="border-top:0"><span class="tile" style="background:#e7ebf0;color:#3a4756">${svg('settings')}</span>Impostazioni<span class="fine">${svg('chevron-right')}</span></button></div>`;
+}
+const CATS = [
+  ['Manuale HACCP','shield-check','c1','1 documento','versione 2 in vigore',''],
+  ['Procedure','book-open','c1','12 documenti','2 in bozza',''],
+  ['Contratti e servizi','handshake','c2','3 documenti','','1 in scadenza'],
+  ['Schede tecniche','file-text','c2','5 documenti','',''],
+  ['Schede tecniche dei fornitori','truck','c2','2 documenti','',''],
+  ['SCIA e notifica sanitaria','stamp','c3','1 documento','',''],
+  ['Visura camerale','building','c3','1 documento','',''],
+  ['Piani di autocontrollo','clipboard-list','c1','2 documenti','',''],
+];
+function disegnaCats(){
+  document.getElementById('cats').innerHTML = CATS.map(([n, ic, tono, q, s, b]) =>
+    `<button class="cat"><span class="tile ${tono}">${svg(ic)}</span><span><b>${n}</b><small>${q}${s?' · '+s:''}</small>${b?`<span class="bd y">${b}</span>`:''}</span></button>`).join('');
+  document.querySelectorAll('.cat').forEach(b => b.addEventListener('click', () => apriElenco(true)));
+}
+function apriElenco(si){ document.getElementById('doc-cards').hidden = si; document.getElementById('doc-list').hidden = !si; }
+function disegnaGrafico(){
+  const v = [92,95,100,88,100,96,71,100,94,100,100,90,84,100,97,100,58,93,100,100,95,89,100,100,78,96,100,92,100,56];
+  const c = document.getElementById('chart');
+  v.forEach(x => { const b = document.createElement('b'); b.style.height = x + '%'; if (x < 60) b.className = 'x'; else if (x < 80) b.className = 'l'; b.title = x + '%'; c.appendChild(b); });
+}
+function icone(){ document.querySelectorAll('i[data-i]').forEach(e => { e.outerHTML = svg(e.dataset.i); }); }
+
+let larghezza = 1440;
+function scala(){
+  const disp = document.querySelector('.stage').clientWidth - 32;
+  const d = document.getElementById('desk');
+  const s = Math.min(1, disp / larghezza);
+  d.style.width = larghezza + 'px'; d.style.transform = `scale(${s})`;
+  d.parentElement.style.width = larghezza * s + 'px'; d.parentElement.style.height = 900 * s + 'px';
+  const t = document.getElementById('tels'); const st = Math.min(1, disp / 1190);
+  t.style.transform = `scale(${st})`; t.parentElement.style.height = 810 * st + 'px';
+}
+function premi(grp, btn){ grp.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn)); }
+
+document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; premi(e.currentTarget, b);
+  const v = b.dataset.v; document.getElementById('v-desk').hidden = v === 'telefono'; document.getElementById('v-tel').hidden = v !== 'telefono';
+  document.getElementById('sizes').style.visibility = v === 'telefono' ? 'hidden' : 'visible';
+  if (v !== 'telefono') { document.getElementById('p-cruscotto').hidden = v !== 'cruscotto'; document.getElementById('p-documenti').hidden = v !== 'documenti'; apriElenco(false); disegnaNav(v === 'cruscotto' ? 'Cruscotto' : 'Documenti'); }
+  scala(); });
+document.getElementById('pals').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; premi(e.currentTarget, b); document.documentElement.dataset.pal = b.dataset.p; });
+document.getElementById('sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; premi(e.currentTarget, b); larghezza = +b.dataset.w; scala(); });
+document.getElementById('prof').addEventListener('click', e => { const m = document.getElementById('menu'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); e.stopPropagation(); });
+document.addEventListener('click', e => { const m = document.getElementById('menu'); if (!m.hidden && !m.contains(e.target)) { m.hidden = true; document.getElementById('prof').setAttribute('aria-expanded', false); } });
+document.getElementById('doc-back').addEventListener('click', () => apriElenco(false));
+addEventListener('resize', scala);
+
+disegnaNav('Cruscotto'); disegnaMenuTelefono(); disegnaCats(); disegnaGrafico(); icone(); scala();
+</script>
+</body>
+</html>
