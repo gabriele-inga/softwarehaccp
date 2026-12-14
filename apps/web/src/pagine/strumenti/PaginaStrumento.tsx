@@ -5,6 +5,7 @@ import {
   type EsitoVerificaStrumento,
   type SchedaStrumento,
   type TipoVerificaStrumento,
+  dataLocale,
 } from '@haccp/shared';
 import {
   Avviso,
@@ -35,7 +36,8 @@ import { ModuloStrumento } from './ModuloStrumento.js';
 
 const rotta = getRouteApi('/t/$tenantId/strumenti/$sedeId/$strumentoId');
 const classeCampo = classiControllo();
-const oggi = () => new Date().toISOString().slice(0, 10);
+// F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
+const oggi = () => dataLocale(new Date());
 
 function NuovaVerifica({
   tenantId,

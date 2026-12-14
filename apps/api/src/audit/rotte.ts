@@ -13,6 +13,7 @@ import {
   schemaVerificaAudit,
   type FiltriAudit,
   type VoceAudit,
+  dataLocale,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -142,10 +143,7 @@ export function rotteAudit(istanza: FastifyInstance, { db }: { db: Db }): void {
       });
       return reply
         .header('content-type', 'text/csv; charset=utf-8')
-        .header(
-          'content-disposition',
-          `attachment; filename="audit-${new Date().toISOString().slice(0, 10)}.csv"`,
-        )
+        .header('content-disposition', `attachment; filename="audit-${dataLocale(new Date())}.csv"`)
         .send(csvAudit(voci));
     },
   );

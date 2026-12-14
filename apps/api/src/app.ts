@@ -144,6 +144,8 @@ export interface OpzioniApp extends DipendenzeAuth {
   smistaNotifiche?: (tenantId: string) => Promise<void>;
   /** F-094: chiave pubblica VAPID (assente = notifiche push non configurate). */
   chiavePubblicaPush?: string;
+  /** F-092: battito del worker in `/ready` (assente = non controllato). */
+  battitoWorker?: () => Promise<boolean>;
 }
 
 const archivioConRotte = (a: ArchivioFile | ArchivioLocale): a is ArchivioLocale => 'rotte' in a;
@@ -166,6 +168,7 @@ export function buildApp({
   accodaScansione,
   hsts = false,
   chiavePubblicaPush,
+  battitoWorker,
   ...dipendenze
 }: OpzioniApp): FastifyInstance {
   const app = Fastify(fastify);
@@ -185,7 +188,7 @@ export function buildApp({
   registraRequestId(app);
   registraIntestazioni(app, { hsts });
   if (limitiAccesso) registraLimitiAccesso(app);
-  rotteSalute(app, { db: dipendenze.db, archivio });
+  rotteSalute(app, { db: dipendenze.db, archivio, battitoWorker });
   usaSchemiZod(app);
   if (documentazione) registraDocumentazione(app);
 

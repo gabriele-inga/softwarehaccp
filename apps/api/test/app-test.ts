@@ -35,6 +35,7 @@ export function creaAppTest(
     | 'hsts'
     | 'accodaScansione'
     | 'chiavePubblicaPush'
+    | 'battitoWorker'
   > = {},
 ): AppTest {
   const { url, urlAdmin } = inject('dbTest');
