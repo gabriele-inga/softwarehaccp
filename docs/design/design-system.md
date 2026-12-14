@@ -1,5 +1,7 @@
 # Design system (F-200, grafica F-260)
 
+Regole complete di grafica e interazione, anche per la pagina di presentazione e i materiali fuori dall'app: [`linee-guida-grafiche.md`](linee-guida-grafiche.md).
+
 Fonte dei token: `packages/ui/src/tema.css` (Tailwind v4, blocco `@theme`). Primitive: `packages/ui/src/` (export da `@haccp/ui`). Stili di base: `apps/web/src/stili.css`.
 
 ## Direzione visiva
