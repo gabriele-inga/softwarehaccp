@@ -1,0 +1,39 @@
+# F-333: installazione da zero su un runner Ubuntu 24.04 pulito (PostgreSQL 16, Caddy, Node 22,
+# Chromium, servizi systemd), controlli attraverso Caddy, backup e ripristino, poi un secondo giro
+# come aggiornamento. Su master a ogni push; sulle PR (anche impilate su un'altra PR) solo se
+# cambiano l'installazione o le dipendenze (la prova dura 10-15 minuti).
+name: Installazione sul VPS
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    paths:
+      - 'infra/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'apps/*/package.json'
+      - 'packages/*/package.json'
+      - 'apps/api/src/config.ts'
+      - 'apps/worker/src/config.ts'
+      - '.github/workflows/vps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vps:
+    name: Installazione sul VPS (Ubuntu pulito)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      # Il runner non è un VPS pulito: ha repository apt di terzi (Microsoft, ecc.) che possono
+      # fallire (403) e fermare `apt-get update`. Restano solo quelli di Ubuntu, come su un VPS.
+      - run: sudo find /etc/apt/sources.list.d -type f ! -name ubuntu.sources -delete
+      - run: sudo infra/vps/prova.sh

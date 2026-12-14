@@ -1,5 +1,5 @@
 /**
- * F-091: controllo quotidiano dei backup. Il servizio `backup` scrive l'esito di ogni backup e
+ * F-091: controllo quotidiano dei backup. `infra/vps/backup/` scrive l'esito di ogni backup e
  * di ogni prova di ripristino in `<BACKUP_STATO_DIR>/{backup,prova-ripristino}.json`; questo job
  * li legge e, se un backup è fallito, manca da troppo o la prova di ripristino è fallita,
  * registra l'allarme `backup.fallito` nel log ed email all'operatore piattaforma.

@@ -53,7 +53,7 @@ packages/
   pdf-templates/  template HTML degli export
   ui/             componenti (shadcn/ui) e design token
 infra/
-  docker-compose.dev.yml, docker-compose.prod.yml, Caddyfile, backup/
+  vps/            installa.sh, prova.sh, Caddyfile, unità systemd, esempio di configurazione
 e2e/              test Playwright
 docs/
 ```

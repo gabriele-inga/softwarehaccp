@@ -9,6 +9,8 @@ export const MODELLI_EMAIL = [
   'allarme_audit',
   // F-091: backup fallito, assente da troppo o prova di ripristino fallita.
   'allarme_backup',
+  // F-092: spazio su disco oltre la soglia.
+  'allarme_disco',
   'verifica_email',
   'reset_password',
   // F-236: codice monouso della verifica in due passaggi al login.

@@ -1,0 +1,25 @@
+# F-333: api (Fastify) su 127.0.0.1:3000, dietro Caddy.
+[Unit]
+Description=HACCP - api
+Requires=haccp-migra.service
+After=haccp-migra.service postgresql.service network.target
+
+[Service]
+Type=simple
+User=haccp
+Group=haccp
+WorkingDirectory=/opt/haccp/corrente/api
+EnvironmentFile=/etc/haccp/haccp.env
+ExecStart=/usr/bin/node --import tsx src/main.ts
+Restart=always
+RestartSec=5
+# Scrive solo i file caricati (FILE_CARTELLA) sotto /var/lib/haccp.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/haccp
+
+[Install]
+WantedBy=multi-user.target

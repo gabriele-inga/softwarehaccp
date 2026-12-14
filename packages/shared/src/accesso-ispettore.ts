@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { GIORNI_MAX_EXPORT_REGISTRI, STATI_EXPORT } from './export.js';
 import { schemaIspezione } from './ispezione.js';
 import { ESITI_VERIFICA_STRUMENTO, TIPI_STRUMENTO, TIPI_VERIFICA_STRUMENTO } from './strumenti.js';
+import { schemaPlanimetriaLocale } from './planimetrie.js';
 
 /** Sezioni che l'azienda può includere nel link. */
 export const SEZIONI_ACCESSO_ISPETTORE = [
@@ -140,6 +141,11 @@ export const schemaVistaIspettore = z
     sezioni: z.array(z.enum(SEZIONI_ACCESSO_ISPETTORE)),
     anagrafica: sezioniIspezione.anagrafica,
     manuale: sezioniIspezione.manuale,
+    /**
+     * F-226: planimetrie dei locali con attrezzature, punti e flussi, incluse con il manuale
+     * (`null` se la sezione `manuale` non è inclusa). Le immagini si scaricano come gli altri file.
+     */
+    planimetrie: z.array(schemaPlanimetriaLocale).nullable().optional(),
     piani: sezioniIspezione.piani,
     registri: sezioniIspezione.registri,
     nc: sezioniIspezione.nc,

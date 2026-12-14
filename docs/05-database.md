@@ -52,7 +52,7 @@ Convenzioni:
 ## 4. Registri
 | Tabella | Tipo | Colonne principali | Note |
 |---|---|---|---|
-| `modello_registro` | 🏢 | tenant_id, tipo (`temperatura`/`ricevimento`/`pulizia`/`infestanti`/`scadenze`/`olio`/`cottura_raffreddamento`/`acqua`/`abbattimento`/`manutenzione`/`personalizzato`), nome, template (codice del template di origine, opz.), versione_corrente, attivo | I template di sistema vengono **copiati** nel tenant: niente righe condivise. F-026: i campi stanno nelle versioni |
+| `modello_registro` | 🏢 | tenant_id, tipo (`temperatura`/`ricevimento`/`pulizia`/`infestanti`/`scadenze`/`olio`/`cottura_raffreddamento`/`acqua`/`abbattimento`/`scongelamento`/`mantenimento`/`trasporto`/`manutenzione`/`personalizzato`), nome, template (codice del template di origine, opz.), versione_corrente, attivo | I template di sistema vengono **copiati** nel tenant: niente righe condivise. F-026: i campi stanno nelle versioni |
 | `modello_registro_versione` | 🏢🔒 | tenant_id, modello_id, versione, campi jsonb (array di `{chiave, etichetta, tipo, obbligatorio, unita?, decimali?, opzioni?, da?, a?}`, tipi `numero`/`si_no`/`scelta_singola`/`scelta_multipla`/`testo`/`data`/`foto`/`firma`/`fornitore`/`ora`/`data_ora`/`durata`/`allegato` (F-046: id di file PDF o immagine della sede); F-045: `durata` = minuti tra i campi `ora` `da` e `a`, calcolata dal server, oltre la mezzanotte se la fine è prima dell'inizio; F-147: tra due `data_ora` la fine deve seguire l'inizio, al massimo 31 giorni), creata_da, creata_il | F-026: immutabile (solo INSERT/SELECT); ogni modifica dei campi crea la versione successiva, le registrazioni puntano alla versione compilata |
 | `punto_controllo` | 📍 | tenant_id, sede_id, locale_id, modello_id, attrezzatura_id, nome, qr_token (unique), limiti jsonb (per campo: min/max/valori ammessi — **nessun default**), frequenza jsonb (regola ricorrente + finestra in minuti, oppure `a_evento`), apre_nc_auto bool, gravita_nc_id, azioni_correttive text[], punto_critico_codice, attivo, configurato bool | `configurato=false` finché mancano limiti/frequenza → nessun alert. F-039: `valori_esempio` = limiti/frequenza di esempio da mostrare come tali. F-028: `attrezzatura_id` senza FK finché non esiste la tabella (F-047); `gravita_nc_id` con FK composta da F-050; RLS tenant + `sede_scope` |
 | `controllo_atteso` | 📍 | tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato (`atteso`/`eseguito`/`mancato`/`annullato`), registrazione_id, avvisato_in_scadenza (F-161, 0086) | Generati dal job; unique(punto_controllo_id, finestra_inizio). F-029: `finestre()` in `@haccp/shared` (Europe/Rome, ora legale), orizzonte 7 giorni; l'api riallinea alla modifica del punto, il job `pianificazione` (ogni ora, tutti i tenant) estende l'orizzonte e segna i `mancato` (audit `segna_mancati` di sistema); si rigenerano solo le finestre future, le cambiate diventano `annullato`; F-068: anche il job `controlli-mancati` (ogni 5 min) segna i mancati e avvisa; RLS tenant + sede, nessun DELETE |
@@ -422,6 +422,25 @@ RLS + FORCE e `tenant_isolation` su tutte; `sede_scope` su `lotto_produzione` e
 e `lotto_produzione` anche `DELETE`; consumi `SELECT, INSERT`. Migrazioni
 `0170_lotti_produzione.sql`, `0171_lotti_produzione_rls.sql`.
 
+### `planimetria_locale` (F-226)
+Planimetria di un **locale** (F-018) con attrezzature (F-047), punti di controllo (F-028), note e frecce di flusso (materie prime, prodotti, rifiuti, sporco/pulito, personale, altro). Una per locale (unique `(tenant_id, locale_id)`). L'immagine è facoltativa (senza: foglio bianco) e può essere la stessa planimetria della sede usata per gli infestanti (F-042/F-156). Il disegno è un documento JSON validato dall'api con `schemaDisegnoPlanimetria` di `@haccp/shared`: coordinate normalizzate 0–1, riferimenti ad attrezzature e punti **della stessa sede** controllati a ogni salvataggio (i nomi si leggono dalle anagrafiche, non si copiano). Nessun valore HACCP.
+
+| Colonna | Tipo | Note |
+|---|---|---|
+| `id` | uuid PK | |
+| `tenant_id` | uuid not null | FK `tenant` |
+| `sede_id` | uuid not null | FK composta → `sede` (la sede del locale, verificata dall'api) |
+| `locale_id` | uuid not null | FK composta → `locale` |
+| `file_id` | uuid | FK composta → `file` (PNG/JPEG/WebP caricato per la sede) |
+| `proporzione` | numeric(6,4) not null | altezza/larghezza dell'immagine (check 0,1–10): il disegno resta allineato su schermo e nel PDF |
+| `marcatori` | jsonb not null | `[{id, tipo: attrezzatura/punto/nota, riferimentoId, etichetta, x, y}]` |
+| `flussi` | jsonb not null | `[{id, tipo, etichetta, punti: [{x, y}] (2–20)}]`, disegnati come frecce |
+| `note` | text | |
+| `aggiornato_da` | uuid not null | FK `utente` |
+| `creato_il`, `aggiornato_il` | timestamptz | |
+
+RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` ad `app_user` (si svuota, mai cancellata). Lettura con `registri` in lettura (come la planimetria degli infestanti), modifica con `config_registri` gestione (come attrezzature e punti); ogni modifica nell'audit (`planimetria_locale`, prima/dopo). Compare nella modalità ispezione, nella vista dell'organo di controllo con la sezione `manuale` (F-172), nel PDF del manuale compilato dal modello "Manuale HACCP" (F-174) e nel pacchetto ispezione (`planimetrie.pdf`). Migrazioni `0191_planimetria_locale.sql`, `0192_planimetria_locale_rls.sql`.
+
 ### Clienti delle spedizioni e spedizioni (F-205)
 `cliente` (aziendale): destinatari dei lotti spediti, **non** le aziende seguite dal consulente
 (F-023). Email e telefono servono ai richiami (F-206, F-244). Mai cancellato (si disattiva).
@@ -575,6 +594,32 @@ RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` (
 `export_job.tipo` ammette `manuale_autocontrollo` (parametri `{manualeId, documentoId, tipologia,
 capitoli}`: i testi sono copiati alla richiesta). Migrazioni `0172_manuale_autocontrollo.sql`,
 `0173_manuale_autocontrollo_rls.sql` (erano 0128–0129, poi 0167–0168; rigenerate dopo la catena della corsia A).
+### Qualifica fornitori: `qualifica_fornitori_config`, `criterio_qualifica`, `valutazione_fornitore` (F-232, sblocca F-101)
+Qualifica **facoltativa e configurata dall'azienda** (fonte: `docs/ricerche/F-232-qualifica-fornitori.md`): nessuna frequenza, soglia, punteggio o scadenza predefiniti. A livello di azienda (i fornitori sono aziendali): niente `sede_id`, quindi solo `tenant_isolation`.
+
+Colonne nuove di `fornitore` (tutte facoltative): `tipo` (testo dal catalogo dei tipi in configurazione), `indirizzo`, `stabilimento`, `numero_registrazione`, `numero_riconoscimento`, `numero_verificato_il date`, `numero_verificato_dove`, `origine_animale boolean default false`, `trasporto` (check `proprio`, `vettore`), `temperatura_controllata boolean`, `acquisto_occasionale boolean default false`; stato corrente denormalizzato `stato_qualifica` (check `da_valutare`, `qualificato`, `qualificato_con_riserva`, `sospeso`, `non_qualificato`; nullo = mai valutato), `stato_qualifica_il`, `prossima_rivalutazione_il date`. Lo stato cambia solo con una valutazione (l'api rifiuta il PATCH diretto).
+
+`documento.fornitore_id uuid` (FK composta `documento_fornitore_fk` → `fornitore`, indice `documento_fornitore_idx`): i documenti del fornitore sono documenti dell'archivio (F-055) con tipo = `categoria_documento` (catalogo configurabile) e scadenza/preavviso della categoria. `scadenza_avvisata.entita_tipo` ammette `fornitore_rivalutazione` (con `entita_id` = fornitore).
+
+`qualifica_fornitori_config` (PK `tenant_id`, upsert): `attiva boolean default false`, `tipi_fornitore text[]`, `con_riserva boolean default true`, `azione_ricevimento` (check `avviso`, `blocco`; default `avviso`), `soglia_nc_riesame int` (1–1000, nullo = nessuna proposta), `rivalutazione_intervallo jsonb` (`{ogni, unita}`, nullo = nessuna rivalutazione periodica), `preavviso_rivalutazione_giorni int` (1–365).
+
+`criterio_qualifica` (mai cancellato: si disattiva): `nome`, `descrizione`, `tipo_risposta` (check `si_no`, `punteggio`, `documento`), `punteggio_max` (1–100, obbligatorio solo per `punteggio`), `categoria_documento_id` (FK composta, obbligatoria solo per `documento`), `obbligatorio`, `tipi_fornitore text[]` (vuoto = tutti), `fonte`, `esempio boolean` (dal modello di esempio "prassi, non obbligo"), `attivo`, `ordine`.
+
+`valutazione_fornitore` (solo aggiunte): `fornitore_id` (FK composta), `stato_precedente`, `stato` (check come sopra), `motivazione` (check non vuota dopo trim), `esiti jsonb` (`[{criterioId, nome, tipoRisposta, punteggioMax, obbligatorio, valore, nota}]`, fotografia dei criteri), `nc_periodo int`, `prossima_rivalutazione_il date`, `valutato_da` (FK `utente`), `valutato_il`.
+
+RLS + FORCE e `tenant_isolation` su tutte e tre; GRANT `SELECT, INSERT, UPDATE` su config e criteri, `SELECT, INSERT` su `valutazione_fornitore`. Migrazioni `0193_qualifica_fornitori.sql`, `0194_qualifica_fornitori_rls.sql`. Lo storico NC del fornitore si calcola dalle registrazioni collegate alle NC (valore di un campo `fornitore` con quell'id): nessuna colonna nuova su `non_conformita`.
+### Cultura della sicurezza alimentare (F-233)
+Reg. (CE) 852/2004, all. II, cap. XI bis (Reg. (UE) 2021/382); scelte in `docs/ricerche/F-233-cultura-sicurezza-alimentare.md`. Nessun modulo, frequenza, indicatore o soglia fissati: le tabelle raccolgono solo evidenze facoltative. La **sezione del piano** è una normale `piano_sezione` con chiave `cultura_sicurezza` (`CHIAVE_SEZIONE_CULTURA` di `@haccp/shared`), quindi versionata, approvata ed esportata con il piano.
+
+| Tabella | Colonne principali | Note |
+|---|---|---|
+| `cultura_impostazioni` | `sede_id`, `questionario_attivo boolean default false` | una riga per sede (unique `tenant_id, sede_id`), creata alla prima modifica; senza riga il questionario è spento |
+| `evidenza_cultura` | `sede_id`, `data date`, `componente` (check: `impegno`, `ruolo_guida`, `consapevolezza`, `comunicazione`, `risorse`, `ruoli`, `modifiche`, `verifica_controlli`, `formazione_supervisione`, `requisiti_normativi`, `miglioramento`), `tipo` (testo libero), `descrizione`, `partecipanti`, `medie jsonb` (solo questionario: media 1–5 per componente del p. 1, nessuna soglia), `allegati uuid[]` (file `piano` della sede), `registrato_da`, `eliminata_il` | si modifica; l'eliminazione è logica |
+| `comunicazione_personale` | `sede_id`, `titolo`, `testo`, `componente` (default `comunicazione`), `destinatari_ruoli text[]` (vuoto = tutti), `presa_visione bool default false`, `notifica bool default false`, `allegati uuid[]`, `pubblicata_da`, `pubblicata_il` | solo aggiunta |
+| `presa_visione_comunicazione` | `sede_id`, `comunicazione_id` (FK composta), `utente_id`, `letta_il` | unique (`comunicazione_id`, `utente_id`); solo aggiunta |
+| `segnalazione_personale` | `sede_id`, `testo`, `autore_id`, `stato` (check `aperta`, `gestita`, `nc`), `nc_id` (FK composta → `non_conformita`; check: valorizzato solo con stato `nc`), `nota_gestione`, `gestita_da`, `gestita_il` | cambia solo lo stato |
+
+Tutte con FK composta sulla sede, RLS + FORCE, `tenant_isolation` e `sede_scope`; GRANT `SELECT, INSERT, UPDATE` su `cultura_impostazioni`, `evidenza_cultura`, `segnalazione_personale`, `SELECT, INSERT` su `comunicazione_personale` e `presa_visione_comunicazione` (nessun DELETE). Migrazioni `0195_cultura_sicurezza.sql`, `0196_cultura_sicurezza_rls.sql`.
 
 ### `materia_prima.durata_giorni` e `scorta_minima_materia` (F-241)
 `materia_prima.durata_giorni integer` (nullable, check `> 0`, **nessun default**): durata decisa dall'azienda, vale per tutte le sedi; al ricevimento la UI propone scadenza = data di ricevimento + durata (l'api non la calcola). Scorta minima **per sede** in una tabella a parte (unique `(tenant_id, sede_id, materia_prima_id)`):

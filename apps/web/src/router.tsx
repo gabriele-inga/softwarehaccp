@@ -96,6 +96,10 @@ import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
 import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
 import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
 import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
+import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
+import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
+import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
+import { PaginaCultura } from './pagine/cultura/PaginaCultura.js';
 import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
 import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
 import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
@@ -629,6 +633,29 @@ const codiciLotto = createRoute({
   path: '/codici-lotto',
   component: PaginaCodiciLotto,
 });
+// F-226: planimetrie dei locali con attrezzature, punti e flussi (sede corrente).
+const impostazioniPlanimetrie = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/planimetrie',
+  component: PaginaPlanimetrie,
+});
+// F-232: scheda del fornitore (qualifica, documenti, storico) e impostazioni della qualifica.
+const schedaFornitore = createRoute({
+  getParentRoute: () => tenant,
+  path: '/fornitori/$fornitoreId',
+  component: PaginaFornitore,
+});
+const impostazioniQualificaFornitori = createRoute({
+  getParentRoute: () => tenant,
+  path: '/impostazioni/qualifica-fornitori',
+  component: PaginaQualificaFornitori,
+});
+// F-233: cultura della sicurezza alimentare della sede corrente.
+const cultura = createRoute({
+  getParentRoute: () => tenant,
+  path: '/cultura',
+  component: PaginaCultura,
+});
 // F-205: spedizioni della sede corrente e clienti delle spedizioni (aziendali).
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
@@ -1003,6 +1030,10 @@ const alberoRotte = radice.addChildren([
     manualeAutocontrollo,
     lottiProduzione,
     codiciLotto,
+    impostazioniPlanimetrie,
+    schedaFornitore,
+    impostazioniQualificaFornitori,
+    cultura,
     spedizioni,
     clientiSpedizioni,
     richiamo,

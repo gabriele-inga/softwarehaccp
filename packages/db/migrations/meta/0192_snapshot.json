@@ -1,6 +1,6 @@
 {
-  "id": "541fb488-0a68-49c7-90ec-bdc0828e8086",
-  "prevId": "9f8a2205-e6e0-4d24-92b2-c686a41e6ea6",
+  "id": "7e903ea8-8fc1-4e5c-928d-ac8819f540cf",
+  "prevId": "555c8738-311c-4ca5-940d-9da5333b9dfd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9107,12 +9107,6 @@
           "notNull": true,
           "default": true
         },
-        "durata_giorni": {
-          "name": "durata_giorni",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "creato_il": {
           "name": "creato_il",
           "type": "timestamp with time zone",
@@ -9154,12 +9148,7 @@
         }
       },
       "policies": {},
-      "checkConstraints": {
-        "materia_prima_durata": {
-          "name": "materia_prima_durata",
-          "value": "\"materia_prima\".\"durata_giorni\" IS NULL OR \"materia_prima\".\"durata_giorni\" > 0"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.materia_prima_scheda": {
@@ -11755,6 +11744,180 @@
         "piano_versione_stato": {
           "name": "piano_versione_stato",
           "value": "\"piano_versione\".\"stato\" IN ('bozza', 'in_approvazione', 'approvata', 'superata', 'rifiutata')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.planimetria_locale": {
+      "name": "planimetria_locale",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sede_id": {
+          "name": "sede_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "locale_id": {
+          "name": "locale_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "proporzione": {
+          "name": "proporzione",
+          "type": "numeric(6, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marcatori": {
+          "name": "marcatori",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "flussi": {
+          "name": "flussi",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aggiornato_da": {
+          "name": "aggiornato_da",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creato_il": {
+          "name": "creato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "aggiornato_il": {
+          "name": "aggiornato_il",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "planimetria_locale_sede_idx": {
+          "name": "planimetria_locale_sede_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sede_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "planimetria_locale_tenant_id_tenant_id_fk": {
+          "name": "planimetria_locale_tenant_id_tenant_id_fk",
+          "tableFrom": "planimetria_locale",
+          "columnsFrom": ["tenant_id"],
+          "tableTo": "tenant",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "planimetria_locale_aggiornato_da_utente_id_fk": {
+          "name": "planimetria_locale_aggiornato_da_utente_id_fk",
+          "tableFrom": "planimetria_locale",
+          "columnsFrom": ["aggiornato_da"],
+          "tableTo": "utente",
+          "columnsTo": ["id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "planimetria_locale_sede_fk": {
+          "name": "planimetria_locale_sede_fk",
+          "tableFrom": "planimetria_locale",
+          "columnsFrom": ["tenant_id", "sede_id"],
+          "tableTo": "sede",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "planimetria_locale_locale_fk": {
+          "name": "planimetria_locale_locale_fk",
+          "tableFrom": "planimetria_locale",
+          "columnsFrom": ["tenant_id", "locale_id"],
+          "tableTo": "locale",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "planimetria_locale_file_fk": {
+          "name": "planimetria_locale_file_fk",
+          "tableFrom": "planimetria_locale",
+          "columnsFrom": ["tenant_id", "file_id"],
+          "tableTo": "file",
+          "columnsTo": ["tenant_id", "id"],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "planimetria_locale_tenant_id_id_key": {
+          "name": "planimetria_locale_tenant_id_id_key",
+          "columns": ["tenant_id", "id"],
+          "nullsNotDistinct": false
+        },
+        "planimetria_locale_locale_key": {
+          "name": "planimetria_locale_locale_key",
+          "columns": ["tenant_id", "locale_id"],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "planimetria_locale_proporzione": {
+          "name": "planimetria_locale_proporzione",
+          "value": "\"planimetria_locale\".\"proporzione\" >= 0.1 AND \"planimetria_locale\".\"proporzione\" <= 10"
         }
       },
       "isRLSEnabled": false
@@ -15057,133 +15220,6 @@
       },
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.scorta_minima_materia": {
-      "name": "scorta_minima_materia",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sede_id": {
-          "name": "sede_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "materia_prima_id": {
-          "name": "materia_prima_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "minimo": {
-          "name": "minimo",
-          "type": "numeric(12, 3)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unita": {
-          "name": "unita",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "aggiornato_da": {
-          "name": "aggiornato_da",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creato_il": {
-          "name": "creato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "aggiornato_il": {
-          "name": "aggiornato_il",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "scorta_minima_materia_tenant_id_tenant_id_fk": {
-          "name": "scorta_minima_materia_tenant_id_tenant_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id"],
-          "tableTo": "tenant",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_aggiornato_da_utente_id_fk": {
-          "name": "scorta_minima_materia_aggiornato_da_utente_id_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["aggiornato_da"],
-          "tableTo": "utente",
-          "columnsTo": ["id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_sede_fk": {
-          "name": "scorta_minima_materia_sede_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "sede_id"],
-          "tableTo": "sede",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "scorta_minima_materia_materia_fk": {
-          "name": "scorta_minima_materia_materia_fk",
-          "tableFrom": "scorta_minima_materia",
-          "columnsFrom": ["tenant_id", "materia_prima_id"],
-          "tableTo": "materia_prima",
-          "columnsTo": ["tenant_id", "id"],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "scorta_minima_materia_tenant_id_id_key": {
-          "name": "scorta_minima_materia_tenant_id_id_key",
-          "columns": ["tenant_id", "id"],
-          "nullsNotDistinct": false
-        },
-        "scorta_minima_materia_key": {
-          "name": "scorta_minima_materia_key",
-          "columns": ["tenant_id", "sede_id", "materia_prima_id"],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "scorta_minima_materia_minimo": {
-          "name": "scorta_minima_materia_minimo",
-          "value": "\"scorta_minima_materia\".\"minimo\" > 0"
-        },
-        "scorta_minima_materia_unita": {
-          "name": "scorta_minima_materia_unita",
-          "value": "length(trim(\"scorta_minima_materia\".\"unita\")) > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.sede": {
