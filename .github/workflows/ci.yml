@@ -98,16 +98,6 @@ jobs:
             e2e/test-results/
           retention-days: 7
 
-  vps:
-    name: Installazione sul VPS (Ubuntu pulito)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      # F-333: installa.sh da zero sul runner (PostgreSQL 16, Caddy, Node 22, Chromium, servizi
-      # systemd), controlli attraverso Caddy, poi un secondo giro come aggiornamento.
-      - run: sudo infra/vps/prova.sh
-
   audit:
     name: Audit delle dipendenze
     runs-on: ubuntu-24.04

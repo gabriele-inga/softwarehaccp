@@ -113,9 +113,11 @@ request e a mano ("Run workflow"). Lo stato è nel badge in cima a questo file e
 - **Build della PWA**: `pnpm --filter @haccp/web build`;
 - **E2E**: `pnpm e2e` (desktop e mobile 360×740, PostgreSQL embedded); se fallisce, il report di
   Playwright resta scaricabile per 7 giorni tra gli artefatti del run;
-- **Installazione sul VPS**: `infra/vps/prova.sh` installa da zero sul runner Ubuntu 24.04 con
-  `infra/vps/installa.sh` e controlla `/ready`, PWA e header, porte solo locali, file, PDF e un
-  secondo giro come aggiornamento (F-333);
+- **Installazione sul VPS** (workflow a parte, `.github/workflows/vps.yml`: su `master` e sulle
+  PR che cambiano `infra/`, le dipendenze o la configurazione di api e worker):
+  `infra/vps/prova.sh` installa da zero sul runner Ubuntu 24.04 con `infra/vps/installa.sh` e
+  controlla `/ready`, PWA e header, porte solo locali, file, PDF e un secondo giro come
+  aggiornamento (F-333);
 - **Audit delle dipendenze**: `pnpm audit --audit-level high` (fallisce con vulnerabilità alte o
   critiche; una dipendenza indiretta vulnerabile si corregge con `pnpm.overrides` in
   `package.json`).

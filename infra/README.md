@@ -84,8 +84,9 @@ però non si annullano: prima di un aggiornamento con migrazioni conviene un bac
 `infra/vps/prova.sh` installa su una macchina Ubuntu 24.04 **usa e getta**, poi controlla
 attraverso Caddy `/ready`, la PWA con gli header di sicurezza, che PostgreSQL e api ascoltino
 solo in locale, i permessi della configurazione, caricamento e scaricamento di un file, un PDF
-generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella CI (job
-«Installazione sul VPS») su un runner pulito. Modifica il sistema: mai su un server vero.
+generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella CI
+(`.github/workflows/vps.yml`, «Installazione sul VPS») su un runner pulito: a ogni push su
+`master` e sulle PR che cambiano `infra/`, le dipendenze o la configurazione di api e worker. Modifica il sistema: mai su un server vero.
 
 ## Operazioni
 
