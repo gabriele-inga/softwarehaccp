@@ -44,6 +44,11 @@ test('Link per l’organo di controllo: generazione, vista senza account, revoca
     await accedi(page, responsabile.email, responsabile.password);
   }
 
+  // Su telefono l’ispezione non è nella barra in alto: si passa dal menu (su desktop è uguale).
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
   await page.getByText('Link per l’organo di controllo (QR)').click();
   // Selezione minima proposta: niente dati personali.
