@@ -77,7 +77,7 @@ export function PaginaNuovaPassword() {
             <Campo
               etichetta={t('password')}
               name="password"
-              type="password"
+              segreto="password"
               autoComplete="new-password"
               aiuto={t('aiutoPassword', { min: PASSWORD_MIN })}
               required
@@ -86,7 +86,7 @@ export function PaginaNuovaPassword() {
             <Campo
               etichetta={t('conferma')}
               name="conferma"
-              type="password"
+              segreto="password"
               autoComplete="new-password"
               required
               errori={errori['conferma']}

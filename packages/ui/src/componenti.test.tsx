@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Avviso } from './Avviso.js';
 import { Badge } from './Badge.js';
+import { CampoPassword } from './CampoPassword.js';
 import { AreaTesto, CampoTesto, Selezione } from './Controlli.js';
 import { Dialogo } from './Dialogo.js';
 import { classiRigaElenco, ElencoRighe } from './Elenco.js';
@@ -13,6 +14,102 @@ import { IntestazioneScheda, Scheda } from './Scheda.js';
 import { classiTabella } from './Tabella.js';
 
 afterEach(cleanup);
+
+describe('CampoPassword (F-259)', () => {
+  const campo = () =>
+    render(
+      <form
+        aria-label="Accesso"
+        onSubmit={(e) => {
+          e.preventDefault();
+          inviato();
+        }}
+      >
+        <label htmlFor="pw">Password</label>
+        <CampoPassword
+          id="pw"
+          name="password"
+          autoComplete="current-password"
+          etichettaMostra="Mostra password"
+          etichettaNascondi="Nascondi password"
+        />
+        <button type="submit">Accedi</button>
+      </form>,
+    );
+  let invii = 0;
+  const inviato = () => {
+    invii += 1;
+  };
+  afterEach(() => {
+    invii = 0;
+  });
+
+  it('l’occhio alterna password e testo, con nome e stato per i lettori di schermo', () => {
+    campo();
+    const input = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(input.type).toBe('password');
+    expect(input.getAttribute('autocomplete')).toBe('current-password');
+    const occhio = screen.getByRole('button', { name: 'Mostra password' });
+    expect(occhio.getAttribute('aria-pressed')).toBe('false');
+    expect(occhio.getAttribute('aria-controls')).toBe('pw');
+    expect(occhio.className).toContain('min-h-tocco');
+    expect(occhio.className).toContain('w-tocco');
+    expect(occhio.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    // Il nome non è un aria-label: la ricerca per etichetta trova solo il campo.
+    expect(occhio.hasAttribute('aria-label')).toBe(false);
+    expect(screen.getAllByLabelText(/password/i)).toEqual([input]);
+    fireEvent.click(occhio);
+    expect(input.type).toBe('text');
+    // autocomplete invariato: il gestore delle password continua a riconoscere il campo.
+    expect(input.getAttribute('autocomplete')).toBe('current-password');
+    expect(input.getAttribute('autocapitalize')).toBe('none');
+    expect(input.getAttribute('spellcheck')).toBe('false');
+    const nascondi = screen.getByRole('button', { name: 'Nascondi password' });
+    expect(nascondi.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(nascondi);
+    expect(input.type).toBe('password');
+  });
+
+  it('l’occhio non invia il modulo e non toglie il focus al campo', () => {
+    campo();
+    const input = screen.getByLabelText('Password');
+    input.focus();
+    const occhio = screen.getByRole('button', { name: 'Mostra password' });
+    expect(occhio.getAttribute('type')).toBe('button');
+    // mousedown annullato: il browser non sposta il focus sul pulsante.
+    expect(fireEvent.mouseDown(occhio)).toBe(false);
+    fireEvent.click(occhio);
+    expect(invii).toBe(0);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('inviando il modulo il testo torna nascosto', () => {
+    campo();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostra password' }));
+    fireEvent.submit(screen.getByRole('form', { name: 'Accesso' }));
+    expect(invii).toBe(1);
+    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe('password');
+    expect(screen.getByRole('button', { name: 'Mostra password' })).toBeDefined();
+  });
+
+  it('con errore: aria-invalid e bordo rosso; disabilitato anche l’occhio', () => {
+    render(
+      <CampoPassword
+        aria-label="PIN"
+        errore
+        disabled
+        etichettaMostra="Mostra PIN"
+        etichettaNascondi="Nascondi PIN"
+      />,
+    );
+    const input = screen.getByLabelText('PIN');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.className).toContain('border-tono-critico-forte');
+    expect((screen.getByRole('button', { name: 'Mostra PIN' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+});
 
 describe('IndicatoreStato', () => {
   it.each([

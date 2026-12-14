@@ -58,7 +58,7 @@ export function ImpostaPin({
     >
       <Campo
         etichetta={t('nuovoPin')}
-        type="password"
+        segreto="pin"
         inputMode="numeric"
         autoComplete="new-password"
         maxLength={6}

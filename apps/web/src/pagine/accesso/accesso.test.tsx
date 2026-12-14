@@ -1,5 +1,6 @@
 /** Pagine di accesso (F-010): login ok / errore generico / reset completato e affini. */
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -62,6 +63,48 @@ describe('accedi', () => {
     expect(chiamate('/auth/login')).toEqual([
       { metodo: 'POST', corpo: { email: 'anna@esempio.it', password: 'una-password-lunga-1' } },
     ]);
+  });
+
+  it('mostra password (F-259): l’occhio mostra il testo scritto senza inviare, poi l’accesso lo nasconde', async () => {
+    fetchFinto.mockImplementation((url) =>
+      Promise.resolve(
+        String(url).endsWith('/auth/login')
+          ? json({ esito: 'accesso', ...UTENTE })
+          : errore(401, 'NON_AUTENTICATO'),
+      ),
+    );
+    await apriPagina('/accedi');
+    const password = screen.getByLabelText('Password') as HTMLInputElement;
+    expect(password.type).toBe('password');
+    compila('Password', 'pasword-sbagliata');
+    password.focus();
+    const occhio = screen.getByRole('button', { name: 'Mostra password' });
+    expect(occhio.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.mouseDown(occhio);
+    fireEvent.click(occhio);
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('pasword-sbagliata');
+    expect(password.getAttribute('autocomplete')).toBe('current-password');
+    expect(document.activeElement).toBe(password);
+    expect(
+      screen.getByRole('button', { name: 'Nascondi password' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    // Il clic sull'occhio non invia il modulo.
+    expect(chiamate('/auth/login')).toEqual([]);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+    await waitFor(() => {
+      expect(chiamate('/auth/login')).toHaveLength(1);
+    });
+    expect(password.type).toBe('password');
   });
 
   it('errore generico: credenziali rifiutate ⇒ messaggio unico, si resta sulla pagina', async () => {
@@ -157,6 +200,17 @@ describe('nuova password', () => {
       { metodo: 'POST', corpo: { token: TOKEN, password: 'una-nuova-password-2' } },
     ]);
     expect(screen.getByRole('link', { name: 'Accedi' })).toBeDefined();
+  });
+
+  it('password e conferma hanno ognuna il suo occhio (F-259)', async () => {
+    await apriPagina('/nuova-password?token=abcdefghijklmnop1234');
+    const occhi = screen.getAllByRole('button', { name: 'Mostra password' });
+    expect(occhi).toHaveLength(2);
+    fireEvent.click(occhi[1] as HTMLElement);
+    expect((screen.getByLabelText('Ripeti la nuova password') as HTMLInputElement).type).toBe(
+      'text',
+    );
+    expect((screen.getByLabelText('Nuova password') as HTMLInputElement).type).toBe('password');
   });
 
   it('password diverse ⇒ errore locale, nessuna chiamata', async () => {

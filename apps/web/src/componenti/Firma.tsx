@@ -134,7 +134,7 @@ export function Firma({
       <Campo
         etichetta={t('password')}
         aiuto={t('aiutoPassword')}
-        type="password"
+        segreto="password"
         autoComplete="current-password"
         value={password}
         onChange={(e) => {

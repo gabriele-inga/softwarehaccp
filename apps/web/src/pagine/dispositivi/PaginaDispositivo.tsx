@@ -135,7 +135,7 @@ export function PaginaDispositivo() {
           <p className="text-lg font-semibold">{t('ciao', { nome: scelto.nome })}</p>
           <Campo
             etichetta={t('pin')}
-            type="password"
+            segreto="pin"
             inputMode="numeric"
             autoComplete="off"
             maxLength={6}

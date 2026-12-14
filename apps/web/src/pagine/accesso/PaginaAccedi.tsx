@@ -181,7 +181,7 @@ export function PaginaAccedi() {
         <Campo
           etichetta={t('password')}
           name="password"
-          type="password"
+          segreto="password"
           autoComplete="current-password"
           required
           errori={campi['password']}
