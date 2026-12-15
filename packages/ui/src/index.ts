@@ -2,6 +2,7 @@ export { Avviso, type ProprietaAvviso, type TonoAvviso } from './Avviso.js';
 export { Badge, variantiBadge, type ProprietaBadge, type Tono } from './Badge.js';
 export { CampoPassword, type ProprietaCampoPassword } from './CampoPassword.js';
 export { classi } from './classi.js';
+export { Comparsa, type ProprietaComparsa } from './Comparsa.js';
 export { Dialogo, type ProprietaDialogo } from './Dialogo.js';
 export {
   AreaTesto,
@@ -24,6 +25,15 @@ export {
   type ProprietaContenitorePagina,
   type ProprietaIntestazionePagina,
 } from './Pagina.js';
+export {
+  BarraPannello,
+  CorpoPannello,
+  PannelloLaterale,
+  useChiusuraPannello,
+  type ProprietaBarraPannello,
+  type ProprietaPannelloLaterale,
+  type TestiPannello,
+} from './PannelloLaterale.js';
 export { Pulsante, variantiPulsante, type ProprietaPulsante } from './Pulsante.js';
 export {
   RiquadroIcona,
@@ -38,4 +48,5 @@ export {
 } from './Scheda.js';
 export { Scheletro, type ProprietaScheletro } from './Scheletro.js';
 export { Segmenti, type ProprietaSegmenti } from './Segmenti.js';
+export { ATTESA_SUGGERIMENTO, Suggerimento, type ProprietaSuggerimento } from './Suggerimento.js';
 export { classiTabella } from './Tabella.js';

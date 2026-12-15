@@ -52,6 +52,7 @@ import { testiQualificaFornitori } from './it/qualifica-fornitori.js';
 import { testiCultura } from './it/cultura.js';
 import { testiConservazione } from './it/conservazione.js';
 import { testiCampoSegreto } from './it/campo-segreto.js';
+import { testiBarraStrumenti } from './it/barra-strumenti.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -121,6 +122,7 @@ export const it = {
   ...testiConservazione,
   ...testiCampoSegreto,
   ...testiMenu,
+  ...testiBarraStrumenti,
 
   // ── fine corsia A ──
   // ── corsia B ──

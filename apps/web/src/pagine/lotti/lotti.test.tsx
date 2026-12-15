@@ -5,7 +5,7 @@
 import { FUNZIONALITA } from '@haccp/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import axe from 'axe-core';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 import { LottiRicevimento } from './LottiRicevimento.js';
@@ -94,6 +94,7 @@ const ddt = (numero: string, data: string) => ({
 });
 let corpi: { k: string; corpo: unknown }[] = [];
 let esaurito = false;
+let altri: Record<string, unknown>[] = [];
 let materie: Record<string, unknown>[] = [];
 let ricette: Record<string, unknown>[] = [];
 let preparazioni: Record<string, unknown>[] = [];
@@ -164,8 +165,9 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
       'GET /contesto': () => json(ctx),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
-      [`GET /sedi/${S}/lotti?giacenza=true`]: () => json({ lotti: esaurito ? [] : [lotto()] }),
-      [`GET /sedi/${S}/lotti`]: () => json({ lotti: [lotto()] }),
+      [`GET /sedi/${S}/lotti?giacenza=true`]: () =>
+        json({ lotti: esaurito ? [] : [lotto(), ...altri] }),
+      [`GET /sedi/${S}/lotti`]: () => json({ lotti: [lotto(), ...altri] }),
       [`POST /sedi/${S}/lotti/${L1}/esaurito`]: () => {
         esaurito = (corpi.at(-1)?.corpo as { esaurito: boolean }).esaurito;
         return new Response(null, { status: 204 });
@@ -305,6 +307,7 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
 beforeEach(() => {
   corpi = [];
   esaurito = false;
+  altri = [];
   materie = [];
   ricette = [];
   preparazioni = [];
@@ -313,11 +316,26 @@ beforeEach(() => {
   interno = INTERNO;
 });
 
+/** F-270: menu «⋯» della riga del lotto. */
+const apriMenuLotto = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Altre azioni per Mozzarella · lotto L123' }));
+};
+/** Da 1280 px: la barra con i filtri in linea e l'elenco come tabella. */
+function schermoLargo() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+const lottoInElenco = () =>
+  screen.findByRole('link', { name: 'Scheda del lotto L123 di Mozzarella' });
+
 describe('lotti e materie prime', () => {
   it('giacenza della sede con TMC, quantità e fornitore; segna esaurito', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti`);
-    expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
+    expect((await lottoInElenco()).textContent).toContain('lotto L123');
     expect(
       screen.getByText(
         'da consumarsi preferibilmente entro il 15/10/2026 · 2,5 kg · Latteria Rossi · ricevuto il 02/10/2026',
@@ -332,10 +350,12 @@ describe('lotti e materie prime', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    apriMenuLotto();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Segna esaurito il lotto L123 di Mozzarella' }),
+      await screen.findByRole('button', { name: 'Segna esaurito il lotto L123 di Mozzarella' }),
     );
     expect(await screen.findByText('Nessun lotto in giacenza.')).toBeDefined();
+    expect(await screen.findByText('Lotto L123 di Mozzarella segnato esaurito.')).toBeDefined();
     expect(corpi).toEqual([
       { k: `POST /sedi/${S}/lotti/${L1}/esaurito`, corpo: { esaurito: true } },
     ]);
@@ -344,10 +364,60 @@ describe('lotti e materie prime', () => {
   it('sola lettura: niente comandi', async () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/lotti`);
-    expect(await screen.findByText('Mozzarella · lotto L123')).toBeDefined();
+    await lottoInElenco();
+    apriMenuLotto();
+    expect(
+      await screen.findByRole('link', { name: 'Tracciabilità di Mozzarella · lotto L123' }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole('link', {
+        name: 'Tracciabilità fino ai clienti di Mozzarella · lotto L123',
+      }),
+    ).toBeDefined();
     expect(screen.queryByRole('button', { name: /Segna esaurito/ })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Imposta un minimo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Imposta un minimo' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Stampa l’etichetta/ })).toBeNull();
+  });
+
+  it('giacenza (F-270): tabella con gli scaduti in fondo, esauriti e ricerca dalla barra', async () => {
+    schermoLargo();
+    rispondi();
+    altri = [{ ...lotto(), id: ALTRO, codice: 'L999', scadenza: '2099-01-31', tipoScadenza: null }];
+    await apriPagina(`/t/${T}/lotti`);
+    const tabella = await screen.findByRole('table', { name: 'Lotti' });
+    const codici = () =>
+      within(tabella)
+        .getAllByRole('link', { name: /^Scheda del lotto/ })
+        .map((l) => l.getAttribute('aria-label'));
+    // Il TMC superato va dopo il lotto ancora valido, sotto la riga che lo spiega.
+    expect(codici()).toEqual([
+      'Scheda del lotto L999 di Mozzarella',
+      'Scheda del lotto L123 di Mozzarella',
+    ]);
+    expect(within(tabella).getByText('TMC superato')).toBeDefined();
+    expect(screen.getByText('1 scaduto')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    const cerca = screen.getByLabelText('Cerca materia, lotto o fornitore');
+    fireEvent.change(cerca, { target: { value: 'rossi l999' } });
+    expect(codici()).toEqual(['Scheda del lotto L999 di Mozzarella']);
+    fireEvent.change(cerca, { target: { value: 'xyz' } });
+    expect(await screen.findByText('Nessun lotto trovato.')).toBeDefined();
+    fireEvent.change(cerca, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostra anche gli esauriti' }));
+    await waitFor(() => {
+      expect(fetchFinto.mock.calls.map(([url]) => String(url))).toContain(
+        `/api/v1/t/${T}/sedi/${S}/lotti`,
+      );
+    });
+    // Le spiegazioni lunghe stanno nell'aiuto.
+    expect(screen.queryByText(/I lotti ricevuti in questa sede/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Aiuto: Lotti in giacenza' }));
+    expect(await screen.findByText(/I lotti ricevuti in questa sede/)).toBeDefined();
   });
 
   it('materie prime: nuova con fornitore abituale', async () => {
@@ -419,6 +489,8 @@ describe('lotti e materie prime', () => {
     ricette = [{ id: RIC, nome: 'Pizza margherita', note: null, attiva: true }];
     await apriPagina(`/t/${T}/preparazioni`);
     expect(await screen.findByText('Nessuna preparazione registrata.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova preparazione' }));
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -432,7 +504,14 @@ describe('lotti e materie prime', () => {
     );
     await screen.findByRole('option', { name: 'Mozzarella · lotto L123 · scad. 15/10/2026' });
     fireEvent.change(screen.getByLabelText('Ingrediente 1'), { target: { value: `l:${L1}` } });
-    fireEvent.click(screen.getByRole('button', { name: 'Registra la preparazione' }));
+    const registra = screen.getByRole('button', { name: 'Registra la preparazione' });
+    // F-270: senza lotti usati il campo lo dice e non parte nulla.
+    fireEvent.change(screen.getByLabelText('Ingrediente 1'), { target: { value: '' } });
+    fireEvent.click(registra);
+    expect(await screen.findByText(/^Scegli almeno un lotto usato/)).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Ingrediente 1'), { target: { value: `l:${L1}` } });
+    fireEvent.click(registra);
     expect(
       await screen.findByText('Preparazione registrata: lotto interno 20261002-1.'),
     ).toBeDefined();
@@ -446,13 +525,49 @@ describe('lotti e materie prime', () => {
       ingredienti: [{ lottoId: L1 }],
       quantita: null,
     });
-    await waitFor(() => {
-      expect(
-        screen
-          .getAllByText('Pizza margherita · lotto 20261002-1')
-          .some((e) => e.tagName === 'SPAN'),
-      ).toBe(true);
+    // Il pannello si chiude e la preparazione è nell'elenco: la riga porta alla tracciabilità.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const riga = await screen.findByRole('link', {
+      name: 'Tracciabilità di Pizza margherita · lotto 20261002-1',
     });
+    expect(riga.getAttribute('href')).toBe(`/t/${T}/tracciabilita?preparazione=${PREP}`);
+    expect(riga.textContent).toContain('1 ingrediente');
+  });
+
+  it('preparazioni (F-270): tabella su desktop, ricerca e sola lettura senza «Nuova …»', async () => {
+    schermoLargo();
+    rispondi('lettura');
+    const base = {
+      sedeId: S,
+      ricetta: null,
+      quantita: null,
+      unita: null,
+      note: null,
+      operatore: 'Ahmed',
+      numeroIngredienti: 2,
+      preparataIl: '2026-10-02T10:00:00.000Z',
+    };
+    preparazioni = [
+      { ...base, id: PREP, nome: 'Ragù', lottoInterno: '20261002-1' },
+      { ...base, id: RIC, nome: 'Brodo', lottoInterno: '20261002-2' },
+    ];
+    const { router } = await apriPagina(`/t/${T}/preparazioni`);
+    const tabella = await screen.findByRole('table', { name: 'Preparazioni' });
+    expect(within(tabella).getAllByRole('row')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Nuova preparazione' })).toBeNull();
+    // Senza accenti e maiuscole; la ricerca resta nell'URL.
+    fireEvent.change(screen.getByLabelText('Cerca nome, lotto o operatore'), {
+      target: { value: 'ragu' },
+    });
+    expect(within(tabella).getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('1 preparazione')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ cerca: 'ragu' });
+    });
+    fireEvent.click(within(tabella).getByText('Ragù'));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Tracciabilità e richiamo' }),
+    ).toBeDefined();
   });
 
   it('tracciabilità (F-143): ricerca del lotto, catena a valle, CSV e NC proposta', async () => {
@@ -513,12 +628,18 @@ describe('lotti e materie prime', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mostra solo le materie sotto scorta' }));
-    expect(await screen.findByText('Sotto scorta')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Modifica il minimo di Mozzarella' }));
-    fireEvent.change(screen.getByLabelText('Minimo'), { target: { value: '2' } });
+    const modulo = await screen.findByRole('form', { name: 'Modifica il minimo di Mozzarella' });
+    fireEvent.change(within(modulo).getByLabelText('Minimo'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva il minimo' }));
+    expect(await screen.findByText(/indica un minimo maggiore di zero/)).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(within(modulo).getByLabelText('Minimo'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il minimo' }));
+    // F-270: di solito si vedono solo le materie sotto scorta.
     expect(await screen.findByText('Nessuna materia prima sotto scorta.')).toBeDefined();
+    expect(screen.getByText('Minimo salvato.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(corpi.find((c) => c.k === `PUT /sedi/${S}/scorte-minime/${MP}`)?.corpo).toEqual({
       minimo: 2,
       unita: 'kg',
@@ -539,6 +660,8 @@ describe('lotti e materie prime', () => {
       name: 'Mostra solo le materie sotto scorta',
     });
     expect((filtro as HTMLInputElement).checked).toBe(true);
+    // L'ancora del collegamento è il riquadro delle scorte.
+    expect(document.getElementById('sotto-scorta')?.contains(filtro)).toBe(true);
     expect(await screen.findByText('Giacenza 2,5 kg · minimo 5 kg')).toBeDefined();
   });
 
@@ -629,6 +752,8 @@ describe('lotti e materie prime', () => {
         name: 'Stampa l’etichetta del lotto L123 di Mozzarella',
       }),
     );
+    // F-270: il modulo di stampa è nel pannello laterale.
+    expect(screen.getByRole('dialog', { name: 'Etichetta del lotto' })).toBeDefined();
     const anteprima = await screen.findByRole('region', { name: 'Anteprima dell’etichetta' });
     // Mai «Lotto interno» con il codice del fornitore (issue #186).
     expect(anteprima.textContent).toContain('Lotto: L123');
@@ -644,6 +769,7 @@ describe('lotti e materie prime', () => {
     fireEvent.change(screen.getByLabelText('Numero di etichette'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registra e stampa' }));
     expect(await screen.findByText('Stampa registrata (2 etichette).')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => {
       expect(stampa).toHaveBeenCalledTimes(1);
     });

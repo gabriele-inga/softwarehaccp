@@ -129,6 +129,8 @@ for (const schema of ['light', 'dark'] as const) {
         '/calendario',
         '/report',
         '/lotti',
+        '/preparazioni', // F-270
+        '/lotti-produzione', // F-270
         '/tracciabilita',
         '/sincronizzazione',
         '/impostazioni/punti-controllo',

@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { classi } from './classi.js';
+import { escDaGestire, useFinestraModale } from './finestra.js';
 
 export interface ProprietaDialogo {
   aperto: boolean;
@@ -29,21 +30,8 @@ export function Dialogo({
   azioni,
   className,
 }: ProprietaDialogo) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useFinestraModale(aperto);
   const id = useId();
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (aperto && !d.open) {
-      if (typeof d.showModal === 'function') d.showModal();
-      else d.setAttribute('open', '');
-      d.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    } else if (!aperto && d.open) {
-      if (typeof d.close === 'function') d.close();
-      else d.removeAttribute('open');
-    }
-  }, [aperto]);
 
   return (
     <dialog
@@ -56,7 +44,7 @@ export function Dialogo({
         onChiudi();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (escDaGestire(e)) {
           e.preventDefault();
           onChiudi();
         }

@@ -32,10 +32,10 @@ Palette di riferimento: Frosted Blue `#97DFF7` · Sky Blue `#84C7E4` · Sky Refl
 | Toni badge | `tono-{successo,attenzione,critico,info,neutro}` + `-sfondo`; `tono-critico-forte` | `Badge`, pulsante `critico` |
 | Stati HACCP | `stato-{ok,attenzione,critico}` + `-sfondo` | `IndicatoreStato` (= toni successo/attenzione/critico) |
 | Raggi | `--radius-sm` 8 · `md` 12 · `lg` 16 · `xl` 22 px | Controlli e pulsanti `rounded-md`, schede `rounded-lg`, pannelli `rounded-xl` |
-| Ombre | `--shadow-scheda` · `--shadow-pulsante` · `--shadow-pulsante-scuro` · `--shadow-voce-attiva` | Schede, pulsanti, voce di menu attiva |
+| Ombre | `--shadow-scheda` · `--shadow-pulsante` · `--shadow-pulsante-scuro` · `--shadow-voce-attiva` · `--shadow-pannello` (F-270) | Schede, pulsanti, voce di menu attiva, ciò che si apre sopra la pagina |
 | Testo | `--text-titolo-pagina` 26/32, peso 750 · `--text-titolo-sezione` 17/24 semibold · F-262: `--text-titolo-banner` 25/30, `--text-indicatore` 31/34 (numeri, con `tabular-nums`), `--text-titolo-scheda` 15/22 | `text-titolo-pagina`, `text-titolo-sezione`, `text-titolo-banner`, `text-indicatore`, `text-titolo-scheda`. Mai insieme a un colore del testo dentro `classi()`: tailwind-merge li scambia per colori e ne toglie uno |
 | Dati (F-262) | `dato-alto` #5f98bf · `dato-basso` #275186 (tema scuro #97dff7 · #5f98bf) | Barre dei grafici (`fill` a sfumatura dall'alto al basso), barre di avanzamento (`bg-linear-to-r from-dato-alto to-dato-basso`), bordo delle card al passaggio |
-| Movimento (F-262) | `--ease-uscita` · `--animate-comparsa` (220 ms, 8 px) · `--animate-dissolvenza` | `ease-uscita` nelle transizioni; `animate-comparsa motion-reduce:animate-dissolvenza` per ciò che compare dopo una scelta (mai all'apertura della pagina) |
+| Movimento (F-262) | `--ease-uscita` · `--animate-comparsa` (220 ms, 8 px) · `--animate-dissolvenza` | `ease-uscita` nelle transizioni; `animate-comparsa motion-reduce:animate-dissolvenza` per ciò che compare dopo una scelta (mai all'apertura della pagina). F-270: `--animate-pannello-destra` e `--animate-pannello-basso` (240 ms) per il pannello laterale |
 | Altezze | `--spacing-tocco` 48 px · `--spacing-controllo` 36 px · `--spacing-barra` 56 px | `min-h-tocco` (mobile), `md:min-h-controllo`, barra |
 
 Tutte le coppie testo/sfondo hanno contrasto AA ≥ 4,5:1 e i bordi/focus ≥ 3:1, in entrambi i temi: lo verifica `packages/ui/src/tema.test.ts`. Un token nuovo va aggiunto lì e nel blocco del tema scuro. I token di colore restano **pieni** (`#rrggbb`): la trasparenza si applica dove il token viene usato.
@@ -133,11 +133,90 @@ seguono lo stesso schema. Accanto alla barra laterale (288 px) il contenuto è l
 | Indicatore dei passi | `pagine/nc/RiepilogoNc.tsx`, `Passi`: elenco ordinato con `aria-label`, passo attuale con `aria-current="step"`. Fatto: cerchio pieno con la spunta; attuale: cerchio con il punto e nome in evidenza; da fare: cerchio vuoto; in più il testo `sr-only` («fatto», «stato attuale», «da fare»). Blu della palette, non i colori di stato. Solo gli stati che esistono davvero, nell'ordine della macchina a stati |
 | Contenuto | Nell'ordine del lavoro, una scheda per argomento con il suo `h2` (`text-titolo-sezione`); i sottogruppi di un modulo lungo hanno un `h3` (`text-titolo-scheda`) sopra un divisore. Campi brevi (date, scelte) con `sm:max-w-xs`; il pulsante di invio non a tutta larghezza da 768 px (`md:min-w-40 md:self-start`) |
 | Cronologia | Elenco ordinato con un punto per voce e una linea che li unisce (`StoricoNc`, `Cronologia` della registrazione): data e autore in piccolo, poi il fatto. Niente bordo colorato a sinistra |
-| Moduli di creazione | `ContenitorePagina larghezza="stretta"`, una `Scheda` per sezione con `fieldset` e `legend` (`text-titolo-sezione`), invio a destra da 768 px |
+| Moduli di creazione | Brevi o legati a un elenco: nel pannello laterale (F-270). Quelli che restano pagina: `ContenitorePagina larghezza="stretta"`, una `Scheda` per sezione con `fieldset` e `legend` (`text-titolo-sezione`), invio a destra da 768 px |
 
 Nomi e testi cercati dagli E2E non cambiano: prima di spostare un testo si cerca in `e2e/test/`;
 un testo cercato con `getByText` senza `.first()` deve restare in **un solo** elemento della pagina
 (il titolo della non conformità, il motivo del ritardo, «Modifiche salvate.»).
+
+## Pagina a elenco con barra strumenti (F-270)
+
+Schema delle pagine che elencano qualcosa e permettono di crearlo: prima l'elenco, il resto in una
+striscia sopra e in un pannello che si apre. Esempi: `pagine/lotti/PaginaPreparazioni.tsx` (il più
+semplice), `PaginaLottiProduzione.tsx` (filtri, CSV, dettaglio), `PaginaLotti.tsx` (menu di riga,
+riquadro di riepilogo, aiuto). Sostituisce, per queste pagine, la scheda dei filtri e la doppia
+forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL restano come lì.
+
+### Struttura, dall'alto
+
+1. `ContenitorePagina larghezza="piena"`.
+2. `IntestazionePagina`: titolo, sede e conteggio in `role="status"`, **una** azione primaria a
+   destra («Nuovo lotto», con `Plus`), solo a chi può scrivere. Nessun modulo aperto in pagina,
+   nessun titolo ripetuto nella scheda dell'elenco, nessun collegamento che ripete il menu.
+3. Se serve, un riepilogo basso (circa 52 px) che mostra solo ciò che chiede attenzione, come
+   `ScorteMinime`: titolo, aiuto e una riga; i dettagli a richiesta.
+4. `BarraStrumenti`.
+5. Esito dell'ultima azione (`AvvisoOk`) ed errori.
+6. `TabellaElenco`, oppure `AttesaElenco` o `ElencoVuoto`.
+
+### Componenti
+
+| Componente | Dove | Come |
+|---|---|---|
+| `BarraStrumenti` | `componenti/elenco/` | 44 px su desktop, 52 sul telefono, vetro; su desktop resta ferma sotto la barra in alto. A sinistra `ricerca` (l'etichetta è anche il segnaposto) e `filtri`; a destra `azioni` (gruppi divisi da una riga) e `aiuto`. `filtri` sta in linea su desktop e nel pannellino «Filtri» sul telefono; `altriFiltri` sempre nel pannellino. `filtriAttivi` dà il numero sul pulsante, `onTogliFiltri` fa comparire «Togli i filtri». Sul telefono le `azioni` vanno nel menu «⋯» |
+| `FiltroBarra`, `FiltroCasella` | `componenti/elenco/BarraStrumenti.tsx` | Un filtro con la sua etichetta: di fianco nella barra, sopra nel pannellino. Al massimo due filtri in linea: gli altri in `altriFiltri` |
+| `Azione` | `componenti/elenco/azioni.tsx` | `{ id, Icona, etichetta, nome?, spiegazione? }` più uno tra `onScegli`, `collegamento` (un `<Link>` senza contenuto) e `file` (si apre nel visualizzatore F-237). Pulsante a icona o voce di menu: il **nome accessibile** (`nome`, «Stampa l'etichetta del lotto L123 di Mozzarella») non cambia |
+| `AzioniRiga` | idem | Una o due azioni `principali` in vista come icone, le `altre` nel menu «⋯» («Altre azioni per …»). In vista quella più usata **e** che non toglie nulla: un «Segna esaurito» a un clic di distanza sta nel menu. Una sola azione in più resta in vista |
+| `Aiuto` | `componenti/elenco/` | Pulsante «?» con le spiegazioni che stavano in testa alla pagina. **In pagina restano solo gli avvisi normativi o di sicurezza** |
+| `TabellaElenco` | idem | Da 1280 px tabella (cinque o sei colonne, i dati secondari sotto il principale; tutta la riga apre la voce), sotto righe da almeno 48 px. Nel documento c'è **una forma sola** (`useSchermoTabella`): le righe hanno pulsanti e menu, e due copie darebbero nomi doppi a lettori di schermo ed E2E. Senza `matchMedia` (jsdom) sono righe: per provare la tabella si sostituisce `matchMedia`. `divisore` mette una riga prima di una voce (gli scaduti) |
+| `PannelloModulo` | idem | Modulo nel pannello laterale: `<form>` con il nome del titolo, campi che scorrono, in fondo «Annulla» e l'azione. `avviso` (errori del salvataggio, conferme) sta sopra i pulsanti, sempre in vista. Se si è scritto qualcosa la chiusura chiede conferma; dopo un invio con errori il focus va al primo campo con `aria-invalid` |
+| `PannelloLaterale`, `CorpoPannello`, `BarraPannello` | `@haccp/ui` | La finestra: 520 px, o fino a 880 con `larghezza="larga"`; da destra su desktop (240 ms), dal basso a tutto schermo sul telefono, sola dissolvenza con meno movimento. `<dialog>` come `Dialogo`: focus trattenuto, Esc, clic fuori, ritorno del focus |
+| `Suggerimento` | `@haccp/ui` | Intorno a un pulsante a icona: nome e una riga dopo 300 ms, al passaggio e al focus da tastiera, mai al tocco. La riga è anche la descrizione del pulsante (`aria-describedby`). Non basta da solo: il pulsante ha sempre il suo nome |
+| `Comparsa` | `@haccp/ui` | Il pannellino di filtri, aiuto e menu: accanto al pulsante su desktop, dal basso con fondo velato sul telefono. Nel «top layer» (`popover`), quindi nessuna scheda lo taglia e funziona dentro un pannello |
+
+### Pannello o pagina
+
+- **Pannello normale** (520 px): fino a una decina di campi in una colonna, o il dettaglio di una voce
+  che si guarda senza lasciare l'elenco.
+- **Pannello largo** (880 px): un modulo con due parti che si compilano guardandosi (i dati del lotto
+  e i lotti consumati). Due colonne da 1024 px, una sotto.
+- **Pagina**: ciò che ha un indirizzo da condividere (la scheda del lotto aperta dal QR, una non
+  conformità), che si compila in più volte, o che a sua volta apre elenchi e moduli.
+- Mai un pannello sopra un altro pannello: una conferma si chiede dentro (`chiedeElimina` in
+  `DettaglioLottoProduzione.tsx`), mai con `window.confirm`.
+- Il pannello si monta quando si apre (`{nuovo ? <NuovoLotto … /> : null}`): ogni apertura parte
+  pulita. Salvato, si chiude e la conferma compare in pagina.
+
+```tsx
+<ContenitorePagina larghezza="piena">
+  <IntestazionePagina titolo={t('titolo')} sottotitolo={…} azioni={<Pulsante onClick={apri}>…</Pulsante>} />
+  <BarraStrumenti
+    ricerca={{ etichetta: t('cerca'), valore: filtri.cerca ?? '', onCambia: (cerca) => cambia({ cerca }) }}
+    filtri={<FiltroBarra etichetta={t('filtroStato')}><Selezione …>…</Selezione></FiltroBarra>}
+    filtriAttivi={filtri.stato ? 1 : 0}
+    onTogliFiltri={() => cambia({ stato: '' })}
+    azioni={[[{ id: 'csv', Icona: FileDown, etichetta: t('scaricaCsv'), spiegazione: t('spiegazioneCsv'), file: sorgenteUrl(…) }]]}
+    aiuto={<Aiuto argomento={t('titolo')}><p>{t('spiegazione')}</p></Aiuto>}
+  />
+  <TabellaElenco
+    etichetta={t('titolo')} voci={voci} chiave={(v) => v.id}
+    colonne={[{ id: 'nome', titolo: t('colonne.nome'), cella: (v) => … }]}
+    riga={(v) => …}
+    apri={(v, p) => <Link to="…" aria-label={…} {...p} />}
+    onApri={(v) => void navigate({ to: '…' })}
+    azioni={(v) => <AzioniRiga nome={v.nome} principali={[…]} altre={[…]} />}
+  />
+  {nuovo ? (
+    <PannelloModulo titolo={t('nuovo')} onChiudi={chiudi} onInvia={invia} azione={t('salva')} …>
+      <Campo … />
+    </PannelloModulo>
+  ) : null}
+</ContenitorePagina>
+```
+
+**E2E.** Il modulo si cerca dopo il clic su «Nuovo …»; dopo il salvataggio il pannello è chiuso e la
+conferma è in pagina (`page.getByText`, non dentro il modulo). Il dettaglio è un `dialog` con il nome
+della voce. Sul telefono i filtri stanno dietro «Filtri».
 
 ## Tema scuro (F-247)
 
@@ -182,6 +261,9 @@ Regole: colori solo dai token, segni SVG senza colori propri (`controlli.test.ts
 | `classiTabella` (`tabella`, `intestazione`, `cellaIntestazione`, `riga`, `cella`) — F-201 | Tabelle dei dati su desktop, dentro `Scheda spaziatura="nessuno"` |
 | `RiquadroIcona` (`colore`: azzurro · acciaio · ambra · rosso; `dimensione`: piccolo 32 · normale 38 · grande 44 px) — F-262 | Icona lucide in un quadrato arrotondato dal fondo tenue. Il colore dice **di che cosa si parla** (controlli, magazzino e calendario, scadenze, non conformità), non come sta: lo stato resta a `IndicatoreStato` |
 | `Segmenti` (`etichetta`, `opzioni`, `valore`, `onCambia`) — F-262 | Scelta di una vista tra poche (Oggi · 7 giorni · 30 giorni): gruppo di pulsanti `aria-pressed`, 48 px su telefono |
+| `PannelloLaterale` (`larghezza`, `nonSalvato`, `testi`), `CorpoPannello`, `BarraPannello` — F-270 | Moduli «Nuovo …» e dettagli aperti da un elenco; nelle pagine di solito tramite `PannelloModulo`. `Dialogo` resta per le finestre ampie al centro (anteprime, emergenza) |
+| `Suggerimento` (`titolo`, `testo`) — F-270 | Spiegazione di un pulsante a icona |
+| `Comparsa` (`id`, `ancora`, `etichetta`, `allinea`) — F-270 | Pannellino che si apre da un pulsante: filtri, aiuto, menu |
 | `Scheletro` (`className` con le misure) — F-262 | Sagoma al posto di un numero, una riga o un grafico che sta arrivando |
 
 Esempio:

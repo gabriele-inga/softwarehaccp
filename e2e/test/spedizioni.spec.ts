@@ -70,9 +70,11 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   await page.getByRole('link', { name: 'Lotti di produzione' }).click();
   const rav = page.getByTestId('lotto-produzione').filter({ hasText: 'RAV-PROVA-1' });
   await rav.getByRole('button', { name: 'Dettagli' }).click();
+  // F-270: il dettaglio si apre nel pannello laterale.
+  const dettaglio = page.getByRole('dialog', { name: 'Lotto RAV-PROVA-1' });
   await expect(
-    rav.getByText(/Gastronomia Rossi \(demo\) \(Asti\) · 1 pezzi/).first(),
+    dettaglio.getByText(/Gastronomia Rossi \(demo\) \(Asti\) · 1 pezzi/).first(),
   ).toBeVisible();
-  await expect(rav.getByText(/Bar Centrale \(demo\) \(Torino\) · 12 pezzi/)).toBeVisible();
-  await expect(rav.getByText('Spedito a un cliente: non si può eliminare.')).toBeVisible();
+  await expect(dettaglio.getByText(/Bar Centrale \(demo\) \(Torino\) · 12 pezzi/)).toBeVisible();
+  await expect(dettaglio.getByText('Spedito a un cliente: non si può eliminare.')).toBeVisible();
 });

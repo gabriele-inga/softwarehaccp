@@ -36,7 +36,9 @@ test('Materie prime: durata e scorta minima della sede', async ({ page }, info) 
   await expect(voceMozzarella.getByText('Sotto scorta')).toBeVisible();
   await expect(voceMozzarella.getByText(/minimo 10 kg/)).toBeVisible();
 
-  // Nuovo minimo senza lotti in giacenza: sotto scorta; poi si toglie.
+  // Nuovo minimo senza lotti in giacenza: sotto scorta; poi si toglie. F-270: il modulo si apre
+  // nel pannello laterale.
+  await page.getByRole('button', { name: 'Imposta un minimo' }).click();
   await page.getByRole('combobox', { name: 'Materia prima' }).selectOption({ label: materia });
   // ESEMPIO – valore dimostrativo: il minimo lo decide l'azienda.
   await page.getByLabel('Minimo', { exact: true }).fill('3');
