@@ -261,6 +261,29 @@ Fondo bianco pieno, bordo 1 px `#6F87A6`, raggio 12 px, testo `#10294A`, segnapo
 Etichetta sopra il campo, 13,5 px, peso 550. Errore: bordo `#C41230` e messaggio sotto il campo
 che dice cosa correggere. Cursore e selezione del testo nella palette (`#275186`, `#CFEAF8`).
 
+**Menu a tendina, caselle e scelte (F-269).** Mai l'aspetto del sistema: restano gli elementi del
+browser, disegnati dal design system (`packages/ui/src/controlli.css`).
+
+- **Menu a tendina:** campo come gli altri, freccia a V del colore del testo che si gira quando
+  l'elenco è aperto. L'elenco è un pannello che si apre (sezione 3): bianco
+  all'86% con sfocatura, raggio 16 px, 6 px di margine interno, voci con raggio 10 px alte 48 px
+  su telefono e 40 su desktop, voce scelta in `#275186` semigrassetto con la spunta a destra,
+  voce attiva su `#D5E6F4`, gruppi con titolo grigio-blu e divisore. Compare in 150–200 ms
+  scendendo di 4 px. Dove il browser non permette di disegnare l'elenco (Safari, Firefox) resta
+  quello del sistema, con il campo chiuso uguale.
+- **Selettore dell'azienda:** come quello del negozio di Shopify: sigla dell'azienda in un
+  riquadro bianco 32 px con raggio 8 px, ragione sociale semigrassetto su una riga, sede sotto
+  allineata al nome; nell'elenco ogni azienda con la sigla e il ruolo.
+- **Caselle e scelte:** 20 px, bordo 1,5 px `#6F87A6`, raggio 6 px (cerchio per le scelte),
+  accese con fondo `#275186` e segno bianco (spunta, trattino o pallino); al passaggio sulla riga
+  il bordo diventa `#2C4263`; focus come i pulsanti. L'area da toccare è tutta la riga
+  dell'etichetta, alta 48 px.
+- **Interruttore** (solo per un sì/no che vale subito): 40×24 px, pallino che scorre a destra,
+  fondo `#275186` quando acceso.
+- **Campo file:** il pulsante «Scegli file» è un pulsante secondario.
+- **Data e ora:** icona del calendario o dell'orologio nella palette; il calendario che si apre
+  resta del sistema.
+
 ### 7.3 Schede e card
 
 - **Scheda di contenuto:** vetro della sezione 3, intestazione con icona, titolo 15 px e
