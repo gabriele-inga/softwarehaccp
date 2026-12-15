@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Aiuto } from './Aiuto.js';
 import { AzioniRiga, type Azione } from './azioni.js';
 import { BarraStrumenti, FiltroBarra, FiltroCasella } from './BarraStrumenti.js';
+import { PannelloConferma } from './PannelloConferma.js';
 import { TabellaElenco } from './TabellaElenco.js';
 
 afterEach(() => {
@@ -106,6 +107,25 @@ describe('BarraStrumenti', () => {
     expect(screen.getByRole('button', { name: 'Filtri' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.getByRole('button', { name: 'Scarica CSV' }).textContent).toBe('Scarica CSV');
+  });
+
+  it('`inizio` resta in vista anche sul telefono, fuori dal pannellino dei filtri', () => {
+    const prova = (px: number) => {
+      schermo(px);
+      render(
+        <BarraStrumenti
+          inizio={<h2>Mozzarella · lotto L123</h2>}
+          filtri={<FiltroCasella etichetta="Anche esauriti" attivo onCambia={() => undefined} />}
+          azioni={[[scaricaCsv]]}
+        />,
+      );
+      expect(screen.getByRole('heading', { name: 'Mozzarella · lotto L123' })).toBeDefined();
+    };
+    prova(360);
+    expect(screen.queryByLabelText('Anche esauriti')).toBeNull();
+    cleanup();
+    prova(1280);
+    expect(screen.getByLabelText('Anche esauriti')).toBeDefined();
   });
 
   it('Aiuto: il testo c’è solo da aperto', () => {
@@ -228,5 +248,81 @@ describe('TabellaElenco', () => {
     expect(collegamento.getAttribute('href')).toBe('/b');
     expect(collegamento.className).toContain('min-h-tocco');
     expect(screen.getByText('Scaduti')).toBeDefined();
+  });
+
+  it('senza `apri` l’elenco è di sola lettura, in tutte e due le forme', () => {
+    const registro = () =>
+      render(
+        <TabellaElenco
+          etichetta="Attività"
+          idProva="riga"
+          voci={['Accesso']}
+          chiave={(v) => v}
+          colonne={[{ id: 'nome', titolo: 'Nome', cella: (v) => v }]}
+          riga={(v) => <span>{v}</span>}
+        />,
+      );
+    for (const px of [1280, 360]) {
+      schermo(px);
+      registro();
+      const riga = screen.getByTestId('riga');
+      expect(riga.textContent).toBe('Accesso');
+      expect(riga.className).not.toContain('cursor-pointer');
+      expect(riga.querySelector('svg, a, button')).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('una voce che non si apre è solo testo, in tutte e due le forme', () => {
+    const sola = vi.fn();
+    const una = () =>
+      render(
+        <TabellaElenco
+          etichetta="Persone"
+          voci={['Anna', 'Luca']}
+          chiave={(v) => v}
+          colonne={[{ id: 'nome', titolo: 'Nome', cella: (v) => v }]}
+          riga={(v) => <span>{v}</span>}
+          apri={(v, p) => <button type="button" aria-label={`Modifica ${v}`} {...p} />}
+          onApri={sola}
+          apribile={(v) => v === 'Luca'}
+        />,
+      );
+    schermo(360);
+    una();
+    expect(screen.getByRole('button').getAttribute('aria-label')).toBe('Modifica Luca');
+    expect(screen.getByText('Anna')).toBeDefined();
+    cleanup();
+    schermo(1280);
+    una();
+    fireEvent.click(screen.getByText('Anna'));
+    expect(sola).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Luca'));
+    expect(sola).toHaveBeenCalledWith('Luca');
+  });
+});
+
+describe('PannelloConferma', () => {
+  it('dice che cosa succede; conferma o annulla', () => {
+    const conferma = vi.fn();
+    const chiudi = vi.fn();
+    render(
+      <PannelloConferma
+        titolo="Togli l’accesso"
+        descrizione="Ahmed"
+        azione="Togli"
+        inCorso={false}
+        onConferma={conferma}
+        onChiudi={chiudi}
+      >
+        <p>Ahmed non potrà più entrare.</p>
+      </PannelloConferma>,
+    );
+    const pannello = screen.getByRole('dialog', { name: 'Togli l’accesso' });
+    expect(within(pannello).getByText('Ahmed non potrà più entrare.')).toBeDefined();
+    fireEvent.click(within(pannello).getByRole('button', { name: 'Togli' }));
+    expect(conferma).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(pannello).getByRole('button', { name: 'Annulla' }));
+    expect(chiudi).toHaveBeenCalledTimes(1);
   });
 });
