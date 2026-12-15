@@ -143,6 +143,8 @@ const compilazione = {
 let richieste: string[] = [];
 let corpi: Record<string, unknown>[] = [];
 let versioni: object[] = [];
+/** Sede senza alcuna registrazione (archivio vuoto). */
+let archivioVuoto = false;
 function rispondi() {
   fetchFinto.mockImplementation((url, init) => {
     const percorso = String(url).replace('/api/v1', '').replace(`/t/${T}`, '');
@@ -177,6 +179,8 @@ function rispondi() {
         );
       },
       [`GET /sedi/${S}/registrazioni`]: () => {
+        if (archivioVuoto || parametri.get('dal') === '2030-01-01')
+          return json({ voci: [], campi: {}, cursore: null });
         if (parametri.get('cursore') === 'pag2')
           return json({ voci: [voce(R3, 1)], campi: { [MOD]: campi }, cursore: null });
         const voci =
@@ -216,16 +220,28 @@ beforeEach(() => {
   richieste = [];
   corpi = [];
   versioni = [versione(R1, 1, 3)];
+  archivioVuoto = false;
 });
 
 describe('storico dei registri', () => {
   it('elenco con valori ed esito, filtro per esito, "Carica altre" con il cursore', async () => {
     rispondi();
-    await apriPagina(`/t/${T}/registri`);
+    const { router } = await apriPagina(`/t/${T}/registri`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Registri' })).toBeDefined();
-    // Schede (mobile) e tabella (desktop) sono entrambe nel DOM: il CSS ne mostra una.
+    // Righe (telefono) e tabella (da 1280 px) sono entrambe nel DOM: il CSS ne mostra una.
     const tabella = await screen.findByRole('table');
     expect(within(tabella).getAllByRole('row')).toHaveLength(3);
+    // F-266: tabella vera, con le colonne nell'ordine atteso e la data come intestazione di riga.
+    expect(
+      within(tabella)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Data e ora', 'Punto di controllo', 'Valori', 'Esito', 'Registrata da']);
+    expect(within(tabella).getAllByRole('rowheader')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: /^Apri Frigo carni del / })).toHaveLength(4);
+    // Ci sono altre pagine: il conteggio dice che sono le più recenti, e nessun filtro è attivo.
+    expect(screen.getByText('Le 2 più recenti')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
     expect(within(tabella).getByText('3 °C')).toBeDefined();
     expect(within(tabella).getByText('corretta')).toBeDefined();
     expect(within(tabella).getByText('fuori limite')).toBeDefined();
@@ -242,6 +258,7 @@ describe('storico dei registri', () => {
     });
     expect(richieste).toContain(`GET /sedi/${S}/registrazioni?cursore=pag2`);
     expect(screen.queryByRole('button', { name: 'Carica altre' })).toBeNull();
+    expect(screen.getByText('3 registrazioni')).toBeDefined();
 
     fireEvent.change(screen.getByLabelText('Esito'), { target: { value: 'non_conforme' } });
     await waitFor(() => {
@@ -250,14 +267,66 @@ describe('storico dei registri', () => {
     expect(richieste).toContain(`GET /sedi/${S}/registrazioni?esito=non_conforme`);
     // Con la lettura della configurazione c'è anche il filtro per punto.
     expect(screen.getByLabelText('Punto di controllo')).toBeDefined();
+
+    // F-266: il filtro finisce nell'URL e «Togli i filtri» riporta all'elenco intero.
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ esito: 'non_conforme' });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    await waitFor(() => {
+      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+    });
+    expect((screen.getByLabelText('Esito') as HTMLSelectElement).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+  });
+
+  it('F-266: i filtri partono dall’URL; «nessun risultato» è diverso da «archivio vuoto»', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/registri?esito=non_conforme&dal=2026-01-01&tardive=true&altro=x`);
+    await screen.findByRole('table');
+    expect((screen.getByLabelText('Esito') as HTMLSelectElement).value).toBe('non_conforme');
+    expect((screen.getByLabelText('Dal') as HTMLInputElement).value).toBe('2026-01-01');
+    expect((screen.getByLabelText('Solo inserimenti tardivi') as HTMLInputElement).checked).toBe(
+      true,
+    );
+    expect(richieste).toContain(
+      `GET /sedi/${S}/registrazioni?esito=non_conforme&dal=2026-01-01&tardive=true`,
+    );
+
+    // Nessun risultato con i filtri: lo dice e invita a cambiarli, senza l'invito a registrare.
+    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2030-01-01' } });
+    expect(await screen.findByText('Nessuna registrazione con questi filtri.')).toBeDefined();
+    expect(screen.getByText('Prova a cambiare il periodo o a togliere i filtri.')).toBeDefined();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Registra un controllo' })).toBeNull();
+    cleanup();
+
+    // Archivio vuoto: testo diverso e, a chi può registrare, l'azione per cominciare.
+    archivioVuoto = true;
+    await apriPagina(`/t/${T}/registri`);
+    expect(await screen.findByText('Nessuna registrazione in questa sede.')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Registra un controllo' }).getAttribute('href')).toBe(
+      `/t/${T}/oggi`,
+    );
+    expect(screen.queryByText('Nessuna registrazione con questi filtri.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
   });
 
   it('dettaglio: versioni, correzione con motivo obbligatorio, originale ancora visibile', async () => {
     rispondi();
     await apriPagina(`/t/${T}/registri/${R1}`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Frigo carni' })).toBeDefined();
-    expect(screen.getByText('Versione 1 · in vigore')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Correggi' }));
+    expect(await screen.findByText('Versione 1 · in vigore')).toBeDefined();
+    // F-266: il riepilogo porta esito, chi e quando, e l'azione disponibile.
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getByText('nei limiti')).toBeDefined();
+    expect(within(riepilogo).getByText('Registrata da')).toBeDefined();
+    expect(within(riepilogo).getByText(/^15\/01\/2026,? 08:05$/)).toBeDefined();
+    expect(within(riepilogo).queryByText('Cronologia')).toBeNull();
+    fireEvent.click(within(riepilogo).getByRole('button', { name: 'Correggi' }));
     const campo = (await screen.findByLabelText('Temperatura')) as HTMLInputElement;
     expect(campo.value).toBe('3');
     fireEvent.click(screen.getByRole('button', { name: 'Cancella' }));
@@ -279,6 +348,13 @@ describe('storico dei registri', () => {
     expect(await screen.findByText('Versione 2 · in vigore')).toBeDefined();
     expect(screen.getByText('Versione 1 · sostituita')).toBeDefined();
     expect(screen.getByText('Termometro letto male')).toBeDefined();
+    // F-266: dopo la correzione il riepilogo dice chi ha corretto e mostra la cronologia.
+    expect(within(riepilogo).getByText('corretta')).toBeDefined();
+    expect(within(riepilogo).getByText('Corretta da')).toBeDefined();
+    expect(within(riepilogo).getByRole('heading', { name: 'Cronologia' })).toBeDefined();
+    expect(within(riepilogo).getByText('Versione 2')).toBeDefined();
+    expect(within(riepilogo).getByText(/^Registrata da Ahmed · 15\/01\/2026/)).toBeDefined();
+    expect(within(riepilogo).getByText(/^Corretta da Ahmed · /)).toBeDefined();
   });
 
   it('esporta in PDF (F-077): periodo dai filtri, richiesta al server', async () => {

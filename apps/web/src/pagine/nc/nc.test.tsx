@@ -124,6 +124,8 @@ function rispondi(livello = 'gestione') {
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /gravita-nc': () => json({ gravita: [gravita] }),
       [`GET /sedi/${S}/nc?stato=attive`]: () => json({ nc: [corrente] }),
+      // Vista «Tutte» (nessun filtro di stato): qui la sede non ha ancora non conformità.
+      [`GET /sedi/${S}/nc`]: () => json({ nc: [] }),
       [`POST /sedi/${S}/nc`]: () => json(corrente, 201),
       [`GET /nc/${N1}`]: () => json({ nc: corrente, eventi }),
       [`PATCH /nc/${N1}`]: () => {
@@ -213,9 +215,37 @@ describe('non conformità', () => {
     rispondi('scrittura');
     await apriPagina(`/t/${T}/nc`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Non conformità' })).toBeDefined();
-    const voce = await screen.findByRole('link', { name: 'Apri NC-2026-0001 Frigo aperto' });
+    // F-266: tabella (da 1280 px) e righe (sotto) sono entrambe nel DOM: il CSS ne mostra una.
+    const tabella = await screen.findByRole('table');
+    expect(
+      within(tabella)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent),
+    ).toEqual(['Codice', 'Titolo', 'Gravità', 'Stato', 'Responsabile']);
+    const riga = within(tabella).getByRole('row', { name: /NC-2026-0001/ });
+    expect(within(riga).getByRole('rowheader').textContent).toMatch(
+      /^NC-2026-000115\/01\/2026,? 08:05$/,
+    );
+    expect(within(riga).getByText('Frigo aperto')).toBeDefined();
+    expect(within(riga).getByText('Aperta')).toBeDefined();
+    expect(within(riga).getByText('Maggiore')).toBeDefined();
+    // Senza responsabile: una lineetta per l'occhio, la parola per i lettori di schermo.
+    expect(within(riga).getByText('non assegnato')).toBeDefined();
+    const voci = screen.getAllByRole('link', { name: 'Apri NC-2026-0001 Frigo aperto' });
+    expect(voci).toHaveLength(2);
+    const voce = voci.find((v) => !tabella.contains(v));
+    if (!voce) throw new Error('riga del telefono non trovata');
     expect(within(voce).getByText('Aperta')).toBeDefined();
     expect(within(voce).getByText('Maggiore')).toBeDefined();
+    // Quante sono, in tutto e per stato; la vista di partenza è «Da gestire».
+    expect(screen.getByText('1 non conformità')).toBeDefined();
+    expect(
+      within(screen.getByRole('list', { name: 'Per stato' })).getByText('1 aperta'),
+    ).toBeDefined();
+    const viste = screen.getByRole('group', { name: 'Quali mostrare' });
+    expect(
+      within(viste).getByRole('button', { name: 'Da gestire' }).getAttribute('aria-pressed'),
+    ).toBe('true');
 
     fireEvent.click(screen.getByRole('link', { name: 'Nuova non conformità' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apri la non conformità' }));
@@ -245,26 +275,51 @@ describe('non conformità', () => {
     expect(screen.getByText(/Rilevata il 15\/01\/2026,? 08:05 da Ahmed \(manuale\)/)).toBeDefined();
     const storico = screen.getByRole('region', { name: 'Storico' });
     expect(within(storico).getByText('Aperta (manuale)')).toBeDefined();
+    // F-266: il riepilogo porta stato, gravità, i passi e il responsabile.
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getByText('Maggiore')).toBeDefined();
+    expect(within(riepilogo).getByText('non assegnato')).toBeDefined();
+    const passi = within(riepilogo).getByRole('list', { name: 'A che punto è' });
+    expect(within(passi).getAllByRole('listitem')).toHaveLength(4);
+    const passoAttuale = () =>
+      within(passi)
+        .getAllByRole('listitem')
+        .filter((p) => p.getAttribute('aria-current') === 'step')
+        .map((p) => p.textContent);
+    expect(passoAttuale()).toEqual(['Apertastato attuale']);
+    // Le azioni dello stato attuale: una sola in evidenza, l'annullamento è secondario.
+    const azioni = screen.getByRole('region', { name: 'Cambia stato' });
+    expect(
+      within(azioni)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Prendi in trattamento', 'Annulla la non conformità']);
 
-    fireEvent.change(screen.getByLabelText('Nota (facoltativa)'), {
+    fireEvent.change(within(azioni).getByLabelText('Nota (facoltativa)'), {
       target: { value: 'Tecnico chiamato' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Prendi in trattamento' }));
+    fireEvent.click(within(azioni).getByRole('button', { name: 'Prendi in trattamento' }));
     expect(await within(storico).findByText('Da “Aperta” a “In trattamento”')).toBeDefined();
     expect(within(storico).getByText('Tecnico chiamato')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Manda in verifica' })).toBeDefined();
+    expect(within(azioni).getByRole('button', { name: 'Manda in verifica' })).toBeDefined();
+    expect(within(azioni).queryByRole('button', { name: 'Prendi in trattamento' })).toBeNull();
+    expect(passoAttuale()).toEqual(['In trattamentostato attuale']);
+    expect(within(passi).getByText('fatto')).toBeDefined();
     expect(corpi.at(-1)).toEqual({
       k: `POST /nc/${N1}/transizioni`,
       corpo: { a: 'in_trattamento', nota: 'Tecnico chiamato' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Assegna a me' }));
+    fireEvent.click(within(riepilogo).getByRole('button', { name: 'Assegna a me' }));
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
         k: `PATCH /nc/${N1}`,
         corpo: { responsabileId: me.utente.id },
       });
     });
+    // Assegnata: il nome compare nel riepilogo e il pulsante non serve più.
+    expect(await within(riepilogo).findByText('Ahmed')).toBeDefined();
+    expect(within(riepilogo).queryByRole('button', { name: 'Assegna a me' })).toBeNull();
     fireEvent.change(screen.getByLabelText('Causa'), { target: { value: 'Guarnizione usurata' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva' }));
     expect(await screen.findByText('Modifiche salvate.')).toBeDefined();
@@ -285,8 +340,13 @@ describe('non conformità', () => {
     });
     rispondi();
     await apriPagina(`/t/${T}/nc/${N1}`);
-    expect(await screen.findByText('Chiusa')).toBeDefined();
+    // Lo stato compare nel riepilogo due volte: l'etichetta e l'ultimo dei passi, tutti fatti.
+    const riepilogo = await screen.findByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getAllByText('Chiusa')).toHaveLength(2);
+    const passi = within(riepilogo).getByRole('list', { name: 'A che punto è' });
+    expect(within(passi).getAllByText('fatto')).toHaveLength(4);
     expect(screen.queryByRole('region', { name: 'Cambia stato' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Assegna a me' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Salva' })).toBeNull();
     expect(screen.getByText('Usura')).toBeDefined();
   });
@@ -303,13 +363,56 @@ describe('non conformità', () => {
     expect(await within(storico).findByText('Chiamato il tecnico')).toBeDefined();
     cleanup();
 
-    await apriPagina(`/t/${T}/nc`);
-    await screen.findByRole('link', { name: 'Apri NC-2026-0001 Frigo aperto' });
+    const { router } = await apriPagina(`/t/${T}/nc`);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
     fireEvent.change(await screen.findByLabelText('Gravità'), { target: { value: G1 } });
     fireEvent.change(screen.getByLabelText('Rilevate dal'), { target: { value: '2026-01-01' } });
-    expect(
-      await screen.findByText('Nessuna non conformità da gestire in questa sede.'),
-    ).toBeDefined();
+    // F-266: nessun risultato con i filtri, detto in modo diverso dall'elenco vuoto.
+    expect(await screen.findByText('Nessuna non conformità con questi filtri.')).toBeDefined();
+    expect(screen.queryByText('Nessuna non conformità da gestire in questa sede.')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ gravita: G1, dal: '2026-01-01' });
+    });
+    // «Togli i filtri» svuota gravità e periodo, lascia la vista e riporta l'elenco.
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(await screen.findByRole('table')).toBeDefined();
+    expect((screen.getByLabelText('Gravità') as HTMLSelectElement).value).toBe('');
+    expect((screen.getByLabelText('Rilevate dal') as HTMLInputElement).value).toBe('');
+    expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+  });
+
+  it('F-266: la vista parte dall’URL; elenco vuoto con testo utile e invito a chi può', async () => {
+    rispondi('scrittura');
+    const { router } = await apriPagina(`/t/${T}/nc?vista=tutte&altro=x`);
+    const viste = await screen.findByRole('group', { name: 'Quali mostrare' });
+    expect(within(viste).getByRole('button', { name: 'Tutte' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(await screen.findByText('Nessuna non conformità in questa sede.')).toBeDefined();
+    expect(screen.getByText(/Per aprirne una usa «Nuova non conformità»\.$/)).toBeDefined();
+    expect(screen.getByText('0 non conformità')).toBeDefined();
+    expect(screen.queryByRole('list', { name: 'Per stato' })).toBeNull();
+
+    // Passando a «Da gestire» l'URL torna senza parametri e l'elenco è quello delle attive.
+    fireEvent.click(within(viste).getByRole('button', { name: 'Da gestire' }));
+    expect(await screen.findByRole('table')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    cleanup();
+
+    // Chi non può aprirne non vede né il pulsante né l'invito.
+    corrente = nc({ stato: 'chiusa' });
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/nc?vista=tutte`);
+    expect(await screen.findByText('Nessuna non conformità in questa sede.')).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Nuova non conformità' })).toBeNull();
+    expect(screen.queryByText(/Per aprirne una usa/)).toBeNull();
   });
 
   it('F-053: verifica efficace, poi chiusura con firma (password) e firma verificata', async () => {

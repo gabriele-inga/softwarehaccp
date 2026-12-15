@@ -106,6 +106,7 @@ export const testiRegistri = {
   registri: {
     esporta: {
       titolo: 'Esporta in PDF',
+      descrizione: 'Il PDF riporta i registri della sede nel periodo scelto.',
       dal: 'Dal giorno',
       al: 'Al giorno (compreso)',
       prepara: 'Prepara il PDF',
@@ -128,6 +129,22 @@ export const testiRegistri = {
     soloTardive: 'Solo inserimenti tardivi',
     soloOffline: 'Solo registrate offline',
     nessuna: 'Nessuna registrazione con questi filtri.',
+    // F-266: elenco a tutta larghezza e dettaglio su due colonne.
+    senzaRisultati: 'Prova a cambiare il periodo o a togliere i filtri.',
+    togliFiltri: 'Togli i filtri',
+    conteggio_one: '{{count}} registrazione',
+    conteggio_other: '{{count}} registrazioni',
+    conteggioParziale_one: 'La più recente',
+    conteggioParziale_other: 'Le {{count}} più recenti',
+    vuoto: {
+      testo: 'Nessuna registrazione in questa sede.',
+      spiegazione: 'I controlli compaiono qui man mano che vengono registrati, dal più recente.',
+      azione: 'Registra un controllo',
+    },
+    riepilogo: 'Riepilogo',
+    cronologia: 'Cronologia',
+    cronologiaRegistrata: 'Registrata da {{nome}} · {{quando}}',
+    cronologiaCorretta: 'Corretta da {{nome}} · {{quando}}',
     caricaAltre: 'Carica altre',
     quando: 'Data e ora',
     valori: 'Valori',

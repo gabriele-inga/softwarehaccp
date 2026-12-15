@@ -1,338 +1,162 @@
-import {
-  ESITI,
-  type CampoModello,
-  type Esito,
-  type FiltriStorico,
-  type VoceStorico,
-} from '@haccp/shared';
-import {
-  Badge,
-  classiControllo,
-  classiRigaElenco,
-  classiTabella,
-  ContenitorePagina,
-  ElencoRighe,
-  IndicatoreStato,
-  IntestazionePagina,
-  Pulsante,
-  Scheda,
-} from '@haccp/ui';
+import type { CampoModello } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina, Pulsante, Scheda, Scheletro } from '@haccp/ui';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { ClipboardCheck, FileDown } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryContesto, queryPunti } from '../../api/query.js';
+import { queryContesto } from '../../api/query.js';
 import { queryStorico } from '../../api/registrazioni.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { IllustrazioneControlli } from '../../componenti/illustrazioni/index.js';
+import { paginaConsentita } from '../../menu.js';
+import { ElencoRegistri } from './ElencoRegistri.js';
 import { EsportaRegistri } from './EsportaRegistri.js';
-import { StrumentoUsato } from '../strumenti/StrumentoUsato.js';
-import { Valori } from './Valori.js';
+import { FiltriRegistri } from './FiltriRegistri.js';
+import { conFiltri, filtriStorico, type RicercaRegistri } from './ricerca.js';
+
+// Usati anche da altre pagine (ispezione, notifiche, storico delle pulizie).
+export { dataOra, StatoEsito } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/registri');
-const classeCampo = classiControllo();
-
-export const dataOra = (iso: string) =>
-  new Intl.DateTimeFormat('it-IT', {
-    timeZone: 'Europe/Rome',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(iso));
-
-export function StatoEsito({ esito }: { esito: Esito }) {
-  const { t } = useTranslation('registri');
-  if (esito === 'non_conforme')
-    return <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>;
-  if (esito === 'conforme') return <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>;
-  return <IndicatoreStato stato="attenzione">{t('nonApplicabile')}</IndicatoreStato>;
-}
-
-/** Indicatori secondari: corretta, tardiva, offline. */
-function Segni({ v }: { v: VoceStorico }) {
-  const { t } = useTranslation('registri');
-  const segni = [
-    v.versione > 1 ? t('corretta') : null,
-    v.tardiva ? t('tardiva') : null,
-    v.offline ? t('offline') : null,
-  ].filter((s) => s !== null);
-  return segni.length > 0 ? (
-    <span className="flex flex-wrap gap-1">
-      {segni.map((s) => (
-        <Badge key={s} tono="info">
-          {s}
-        </Badge>
-      ))}
-    </span>
-  ) : null;
-}
-
-function Filtro({
-  etichetta,
-  children,
-}: {
-  etichetta: string;
-  children: (id: string) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {etichetta}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
-
-type Filtri = Omit<FiltriStorico, 'cursore' | 'limite'>;
-
-function Filtri({
-  tenantId,
-  sedeId,
-  filtri,
-  onFiltri,
-}: {
-  tenantId: string;
-  sedeId: string;
-  filtri: Filtri;
-  onFiltri: (f: Filtri) => void;
-}) {
-  const { t } = useTranslation('registri');
-  const contesto = useQuery(queryContesto(tenantId));
-  // L'elenco dei punti richiede la lettura della configurazione (il Dipendente non ce l'ha).
-  const vedePunti = (contesto.data?.permessi.config_registri.livello ?? 'nessuno') !== 'nessuno';
-  const punti = useQuery({ ...queryPunti(tenantId, sedeId), enabled: vedePunti });
-  const imposta = (k: keyof Filtri, v: string | boolean | undefined) => {
-    onFiltri({ ...filtri, [k]: v === '' || v === false ? undefined : v });
-  };
-  return (
-    <fieldset className="grid grid-cols-2 gap-3 rounded-lg bg-superficie p-4 shadow-scheda md:grid-cols-4">
-      <legend className="sr-only">{t('filtri')}</legend>
-      {vedePunti ? (
-        <Filtro etichetta={t('punto')}>
-          {(id) => (
-            <select
-              id={id}
-              className={classeCampo}
-              value={filtri.punto ?? ''}
-              onChange={(e) => {
-                imposta('punto', e.target.value);
-              }}
-            >
-              <option value="">{t('tutti')}</option>
-              {(punti.data?.punti ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
-              ))}
-            </select>
-          )}
-        </Filtro>
-      ) : null}
-      <Filtro etichetta={t('esito')}>
-        {(id) => (
-          <select
-            id={id}
-            className={classeCampo}
-            value={filtri.esito ?? ''}
-            onChange={(e) => {
-              imposta('esito', e.target.value);
-            }}
-          >
-            <option value="">{t('tutti')}</option>
-            {ESITI.map((e) => (
-              <option key={e} value={e}>
-                {t(`esiti.${e}`)}
-              </option>
-            ))}
-          </select>
-        )}
-      </Filtro>
-      <Filtro etichetta={t('dal')}>
-        {(id) => (
-          <input
-            id={id}
-            type="date"
-            className={classeCampo}
-            value={filtri.dal ?? ''}
-            onChange={(e) => {
-              imposta('dal', e.target.value);
-            }}
-          />
-        )}
-      </Filtro>
-      <Filtro etichetta={t('al')}>
-        {(id) => (
-          <input
-            id={id}
-            type="date"
-            className={classeCampo}
-            value={filtri.al ?? ''}
-            onChange={(e) => {
-              imposta('al', e.target.value);
-            }}
-          />
-        )}
-      </Filtro>
-      {(['tardive', 'offline'] as const).map((k) => (
-        <label key={k} className="flex min-h-tocco items-center gap-2">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={filtri[k] === 'true'}
-            onChange={(e) => {
-              imposta(k, e.target.checked ? 'true' : undefined);
-            }}
-          />
-          <span>{t(k === 'tardive' ? 'soloTardive' : 'soloOffline')}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
 
 /**
- * F-049: storico delle registrazioni della sede corrente (versioni correnti) con filtri; tabella
- * su desktop, schede su mobile; "Carica altre" con la paginazione a cursore.
+ * F-049: storico delle registrazioni della sede corrente (versioni correnti) con filtri e «Carica
+ * altre» con la paginazione a cursore. F-266: a tutta larghezza, con i filtri su una riga da
+ * 1024 px, la tabella da 1280 px e le righe sotto; i filtri stanno anche nell'URL.
  */
 export function PaginaRegistri() {
   const { t } = useTranslation('registri');
+  const { t: tComune } = useTranslation('comune');
   const { tenantId } = rotta.useParams();
+  const navigate = rotta.useNavigate();
+  const ricerca = rotta.useSearch();
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
-  const { esito } = rotta.useSearch();
-  const [filtri, setFiltri] = useState<Filtri>(esito ? { esito } : {});
+  // I filtri partono dall'URL e lo riscrivono a ogni cambio, senza aggiungere passi alla
+  // cronologia: lo stato locale tiene i campi reattivi mentre il router aggiorna l'indirizzo.
+  const [filtri, setFiltri] = useState<RicercaRegistri>(ricerca);
+  const cambiaFiltri = (nuovi: RicercaRegistri) => {
+    setFiltri(nuovi);
+    void navigate({ search: nuovi, replace: true });
+  };
+  const [esportando, setEsportando] = useState(false);
+  const idEsporta = useId();
   const storico = useInfiniteQuery({
-    ...queryStorico(tenantId, sede?.id ?? '', filtri),
+    ...queryStorico(tenantId, sede?.id ?? '', filtriStorico(filtri)),
     enabled: sede !== undefined,
   });
   const pagine = storico.data?.pages ?? [];
   const voci = pagine.flatMap((p) => p.voci);
   const campi: Record<string, CampoModello[]> = Object.assign({}, ...pagine.map((p) => p.campi));
-  const dettaglio = (v: VoceStorico, children: ReactNode, className: string) => (
-    <Link
-      to="/t/$tenantId/registri/$registrazioneId"
-      params={{ tenantId, registrazioneId: v.id }}
-      aria-label={t('apri', { nome: v.puntoNome, quando: dataOra(v.eseguitaIl) })}
-      className={className}
-    >
-      {children}
-    </Link>
-  );
+  const filtrato = conFiltri(filtri);
+  const puoEsportare =
+    sede !== undefined &&
+    ['scrittura', 'gestione'].includes(contesto.data?.permessi.export.livello ?? '');
+  const puoRegistrare = paginaConsentita('/t/$tenantId/oggi', contesto.data);
+  const conteggio = storico.isSuccess
+    ? t(storico.hasNextPage ? 'conteggioParziale' : 'conteggio', { count: voci.length })
+    : null;
 
   return (
-    <ContenitorePagina larghezza="larga">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
-      {sede ? (
-        <Filtri tenantId={tenantId} sedeId={sede.id} filtri={filtri} onFiltri={setFiltri} />
-      ) : null}
-      {sede && ['scrittura', 'gestione'].includes(contesto.data?.permessi.export.livello ?? '') ? (
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          sede ? (
+            <>
+              {sede.nome}
+              {conteggio ? <span aria-hidden="true"> · </span> : null}
+              {/* Sempre presente: i lettori di schermo annunciano il numero quando cambia. */}
+              <span role="status" className="tabular-nums">
+                {conteggio}
+              </span>
+            </>
+          ) : undefined
+        }
+        azioni={
+          puoEsportare ? (
+            <Pulsante
+              variante="secondario"
+              aria-expanded={esportando}
+              aria-controls={idEsporta}
+              onClick={() => {
+                setEsportando((aperto) => !aperto);
+              }}
+            >
+              <FileDown aria-hidden="true" className="size-4" />
+              {t('esporta.titolo')}
+            </Pulsante>
+          ) : null
+        }
+      />
+      {sede && puoEsportare && esportando ? (
         <EsportaRegistri
           key={`${filtri.dal ?? ''}|${filtri.al ?? ''}`}
+          id={idEsporta}
           tenantId={tenantId}
           sedeId={sede.id}
           dal={filtri.dal}
           al={filtri.al}
         />
       ) : null}
+      {sede ? (
+        <FiltriRegistri
+          tenantId={tenantId}
+          sedeId={sede.id}
+          filtri={filtri}
+          onFiltri={cambiaFiltri}
+        />
+      ) : null}
       {storico.error ? <AvvisoErrore errore={storico.error} /> : null}
-      {storico.isSuccess && voci.length === 0 ? (
-        <Scheda>
-          <p className="text-neutro-600">{t('nessuna')}</p>
+      {sede && storico.isPending ? (
+        <Scheda aria-busy="true" className="gap-4">
+          <span className="sr-only">{tComune('caricamento')}</span>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className="flex items-center gap-4">
+              <Scheletro className="h-4 w-28 shrink-0 max-xl:hidden" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <Scheletro className="h-4 w-2/5" />
+                <Scheletro className="h-3.5 w-3/5" />
+              </span>
+              <Scheletro className="h-6 w-24 shrink-0 rounded-lg" />
+            </span>
+          ))}
         </Scheda>
       ) : null}
-
-      {voci.length > 0 ? (
-        <>
-          {/* Mobile: schede */}
-          <Scheda spaziatura="nessuno" className="overflow-hidden md:hidden">
-            <ElencoRighe>
-              {voci.map((v) => (
-                <li key={v.id}>
-                  {dettaglio(
-                    v,
-                    <>
-                      <span className="flex min-w-0 flex-col gap-1">
-                        <span className="font-medium">{v.puntoNome}</span>
-                        <span className="text-sm text-neutro-600">
-                          {dataOra(v.eseguitaIl)} · {v.eseguitaDa}
-                        </span>
-                        <Valori
-                          compatti
-                          campi={campi[v.modello] ?? []}
-                          valori={v.valori}
-                          fuoriLimite={v.fuoriLimite}
-                        />
-                        {v.strumento ? <StrumentoUsato nome={v.strumento} /> : null}
-                        <span className="flex flex-wrap items-center gap-2">
-                          <StatoEsito esito={v.esito} />
-                          <Segni v={v} />
-                        </span>
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-neutro-600"
-                      />
-                    </>,
-                    classiRigaElenco,
-                  )}
-                </li>
-              ))}
-            </ElencoRighe>
+      {storico.isSuccess && voci.length === 0 ? (
+        filtrato ? (
+          <Scheda className="gap-1">
+            <p className="font-medium text-neutro-900">{t('nessuna')}</p>
+            <p className="text-sm text-neutro-600">{t('senzaRisultati')}</p>
           </Scheda>
-          {/* Desktop: tabella */}
-          <Scheda spaziatura="nessuno" className="hidden overflow-hidden md:flex">
-            <table className={classiTabella.tabella}>
-              <thead className={classiTabella.intestazione}>
-                <tr>
-                  <th className={classiTabella.cellaIntestazione}>{t('quando')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('punto')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('valori')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('esito')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('autore')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {voci.map((v) => (
-                  <tr key={v.id} className={classiTabella.riga}>
-                    <td className={`${classiTabella.cella} whitespace-nowrap`}>
-                      {dettaglio(v, dataOra(v.eseguitaIl), 'font-medium text-accento underline')}
-                    </td>
-                    <td className={classiTabella.cella}>
-                      <span className="font-medium">{v.puntoNome}</span>
-                      {v.locale ? <span className="block text-neutro-600">{v.locale}</span> : null}
-                    </td>
-                    <td className={classiTabella.cella}>
-                      <Valori
-                        compatti
-                        campi={campi[v.modello] ?? []}
-                        valori={v.valori}
-                        fuoriLimite={v.fuoriLimite}
-                      />
-                      {v.strumento ? <StrumentoUsato nome={v.strumento} /> : null}
-                    </td>
-                    <td className={classiTabella.cella}>
-                      <span className="flex flex-col items-start gap-1">
-                        <StatoEsito esito={v.esito} />
-                        <Segni v={v} />
-                      </span>
-                    </td>
-                    <td className={classiTabella.cella}>{v.eseguitaDa}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        ) : (
+          <Scheda className="flex-row items-center gap-4">
+            <IllustrazioneControlli className="w-20 shrink-0 md:w-24" />
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <p className="font-medium text-neutro-900">{t('vuoto.testo')}</p>
+              <p className="text-sm text-neutro-600">{t('vuoto.spiegazione')}</p>
+              {puoRegistrare ? (
+                <Pulsante asChild>
+                  <Link to="/t/$tenantId/oggi" params={{ tenantId }}>
+                    <ClipboardCheck aria-hidden="true" className="size-4" />
+                    {t('vuoto.azione')}
+                  </Link>
+                </Pulsante>
+              ) : null}
+            </div>
           </Scheda>
-        </>
+        )
       ) : null}
+
+      {voci.length > 0 ? <ElencoRegistri tenantId={tenantId} voci={voci} campi={campi} /> : null}
       {storico.hasNextPage ? (
         <Pulsante
           variante="secondario"
+          className="self-center"
           disabled={storico.isFetchingNextPage}
+          aria-busy={storico.isFetchingNextPage}
           onClick={() => {
             void storico.fetchNextPage();
           }}

@@ -1,4 +1,3 @@
-import { ESITI, type Esito } from '@haccp/shared';
 import {
   createRootRoute,
   createRoute,
@@ -119,6 +118,8 @@ import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
 import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
 import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
 import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
+import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
+import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -294,8 +295,8 @@ const registri = createRoute({
   path: '/registri',
   component: PaginaRegistri,
   // F-072: dal cruscotto si arriva con il filtro dell'esito già impostato.
-  validateSearch: (search: Record<string, unknown>): { esito?: Esito } =>
-    ESITI.find((e) => e === search['esito']) ? { esito: search['esito'] as Esito } : {},
+  // F-266 (corsia A): tutti i filtri dello storico stanno nell'URL.
+  validateSearch: ricercaRegistri,
 });
 // F-072: controlli di oggi anche per chi entra nel cruscotto.
 const oggi = createRoute({
@@ -313,6 +314,8 @@ const nonConformita = createRoute({
   getParentRoute: () => tenant,
   path: '/nc',
   component: PaginaNc,
+  // F-266 (corsia A): vista e filtri dell'elenco stanno nell'URL.
+  validateSearch: ricercaNc,
 });
 const nuovaNc = createRoute({
   getParentRoute: () => tenant,
