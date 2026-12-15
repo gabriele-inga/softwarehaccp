@@ -17,6 +17,7 @@ export const testiEmergenze = {
     nessunTipo:
       'Non ci sono ancora tipi di emergenza: li prepara chi configura i registri (consulente o amministratore).',
     gestisciTipi: 'Tipi di emergenza',
+    spiegazioneTipi: 'Passi, contatti e persone da avvisare per ogni tipo.',
     attive: 'In corso',
     chiuse: 'Chiuse',
     nessuna: 'Nessuna emergenza registrata.',

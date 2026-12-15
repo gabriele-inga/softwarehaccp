@@ -211,6 +211,17 @@ describe('emergenze', () => {
     expect(screen.queryByLabelText('Tipo di emergenza')).toBeNull();
   });
 
+  it('F-270: i tipi di emergenza si aprono dalle azioni dell’intestazione', async () => {
+    rispondi('scrittura', true);
+    await apriPagina(`/t/${T}/emergenze`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('link', { name: 'Tipi di emergenza' }).getAttribute('href')).toBe(
+      `/t/${T}/emergenze/tipi`,
+    );
+    // L'attivazione resta aperta in pagina: è un'emergenza.
+    expect(screen.getByLabelText('Tipo di emergenza')).toBeDefined();
+  });
+
   it('tipi: proposta, passi, ruoli da avvisare', async () => {
     rispondi('scrittura', true);
     await apriPagina(`/t/${T}/emergenze/tipi`);
