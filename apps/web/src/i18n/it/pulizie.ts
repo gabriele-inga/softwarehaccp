@@ -14,7 +14,7 @@ export const testiPulizie = {
     sezionePulizie: 'Pulizie',
     sezioneSanificazioni: 'Sanificazioni',
     nessunaVoceSezione: 'Nessuna voce.',
-    indietro: 'Torna ai controlli di oggi',
+
     scegli: 'Scegli le pulizie eseguite',
     tutte: 'Seleziona tutte',
     segna_one: 'Segna {{count}} pulizia come eseguita',
@@ -48,11 +48,11 @@ export const testiPulizie = {
     // F-173: storico per addetto.
     storico: 'Storico',
     vediStorico: 'Storico delle pulizie e sanificazioni',
-    indietroPulizie: 'Torna alle pulizie da fare',
     titoloStorico: 'Storico di pulizie e sanificazioni',
     spiegazioneStorico:
       'Quando sono state eseguite le voci del piano e chi le ha registrate. Gli inserimenti tardivi sono segnalati.',
-    filtri: 'Filtri dello storico',
+    storicoVuoto: 'Nessuna pulizia o sanificazione registrata.',
+    cambiaFiltri: 'Cambia il periodo o gli altri filtri per vedere altre esecuzioni.',
     dal: 'Dal',
     al: 'Al',
     addetto: 'Addetto',

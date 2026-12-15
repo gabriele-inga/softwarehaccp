@@ -1,7 +1,8 @@
 /**
  * E2E (F-229): la Responsabile apre dal cruscotto la preparazione al controllo della sede demo:
  * voci della checklist con stati neutri e motivo, link alla pagina su cui agire, nessuna
- * dicitura di conformità; la stessa pagina si raggiunge dalla modalità ispezione.
+ * dicitura di conformità; tra la preparazione e l'ispezione si passa dal menu (F-270: niente
+ * collegamenti doppi nel contenuto).
  */
 import { datiDemo, expect, test } from './fixture.js';
 
@@ -83,13 +84,21 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
     page.getByRole('heading', { level: 1, name: 'Preparazione al controllo' }),
   ).toBeVisible();
 
-  // Dalla modalità ispezione.
-  await page.getByRole('main').getByRole('link', { name: 'Apri la modalità ispezione' }).click();
+  // L'ispezione è una voce del menu: nel contenuto non ci sono collegamenti che la ripetono.
+  await expect(
+    page.getByRole('main').getByRole('link', { name: /modalità ispezione/ }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
+  await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ispezione in corso' })).toBeVisible();
   await page
-    .getByRole('main')
-    .getByRole('link', { name: 'Preparazione al controllo', exact: true })
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
     .click();
+  await page.getByRole('link', { name: 'Preparazione al controllo', exact: true }).first().click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Preparazione al controllo' }),
   ).toBeVisible();

@@ -302,33 +302,39 @@ export function SezioniIspezione({
         />
       ) : null}
       {v.pulizie ? (
-        // F-173: pulizie e sanificazioni del periodo, con addetto e inserimenti tardivi.
-        <Sezione
-          id="ispezione-pulizie"
-          titolo={t('pulizie')}
-          vuoto={t('nessunaPulizia')}
-          voci={v.pulizie.voci.map((p) => ({
-            chiave: p.id,
-            testo: t('vocePulizia', {
-              attivita: tp(`attivitaNomi.${p.attivita}`),
-              superficie: p.locale ? `${p.superficie} · ${p.locale}` : p.superficie,
-            }),
-            dettaglio: [
-              t('dettaglioPulizia', { quando: dataOra(p.eseguitaIl), addetto: p.addetto }),
-              p.tardiva ? t('tardivaPulizia') : null,
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          }))}
-        />
-      ) : null}
-      {v.pulizie && v.pulizie.totale > v.pulizie.voci.length ? (
-        <p className="flex flex-wrap items-center gap-3">
-          <span>
-            {t('pulizieMostrate', { mostrate: v.pulizie.voci.length, totale: v.pulizie.totale })}
-          </span>
-          {storicoPulizie}
-        </p>
+        // F-173: pulizie e sanificazioni del periodo, con addetto e inserimenti tardivi. F-270: la
+        // nota su quante se ne mostrano resta sotto la sua sezione anche su due colonne.
+        <div className="flex flex-col gap-4">
+          <Sezione
+            id="ispezione-pulizie"
+            titolo={t('pulizie')}
+            vuoto={t('nessunaPulizia')}
+            voci={v.pulizie.voci.map((p) => ({
+              chiave: p.id,
+              testo: t('vocePulizia', {
+                attivita: tp(`attivitaNomi.${p.attivita}`),
+                superficie: p.locale ? `${p.superficie} · ${p.locale}` : p.superficie,
+              }),
+              dettaglio: [
+                t('dettaglioPulizia', { quando: dataOra(p.eseguitaIl), addetto: p.addetto }),
+                p.tardiva ? t('tardivaPulizia') : null,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            }))}
+          />
+          {v.pulizie.totale > v.pulizie.voci.length ? (
+            <p className="flex flex-wrap items-center gap-3">
+              <span>
+                {t('pulizieMostrate', {
+                  mostrate: v.pulizie.voci.length,
+                  totale: v.pulizie.totale,
+                })}
+              </span>
+              {storicoPulizie}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {v.analisi ? (
         // F-222: esiti di laboratorio del periodo; il testo apre il primo referto.
