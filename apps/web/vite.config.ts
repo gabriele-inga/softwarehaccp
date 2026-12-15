@@ -47,6 +47,10 @@ export default defineConfig({
         // F-237: i motori dell'anteprima (pdf.js, conversione Word) si scaricano solo quando
         // si apre un file: fuori dalla precache (~1,9 MB in meno a ogni installazione).
         globIgnores: ['**/pdf.worker*.js', '**/motore-pdf-*.js', '**/motore-word-*.js'],
+        // Provvisorio fino a F-267 (pagine caricate per area, collaudo A-01): il blocco unico
+        // dell'app ha superato i 2 MiB che workbox accetta in precache per impostazione
+        // predefinita, e senza questo limite la build si ferma. Con F-267 si torna al predefinito.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
         importScripts: ['push-sw.js'],
       },
