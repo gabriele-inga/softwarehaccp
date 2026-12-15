@@ -52,6 +52,11 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
   }
 
   // Modalità ispezione: il manuale della sede in evidenza.
+  // Su telefono l’ispezione non è nella barra in alto: si passa dal menu (su desktop è uguale).
+  await page
+    .getByRole('link', { name: /^(Menu|Impostazioni)$/ })
+    .first()
+    .click();
   await page.getByRole('link', { name: 'Ispezione in corso' }).first().click();
   const sezione = page.getByRole('region', { name: 'Manuale HACCP della sede' });
   await expect(sezione).toBeVisible();

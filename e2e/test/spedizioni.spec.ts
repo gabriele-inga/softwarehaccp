@@ -31,7 +31,7 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   await expect(bar).toContainText(/\d+ spedizion[ei]/);
 
   // Spedizioni: quella dei dati demo e una nuova.
-  await page.getByRole('link', { name: 'Spedizioni', exact: true }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Spedizioni', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Spedizioni' })).toBeVisible();
   const elenco = page.getByTestId('spedizione');
   await expect(elenco.filter({ hasText: 'DDT 1/2026 (demo)' })).toContainText('RAV-PROVA-1');

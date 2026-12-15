@@ -91,8 +91,8 @@ test('Offline completo: dati sul dispositivo e coda che resta all’autore', asy
   await page.goto(`/t/${demo.tenantId}/sincronizzazione`);
   await expect(page.getByText('In attesa di invio', { exact: true })).toBeVisible();
   await page.goto(`/t/${demo.tenantId}/altro`);
-  await expect(page.getByText(/Hai 1 registrazione non ancora inviata/)).toBeVisible();
   await page.getByRole('button', { name: /Menu del profilo/ }).click();
+  await expect(page.getByText(/Hai 1 registrazione non ancora inviata/)).toBeVisible();
   await page.getByRole('button', { name: 'Esci' }).click();
   await page.unroute('**/registrazioni/sync');
 

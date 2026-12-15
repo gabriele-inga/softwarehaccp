@@ -11,7 +11,16 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { eDispositivoCondiviso, PERCORSO_ACCESSO, PERCORSO_DISPOSITIVO } from '../accesso.js';
 import { api } from '../api/client.js';
@@ -58,14 +67,11 @@ export function MenuProfilo({
   // Il menu è aperto solo sulla pagina in cui lo si è aperto: cambiando pagina si chiude da sé.
   const [apertoSu, setApertoSu] = useState<string | null>(null);
   const aperto = apertoSu === percorso;
-  const setAperto = (valore: boolean | ((prima: boolean) => boolean)) => {
-    setApertoSu((prima) => {
-      const era = prima === percorso;
-      return (typeof valore === 'function' ? valore(era) : valore) ? percorso : null;
-    });
-  };
+  // Su desktop il pannello sta sotto il pulsante: la posizione si misura all'apertura.
+  const [posizione, setPosizione] = useState({ top: 0, right: 0 });
   const radice = useRef<HTMLDivElement>(null);
   const pulsante = useRef<HTMLButtonElement>(null);
+  const pannello = useRef<HTMLDivElement>(null);
 
   const voci = useSyncExternalStore(coda.iscrivi, coda.voci);
   const utenteId = sessione.data?.utente.id;
@@ -91,7 +97,10 @@ export function MenuProfilo({
       pulsante.current?.focus();
     };
     const suClic = (e: MouseEvent) => {
-      if (!radice.current?.contains(e.target as Node)) setApertoSu(null);
+      const bersaglio = e.target as Node;
+      if (!radice.current?.contains(bersaglio) && !pannello.current?.contains(bersaglio)) {
+        setApertoSu(null);
+      }
     };
     document.addEventListener('keydown', suTasto);
     document.addEventListener('mousedown', suClic);
@@ -117,10 +126,21 @@ export function MenuProfilo({
         aria-controls={id}
         data-testid="menu-profilo"
         onClick={() => {
-          setAperto((v) => !v);
+          if (aperto) {
+            setApertoSu(null);
+            return;
+          }
+          const riquadro = pulsante.current?.getBoundingClientRect();
+          if (riquadro) {
+            setPosizione({
+              top: riquadro.bottom + 8,
+              // `clientWidth` esclude la barra di scorrimento, come fa `right` negli elementi fissi.
+              right: Math.max(8, document.documentElement.clientWidth - riquadro.right),
+            });
+          }
+          setApertoSu(percorso);
         }}
         className={classi(
-          // Su telefono il bersaglio è 48×48 anche se l'avatar è più piccolo (docs/07).
           'flex min-h-tocco min-w-tocco items-center justify-center gap-2 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-10 md:min-w-0 md:justify-start md:pr-2',
           suScuro ? 'hover:bg-barra-tenue' : 'hover:bg-primario-tenue',
         )}
@@ -156,71 +176,87 @@ export function MenuProfilo({
         />
       </button>
 
-      {aperto ? (
-        <>
-          <div aria-hidden="true" className="fixed inset-0 z-30 bg-velo md:hidden" />
-          <div
-            id={id}
-            className="vetro-forte fixed inset-x-2 bottom-2 z-40 flex flex-col gap-1 rounded-xl p-2 text-neutro-900 shadow-scheda md:absolute md:inset-x-auto md:top-full md:right-0 md:bottom-auto md:mt-2 md:w-80"
-          >
-            <div className="flex items-center gap-3 px-2 py-2">
-              <span
-                aria-hidden="true"
-                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-barra-bordo to-barra font-bold text-barra-testo"
+      {aperto
+        ? // Fuori dall'intestazione: lì la sfocatura fa da riferimento agli elementi `fixed`, e su
+          // telefono il pannello finirebbe fuori dallo schermo.
+          createPortal(
+            <>
+              <div aria-hidden="true" className="fixed inset-0 z-30 bg-velo md:hidden" />
+              <div
+                ref={pannello}
+                id={id}
+                style={
+                  {
+                    '--menu-top': `${String(posizione.top)}px`,
+                    '--menu-right': `${String(posizione.right)}px`,
+                  } as CSSProperties
+                }
+                className="vetro-forte fixed inset-x-2 bottom-2 z-40 flex flex-col gap-1 rounded-xl p-2 font-sans text-base text-neutro-900 shadow-scheda md:inset-x-auto md:top-[var(--menu-top)] md:right-[var(--menu-right)] md:bottom-auto md:w-80"
               >
-                {sigla}
-              </span>
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{nomeCompleto}</p>
-                <p className="truncate text-sm text-neutro-600">
-                  {ruolo ? `${utente.email} · ${t(`menu:ruoli.${ruolo}`)}` : utente.email}
-                </p>
+                <div className="flex items-center gap-3 px-2 py-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-barra-bordo to-barra font-bold text-barra-testo"
+                  >
+                    {sigla}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{nomeCompleto}</p>
+                    <p className="truncate text-sm text-neutro-600">
+                      {ruolo ? `${utente.email} · ${t(`menu:ruoli.${ruolo}`)}` : utente.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="border-t border-bordo" />
+                {tenantId ? null : (
+                  // Fuori dall'azienda (profilo, clienti) non c'è il menu: da qui si rientra.
+                  <Link to="/" className={classeVoce}>
+                    <Voce Icona={House}>{t('menu:profilo.tornaAzienda')}</Voce>
+                  </Link>
+                )}
+                <Link to="/profilo" className={classeVoce}>
+                  <Voce Icona={UserRound}>{t('menu:profilo.profilo')}</Voce>
+                </Link>
+                {consulente ? (
+                  <Link to="/clienti" className={classeVoce}>
+                    <Voce Icona={Users}>{t('menu:profilo.clienti')}</Voce>
+                  </Link>
+                ) : null}
+                <Link to="/crea-azienda" className={classeVoce}>
+                  <Voce Icona={Building2}>{t('menu:profilo.nuovaAzienda')}</Voce>
+                </Link>
+                {tenantId ? (
+                  <Link
+                    to="/t/$tenantId/sincronizzazione"
+                    params={{ tenantId }}
+                    className={classeVoce}
+                  >
+                    <Voce Icona={RefreshCw}>{t('menu:profilo.sincronizzazione')}</Voce>
+                  </Link>
+                ) : null}
+                <div className="border-t border-bordo" />
+                {esci.error ? <AvvisoErrore errore={esci.error} /> : null}
+                {daInviare > 0 ? (
+                  <Avviso tono="attenzione">
+                    <p>{t('altro:codaUscita', { count: daInviare })}</p>
+                  </Avviso>
+                ) : null}
+                <button
+                  type="button"
+                  className={classi(classeVoce, 'text-tono-critico')}
+                  disabled={esci.isPending}
+                  onClick={() => {
+                    esci.mutate();
+                  }}
+                >
+                  <LogOut aria-hidden="true" className="size-5 shrink-0" />
+                  <span>{esci.isPending ? t('menu:profilo.uscita') : t('menu:profilo.esci')}</span>
+                </button>
               </div>
-            </div>
-            <div className="border-t border-bordo" />
-            {tenantId ? null : (
-              // Fuori dall'azienda (profilo, clienti) non c'è il menu: da qui si rientra.
-              <Link to="/" className={classeVoce}>
-                <Voce Icona={House}>{t('menu:profilo.tornaAzienda')}</Voce>
-              </Link>
-            )}
-            <Link to="/profilo" className={classeVoce}>
-              <Voce Icona={UserRound}>{t('menu:profilo.profilo')}</Voce>
-            </Link>
-            {consulente ? (
-              <Link to="/clienti" className={classeVoce}>
-                <Voce Icona={Users}>{t('menu:profilo.clienti')}</Voce>
-              </Link>
-            ) : null}
-            <Link to="/crea-azienda" className={classeVoce}>
-              <Voce Icona={Building2}>{t('menu:profilo.nuovaAzienda')}</Voce>
-            </Link>
-            {tenantId ? (
-              <Link to="/t/$tenantId/sincronizzazione" params={{ tenantId }} className={classeVoce}>
-                <Voce Icona={RefreshCw}>{t('menu:profilo.sincronizzazione')}</Voce>
-              </Link>
-            ) : null}
-            <div className="border-t border-bordo" />
-            {esci.error ? <AvvisoErrore errore={esci.error} /> : null}
-            {daInviare > 0 ? (
-              <Avviso tono="attenzione">
-                <p>{t('altro:codaUscita', { count: daInviare })}</p>
-              </Avviso>
-            ) : null}
-            <button
-              type="button"
-              className={classi(classeVoce, 'text-tono-critico')}
-              disabled={esci.isPending}
-              onClick={() => {
-                esci.mutate();
-              }}
-            >
-              <LogOut aria-hidden="true" className="size-5 shrink-0" />
-              <span>{esci.isPending ? t('menu:profilo.uscita') : t('menu:profilo.esci')}</span>
-            </button>
-          </div>
-        </>
-      ) : null}
+            </>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
