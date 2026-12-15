@@ -40,7 +40,8 @@ test('Catalogo di partenza: data di verifica e importazione di una voce', async 
   await expect(igiene.getByText('Dal catalogo di partenza')).toBeVisible();
 
   if (mobile) await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
-  await page.getByRole('button', { name: 'Catalogo di partenza' }).click();
+  // Esatto: sul telefono anche le righe dell'elenco sono pulsanti e citano il catalogo.
+  await page.getByRole('button', { name: 'Catalogo di partenza', exact: true }).click();
   const catalogo = page.getByRole('form', { name: 'Catalogo di partenza' });
   await expect(
     catalogo.getByRole('checkbox', { name: /Igiene dei prodotti alimentari/ }),
