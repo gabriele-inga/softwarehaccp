@@ -20,6 +20,9 @@ const A = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const SEDE = '5a0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const LOTTO = '6b0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const FORNITORE = '7c0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const NC = '8d0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PUNTO = '9e0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const PERSONA = 'af0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 
 const json = (corpo: unknown) =>
   new Response(JSON.stringify(corpo), { headers: { 'content-type': 'application/json' } });
@@ -76,7 +79,37 @@ function rispondi(senza: Funzionalita[] = []) {
     if (u.endsWith('/file/spazio'))
       return Promise.resolve(json({ usatoByte: 1024, limiteByte: 5 * 1024 ** 3 }));
     if (u.includes('/ricerca?q=')) {
-      ricerche.push(decodeURIComponent(u.split('q=')[1] ?? ''));
+      const q = decodeURIComponent(u.split('q=')[1] ?? '');
+      ricerche.push(q);
+      // Collaudo M-09: non conformità, punti di controllo e persone.
+      if (q.startsWith('gu'))
+        return Promise.resolve(
+          json({
+            risultati: [
+              {
+                tipo: 'non_conformita',
+                id: NC,
+                titolo: 'Guarnizione del frigo danneggiata',
+                dettaglio: 'NC-2026-0010 · Cucina',
+                sedeId: SEDE,
+              },
+              {
+                tipo: 'punto_controllo',
+                id: PUNTO,
+                titolo: 'Frigo guarnizioni',
+                dettaglio: 'Cucina · Sede centrale',
+                sedeId: SEDE,
+              },
+              {
+                tipo: 'persona',
+                id: PERSONA,
+                titolo: 'Guido Rossi',
+                dettaglio: 'dipendente',
+                sedeId: null,
+              },
+            ],
+          }),
+        );
       return Promise.resolve(
         json({
           risultati: [
@@ -187,6 +220,38 @@ describe('ricerca globale (F-246)', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/t/${A}/tracciabilita`));
     expect(router.state.location.search).toEqual({ lotto: LOTTO });
     expect(localStorage.getItem(`haccp.sede.${A}`)).toBe(SEDE);
+  });
+
+  it('collaudo M-09: non conformità, punti e persone con il loro gruppo; la NC si apre nella sua sede', async () => {
+    const { router } = await apriAltro();
+    ctrlK();
+    scrivi('guarn');
+    const nc = await screen.findByRole('option', { name: /Guarnizione del frigo danneggiata/ });
+    expect(within(screen.getByRole('group', { name: 'Non conformità' })).getByRole('option')).toBe(
+      nc,
+    );
+    expect(within(nc).getByText('NC-2026-0010 · Cucina')).toBeTruthy();
+    expect(
+      within(screen.getByRole('group', { name: 'Punti di controllo' })).getByRole('option', {
+        name: /Frigo guarnizioni/,
+      }),
+    ).toBeTruthy();
+    const persona = within(screen.getByRole('group', { name: 'Persone' })).getByRole('option', {
+      name: /Guido Rossi/,
+    });
+    expect(within(persona).getByText('Dipendente')).toBeTruthy();
+    tasto('Enter');
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/t/${A}/nc/${NC}`));
+    expect(localStorage.getItem(`haccp.sede.${A}`)).toBe(SEDE);
+  });
+
+  it('collaudo M-09: chi legge soltanto i registri apre lo storico del punto', async () => {
+    const { router } = await apriAltro();
+    ctrlK();
+    scrivi('guarn');
+    fireEvent.click(await screen.findByRole('option', { name: /Frigo guarnizioni/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/t/${A}/registri`));
+    expect(router.state.location.search).toMatchObject({ punto: PUNTO });
   });
 
   it('nessuna violazione grave di accessibilità con la ricerca aperta', async () => {

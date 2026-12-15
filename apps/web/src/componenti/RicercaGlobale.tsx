@@ -10,11 +10,14 @@ import { useNavigate } from '@tanstack/react-router';
 import {
   Boxes,
   ChefHat,
+  ClipboardCheck,
   FileText,
   LayoutGrid,
   PackageOpen,
   Search,
+  TriangleAlert,
   Truck,
+  UserRound,
   Wheat,
   X,
   type LucideIcon,
@@ -59,7 +62,22 @@ const ICONE: Record<Gruppo, LucideIcon> = {
   materia_prima: Wheat,
   fornitore: Truck,
   documento: FileText,
+  // Collaudo M-09
+  non_conformita: TriangleAlert,
+  punto_controllo: ClipboardCheck,
+  persona: UserRound,
 };
+
+const RUOLI_PERSONA = [
+  'admin',
+  'responsabile_haccp',
+  'dipendente',
+  'consulente',
+  'auditor',
+] as const;
+type RuoloPersona = (typeof RUOLI_PERSONA)[number];
+const eRuolo = (v: string | null): v is RuoloPersona =>
+  v !== null && (RUOLI_PERSONA as readonly string[]).includes(v);
 
 function useRitardato<T>(valore: T, ms: number): T {
   const [ritardato, setRitardato] = useState(valore);
@@ -172,6 +190,9 @@ function Palette({
 
   const contesto = useQuery(queryContesto(tenantId));
   const ricerca = useQuery(queryRicerca(tenantId, cercato));
+  const scriveRegistri = ['scrittura', 'gestione'].includes(
+    contesto.data?.permessi.registri.livello ?? 'nessuno',
+  );
 
   // Finestra modale nativa: lo sfondo diventa inerte e il focus resta dentro.
   useEffect(() => {
@@ -209,7 +230,9 @@ function Palette({
           dettaglio:
             tipo === 'ricetta' && (r.dettaglio === 'prodotto' || r.dettaglio === 'semilavorato')
               ? t(`ricerca:tipoRicetta.${r.dettaglio}`)
-              : r.dettaglio,
+              : tipo === 'persona' && eRuolo(r.dettaglio)
+                ? t(`ricerca:ruolo.${r.dettaglio}`)
+                : r.dettaglio,
           risultato: r,
         })),
     );
@@ -230,8 +253,14 @@ function Palette({
       await navigate({ to: o.pagina.to, params: { tenantId } });
     } else {
       const r = o.risultato;
-      // Lotti e preparazioni si aprono nella loro sede.
-      if (r.sedeId && (r.tipo === 'lotto' || r.tipo === 'preparazione'))
+      // Lotti, preparazioni, non conformità e punti si aprono nella loro sede.
+      if (
+        r.sedeId &&
+        (r.tipo === 'lotto' ||
+          r.tipo === 'preparazione' ||
+          r.tipo === 'non_conformita' ||
+          r.tipo === 'punto_controllo')
+      )
         scegliSede(tenantId, r.sedeId);
       switch (r.tipo) {
         case 'lotto':
@@ -265,6 +294,26 @@ function Palette({
             to: '/t/$tenantId/documenti/$documentoId',
             params: { tenantId, documentoId: r.id },
           });
+          break;
+        case 'non_conformita':
+          await navigate({ to: '/t/$tenantId/nc/$ncId', params: { tenantId, ncId: r.id } });
+          break;
+        case 'punto_controllo':
+          // Chi registra apre la compilazione; chi legge soltanto, lo storico del punto.
+          if (scriveRegistri)
+            await navigate({
+              to: '/t/$tenantId/compila/$puntoId',
+              params: { tenantId, puntoId: r.id },
+            });
+          else
+            await navigate({
+              to: '/t/$tenantId/registri',
+              params: { tenantId },
+              search: { punto: r.id },
+            });
+          break;
+        case 'persona':
+          await navigate({ to: '/t/$tenantId/impostazioni/persone', params: { tenantId } });
           break;
       }
     }

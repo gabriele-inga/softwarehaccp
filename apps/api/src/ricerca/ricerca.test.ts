@@ -166,3 +166,102 @@ describe('ricerca globale', () => {
     expect((await cerca(A.amministratore, 'zz')).statusCode).toBe(200);
   });
 });
+
+/**
+ * Collaudo M-09: non conformità (codice e titolo), punti di controllo (nome, con la sede) e
+ * persone (solo per chi vede le persone), per sede e per azienda.
+ */
+describe('ricerca globale: non conformità, punti di controllo e persone', () => {
+  const M = `Ghiaccio${randomUUID().slice(0, 6)}`;
+  const m9: Record<string, string> = {};
+
+  async function seminaM09(az: typeof A) {
+    const { tenantId, s1, s2, amministratore: u } = az;
+    const nc = async (sedeId: string, n: number) => {
+      const [r] = await admin<{ id: string }[]>`insert into non_conformita
+        (tenant_id, sede_id, codice, origine, titolo, rilevata_il, rilevata_da)
+        values (${tenantId}, ${sedeId}, ${`NC-${M}-${String(n)}`}, 'manuale',
+          ${`Guarnizione ${M} danneggiata`}, now(), ${u.id}) returning id`;
+      return r?.id ?? '';
+    };
+    const modelloId = (
+      await chiama('POST', `${az.t}/modelli-registro/da-template`, u, { codice: 'temperatura' })
+    ).json<{ id: string }>().id;
+    const punto = async (sedeId: string) => {
+      const r = await chiama('POST', `${az.t}/sedi/${sedeId}/punti-controllo`, u, {
+        nome: `Frigo ${M}`,
+        modelloId,
+      });
+      expect(r.statusCode, r.body).toBe(201);
+      return r.json<{ id: string }>().id;
+    };
+    const persona = await az.membro('dipendente', [s1], `Ahmed${M}`);
+    const [membership] = await admin<{ id: string }[]>`select id from membership
+      where utente_id = ${persona.id} and tenant_id = ${tenantId}`;
+    return {
+      ncS1: await nc(s1, 1),
+      ncS2: await nc(s2, 2),
+      puntoS1: await punto(s1),
+      puntoS2: await punto(s2),
+      persona: membership?.id ?? '',
+    };
+  }
+
+  beforeAll(async () => {
+    Object.assign(m9, await seminaM09(A));
+    // Stessi nomi nell'altra azienda: non devono mai comparire.
+    await seminaM09(B);
+  }, 60_000);
+
+  it('l’amministratore trova NC, punti e persone della sua azienda, nulla dell’altra', async () => {
+    const r = await risultati(A.amministratore, M);
+    expect(new Set(r.map((x) => x.tipo))).toEqual(
+      new Set(['non_conformita', 'punto_controllo', 'persona']),
+    );
+    expect(ids(r)).toEqual(new Set(Object.values(m9)));
+    expect(r.find((x) => x.id === m9['ncS1'])).toMatchObject({
+      tipo: 'non_conformita',
+      titolo: `Guarnizione ${M} danneggiata`,
+      dettaglio: `NC-${M}-1 · S1`,
+      sedeId: A.s1,
+    });
+    expect(r.find((x) => x.id === m9['puntoS2'])).toMatchObject({
+      tipo: 'punto_controllo',
+      titolo: `Frigo ${M}`,
+      dettaglio: 'S2',
+      sedeId: A.s2,
+    });
+    expect(r.find((x) => x.id === m9['persona'])).toMatchObject({
+      tipo: 'persona',
+      titolo: `Ahmed${M}`,
+      dettaglio: 'dipendente',
+      sedeId: null,
+    });
+  });
+
+  it('cerca la NC per codice, senza distinguere maiuscole', async () => {
+    const r = await risultati(A.amministratore, `nc-${M}-2`.toUpperCase());
+    expect(r.map((x) => x.id)).toEqual([m9['ncS2']]);
+  });
+
+  it('il dipendente di S1: NC e punti di S1, nessuna persona', async () => {
+    const dip = await A.membro('dipendente', [A.s1]);
+    expect(ids(await risultati(dip, M))).toEqual(new Set([m9['ncS1'], m9['puntoS1']]));
+  });
+
+  it('permesso negato: senza NC né persone con gli override, e l’auditor non vede le persone', async () => {
+    const resp = await A.membro('responsabile_haccp', '*');
+    const [m] = await admin<{ id: string }[]>`select id from membership
+      where utente_id = ${resp.id} and tenant_id = ${A.tenantId}`;
+    for (const funzionalita of ['nc', 'utenti'])
+      await admin`insert into permesso_override (tenant_id, membership_id, sede_id, funzionalita, livello, approvazione)
+        values (${A.tenantId}, ${m?.id ?? ''}, null, ${funzionalita}, 'nessuno', false)`;
+    expect(new Set((await risultati(resp, M)).map((x) => x.tipo))).toEqual(
+      new Set(['punto_controllo']),
+    );
+    const auditor = await A.membro('auditor', '*');
+    const tipi = new Set((await risultati(auditor, M)).map((x) => x.tipo));
+    expect(tipi.has('persona')).toBe(false);
+    expect(tipi.has('non_conformita')).toBe(true);
+  });
+});

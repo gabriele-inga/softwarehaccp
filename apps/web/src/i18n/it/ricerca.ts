@@ -5,7 +5,8 @@ export const testiRicerca = {
     apriConScorciatoia: 'Cerca in tutta l’app (Ctrl+K)',
     scorciatoia: 'Ctrl K',
     titolo: 'Ricerca globale',
-    campo: 'Cerca lotti, prodotti, materie prime, fornitori, documenti e pagine',
+    campo:
+      'Cerca lotti, prodotti, materie prime, fornitori, documenti, non conformità, punti di controllo, persone e pagine',
     segnaposto: 'Cerca lotti, prodotti, fornitori, pagine…',
     chiudi: 'Chiudi la ricerca',
     suggerimento: 'Frecce per scegliere, Invio per aprire, Esc per chiudere.',
@@ -23,6 +24,17 @@ export const testiRicerca = {
       materia_prima: 'Materie prime',
       fornitore: 'Fornitori',
       documento: 'Documenti',
+      // Collaudo M-09
+      non_conformita: 'Non conformità',
+      punto_controllo: 'Punti di controllo',
+      persona: 'Persone',
+    },
+    ruolo: {
+      admin: 'Amministratore',
+      responsabile_haccp: 'Responsabile HACCP',
+      dipendente: 'Dipendente',
+      consulente: 'Consulente',
+      auditor: 'Auditor',
     },
     tipoRicetta: {
       prodotto: 'Prodotto',
