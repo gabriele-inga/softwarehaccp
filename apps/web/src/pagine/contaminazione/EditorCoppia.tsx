@@ -53,12 +53,22 @@ function Caselle<V extends string>({
   );
 }
 
-function Etichettata({ etichetta, children }: { etichetta: string; children: ReactNode }) {
+/** Etichetta accanto al menu, non intorno: avvolgendolo, il nome comprenderebbe tutte le voci. */
+function Etichettata({
+  etichetta,
+  children,
+}: {
+  etichetta: string;
+  children: (id: string) => ReactNode;
+}) {
+  const id = useId();
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-medium md:text-sm">{etichetta}</span>
-      {children}
-    </label>
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium md:text-sm">
+        {etichetta}
+      </label>
+      {children(id)}
+    </div>
   );
 }
 
@@ -167,34 +177,40 @@ export function EditorCoppia({
           }}
         />
         <Etichettata etichetta={t('tipo')}>
-          <Selezione
-            value={tipo}
-            onChange={(e) => {
-              const v = e.target.value as TipoContaminazione;
-              setTipo(v);
-              if (v === 'allergene') setCategoria('allergene');
-            }}
-          >
-            {TIPI_CONTAMINAZIONE.map((x) => (
-              <option key={x} value={x}>
-                {t(`tipi.${x}`)}
-              </option>
-            ))}
-          </Selezione>
+          {(idCampo) => (
+            <Selezione
+              id={idCampo}
+              value={tipo}
+              onChange={(e) => {
+                const v = e.target.value as TipoContaminazione;
+                setTipo(v);
+                if (v === 'allergene') setCategoria('allergene');
+              }}
+            >
+              {TIPI_CONTAMINAZIONE.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipi.${x}`)}
+                </option>
+              ))}
+            </Selezione>
+          )}
         </Etichettata>
         <Etichettata etichetta={t('pericolo')}>
-          <Selezione
-            value={categoria}
-            onChange={(e) => {
-              setCategoria(e.target.value as Contaminazione['categoriaPericolo']);
-            }}
-          >
-            {CATEGORIE_PERICOLO.map((x) => (
-              <option key={x} value={x}>
-                {t(`categorie.${x}`)}
-              </option>
-            ))}
-          </Selezione>
+          {(idCampo) => (
+            <Selezione
+              id={idCampo}
+              value={categoria}
+              onChange={(e) => {
+                setCategoria(e.target.value as Contaminazione['categoriaPericolo']);
+              }}
+            >
+              {CATEGORIE_PERICOLO.map((x) => (
+                <option key={x} value={x}>
+                  {t(`categorie.${x}`)}
+                </option>
+              ))}
+            </Selezione>
+          )}
         </Etichettata>
       </div>
       {tipo === 'allergene' ? (
@@ -249,19 +265,22 @@ export function EditorCoppia({
         }}
       />
       <Etichettata etichetta={t('voceSelect')}>
-        <Selezione
-          value={voce}
-          onChange={(e) => {
-            setVoce(e.target.value);
-          }}
-        >
-          <option value="">{t('nessunaVoce')}</option>
-          {(pulizie.data?.voci ?? []).map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.superficie}
-            </option>
-          ))}
-        </Selezione>
+        {(idCampo) => (
+          <Selezione
+            id={idCampo}
+            value={voce}
+            onChange={(e) => {
+              setVoce(e.target.value);
+            }}
+          >
+            <option value="">{t('nessunaVoce')}</option>
+            {(pulizie.data?.voci ?? []).map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.superficie}
+              </option>
+            ))}
+          </Selezione>
+        )}
       </Etichettata>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-prodotto`} className="font-medium md:text-sm">

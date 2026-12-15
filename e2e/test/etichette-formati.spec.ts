@@ -47,7 +47,8 @@ test('Etichette interne: formato rotolo e ristampa dal registro', async ({ page 
   await expect(
     page
       .getByTestId('etichette-stampate')
-      .filter({ hasText: /\b1 etichetta/ })
+      // Senza `\b`: nella tabella il testo delle celle vicine è attaccato («…-21 etichetta»).
+      .filter({ hasText: /1 etichetta/ })
       .filter({ hasText: 'Ristampa' })
       .first(),
   ).toBeVisible();

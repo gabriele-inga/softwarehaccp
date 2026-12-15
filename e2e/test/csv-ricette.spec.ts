@@ -34,5 +34,7 @@ test('CSV ricette: scarica e ricontrolla il file esportato', async ({ page }, in
   await page.getByRole('button', { name: 'Controlla il file' }).click();
   await expect(page.getByText(/righe pronte da importare/)).toBeVisible();
   await expect(page.getByText(/già presente: sarà saltata/).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Importa' })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Importa', exact: true }),
+  ).toBeVisible();
 });
