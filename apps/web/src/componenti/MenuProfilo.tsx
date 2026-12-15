@@ -120,7 +120,8 @@ export function MenuProfilo({
           setAperto((v) => !v);
         }}
         className={classi(
-          'flex min-h-tocco items-center gap-2 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-10 md:pr-2',
+          // Su telefono il bersaglio è 48×48 anche se l'avatar è più piccolo (docs/07).
+          'flex min-h-tocco min-w-tocco items-center justify-center gap-2 rounded-md px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-10 md:min-w-0 md:justify-start md:pr-2',
           suScuro ? 'hover:bg-barra-tenue' : 'hover:bg-primario-tenue',
         )}
       >
