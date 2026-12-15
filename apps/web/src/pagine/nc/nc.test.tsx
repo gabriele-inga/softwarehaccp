@@ -280,13 +280,19 @@ describe('non conformità', () => {
     expect(within(riepilogo).getByText('Maggiore')).toBeDefined();
     expect(within(riepilogo).getByText('non assegnato')).toBeDefined();
     const passi = within(riepilogo).getByRole('list', { name: 'A che punto è' });
+    // Nessun elemento dell'indicatore ha per testo il solo nome di uno stato: «Chiusa» da solo è
+    // dell'etichetta di stato, e gli E2E lo aspettano per sapere che la chiusura è avvenuta.
+    const testi = [...passi.querySelectorAll('*')].map((e) => (e.textContent ?? '').trim());
+    for (const nome of ['Aperta', 'In trattamento', 'In verifica', 'Chiusa']) {
+      expect(testi).not.toContain(nome);
+    }
     expect(within(passi).getAllByRole('listitem')).toHaveLength(4);
     const passoAttuale = () =>
       within(passi)
         .getAllByRole('listitem')
         .filter((p) => p.getAttribute('aria-current') === 'step')
         .map((p) => p.textContent);
-    expect(passoAttuale()).toEqual(['Apertastato attuale']);
+    expect(passoAttuale()).toEqual(['Aperta stato attuale']);
     // Le azioni dello stato attuale: una sola in evidenza, l'annullamento è secondario.
     const azioni = screen.getByRole('region', { name: 'Cambia stato' });
     expect(
@@ -303,7 +309,7 @@ describe('non conformità', () => {
     expect(within(storico).getByText('Tecnico chiamato')).toBeDefined();
     expect(within(azioni).getByRole('button', { name: 'Manda in verifica' })).toBeDefined();
     expect(within(azioni).queryByRole('button', { name: 'Prendi in trattamento' })).toBeNull();
-    expect(passoAttuale()).toEqual(['In trattamentostato attuale']);
+    expect(passoAttuale()).toEqual(['In trattamento stato attuale']);
     expect(within(passi).getByText('fatto')).toBeDefined();
     expect(corpi.at(-1)).toEqual({
       k: `POST /nc/${N1}/transizioni`,
