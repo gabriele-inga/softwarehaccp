@@ -38,14 +38,16 @@ test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo',
   await expect(page.getByText('DDT 2/2026 (demo)', { exact: false }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Firme' })).toBeVisible();
 
-  await page.getByLabel('Simulazione di richiamo').check();
+  // Per ruolo: anche il pulsante «?» accanto porta quel nome (F-270).
+  const simulazione = page.getByRole('checkbox', { name: 'Simulazione di richiamo' });
+  await simulazione.check();
   await expect(page.getByRole('note')).toContainText('SIMULAZIONE DI RICHIAMO');
   // F-270: azioni come icone nella barra strumenti, nel menu «⋯» sul telefono.
   const telefono = info.project.name === 'mobile';
   if (telefono) await page.getByRole('button', { name: 'Altre azioni' }).click();
   await expect(page.getByRole('button', { name: 'Scarica CSV' })).toBeVisible();
   if (telefono) await page.keyboard.press('Escape');
-  await page.getByLabel('Simulazione di richiamo').uncheck();
+  await simulazione.uncheck();
 
   // F-244: simulazione aperta nel registro (nessun blocco), cronometro e chiusura con l'esito.
   await page.getByRole('button', { name: 'Apri nel registro' }).click();
