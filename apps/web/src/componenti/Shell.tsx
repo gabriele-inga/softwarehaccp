@@ -65,13 +65,14 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
         </div>
 
         {desktop ? (
+          // F-269: riquadro «di negozio»: sigla e ragione sociale, sotto la sede allineata al nome.
           <div
             data-testid="azienda-attiva"
-            className="mx-3 mb-1 flex flex-col gap-1 rounded-lg bg-barra-testo/10 p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
+            className="@container mx-3 mb-1 flex flex-col gap-0.5 rounded-lg bg-barra-testo/10 p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
           >
-            <p className="text-xs text-barra-testo-tenue">{t('menu:aziendaAttiva')}</p>
+            <p className="px-1 pt-0.5 text-xs text-barra-testo-tenue">{t('menu:aziendaAttiva')}</p>
             <SelettoreAzienda tenantId={tenantId} />
-            <SelettoreSede tenantId={tenantId} />
+            <SelettoreSede tenantId={tenantId} rientro />
           </div>
         ) : null}
 
@@ -216,7 +217,7 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
     <div
       data-testid="azienda-attiva"
       className={classi(
-        'min-w-0 flex-1 py-1.5 md:hidden',
+        '@container min-w-0 flex-1 py-1.5 md:hidden',
         piuAziende && piuSedi
           ? 'grid grid-cols-2 items-center gap-2'
           : 'flex flex-col justify-center',
@@ -224,7 +225,7 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
     >
       <SelettoreAzienda tenantId={tenantId} />
       {/* Con il menu delle aziende e una sola sede, il nome della sede lascia spazio al menu. */}
-      {piuAziende && !piuSedi ? null : <SelettoreSede tenantId={tenantId} />}
+      {piuAziende && !piuSedi ? null : <SelettoreSede tenantId={tenantId} rientro={!piuSedi} />}
     </div>
   );
 }

@@ -7,9 +7,13 @@ export {
   AreaTesto,
   CampoTesto,
   classiControllo,
+  elencoPersonalizzabile,
+  Interruttore,
+  SceltaInRiga,
   Selezione,
   type ProprietaAreaTesto,
   type ProprietaCampoTesto,
+  type ProprietaInterruttore,
   type ProprietaSelezione,
 } from './Controlli.js';
 export { classiRigaElenco, ElencoRighe, type ProprietaElencoRighe } from './Elenco.js';

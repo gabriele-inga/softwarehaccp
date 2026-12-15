@@ -165,6 +165,15 @@ describe('Shell dell’azienda', () => {
     rispondi({ aziende: [membership(A, 'Trattoria da Esempio'), membership(B, 'Bar Aurora')] });
     const { router } = await apriPagina(`/t/${A}`);
     const selettore = await screen.findByRole('combobox', { name: 'Azienda' });
+    // F-269: il testo di ogni voce è solo la ragione sociale; sigla e ruolo stanno negli attributi
+    // che controlli.css mostra nell'elenco.
+    const voci = within(selettore).getAllByRole<HTMLOptionElement>('option');
+    expect(voci.map((v) => v.textContent)).toEqual(['Trattoria da Esempio', 'Bar Aurora']);
+    expect(voci.map((v) => [v.dataset.sigla, v.dataset.dettaglio])).toEqual([
+      ['TE', 'Dipendente'],
+      ['BA', 'Dipendente'],
+    ]);
+    expect(selettore.className).toContain('elenco-con-sigla');
     fireEvent.change(selettore, { target: { value: B } });
     expect(await screen.findByRole('heading', { level: 1, name: 'Bar Aurora' })).toBeDefined();
     expect(router.state.location.pathname).toBe(`/t/${B}`);
