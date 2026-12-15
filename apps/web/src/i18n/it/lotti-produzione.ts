@@ -65,6 +65,12 @@ export const testiLottiProduzione = {
     costoEffettivoIncompleto:
       'Costo effettivo non calcolabile: manca il costo d’acquisto di almeno un lotto consumato.',
     togli: 'Togli',
+    // Collaudo M-08: righe incomplete e lotto senza lotti consumati
+    erroreLottoMancante: 'Scegli il lotto da cui hai prelevato questa quantità.',
+    erroreQuantitaMancante: 'Indica la quantità prelevata da questo lotto.',
+    senzaConsumi:
+      'Non hai indicato nessun lotto consumato: la tracciabilità a monte di questo lotto resterà vuota (non si saprà da quali lotti ricevuti o prodotti viene).',
+    confermaSenzaConsumi: 'Registra comunque senza lotti consumati',
     salva: 'Registra il lotto',
     salvataggio: 'Salvataggio…',
     salvato: 'Lotto registrato: {{codice}}.',

@@ -366,6 +366,40 @@ describe('lotti di produzione', () => {
     });
   });
 
+  it('collaudo M-08: quantità senza lotto è un errore; senza lotti consumati serve la conferma', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    await screen.findByRole('option', { name: 'Sugo (SUGO)' });
+    fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
+    await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
+    fireEvent.change(screen.getByLabelText('Quantità prodotta'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Codice lotto'), { target: { value: 'SUGO-M08' } });
+    const prelevata = screen.getByLabelText('Quantità prelevata');
+    fireEvent.change(prelevata, { target: { value: '2' } });
+    const registra = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Registra il lotto' }));
+    };
+    registra();
+    expect(
+      await screen.findByText('Scegli il lotto da cui hai prelevato questa quantità.'),
+    ).toBeDefined();
+    expect(screen.getByLabelText('Pomodoro').getAttribute('aria-invalid')).toBe('true');
+    // Nessun consumo: avviso e casella; senza la casella non parte nulla.
+    fireEvent.change(prelevata, { target: { value: '' } });
+    registra();
+    expect(
+      await screen.findByText(/la tracciabilità a monte di questo lotto resterà vuota/),
+    ).toBeDefined();
+    expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)).toBeUndefined();
+    fireEvent.click(screen.getByLabelText('Registra comunque senza lotti consumati'));
+    registra();
+    expect(await screen.findByText(/^Lotto registrato:/)).toBeDefined();
+    expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)?.corpo).toMatchObject({
+      codice: 'SUGO-M08',
+      consumi: [],
+    });
+  });
+
   it('F-243: dosi non calcolabili, righe invariate', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
