@@ -145,6 +145,19 @@ export const testiDocumenti = {
     perDipendenti: 'visibile ai dipendenti',
     modificaCategoria: 'Modifica {{nome}}',
     nuovaCategoria: 'Nuova categoria',
+    // F-270: categorie in elenco, modulo nel pannello.
+    conteggioCategorie_one: '{{count}} categoria',
+    conteggioCategorie_other: '{{count}} categorie',
+    nessunaCategoria: 'Nessuna categoria.',
+    vuotoCategorie: 'Le categorie ordinano l’archivio dei documenti.',
+    colonneCategorie: {
+      categoria: 'Categoria',
+      avviso: 'Avviso di scadenza',
+      approvazione: 'Approvazione',
+      visibilita: 'Dipendenti',
+    },
+    modificaBreveCategoria: 'Modifica',
+    categoriaSalvata: 'Categoria {{nome}} salvata.',
   },
   modelliDocumento: {
     titolo: 'Modelli di documento',

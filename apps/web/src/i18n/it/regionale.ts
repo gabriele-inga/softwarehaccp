@@ -23,6 +23,10 @@ export const testiRegionale = {
     preavviso: 'Giorni di preavviso (facoltativo)',
     nuovo: 'Nuovo requisito o adempimento',
     aggiungi: 'Aggiungi',
+    // F-270: elenco con Regione ed esempi accanto, modulo nel pannello.
+    salvataggio: 'Salvataggio…',
+    salvato: 'Requisito aggiunto.',
+    vuoto: 'I requisiti che aggiungi compaiono anche in Formazione.',
     incompleto: 'Indica almeno il titolo.',
     apriLink: 'Apri l’atto',
     apriAllegato: 'Apri l’allegato',

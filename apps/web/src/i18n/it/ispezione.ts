@@ -186,6 +186,16 @@ export const testiIspezione = {
       spiegazione:
         'Le voci da verificare negli audit interni, definite dal consulente HACCP. Una voce per riga; una riga che inizia con # apre una sezione.',
       nuova: 'Nuova checklist',
+      // F-270: elenco compatto e modulo nel pannello.
+      conteggio_one: '{{count}} checklist',
+      conteggio_other: '{{count}} checklist',
+      vuoto: 'Una checklist raccoglie le voci da verificare in un audit interno.',
+      colonne: { checklist: 'Checklist', sezioni: 'Sezioni', voci: 'Voci' },
+      creata: 'Checklist {{nome}} aggiunta.',
+      erroreNome: 'Scrivi il nome della checklist.',
+      erroreVoci: 'Scrivi almeno una voce.',
+      spiegazioneDisattiva: 'Non si propone più per gli audit nuovi.',
+      spiegazioneRiattiva: 'Torna tra le checklist da scegliere.',
       nome: 'Nome della checklist',
       voci: 'Voci (una per riga)',
       crea: 'Aggiungi la checklist',

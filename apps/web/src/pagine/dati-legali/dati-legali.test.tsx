@@ -1,7 +1,7 @@
 /** Titolare, SCIA e visura (F-171): campi facoltativi, allegati, dati personali, sola lettura. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -264,8 +264,11 @@ describe('titolare, SCIA e visura', () => {
     expect(
       screen.getByRole('button', { name: 'Scarica i dati del titolare (JSON)' }),
     ).toBeDefined();
-    vi.stubGlobal('confirm', () => true);
     fireEvent.click(screen.getByRole('button', { name: 'Cancella i dati del titolare' }));
+    // F-270: conferma nel pannello, non con la finestra del browser.
+    const conferma = await screen.findByRole('dialog', { name: 'Cancella i dati del titolare' });
+    expect(chiamate).not.toContain('DELETE /azienda/dati-legali/titolare');
+    fireEvent.click(within(conferma).getByRole('button', { name: 'Cancella i dati' }));
     expect(await screen.findByText('Dati personali del titolare cancellati.')).toBeDefined();
     expect(chiamate).toContain('DELETE /azienda/dati-legali/titolare');
     await waitFor(() => {

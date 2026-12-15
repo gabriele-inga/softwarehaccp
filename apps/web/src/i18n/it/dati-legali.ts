@@ -3,7 +3,6 @@
 export const testiDatiLegali = {
   datiLegali: {
     titolo: 'Titolare, SCIA e visura',
-    torna: 'Torna ad Altro',
     spiegazione:
       'Dati dell’impresa e della sede da avere a portata di mano, per esempio durante un’ispezione. Sono tutti facoltativi: compila solo quelli che ti servono.',
     caricamento: 'Caricamento…',
@@ -61,6 +60,7 @@ export const testiDatiLegali = {
         'Nome, cognome, codice fiscale, qualifica e recapiti del titolare sono dati personali: puoi scaricarli o cancellarli. Le modifiche restano nel registro delle attività senza riportarne i valori.',
       scarica: 'Scarica i dati del titolare (JSON)',
       cancella: 'Cancella i dati del titolare',
+      confermaCancella: 'Cancella i dati',
       conferma:
         'Cancellare nome, cognome, codice fiscale, qualifica e recapiti del titolare? L’operazione non si può annullare.',
       cancellati: 'Dati personali del titolare cancellati.',

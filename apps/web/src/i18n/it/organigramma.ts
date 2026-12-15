@@ -15,5 +15,6 @@ export const testiOrganigramma = {
     senzaAccesso: 'Senza accesso all’app',
     vaiAddetti: 'Modifica addetti e responsabili',
     scaricaPdf: 'Scarica il PDF (anche per il manuale)',
+    spiegazionePdf: 'Lo prepara il programma: appena pronto si apre da qui.',
   },
 };

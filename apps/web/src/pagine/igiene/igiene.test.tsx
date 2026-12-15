@@ -149,7 +149,7 @@ describe('disponibilità alla manipolazione', () => {
     ).toBeDefined();
     expect(screen.getByText(/non è collegato a un addetto/)).toBeDefined();
     expect(screen.getByText('30 giorni dopo la fine del periodo')).toBeDefined();
-    expect(screen.queryByLabelText('Giorni di conservazione')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifica la conservazione' })).toBeNull();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -158,7 +158,7 @@ describe('disponibilità alla manipolazione', () => {
     ).toEqual([]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Segna Eva Neri non disponibile' }));
-    const modulo = screen.getByRole('form', { name: 'Segna Eva Neri non disponibile' });
+    const modulo = await screen.findByRole('form', { name: 'Segna Eva Neri non disponibile' });
     fireEvent.change(within(modulo).getByLabelText('Motivo'), {
       target: { value: 'abbigliamento' },
     });
@@ -170,8 +170,13 @@ describe('disponibilità alla manipolazione', () => {
       });
     });
 
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Segna Mario Rossi di nuovo disponibile' }));
-    const rientro = screen.getByRole('form', { name: 'Segna Mario Rossi di nuovo disponibile' });
+    const rientro = await screen.findByRole('form', {
+      name: 'Segna Mario Rossi di nuovo disponibile',
+    });
     fireEvent.change(within(rientro).getByLabelText('Di nuovo disponibile dal'), {
       target: { value: '2026-12-05' },
     });
@@ -184,7 +189,14 @@ describe('disponibilità alla manipolazione', () => {
     });
 
     expect(screen.getByText('Oltre la conservazione: da cancellare')).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    // F-270: cancellare un periodo chiede conferma nel pannello.
     fireEvent.click(screen.getByRole('button', { name: 'Cancella il periodo di Eva Neri' }));
+    const conferma = await screen.findByRole('dialog', { name: 'Cancella il periodo' });
+    expect(corpi.some((c) => c.k.startsWith('DELETE'))).toBe(false);
+    fireEvent.click(within(conferma).getByRole('button', { name: 'Cancella' }));
     await waitFor(() => {
       expect(corpi).toContainEqual({ k: `DELETE /personale/disponibilita/${P2}`, corpo: null });
     });

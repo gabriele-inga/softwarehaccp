@@ -3,7 +3,6 @@
 export const testiConservazione = {
   conservazione: {
     titolo: 'Conservazione dei dati',
-    torna: 'Torna ad Altro',
     spiegazione:
       'Le norme europee chiedono di conservare documenti e registrazioni dell’autocontrollo «per un periodo adeguato» (Reg. CE 852/2004, art. 5), ma non fissano una durata unica. La durata di ciascuna categoria la decide la tua azienda, se serve con il consulente HACCP e con il consulente privacy. Se lasci il campo vuoto, i dati sono conservati senza limite.',
     nessunaCancellazione:

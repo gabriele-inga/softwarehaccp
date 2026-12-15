@@ -5,25 +5,46 @@ import {
   type DisponibilitaPersonale,
   type MotivoNonDisponibilita,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  Avviso,
+  ContenitorePagina,
+  IndicatoreStato,
+  IntestazionePagina,
+  IntestazioneScheda,
+  Pulsante,
+  Scheda,
+  Selezione,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { Trash2, UserCheck, UserX } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDisponibilita, queryMiaDisponibilita, useDisponibilita } from '../../api/igiene.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { AzioniRiga, PulsanteAzione } from '../../componenti/elenco/azioni.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { AttesaElenco, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/personale/disponibilita');
-const classeCampo =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const dataIt = (iso: string) => iso.split('-').reverse().join('/');
+type Addetto = DisponibilitaPersonale['addetti'][number];
+type Periodo = DisponibilitaPersonale['storico'][number];
+/** Il pannello aperto da chi gestisce: uno alla volta. */
+type Pannello =
+  { tipo: 'addetto'; a: Addetto } | { tipo: 'cancella'; p: Periodo } | { tipo: 'conservazione' };
 
 /**
  * F-220: disponibilità alla manipolazione (Reg. CE 852/2004, All. II, cap. VIII). Ognuno vede la
  * propria e può segnalare; Amministratore e Responsabile HACCP vedono e gestiscono quella degli
- * addetti. Nessun dato clinico: solo un motivo da elenco chiuso e le date.
+ * addetti. Nessun dato clinico: solo un motivo da elenco chiuso e le date. F-270: personale in
+ * elenco con i moduli nel pannello, la propria disponibilità e la conservazione accanto.
  */
 export function PaginaDisponibilita() {
   const { t } = useTranslation('igiene');
@@ -32,13 +53,29 @@ export function PaginaDisponibilita() {
   const ruolo = contesto.data?.ruolo;
   const gestore = ruolo !== undefined && (RUOLI_IDONEITA as readonly string[]).includes(ruolo);
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      <Mia tenantId={tenantId} />
-      {gestore ? <Gestione tenantId={tenantId} admin={ruolo === 'admin'} /> : null}
-      <p className="text-sm text-neutro-700">{t('registro')}</p>
-    </div>
+    <ContenitorePagina larghezza={gestore ? 'piena' : 'stretta'}>
+      <IntestazionePagina
+        titolo={t('titolo')}
+        azioni={
+          <AzioniPagina
+            aiuto={
+              <Aiuto argomento={t('titolo')}>
+                <p>{t('registro')}</p>
+              </Aiuto>
+            }
+          />
+        }
+      />
+      {/* Regola di igiene: resta in vista, non va nell'aiuto. */}
+      <Avviso tono="attenzione">
+        <p>{t('spiegazione')}</p>
+      </Avviso>
+      {gestore ? (
+        <Gestione tenantId={tenantId} admin={ruolo === 'admin'} />
+      ) : (
+        <Mia tenantId={tenantId} />
+      )}
+    </ContenitorePagina>
   );
 }
 
@@ -49,13 +86,8 @@ function Mia({ tenantId }: { tenantId: string }) {
   const [conferma, setConferma] = useState(false);
   const m = mia.data;
   return (
-    <section
-      aria-labelledby="igiene-mia"
-      className="flex flex-col gap-2 rounded-lg bg-superficie p-4"
-    >
-      <h2 id="igiene-mia" className="text-lg font-semibold">
-        {t('mia')}
-      </h2>
+    <Scheda role="region" aria-label={t('mia')}>
+      <IntestazioneScheda titolo={t('mia')} />
       {mia.error ? <AvvisoErrore errore={mia.error} /> : null}
       {m && !m.addetto ? <p>{t('nonCollegato')}</p> : null}
       {m?.addetto && m.nonDisponibileDal ? (
@@ -66,7 +98,7 @@ function Mia({ tenantId }: { tenantId: string }) {
       {m?.addetto && !m.nonDisponibileDal ? (
         <>
           <p>{t('disponibile')}</p>
-          <p className="text-sm text-neutro-700">{t('segnalaAiuto')}</p>
+          <p className="text-sm text-neutro-600">{t('segnalaAiuto')}</p>
           {conferma ? (
             <div className="flex flex-wrap gap-2">
               <span className="w-full font-medium">{t('confermaSegnala')}</span>
@@ -105,7 +137,7 @@ function Mia({ tenantId }: { tenantId: string }) {
         </>
       ) : null}
       {segnala.error ? <AvvisoErrore errore={segnala.error} /> : null}
-    </section>
+    </Scheda>
   );
 }
 
@@ -113,220 +145,292 @@ function Gestione({ tenantId, admin }: { tenantId: string; admin: boolean }) {
   const { t } = useTranslation('igiene');
   const dati = useQuery(queryDisponibilita(tenantId));
   const { cancella } = useDisponibilita(tenantId);
+  const [pannello, setPannello] = useState<Pannello | null>(null);
   const d = dati.data;
+  const chiudi = () => {
+    setPannello(null);
+  };
+  const azioneDi = (a: Addetto) =>
+    a.inCorso ? t('disponibileDi', { nome: a.nome }) : t('segnaNonDisponibileDi', { nome: a.nome });
+  const apri = (a: Addetto) => {
+    setPannello({ tipo: 'addetto', a });
+  };
+  const stato = (a: Addetto) =>
+    a.inCorso ? (
+      <IndicatoreStato stato="attenzione" className="whitespace-normal">
+        {`${t('stato.nonDisponibile', { data: dataIt(a.inCorso.dal) })} · ${t(`motivi.${a.inCorso.motivo}`)}${
+          a.inCorso.segnalataDaAddetto ? ` (${t('segnalatoDallAddetto')})` : ''
+        }`}
+      </IndicatoreStato>
+    ) : (
+      <IndicatoreStato stato="ok">{t('stato.disponibile')}</IndicatoreStato>
+    );
   return (
-    <>
-      <section aria-labelledby="igiene-personale" className="flex flex-col gap-3">
-        <h2 id="igiene-personale" className="text-lg font-semibold">
-          {t('personale')}
-        </h2>
-        <p className="text-sm font-medium">{t('riservato')}</p>
-        {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
-        <ul className="flex flex-col gap-3">
-          {d?.addetti.map((a) => (
-            <li key={a.addettoId} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
-              <Addetto tenantId={tenantId} a={a} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section aria-labelledby="igiene-storico" className="flex flex-col gap-2">
-        <h2 id="igiene-storico" className="text-lg font-semibold">
-          {t('storico')}
-        </h2>
-        {d?.storico.length === 0 ? <p>{t('nessunoStorico')}</p> : null}
-        <ul className="flex flex-col gap-2">
-          {d?.storico.map((p) => (
-            <li
-              key={p.id}
-              className="flex flex-wrap items-center gap-2 rounded-lg bg-superficie p-3"
-            >
-              <span>
-                {t('periodo', {
-                  nome: p.addetto,
-                  dal: dataIt(p.dal),
-                  al: p.al ? dataIt(p.al) : '',
-                })}{' '}
-                · {t(`motivi.${p.motivo}`)}
-              </span>
-              {p.daCancellare ? (
-                <span className="text-sm font-medium">{t('daCancellare')}</span>
-              ) : null}
-              <button
-                type="button"
-                className="min-h-tocco underline"
-                aria-label={t('cancellaDi', { nome: p.addetto })}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="flex min-w-0 flex-col gap-4">
+        <section aria-label={t('personale')} className="flex flex-col gap-2">
+          <div className="px-1">
+            <h2 className="text-titolo-sezione">{t('personale')}</h2>
+            <p className="text-sm font-medium">{t('riservato')}</p>
+          </div>
+          {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
+          {dati.isPending ? <AttesaElenco /> : null}
+          {d && d.addetti.length > 0 ? (
+            <TabellaElenco
+              etichetta={t('personale')}
+              voci={d.addetti}
+              chiave={(a) => a.addettoId}
+              colonne={[
+                {
+                  id: 'nome',
+                  titolo: t('colonne.addetto'),
+                  className: 'w-64',
+                  cella: (a) => <CellaNome nome={a.nome} />,
+                },
+                { id: 'stato', titolo: t('colonne.stato'), cella: stato },
+              ]}
+              riga={(a) => <ContenutoRiga nome={a.nome} stato={stato(a)} />}
+              apri={(a, proprieta) => (
+                <button
+                  type="button"
+                  aria-label={azioneDi(a)}
+                  onClick={() => {
+                    apri(a);
+                  }}
+                  {...proprieta}
+                />
+              )}
+              onApri={apri}
+              azioni={(a, forma) =>
+                forma === 'righe' ? null : (
+                  <AzioniRiga
+                    nome={a.nome}
+                    principali={[
+                      {
+                        id: 'disponibilita',
+                        Icona: a.inCorso ? UserCheck : UserX,
+                        etichetta: a.inCorso ? t('rientro') : t('segnaNonDisponibile'),
+                        nome: azioneDi(a),
+                        onScegli: () => {
+                          apri(a);
+                        },
+                      },
+                    ]}
+                  />
+                )
+              }
+            />
+          ) : null}
+        </section>
+        <Scheda role="region" aria-label={t('storico')}>
+          <IntestazioneScheda titolo={t('storico')} />
+          {d?.storico.length === 0 ? (
+            <p className="text-neutro-600">{t('nessunoStorico')}</p>
+          ) : null}
+          <ul className="-mx-4 flex flex-col divide-y divide-primario/10 empty:hidden">
+            {d?.storico.map((p) => (
+              <li key={p.id} className="flex items-center gap-2 py-1 pr-2 pl-4">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span>
+                    {t('periodo', {
+                      nome: p.addetto,
+                      dal: dataIt(p.dal),
+                      al: p.al ? dataIt(p.al) : '',
+                    })}{' '}
+                    · {t(`motivi.${p.motivo}`)}
+                  </span>
+                  {p.daCancellare ? (
+                    <span className="text-sm font-medium text-tono-attenzione">
+                      {t('daCancellare')}
+                    </span>
+                  ) : null}
+                </span>
+                <PulsanteAzione
+                  azione={{
+                    id: 'cancella',
+                    Icona: Trash2,
+                    etichetta: t('cancella'),
+                    nome: t('cancellaDi', { nome: p.addetto }),
+                    onScegli: () => {
+                      cancella.reset();
+                      setPannello({ tipo: 'cancella', p });
+                    },
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </Scheda>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Mia tenantId={tenantId} />
+        {d ? (
+          <Scheda role="region" aria-label={t('conservazione')}>
+            <IntestazioneScheda titolo={t('conservazione')} />
+            <p className="font-medium">
+              {d.impostazioni.conservazioneGiorni === null
+                ? t('nessunaConservazione')
+                : t('conservazioneValore', { n: d.impostazioni.conservazioneGiorni })}
+            </p>
+            <p className="text-sm text-neutro-600">{t('conservazioneAiuto')}</p>
+            {admin ? (
+              <Pulsante
+                variante="secondario"
+                className="self-start"
                 onClick={() => {
-                  cancella.mutate(p.id);
+                  setPannello({ tipo: 'conservazione' });
                 }}
               >
-                {t('cancella')}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {cancella.error ? <AvvisoErrore errore={cancella.error} /> : null}
-      </section>
-      {d ? (
-        <Conservazione
-          key={String(d.impostazioni.conservazioneGiorni)}
+                {t('modificaConservazione')}
+              </Pulsante>
+            ) : null}
+          </Scheda>
+        ) : null}
+      </div>
+      {pannello?.tipo === 'addetto' ? (
+        <ModuloDisponibilita
           tenantId={tenantId}
-          attuale={d.impostazioni.conservazioneGiorni}
-          modifica={admin}
+          a={pannello.a}
+          titolo={azioneDi(pannello.a)}
+          onChiudi={chiudi}
         />
       ) : null}
-    </>
+      {pannello?.tipo === 'conservazione' && d ? (
+        <ModuloConservazione
+          tenantId={tenantId}
+          attuale={d.impostazioni.conservazioneGiorni}
+          onChiudi={chiudi}
+        />
+      ) : null}
+      {pannello?.tipo === 'cancella' ? (
+        <PannelloConferma
+          titolo={t('cancellaPeriodo')}
+          descrizione={pannello.p.addetto}
+          azione={t('cancella')}
+          inCorso={cancella.isPending}
+          errore={cancella.error}
+          onChiudi={chiudi}
+          onConferma={() => {
+            cancella.mutate(pannello.p.id, { onSuccess: chiudi });
+          }}
+        >
+          <p>
+            {t('confermaCancella', {
+              dal: dataIt(pannello.p.dal),
+              al: pannello.p.al ? dataIt(pannello.p.al) : '',
+            })}
+          </p>
+        </PannelloConferma>
+      ) : null}
+    </div>
   );
 }
 
-function Addetto({
+/** Segna un addetto non disponibile, oppure di nuovo disponibile se lo era già. */
+function ModuloDisponibilita({
   tenantId,
   a,
+  titolo,
+  onChiudi,
 }: {
   tenantId: string;
-  a: DisponibilitaPersonale['addetti'][number];
+  a: Addetto;
+  titolo: string;
+  onChiudi: () => void;
 }) {
   const { t } = useTranslation('igiene');
   const id = useId();
   const { segna, chiudi } = useDisponibilita(tenantId);
   const oggi = dataLocale(new Date());
-  const [aperto, setAperto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoNonDisponibilita>('sintomi_segnalati');
   const [data, setData] = useState(oggi);
   const p = a.inCorso;
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    const fatto = {
-      onSuccess: () => {
-        setAperto(false);
-        setData(oggi);
-      },
-    };
-    if (p) chiudi.mutate({ id: p.id, al: data }, fatto);
-    else segna.mutate({ addettoId: a.addettoId, motivo, dal: data }, fatto);
-  }
   const errore = segna.error ?? chiudi.error;
   return (
-    <>
-      <span className="font-medium">{a.nome}</span>
-      <span className="text-sm">
-        {p
-          ? `${t('stato.nonDisponibile', { data: dataIt(p.dal) })} · ${t(`motivi.${p.motivo}`)}${
-              p.segnalataDaAddetto ? ` (${t('segnalatoDallAddetto')})` : ''
-            }`
-          : t('stato.disponibile')}
-      </span>
-      {aperto ? (
-        <form
-          className="flex flex-col gap-2"
-          aria-label={
-            p ? t('disponibileDi', { nome: a.nome }) : t('segnaNonDisponibileDi', { nome: a.nome })
-          }
-          onSubmit={invia}
-          noValidate
-        >
-          {p ? null : (
-            <>
-              <label htmlFor={`${id}-motivo`} className="font-medium">
-                {t('motivo')}
-              </label>
-              <select
-                id={`${id}-motivo`}
-                className={classeCampo}
-                value={motivo}
-                onChange={(e) => {
-                  const m = MOTIVI_NON_DISPONIBILITA.find((x) => x === e.target.value);
-                  if (m) setMotivo(m);
-                }}
-              >
-                {MOTIVI_NON_DISPONIBILITA.map((m) => (
-                  <option key={m} value={m}>
-                    {t(`motivi.${m}`)}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <Campo
-            etichetta={p ? t('al') : t('dal')}
-            type="date"
-            max={oggi}
-            value={data}
+    <PannelloModulo
+      titolo={titolo}
+      onChiudi={onChiudi}
+      onInvia={() => {
+        if (p) chiudi.mutate({ id: p.id, al: data }, { onSuccess: onChiudi });
+        else segna.mutate({ addettoId: a.addettoId, motivo, dal: data }, { onSuccess: onChiudi });
+      }}
+      azione={t('salva')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={segna.isPending || chiudi.isPending}
+      avviso={errore ? <AvvisoErrore errore={errore} /> : null}
+    >
+      {p ? null : (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-motivo`} className="font-medium md:text-sm">
+            {t('motivo')}
+          </label>
+          <Selezione
+            id={`${id}-motivo`}
+            value={motivo}
             onChange={(e) => {
-              setData(e.target.value);
+              const m = MOTIVI_NON_DISPONIBILITA.find((x) => x === e.target.value);
+              if (m) setMotivo(m);
             }}
-          />
-          <Pulsante
-            type="submit"
-            className="self-start"
-            disabled={segna.isPending || chiudi.isPending}
           >
-            {t('salva')}
-          </Pulsante>
-        </form>
-      ) : (
-        <Pulsante
-          variante="secondario"
-          className="self-start"
-          aria-label={
-            p ? t('disponibileDi', { nome: a.nome }) : t('segnaNonDisponibileDi', { nome: a.nome })
-          }
-          onClick={() => {
-            setAperto(true);
-          }}
-        >
-          {p ? t('rientro') : t('segnaNonDisponibile')}
-        </Pulsante>
+            {MOTIVI_NON_DISPONIBILITA.map((m) => (
+              <option key={m} value={m}>
+                {t(`motivi.${m}`)}
+              </option>
+            ))}
+          </Selezione>
+        </div>
       )}
-      {errore ? <AvvisoErrore errore={errore} /> : null}
-    </>
+      <Campo
+        className="sm:max-w-xs"
+        etichetta={p ? t('al') : t('dal')}
+        type="date"
+        max={oggi}
+        value={data}
+        onChange={(e) => {
+          setData(e.target.value);
+        }}
+      />
+      <p className="text-sm text-neutro-600">{t('riservato')}</p>
+    </PannelloModulo>
   );
 }
 
-function Conservazione({
+function ModuloConservazione({
   tenantId,
   attuale,
-  modifica,
+  onChiudi,
 }: {
   tenantId: string;
   attuale: number | null;
-  modifica: boolean;
+  onChiudi: () => void;
 }) {
   const { t } = useTranslation('igiene');
   const { conservazione } = useDisponibilita(tenantId);
   const [giorni, setGiorni] = useState(attuale === null ? '' : String(attuale));
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    conservazione.mutate(giorni === '' ? null : Number(giorni));
-  }
   return (
-    <section aria-labelledby="igiene-conservazione" className="flex flex-col gap-2">
-      <h2 id="igiene-conservazione" className="text-lg font-semibold">
-        {t('conservazione')}
-      </h2>
-      <p className="text-sm text-neutro-700">{t('conservazioneAiuto')}</p>
-      {modifica ? (
-        <form className="flex flex-col gap-2" onSubmit={invia} noValidate>
-          <Campo
-            etichetta={t('conservazioneGiorni')}
-            type="number"
-            min={1}
-            max={3650}
-            value={giorni}
-            onChange={(e) => {
-              setGiorni(e.target.value);
-            }}
-          />
-          <Pulsante type="submit" className="self-start" disabled={conservazione.isPending}>
-            {t('salvaConservazione')}
-          </Pulsante>
-          {conservazione.error ? <AvvisoErrore errore={conservazione.error} /> : null}
-        </form>
-      ) : (
-        <p>
-          {attuale === null ? t('nessunaConservazione') : t('conservazioneValore', { n: attuale })}
-        </p>
-      )}
-    </section>
+    <PannelloModulo
+      titolo={t('conservazione')}
+      descrizione={t('conservazioneAiuto')}
+      onChiudi={onChiudi}
+      onInvia={() => {
+        conservazione.mutate(giorni === '' ? null : Number(giorni), { onSuccess: onChiudi });
+      }}
+      azione={t('salvaConservazione')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={conservazione.isPending}
+      avviso={conservazione.error ? <AvvisoErrore errore={conservazione.error} /> : null}
+    >
+      <Campo
+        className="sm:max-w-xs"
+        etichetta={t('conservazioneGiorni')}
+        type="number"
+        min={1}
+        max={3650}
+        value={giorni}
+        onChange={(e) => {
+          setGiorni(e.target.value);
+        }}
+      />
+    </PannelloModulo>
   );
 }

@@ -4,7 +4,7 @@
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Organigramma generato dagli addetti demo', async ({ page }) => {
+test('Organigramma generato dagli addetti demo', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -25,5 +25,9 @@ test('Organigramma generato dagli addetti demo', async ({ page }) => {
   await expect(page.getByRole('definition').filter({ hasText: 'Sara Neri' }).first()).toContainText(
     'Senza accesso all’app',
   );
+  // F-270: sul telefono le azioni dell'intestazione stanno nel menu «⋯».
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
+  }
   await expect(page.getByRole('button', { name: /Scarica il PDF/ })).toBeVisible();
 });

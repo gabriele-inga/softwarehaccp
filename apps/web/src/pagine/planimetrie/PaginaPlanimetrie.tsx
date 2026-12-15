@@ -2,6 +2,7 @@
  * F-226: planimetrie dei locali della sede corrente. Chi ha `config_registri` in gestione
  * carica l'immagine (o riusa quella della sede, F-042/F-156), posiziona attrezzature, punti e
  * note con un tocco e disegna le frecce dei flussi tappa per tappa; gli altri la consultano.
+ * F-270: pianta grande a sinistra, ferma mentre si scorre, strumenti ed elenco a destra.
  */
 import {
   MAX_PUNTI_FLUSSO,
@@ -20,6 +21,7 @@ import {
   ContenitorePagina,
   IntestazionePagina,
   Pulsante,
+  Selezione,
   variantiPulsante,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
@@ -32,6 +34,8 @@ import { queryPlanimetrie, useSalvaPlanimetria } from '../../api/planimetrie.js'
 import { queryLocali, queryPunti } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { DisegnoPlanimetria } from './DisegnoPlanimetria.js';
 import { LegendaPlanimetria, VistaPlanimetria } from './VistaPlanimetria.js';
@@ -223,8 +227,11 @@ function EditorPlanimetria({
           : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className={classeScheda} aria-labelledby={`${id}-pianta`}>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <section
+        className={`${classeScheda} lg:sticky lg:top-34 lg:max-h-[calc(100dvh-9.5rem)] lg:overflow-y-auto`}
+        aria-labelledby={`${id}-pianta`}
+      >
         <h2 id={`${id}-pianta`} className="text-titolo-sezione">
           {locale}
         </h2>
@@ -284,305 +291,309 @@ function EditorPlanimetria({
         />
       </section>
 
-      <section className={classeScheda} aria-labelledby={`${id}-immagine`}>
-        <h2 id={`${id}-immagine`} className="text-titolo-sezione">
-          {t('immagine')}
-        </h2>
-        <p className="text-sm text-neutro-600">{t('immagineNota')}</p>
-        {caricamento ? <p role="status">{t('caricamento')}</p> : null}
-        {errore ? <AvvisoErrore errore={errore} /> : null}
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor={`${id}-file`} className={bottoneFile}>
-            {t('caricaImmagine')}
-          </label>
-          <input
-            id={`${id}-file`}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="sr-only"
-            disabled={caricamento}
-            onChange={(e) => {
-              void carica(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-          {planimetriaSedeFileId && planimetriaSedeFileId !== fileId ? (
-            <Pulsante
-              type="button"
-              variante="secondario"
-              onClick={() => {
-                setFileId(planimetriaSedeFileId);
-                cambia();
-              }}
-            >
-              {t('usaPlanimetriaSede')}
-            </Pulsante>
-          ) : null}
-          {fileId ? (
-            <button
-              type="button"
-              className={bottoneTesto}
-              onClick={() => {
-                setFileId(null);
-                setProporzione(PROPORZIONE_FOGLIO);
-                cambia();
-              }}
-            >
-              {t('togliImmagine')}
-            </button>
-          ) : null}
-        </div>
-      </section>
-
-      <section className={classeScheda} aria-labelledby={`${id}-aggiungi`}>
-        <h2 id={`${id}-aggiungi`} className="text-titolo-sezione">
-          {t('aggiungi')}
-        </h2>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-tipo`} className="font-medium">
-            {t('tipoElemento')}
-          </label>
-          <select
-            id={`${id}-tipo`}
-            className={classeCampo}
-            value={tipoMarcatore}
-            onChange={(e) => {
-              setTipoMarcatore(e.target.value as TipoMarcatore);
-              setRiferimentoId('');
-            }}
-          >
-            {TIPI_MARCATORE.map((x) => (
-              <option key={x} value={x}>
-                {t(`tipiMarcatore.${x}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        {tipoMarcatore === 'nota' ? (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-nota`} className="font-medium">
-              {t('testoNota')}
+      <div className="flex min-w-0 flex-col gap-4">
+        <section className={classeScheda} aria-labelledby={`${id}-immagine`}>
+          <h2 id={`${id}-immagine`} className="text-titolo-sezione">
+            {t('immagine')}
+          </h2>
+          <p className="text-sm text-neutro-600">{t('immagineNota')}</p>
+          {caricamento ? <p role="status">{t('caricamento')}</p> : null}
+          {errore ? <AvvisoErrore errore={errore} /> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`${id}-file`} className={bottoneFile}>
+              {t('caricaImmagine')}
             </label>
             <input
-              id={`${id}-nota`}
-              className={classeCampo}
-              maxLength={120}
-              value={testoNota}
+              id={`${id}-file`}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              disabled={caricamento}
               onChange={(e) => {
-                setTestoNota(e.target.value);
+                void carica(e.target.files?.[0]);
+                e.target.value = '';
               }}
             />
+            {planimetriaSedeFileId && planimetriaSedeFileId !== fileId ? (
+              <Pulsante
+                type="button"
+                variante="secondario"
+                onClick={() => {
+                  setFileId(planimetriaSedeFileId);
+                  cambia();
+                }}
+              >
+                {t('usaPlanimetriaSede')}
+              </Pulsante>
+            ) : null}
+            {fileId ? (
+              <button
+                type="button"
+                className={bottoneTesto}
+                onClick={() => {
+                  setFileId(null);
+                  setProporzione(PROPORZIONE_FOGLIO);
+                  cambia();
+                }}
+              >
+                {t('togliImmagine')}
+              </button>
+            ) : null}
           </div>
-        ) : (
+        </section>
+
+        <section className={classeScheda} aria-labelledby={`${id}-aggiungi`}>
+          <h2 id={`${id}-aggiungi`} className="text-titolo-sezione">
+            {t('aggiungi')}
+          </h2>
           <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-rif`} className="font-medium">
-              {tipoMarcatore === 'attrezzatura' ? t('sceltaAttrezzatura') : t('sceltaPunto')}
+            <label htmlFor={`${id}-tipo`} className="font-medium">
+              {t('tipoElemento')}
             </label>
             <select
-              id={`${id}-rif`}
+              id={`${id}-tipo`}
               className={classeCampo}
-              value={riferimentoId}
+              value={tipoMarcatore}
               onChange={(e) => {
-                setRiferimentoId(e.target.value);
+                setTipoMarcatore(e.target.value as TipoMarcatore);
+                setRiferimentoId('');
               }}
             >
-              <option value="">{t('scegli')}</option>
-              {scelte.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nome}
+              {TIPI_MARCATORE.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipiMarcatore.${x}`)}
                 </option>
               ))}
             </select>
-            {scelte.length === 0 && (attrezzature.isSuccess || punti.isSuccess) ? (
-              <p className="text-sm text-neutro-600">
-                {tipoMarcatore === 'attrezzatura' ? t('nessunaAttrezzatura') : t('nessunPunto')}
-              </p>
-            ) : null}
           </div>
-        )}
-        <Pulsante
-          type="button"
-          variante="secondario"
-          className="self-start"
-          disabled={!pronto || modalita.tipo !== 'nessuna'}
-          onClick={() => {
-            setModalita({ tipo: 'marcatore' });
-          }}
-        >
-          {t('posiziona')}
-        </Pulsante>
-      </section>
-
-      <section className={classeScheda} aria-labelledby={`${id}-flusso`}>
-        <h2 id={`${id}-flusso`} className="text-titolo-sezione">
-          {t('flusso')}
-        </h2>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-tipo-flusso`} className="font-medium">
-            {t('tipoFlusso')}
-          </label>
-          <select
-            id={`${id}-tipo-flusso`}
-            className={classeCampo}
-            value={tipoFlusso}
-            onChange={(e) => {
-              setTipoFlusso(e.target.value as TipoFlusso);
+          {tipoMarcatore === 'nota' ? (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-nota`} className="font-medium">
+                {t('testoNota')}
+              </label>
+              <input
+                id={`${id}-nota`}
+                className={classeCampo}
+                maxLength={120}
+                value={testoNota}
+                onChange={(e) => {
+                  setTestoNota(e.target.value);
+                }}
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-rif`} className="font-medium">
+                {tipoMarcatore === 'attrezzatura' ? t('sceltaAttrezzatura') : t('sceltaPunto')}
+              </label>
+              <select
+                id={`${id}-rif`}
+                className={classeCampo}
+                value={riferimentoId}
+                onChange={(e) => {
+                  setRiferimentoId(e.target.value);
+                }}
+              >
+                <option value="">{t('scegli')}</option>
+                {scelte.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nome}
+                  </option>
+                ))}
+              </select>
+              {scelte.length === 0 && (attrezzature.isSuccess || punti.isSuccess) ? (
+                <p className="text-sm text-neutro-600">
+                  {tipoMarcatore === 'attrezzatura' ? t('nessunaAttrezzatura') : t('nessunPunto')}
+                </p>
+              ) : null}
+            </div>
+          )}
+          <Pulsante
+            type="button"
+            variante="secondario"
+            className="self-start"
+            disabled={!pronto || modalita.tipo !== 'nessuna'}
+            onClick={() => {
+              setModalita({ tipo: 'marcatore' });
             }}
           >
-            {TIPI_FLUSSO.map((x) => (
-              <option key={x} value={x}>
-                {t(`tipiFlusso.${x}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-etichetta-flusso`} className="font-medium">
-            {t('etichettaFlusso')}
-          </label>
-          <input
-            id={`${id}-etichetta-flusso`}
-            className={classeCampo}
-            maxLength={120}
-            value={etichettaFlusso}
-            onChange={(e) => {
-              setEtichettaFlusso(e.target.value);
-            }}
-          />
-        </div>
-        <Pulsante
-          type="button"
-          variante="secondario"
-          className="self-start"
-          disabled={modalita.tipo !== 'nessuna'}
-          onClick={() => {
-            setModalita({ tipo: 'flusso', punti: [] });
-          }}
-        >
-          {t('disegnaFlusso')}
-        </Pulsante>
-      </section>
+            {t('posiziona')}
+          </Pulsante>
+        </section>
 
-      <section className={classeScheda} aria-labelledby={`${id}-elementi`}>
-        <h2 id={`${id}-elementi`} className="text-titolo-sezione">
-          {t('elementi')}
-        </h2>
-        {marcatori.length === 0 ? <p className="text-neutro-600">{t('nessunElemento')}</p> : null}
-        <ul className="flex flex-col divide-y divide-bordo">
-          {marcatori.map((m, i) => {
-            const nome = nomeMarcatore(m);
-            return (
-              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>
-                  {t('voceMarcatore', { numero: i + 1, nome })}
-                  <span className="text-sm text-neutro-600">
-                    {' · '}
-                    {t(`tipiMarcatore.${m.tipo}`)}
+        <section className={classeScheda} aria-labelledby={`${id}-flusso`}>
+          <h2 id={`${id}-flusso`} className="text-titolo-sezione">
+            {t('flusso')}
+          </h2>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-tipo-flusso`} className="font-medium">
+              {t('tipoFlusso')}
+            </label>
+            <select
+              id={`${id}-tipo-flusso`}
+              className={classeCampo}
+              value={tipoFlusso}
+              onChange={(e) => {
+                setTipoFlusso(e.target.value as TipoFlusso);
+              }}
+            >
+              {TIPI_FLUSSO.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipiFlusso.${x}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-etichetta-flusso`} className="font-medium">
+              {t('etichettaFlusso')}
+            </label>
+            <input
+              id={`${id}-etichetta-flusso`}
+              className={classeCampo}
+              maxLength={120}
+              value={etichettaFlusso}
+              onChange={(e) => {
+                setEtichettaFlusso(e.target.value);
+              }}
+            />
+          </div>
+          <Pulsante
+            type="button"
+            variante="secondario"
+            className="self-start"
+            disabled={modalita.tipo !== 'nessuna'}
+            onClick={() => {
+              setModalita({ tipo: 'flusso', punti: [] });
+            }}
+          >
+            {t('disegnaFlusso')}
+          </Pulsante>
+        </section>
+
+        <section className={classeScheda} aria-labelledby={`${id}-elementi`}>
+          <h2 id={`${id}-elementi`} className="text-titolo-sezione">
+            {t('elementi')}
+          </h2>
+          {marcatori.length === 0 ? <p className="text-neutro-600">{t('nessunElemento')}</p> : null}
+          <ul className="flex flex-col divide-y divide-primario/10">
+            {marcatori.map((m, i) => {
+              const nome = nomeMarcatore(m);
+              return (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>
+                    {t('voceMarcatore', { numero: i + 1, nome })}
+                    <span className="text-sm text-neutro-600">
+                      {' · '}
+                      {t(`tipiMarcatore.${m.tipo}`)}
+                    </span>
                   </span>
-                </span>
-                <span className="flex gap-1">
-                  <button
-                    type="button"
-                    className={bottoneTesto}
-                    disabled={modalita.tipo !== 'nessuna'}
-                    aria-label={t('sposta', { nome })}
-                    onClick={() => {
-                      setModalita({ tipo: 'sposta', id: m.id });
-                    }}
-                  >
-                    {t('spostaBreve')}
-                  </button>
+                  <span className="flex gap-1">
+                    <button
+                      type="button"
+                      className={bottoneTesto}
+                      disabled={modalita.tipo !== 'nessuna'}
+                      aria-label={t('sposta', { nome })}
+                      onClick={() => {
+                        setModalita({ tipo: 'sposta', id: m.id });
+                      }}
+                    >
+                      {t('spostaBreve')}
+                    </button>
+                    <button
+                      type="button"
+                      className={bottoneTesto}
+                      aria-label={t('elimina', { nome })}
+                      onClick={() => {
+                        setMarcatori((x) => x.filter((y) => y.id !== m.id));
+                        cambia();
+                      }}
+                    >
+                      {t('eliminaBreve')}
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <h3 className="font-semibold">{t('flussi')}</h3>
+          {flussi.length === 0 ? <p className="text-neutro-600">{t('nessunFlusso')}</p> : null}
+          <ul className="flex flex-col divide-y divide-primario/10">
+            {flussi.map((f) => {
+              const nome = f.etichetta
+                ? t('voceFlusso', { tipo: t(`tipiFlusso.${f.tipo}`), descrizione: f.etichetta })
+                : t(`tipiFlusso.${f.tipo}`);
+              return (
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>{nome}</span>
                   <button
                     type="button"
                     className={bottoneTesto}
                     aria-label={t('elimina', { nome })}
                     onClick={() => {
-                      setMarcatori((x) => x.filter((y) => y.id !== m.id));
+                      setFlussi((x) => x.filter((y) => y.id !== f.id));
                       cambia();
                     }}
                   >
                     {t('eliminaBreve')}
                   </button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <h3 className="font-semibold">{t('flussi')}</h3>
-        {flussi.length === 0 ? <p className="text-neutro-600">{t('nessunFlusso')}</p> : null}
-        <ul className="flex flex-col divide-y divide-bordo">
-          {flussi.map((f) => {
-            const nome = f.etichetta
-              ? t('voceFlusso', { tipo: t(`tipiFlusso.${f.tipo}`), descrizione: f.etichetta })
-              : t(`tipiFlusso.${f.tipo}`);
-            return (
-              <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{nome}</span>
-                <button
-                  type="button"
-                  className={bottoneTesto}
-                  aria-label={t('elimina', { nome })}
-                  onClick={() => {
-                    setFlussi((x) => x.filter((y) => y.id !== f.id));
-                    cambia();
-                  }}
-                >
-                  {t('eliminaBreve')}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-      <section className={classeScheda}>
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-note`} className="font-medium">
-            {t('note')}
-          </label>
-          <textarea
-            id={`${id}-note`}
-            rows={3}
-            maxLength={2000}
-            className={classeCampo}
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              cambia();
+        <section className={classeScheda}>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-note`} className="font-medium">
+              {t('note')}
+            </label>
+            <textarea
+              id={`${id}-note`}
+              rows={3}
+              maxLength={2000}
+              className={classeCampo}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+                cambia();
+              }}
+            />
+          </div>
+          {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+          {salva.isSuccess && !modificata ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
+          {modificata ? (
+            <p className="text-sm text-neutro-600">{t('modificheNonSalvate')}</p>
+          ) : null}
+          <Pulsante
+            type="button"
+            className="w-full"
+            disabled={salva.isPending || caricamento || modalita.tipo !== 'nessuna'}
+            aria-busy={salva.isPending}
+            onClick={() => {
+              salva.mutate(
+                {
+                  localeId,
+                  dati: {
+                    fileId,
+                    proporzione: proporzioneUsata,
+                    marcatori,
+                    flussi,
+                    note: note.trim() || null,
+                  },
+                },
+                {
+                  onSuccess: () => {
+                    setModificata(false);
+                  },
+                },
+              );
             }}
-          />
-        </div>
-        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-        {salva.isSuccess && !modificata ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
-        {modificata ? <p className="text-sm text-neutro-600">{t('modificheNonSalvate')}</p> : null}
-        <Pulsante
-          type="button"
-          className="w-full"
-          disabled={salva.isPending || caricamento || modalita.tipo !== 'nessuna'}
-          aria-busy={salva.isPending}
-          onClick={() => {
-            salva.mutate(
-              {
-                localeId,
-                dati: {
-                  fileId,
-                  proporzione: proporzioneUsata,
-                  marcatori,
-                  flussi,
-                  note: note.trim() || null,
-                },
-              },
-              {
-                onSuccess: () => {
-                  setModificata(false);
-                },
-              },
-            );
-          }}
-        >
-          {salva.isPending ? t('salvataggio') : t('salva')}
-        </Pulsante>
-      </section>
+          >
+            {salva.isPending ? t('salvataggio') : t('salva')}
+          </Pulsante>
+        </section>
+      </div>
     </div>
   );
 }
@@ -604,35 +615,46 @@ export function PaginaPlanimetrie() {
   const salvata = planimetrie.data?.planimetrie.find((p) => p.localeId === localeId) ?? null;
 
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
-      <p className="text-neutro-600">{t('spiegazione')}</p>
+      <BarraStrumenti
+        inizio={
+          elenco.length > 0 ? (
+            <>
+              <label
+                htmlFor={`${id}-locale`}
+                className="pl-3 text-sm font-medium text-neutro-700 md:pl-2"
+              >
+                {t('locale')}
+              </label>
+              <Selezione
+                id={`${id}-locale`}
+                className="min-w-0 md:w-64"
+                value={localeId}
+                onChange={(e) => {
+                  setScelto(e.target.value);
+                }}
+              >
+                {elenco.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.nome}
+                  </option>
+                ))}
+              </Selezione>
+            </>
+          ) : undefined
+        }
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+          </Aiuto>
+        }
+      />
       {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {locali.error ? <AvvisoErrore errore={locali.error} /> : null}
       {planimetrie.error ? <AvvisoErrore errore={planimetrie.error} /> : null}
       {locali.isSuccess && elenco.length === 0 ? (
         <p className="text-neutro-600">{t('nessunLocale')}</p>
-      ) : null}
-      {elenco.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-locale`} className="font-medium">
-            {t('locale')}
-          </label>
-          <select
-            id={`${id}-locale`}
-            className={classeCampo}
-            value={localeId}
-            onChange={(e) => {
-              setScelto(e.target.value);
-            }}
-          >
-            {elenco.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.nome}
-              </option>
-            ))}
-          </select>
-        </div>
       ) : null}
       {sede && locale && planimetrie.data ? (
         planimetrie.data.puoModificare ? (

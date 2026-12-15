@@ -36,6 +36,13 @@ export const testiIgiene = {
     dal: 'Dal',
     al: 'Di nuovo disponibile dal',
     salva: 'Salva',
+    // F-270: personale in elenco, moduli nel pannello.
+    salvataggio: 'Salvataggio…',
+    colonne: { addetto: 'Addetto', stato: 'Disponibilità' },
+    modificaConservazione: 'Modifica la conservazione',
+    cancellaPeriodo: 'Cancella il periodo',
+    confermaCancella:
+      'Cancellare il periodo dal {{dal}} al {{al}}? L’operazione non si può annullare.',
     disponibileDi: 'Segna {{nome}} di nuovo disponibile',
     rientro: 'Di nuovo disponibile',
     storico: 'Periodi conclusi',
