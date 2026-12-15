@@ -65,13 +65,14 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
         </div>
 
         {desktop ? (
+          // F-269: riquadro «di negozio»: sigla e ragione sociale, sotto la sede allineata al nome.
           <div
             data-testid="azienda-attiva"
-            className="mx-3 mb-1 flex flex-col gap-1 rounded-lg bg-barra-testo/10 p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
+            className="@container mx-3 mb-1 flex flex-col gap-0.5 rounded-lg bg-barra-testo/10 p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)]"
           >
-            <p className="text-xs text-barra-testo-tenue">{t('menu:aziendaAttiva')}</p>
+            <p className="px-1 pt-0.5 text-xs text-barra-testo-tenue">{t('menu:aziendaAttiva')}</p>
             <SelettoreAzienda tenantId={tenantId} />
-            <SelettoreSede tenantId={tenantId} />
+            <SelettoreSede tenantId={tenantId} rientro />
           </div>
         ) : null}
 
@@ -145,7 +146,7 @@ function BarraInferiore({ tenantId }: { tenantId: string }) {
     <nav
       aria-label={t('comune:navigazioneRapida')}
       data-testid="barra-inferiore"
-      className="vetro fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_var(--vetro-bordo),0_-8px_20px_-14px_var(--ombra-scheda)] md:hidden"
+      className="vetro-forte fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_var(--vetro-bordo),0_-8px_20px_-14px_var(--ombra-scheda)] md:hidden"
     >
       <ul className="flex">
         {voci.map(({ to, etichetta, Icona }) => (
@@ -216,7 +217,7 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
     <div
       data-testid="azienda-attiva"
       className={classi(
-        'min-w-0 flex-1 py-1.5 md:hidden',
+        '@container min-w-0 flex-1 py-1.5 md:hidden',
         piuAziende && piuSedi
           ? 'grid grid-cols-2 items-center gap-2'
           : 'flex flex-col justify-center',
@@ -224,7 +225,7 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
     >
       <SelettoreAzienda tenantId={tenantId} />
       {/* Con il menu delle aziende e una sola sede, il nome della sede lascia spazio al menu. */}
-      {piuAziende && !piuSedi ? null : <SelettoreSede tenantId={tenantId} />}
+      {piuAziende && !piuSedi ? null : <SelettoreSede tenantId={tenantId} rientro={!piuSedi} />}
     </div>
   );
 }
@@ -277,7 +278,7 @@ export function Shell() {
           {tenantId ? (
             // Su desktop la barra è di vetro chiaro: i suoi pulsanti, disegnati per la barra blu,
             // prendono i colori chiari ridefinendo qui i token della barra.
-            <header className="vetro-barra sticky top-0 z-20 flex min-h-barra items-center gap-1 px-3 text-barra-testo md:vetro md:top-3 md:mx-4 md:mt-3 md:gap-2 md:rounded-xl md:text-neutro-900 md:shadow-scheda md:[--color-barra-bordo:var(--color-bordo-controllo)] md:[--color-barra-tenue:var(--color-primario-tenue)] md:[--color-barra-testo-tenue:var(--color-neutro-600)] md:[--color-barra-testo:var(--color-neutro-900)] lg:mx-8">
+            <header className="vetro-barra sticky top-0 z-20 flex min-h-barra items-center gap-1 px-3 text-barra-testo md:vetro-forte md:top-3 md:mx-4 md:mt-3 md:gap-2 md:rounded-xl md:text-neutro-900 md:shadow-scheda md:[--color-barra-bordo:var(--color-bordo-controllo)] md:[--color-barra-tenue:var(--color-primario-tenue)] md:[--color-barra-testo-tenue:var(--color-neutro-600)] md:[--color-barra-testo:var(--color-neutro-900)] lg:mx-8">
               {desktop ? null : <AziendaSedeTelefono tenantId={tenantId} />}
               {/* F-246: ricerca globale (anche Ctrl+K / Cmd+K). */}
               <RicercaGlobale tenantId={tenantId} estesa />

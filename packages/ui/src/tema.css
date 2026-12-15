@@ -8,6 +8,10 @@
  * verificato in tema.test.ts. La trasparenza si applica dove il token viene usato (regole del
  * vetro in fondo al file).
  */
+
+/* F-269: aspetto di menu a tendina, caselle, scelte, campo file e campo data. */
+@import './controlli.css';
+
 @theme {
   --font-sans:
     'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,

@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Avviso } from './Avviso.js';
 import { Badge } from './Badge.js';
 import { CampoPassword } from './CampoPassword.js';
-import { AreaTesto, CampoTesto, Selezione } from './Controlli.js';
+import {
+  AreaTesto,
+  CampoTesto,
+  elencoPersonalizzabile,
+  Interruttore,
+  SceltaInRiga,
+  Selezione,
+} from './Controlli.js';
 import { Dialogo } from './Dialogo.js';
 import { classiRigaElenco, ElencoRighe } from './Elenco.js';
 import { IndicatoreStato } from './IndicatoreStato.js';
@@ -289,6 +296,51 @@ describe('Controlli dei moduli', () => {
     ]) {
       expect(el.getAttribute('aria-invalid')).toBe('true');
       expect(el.className).toContain('border-tono-critico-forte');
+    }
+  });
+
+  // F-269: l'aspetto viene da controlli.css; qui contano ruolo, stato ed etichetta.
+  it('Interruttore: una casella con ruolo switch, etichetta e stato', () => {
+    render(
+      <label>
+        <Interruttore defaultChecked className="mt-1" />
+        Notifiche
+      </label>,
+    );
+    const interruttore = screen.getByRole('switch', { name: 'Notifiche' });
+    expect(interruttore.getAttribute('type')).toBe('checkbox');
+    expect(interruttore.className).toBe('interruttore mt-1');
+    expect((interruttore as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(interruttore);
+    expect((interruttore as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('SceltaInRiga: niente dove l’elenco non è personalizzabile (qui, jsdom)', () => {
+    expect(elencoPersonalizzabile()).toBe(false);
+    render(
+      <Selezione aria-label="Azienda" defaultValue="b">
+        <SceltaInRiga />
+        <option value="a">Uno</option>
+        <option value="b">Due</option>
+      </Selezione>,
+    );
+    const menu = screen.getByRole('combobox', { name: 'Azienda' });
+    expect(menu.querySelector('button')).toBeNull();
+    expect((menu as HTMLSelectElement).value).toBe('b');
+  });
+
+  it('SceltaInRiga: con l’elenco personalizzabile mette la scelta in <selectedcontent>', () => {
+    vi.stubGlobal('CSS', {
+      supports: (p: string, v: string) => `${p}:${v}` === 'appearance:base-select',
+    });
+    vi.stubGlobal('HTMLSelectedContentElement', class extends HTMLElement {});
+    try {
+      const { container } = render(<SceltaInRiga />);
+      const pulsante = container.querySelector('button');
+      expect(pulsante?.getAttribute('type')).toBe('button');
+      expect(pulsante?.firstElementChild?.tagName.toLowerCase()).toBe('selectedcontent');
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

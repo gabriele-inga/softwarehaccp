@@ -125,6 +125,10 @@ describe('Shell dell’azienda', () => {
     await apriPagina(`/t/${A}`);
     const intestazione = screen.getByRole('banner');
     expect(intestazione.className).toContain('vetro-barra');
+    // F-269: sotto le due barre scorre la pagina, quindi usano il vetro più pieno (il contrasto
+    // delle etichette nel caso peggiore è provato in `tema.test.ts` di `@haccp/ui`).
+    expect(intestazione.className).toContain('md:vetro-forte');
+    expect(screen.getByTestId('barra-inferiore').className.split(' ')).toContain('vetro-forte');
     const sidebar = screen.getByRole('navigation', { name: 'Navigazione principale' });
     expect(within(sidebar).getAllByText('Registri HACCP').length).toBeGreaterThan(0);
     expect(
@@ -165,6 +169,15 @@ describe('Shell dell’azienda', () => {
     rispondi({ aziende: [membership(A, 'Trattoria da Esempio'), membership(B, 'Bar Aurora')] });
     const { router } = await apriPagina(`/t/${A}`);
     const selettore = await screen.findByRole('combobox', { name: 'Azienda' });
+    // F-269: il testo di ogni voce è solo la ragione sociale; sigla e ruolo stanno negli attributi
+    // che controlli.css mostra nell'elenco.
+    const voci = within(selettore).getAllByRole<HTMLOptionElement>('option');
+    expect(voci.map((v) => v.textContent)).toEqual(['Trattoria da Esempio', 'Bar Aurora']);
+    expect(voci.map((v) => [v.dataset.sigla, v.dataset.dettaglio])).toEqual([
+      ['TE', 'Dipendente'],
+      ['BA', 'Dipendente'],
+    ]);
+    expect(selettore.className).toContain('elenco-con-sigla');
     fireEvent.change(selettore, { target: { value: B } });
     expect(await screen.findByRole('heading', { level: 1, name: 'Bar Aurora' })).toBeDefined();
     expect(router.state.location.pathname).toBe(`/t/${B}`);

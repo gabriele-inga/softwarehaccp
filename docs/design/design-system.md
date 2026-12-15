@@ -148,6 +148,23 @@ un testo cercato con `getByText` senza `.first()` deve restare in **un solo** el
 - **Regola:** niente classi della tavolozza Tailwind (`bg-white`, `text-gray-600`…) né colori esadecimali nei componenti: lo vieta `apps/web/src/tema.test.tsx`. Per l'SVG usare `fill-*`/`stroke-*` con i token.
 - **Verifica:** `e2e/test/accessibilita.spec.ts` esegue axe (contrasto compreso) sulle pagine principali in entrambi i temi, desktop e mobile; `e2e/test/tema.spec.ts` prova preferenza, assenza di lampo e stampa.
 
+## Controlli dei moduli (F-269)
+
+Menu a tendina, caselle, scelte, campo file e campo data restano **gli elementi del browser** (stessa semantica, tastiera, test E2E con `selectOption`/`check`) e prendono l'aspetto dell'app da un solo foglio, `packages/ui/src/controlli.css` (importato da `tema.css`, layer `base`: le classi delle pagine vincono su misure, bordi e fondo). Nessuna pagina va cambiata: vale per tutta l'app, corsia B compresa.
+
+| Controllo | Come |
+|---|---|
+| Menu a tendina (`<select>` senza `multiple` né `size` > 1) | Dove c'è l'elenco personalizzabile (`@supports (appearance: base-select)`, Chromium): freccia `::picker-icon` disegnata (gira all'apertura), pannello `::picker(select)` nel vetro dei pannelli (`--vetro-pannello`, sfocatura forte, raggio 16 px, ombra), alto al massimo 22rem con scorrimento, largo almeno quanto il campo, fino a 20rem per le voci lunghe e mai fino al bordo; voci 48 px su telefono, 40 su desktop; scelta con spunta (`option::checkmark`) e colore primario; voce attiva al passaggio e da tastiera su `primario-tenue`; gruppi (`optgroup`) con titolo tenue e divisore; comparsa 150–200 ms con 4 px di discesa (solo dissolvenza con meno movimento). Una voce lunga va a capo nel campo chiuso. Altrove (Safari, Firefox): `appearance: none` con freccia disegnata col colore del testo, elenco del sistema |
+| Selettore stretto | `<SceltaInRiga />` come primo figlio del `<select>`: la scelta in `<selectedcontent>` su una riga con i puntini (senza, un nome lungo spinge fuori la freccia) |
+| Elenco con sigla | Classe `elenco-con-sigla` sul `<select>` e attributi `data-sigla` (iniziali in un riquadro) e `data-dettaglio` (seconda riga tenue) sulle voci: contenuto generato, fuori dal testo della voce, dal valore e dall'albero dell'accessibilità. Usato dal selettore dell'azienda |
+| Caselle e scelte | `appearance: none`, 20 px, bordo `bordo-controllo` 1,5 px, raggio 6 px (cerchio per le scelte); accese: fondo `primario`, segno `primario-testo` (spunta, trattino per l'indeterminata, pallino) come maschera SVG; passaggio anche sull'etichetta che le avvolge; focus 2 px `accento`; `aria-invalid` con bordo `tono-critico-forte`; disattivate su `neutro-100`/`neutro-300`. L'area toccabile resta l'etichetta (`min-h-tocco`) |
+| Interruttore | Classe `interruttore` (primitiva `Interruttore`): 40×24 px, pallino che scorre, fondo `primario` quando acceso |
+| Campo file | `::file-selector-button` come pulsante secondario (48 px su telefono, 36 su desktop), testo accanto `neutro-700` |
+| Campo data e ora | Solo l'icona (`::-webkit-calendar-picker-indicator`: calendario o orologio dalla palette, `accento` al passaggio), separatori tenui e parte attiva su `accento-tenue`; il calendario che si apre resta del sistema |
+| Colori forzati | `@media (forced-colors: active)`: tornano menu, caselle e scelte di sistema |
+
+Regole: colori solo dai token, segni SVG senza colori propri (`controlli.test.ts`); niente classi per cambiare l'aspetto di un controllo pagina per pagina (le utility restano per misure e bordi, come con `classiControllo()`).
+
 ## Primitive (`@haccp/ui`)
 
 | Componente | Quando usarlo |
@@ -158,6 +175,8 @@ un testo cercato con `getByText` senza `.first()` deve restare in **un solo** el
 | `Scheda` (`spaziatura`: normale · nessuno), `IntestazioneScheda` (titolo h2/h3, descrizione, azioni) | Ogni blocco di contenuto |
 | `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 · piena 1320 px, F-266), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina. `piena` per elenchi e dettagli, `stretta` per i moduli (un modulo non si allarga a 1320 px) |
 | `CampoTesto`, `Selezione`, `AreaTesto` (`errore`), `classiControllo()` | Controlli dei moduli; etichetta ed errore collegati da chi li usa (vedi `componenti/Campo.tsx`) |
+| `Interruttore` — F-269 | Sì/no che vale subito (casella con `role="switch"` e classe `interruttore`). In un modulo che si salva con un pulsante resta una casella |
+| `SceltaInRiga`, `elencoPersonalizzabile()` — F-269 | Primo figlio di un `<select>` stretto: dove il browser ha l'elenco personalizzabile mette la voce scelta in un `<selectedcontent>` su una riga con i puntini; altrove non disegna nulla |
 | `Avviso` (`tono`: info · attenzione · critico · successo; `role` facoltativo) — F-201 | Riquadri di messaggio (limiti, valori di esempio, errori, esiti) con simbolo + testo; `AvvisoErrore` e `AvvisoOk` lo usano |
 | `ElencoRighe` + `classiRigaElenco` — F-201 | Elenchi cliccabili dentro `Scheda spaziatura="nessuno"`: righe ≥ 48 px separate da divisori (Oggi, schede mobile dei registri) |
 | `classiTabella` (`tabella`, `intestazione`, `cellaIntestazione`, `riga`, `cella`) — F-201 | Tabelle dei dati su desktop, dentro `Scheda spaziatura="nessuno"` |
