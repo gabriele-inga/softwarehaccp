@@ -198,7 +198,7 @@ export function PaginaPianoPulizie() {
           testo={t('spiegazioneFrequenza')}
         />
       ) : voci?.length === 0 ? (
-        <ElencoVuoto titolo={t('nessunaConFiltri')} testo={t('cambiaFiltri')} />
+        <ElencoVuoto titolo={t('nessunaConFiltri')} testo={t('cambiaFiltriPiano')} />
       ) : null}
       {voci && voci.length > 0 ? (
         <TabellaElenco

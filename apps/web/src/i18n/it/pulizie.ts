@@ -33,7 +33,7 @@ export const testiPulizie = {
     conteggio_other: '{{count}} voci',
     cerca: 'Cerca superficie o prodotto',
     nessunaConFiltri: 'Nessuna voce con questi filtri.',
-    cambiaFiltri: 'Cambia il testo cercato o l’attività.',
+    cambiaFiltriPiano: 'Cambia il testo cercato o l’attività.',
     colonne: { prodotto: 'Prodotto', metodo: 'Metodo e verifica' },
     frequenzaBreve: 'Frequenza',
     spiegazioneFrequenzaPunto: 'Apre il punto di controllo della voce.',
