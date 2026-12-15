@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo 02">
+  <defs>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="82.1" y1="52.6" x2="412.2" y2="211.8"><stop offset="0" stop-color="#97dff7"/><stop offset="0.5" stop-color="#84c7e4"/><stop offset="1" stop-color="#5f98bf"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="70.3" y1="211.8" x2="435.8" y2="447.6"><stop offset="0" stop-color="#1f4372"/><stop offset="0.3" stop-color="#275186"/><stop offset="0.7" stop-color="#4c80ac"/><stop offset="1" stop-color="#5f98bf"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="471.2" y1="117.5" x2="341.5" y2="424"><stop offset="0" stop-color="#4c80ac"/><stop offset="0.5" stop-color="#3a6999"/><stop offset="1" stop-color="#1f4372"/></linearGradient>
+  </defs>
+  <path fill="url(#a)" d="M436.6 32L256 32A224.0 224.0 0 0 0 82.1 397.5C37.9 323.8 52.6 229.5 101.7 200L206.6 200L256 263.2Z"/>
+  <path fill="url(#b)" d="M101.7 200C52.6 229.5 37.9 323.8 82.1 397.5A224.0 224.0 0 0 0 475.9 297.3C462.3 376.8 353.3 442.9 256 397.5Z"/>
+  <path fill="url(#c)" d="M480 110.8L480 256A224.0 224.0 0 0 1 475.9 297.3C462.3 376.8 353.3 442.9 256 397.5Z"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo 12">
+  <defs>
+    <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="73" y1="141.3" x2="389.9" y2="206.8"><stop offset="0" stop-color="#97dff7"/><stop offset="0.5" stop-color="#84c7e4"/><stop offset="1" stop-color="#5f98bf"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="67.5" y1="206.8" x2="400.8" y2="425.4"><stop offset="0" stop-color="#1f4372"/><stop offset="0.3" stop-color="#275186"/><stop offset="0.7" stop-color="#4c80ac"/><stop offset="1" stop-color="#5f98bf"/></linearGradient>
+    <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="460.9" y1="124.9" x2="329.8" y2="403.5"><stop offset="0" stop-color="#4c80ac"/><stop offset="0.5" stop-color="#3a6999"/><stop offset="1" stop-color="#1f4372"/></linearGradient>
+  </defs>
+  <path fill="url(#a)" d="M410.7 69.2C269.7 51.1 32 154.9 32 223.2C32 242.9 47 271 70.6 300.8C40.2 261.5 73 190.4 121.8 187.7L215.8 187.7L266.9 253.2Z"/>
+  <path fill="url(#b)" d="M121.8 187.7C73 190.4 40.2 261.5 70.6 300.8C125.8 370.1 228.1 448.3 297 448.3C346.1 448.3 397.4 394.8 432 326.5C384.4 406.2 307.9 414.4 266.9 373.5Z"/>
+  <path fill="url(#c)" d="M467.5 116.7C484.7 175.4 466.6 258.3 432 326.5C384.4 406.2 307.9 414.4 266.9 373.5Z"/>
+</svg>
