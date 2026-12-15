@@ -21,7 +21,8 @@ export interface ProprietaPannelloModulo {
   accessori?: ReactNode;
   larghezza?: 'normale' | 'larga';
   onChiudi: () => void;
-  onInvia: () => void;
+  /** Riceve il modulo, per le pagine che leggono i campi con `FormData`. */
+  onInvia: (modulo: HTMLFormElement) => void;
   /** Testo del pulsante di invio e quello mentre salva. */
   azione: string;
   azioneInCorso: string;
@@ -74,7 +75,7 @@ export function PannelloModulo({
         }}
         onSubmit={(e) => {
           e.preventDefault();
-          onInvia();
+          onInvia(e.currentTarget);
           // Dopo il disegno degli errori; se l'invio è andato bene il modulo non c'è più.
           requestAnimationFrame(() => {
             modulo.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
