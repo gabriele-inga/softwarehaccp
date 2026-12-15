@@ -154,7 +154,7 @@ describe('editor dei modelli', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/modelli`);
     fireEvent.click(await screen.findByRole('button', { name: 'Nuovo modello' }));
-    const editor = screen.getByRole('form', { name: 'Nuovo modello' });
+    const editor = await screen.findByRole('form', { name: 'Nuovo modello' });
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -205,6 +205,7 @@ describe('editor dei modelli', () => {
       });
     });
     expect(await screen.findByText('Modello salvato.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
   });
 
   it('modifica: chiavi esistenti stabili (nuova versione); sola lettura senza editor', async () => {
@@ -213,7 +214,7 @@ describe('editor dei modelli', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Modifica Pulizia e sanificazione' }),
     );
-    const editor = screen.getByRole('form', { name: 'Modifica Pulizia e sanificazione' });
+    const editor = await screen.findByRole('form', { name: 'Modifica Pulizia e sanificazione' });
     fireEvent.change(within(editor).getByLabelText('Nome del campo 1'), {
       target: { value: 'Pulizia fatta' },
     });

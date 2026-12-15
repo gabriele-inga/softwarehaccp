@@ -1,6 +1,6 @@
 /** Pagine di configurazione dei punti di controllo (F-137). */
 import { FUNZIONALITA, type Funzionalita } from '@haccp/shared';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -132,6 +132,7 @@ function rispondi(
           ],
         }),
       [`GET /modelli-registro/${M}`]: () => json(modello),
+      'GET /modelli-registro': () => json({ modelli: [modello] }),
     };
     const g = mappa[k] ?? base[k];
     return g ? Promise.resolve(g(init)) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -161,14 +162,55 @@ describe('punti di controllo', () => {
     expect(screen.getAllByText('Configurazione incompleta')).toHaveLength(1);
     expect(screen.getByText('Valori di ESEMPIO – da definire dal consulente HACCP')).toBeDefined();
 
+    expect(screen.getByText('2 punti')).toBeDefined();
+    // F-270: il modulo si apre da «Nuovo punto di controllo».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo punto di controllo' }));
+    const modulo = await screen.findByRole('form', { name: 'Nuovo punto di controllo' });
+    const crea = within(modulo).getByRole('button', { name: 'Crea i punti' }) as HTMLButtonElement;
+    await waitFor(() => {
+      expect(crea.disabled).toBe(false);
+    });
+    fireEvent.click(crea);
+    expect(within(modulo).getByText('Scrivi almeno un punto.')).toBeDefined();
     fireEvent.change(screen.getByLabelText(/Un punto per riga/), {
       target: { value: 'Frigo bibite\n' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Crea i punti' }));
     expect(await screen.findByText('Frigo bibite')).toBeDefined();
+    expect(
+      await screen.findByText('Punto aggiunto: aprilo per indicare limiti e frequenza.'),
+    ).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
     expect(corpi('POST', '/guidata')).toEqual([
       { template: 'temperatura', apparecchi: [{ nome: 'Frigo bibite', localeId: null }] },
     ]);
+  });
+
+  it('F-270: ricerca, filtro «Solo da completare» e nessun «Nuovo» in sola lettura', async () => {
+    const punti = [
+      punto(P1, 'Frigo carni', {
+        configurato: true,
+        limiti: { temperatura: { max: 4 } },
+        frequenza: { tipo: 'a_evento' },
+      }),
+      punto(P2, 'Congelatore'),
+    ];
+    rispondi(
+      { [`GET /sedi/${S}/punti-controllo`]: () => json({ punti }) },
+      { config_registri: 'lettura' },
+    );
+    await apriPagina(`/t/${T}/impostazioni/punti-controllo`);
+    expect(await screen.findByText(/Temperatura: max 4 °C · A evento/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Nuovo punto di controllo' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.click(screen.getByLabelText('Solo da completare'));
+    expect(screen.queryByText('Frigo carni')).toBeNull();
+    expect(screen.getByText('Congelatore')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca punto o locale' }), {
+      target: { value: 'niente' },
+    });
+    expect(screen.getByText('Nessun punto con questi filtri.')).toBeDefined();
   });
 
   it('configurazione: campi vuoti all’inizio, invio di limiti e frequenza con la virgola', async () => {

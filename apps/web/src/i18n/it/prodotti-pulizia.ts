@@ -5,8 +5,20 @@ export const testiProdottiPulizia = {
     spiegazione:
       'Detergenti e sanificanti usati nel piano pulizie. Dosaggio, tempo di contatto e risciacquo copiali dalla scheda tecnica del prodotto: l’app non propone valori.',
     vaiProdotti: 'Prodotti di pulizia',
+    spiegazioneVai: 'Detergenti e sanificanti con dosaggi e schede.',
     nessuno: 'Nessun prodotto: aggiungi il primo.',
     nuovo: 'Nuovo prodotto',
+    // F-270: elenco con barra strumenti e modulo nel pannello.
+    conteggio_one: '{{count}} prodotto',
+    conteggio_other: '{{count}} prodotti',
+    cerca: 'Cerca prodotto',
+    vuoto: 'Detergenti e sanificanti con dosaggio, tempo di contatto e scheda.',
+    nessunoConRicerca: 'Nessun prodotto con questa ricerca.',
+    cambiaRicerca: 'Cambia il testo cercato.',
+    colonne: { prodotto: 'Prodotto', uso: 'Dosaggio e uso' },
+    torna: 'Torna al piano pulizie',
+    spiegazioneDisattiva: 'Non si propone più nelle voci nuove del piano.',
+    spiegazioneRiattiva: 'Torna tra i prodotti da scegliere nel piano.',
     nome: 'Nome commerciale',
     tipo: 'Tipo',
     tipi: {
@@ -26,7 +38,6 @@ export const testiProdottiPulizia = {
     salvaModifiche: 'Salva le modifiche',
     salvataggio: 'Salvataggio…',
     salvato: 'Prodotto salvato.',
-    annulla: 'Annulla',
     modifica: 'Modifica {{nome}}',
     modificaBreve: 'Modifica',
     modificaProdotto: 'Modifica di {{nome}}',
