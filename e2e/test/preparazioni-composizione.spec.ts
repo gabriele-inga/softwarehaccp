@@ -9,6 +9,8 @@ test('Preparazioni: righe e lotti proposti dalla composizione della ricetta', as
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/preparazioni`);
+  // F-270: il modulo si apre nel pannello laterale.
+  await page.getByRole('button', { name: 'Nuova preparazione' }).click();
   // Dati demo: i ravioli sono composti da ricotta e mozzarella (demo/dati/etichette-interne.ts).
   await page
     .getByLabel('Ricetta (facoltativa)')

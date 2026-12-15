@@ -30,7 +30,11 @@ test('Lotto di materia prima: etichetta con QR, stampa registrata e scheda dal l
       ? ['MZ-0915', 'Mozzarella (demo)']
       : ['RC-0912', 'Ricotta (demo)'];
   await page.goto(`/t/${demo.tenantId}/lotti`);
+  // F-270: sul telefono il filtro sta nel pannellino «Filtri» della barra.
+  const mobile = info.project.name === 'mobile';
+  if (mobile) await page.getByRole('button', { name: 'Filtri' }).click();
   await page.getByLabel('Mostra anche gli esauriti').check();
+  if (mobile) await page.keyboard.press('Escape');
   await page
     .getByRole('button', { name: `Stampa l’etichetta del lotto ${codice} di ${materia}` })
     .click();

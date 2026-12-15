@@ -37,6 +37,11 @@ import { PaginaProfilo } from './pagine/PaginaProfilo.js';
 import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
 // ── corsia A ──
 import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
+import {
+  ricercaLotti,
+  ricercaLottiProduzione,
+  ricercaPreparazioni,
+} from './pagine/lotti/ricerca.js'; // F-270
 import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
 import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
 
@@ -454,10 +459,17 @@ const matriceRischio = createRoute({
   component: PaginaMatrice,
 });
 // F-139: lotti in giacenza della sede e anagrafica delle materie prime.
-const lotti = createRoute({ getParentRoute: () => tenant, path: '/lotti', component: PaginaLotti });
+// F-270: ricerca e filtri degli elenchi stanno nell'URL.
+const lotti = createRoute({
+  getParentRoute: () => tenant,
+  path: '/lotti',
+  validateSearch: ricercaLotti,
+  component: PaginaLotti,
+});
 const preparazioni = createRoute({
   getParentRoute: () => tenant,
   path: '/preparazioni',
+  validateSearch: ricercaPreparazioni,
   component: PaginaPreparazioni,
 });
 // F-097: calendario attività (funzione Pro).
@@ -665,6 +677,7 @@ const manualeAutocontrollo = createRoute({
 const lottiProduzione = createRoute({
   getParentRoute: () => tenant,
   path: '/lotti-produzione',
+  validateSearch: ricercaLottiProduzione, // F-270
   component: PaginaLottiProduzione,
 });
 const codiciLotto = createRoute({

@@ -50,7 +50,10 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await expect(elenco.filter({ hasText: 'RAV-PROVA-1' })).toContainText('Rilasciato');
   await expect(elenco.filter({ hasText: /RAV\d{5}-01/ }).first()).toContainText('Aperto');
 
-  // Nuovo lotto con codice generato dal formato e un consumo di mozzarella.
+  // Nuovo lotto con codice generato dal formato e un consumo di mozzarella (F-270: il modulo si
+  // apre nel pannello laterale e si chiude dopo il salvataggio).
+  const nuovoLotto = page.getByRole('button', { name: 'Nuovo lotto', exact: true });
+  await nuovoLotto.click();
   const modulo = page.getByRole('form', { name: 'Nuovo lotto di produzione' });
   await modulo
     .getByLabel('Prodotto', { exact: true })
@@ -70,7 +73,7 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await scelta.selectOption(opzione ?? '');
   await riga.getByLabel('Quantità prelevata').fill('0,1');
   await modulo.getByRole('button', { name: 'Registra il lotto' }).click();
-  const salvato = modulo.getByText(/^Lotto registrato: RAV\d{5}-\d{2}\.$/);
+  const salvato = page.getByText(/^Lotto registrato: RAV\d{5}-\d{2}\.$/);
   await expect(salvato).toBeVisible();
   const codice = ((await salvato.textContent()) ?? '')
     .replace('Lotto registrato: ', '')
@@ -81,6 +84,7 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await expect(nuovo).toContainText(`Linea E2E ${info.project.name}`);
 
   // F-243: fabbisogno di una dose della ricetta e lotti proposti (senza registrare).
+  await nuovoLotto.click();
   await modulo
     .getByLabel('Prodotto', { exact: true })
     .selectOption({ label: 'Ravioli ricotta e mozzarella (demo) (RAV)' });
@@ -92,11 +96,16 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
     finestra: window.innerWidth,
   }));
   expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
+  // F-270: con dati non salvati la chiusura chiede conferma dentro il pannello.
+  await modulo.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Chiudi senza salvare' }).click();
+  await expect(modulo).toHaveCount(0);
 
   // Dettaglio: il lotto di mozzarella consumato (a monte); poi il blocco.
   await nuovo.getByRole('button', { name: 'Dettagli' }).click();
-  await expect(nuovo.getByText(/Mozzarella \(demo\) · MZ-0915 · 0,1 kg/)).toBeVisible();
-  await nuovo.getByLabel('Cambia stato').selectOption('bloccato');
-  await nuovo.getByRole('button', { name: 'Applica' }).click();
+  const dettaglio = page.getByRole('dialog', { name: `Lotto ${codice}` });
+  await expect(dettaglio.getByText(/Mozzarella \(demo\) · MZ-0915 · 0,1 kg/)).toBeVisible();
+  await dettaglio.getByLabel('Cambia stato').selectOption('bloccato');
+  await dettaglio.getByRole('button', { name: 'Applica' }).click();
   await expect(elenco.filter({ hasText: codice })).toContainText('Bloccato');
 });

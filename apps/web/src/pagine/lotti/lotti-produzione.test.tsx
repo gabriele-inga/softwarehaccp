@@ -45,7 +45,11 @@ const me = {
     },
   ],
 };
-const contesto = (approvazione: boolean, configLivello = 'scrittura') => ({
+const contesto = (
+  approvazione: boolean,
+  configLivello = 'scrittura',
+  produzioneLivello = 'scrittura',
+) => ({
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
   statoTenant: 'attivo',
   soloLettura: false,
@@ -56,7 +60,7 @@ const contesto = (approvazione: boolean, configLivello = 'scrittura') => ({
       FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
     ),
     registri: { livello: 'scrittura', approvazione },
-    produzione: { livello: 'scrittura', approvazione },
+    produzione: { livello: produzioneLivello, approvazione },
     config_registri: { livello: configLivello, approvazione: false },
   },
   capacita: [],
@@ -107,14 +111,18 @@ let formato: Record<string, unknown> | null = null;
 const MP_FARINA = 'c9000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let formatoMaterie: Record<string, unknown> | null = null;
 
-function rispondi(approvazione = true, configLivello = 'scrittura') {
+function rispondi(
+  approvazione = true,
+  configLivello = 'scrittura',
+  produzioneLivello = 'scrittura',
+) {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     if (init?.body && typeof init.body === 'string')
       corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
-      'GET /contesto': () => json(contesto(approvazione, configLivello)),
+      'GET /contesto': () => json(contesto(approvazione, configLivello, produzioneLivello)),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /codici-lotto': () =>
@@ -276,6 +284,10 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
             },
           ],
         }),
+      [`DELETE /sedi/${S}/lotti-produzione/${LP}`]: () => {
+        lotti = [];
+        return new Response(null, { status: 204 });
+      },
       [`PUT /sedi/${S}/lotti-produzione/${LP}/stato`]: () => {
         const stato = (corpi.at(-1)?.corpo as { stato: string }).stato;
         lotti = [{ ...voce, stato, statoEffettivo: stato }];
@@ -293,11 +305,28 @@ beforeEach(() => {
   formatoMaterie = null;
 });
 
+/** F-270: «Nuovo lotto» apre il modulo nel pannello laterale. */
+async function apriModulo() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Nuovo lotto' }));
+  return screen.findByRole('form', { name: 'Nuovo lotto di produzione' });
+}
+
+/** Da 1280 px: la barra con i filtri in linea e l'elenco come tabella. */
+function schermoLargo() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe('lotti di produzione', () => {
   it('nuovo lotto dal prodotto con i lotti consumati della composizione', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
     expect(await screen.findByText('Nessun lotto di produzione.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
+    await apriModulo();
     expect(await screen.findByText(/Nessun formato impostato: indica il codice/)).toBeDefined();
     fireEvent.change(await screen.findByLabelText('Prodotto'), { target: { value: RIC } });
     // Una riga per l'ingrediente della ricetta, con i suoi lotti.
@@ -328,6 +357,8 @@ describe('lotti di produzione', () => {
       scadenza: null,
       consumi: [{ lottoId: L1, quantita: 4 }],
     });
+    // Salvato: il pannello si chiude e l'elenco mostra il lotto.
+    expect(screen.queryByRole('dialog')).toBeNull();
     const riga = await screen.findByTestId('lotto-produzione');
     expect(within(riga).getByText('Aperto')).toBeDefined();
     expect(within(riga).getByText('Prodotto il 12/12/2026 · 5 kg · residuo 5')).toBeDefined();
@@ -336,6 +367,7 @@ describe('lotti di produzione', () => {
   it('F-243: fabbisogno dalla ricetta e lotti proposti in ordine di scadenza', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
+    await apriModulo();
     await screen.findByRole('option', { name: 'Sugo (SUGO)' });
     fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
     await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
@@ -369,6 +401,7 @@ describe('lotti di produzione', () => {
   it('collaudo M-08: quantità senza lotto è un errore; senza lotti consumati serve la conferma', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
+    await apriModulo();
     await screen.findByRole('option', { name: 'Sugo (SUGO)' });
     fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
     await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
@@ -403,6 +436,7 @@ describe('lotti di produzione', () => {
   it('F-243: dosi non calcolabili, righe invariate', async () => {
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
+    await apriModulo();
     await screen.findByRole('option', { name: 'Sugo (SUGO)' });
     fireEvent.change(screen.getByLabelText('Prodotto'), { target: { value: RIC } });
     await screen.findByLabelText('Pomodoro');
@@ -416,7 +450,9 @@ describe('lotti di produzione', () => {
     lotti = [voce];
     rispondi();
     await apriPagina(`/t/${T}/lotti-produzione`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Dettagli' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Dettagli del lotto SUGO26346-01 di Sugo' }),
+    );
     expect(await screen.findByText(/Pomodoro · POM-1 · 4 kg/)).toBeDefined();
     // F-205: spedizioni a valle; un lotto spedito non si elimina.
     expect(
@@ -437,16 +473,129 @@ describe('lotti di produzione', () => {
         document.querySelector('[data-testid="lotto-produzione"] [data-tono]')?.textContent,
       ).toBe('Bloccato');
     });
+    // Il dettaglio resta aperto, con il nuovo stato accanto al titolo.
+    expect(
+      within(screen.getByRole('dialog', { name: 'Lotto SUGO26346-01' })).getAllByText('Bloccato')
+        .length,
+    ).toBeGreaterThan(0);
   });
 
   it('senza approvazione: niente cambio di stato né eliminazione', async () => {
     lotti = [voce];
     rispondi(false);
     await apriPagina(`/t/${T}/lotti-produzione`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Dettagli' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Dettagli del lotto SUGO26346-01 di Sugo' }),
+    );
     expect(await screen.findByText(/Pomodoro · POM-1/)).toBeDefined();
     expect(screen.queryByLabelText('Cambia stato')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Elimina il lotto' })).toBeNull();
+  });
+
+  it('F-270: prodotto e quantità mancanti si vedono sui campi; chiudere chiede conferma', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    const modulo = await apriModulo();
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Registra il lotto' }));
+    expect(await screen.findByText('Indica che prodotto hai fatto.')).toBeDefined();
+    expect(screen.getByText('Indica quanto ne hai prodotto.')).toBeDefined();
+    // Il focus va al primo campo da correggere.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByLabelText('Prodotto'));
+    });
+    expect(corpi).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'prova' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+    const domanda = screen.getByRole('alertdialog', { name: 'Chiudere senza salvare?' });
+    fireEvent.click(within(domanda).getByRole('button', { name: 'Continua a compilare' }));
+    expect((screen.getByLabelText('Note') as HTMLInputElement).value).toBe('prova');
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi senza salvare' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Riaperto, il modulo è pulito.
+    await apriModulo();
+    expect((screen.getByLabelText('Note') as HTMLInputElement).value).toBe('');
+  });
+
+  it('F-270: tabella su desktop; la riga apre il dettaglio, filtro e ricerca nell’URL', async () => {
+    schermoLargo();
+    lotti = [{ ...voce, scadenza: '2020-01-31' }];
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/lotti-produzione`);
+    const tabella = await screen.findByRole('table', { name: 'Lotti di produzione' });
+    expect(
+      within(tabella)
+        .getAllByRole('columnheader')
+        .map((c) => c.textContent),
+    ).toEqual(['Codice', 'Prodotto', 'Quantità', 'Stato', 'Prodotto il', 'Scadenza']);
+    const riga = within(tabella).getByTestId('lotto-produzione');
+    expect(within(riga).getByText('TMC superato')).toBeDefined();
+    expect(within(riga).getByText('Linea Linea 1')).toBeDefined();
+    // CSV e formato dei codici: pulsanti a icona con nome e spiegazione.
+    const barra = screen.getByRole('group', { name: 'Strumenti dell’elenco' });
+    const csv = within(barra).getByRole('button', { name: 'Scarica CSV' });
+    expect(
+      document.getElementById(csv.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toMatch(/^Tutti i lotti della sede in un file per Excel/);
+    expect(
+      within(barra).getByRole('link', { name: 'Formato dei codici lotto' }).getAttribute('href'),
+    ).toBe(`/t/${T}/codici-lotto`);
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    fireEvent.click(within(riga).getByText('TMC superato'));
+    expect(await screen.findByRole('dialog', { name: 'Lotto SUGO26346-01' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+
+    fireEvent.change(within(barra).getByLabelText('Stato'), { target: { value: 'bloccato' } });
+    expect(await screen.findByText('Nessun lotto con questi filtri.')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ stato: 'bloccato' });
+    });
+    fireEvent.click(within(barra).getByRole('button', { name: 'Togli i filtri' }));
+    expect(await screen.findByTestId('lotto-produzione')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
+    expect(document.activeElement).toBe(within(barra).getByRole('searchbox'));
+  });
+
+  it('F-270: eliminazione con conferma nel pannello, senza finestre del browser', async () => {
+    lotti = [{ ...voce, numeroSpedizioni: 0 }];
+    rispondi();
+    const conferma = vi.fn();
+    vi.stubGlobal('confirm', conferma);
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    fireEvent.click(await screen.findByRole('button', { name: /^Dettagli del lotto/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Elimina il lotto' }));
+    const domanda = await screen.findByRole('alert');
+    expect(domanda.textContent).toContain('Eliminare il lotto SUGO26346-01?');
+    fireEvent.click(within(domanda).getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Elimina il lotto' }));
+    fireEvent.click(
+      within(screen.getByRole('alert')).getByRole('button', { name: 'Elimina il lotto' }),
+    );
+    expect(await screen.findByText('Lotto SUGO26346-01 eliminato.')).toBeDefined();
+    expect(await screen.findByText('Nessun lotto di produzione.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(conferma).not.toHaveBeenCalled();
+  });
+
+  it('F-270: in sola lettura niente «Nuovo lotto»; il formato dei codici solo a chi può', async () => {
+    lotti = [voce];
+    rispondi(false, 'nessuno', 'lettura');
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    expect(await screen.findByTestId('lotto-produzione')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Nuovo lotto' })).toBeNull();
+    // Sul telefono le azioni della barra stanno nel menu.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(await screen.findByRole('button', { name: 'Scarica CSV' })).toBeDefined();
+    expect(screen.queryByRole('link', { name: 'Formato dei codici lotto' })).toBeNull();
   });
 });
 
