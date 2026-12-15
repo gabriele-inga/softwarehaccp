@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { vaiAllAccesso } from './accesso.js';
 import { creaQueryClient } from './api/query.js';
 import { App } from './App.js';
+import { avviaPrecaricamentoAree } from './aree/precarica.js';
 import { creaRouter } from './router.js';
 import { applicaTema, seguiTema } from './tema.js';
 
@@ -30,6 +31,10 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 
 const router = creaRouter();
 const queryClient = creaQueryClient({ suNonAutenticato: () => vaiAllAccesso(router) });
+// F-267: dopo l'accesso, a browser inattivo, si scaricano le aree che il ruolo può aprire. Solo
+// nella build: sul server di sviluppo un'area sono centinaia di moduli sciolti, e precaricarle
+// tutte a ogni caricamento di pagina vorrebbe dire riscaricare l'intera app (anche negli E2E).
+if (import.meta.env.PROD) avviaPrecaricamentoAree(router, queryClient);
 
 createRoot(radice).render(
   <StrictMode>
