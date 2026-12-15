@@ -93,6 +93,16 @@ Documenti è il primo esempio; le prossime pagine a card (impostazioni, F-265) p
 | Elenco a colonne | `pagine/documenti/ElencoDocumenti.tsx`: una sola struttura, righe con dettagli sotto `xl` e colonne allineate da `xl` in su (`xl:grid` sulla riga, `xl:contents` sui gruppi). L'intestazione delle colonne è decorativa (`aria-hidden`): ogni riga è un collegamento descritto dai suoi dettagli (`aria-describedby`) |
 | Stato nell'URL | Vista e filtri di una pagina stanno nei parametri di ricerca della rotta (`validateSearch` in un file del modulo, es. `pagine/documenti/ricerca.ts`). Campi non controllati che partono dall'URL e lo riscrivono con `replace`; al cambio di vista sulla stessa rotta la pagina torna in alto e il focus va a `main` |
 
+## Card di argomento (F-265)
+
+La pagina «Menu» raggruppa le pagine in card: intestazione con `RiquadroIcona` grande nel colore
+dell'argomento, titolo (`text-titolo-scheda`), una riga di descrizione in `text-neutro-600`, poi
+le pagine come righe di `ElencoRighe` (48 px su telefono, 44 px da 768 px). La descrizione sta
+fuori dai collegamenti, così ogni collegamento ha per nome solo il nome della pagina. Griglia
+`md:grid-cols-2 xl:grid-cols-3` con `items-start`: le card hanno l'altezza del loro contenuto.
+Dove una card mescola voci diverse (le sezioni del menu) l'icona sta sulla riga, in un riquadro
+piccolo, e l'intestazione ha solo il titolo.
+
 ## Tema scuro (F-247)
 
 - **Token:** in `tema.css` il blocco `:root[data-tema='scuro']` (solo `@media screen`: la stampa resta chiara, come i PDF) ridefinisce **ogni** token di colore e le variabili delle ombre e del vetro (F-260: blu notte della stessa tinta, primario Frosted Blue). Le utility Tailwind leggono le variabili, quindi le pagine non cambiano: niente `dark:` sparsi. Nel tema scuro il pulsante primario è chiaro; i toni restano verde/giallo/rosso/blu con testo chiaro su fondo scuro tenue.

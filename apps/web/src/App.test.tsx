@@ -197,6 +197,43 @@ describe('Shell dell’azienda', () => {
     expect(screen.getByRole('main').id).toBe('contenuto');
   });
 
+  it('«Menu» a card: un argomento per card, ricerca per nome dell’argomento, spazio usato', async () => {
+    rispondi();
+    await apriPagina(`/t/${A}/altro`);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Impostazioni' })).toBeDefined();
+    // F-265: ogni argomento è una regione con titolo, descrizione e le sue pagine.
+    const persone = screen.getByRole('region', { name: 'Persone' });
+    expect(within(persone).getByText(/Chi accede e con quale ruolo/)).toBeDefined();
+    expect(within(persone).getByRole('link', { name: 'Persone' })).toBeDefined();
+    expect(within(persone).getByRole('link', { name: 'Dispositivi condivisi' })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'Azienda' })).toBeDefined();
+    // 1,5 MB su 5 GB: la quota non si arrotonda a «0 %».
+    expect(await screen.findByText('Usato meno dell’1 % dello spazio del piano.')).toBeDefined();
+
+    // Il nome dell'argomento porta tutta la sua card, anche le pagine che non lo contengono.
+    fireEvent.change(screen.getByLabelText('Cerca una pagina'), { target: { value: 'persone' } });
+    expect(
+      within(screen.getByRole('region', { name: 'Persone' })).getByRole('link', {
+        name: 'Dispositivi condivisi',
+      }),
+    ).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Azienda' })).toBeNull();
+
+    // Il nome di una pagina lascia solo quella riga.
+    fireEvent.change(screen.getByLabelText('Cerca una pagina'), {
+      target: { value: 'planimetrie' },
+    });
+    const sedi = screen.getByRole('region', { name: 'Sedi e locali' });
+    expect(
+      within(sedi)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Planimetrie e flussi']);
+
+    fireEvent.change(screen.getByLabelText('Cerca una pagina'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Nessuna pagina con questo nome.')).toBeDefined();
+  });
+
   it('«Menu»: dati dell’azienda se consentiti; profilo e uscita nel menu del profilo', async () => {
     rispondi({ senza: ['anagrafica'] });
     const { router } = await apriPagina(`/t/${A}/altro`);
