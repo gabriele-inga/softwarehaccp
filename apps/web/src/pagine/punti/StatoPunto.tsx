@@ -13,7 +13,9 @@ export function StatoPunto({ punto }: { punto: PuntoControllo }) {
         <IndicatoreStato stato="attenzione">{t('incompleto')}</IndicatoreStato>
       )}
       {punto.valoriEsempio ? (
-        <IndicatoreStato stato="attenzione">{t('esempio')}</IndicatoreStato>
+        <IndicatoreStato stato="attenzione" className="whitespace-normal">
+          {t('esempio')}
+        </IndicatoreStato>
       ) : null}
       {punto.attivo ? null : <IndicatoreStato stato="critico">{t('disattivato')}</IndicatoreStato>}
     </span>

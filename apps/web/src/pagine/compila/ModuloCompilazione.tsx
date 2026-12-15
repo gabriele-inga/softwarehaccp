@@ -113,7 +113,7 @@ export function RiepilogoLimiti({ dati }: { dati: Compilazione }) {
           .join(' — ')}
       </p>
       {dati.valoriEsempio ? (
-        <IndicatoreStato stato="attenzione" className="mt-2 self-start">
+        <IndicatoreStato stato="attenzione" className="mt-2 self-start whitespace-normal">
           {t('esempio')}
         </IndicatoreStato>
       ) : null}
