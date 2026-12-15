@@ -46,31 +46,53 @@ function Modulo({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
 
   return (
     <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-      <Campo
-        etichetta={t('campi.titolo')}
-        value={titolo}
-        maxLength={200}
-        errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
-        onChange={(e) => {
-          setTitolo(e.target.value);
-        }}
-      />
-      <AreaTesto
-        etichetta={t('campi.descrizione')}
-        valore={descrizione}
-        onValore={setDescrizione}
-      />
-      <AreaTesto etichetta={t('campi.azioneImmediata')} valore={azione} onValore={setAzione} />
-      {gravita.data && gravita.data.gravita.length > 0 ? (
-        <SceltaGravita gravita={gravita.data.gravita} valore={gravitaId} onValore={setGravitaId} />
-      ) : null}
+      <Scheda className="gap-4 md:p-5">
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className="mb-3 text-titolo-sezione">{t('sezioni.cosa')}</legend>
+          <Campo
+            etichetta={t('campi.titolo')}
+            value={titolo}
+            maxLength={200}
+            errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
+            onChange={(e) => {
+              setTitolo(e.target.value);
+            }}
+          />
+          <AreaTesto
+            etichetta={t('campi.descrizione')}
+            valore={descrizione}
+            onValore={setDescrizione}
+          />
+        </fieldset>
+      </Scheda>
+      <Scheda className="gap-4 md:p-5">
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className="mb-3 text-titolo-sezione">{t('sezioni.risposta')}</legend>
+          <AreaTesto etichetta={t('campi.azioneImmediata')} valore={azione} onValore={setAzione} />
+          {gravita.data && gravita.data.gravita.length > 0 ? (
+            <div className="sm:max-w-xs">
+              <SceltaGravita
+                gravita={gravita.data.gravita}
+                valore={gravitaId}
+                onValore={setGravitaId}
+              />
+            </div>
+          ) : null}
+        </fieldset>
+      </Scheda>
       {apri.error ? <AvvisoErrore errore={apri.error} /> : null}
-      <InviaModulo inCorso={apri.isPending} testo={t('apriNc')} testoInCorso={t('salvataggio')} />
+      <div className="md:min-w-56 md:self-end">
+        <InviaModulo inCorso={apri.isPending} testo={t('apriNc')} testoInCorso={t('salvataggio')} />
+      </div>
     </form>
   );
 }
 
-/** F-051: apertura manuale di una non conformità nella sede corrente. */
+/**
+ * F-051: apertura manuale di una non conformità nella sede corrente. F-266: resta una colonna da
+ * modulo (672 px, non la larghezza piena degli elenchi), con due sezioni: che cosa è successo e
+ * che cosa è stato fatto subito.
+ */
 export function PaginaNuovaNc() {
   const { t } = useTranslation('nc');
   const { tenantId } = rotta.useParams();
@@ -85,17 +107,13 @@ export function PaginaNuovaNc() {
             to="/t/$tenantId/nc"
             params={{ tenantId }}
             aria-label={t('tornaElenco')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
+            className="flex size-12 shrink-0 items-center justify-center rounded-md text-neutro-700 hover:bg-primario/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:size-10"
           >
             <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
           </Link>
         }
       />
-      {sede ? (
-        <Scheda>
-          <Modulo tenantId={tenantId} sedeId={sede.id} />
-        </Scheda>
-      ) : null}
+      {sede ? <Modulo tenantId={tenantId} sedeId={sede.id} /> : null}
     </ContenitorePagina>
   );
 }

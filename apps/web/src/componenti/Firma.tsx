@@ -68,6 +68,11 @@ function AreaDisegno({ onCambia }: { onCambia: (vuota: boolean) => void }) {
 /**
  * F-035: firma elettronica semplice (Q-016): riepilogo di cosa si firma, conferma, password e
  * firma disegnata facoltativa. Mai "firma digitale" o "qualificata".
+ *
+ * F-266 (collaudo A-02): un secondo clic su «Firma» mentre la prima richiesta è in viaggio non
+ * ne manda un'altra. Il blocco è un riferimento letto in modo sincrono, perché `isPending` arriva
+ * solo al disegno successivo; il pulsante resta disattivato anche finché chi usa la firma sta
+ * completando la sua azione (`occupato`).
  */
 export function Firma({
   tenantId,
@@ -77,6 +82,7 @@ export function Firma({
   azione,
   riepilogo,
   onFirmata,
+  occupato = false,
 }: {
   tenantId: string;
   sedeId: string | null;
@@ -85,6 +91,8 @@ export function Firma({
   azione: AzioneFirma;
   riepilogo: string;
   onFirmata: (f: DatiFirma) => void;
+  /** L'azione che usa la firma appena apposta è ancora in corso (es. la chiusura della NC). */
+  occupato?: boolean;
 }) {
   const { t } = useTranslation('firma');
   const idConferma = useId();
@@ -94,10 +102,13 @@ export function Firma({
   const [vuota, setVuota] = useState(true);
   const [disegnare, setDisegnare] = useState(false);
   const contenitore = useRef<HTMLDivElement>(null);
+  // Vero dal clic su «Firma» alla risposta del server: fa cadere i clic successivi.
+  const inInvio = useRef(false);
 
   async function invia(e: FormEvent) {
     e.preventDefault();
-    if (!confermo || !password) return;
+    if (!confermo || !password || occupato || inInvio.current) return;
+    inInvio.current = true;
     const tela = contenitore.current?.querySelector('canvas');
     const disegno =
       disegnare && !vuota && tela
@@ -107,7 +118,12 @@ export function Firma({
         : null;
     firma.mutate(
       { entitaTipo, entitaId, azione, password, disegno, sedeId },
-      { onSuccess: onFirmata },
+      {
+        onSuccess: onFirmata,
+        onSettled: () => {
+          inInvio.current = false;
+        },
+      },
     );
   }
 
@@ -160,7 +176,11 @@ export function Firma({
       <p className="text-sm text-neutro-600">{t('nota')}</p>
       {firma.error ? <AvvisoErrore errore={firma.error} /> : null}
       {confermo && password ? (
-        <InviaModulo inCorso={firma.isPending} testo={t('firma')} testoInCorso={t('inCorso')} />
+        <InviaModulo
+          inCorso={firma.isPending || occupato}
+          testo={t('firma')}
+          testoInCorso={t('inCorso')}
+        />
       ) : (
         <Pulsante type="submit" className="w-full" disabled>
           {t('firma')}

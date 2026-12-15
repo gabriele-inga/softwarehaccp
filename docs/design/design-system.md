@@ -103,6 +103,42 @@ fuori dai collegamenti, così ogni collegamento ha per nome solo il nome della p
 Dove una card mescola voci diverse (le sezioni del menu) l'icona sta sulla riga, in un riquadro
 piccolo, e l'intestazione ha solo il titolo.
 
+## Elenchi e dettagli a tutta larghezza (F-266)
+
+Registri e Non conformità sono i primi esempi (`pagine/registri/`, `pagine/nc/`); le altre aree
+seguono lo stesso schema. Accanto alla barra laterale (288 px) il contenuto è largo 657 px a 1024,
+913 px a 1280 e 1073 px a 1440: le soglie qui sotto vengono da queste misure.
+
+### Pagina di elenco
+
+| Cosa | Come |
+|---|---|
+| Larghezza | `ContenitorePagina larghezza="piena"` (1320 px) |
+| Intestazione | Titolo; nel sottotitolo la sede e **quanti elementi si vedono**, in parole («3 registrazioni», «Le 30 più recenti» se ci sono altre pagine), dentro uno `span role="status"` sempre presente, così i lettori di schermo lo annunciano quando cambia. **Una** azione a destra: la primaria («Nuova non conformità», con icona) o, se la pagina non crea nulla, quella di contorno («Esporta in PDF», secondaria, che apre un pannello sotto l'intestazione con `aria-expanded`/`aria-controls` e `animate-comparsa`) |
+| Conteggio per stato | Se gli elementi hanno uno stato, accanto al titolo (`accessori`) un elenco con `aria-label` di etichette (`IndicatoreStato` con `px-2 text-xs`: «9 aperte», «1 in trattamento»), contate sull'elenco già caricato. Solo gli stati presenti; non sono pulsanti |
+| Filtri | Una `Scheda` (o un `fieldset` con la legenda nascosta): due colonne su telefono, **una riga da 1024 px** (`lg:grid-cols-[…]` con le date a 9,5rem). La scelta tra poche viste (Da gestire · Tutte) è un `Segmenti` nella stessa riga. Le caselle stanno in una seconda riga. «Togli i filtri» (`Pulsante` fantasma compatto, in fondo a destra) c'è solo con almeno un filtro; dopo il clic il focus torna a un campo |
+| Tabella | **Da 1280 px** (`hidden xl:block`): tabella vera con `classiTabella`, `th scope="col"` in maiuscolo piccolo (`tracking-wide uppercase whitespace-nowrap`) e larghezze dichiarate sulle colonne fisse, prima cella `th scope="row"` con il collegamento («Apri …» in `aria-label`), stato sempre come etichetta nella sua colonna, freccia in fondo. Al massimo cinque colonne: i dati secondari vanno sotto il principale nella stessa cella (data sotto il codice, punto sotto il titolo). Tutta la riga apre il dettaglio (`onClick` sulla riga che ignora collegamenti, pulsanti e testo selezionato); il collegamento vero resta uno, per tastiera e lettori di schermo |
+| Righe | **Sotto 1280 px** (`xl:hidden`): `ElencoRighe` con `classiRigaElenco`, come su telefono. Le due forme stanno nel documento insieme e il CSS ne mostra una (`display: none` toglie l'altra anche ai lettori di schermo); nei test di jsdom ci sono entrambe: cercare dentro `within(tabella)` |
+| Stati | Attesa: `Scheda aria-busy` con sagome di riga e «Caricamento…» `sr-only`. Errore: `AvvisoErrore`. **Nessun risultato** (ci sono filtri): una frase e l'invito a cambiarli. **Archivio vuoto** (nessun filtro): illustrazione, una frase, una riga che dice che cosa comparirà e, a chi può, l'azione per cominciare |
+| Stato nell'URL | `ricerca.ts` del modulo con `validateSearch` (solo valori riconosciuti, ordine fisso). La pagina parte dall'URL, tiene i filtri in uno stato locale (campi controllati, risposta immediata) e a ogni cambio riscrive l'URL con `navigate({ search, replace: true })` |
+
+### Pagina di dettaglio
+
+| Cosa | Come |
+|---|---|
+| Colonne | **Da 1024 px** `grid lg:grid-cols-[minmax(0,1fr)_17.5rem] xl:grid-cols-[minmax(0,1fr)_22rem] lg:items-start`: contenuto a sinistra, riepilogo a destra. Su telefono una colonna |
+| Ordine nel documento | Il riepilogo viene **prima** del contenuto (su telefono è in testa, i lettori di schermo sentono subito stato e azioni) e da 1024 px va a destra con `lg:col-start-2 lg:row-start-1`; il contenuto ha `lg:col-start-1 lg:row-start-1`. Niente copie nascoste: gli E2E cercano i testi con `getByText(...).first()` |
+| Riepilogo | Una regione con `aria-label` («Riepilogo»): etichette di stato, eventuale indicatore dei passi, la frase «Rilevata il … da …», una `dl` di voci (etichetta piccola sopra, valore sotto; due colonne), collegamenti alle cose collegate (riga da 48 px con icona e freccia), azioni a tutta larghezza con **un solo** pulsante primario. Resta fermo con `lg:sticky lg:top-22` (sotto la barra in alto) |
+| Riepilogo lungo | Se contiene le azioni può superare l'altezza della finestra: `lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pb-3`. Quando dentro si apre un modulo lungo (la firma) torna a scorrere con la pagina: `lg:has-[form]:static lg:has-[form]:max-h-none lg:has-[form]:overflow-visible` |
+| Indicatore dei passi | `pagine/nc/RiepilogoNc.tsx`, `Passi`: elenco ordinato con `aria-label`, passo attuale con `aria-current="step"`. Fatto: cerchio pieno con la spunta; attuale: cerchio con il punto e nome in evidenza; da fare: cerchio vuoto; in più il testo `sr-only` («fatto», «stato attuale», «da fare»). Blu della palette, non i colori di stato. Solo gli stati che esistono davvero, nell'ordine della macchina a stati |
+| Contenuto | Nell'ordine del lavoro, una scheda per argomento con il suo `h2` (`text-titolo-sezione`); i sottogruppi di un modulo lungo hanno un `h3` (`text-titolo-scheda`) sopra un divisore. Campi brevi (date, scelte) con `sm:max-w-xs`; il pulsante di invio non a tutta larghezza da 768 px (`md:min-w-40 md:self-start`) |
+| Cronologia | Elenco ordinato con un punto per voce e una linea che li unisce (`StoricoNc`, `Cronologia` della registrazione): data e autore in piccolo, poi il fatto. Niente bordo colorato a sinistra |
+| Moduli di creazione | `ContenitorePagina larghezza="stretta"`, una `Scheda` per sezione con `fieldset` e `legend` (`text-titolo-sezione`), invio a destra da 768 px |
+
+Nomi e testi cercati dagli E2E non cambiano: prima di spostare un testo si cerca in `e2e/test/`;
+un testo cercato con `getByText` senza `.first()` deve restare in **un solo** elemento della pagina
+(il titolo della non conformità, il motivo del ritardo, «Modifiche salvate.»).
+
 ## Tema scuro (F-247)
 
 - **Token:** in `tema.css` il blocco `:root[data-tema='scuro']` (solo `@media screen`: la stampa resta chiara, come i PDF) ridefinisce **ogni** token di colore e le variabili delle ombre e del vetro (F-260: blu notte della stessa tinta, primario Frosted Blue). Le utility Tailwind leggono le variabili, quindi le pagine non cambiano: niente `dark:` sparsi. Nel tema scuro il pulsante primario è chiaro; i toni restano verde/giallo/rosso/blu con testo chiaro su fondo scuro tenue.
@@ -120,7 +156,7 @@ piccolo, e l'intestazione ha solo il titolo.
 | `IndicatoreStato` (`stato`: ok · attenzione · critico) | Stati HACCP: **sempre simbolo + testo** |
 | `Badge` (`tono`, `icona` facoltativa) | Categorie e conteggi (bozza, in scadenza…), non gli stati HACCP |
 | `Scheda` (`spaziatura`: normale · nessuno), `IntestazioneScheda` (titolo h2/h3, descrizione, azioni) | Ogni blocco di contenuto |
-| `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 px), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina |
+| `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 · piena 1320 px, F-266), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina. `piena` per elenchi e dettagli, `stretta` per i moduli (un modulo non si allarga a 1320 px) |
 | `CampoTesto`, `Selezione`, `AreaTesto` (`errore`), `classiControllo()` | Controlli dei moduli; etichetta ed errore collegati da chi li usa (vedi `componenti/Campo.tsx`) |
 | `Avviso` (`tono`: info · attenzione · critico · successo; `role` facoltativo) — F-201 | Riquadri di messaggio (limiti, valori di esempio, errori, esiti) con simbolo + testo; `AvvisoErrore` e `AvvisoOk` lo usano |
 | `ElencoRighe` + `classiRigaElenco` — F-201 | Elenchi cliccabili dentro `Scheda spaziatura="nessuno"`: righe ≥ 48 px separate da divisori (Oggi, schede mobile dei registri) |

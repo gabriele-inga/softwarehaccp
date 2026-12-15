@@ -73,6 +73,65 @@ describe('firma elettronica semplice', () => {
     });
   });
 
+  it('F-266 (A-02): due clic ravvicinati su «Firma» mandano una sola richiesta', async () => {
+    let rispondi: (r: Response) => void = () => undefined;
+    fetchFinto.mockImplementation(
+      () =>
+        new Promise<Response>((ok) => {
+          rispondi = ok;
+        }),
+    );
+    const onFirmata = monta();
+    fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));
+    fireEvent.change(screen.getByLabelText('La tua password'), { target: { value: 'segreta' } });
+    const modulo = screen.getByRole('button', { name: 'Firma' }).closest('form');
+    if (!modulo) throw new Error('modulo della firma non trovato');
+    // Due invii nello stesso istante, prima che React ridisegni il pulsante disattivato.
+    fireEvent.submit(modulo);
+    fireEvent.submit(modulo);
+    await vi.waitFor(() => {
+      expect(fetchFinto).toHaveBeenCalledTimes(1);
+    });
+    // Durante l'invio il pulsante è disattivato e lo dice.
+    const inCorso = (await screen.findByRole('button', {
+      name: 'Firma in corso…',
+    })) as HTMLButtonElement;
+    expect(inCorso.disabled).toBe(true);
+    expect(inCorso.getAttribute('aria-busy')).toBe('true');
+    fireEvent.submit(modulo);
+    expect(fetchFinto).toHaveBeenCalledTimes(1);
+
+    rispondi(json(firmata, 201));
+    await vi.waitFor(() => {
+      expect(onFirmata).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchFinto).toHaveBeenCalledTimes(1);
+  });
+
+  it('F-266: resta disattivato finché chi usa la firma completa la sua azione', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Firma
+          tenantId={T}
+          sedeId={null}
+          entitaTipo="non_conformita"
+          entitaId={N}
+          azione="chiude"
+          riepilogo="Chiusura di NC-2026-0001"
+          onFirmata={vi.fn()}
+          occupato
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));
+    fireEvent.change(screen.getByLabelText('La tua password'), { target: { value: 'segreta' } });
+    const bottone = screen.getByRole('button', { name: 'Firma in corso…' }) as HTMLButtonElement;
+    expect(bottone.disabled).toBe(true);
+    const modulo = bottone.closest('form');
+    if (modulo) fireEvent.submit(modulo);
+    expect(fetchFinto).not.toHaveBeenCalled();
+  });
+
   it('password errata: messaggio chiaro, nessuna firma', async () => {
     fetchFinto.mockResolvedValue(
       json({ errore: { codice: 'RIAUTENTICAZIONE_FALLITA', messaggio: 'x' } }, 403),

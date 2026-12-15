@@ -1,8 +1,12 @@
 import type { CampoModello } from '@haccp/shared';
+import { classi } from '@haccp/ui';
 import { useTranslation } from 'react-i18next';
 import { valoreLeggibile } from '../compila/modulo-compila.js';
 
-/** Valori compilati con le etichette del modello; i campi fuori limite sono evidenziati. */
+/**
+ * Valori compilati con le etichette del modello; i campi fuori limite sono evidenziati. Con
+ * `compatti` (elenchi) ogni coppia scorre come testo e va a capo dove serve, senza colonne.
+ */
 export function Valori({
   campi,
   valori,
@@ -43,9 +47,16 @@ export function Valori({
                       })
                     : v.testo;
         return (
-          <div key={c.chiave} className={compatti ? 'flex gap-1' : 'contents'}>
-            <dt className="text-neutro-600">{c.etichetta}:</dt>
-            <dd className={fuori ? 'font-semibold text-tono-critico' : 'font-medium'}>
+          <div key={c.chiave} className={compatti ? 'min-w-0' : 'contents'}>
+            <dt className={classi('text-neutro-600', compatti && 'inline')}>
+              {c.etichetta}:{compatti ? ' ' : null}
+            </dt>
+            <dd
+              className={classi(
+                fuori ? 'font-semibold text-tono-critico' : 'font-medium',
+                compatti && 'inline',
+              )}
+            >
               {fuori ? <span aria-hidden="true">✕ </span> : null}
               {testo}
               {fuori ? <span className="sr-only"> ({t('fuoriLimite')})</span> : null}

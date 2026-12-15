@@ -255,6 +255,8 @@ describe('Pagina', () => {
     ['stretta', 'max-w-2xl'],
     ['normale', 'max-w-4xl'],
     ['larga', 'max-w-6xl'],
+    // F-266: 1320 px, la larghezza massima dell'app per elenchi e dettagli.
+    ['piena', 'max-w-[82.5rem]'],
   ] as const)('ContenitorePagina %s → %s', (larghezza, classe) => {
     const { container } = render(<ContenitorePagina larghezza={larghezza}>x</ContenitorePagina>);
     expect(container.firstElementChild?.className).toContain(classe);

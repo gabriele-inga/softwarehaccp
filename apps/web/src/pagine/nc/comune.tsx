@@ -12,6 +12,13 @@ export const dataOraNc = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso));
 
+/** Un giorno `AAAA-MM-GG` scritto all'italiana (`GG/MM/AAAA`), senza passare dal fuso orario. */
+export const giornoNc = (giorno: string) => giorno.split('-').reverse().join('/');
+
+/** Scheda scritta a mano (moduli e sezioni con il loro elemento): stesso vetro di `Scheda`. */
+export const classeSchedaNc =
+  'flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda md:p-5';
+
 /** Stato della NC con colore, simbolo e testo (docs/07: rosso = NC aperta). */
 export function StatoNcIndicatore({ stato }: { stato: StatoNc }) {
   const { t } = useTranslation('nc');
@@ -20,7 +27,7 @@ export function StatoNcIndicatore({ stato }: { stato: StatoNc }) {
   if (stato === 'chiusa') return <IndicatoreStato stato="ok">{testo}</IndicatoreStato>;
   if (stato === 'annullata')
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-tono-neutro-sfondo px-2 py-1 text-sm font-semibold text-tono-neutro">
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-tono-neutro-sfondo px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-tono-neutro">
         <span aria-hidden="true">–</span>
         <span>{testo}</span>
       </span>
