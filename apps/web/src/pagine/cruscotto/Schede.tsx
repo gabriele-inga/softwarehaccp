@@ -1,46 +1,27 @@
 import type { NonConformita, Oggi, Scadenza } from '@haccp/shared';
-import {
-  Badge,
-  classi,
-  classiRigaElenco,
-  ElencoRighe,
-  IndicatoreStato,
-  RiquadroIcona,
-  Scheletro,
-} from '@haccp/ui';
+import { Badge, classi, classiRigaElenco, ElencoRighe, IndicatoreStato } from '@haccp/ui';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  ArrowRight,
-  Calendar,
-  ClipboardList,
-  FileText,
-  FlaskConical,
-  Gauge,
-  GraduationCap,
-  ShieldCheck,
-  TriangleAlert,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { ArrowRight, Calendar, ClipboardList, TriangleAlert } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { RigaScadenza } from '../../componenti/RigaScadenza.js';
+import {
+  classeCollegamentoScheda as classeCollegamento,
+  SchedaElenco,
+  VuotoElenco as Vuoto,
+} from '../../componenti/SchedaElenco.js';
 import { useDesktop } from '../../componenti/useDesktop.js';
 import {
   IllustrazioneCalendario,
   IllustrazioneControlli,
   IllustrazionePiano,
 } from '../../componenti/illustrazioni/index.js';
-import { dataIt } from '../documenti/comune.js';
 import { dataOraNc } from '../nc/comune.js';
 import { IndicatoreGravita } from '../nc/PaginaGravita.js';
 
 /** Righe mostrate in ogni scheda: il resto si apre dal collegamento in alto. */
 const RIGHE = 5;
-
-const classeCollegamento =
-  'inline-flex min-h-tocco min-w-tocco shrink-0 items-center justify-end rounded-md text-sm font-semibold whitespace-nowrap text-accento hover:text-accento-scuro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-8';
 
 const ora = (iso: string) =>
   new Intl.DateTimeFormat('it-IT', {
@@ -49,169 +30,10 @@ const ora = (iso: string) =>
     minute: '2-digit',
   }).format(new Date(iso));
 
-/**
- * Scheda di contenuto del cruscotto (linee guida §7.3): intestazione con icona, titolo e
- * collegamento a destra, poi le righe. Con `inAttesa` mostra tre sagome di riga.
- */
-function SchedaElenco({
-  titolo,
-  Icona,
-  conteggio,
-  collegamento,
-  errore,
-  inAttesa,
-  className,
-  children,
-}: {
-  titolo: string;
-  Icona: LucideIcon;
-  /** Quante voci ci sono in tutto, accanto al titolo. */
-  conteggio?: number | undefined;
-  collegamento?: ReactNode;
-  errore?: unknown;
-  inAttesa: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation('comune');
-  const idTitolo = useId();
-  return (
-    <section
-      aria-labelledby={idTitolo}
-      aria-busy={inAttesa}
-      className={classi(
-        'flex min-w-0 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda',
-        className,
-      )}
-    >
-      <header className="flex min-h-13 items-center gap-2.5 border-b border-primario/10 px-4 py-1">
-        <Icona aria-hidden="true" className="size-[1.125rem] shrink-0 text-accento" />
-        <h2 id={idTitolo} className="min-w-0 text-titolo-scheda">
-          {titolo}
-        </h2>
-        {conteggio !== undefined && conteggio > 0 ? <Badge>{conteggio}</Badge> : null}
-        <span className="flex-1" />
-        {collegamento}
-      </header>
-      {errore ? <AvvisoErrore errore={errore} className="m-4" /> : null}
-      {inAttesa ? (
-        <div className="flex flex-col gap-4 p-4">
-          <span className="sr-only">{t('caricamento')}</span>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="flex items-center gap-3">
-              <Scheletro className="size-8 shrink-0" />
-              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <Scheletro className="h-3.5 w-2/3" />
-                <Scheletro className="h-3 w-1/3" />
-              </span>
-            </span>
-          ))}
-        </div>
-      ) : (
-        children
-      )}
-    </section>
-  );
-}
-
-/** Stato vuoto di una scheda: piccola illustrazione e una frase che dice che cosa comparirà. */
-function Vuoto({ illustrazione, children }: { illustrazione: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-1 items-center gap-3 p-4">
-      {illustrazione}
-      <p className="text-sm text-neutro-600">{children}</p>
-    </div>
-  );
-}
-
 /** Riga finale «Ci sono altre N…»: il resto dell'elenco sta nella pagina del collegamento. */
 function Altre({ children }: { children: ReactNode }) {
   return (
     <p className="border-t border-primario/10 px-4 py-2.5 text-sm text-neutro-600">{children}</p>
-  );
-}
-
-const ICONE_SCADENZA: Record<Scadenza['tipo'], LucideIcon> = {
-  documento: FileText,
-  manutenzione: Wrench,
-  formazione: GraduationCap,
-  strumento: Gauge,
-  riesame: ShieldCheck,
-  analisi: FlaskConical,
-};
-
-/** Collegamento alla pagina della scadenza secondo il tipo (come in Documenti). */
-function CollegamentoScadenza({
-  tenantId,
-  scadenza: s,
-  children,
-}: {
-  tenantId: string;
-  scadenza: Scadenza;
-  children: ReactNode;
-}) {
-  const className = classi(classiRigaElenco, 'justify-start');
-  if (s.tipo === 'manutenzione' && s.attrezzaturaId && s.sedeId)
-    return (
-      <Link
-        to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
-        params={{ tenantId, sedeId: s.sedeId, attrezzaturaId: s.attrezzaturaId }}
-        className={className}
-      >
-        {children}
-      </Link>
-    );
-  if (s.tipo === 'strumento' && s.sedeId)
-    return (
-      <Link
-        to="/t/$tenantId/strumenti/$sedeId/$strumentoId"
-        params={{ tenantId, sedeId: s.sedeId, strumentoId: s.id }}
-        className={className}
-      >
-        {children}
-      </Link>
-    );
-  if (s.tipo === 'analisi' && s.sedeId)
-    return (
-      <Link
-        to="/t/$tenantId/analisi/$sedeId/$voceId"
-        params={{ tenantId, sedeId: s.sedeId, voceId: s.id }}
-        className={className}
-      >
-        {children}
-      </Link>
-    );
-  if (s.tipo === 'riesame')
-    return (
-      <Link
-        to="/t/$tenantId/piano/$pianoId/riesame"
-        params={{ tenantId, pianoId: s.id }}
-        className={className}
-      >
-        {children}
-      </Link>
-    );
-  if (s.tipo === 'formazione')
-    return (
-      <Link to="/t/$tenantId/formazione" params={{ tenantId }} className={className}>
-        {children}
-      </Link>
-    );
-  if (s.tipo === 'documento')
-    return (
-      <Link
-        to="/t/$tenantId/documenti/$documentoId"
-        params={{ tenantId, documentoId: s.id }}
-        className={className}
-      >
-        {children}
-      </Link>
-    );
-  // Tipo senza una pagina propria da qui: l'elenco completo è in Documenti.
-  return (
-    <Link to="/t/$tenantId/documenti" params={{ tenantId }} className={className}>
-      {children}
-    </Link>
   );
 }
 
@@ -257,35 +79,11 @@ export function InScadenza({
       ) : null}
       {tutte.length > 0 ? (
         <ElencoRighe className="divide-primario/10">
-          {tutte.slice(0, RIGHE).map((s) => {
-            const Icona = ICONE_SCADENZA[s.tipo];
-            return (
-              <li key={`${s.tipo}-${s.id}`}>
-                <CollegamentoScadenza tenantId={tenantId} scadenza={s}>
-                  <RiquadroIcona colore="ambra" dimensione="piccolo">
-                    <Icona />
-                  </RiquadroIcona>
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-sm font-semibold">{s.titolo}</span>
-                    <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                      <span className="text-xs text-neutro-600">
-                        {t(`inScadenza.tipi.${s.tipo}`)}
-                      </span>
-                      {s.stato === 'scaduto' ? (
-                        <IndicatoreStato stato="critico" className="px-2 text-xs">
-                          {t('inScadenza.scaduto', { data: dataIt(s.scadenza) })}
-                        </IndicatoreStato>
-                      ) : (
-                        <IndicatoreStato stato="attenzione" className="px-2 text-xs">
-                          {t('inScadenza.scade', { data: dataIt(s.scadenza) })}
-                        </IndicatoreStato>
-                      )}
-                    </span>
-                  </span>
-                </CollegamentoScadenza>
-              </li>
-            );
-          })}
+          {tutte.slice(0, RIGHE).map((s) => (
+            <li key={`${s.tipo}-${s.id}`}>
+              <RigaScadenza tenantId={tenantId} scadenza={s} />
+            </li>
+          ))}
         </ElencoRighe>
       ) : null}
       {tutte.length > RIGHE ? (

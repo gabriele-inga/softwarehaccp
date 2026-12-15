@@ -1,4 +1,7 @@
-/** Archivio documenti (F-055): elenco con filtri, nuovo documento con file, categorie. */
+/**
+ * Archivio documenti (F-055): nuovo documento con file, versioni, approvazione, categorie.
+ * F-263: pagina a card per tipo, elenco del tipo con lo stato nell'URL, strumenti, scadenze.
+ */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -70,7 +73,13 @@ const sede = {
 };
 
 const C1 = 'c10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const C2 = 'c20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const C3 = 'c30c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const C4 = 'c40c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const D1 = 'd10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const D2 = 'd20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const D3 = 'd30c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const D4 = 'd40c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const F1 = 'f10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const categoria = {
   id: C1,
@@ -117,13 +126,43 @@ const documento = {
   versioneCorrente: versione,
   modificabile: true,
 };
+const scadenzeDemo = [
+  {
+    tipo: 'documento',
+    id: D1,
+    titolo: 'Contratto disinfestazione',
+    sedeId: null,
+    scadenza: '2026-10-10',
+    stato: 'in_scadenza',
+  },
+  {
+    tipo: 'manutenzione',
+    id: 'b9b9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+    attrezzaturaId: 'a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+    titolo: 'Forno: Taratura',
+    sedeId: S,
+    scadenza: '2026-09-20',
+    stato: 'scaduto',
+  },
+];
 let corpi: { k: string; corpo: unknown }[] = [];
 let richieste: string[] = [];
-function rispondi(livello = 'gestione') {
+interface DatiFinti {
+  categorie?: unknown[];
+  documenti?: unknown[];
+  scadenze?: unknown[];
+  /** Livello di `export` (i moduli da stampare). */
+  esportazione?: string;
+}
+function rispondi(livello = 'gestione', dati: DatiFinti = {}) {
   const ctx = {
     ...contesto,
     ruolo: 'admin',
-    permessi: { ...contesto.permessi, documenti: { livello, approvazione: true } },
+    permessi: {
+      ...contesto.permessi,
+      documenti: { livello, approvazione: true },
+      export: { livello: dati.esportazione ?? 'scrittura', approvazione: false },
+    },
   };
   // Come l'api: modificabile solo con la scrittura sui documenti.
   const doc = { ...documento, modificabile: livello !== 'lettura' };
@@ -137,32 +176,10 @@ function rispondi(livello = 'gestione') {
       'GET /me': () => json(me),
       'GET /contesto': () => json(ctx),
       'GET /sedi': () => json({ sedi: [sede] }),
-      'GET /categorie-documento': () => json({ categorie: [categoria] }),
-      'POST /categorie-documento': () =>
-        json({ ...categoria, id: 'c20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f', nome: 'Procedure' }, 201),
-      'GET /documenti': () => json({ documenti: [doc] }),
-      'GET /scadenze': () =>
-        json({
-          scadenze: [
-            {
-              tipo: 'documento',
-              id: D1,
-              titolo: 'Contratto disinfestazione',
-              sedeId: null,
-              scadenza: '2026-10-10',
-              stato: 'in_scadenza',
-            },
-            {
-              tipo: 'manutenzione',
-              id: 'b9b9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
-              attrezzaturaId: 'a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
-              titolo: 'Forno: Taratura',
-              sedeId: S,
-              scadenza: '2026-09-20',
-              stato: 'scaduto',
-            },
-          ],
-        }),
+      'GET /categorie-documento': () => json({ categorie: dati.categorie ?? [categoria] }),
+      'POST /categorie-documento': () => json({ ...categoria, id: C2, nome: 'Procedure' }, 201),
+      'GET /documenti': () => json({ documenti: dati.documenti ?? [doc] }),
+      'GET /scadenze': () => json({ scadenze: dati.scadenze ?? scadenzeDemo }),
       [`GET /documenti/${D1}`]: () =>
         json({ documento: doc, versioni: [bozza, versione], approvabile: livello === 'gestione' }),
       'POST /file/upload-url': () =>
@@ -220,31 +237,64 @@ beforeEach(() => {
 });
 
 describe('documenti', () => {
-  it('elenco con stato della scadenza e filtri; dettaglio con download', async () => {
+  it('card dei tipi e scadenze; elenco del tipo con filtri; dettaglio con download', async () => {
     rispondi();
-    await apriPagina(`/t/${T}/documenti`);
-    const voce = await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' });
+    const { router } = await apriPagina(`/t/${T}/documenti`);
     const rinnovi = await screen.findByRole('region', { name: 'In scadenza o scaduti' });
-    expect(within(rinnovi).getByText('in scadenza il 10/10/2026')).toBeDefined();
+    const riga = (await within(rinnovi).findByText('Contratto disinfestazione')).closest('a');
+    expect(riga?.getAttribute('href')).toBe(`/t/${T}/documenti/${D1}`);
+    expect(within(rinnovi).getByText('scade il 10/10/2026')).toBeDefined();
     // F-157: anche le manutenzioni, con il link alla scheda dell'attrezzatura.
+    const forno = within(rinnovi).getByText('Forno: Taratura').closest('a');
+    expect(forno?.getAttribute('href')).toBe(
+      `/t/${T}/attrezzature/${S}/a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+    );
+    expect(within(forno as HTMLElement).getByText('Manutenzione')).toBeDefined();
+    expect(within(forno as HTMLElement).getByText('scaduto il 20/09/2026')).toBeDefined();
+    // Nella vista a card non ci sono i filtri: l'elenco si apre da una card.
+    expect(screen.queryByLabelText('Cerca per titolo')).toBeNull();
+    expect(screen.queryByLabelText('Scadenza')).toBeNull();
+    const esitoCard = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
     expect(
-      within(rinnovi)
-        .getByText('Manutenzione · Forno: Taratura')
-        .closest('a')
-        ?.getAttribute('href'),
-    ).toBe(`/t/${T}/attrezzature/${S}/a9a9c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f`);
+      esitoCard.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    fireEvent.click(await screen.findByRole('link', { name: /^Tutti i documenti/ }));
+    // Prima il titolo dell'elenco: la stessa riga «Apri …» c'è anche tra gli ultimi caricati.
+    await screen.findByRole('heading', { level: 1, name: 'Tutti i documenti' });
+    const voce = screen.getByRole('link', { name: 'Apri Contratto disinfestazione' });
     expect(within(voce).getByText('in scadenza il 10/10/2026')).toBeDefined();
+    expect(within(voce).getByText('Contratti')).toBeDefined();
+    expect(within(voce).getByText('Tutta l’azienda')).toBeDefined();
+    expect(within(voce).getByText('Versione 1')).toBeDefined();
+    // Le scadenze stanno nella vista a card, non due volte.
+    expect(screen.queryByRole('region', { name: 'In scadenza o scaduti' })).toBeNull();
+
     fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'scaduto' } });
     fireEvent.click(screen.getByLabelText('Solo documenti aziendali'));
     await waitFor(() => {
-      expect(richieste).toContain('GET /documenti?sede=aziendali&scadenza=scaduto');
+      expect(router.state.location.search).toEqual({
+        tipo: 'tutti',
+        scadenza: 'scaduto',
+        aziendali: true,
+      });
     });
+    expect(await screen.findByText('Nessun documento con questi filtri.')).toBeDefined();
+    expect(screen.getByText('0 su 1 documento')).toBeDefined();
+    // I filtri lavorano sull'elenco già arrivato: una sola richiesta, senza filtri di ricerca.
+    expect(richieste.filter((r) => r.startsWith('GET /documenti'))).toEqual([
+      `GET /documenti?sede=${S}`,
+    ]);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'in_scadenza' } });
     fireEvent.click(await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' }));
     // F-237: il file si apre nel visualizzatore; nessun URL firmato chiesto prima.
     expect(await screen.findByRole('button', { name: 'Apri contratto.pdf' })).toBeDefined();
@@ -297,10 +347,27 @@ describe('documenti', () => {
     });
   });
 
-  it('solo lettura: nessun "Nuovo documento", nessuna voce categorie', async () => {
-    rispondi('lettura');
+  it('solo lettura: nessuna azione di scrittura nelle card né nell’elenco', async () => {
+    rispondi('lettura', {
+      categorie: [categoria, { ...categoria, id: C2, nome: 'Procedure' }],
+    });
     await apriPagina(`/t/${T}/documenti`);
-    await screen.findByRole('link', { name: 'Apri Contratto disinfestazione' });
+    const tipi = await screen.findByRole('region', { name: 'Per tipo' });
+    const vuota = (
+      await within(tipi).findByRole('link', { name: 'Procedure: Nessun documento' })
+    ).closest('li') as HTMLElement;
+    expect(within(vuota).queryByText('Carica il primo')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Nuovo documento' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Scrivi un documento' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Categorie dei documenti' })).toBeNull();
+    // Gli strumenti di consultazione restano.
+    const strumenti = screen.getByRole('region', { name: 'Strumenti' });
+    expect(within(strumenti).getByRole('link', { name: 'Manuale HACCP' })).toBeDefined();
+    expect(within(strumenti).getByRole('link', { name: 'Modelli di documento' })).toBeDefined();
+
+    fireEvent.click(within(tipi).getByRole('link', { name: 'Procedure: Nessun documento' }));
+    expect(await screen.findByText('Ancora nessun documento di questo tipo.')).toBeDefined();
+    expect(screen.queryByText(/Per caricare il primo/)).toBeNull();
     expect(screen.queryByRole('link', { name: 'Nuovo documento' })).toBeNull();
   });
 
@@ -371,5 +438,291 @@ describe('documenti', () => {
     await apriPagina(`/t/${T}/documenti/${D1}`);
     await screen.findByText('Versione 2 · in attesa di approvazione');
     expect(screen.queryByRole('button', { name: 'Approva' })).toBeNull();
+  });
+});
+
+describe('documenti a card per tipo (F-263)', () => {
+  const scaduto = {
+    ...documento,
+    id: D2,
+    titolo: 'Contratto analisi acqua',
+    scadenza: '2026-09-01',
+    statoScadenza: 'scaduto',
+  };
+  const procedura = {
+    ...documento,
+    id: D3,
+    sedeId: S,
+    categoria: { id: C2, nome: 'Procedure' },
+    titolo: 'Pulizia del banco',
+    scadenza: null,
+    statoScadenza: 'nessuna',
+    versioneCorrente: { ...versione, numero: 3, caricataIl: '2026-10-02T08:00:00.000Z' },
+  };
+  const inBozza = {
+    ...documento,
+    id: D4,
+    categoria: { id: C2, nome: 'Procedure' },
+    titolo: 'Lavaggio delle mani',
+    scadenza: null,
+    statoScadenza: 'nessuna',
+    versioneCorrente: null,
+  };
+  const categorie = [
+    categoria,
+    { ...categoria, id: C2, nome: 'Procedure' },
+    { ...categoria, id: C3, nome: 'Analisi di laboratorio' },
+    { ...categoria, id: C4, nome: 'Vecchie carte', attiva: false },
+  ];
+  const documenti = [documento, scaduto, procedura, inBozza];
+
+  it('una card per tipo con il numero di documenti e le etichette di scadenza', async () => {
+    rispondi('gestione', { categorie, documenti });
+    await apriPagina(`/t/${T}/documenti`);
+    const tipi = await screen.findByRole('region', { name: 'Per tipo' });
+    const card = async (nome: string) =>
+      (await within(tipi).findByRole('link', { name: nome })).closest('li') as HTMLElement;
+
+    // La prima card è «Tutti i documenti».
+    const tutti = await card('Tutti i documenti: 4 documenti, 1 scaduto, 1 in scadenza');
+    expect(tutti).toBe(within(tipi).getAllByRole('listitem')[0]);
+    expect(within(tutti).getByRole('link').getAttribute('href')).toBe(
+      `/t/${T}/documenti?tipo=tutti`,
+    );
+
+    const contratti = await card('Contratti: 2 documenti, 1 scaduto, 1 in scadenza');
+    expect(contratti.dataset['tipo']).toBe('contratto');
+    expect(within(contratti).getByText('2 documenti')).toBeDefined();
+    // Stato mai affidato al solo colore: simbolo e testo.
+    const etichetta = within(contratti).getByText('1 scaduto').closest('[data-stato]');
+    expect(etichetta?.getAttribute('data-stato')).toBe('critico');
+    expect(etichetta?.textContent).toBe('✕1 scaduto');
+    expect(within(contratti).getByText('1 in scadenza').closest('[data-stato]')?.textContent).toBe(
+      '!1 in scadenza',
+    );
+    expect(within(contratti).getByRole('link').getAttribute('href')).toBe(
+      `/t/${T}/documenti?tipo=${C1}`,
+    );
+
+    const procedure = await card('Procedure: 2 documenti');
+    expect(procedure.dataset['tipo']).toBe('procedura');
+    expect(procedure.querySelector('[data-stato]')).toBeNull();
+
+    // Tipo senza documenti: visibile, attenuato, con l'invito a caricare per chi scrive.
+    const analisi = await card('Analisi di laboratorio: Nessun documento');
+    expect(analisi.dataset['tipo']).toBe('analisi');
+    expect(analisi.hasAttribute('data-vuoto')).toBe(true);
+    expect(within(analisi).getByText('Carica il primo')).toBeDefined();
+    // La categoria disattivata e vuota non ha una card.
+    expect(within(tipi).queryByText('Vecchie carte')).toBeNull();
+    expect(within(tipi).getAllByRole('heading', { level: 3 })).toHaveLength(4);
+
+    // Riga di contesto: sede, documenti e quanti sono da rinnovare.
+    expect(screen.getByText('Via Roma 1 · 4 documenti · 2 da rinnovare')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Categorie dei documenti' })).toBeDefined();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('strumenti come card con i nomi di sempre, ognuno una volta sola', async () => {
+    rispondi('gestione', { categorie, documenti });
+    await apriPagina(`/t/${T}/documenti`);
+    const strumenti = await screen.findByRole('region', { name: 'Strumenti' });
+    const attesi = [
+      ['Manuale HACCP', `/t/${T}/documenti/manuale`],
+      ['Modelli di documento', `/t/${T}/documenti/modelli`],
+      ['Moduli da stampare', `/t/${T}/moduli`],
+      ['Scrivi un documento', `/t/${T}/documenti/scrivi`],
+    ] as const;
+    expect(within(strumenti).getAllByRole('link')).toHaveLength(attesi.length);
+    const main = screen.getByRole('main');
+    for (const [nome, href] of attesi) {
+      // Un solo collegamento con quel nome in tutto il contenuto (gli E2E lo cercano così).
+      const link = within(main).getByRole('link', { name: nome });
+      expect(link.getAttribute('href')).toBe(href);
+      expect(strumenti.contains(link)).toBe(true);
+    }
+    expect(within(main).getAllByRole('link', { name: 'Nuovo documento' })).toHaveLength(1);
+    cleanup();
+
+    // Chi non può esportare non vede i moduli da stampare (come nel menu).
+    rispondi('gestione', { categorie, documenti, esportazione: 'lettura' });
+    await apriPagina(`/t/${T}/documenti`);
+    const senza = await screen.findByRole('region', { name: 'Strumenti' });
+    expect(within(senza).queryByRole('link', { name: 'Moduli da stampare' })).toBeNull();
+    expect(within(senza).getByRole('link', { name: 'Scrivi un documento' })).toBeDefined();
+  });
+
+  it('ultimi caricati: dalla versione in vigore più recente, senza chi attende l’approvazione', async () => {
+    rispondi('gestione', { categorie, documenti });
+    await apriPagina(`/t/${T}/documenti`);
+    const recenti = await screen.findByRole('region', { name: 'Ultimi caricati' });
+    const righe = within(recenti).getAllByRole('link');
+    expect(righe.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Apri Pulizia del banco',
+      'Apri Contratto disinfestazione',
+      'Apri Contratto analisi acqua',
+    ]);
+    expect(within(righe[0] as HTMLElement).getByText('02/10/2026 · Marco')).toBeDefined();
+    expect(within(righe[0] as HTMLElement).getByText('Via Roma 1')).toBeDefined();
+    // La riga è descritta dai suoi dettagli anche per chi non la vede.
+    const descritta = document.getElementById(righe[1]?.getAttribute('aria-describedby') ?? '');
+    expect(descritta?.textContent).toContain('in scadenza il 10/10/2026');
+  });
+
+  it('il tipo aperto e i filtri stanno nell’URL: ricaricando si resta lì', async () => {
+    rispondi('gestione', { categorie, documenti });
+    const { router } = await apriPagina(`/t/${T}/documenti?tipo=${C1}&scadenza=in_scadenza`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contratti' })).toBeDefined();
+    expect(await screen.findByText('2 documenti · 1 scaduto · 1 in scadenza')).toBeDefined();
+    const percorso = screen.getByRole('navigation', { name: 'Percorso' });
+    expect(within(percorso).getByRole('link', { name: 'Documenti' }).getAttribute('href')).toBe(
+      `/t/${T}/documenti`,
+    );
+    expect(within(percorso).getByText('Contratti').getAttribute('aria-current')).toBe('page');
+    // I campi partono dall'URL e l'elenco è già filtrato.
+    expect((screen.getByLabelText('Scadenza') as HTMLSelectElement).value).toBe('in_scadenza');
+    expect((screen.getByLabelText('Categoria') as HTMLSelectElement).value).toBe(C1);
+    const elenco = () =>
+      screen.queryAllByRole('link', { name: /^Apri / }).map((r) => r.getAttribute('aria-label'));
+    expect(elenco()).toEqual(['Apri Contratto disinfestazione']);
+    expect(screen.getByText('1 su 2 documenti')).toBeDefined();
+
+    // Ricerca per titolo, senza badare a maiuscole e accenti.
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Cerca per titolo'), { target: { value: ' ACQUA ' } });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ tipo: C1, q: 'ACQUA' });
+    });
+    await waitFor(() => {
+      expect(elenco()).toEqual(['Apri Contratto analisi acqua']);
+    });
+
+    // «Togli i filtri» svuota anche i campi.
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ tipo: C1 });
+    });
+    expect((screen.getByLabelText('Cerca per titolo') as HTMLInputElement).value).toBe('');
+    await waitFor(() => {
+      expect(elenco()).toHaveLength(2);
+    });
+
+    // Cambio del tipo dall'elenco: cambiano titolo e documenti, i filtri restano.
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: C2 } });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Procedure' })).toBeDefined();
+    expect(router.state.location.search).toEqual({ tipo: C2 });
+    const bozza = screen.getByRole('link', { name: 'Apri Lavaggio delle mani' });
+    expect(within(bozza).getByText('in approvazione')).toBeDefined();
+    // Nell'elenco di un solo tipo la colonna del tipo non serve.
+    expect(within(bozza).queryByText('Procedure')).toBeNull();
+
+    // Ritorno a tutti i tipi.
+    fireEvent.click(screen.getByRole('link', { name: 'Torna a tutti i tipi' }));
+    expect(await screen.findByRole('region', { name: 'Per tipo' })).toBeDefined();
+    expect(router.state.location.search).toEqual({});
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('archivio vuoto: illustrazione e invito a chi scrive, solo testo a chi legge', async () => {
+    rispondi('scrittura', { categorie, documenti: [], scadenze: [] });
+    await apriPagina(`/t/${T}/documenti`);
+    const vuoto = await screen.findByRole('region', { name: 'L’archivio è ancora vuoto' });
+    expect(vuoto.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(
+      within(vuoto).getByRole('link', { name: 'Carica il primo documento' }).getAttribute('href'),
+    ).toBe(`/t/${T}/documenti/nuovo`);
+    expect(
+      within(vuoto).getByRole('link', { name: 'Parti dal manuale' }).getAttribute('href'),
+    ).toBe(`/t/${T}/documenti/manuale`);
+    // Niente card dei tipi né «Ultimi caricati»; le scadenze dicono che non c'è nulla.
+    expect(screen.queryByRole('region', { name: 'Per tipo' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Ultimi caricati' })).toBeNull();
+    expect(screen.getByText('Via Roma 1 · Nessun documento')).toBeDefined();
+    expect(await screen.findByText(/Niente in scadenza/)).toBeDefined();
+    cleanup();
+
+    rispondi('lettura', { categorie, documenti: [], scadenze: [] });
+    await apriPagina(`/t/${T}/documenti`);
+    const lettura = await screen.findByRole('region', { name: 'L’archivio è ancora vuoto' });
+    expect(
+      within(lettura).getByText('Non ci sono ancora documenti per questa sede.'),
+    ).toBeDefined();
+    expect(within(lettura).queryByRole('link')).toBeNull();
+  });
+
+  it('caricamento: sagome al posto delle card finché i documenti non arrivano', async () => {
+    rispondi('gestione', { categorie, documenti });
+    const vera = fetchFinto.getMockImplementation();
+    let sblocca: () => void = () => undefined;
+    const attesa = new Promise<void>((risolvi) => {
+      sblocca = risolvi;
+    });
+    fetchFinto.mockImplementation(async (url, init) => {
+      if (/\/documenti(\?|$)/.test(String(url))) await attesa;
+      if (!vera) throw new TypeError('fetch non preparata');
+      return vera(url, init);
+    });
+    await apriPagina(`/t/${T}/documenti`);
+    // Il titolo c'è subito; al posto delle card le sagome, annunciate come caricamento.
+    const tipi = screen.getByRole('region', { name: 'Per tipo' });
+    const griglia = within(tipi).getByRole('list');
+    expect(griglia.getAttribute('aria-busy')).toBe('true');
+    expect(griglia.querySelectorAll('[data-scheletro]').length).toBeGreaterThan(0);
+    expect(within(griglia).getByText('Caricamento…')).toBeDefined();
+    expect(within(tipi).queryByRole('link')).toBeNull();
+    sblocca();
+    expect(await within(tipi).findByRole('link', { name: /^Tutti i documenti: 4/ })).toBeDefined();
+    expect(tipi.querySelector('[data-scheletro]')).toBeNull();
+  });
+
+  it('errore dell’elenco: avviso al posto delle card, gli strumenti restano', async () => {
+    rispondi('gestione', { categorie, documenti });
+    const vera = fetchFinto.getMockImplementation();
+    fetchFinto.mockImplementation((url, init) => {
+      if (/\/documenti(\?|$)/.test(String(url)))
+        // Un 4xx non viene ritentato: l'avviso compare subito.
+        return Promise.resolve(
+          json({ errore: { codice: 'PERMESSO_NEGATO', messaggio: 'Non hai il permesso' } }, 403),
+        );
+      if (!vera) return Promise.reject(new TypeError('fetch non preparata'));
+      return vera(url, init);
+    });
+    await apriPagina(`/t/${T}/documenti`);
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Per tipo' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Strumenti' })).toBeDefined();
+  });
+
+  it('scadenze lunghe: le prime righe e «Mostra tutte»', async () => {
+    const scadenze = Array.from({ length: 8 }, (_, i) => ({
+      tipo: 'documento',
+      id: `d${String(i)}0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f`,
+      titolo: `Attestato ${String(i + 1)}`,
+      sedeId: null,
+      scadenza: `2026-10-1${String(i)}`,
+      stato: 'in_scadenza',
+    }));
+    rispondi('gestione', { categorie, documenti, scadenze });
+    await apriPagina(`/t/${T}/documenti`);
+    const rinnovi = await screen.findByRole('region', { name: 'In scadenza o scaduti' });
+    const mostra = await within(rinnovi).findByRole('button', { name: 'Mostra tutte (8)' });
+    expect(mostra.getAttribute('aria-expanded')).toBe('false');
+    expect(within(rinnovi).getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(mostra);
+    expect(within(rinnovi).getAllByRole('listitem')).toHaveLength(8);
+    const meno = within(rinnovi).getByRole('button', { name: 'Mostra meno' });
+    expect(meno.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(meno.getAttribute('aria-controls') ?? '')).toBe(
+      within(rinnovi).getByRole('list'),
+    );
+    cleanup();
+
+    // Con una sola riga in più si vedono tutte: niente pulsante per scoprirne una.
+    rispondi('gestione', { categorie, documenti, scadenze: scadenze.slice(0, 6) });
+    await apriPagina(`/t/${T}/documenti`);
+    const corto = await screen.findByRole('region', { name: 'In scadenza o scaduti' });
+    await within(corto).findByText('Attestato 6');
+    expect(within(corto).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(corto).queryByRole('button')).toBeNull();
   });
 });

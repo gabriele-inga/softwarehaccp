@@ -192,7 +192,8 @@ function SchedeVoce({ tenantId }: { tenantId: string }) {
           key={pagina.to}
           to={pagina.to as PercorsoAzienda}
           params={{ tenantId }}
-          activeOptions={{ exact: true }}
+          // I parametri di ricerca non cambiano pagina (F-263: il tipo aperto in Documenti).
+          activeOptions={{ exact: true, includeSearch: false }}
           className="inline-flex min-h-tocco shrink-0 items-center rounded-md px-3 text-sm font-medium text-neutro-700 hover:bg-superficie/60 md:min-h-9"
           activeProps={{
             className: 'bg-superficie font-semibold text-neutro-900 shadow-voce-attiva',
