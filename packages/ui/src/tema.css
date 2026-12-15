@@ -101,6 +101,10 @@
   --shadow-pulsante-scuro:
     inset 0 1px 0 0 var(--ombra-primario-luce), 0 8px 16px -10px var(--ombra-primario);
   --shadow-voce-attiva: inset 0 0 0 1px var(--ombra-voce-bordo), 0 6px 14px -10px var(--ombra-voce);
+  /* F-270: ciò che si apre sopra la pagina (pannello laterale, pannellini, menu di riga). */
+  --shadow-pannello:
+    inset 0 0 0 1px var(--vetro-bordo), 0 1px 2px 0 var(--ombra-linea),
+    0 24px 48px -16px var(--ombra-pannello);
 
   /* Tipografia (scala ridotta, densità da gestionale) */
   --text-titolo-pagina: 1.625rem;
@@ -136,6 +140,27 @@
   --ease-uscita: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-comparsa: comparsa 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-dissolvenza: dissolvenza 200ms ease-out both;
+  /* F-270: pannello laterale, da destra su desktop e dal basso sul telefono. */
+  --animate-pannello-destra: pannello-destra 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-pannello-basso: pannello-basso 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes pannello-destra {
+    from {
+      transform: translateX(calc(100% + 0.75rem));
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes pannello-basso {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
 
   @keyframes comparsa {
     from {
@@ -239,6 +264,7 @@
     --ombra-primario: rgb(0 0 0 / 0.8);
     --ombra-voce-bordo: rgb(255 255 255 / 0.12);
     --ombra-voce: transparent;
+    --ombra-pannello: rgb(0 0 0 / 0.8);
 
     --sfondo-pagina:
       radial-gradient(58% 48% at 10% 0%, rgb(39 81 134 / 0.55), transparent 70%),
@@ -279,6 +305,7 @@
     --ombra-primario: rgb(39 81 134 / 0.9);
     --ombra-voce-bordo: rgb(255 255 255 / 0.9);
     --ombra-voce: rgb(39 81 134 / 0.5);
+    --ombra-pannello: rgb(16 41 74 / 0.45);
 
     /* F-262: banner (linee guida §2.4 e §7.6): dal Dusk Blue al Baltic Blue, con due luci. */
     --sfumatura-banner: linear-gradient(112deg, #275186 0%, #2d5a90 45%, #3a6999 100%);
@@ -348,6 +375,7 @@
     --ombra-primario: rgb(39 81 134 / 0.9);
     --ombra-voce-bordo: rgb(255 255 255 / 0.9);
     --ombra-voce: rgb(39 81 134 / 0.5);
+    --ombra-pannello: rgb(16 41 74 / 0.45);
   }
 }
 
