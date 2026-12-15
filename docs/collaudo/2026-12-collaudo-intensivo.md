@@ -360,3 +360,12 @@ Chi usa la stessa demo li trova. `pnpm demo:reset` li cancella.
   password della demo.
 - Dispositivo «Tablet collaudo», revocato.
 - Un'esportazione PDF dei registri; tutte le notifiche di Giulia segnate come lette.
+
+## 7. Stato delle correzioni
+
+| ID | Stato | Dove | Data |
+|---|---|---|---|
+| A-03 | Corretto: «Avanti» salva la Regione scelta; errore ⇒ si resta sul passo | `apps/web/src/pagine/avvio/PaginaAvvio.tsx` | 2026-12-15 |
+| M-03 | Corretto: l'etichetta dei valori di esempio va a capo (testo invariato) | `apps/web/src/pagine/compila/ModuloCompilazione.tsx`, `apps/web/src/pagine/punti/StatoPunto.tsx` | 2026-12-15 |
+| M-11 | Corretto: controlli prima dell'invio con messaggio sul campo, errori per campo dell'api accanto al campo, messaggi specifici per codice di abbinamento, fine accesso e tipo di file | `apps/web/src/api/errori.ts`, `pagine/persone/`, `pagine/dispositivi/PaginaDispositivo.tsx`, `pagine/documenti/` | 2026-12-15 |
+| Barra in alto a 1024 px | Corretto: il pulsante del profilo resta nella finestra da 768 a 1440 px | `apps/web/src/componenti/RicercaGlobale.tsx`, `apps/web/src/componenti/MenuProfilo.tsx` | 2026-12-15 |

@@ -109,6 +109,8 @@ const permessiAhmed = {
 };
 let corpi: { k: string; corpo: unknown }[] = [];
 let sessione: object | null = me;
+/** Risposta a `POST /inviti` diversa da quella riuscita (collaudo M-11). */
+let rispostaInvito: (() => Response) | null = null;
 function rispondi(ruolo = 'admin', livello = 'gestione') {
   const ctx = {
     ...contesto,
@@ -144,6 +146,7 @@ function rispondi(ruolo = 'admin', livello = 'gestione') {
           ],
         }),
       'POST /inviti': () =>
+        rispostaInvito?.() ??
         json(
           {
             id: 'b20c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
@@ -171,7 +174,14 @@ function rispondi(ruolo = 'admin', livello = 'gestione') {
 beforeEach(() => {
   corpi = [];
   sessione = me;
+  rispostaInvito = null;
 });
+/** Giorno `AAAA-MM-GG` (ora locale) tra `giorni` giorni. */
+function traGiorni(giorni: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + giorni);
+  return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 describe('persone', () => {
   it('elenco, inviti in attesa, nuovo invito con ruolo e sede, modifica delle sedi', async () => {
@@ -327,16 +337,97 @@ describe('persone', () => {
       target: { value: 'ispettore@esempio.it' },
     });
     fireEvent.change(within(modulo).getByLabelText('Ruolo'), { target: { value: 'auditor' } });
+    // Sempre più avanti della validità del link d'invito (7 giorni), qualunque sia la data.
+    const fine = traGiorni(30);
     fireEvent.change(within(modulo).getByLabelText('Accesso valido fino al'), {
-      target: { value: '2026-12-31' },
+      target: { value: fine },
     });
     fireEvent.click(within(modulo).getByRole('button', { name: 'Invia l’invito' }));
     await waitFor(() => {
       expect(corpi.find((c) => c.k === 'POST /inviti')?.corpo).toMatchObject({
         email: 'ispettore@esempio.it',
         ruolo: 'auditor',
-        validoAl: new Date('2026-12-31T23:59:00').toISOString(),
+        validoAl: new Date(`${fine}T23:59:00`).toISOString(),
       });
+    });
+  });
+
+  describe('errori dell’invito sul campo (collaudo M-11)', () => {
+    const inviti = () => corpi.filter((c) => c.k === 'POST /inviti');
+    async function modulo() {
+      rispondi();
+      await apriPagina(`/t/${T}/impostazioni/persone`);
+      return screen.findByRole('form', { name: 'Invita una persona' });
+    }
+    const invia = (m: HTMLElement) => {
+      fireEvent.click(within(m).getByRole('button', { name: 'Invia l’invito' }));
+    };
+
+    it('email vuota o scritta male: messaggio sul campo e nessun invio', async () => {
+      const m = await modulo();
+      invia(m);
+      const email = within(m).getByLabelText('Email');
+      expect(await within(m).findByText('Scrivi l’email della persona da invitare.')).toBeDefined();
+      expect(email.getAttribute('aria-invalid')).toBe('true');
+      fireEvent.change(email, { target: { value: 'sara@esempio' } });
+      invia(m);
+      expect(await within(m).findByText(/L’email non è scritta correttamente/)).toBeDefined();
+      expect(inviti()).toEqual([]);
+    });
+
+    it('Auditor senza data o con una data troppo vicina: messaggio sul campo e nessun invio', async () => {
+      const m = await modulo();
+      fireEvent.change(within(m).getByLabelText('Email'), {
+        target: { value: 'ispettore@esempio.it' },
+      });
+      fireEvent.change(within(m).getByLabelText('Ruolo'), { target: { value: 'auditor' } });
+      invia(m);
+      expect(
+        await within(m).findByText('Per l’Auditor indica fino a quando vale l’accesso.'),
+      ).toBeDefined();
+      fireEvent.change(within(m).getByLabelText('Accesso valido fino al'), {
+        target: { value: traGiorni(-1) },
+      });
+      invia(m);
+      expect(
+        await within(m).findByText(/L’invito vale 7 giorni e l’accesso deve finire dopo/),
+      ).toBeDefined();
+      expect(inviti()).toEqual([]);
+    });
+
+    it('errori per campo dell’api accanto al campo; data rifiutata con il messaggio specifico', async () => {
+      rispostaInvito = () =>
+        json(
+          {
+            errore: {
+              codice: 'VALIDAZIONE',
+              messaggio: 'Dati non validi',
+              dettagli: { email: ['Email non valida'] },
+            },
+          },
+          400,
+        );
+      const m = await modulo();
+      fireEvent.change(within(m).getByLabelText('Email'), {
+        target: { value: 'sara@esempio.it' },
+      });
+      invia(m);
+      expect(await within(m).findByText('Email non valida')).toBeDefined();
+      expect(within(m).getByLabelText('Email').getAttribute('aria-invalid')).toBe('true');
+
+      rispostaInvito = () =>
+        json({ errore: { codice: 'SCADENZA_NON_VALIDA', messaggio: 'x' } }, 422);
+      fireEvent.change(within(m).getByLabelText('Ruolo'), { target: { value: 'auditor' } });
+      fireEvent.change(within(m).getByLabelText('Accesso valido fino al'), {
+        target: { value: traGiorni(30) },
+      });
+      invia(m);
+      expect(
+        await within(m).findByText(/La data «Accesso valido fino al» è troppo vicina/),
+      ).toBeDefined();
+      expect(
+        within(m).getByText(/L’invito vale 7 giorni e l’accesso deve finire dopo/),
+      ).toBeDefined();
     });
   });
 });

@@ -2,7 +2,9 @@ import type { StatoScadenza } from '@haccp/shared';
 import { formattaData } from '@haccp/shared';
 import { IndicatoreStato } from '@haccp/ui';
 import { FileText } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fileAmmesso, tipiFileAmmessi } from '../../api/file.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 
@@ -57,3 +59,54 @@ export function Scarica({
 }
 
 export { formattaData };
+
+/** Il file scelto per un documento c'è ed è di un tipo accettato dall'api (collaudo M-11). */
+export const fileDocumentoValido = (file: File | null): file is File =>
+  file !== null && fileAmmesso(file, 'documenti');
+
+/**
+ * File di un documento o di una nuova versione (F-055, F-056). Collaudo M-11: il tipo si
+ * controlla appena scelto, con gli stessi tipi ammessi dall'api, e il messaggio sta sul campo.
+ */
+export function CampoFileDocumento({
+  file,
+  tentato,
+  onFile,
+}: {
+  file: File | null;
+  /** Dopo il primo invio: il campo vuoto diventa un errore. */
+  tentato: boolean;
+  onFile: (file: File | null) => void;
+}) {
+  const { t } = useTranslation('documenti');
+  const id = useId();
+  const errore =
+    file && !fileAmmesso(file, 'documenti')
+      ? t('tipoNonAmmesso')
+      : tentato && !file
+        ? t('obbligatorio')
+        : null;
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="font-medium">
+        {t('file')}
+      </label>
+      <input
+        id={id}
+        type="file"
+        accept={tipiFileAmmessi('documenti').join(',')}
+        className="min-h-tocco"
+        aria-invalid={errore ? true : undefined}
+        aria-describedby={errore ? `${id}-errore` : undefined}
+        onChange={(e) => {
+          onFile(e.target.files?.[0] ?? null);
+        }}
+      />
+      {errore ? (
+        <p id={`${id}-errore`} className="text-sm text-tono-critico">
+          {errore}
+        </p>
+      ) : null}
+    </div>
+  );
+}

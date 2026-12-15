@@ -71,6 +71,13 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     return messaggio('collegamentoNonValido');
   if (stato === 400 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceNonValido');
   if (stato === 400 && codice === 'CODICE_SCADUTO') return messaggio('codiceScaduto');
+  // Collaudo M-11: regole con un messaggio che dice cosa correggere invece di quello generico.
+  if (stato === 400 && codice === 'TIPO_NON_AMMESSO') return messaggio('tipoFileNonAmmesso');
+  if (stato === 400 && codice === 'FILE_TROPPO_GRANDE') return messaggio('fileTroppoGrande');
+  // Tablet condiviso: codice di abbinamento errato, già usato o scaduto (422, non il 400 del
+  // codice via email).
+  if (stato === 422 && codice === 'CODICE_NON_VALIDO') return messaggio('codiceAbbinamento');
+  if (stato === 422 && codice === 'SCADENZA_NON_VALIDA') return messaggio('fineAccessoVicina');
   if (stato === 422 && codice === 'LIMITE_PIANO') return messaggio('limitePiano');
   if (stato === 422 && codice === 'LIMITI_NON_VALIDI') return messaggio('limitiNonValidi');
   if (stato === 422 && codice === 'CATEGORIA_NON_VALIDA') return messaggio('categoriaNonValida');

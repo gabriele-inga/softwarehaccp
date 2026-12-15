@@ -175,6 +175,11 @@ export const testiAccesso = {
     abbinaIntro:
       'Inserisci il codice mostrato all’Amministratore in Altro › Dispositivi condivisi. Il codice vale una sola volta e per poco tempo.',
     codice: 'Codice di abbinamento',
+    // Collaudo M-11: errori sul campo del codice.
+    codiceObbligatorio: 'Scrivi il codice di abbinamento.',
+    codiceIncompleto:
+      'Il codice è fatto di 8 caratteri tra lettere e cifre: controlla di averlo scritto tutto.',
+    codiceRifiutato: 'Codice sbagliato, già usato o scaduto.',
     abbina: 'Abbina il dispositivo',
     attendere: 'Attendere…',
     chiSei: 'Scegli il tuo nome',

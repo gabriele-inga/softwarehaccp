@@ -129,7 +129,9 @@ export function RicercaGlobale({
         className={classi(
           'flex size-12 shrink-0 items-center justify-center rounded-md text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo',
           estesa
-            ? 'md:h-10 md:w-64 md:justify-start md:gap-2 md:bg-superficie/60 md:px-3 md:shadow-pulsante lg:w-96'
+            ? // Larga fino a 24rem ma si restringe (fino alla sola lente) se la barra non ci sta,
+              // così il menu del profilo resta nella finestra da 768 a 1440 px (collaudo).
+              'md:h-10 md:w-96 md:min-w-10 md:shrink md:justify-start md:gap-2 md:bg-superficie/60 md:px-3 md:shadow-pulsante'
             : 'md:size-10',
         )}
       >
@@ -137,7 +139,7 @@ export function RicercaGlobale({
         {estesa ? (
           <>
             <span className="hidden min-w-0 truncate text-sm md:inline">{t('apri')}</span>
-            <kbd className="ml-auto hidden rounded-sm bg-superficie px-1.5 py-0.5 font-sans text-xs font-semibold text-neutro-600 shadow-pulsante lg:inline">
+            <kbd className="ml-auto hidden shrink-0 rounded-sm bg-superficie px-1.5 py-0.5 font-sans text-xs font-semibold text-neutro-600 shadow-pulsante xl:inline">
               {t('scorciatoia')}
             </kbd>
           </>

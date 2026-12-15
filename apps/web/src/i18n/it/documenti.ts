@@ -115,6 +115,8 @@ export const testiDocumenti = {
     soloSede: 'Solo la sede {{nome}}',
     campoScadenza: 'Scadenza (facoltativa)',
     file: 'File (PDF o immagine)',
+    tipoNonAmmesso:
+      'Questo tipo di file non si può caricare. Scegli un PDF, una foto (JPG, PNG o WebP) o un documento Word.',
     note: 'Note (facoltative)',
     obbligatorio: 'Campo obbligatorio',
     salva: 'Salva il documento',

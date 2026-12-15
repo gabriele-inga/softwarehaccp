@@ -1,10 +1,11 @@
 import { Avviso, Pulsante } from '@haccp/ui';
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNuovaVersione } from '../../api/documenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { CampoFileDocumento, fileDocumentoValido } from './comune.js';
 
 /** F-056: carica una nuova versione dello stesso documento (file, note, nuova scadenza). */
 export function NuovaVersione({
@@ -24,7 +25,6 @@ export function NuovaVersione({
 }) {
   const { t } = useTranslation('documenti');
   const salva = useNuovaVersione(tenantId, documentoId, sedeId);
-  const idFile = useId();
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState('');
   const [scadenza, setScadenza] = useState('');
@@ -33,7 +33,7 @@ export function NuovaVersione({
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
-    if (!file) return;
+    if (!fileDocumentoValido(file)) return;
     salva.mutate(
       {
         file,
@@ -61,23 +61,7 @@ export function NuovaVersione({
         </Avviso>
       ) : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={idFile} className="font-medium">
-            {t('file')}
-          </label>
-          <input
-            id={idFile}
-            type="file"
-            accept="application/pdf,image/*"
-            className="min-h-tocco"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-            }}
-          />
-          {tentato && !file ? (
-            <p className="text-sm text-tono-critico">{t('obbligatorio')}</p>
-          ) : null}
-        </div>
+        <CampoFileDocumento file={file} tentato={tentato} onFile={setFile} />
         <Campo
           etichetta={t('nuovaScadenza')}
           type="date"

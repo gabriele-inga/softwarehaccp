@@ -152,7 +152,8 @@ export function MenuProfilo({
           {sigla}
         </span>
         <span className="sr-only">{t('menu:profilo.apri')}</span>
-        <span className="hidden min-w-0 flex-col text-left md:flex">
+        {/* Nome e ruolo solo da 1280 px: sotto la barra in alto non ci starebbe (collaudo). */}
+        <span className="hidden min-w-0 flex-col text-left xl:flex">
           <span
             className={classi(
               'truncate text-sm leading-tight font-semibold',

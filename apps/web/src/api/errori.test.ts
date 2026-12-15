@@ -31,6 +31,26 @@ describe('mappaErrore', () => {
     ['file infetto (F-100)', errore(422, 'FILE_INFETTO'), 'messaggio', 'fileInfetto'],
     ['codice via email errato', errore(400, 'CODICE_NON_VALIDO'), 'messaggio', 'codiceNonValido'],
     ['codice via email scaduto', errore(400, 'CODICE_SCADUTO'), 'messaggio', 'codiceScaduto'],
+    // Collaudo M-11: messaggi che dicono cosa correggere.
+    [
+      'codice di abbinamento del tablet errato',
+      errore(422, 'CODICE_NON_VALIDO'),
+      'messaggio',
+      'codiceAbbinamento',
+    ],
+    [
+      'fine accesso Auditor vicina',
+      errore(422, 'SCADENZA_NON_VALIDA'),
+      'messaggio',
+      'fineAccessoVicina',
+    ],
+    [
+      'tipo di file non ammesso',
+      errore(400, 'TIPO_NON_AMMESSO', { ammessi: ['application/pdf'] }),
+      'messaggio',
+      'tipoFileNonAmmesso',
+    ],
+    ['file troppo grande', errore(400, 'FILE_TROPPO_GRANDE'), 'messaggio', 'fileTroppoGrande'],
     ['sfida del codice scaduta', errore(401, 'SFIDA_NON_VALIDA'), 'messaggio', 'sfidaNonValida'],
     ['errore interno', errore(500, 'ERRORE_INTERNO'), 'messaggio', 'server'],
     ['gateway', errore(502), 'messaggio', 'server'],

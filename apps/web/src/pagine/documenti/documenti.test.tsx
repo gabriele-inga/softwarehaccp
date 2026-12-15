@@ -347,6 +347,25 @@ describe('documenti', () => {
     });
   });
 
+  it('file di un tipo non ammesso: messaggio sul campo e nessun caricamento (collaudo M-11)', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/nuovo`);
+    fireEvent.change(screen.getByLabelText('Titolo'), { target: { value: 'Appunti' } });
+    fireEvent.change(await screen.findByLabelText('Categoria'), { target: { value: C1 } });
+    const file = screen.getByLabelText('File (PDF o immagine)');
+    // Stessi tipi ammessi dall'api, Word compreso nell'archivio documenti (F-174).
+    expect(file.getAttribute('accept')).toContain('application/msword');
+    fireEvent.change(file, {
+      target: { files: [new File(['ciao'], 'appunti.txt', { type: 'text/plain' })] },
+    });
+    expect(await screen.findByText(/Questo tipo di file non si può caricare/)).toBeDefined();
+    expect(file.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Salva il documento' }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(richieste.filter((k) => k === 'POST /file/upload-url')).toEqual([]);
+    expect(richieste.filter((k) => k === 'POST /documenti')).toEqual([]);
+  });
+
   it('solo lettura: nessuna azione di scrittura nelle card né nell’elenco', async () => {
     rispondi('lettura', {
       categorie: [categoria, { ...categoria, id: C2, nome: 'Procedure' }],
