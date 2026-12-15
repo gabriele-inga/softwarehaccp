@@ -187,6 +187,12 @@ forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL re
   delle spiegazioni stanno in `Aiuto`.
 - Una barra con una sola icona è una striscia vuota: l'icona va nell'intestazione con
   `AzioniPagina`.
+- Dove la ricerca è la pagina stessa (Tracciabilità) resta in testa, nell'URL; sotto, il risultato
+  con la sua barra. Esempio: `pagine/lotti/PaginaRichiamo.tsx`.
+- Operazione delicata nel pannello (ritiro, richiamo, blocco): avviso critico sopra i pulsanti, con
+  una casella da spuntare prima di confermare.
+- I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
+  cruscotti.
 
 ### Pannello o pagina
 
