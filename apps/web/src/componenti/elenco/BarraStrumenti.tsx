@@ -6,6 +6,11 @@ import { useDesktop } from '../useDesktop.js';
 import { classePulsanteIcona, MenuAzioni, PulsanteAzione, type Azione } from './azioni.js';
 
 export interface ProprietaBarraStrumenti {
+  /**
+   * Ciò che deve restare in vista anche sul telefono e non è un filtro: di che cosa parla il
+   * risultato, la scelta che decide tutta la pagina. Sta a sinistra, prima della ricerca.
+   */
+  inizio?: ReactNode;
   /** Ricerca compatta a sinistra; l'etichetta è anche il testo segnaposto. */
   ricerca?: { etichetta: string; valore: string; onCambia: (valore: string) => void };
   /** Filtri principali (`FiltroBarra`, caselle): in linea su desktop, nel pannellino sul telefono. */
@@ -31,6 +36,7 @@ function Divisore() {
  * scorre, sotto la barra in alto.
  */
 export function BarraStrumenti({
+  inizio,
   ricerca,
   filtri,
   altriFiltri,
@@ -65,6 +71,9 @@ export function BarraStrumenti({
       data-testid="barra-strumenti"
       className="vetro z-10 flex items-center gap-1 rounded-lg p-0.5 shadow-scheda md:sticky md:top-19 md:gap-2 md:p-1 print:hidden"
     >
+      {inizio ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">{inizio}</div>
+      ) : null}
       {ricerca ? (
         <span className="relative min-w-0 flex-1 md:max-w-72">
           <Search
