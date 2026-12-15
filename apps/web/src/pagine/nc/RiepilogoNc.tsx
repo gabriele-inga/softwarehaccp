@@ -71,10 +71,15 @@ function Passi({ stato }: { stato: StatoNc }) {
                     : 'text-neutro-600',
               )}
             >
-              {t(`stati.${passo}`)}
-            </span>
-            <span className="sr-only">
-              {t(fatto ? 'passi.fatto' : qui ? 'passi.attuale' : 'passi.daFare')}
+              {t(`stati.${passo}`)}{' '}
+              {/*
+                Dentro la stessa etichetta, non accanto: così nessun elemento dell'indicatore ha per
+                testo il solo nome di uno stato. Il nome da solo («Chiusa») resta dell'etichetta di
+                stato, ed è quello che gli E2E aspettano per sapere che la chiusura è avvenuta.
+              */}
+              <span className="sr-only">
+                {t(fatto ? 'passi.fatto' : qui ? 'passi.attuale' : 'passi.daFare')}
+              </span>
             </span>
           </li>
         );
