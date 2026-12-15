@@ -215,6 +215,34 @@ for (const schema of ['light', 'dark'] as const) {
       }
       expect(problemi).toEqual({});
     });
+
+    test('Accessibilità: axe e bersagli toccabili sulle impostazioni', async ({ page }, info) => {
+      test.setTimeout(240_000);
+      const t = `/t/${datiDemo().tenantId}`;
+      const problemi: Record<string, string[]> = {};
+      await accedi(page, 'marco@esempio.it');
+      for (const p of [
+        '/impostazioni/persone',
+        '/impostazioni/sedi',
+        '/impostazioni/dispositivi',
+        '/impostazioni/piano-pulizie',
+        '/impostazioni/fornitori',
+        '/impostazioni/addetti',
+        '/impostazioni/modelli',
+        '/impostazioni/notifiche',
+        '/impostazioni/dati-legali',
+        '/impostazioni/conservazione',
+        '/impostazioni/planimetrie',
+        '/organigramma',
+        '/personale/disponibilita',
+      ]) {
+        await pronta(page, `${t}${p}`);
+        const axe = await violazioniAxe(page);
+        const piccoli = info.project.name === 'mobile' ? await bersagliPiccoli(page) : [];
+        if (axe.length + piccoli.length > 0) problemi[p] = [...axe, ...piccoli];
+      }
+      expect(problemi).toEqual({});
+    });
   });
 }
 
