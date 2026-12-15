@@ -79,6 +79,8 @@ export const testiRegistri = {
     descriviAzione: 'Descrivi l’azione correttiva',
     obbligatorio: 'Campo obbligatorio',
     avvisoNc: 'Verrà aperta una non conformità e avvisato il responsabile.',
+    scadenzaProdottoPassata:
+      'Attenzione: la scadenza del prodotto è già passata. Controlla la data prima di confermare.',
     conferma: 'Conferma',
     inCorso: 'Salvataggio…',
     salvata: 'Registrazione salvata',

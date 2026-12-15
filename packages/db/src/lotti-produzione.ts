@@ -421,11 +421,20 @@ export async function residuiLottiMateria(
   tx: Tx,
   sedeId: string,
   materiaIds: readonly string[],
-): Promise<{ materiaPrimaId: string; unita: string | null; residuo: number | null }[]> {
+): Promise<
+  {
+    materiaPrimaId: string;
+    unita: string | null;
+    residuo: number | null;
+    scadenza: string | null;
+  }[]
+> {
   if (materiaIds.length === 0) return [];
   const righe = await tx
     .select({
       materiaPrimaId: lotto.materiaPrimaId,
+      // Collaudo M-04: la giacenza della scorta minima non conta i lotti scaduti.
+      scadenza: lotto.scadenza,
       quantita: lotto.quantita,
       unita: lotto.unita,
       consumato: consumatoDaLotto,
@@ -435,6 +444,7 @@ export async function residuiLottiMateria(
   return righe.map((r) => ({
     materiaPrimaId: r.materiaPrimaId,
     unita: r.unita,
+    scadenza: r.scadenza,
     residuo: r.quantita === null ? null : arrotonda(r.quantita - r.consumato),
   }));
 }

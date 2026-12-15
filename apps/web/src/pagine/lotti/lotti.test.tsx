@@ -323,6 +323,9 @@ describe('lotti e materie prime', () => {
         'da consumarsi preferibilmente entro il 15/10/2026 · 2,5 kg · Latteria Rossi · ricevuto il 02/10/2026',
       ),
     ).toBeDefined();
+    // Collaudo M-04: la data (TMC) è già passata ⇒ etichetta di stato e spiegazione.
+    expect(screen.getByText('TMC superato')).toBeDefined();
+    expect(screen.getByText(/I lotti scaduti sono in fondo all’elenco/)).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -601,6 +604,16 @@ describe('lotti e materie prime', () => {
     });
     fireEvent.change(materia, { target: { value: MP } });
     expect(scadenza()).toBe('2026-12-20');
+    expect(screen.queryByText(/già passata/)).toBeNull();
+    // Collaudo M-04: scadenza già passata ⇒ avviso prima del salvataggio (oggi vale ancora).
+    fireEvent.change(screen.getByLabelText('Scadenza (facoltativa)'), {
+      target: { value: '2026-12-12' },
+    });
+    expect(screen.queryByText(/già passata/)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Scadenza (facoltativa)'), {
+      target: { value: '2026-12-11' },
+    });
+    expect(screen.getByText(/questa scadenza è già passata/)).toBeDefined();
     vi.useRealTimers();
   });
 

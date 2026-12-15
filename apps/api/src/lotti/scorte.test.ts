@@ -87,6 +87,42 @@ describe('durata e scorta minima delle materie prime', () => {
     expect(residui).toBe(6.5);
   });
 
+  it('collaudo M-04: i lotti scaduti non contano nella giacenza e non sono proposti in produzione', async () => {
+    const { t, tenantId, s1, amministratore } = await azienda();
+    const oggi = dataLocale(new Date());
+    const materia = randomUUID();
+    await admin`insert into materia_prima (id, tenant_id, nome, unita) values (${materia}, ${tenantId}, 'Panna', 'kg')`;
+    // ESEMPIO – valori dimostrativi: quantità, date e minimo solo per la prova.
+    const lotto = async (codice: string, quantita: number, scadenza: string) => {
+      const id = randomUUID();
+      await admin`insert into lotto (id, tenant_id, sede_id, materia_prima_id, codice, quantita, unita, scadenza, ricevuto_il, creato_da)
+        values (${id}, ${tenantId}, ${s1}, ${materia}, ${codice}, ${quantita}, 'kg', ${scadenza}, now(), ${amministratore.id})`;
+      return id;
+    };
+    const scaduto = await lotto('PN-SCAD', 5, aggiungiGiorni(oggi, -1));
+    const vecchio = await lotto('PN-2020', 4, '2020-01-01');
+    const diOggi = await lotto('PN-OGGI', 2, oggi);
+    const r = await chiama('PUT', `${t}/sedi/${s1}/scorte-minime/${materia}`, amministratore, {
+      minimo: 3,
+      unita: 'kg',
+    });
+    // Solo il lotto che scade oggi (vale fino a oggi compreso): 2 kg, sotto i 3 kg.
+    expect(r.json()).toMatchObject({ giacenza: 2, lottiConteggiati: 1, sottoScorta: true });
+    const elenco = (await chiama('GET', `${t}/sedi/${s1}/scorte-minime`, amministratore)).json<{
+      scorte: Scorta[];
+    }>().scorte;
+    expect(elenco).toEqual([expect.objectContaining({ giacenza: 2, lottiConteggiati: 1 })]);
+
+    const utilizzabili = (
+      await chiama('GET', `${t}/sedi/${s1}/lotti-produzione/utilizzabili`, amministratore)
+    )
+      .json<{ materiePrime: { id: string }[] }>()
+      .materiePrime.map((l) => l.id);
+    expect(utilizzabili).toContain(diOggi);
+    expect(utilizzabili).not.toContain(scaduto);
+    expect(utilizzabili).not.toContain(vecchio);
+  });
+
   it('durata senza default, modificabile e nell’audit', async () => {
     const { t, tenantId, amministratore } = await azienda();
     const senza = await chiama('POST', `${t}/materie-prime`, amministratore, { nome: 'Sale' });

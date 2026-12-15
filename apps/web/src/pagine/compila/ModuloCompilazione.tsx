@@ -2,7 +2,14 @@
  * F-033: form di compilazione generato dai campi del modello (docs/07 W-02), usato per le nuove
  * registrazioni e (F-049) per le correzioni, che chiedono anche il motivo.
  */
-import { conDurate, valutaLimiti, type CampoModello, type Compilazione } from '@haccp/shared';
+import {
+  conDurate,
+  dataLocale,
+  lottoScaduto,
+  valutaLimiti,
+  type CampoModello,
+  type Compilazione,
+} from '@haccp/shared';
 import { Avviso, classi, classiControllo, IndicatoreStato, Scheda } from '@haccp/ui';
 import { Delete } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
@@ -31,6 +38,8 @@ import {
 
 const classeCampo = classiControllo();
 const ALTRO = '__altro__';
+/** Campo «Scadenza del prodotto» del template di ricevimento merci (F-040). */
+const CHIAVE_SCADENZA_PRODOTTO = 'scadenza_prodotto';
 
 function Tastierino({ onTasto, decimali }: { onTasto: (t: Tasto) => void; decimali: number }) {
   const { t } = useTranslation('compila');
@@ -644,6 +653,15 @@ export function ModuloCompilazione({
             ) : null}
             {errore ? (
               <p className="text-sm font-medium text-tono-critico">{t('obbligatorio')}</p>
+            ) : null}
+            {/* Collaudo M-04: scadenza del prodotto già passata ⇒ avviso prima della conferma
+                (l'esito resta quello dei limiti del punto: nessuna regola nuova). */}
+            {c.chiave === CHIAVE_SCADENZA_PRODOTTO &&
+            typeof stato[c.chiave] === 'string' &&
+            lottoScaduto((stato[c.chiave] as string) || null, dataLocale(new Date())) ? (
+              <Avviso tono="critico" role="status">
+                <p>{t('scadenzaProdottoPassata')}</p>
+              </Avviso>
             ) : null}
           </Scheda>
         );

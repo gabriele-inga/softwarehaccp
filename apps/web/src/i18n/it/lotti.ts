@@ -78,6 +78,10 @@ export const testiLotti = {
     scadenzaProposta_other:
       'Proposta: oggi più la durata della materia prima ({{count}} giorni). Controlla l’etichetta e correggila se serve.',
     tmc: 'È un termine minimo di conservazione (da consumarsi preferibilmente entro)',
+    scadenzaPassata:
+      'Attenzione: questa scadenza è già passata. Il lotto risulterà scaduto: non conterà nella scorta minima e non sarà proposto nei lotti di produzione.',
+    tmcPassato:
+      'Attenzione: questo termine minimo di conservazione è già passato. Il lotto risulterà con il TMC superato: non conterà nella scorta minima e non sarà proposto nei lotti di produzione.',
     quantita: 'Quantità (facoltativa)',
     altraRiga: 'Aggiungi un’altra riga',
     salva: 'Salva i lotti',
@@ -111,6 +115,10 @@ export const testiLotti = {
       ricevuto: 'ricevuto il {{data}}',
       esaurito: 'esaurito',
       bloccato: 'BLOCCATO ({{motivo}})',
+      scaduto: 'Scaduto',
+      tmcSuperato: 'TMC superato',
+      scadutiInFondo:
+        'I lotti scaduti sono in fondo all’elenco: non contano nella scorta minima e non sono proposti nei lotti di produzione.',
       segnaEsaurito: 'Segna esaurito',
       rimetti: 'Rimetti in giacenza',
       segnaEsauritoDi: 'Segna esaurito il lotto {{codice}} di {{materia}}',

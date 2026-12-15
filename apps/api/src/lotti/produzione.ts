@@ -46,10 +46,12 @@ import {
   componiCodiceLotto,
   convertiQuantita,
   costoEffettivoLotto,
+  dataLocale,
   dosiPerQuantita,
   euroAiCentesimi,
   formatoUsaProdotto,
   LUNGHEZZA_MASSIMA_CODICE_LOTTO,
+  lottoScaduto,
   lottoUtilizzabile,
   millesimi,
   proponiFefo,
@@ -661,12 +663,15 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
       const ctx = contesto(req);
       const { sedeId } = req.params;
       richiedi(ctx, 'produzione', 'lettura', sedeId);
+      // Collaudo M-04: i lotti scaduti (giorno locale Europe/Rome, stessa regola della proposta
+      // FEFO) non si propongono tra quelli da consumare.
+      const oggi = dataLocale(new Date());
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const materie = await lottiMateriaPrimaConResiduo(tx, sedeId);
         const produzioni = await elencoLottiProduzione(tx, sedeId);
         return {
           materiePrime: materie
-            .filter((l) => l.residuo === null || l.residuo > 0)
+            .filter((l) => (l.residuo === null || l.residuo > 0) && !lottoScaduto(l.scadenza, oggi))
             .map((l) => ({
               id: l.id,
               materiaPrimaId: l.materiaPrimaId,
@@ -677,7 +682,11 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
               unita: l.unita,
             })),
           produzioni: produzioni
-            .filter((p) => lottoUtilizzabile(p.lotto.stato as StatoLottoProduzione, p.residuo))
+            .filter(
+              (p) =>
+                lottoUtilizzabile(p.lotto.stato as StatoLottoProduzione, p.residuo) &&
+                !lottoScaduto(p.lotto.scadenza, oggi),
+            )
             .map((p) => ({
               id: p.lotto.id,
               ricettaId: p.lotto.ricettaId,

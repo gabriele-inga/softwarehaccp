@@ -1,7 +1,7 @@
 /**
  * Scorta minima delle materie prime per sede (F-241, docs/06). Minimo e unità decisi
  * dall'azienda (nessun default). Giacenza = somma dei residui dei lotti disponibili della sede
- * (non esauriti né bloccati: ricevuto meno il consumato nei lotti di produzione, come «Lotti in
+ * (non esauriti, né bloccati, né scaduti — collaudo M-04: ricevuto meno il consumato nei lotti di produzione, come «Lotti in
  * scadenza» del cruscotto, issue #186) nella stessa unità del minimo; i lotti già consumati del
  * tutto non contano, quelli con altra unità o senza quantità sono "non confrontabili".
  * Lettura con `registri` in lettura sulla sede (come la giacenza dei lotti); impostare o togliere
@@ -22,6 +22,8 @@ import {
 } from '@haccp/db';
 import {
   calcolaScorta,
+  dataLocale,
+  lottoScaduto,
   schemaDatiScortaMinima,
   schemaElencoScorte,
   schemaErrore,
@@ -49,19 +51,29 @@ export async function scorteDellaSede(tx: Tx, sedeId: string): Promise<ScortaMat
     sedeId,
     righe.map((r) => r.scorta.materiaPrimaId),
   );
-  return righe.map((r) => scortaPubblica(r.scorta, { nome: r.materia, attiva: r.attiva }, lotti));
+  const oggi = dataLocale(new Date());
+  return righe.map((r) =>
+    scortaPubblica(r.scorta, { nome: r.materia, attiva: r.attiva }, lotti, oggi),
+  );
 }
 
 function scortaPubblica(
   s: RigaScortaMinima,
   materia: { nome: string; attiva: boolean },
   lotti: Lotti,
+  oggi: string,
 ): ScortaMateria {
   const c = calcolaScorta(
     s,
     lotti
-      // Come il cruscotto: un lotto consumato del tutto non è più disponibile.
-      .filter((l) => l.materiaPrimaId === s.materiaPrimaId && (l.residuo === null || l.residuo > 0))
+      // Come il cruscotto: un lotto consumato del tutto non è più disponibile. Collaudo M-04:
+      // nemmeno un lotto scaduto (giorno locale Europe/Rome, stessa regola della proposta FEFO).
+      .filter(
+        (l) =>
+          l.materiaPrimaId === s.materiaPrimaId &&
+          (l.residuo === null || l.residuo > 0) &&
+          !lottoScaduto(l.scadenza, oggi),
+      )
       .map((l) => ({ quantita: l.residuo, unita: l.unita, esaurito: false })),
   );
   return {
@@ -147,7 +159,12 @@ export function rotteScorte(istanza: FastifyInstance, { db }: { db: Db }): void 
           prima: prima ? datiAudit(prima) : undefined,
           dopo: datiAudit(riga),
         });
-        return scortaPubblica(riga, m, await residuiLottiMateria(tx, sedeId, [m.id]));
+        return scortaPubblica(
+          riga,
+          m,
+          await residuiLottiMateria(tx, sedeId, [m.id]),
+          dataLocale(new Date()),
+        );
       });
     },
   );

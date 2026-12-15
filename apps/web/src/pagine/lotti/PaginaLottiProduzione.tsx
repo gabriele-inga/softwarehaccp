@@ -1,5 +1,6 @@
 import {
   dataLocale,
+  lottoScaduto,
   STATI_INIZIALI_LOTTO,
   STATI_LOTTO_PRODUZIONE,
   UNITA_LOTTO_PRODUZIONE,
@@ -257,12 +258,20 @@ function OpzioniLotti({
   const { t } = useTranslation('lottiProduzione');
   const residuo = (r: number | null, u: string | null) =>
     r === null ? t('residuoNonIndicato') : `${num(r)} ${u ?? ''}`.trim();
+  // Collaudo M-04: l'api non propone più i lotti scaduti; il filtro resta anche qui per i dati
+  // già in memoria quando cambia il giorno.
+  const oggi = dataLocale(new Date());
   const mp = (disponibili?.materiePrime ?? []).filter(
     (l) =>
-      !riga.sottoRicettaId && (!riga.materiaPrimaId || l.materiaPrimaId === riga.materiaPrimaId),
+      !riga.sottoRicettaId &&
+      (!riga.materiaPrimaId || l.materiaPrimaId === riga.materiaPrimaId) &&
+      !lottoScaduto(l.scadenza, oggi),
   );
   const prod = (disponibili?.produzioni ?? []).filter(
-    (l) => !riga.materiaPrimaId && (!riga.sottoRicettaId || l.ricettaId === riga.sottoRicettaId),
+    (l) =>
+      !riga.materiaPrimaId &&
+      (!riga.sottoRicettaId || l.ricettaId === riga.sottoRicettaId) &&
+      !lottoScaduto(l.scadenza, oggi),
   );
   return (
     <>

@@ -534,6 +534,28 @@ describe('compilazione rapida', () => {
     expect(screen.queryByText('Registrazione salvata: nei limiti.')).toBeNull();
   });
 
+  it('ricevimento (collaudo M-04): avviso se la scadenza del prodotto è già passata', async () => {
+    rispondi({
+      ...compilazione,
+      nome: 'Ricevimento merci',
+      campi: [
+        {
+          chiave: 'scadenza_prodotto',
+          etichetta: 'Scadenza del prodotto',
+          tipo: 'data',
+          obbligatorio: false,
+        },
+      ],
+      limiti: {},
+    });
+    await apriPagina(`/t/${T}/compila/${P1}`);
+    const campo = await screen.findByLabelText(/Scadenza del prodotto/);
+    fireEvent.change(campo, { target: { value: '2099-01-01' } });
+    expect(screen.queryByText(/scadenza del prodotto è già passata/)).toBeNull();
+    fireEvent.change(campo, { target: { value: '2020-01-01' } });
+    expect(screen.getByText(/scadenza del prodotto è già passata/)).toBeDefined();
+  });
+
   it('abbattimento (F-147): data e ora di inizio e fine, durata oltre le 24 ore', async () => {
     rispondi({
       ...compilazione,

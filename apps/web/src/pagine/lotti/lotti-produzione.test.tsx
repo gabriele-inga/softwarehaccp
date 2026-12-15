@@ -155,8 +155,18 @@ function rispondi(approvazione = true, configLivello = 'scrittura') {
               materiaPrimaId: MP,
               materia: 'Pomodoro',
               codice: 'POM-1',
-              scadenza: '2026-12-30',
+              // Lontana nel tempo: i lotti scaduti non si propongono (collaudo M-04).
+              scadenza: '2099-12-30',
               residuo: 10,
+              unita: 'kg',
+            },
+            {
+              id: 'f9000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+              materiaPrimaId: MP,
+              materia: 'Pomodoro',
+              codice: 'POM-SCADUTO',
+              scadenza: '2020-01-01',
+              residuo: 3,
               unita: 'kg',
             },
           ],
@@ -293,6 +303,8 @@ describe('lotti di produzione', () => {
     // Una riga per l'ingrediente della ricetta, con i suoi lotti.
     const lotto = await screen.findByLabelText('Pomodoro');
     await screen.findByRole('option', { name: 'Pomodoro · POM-1 · residuo 10 kg' });
+    // Collaudo M-04: il lotto scaduto non è tra quelli da scegliere.
+    expect(screen.queryByRole('option', { name: /POM-SCADUTO/ })).toBeNull();
     fireEvent.change(lotto, { target: { value: `l:${L1}` } });
     fireEvent.change(screen.getByLabelText('Quantità prelevata'), { target: { value: '4' } });
     fireEvent.change(screen.getByLabelText('Quantità prodotta'), { target: { value: '5,5' } });
