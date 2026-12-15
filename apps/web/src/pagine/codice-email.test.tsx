@@ -3,7 +3,7 @@
  * reinvio, ritorno a email e password; scelta dei ruoli nelle impostazioni dell'azienda.
  */
 import { FUNZIONALITA } from '@haccp/shared';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../test/apri.js';
@@ -148,6 +148,54 @@ describe('login con codice via email', () => {
     await accedi();
     fireEvent.click(screen.getByRole('button', { name: 'Accedi con un altro account' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Accedi' })).toBeDefined();
+  });
+
+  it('profilo a sezioni: chi sei, le tue aziende e il cambio della password via email', async () => {
+    rispondi({
+      'GET /me': () => json(ME),
+      'POST /auth/password/recupero': () => new Response(null, { status: 204 }),
+    });
+    await apriPagina('/profilo');
+    // F-264: l'email compare una volta sola (la cercano anche gli E2E).
+    expect(await screen.findByText('anna@esempio.it')).toBeDefined();
+    const account = screen.getByRole('region', { name: 'Il tuo account' });
+    expect(within(account).getByText('Trattoria da Esempio')).toBeDefined();
+    expect(within(account).getByText('Amministratore')).toBeDefined();
+    const indice = screen.getByRole('navigation', { name: 'Sezioni del profilo' });
+    expect(
+      within(indice)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual([
+      '#profilo-accesso',
+      '#profilo-aspetto',
+      '#profilo-notifiche',
+      '#profilo-accessi',
+      '#profilo-dati',
+    ]);
+    for (const ancora of ['accesso', 'aspetto', 'notifiche', 'accessi', 'dati']) {
+      expect(document.getElementById(`profilo-${ancora}`)).not.toBeNull();
+    }
+
+    // M-07: il collegamento per cambiare la password parte con l'email della sessione.
+    const accesso = screen.getByRole('region', { name: 'Password e accesso' });
+    fireEvent.click(within(accesso).getByRole('button', { name: 'Mandami il collegamento' }));
+    expect(await within(accesso).findByText(/^Email inviata\./)).toBeDefined();
+    expect(corpi('POST', '/auth/password/recupero')).toEqual([{ email: 'anna@esempio.it' }]);
+    expect(within(accesso).queryByRole('button', { name: 'Mandami il collegamento' })).toBeNull();
+  });
+
+  it('profilo: se l’invio del collegamento fallisce resta il pulsante e si vede l’errore', async () => {
+    rispondi({
+      'GET /me': () => json(ME),
+      'POST /auth/password/recupero': () => errore(429, 'troppe_richieste'),
+    });
+    await apriPagina('/profilo');
+    const accesso = await screen.findByRole('region', { name: 'Password e accesso' });
+    fireEvent.click(within(accesso).getByRole('button', { name: 'Mandami il collegamento' }));
+    expect(await within(accesso).findByRole('alert')).toBeDefined();
+    expect(within(accesso).getByRole('button', { name: 'Mandami il collegamento' })).toBeDefined();
+    expect(within(accesso).queryByText(/^Email inviata\./)).toBeNull();
   });
 
   it('nel profilo non c’è più nulla della TOTP', async () => {

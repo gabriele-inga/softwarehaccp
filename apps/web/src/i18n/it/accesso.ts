@@ -98,6 +98,30 @@ export const testiAccesso = {
     usato: 'L’invito è già stato accettato.',
   },
   profilo: {
+    // F-264: pagina a sezioni.
+    sottotitolo: 'Il tuo account, uguale in tutte le aziende in cui lavori.',
+    chiSei: 'Il tuo account',
+    aziende: 'Le tue aziende',
+    indice: {
+      titolo: 'Sezioni del profilo',
+      accesso: 'Password e accesso',
+      aspetto: 'Aspetto',
+      notifiche: 'Notifiche',
+      accessi: 'I miei accessi',
+      dati: 'I tuoi dati',
+    },
+    accesso: {
+      titolo: 'Password e accesso',
+      spiegazione:
+        'Accedi con email e password. Se l’azienda lo prevede per il tuo ruolo, all’accesso ti chiediamo anche un codice che ti arriva via email: qui non c’è nulla da attivare.',
+      cambia: 'Cambia la password',
+      cambiaSpiegazione:
+        'Ti mandiamo via email un collegamento che vale una volta sola: da lì scegli la nuova password. Dopo il cambio dovrai accedere di nuovo su tutti i dispositivi.',
+      invia: 'Mandami il collegamento',
+      invio: 'Invio in corso…',
+      inviata:
+        'Email inviata. Apri il collegamento che trovi nel messaggio per scegliere la nuova password.',
+    },
     accessi: {
       titolo: 'I miei accessi',
       spiegazione:
