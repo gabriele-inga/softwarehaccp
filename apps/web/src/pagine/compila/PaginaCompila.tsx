@@ -28,23 +28,37 @@ function Esito({
   esito,
   onNuova,
   sedeRicevimento,
+  senzaLimiti,
 }: {
   tenantId: string;
   esito: EsitoRegistrazione;
   onNuova: () => void;
   /** F-139: sede del ricevimento merci, per registrare i lotti della consegna. */
   sedeRicevimento: string | null;
+  /**
+   * Collaudo M-02: il punto non ha limiti configurati. Il server salva comunque l'esito
+   * «conforme» (nessun campo da valutare), ma qui non si mostra «nei limiti» con la spunta
+   * verde: l'esito è neutro, «registrata», senza valutazione.
+   */
+  senzaLimiti: boolean;
 }) {
   const { t } = useTranslation('compila');
   const fuori = esito.esito === 'non_conforme';
+  const neutro = !fuori && senzaLimiti;
   return (
     <div className="flex flex-col gap-4">
       <Avviso
-        tono={fuori ? 'critico' : 'successo'}
+        tono={fuori ? 'critico' : neutro ? 'info' : 'successo'}
         role="status"
         className="py-3 text-base font-semibold"
       >
-        <p>{fuori ? t('salvataFuoriLimite') : t('salvataNelLimiti')}</p>
+        <p>
+          {fuori
+            ? t('salvataFuoriLimite')
+            : neutro
+              ? t('salvataSenzaLimiti')
+              : t('salvataNelLimiti')}
+        </p>
       </Avviso>
       <Link
         to="/t/$tenantId/registri/$registrazioneId"
@@ -399,6 +413,7 @@ export function PaginaCompila() {
             tenantId={tenantId}
             esito={salvata}
             sedeRicevimento={d.template === 'ricevimento' ? d.sedeId : null}
+            senzaLimiti={Object.keys(d.limiti).length === 0}
             onNuova={() => {
               setSalvata(null);
               setGiro((g) => g + 1);

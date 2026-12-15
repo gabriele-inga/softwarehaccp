@@ -84,6 +84,8 @@ export const testiRegistri = {
     salvata: 'Registrazione salvata',
     salvataNelLimiti: 'Registrazione salvata: nei limiti.',
     salvataFuoriLimite: 'Registrazione salvata: fuori limite, azione correttiva registrata.',
+    salvataSenzaLimiti:
+      'Registrazione salvata. Questo controllo non ha limiti impostati: l’esito non è valutato.',
     ncAperta: 'È stata aperta una non conformità.',
     vediNc: 'Vedi la non conformità',
     nuova: 'Nuova registrazione',

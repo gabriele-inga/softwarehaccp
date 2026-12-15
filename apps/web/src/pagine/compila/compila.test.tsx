@@ -529,6 +529,9 @@ describe('compilazione rapida', () => {
         expect.objectContaining({ valori: { data_prelievo: '2026-09-28', referto: [FOTO] } }),
       ]);
     });
+    // Collaudo M-02: punto senza limiti ⇒ esito neutro, mai «nei limiti» con la spunta verde.
+    expect(await screen.findByText(/l’esito non è valutato/)).toBeDefined();
+    expect(screen.queryByText('Registrazione salvata: nei limiti.')).toBeNull();
   });
 
   it('abbattimento (F-147): data e ora di inizio e fine, durata oltre le 24 ore', async () => {
