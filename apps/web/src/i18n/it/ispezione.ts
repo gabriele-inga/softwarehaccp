@@ -5,7 +5,8 @@ export const testiIspezione = {
     titolo: 'Ispezione in corso',
     spiegazione:
       'Vista in sola lettura dei dati registrati per questa sede: impresa e SCIA, manuale HACCP, piano, registri, non conformità, documenti, attestati, DDT e lotti.',
-    periodo: 'Periodo dei registri',
+    // F-270: il periodo mostrato, accanto alla sede.
+    periodoMostrato: 'registri dal {{dal}} al {{al}}',
     dal: 'Dal giorno',
     al: 'Al giorno (compreso)',
     schermoIntero: 'Mostra a schermo intero',
@@ -148,6 +149,19 @@ export const testiIspezione = {
     aggiungi: 'Pianifica',
     salvataggio: 'Salvataggio in corso…',
     nessuna: 'Nessun audit interno.',
+    // F-270: barra strumenti, tabella e pannello «Pianifica un audit».
+    conteggio_one: '{{count}} audit',
+    conteggio_other: '{{count}} audit',
+    cerca: 'Cerca un audit',
+    filtroStato: 'Stato',
+    tuttiStati: 'Tutti',
+    colonne: { audit: 'Audit', auditore: 'Auditore' },
+    pianificato: 'Audit pianificato.',
+    scegliChecklist: 'Scegli una checklist',
+    indicaData: 'Indica la data prevista',
+    vuoto: 'Qui compaiono gli audit pianificati e quelli completati, con il loro esito.',
+    nessunaConFiltri: 'Nessun audit trovato.',
+    cambiaFiltri: 'Cambia il testo cercato o lo stato per vederne altri.',
     voceElenco: '{{titolo}} · {{data}}',
     stati: {
       pianificata: 'pianificato',

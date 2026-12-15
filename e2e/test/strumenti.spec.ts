@@ -22,11 +22,15 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
     .click();
   await page.getByRole('link', { name: 'Strumenti di misura' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Strumenti di misura' })).toBeVisible();
-  const sonda = page.getByRole('link', { name: /Sonda a infissione 1/ });
+  // Da 1280 px l'elenco è una tabella, sul telefono righe (F-270).
+  const righe = page
+    .getByRole('main')
+    .getByRole(info.project.name === 'mobile' ? 'listitem' : 'row');
+  const sonda = righe.filter({ hasText: 'Sonda a infissione 1' });
   await expect(sonda).toContainText('Verifica in scadenza');
-  const termometro = page.getByRole('link', { name: /Termometro frigo latticini/ });
+  const termometro = righe.filter({ hasText: 'Termometro frigo latticini' });
   await expect(termometro).toContainText('Fuori tolleranza');
-  await expect(page.getByRole('link', { name: /Bilancia cucina/ })).toContainText(
+  await expect(righe.filter({ hasText: 'Bilancia cucina' })).toContainText(
     'Nessuna verifica programmata',
   );
   const larghezze = await page.evaluate(() => ({
@@ -36,7 +40,7 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
   expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
 
   // Scheda del termometro: avviso, verifica fuori tolleranza con la sua NC.
-  await termometro.click();
+  await termometro.getByRole('link').click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Termometro frigo latticini' }),
   ).toBeVisible();
@@ -48,6 +52,7 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
 
   // Nuovo strumento con tolleranza e intervallo, poi una verifica entro tolleranza.
   await page.goBack();
+  await page.getByRole('button', { name: 'Nuovo strumento' }).click();
   const modulo = page.getByRole('form', { name: 'Nuovo strumento' });
   // Nome diverso a ogni tentativo: in un nuovo tentativo lo strumento del precedente esiste già.
   const nome = `Sonda E2E ${String(info.repeatEachIndex + 1)}.${String(info.retry + 1)}`;

@@ -339,6 +339,9 @@ describe('piano HACCP', () => {
     rispondi();
     const { router } = await apriPagina(`/t/${T}/piano`);
     expect(await screen.findByText('Piano HACCP Trattoria')).toBeDefined();
+    // F-270: il modulo sta nel pannello aperto da «Nuovo piano».
+    expect(screen.queryByRole('form', { name: 'Nuovo piano' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo piano' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo piano' });
     fireEvent.change(within(modulo).getByLabelText('Titolo del piano'), {
       target: { value: 'Piano 2026' },
@@ -423,9 +426,12 @@ describe('piano HACCP', () => {
     });
     await apriPagina(`/t/${T}/riferimenti`);
     expect(await screen.findByText('Riferimento di prova')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo riferimento' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo riferimento' });
     fireEvent.change(within(modulo).getByLabelText('Titolo'), { target: { value: 'Altro' } });
     fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi il riferimento' }));
+    expect(await screen.findByText('Riferimento salvato.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Elimina Riferimento di prova' }));
     fireEvent.click(screen.getByRole('button', { name: 'Conferma: elimina Riferimento di prova' }));
     await waitFor(() => {
@@ -478,6 +484,9 @@ describe('piano HACCP', () => {
     expect(await screen.findByText('Dal catalogo di partenza')).toBeDefined();
     expect(screen.getAllByText('Verificato il 12/12/2026').length).toBeGreaterThan(0);
 
+    // Nei test vale il telefono: le azioni della barra stanno nel menu «⋯».
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Catalogo di partenza' }));
     const catalogo = screen.getByRole('form', { name: 'Catalogo di partenza' });
     expect(await within(catalogo).findByText('Legislazione alimentare')).toBeDefined();
     expect(within(catalogo).getByRole('group', { name: 'Norme nazionali' })).toBeDefined();

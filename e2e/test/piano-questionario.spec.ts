@@ -16,6 +16,7 @@ test('Piano guidato da questionario', async ({ page, dati }) => {
   const tenantId = new URL(page.url()).pathname.split('/')[2] ?? '';
 
   await page.goto(`/t/${tenantId}/piano`);
+  await page.getByRole('button', { name: 'Nuovo piano' }).click();
   const nuovo = page.getByRole('form', { name: 'Nuovo piano' });
   await nuovo.getByLabel('Titolo del piano').fill('Piano del bar');
   await nuovo.getByRole('button', { name: 'Crea il piano' }).click();

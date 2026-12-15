@@ -10,11 +10,17 @@ export const testiAutovalutazione = {
     periodo:
       'Registri e non conformità del periodo dal {{dal}} al {{al}} (lo stesso della modalità ispezione della sede).',
     scegliSede: 'Scegli una sede per preparare il controllo.',
-    elenco: 'Voci da preparare',
+    // F-270: argomenti in cui sono divise le voci.
+    gruppi: {
+      piano: 'Piano e impresa',
+      controlli: 'Controlli, pulizie e attrezzature',
+      acquisti: 'Acquisti, allergeni e personale',
+      verifiche: 'Non conformità, verifiche e documenti',
+    },
     riepilogoEtichetta: 'Riepilogo delle voci',
     vai: 'Apri',
     vaiA: 'Apri: {{voce}}',
-    ispezione: 'Apri la modalità ispezione',
+
     riepilogo: {
       dati_presenti_one: '{{count}} voce con dati presenti',
       dati_presenti_other: '{{count}} voci con dati presenti',

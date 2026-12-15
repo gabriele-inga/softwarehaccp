@@ -198,6 +198,8 @@ describe('attrezzature', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    expect(screen.queryByLabelText('Nome')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova attrezzatura' }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Friggitrice' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi l’attrezzatura' }));
     await waitFor(() => {
@@ -207,6 +209,8 @@ describe('attrezzature', () => {
         tipo: '',
       });
     });
+    expect(await screen.findByText('Attrezzatura aggiunta.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('scheda: punti collegati, collega un punto, disattiva, etichetta QR', async () => {

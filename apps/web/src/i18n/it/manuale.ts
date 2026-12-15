@@ -3,10 +3,18 @@
 export const testiManuale = {
   manuale: {
     titolo: 'Manuale HACCP',
-    torna: 'Torna ai documenti',
+
     spiegazione:
       'Il manuale HACCP della sede: una sola versione in vigore, le precedenti restano consultabili. Ogni nuova versione va approvata con la firma prima di entrare in vigore.',
     nessuno: 'Questa sede non ha ancora un manuale HACCP.',
+    // F-270: pannelli «carica», «scrivi» e «compila» e suggerimenti della barra strumenti.
+    comeIniziare:
+      'Carica il manuale che hai già, scrivilo con l’editor oppure compila un modello. Ogni versione va approvata con la firma prima di entrare in vigore.',
+    approvazioneDopo: 'La nuova versione va approvata con la firma prima di entrare in vigore.',
+    modelloObbligatorio: 'Scegli un modello',
+    scriviBreve: 'Con l’editor a blocchi, anche partendo da un modello.',
+    compilaBreve: 'Riempi i campi di un modello: il PDF diventa una nuova versione.',
+    ricompilaBreve: 'Riapre il modello usato l’ultima volta con i valori già scritti.',
     nessunoLettura: 'Nessun manuale HACCP disponibile per questa sede.',
     scegliSede: 'Scegli una sede per vedere il suo manuale.',
     inVigore: 'Versione in vigore',
@@ -29,7 +37,7 @@ export const testiManuale = {
     note: 'Note (facoltative)',
     salva: 'Carica',
     salvataggio: 'Caricamento…',
-    annulla: 'Annulla',
+
     fileObbligatorio: 'Scegli il file del manuale',
     salvatoBozza: 'Versione caricata: è in attesa di approvazione.',
     salvato: 'Versione caricata e in vigore.',

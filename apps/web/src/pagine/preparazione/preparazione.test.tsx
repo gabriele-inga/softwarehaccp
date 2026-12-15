@@ -1,5 +1,10 @@
 /** Preparazione al controllo (F-229): voci, stati neutri, link secondo i permessi. */
-import { FUNZIONALITA, valutaAutovalutazione, type DatiAutovalutazione } from '@haccp/shared';
+import {
+  FUNZIONALITA,
+  valutaAutovalutazione,
+  VOCI_AUTOVALUTAZIONE,
+  type DatiAutovalutazione,
+} from '@haccp/shared';
 import axe from 'axe-core';
 import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -161,6 +166,19 @@ describe('preparazione al controllo', () => {
         'Registri e non conformità del periodo dal 12/11/2026 al 11/12/2026 (lo stesso della modalità ispezione della sede).',
       ),
     ).toBeDefined();
+
+    // F-270: tutte le voci, nell'ordine della checklist, divise in quattro argomenti.
+    expect(
+      [...document.querySelectorAll('li[data-voce]')].map((x) => x.getAttribute('data-voce')),
+    ).toEqual([...VOCI_AUTOVALUTAZIONE]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Piano e impresa',
+      'Controlli, pulizie e attrezzature',
+      'Acquisti, allergeni e personale',
+      'Non conformità, verifiche e documenti',
+    ]);
+    // L'ispezione si apre dalle schede sopra la pagina, non da un collegamento nel contenuto.
+    expect(screen.queryByRole('link', { name: 'Apri la modalità ispezione' })).toBeNull();
 
     const piano = riga('Piano HACCP aggiornato');
     expect(piano.getByText('Da guardare')).toBeDefined();
