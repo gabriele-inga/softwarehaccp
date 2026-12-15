@@ -186,6 +186,21 @@ describe('palette blu e vetro (F-260)', () => {
     expect(blocco(':root')).toMatch(/--vetro-scheda:\s*72%/);
   });
 
+  // F-269: sotto la barra in alto e quella in basso scorre la pagina. Con il vetro delle schede
+  // (72%) un pulsante primario che passa sotto porta le etichette a 4,17 nel tema scuro.
+  it.each(TEMI)('tema %s: etichette delle barre leggibili qualunque cosa passi sotto', (_n, v) => {
+    const quota = Number(/--vetro-pannello:\s*(\d+)%/.exec(blocco(':root'))?.[1]) / 100;
+    const colore = inTema(v);
+    const canali = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const sfondo = canali(colore('superficie'));
+    for (const sotto of ['#ffffff', '#000000', colore('primario')]) {
+      const dietro = canali(sotto);
+      const visto = sfondo.map((c, i) => Math.round(c * quota + (dietro[i] ?? 0) * (1 - quota)));
+      const hex = `#${visto.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+      expect(contrasto(colore('neutro-600'), hex)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('chi chiede meno trasparenza ha superfici piene e nessuna sfocatura', () => {
     const inizio = tema.indexOf('@media (prefers-reduced-transparency: reduce)');
     expect(inizio).toBeGreaterThan(0);

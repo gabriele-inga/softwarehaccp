@@ -45,8 +45,9 @@ export interface DatiRegistri {
 
 const ATTIVITA = { pulizia: 'Pulizia', sanificazione: 'Sanificazione' };
 
+// Le stesse diciture dell'app (`registri.esiti`): l'esito riguarda i limiti scelti dall'azienda.
 const ESITI = {
-  conforme: 'Conforme',
+  conforme: 'Nei limiti',
   non_conforme: 'Fuori limite',
   non_applicabile: 'Non applicabile',
 };
