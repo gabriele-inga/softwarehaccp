@@ -7,6 +7,17 @@ export const testiAnalisi = {
     nessuna: 'Nessuna voce nel piano di campionamento di questa sede.',
     nota: 'Il piano di campionamento nasce dall’analisi dei pericoli: non ogni attività deve fare analisi, e cosa campionare, quanto spesso e con quali criteri lo decide l’azienda (con il consulente).',
     nuova: 'Nuova voce del piano',
+    // F-270: barra strumenti, tabella e pannello «Nuova voce del piano».
+    conteggio_one: '{{count}} voce',
+    conteggio_other: '{{count}} voci',
+    cerca: 'Cerca nel piano',
+    filtroStato: 'Stato',
+    tuttiStati: 'Tutti',
+    colonne: { voce: 'Voce', laboratorio: 'Laboratorio', prossimo: 'Prossimo' },
+    voceAggiunta: 'Voce aggiunta al piano.',
+    vuoto: 'Qui compaiono i campionamenti previsti, con la prossima data e l’ultimo esito.',
+    nessunaConFiltri: 'Nessuna voce trovata.',
+    cambiaFiltri: 'Cambia il testo cercato o lo stato per vederne altre.',
     nome: 'Nome (es. tampone banco gastronomia)',
     matrice: 'Cosa si campiona',
     matrici: {

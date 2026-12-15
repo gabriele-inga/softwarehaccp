@@ -31,7 +31,9 @@ import {
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { ErroreLottoProduzione } from './ErroreLottoProduzione.js';
 
 const rotta = getRouteApi('/t/$tenantId/codici-lotto');
@@ -108,13 +110,13 @@ function ModuloFormato({
         />
         <div className="flex flex-col gap-1">
           <p className="font-medium md:text-sm">{t('segnaposto')}</p>
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
             {SEGNAPOSTO_MOSTRATI.map((s) => (
-              <li key={s} className="flex flex-wrap items-center gap-2">
+              <li key={s} className="flex items-center gap-2 sm:last:col-span-2">
                 {modifica ? (
                   <button
                     type="button"
-                    className="min-h-tocco rounded-md bg-superficie-tenue px-3 font-mono font-medium text-accento"
+                    className="min-h-tocco min-w-tocco shrink-0 rounded-md bg-superficie-tenue px-3 font-mono font-medium text-accento hover:bg-primario-tenue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-8"
                     aria-label={t('inserisci', { segnaposto: `{${s}}` })}
                     onClick={() => {
                       setFormato((f) => `${f}{${s}}`);
@@ -177,11 +179,14 @@ function ModuloFormato({
         ) : null}
         {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
         {modifica ? (
-          <InviaModulo
-            inCorso={salva.isPending}
-            testo={t('salva')}
-            testoInCorso={t('salvataggio')}
-          />
+          <Pulsante
+            type="submit"
+            className="md:self-start"
+            disabled={salva.isPending}
+            aria-busy={salva.isPending}
+          >
+            {salva.isPending ? t('salvataggio') : t('salva')}
+          </Pulsante>
         ) : null}
       </form>
     </Scheda>
@@ -329,38 +334,55 @@ export function PaginaCodiciLotto() {
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} />
-      <p className="text-neutro-700">{t('spiegazione')}</p>
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        azioni={
+          <AzioniPagina
+            aiuto={
+              <Aiuto argomento={t('titolo')}>
+                <p>{t('spiegazione')}</p>
+              </Aiuto>
+            }
+          />
+        }
+      />
       {config.error ? <AvvisoErrore errore={config.error} /> : null}
-      {config.data ? (
-        <ModuloFormato
-          tenantId={tenantId}
-          tipo="produzione"
-          modifica={modifica}
-          salvato={config.data.formato}
-        />
-      ) : null}
-      <Scheda spaziatura="nessuno" className="overflow-hidden">
-        <div className="p-4">
-          <IntestazioneScheda titolo={t('prodotti')} />
-          <p className="text-sm text-neutro-600">{t('spiegazioneProdotti')}</p>
-        </div>
-        {config.data?.prodotti.length === 0 ? (
-          <p className="px-4 pb-4">{t('nessunaRicetta')}</p>
-        ) : null}
-        <ElencoRighe>
-          {config.data?.prodotti.map((p) => (
-            <RigaProdotto
-              key={`${p.ricettaId}:${p.codice ?? ''}`}
+      {/* F-270: lotti prodotti e lotti ricevuti affiancati, ognuno con il formato e i suoi codici. */}
+      <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          {config.data ? (
+            <ModuloFormato
               tenantId={tenantId}
-              prodotto={p}
+              tipo="produzione"
               modifica={modifica}
+              salvato={config.data.formato}
             />
-          ))}
-        </ElencoRighe>
-      </Scheda>
-      <CodiciMaterie tenantId={tenantId} modifica={modifica} />
+          ) : null}
+          <Scheda spaziatura="nessuno" className="overflow-hidden">
+            <div className="p-4">
+              <IntestazioneScheda titolo={t('prodotti')} />
+              <p className="text-sm text-neutro-600">{t('spiegazioneProdotti')}</p>
+            </div>
+            {config.data?.prodotti.length === 0 ? (
+              <p className="px-4 pb-4">{t('nessunaRicetta')}</p>
+            ) : null}
+            <ElencoRighe>
+              {config.data?.prodotti.map((p) => (
+                <RigaProdotto
+                  key={`${p.ricettaId}:${p.codice ?? ''}`}
+                  tenantId={tenantId}
+                  prodotto={p}
+                  modifica={modifica}
+                />
+              ))}
+            </ElencoRighe>
+          </Scheda>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <CodiciMaterie tenantId={tenantId} modifica={modifica} />
+        </div>
+      </div>
     </ContenitorePagina>
   );
 }

@@ -179,6 +179,21 @@ forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL re
 | `Suggerimento` | `@haccp/ui` | Intorno a un pulsante a icona: nome e una riga dopo 300 ms, al passaggio e al focus da tastiera, mai al tocco. La riga è anche la descrizione del pulsante (`aria-describedby`). Non basta da solo: il pulsante ha sempre il suo nome |
 | `Comparsa` | `@haccp/ui` | Il pannellino di filtri, aiuto e menu: accanto al pulsante su desktop, dal basso con fondo velato sul telefono. Nel «top layer» (`popover`), quindi nessuna scheda lo taglia e funziona dentro un pannello |
 
+### Regole imparate facendo le pagine
+
+- Elenchi semplici: ricerca e stato nell'URL con `useRicercaElenco` (`pagine/ricerca-elenco.ts`).
+- I campi data nella barra hanno `md:w-36`: più stretti, l'etichetta va a capo.
+- Restano in pagina i testi che dicono che cosa la legge chiede o non chiede; le fonti e il resto
+  delle spiegazioni stanno in `Aiuto`.
+- Una barra con una sola icona è una striscia vuota: l'icona va nell'intestazione con
+  `AzioniPagina`.
+- Dove la ricerca è la pagina stessa (Tracciabilità) resta in testa, nell'URL; sotto, il risultato
+  con la sua barra. Esempio: `pagine/lotti/PaginaRichiamo.tsx`.
+- Operazione delicata nel pannello (ritiro, richiamo, blocco): avviso critico sopra i pulsanti, con
+  una casella da spuntare prima di confermare.
+- I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
+  cruscotti.
+
 ### Pannello o pagina
 
 - **Pannello normale** (520 px): fino a una decina di campi in una colonna, o il dettaglio di una voce

@@ -1,0 +1,21 @@
+## 2026-12-16 — F-270 Pagine a elenco: piano e documenti, verifiche e manutenzioni, oggi
+- Fatto:
+  - **Rimasugli tolti:** «Apri la modalità ispezione» dalla Preparazione al controllo e «Preparazione al controllo» dall'Ispezione (restano voci del menu); frecce sbagliate da Pulizie da fare, Scansiona un QR, Storico delle pulizie e Manuale HACCP; «Apri gli audit interni» dalla Cultura.
+  - **Preparazione al controllo e Ispezione** a tutta larghezza: voci divise in quattro argomenti su due colonne, nell'ordine della checklist; sezioni dell'ispezione affiancate, periodo e schermo intero nella barra strumenti. Contenuti e avvisi sono quelli di prima.
+  - **Elenco per primo e modulo nel pannello laterale:** Piani HACCP, Riferimenti normativi (con il catalogo di partenza in un pannello largo), Modelli di documento, Formazione, Audit interni, Analisi, Attrezzature, Strumenti di misura, Esportazioni. Ricerca, stato e altri filtri nella barra; tabella da 1280 px, righe sotto.
+  - **Manuale HACCP:** versioni e versione in vigore per prime, card dell'autocontrollo compatta a destra; «Carica», «Scrivi» e «Compila» aprono ognuno il suo pannello (`NuovaVersioneManuale.tsx`).
+  - **Cultura:** comunicazioni, segnalazioni ed evidenze a sinistra, riepilogo, piano, verifiche e impostazioni a destra; tre moduli nel pannello; fonti dietro «?», avviso normativo in vista.
+  - **Storico pulizie, Confronto tra sedi, Registro delle attività, Calendario:** filtri ed esportazioni nella barra; la voce del registro delle attività si apre nel pannello con prima e dopo affiancati; nel calendario i giorni della settimana stanno affiancati.
+  - **Emergenze:** il modulo di attivazione resta aperto (è un'emergenza), con l'elenco accanto; i tipi di emergenza sono un'icona dell'intestazione.
+- Decisioni:
+  - Componenti comuni di F-270 presi dalla base condivisa (elenchi di sola lettura, `inizio` nella barra, `PannelloConferma` al posto di `window.confirm`, `useEsportaPdf`, `ContenutoRiga`); nessuna variante locale.
+  - Restano in pagina, non dietro «?», i testi che dicono che cosa la legge chiede o non chiede (Cultura, Analisi, Piano, Preparazione al controllo, modelli di esempio).
+  - Nessuna modifica a permessi, query, mutazioni o api.
+  - Ricerca e stato di Strumenti, Analisi, Attrezzature, Audit interni e Modelli nell'URL (`pagine/ricerca-elenco.ts`): tornando da una scheda si ritrova lo stesso elenco.
+- Verifiche: typecheck di `@haccp/web` e `@haccp/e2e` ed ESLint dei file toccati puliti, Prettier pulito, `impeccable detect` senza segnalazioni. Test web delle pagine toccate verdi, con i casi nuovi (il pannello si apre, dice che cosa manca, salva e si chiude con la conferma; filtri; sola lettura). A schermo, dalla sessione di Marco e senza salvare dati: 19 pagine a 1440×900 e 360×740; con le regole di `accessibilita.spec.ts` nessuna violazione axe seria o critica a 360 px nei due temi e a 1440 px nel tema scuro, nessun bersaglio sotto 48 px, nessuno scorrimento orizzontale; a 360 px, tema chiaro, anche con 21 fra pannelli, filtri e aiuti aperti. Unico difetto trovato, corretto: i collegamenti ufficiali del catalogo di partenza erano alti 20 px.
+- Problemi / debito tecnico:
+  - **E2E non eseguiti** (li fa la CI): adeguati `preparazione-controllo`, `storico-pulizie`, `manuale`, `cultura`, `piano-questionario`, `riferimenti-catalogo`, `strumenti`, `analisi`.
+  - Non visti a schermo: la sola lettura (provata nei test), i pannelli nel tema scuro, Safari e Firefox. Salvataggi provati solo nei test.
+  - Le pagine di dettaglio (attrezzatura, strumento, voce di analisi, audit, piano) hanno ancora i moduli in pagina: sono schede da rivedere a parte, come dettagli a due colonne.
+  - Attestati di formazione: l'api non permette di modificarli, quindi la riga ha solo «Apri» e «Archivia».
+- Prossima feature suggerita: F-270, pagine restanti (dettagli di verifiche e manutenzioni)

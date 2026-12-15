@@ -1,11 +1,13 @@
 /**
  * E2E (F-245): cruscotto di produzione della "Trattoria da Esempio" dai dati demo: indicatori,
- * grafico dei lotti al giorno con la tabella, lotti in scadenza con la finestra scelta e azioni
- * rapide verso i moduli di produzione.
+ * grafico dei lotti al giorno con la tabella, lotti in scadenza con la finestra scelta e gli
+ * indicatori che portano alla loro pagina (F-270: niente azioni che ripetono il menu).
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Cruscotto di produzione: indicatori, grafico, scadenze, azioni', async ({ page }) => {
+test('Cruscotto di produzione: indicatori, grafico, scadenze, registro dei richiami', async ({
+  page,
+}) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
@@ -35,6 +37,9 @@ test('Cruscotto di produzione: indicatori, grafico, scadenze, azioni', async ({ 
     page.getByRole('list', { name: 'Lotti in scadenza' }).getByRole('listitem').first(),
   ).toBeVisible();
 
-  await page.getByRole('link', { name: 'Registro dei richiami' }).click();
+  await expect(page.getByRole('button', { name: 'Nuovo lotto', exact: true })).toBeVisible();
+  await indicatori
+    .getByRole('link', { name: 'Richiami e ritiri aperti: apri il registro' })
+    .click();
   await expect(page).toHaveURL(/\/richiami$/);
 });

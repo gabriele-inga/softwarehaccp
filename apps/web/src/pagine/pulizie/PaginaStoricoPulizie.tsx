@@ -1,154 +1,34 @@
-import {
-  ATTIVITA_PULIZIE,
-  type EsecuzionePulizia,
-  type FiltriStoricoPulizie,
-  type StoricoPulizie,
-} from '@haccp/shared';
+import { ATTIVITA_PULIZIE, type EsecuzionePulizia, type FiltriStoricoPulizie } from '@haccp/shared';
 import {
   Badge,
   CampoTesto,
-  classiRigaElenco,
-  classiTabella,
   ContenitorePagina,
-  ElencoRighe,
   IntestazionePagina,
   Pulsante,
-  Scheda,
   Selezione,
 } from '@haccp/ui';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryStoricoPulizie } from '../../api/pulizie.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazioneScrittura } from '../../componenti/illustrazioni/index.js';
 import { dataOra } from '../registri/PaginaRegistri.js';
 
 const rotta = getRouteApi('/t/$tenantId/pulizie/storico');
 
 type Filtri = Omit<FiltriStoricoPulizie, 'cursore' | 'limite'>;
-
-function Filtro({
-  etichetta,
-  children,
-}: {
-  etichetta: string;
-  children: (id: string) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium md:text-sm">
-        {etichetta}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
-
-function PannelloFiltri({
-  filtri,
-  opzioni,
-  onFiltri,
-}: {
-  filtri: Filtri;
-  opzioni: Pick<StoricoPulizie, 'addetti' | 'locali'> | undefined;
-  onFiltri: (f: Filtri) => void;
-}) {
-  const { t } = useTranslation('pulizie');
-  const imposta = (k: keyof Filtri, v: string) => {
-    onFiltri({ ...filtri, [k]: v === '' ? undefined : v });
-  };
-  return (
-    <Scheda>
-      <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <legend className="sr-only">{t('filtri')}</legend>
-        <Filtro etichetta={t('dal')}>
-          {(id) => (
-            <CampoTesto
-              id={id}
-              type="date"
-              value={filtri.dal ?? ''}
-              max={filtri.al}
-              onChange={(e) => {
-                imposta('dal', e.target.value);
-              }}
-            />
-          )}
-        </Filtro>
-        <Filtro etichetta={t('al')}>
-          {(id) => (
-            <CampoTesto
-              id={id}
-              type="date"
-              value={filtri.al ?? ''}
-              min={filtri.dal}
-              onChange={(e) => {
-                imposta('al', e.target.value);
-              }}
-            />
-          )}
-        </Filtro>
-        <Filtro etichetta={t('locale')}>
-          {(id) => (
-            <Selezione
-              id={id}
-              value={filtri.locale ?? ''}
-              onChange={(e) => {
-                imposta('locale', e.target.value);
-              }}
-            >
-              <option value="">{t('tutti')}</option>
-              {(opzioni?.locali ?? []).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.nome}
-                </option>
-              ))}
-            </Selezione>
-          )}
-        </Filtro>
-        <Filtro etichetta={t('addetto')}>
-          {(id) => (
-            <Selezione
-              id={id}
-              value={filtri.addetto ?? ''}
-              onChange={(e) => {
-                imposta('addetto', e.target.value);
-              }}
-            >
-              <option value="">{t('tutti')}</option>
-              {(opzioni?.addetti ?? []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
-            </Selezione>
-          )}
-        </Filtro>
-        <Filtro etichetta={t('attivita')}>
-          {(id) => (
-            <Selezione
-              id={id}
-              value={filtri.attivita ?? ''}
-              onChange={(e) => {
-                imposta('attivita', e.target.value);
-              }}
-            >
-              <option value="">{t('tutteAttivita')}</option>
-              {ATTIVITA_PULIZIE.map((a) => (
-                <option key={a} value={a}>
-                  {t(`attivitaNomi.${a}`)}
-                </option>
-              ))}
-            </Selezione>
-          )}
-        </Filtro>
-      </fieldset>
-    </Scheda>
-  );
-}
 
 /** Attività (pulizia o sanificazione) e segnalazioni: inserimento tardivo, correzione. */
 function Segni({ v }: { v: EsecuzionePulizia }) {
@@ -171,13 +51,23 @@ function Segni({ v }: { v: EsecuzionePulizia }) {
 /**
  * F-173: storico delle pulizie e sanificazioni del piano della sede corrente: quando, quale voce
  * e quale addetto l'ha registrata, con gli inserimenti tardivi; filtri per periodo, locale,
- * addetto e attività. Schede su mobile, tabella su desktop; paginazione a cursore.
+ * addetto e attività, paginazione a cursore. F-270: filtri nella barra strumenti, tabella a tutta
+ * larghezza; senza freccia, perché la pagina è una voce del menu.
  */
 export function PaginaStoricoPulizie() {
   const { t } = useTranslation('pulizie');
   const { tenantId } = rotta.useParams();
+  const navigate = rotta.useNavigate();
   const { sede } = useSedeCorrente(tenantId);
   const [filtri, setFiltri] = useState<Filtri>({});
+  const imposta = (campo: keyof Filtri, valore: string) => {
+    setFiltri(
+      (f) =>
+        Object.fromEntries(
+          Object.entries({ ...f, [campo]: valore }).filter(([, v]) => v),
+        ) as Filtri,
+    );
+  };
   const storico = useInfiniteQuery({
     ...queryStoricoPulizie(tenantId, sede?.id ?? '', filtri),
     enabled: sede !== undefined,
@@ -185,115 +75,184 @@ export function PaginaStoricoPulizie() {
   const pagine = storico.data?.pages ?? [];
   const voci = pagine.flatMap((p) => p.voci);
   const prima = pagine[0];
-  const apri = (v: EsecuzionePulizia, children: ReactNode, className: string) => (
-    <Link
-      to="/t/$tenantId/registri/$registrazioneId"
-      params={{ tenantId, registrazioneId: v.id }}
-      aria-label={t('apriRegistrazione', { nome: v.superficie, quando: dataOra(v.eseguitaIl) })}
-      className={className}
-    >
-      {children}
-    </Link>
-  );
+  const attivi = Object.keys(filtri).length;
+  const registrazione = (v: EsecuzionePulizia) => ({
+    to: '/t/$tenantId/registri/$registrazioneId' as const,
+    params: { tenantId, registrazioneId: v.id },
+  });
+  const nomeDi = (v: EsecuzionePulizia) =>
+    t('apriRegistrazione', { nome: v.superficie, quando: dataOra(v.eseguitaIl) });
 
   return (
-    <ContenitorePagina larghezza="larga">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titoloStorico')}
-        sottotitolo={sede?.nome}
-        indietro={
-          <Link
-            to="/t/$tenantId/pulizie"
-            params={{ tenantId }}
-            aria-label={t('indietroPulizie')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+        sottotitolo={
+          sede ? (
+            <>
+              {sede.nome}
+              {prima ? <span aria-hidden="true"> · </span> : null}
+              <span role="status" className="tabular-nums">
+                {prima ? t('totale', { count: prima.totale }) : null}
+              </span>
+            </>
+          ) : undefined
         }
       />
-      <p className="text-neutro-600">{t('spiegazioneStorico')}</p>
-      <PannelloFiltri filtri={filtri} opzioni={prima} onFiltri={setFiltri} />
+      <BarraStrumenti
+        filtri={
+          <>
+            <FiltroBarra etichetta={t('dal')}>
+              <CampoTesto
+                type="date"
+                className="md:w-36"
+                value={filtri.dal ?? ''}
+                max={filtri.al}
+                onChange={(e) => {
+                  imposta('dal', e.target.value);
+                }}
+              />
+            </FiltroBarra>
+            <FiltroBarra etichetta={t('al')}>
+              <CampoTesto
+                type="date"
+                className="md:w-36"
+                value={filtri.al ?? ''}
+                min={filtri.dal}
+                onChange={(e) => {
+                  imposta('al', e.target.value);
+                }}
+              />
+            </FiltroBarra>
+          </>
+        }
+        altriFiltri={
+          <>
+            <FiltroBarra etichetta={t('locale')}>
+              <Selezione
+                value={filtri.locale ?? ''}
+                onChange={(e) => {
+                  imposta('locale', e.target.value);
+                }}
+              >
+                <option value="">{t('tutti')}</option>
+                {(prima?.locali ?? []).map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.nome}
+                  </option>
+                ))}
+              </Selezione>
+            </FiltroBarra>
+            <FiltroBarra etichetta={t('addetto')}>
+              <Selezione
+                value={filtri.addetto ?? ''}
+                onChange={(e) => {
+                  imposta('addetto', e.target.value);
+                }}
+              >
+                <option value="">{t('tutti')}</option>
+                {(prima?.addetti ?? []).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nome}
+                  </option>
+                ))}
+              </Selezione>
+            </FiltroBarra>
+            <FiltroBarra etichetta={t('attivita')}>
+              <Selezione
+                value={filtri.attivita ?? ''}
+                onChange={(e) => {
+                  imposta('attivita', e.target.value);
+                }}
+              >
+                <option value="">{t('tutteAttivita')}</option>
+                {ATTIVITA_PULIZIE.map((a) => (
+                  <option key={a} value={a}>
+                    {t(`attivitaNomi.${a}`)}
+                  </option>
+                ))}
+              </Selezione>
+            </FiltroBarra>
+          </>
+        }
+        filtriAttivi={attivi}
+        onTogliFiltri={() => {
+          setFiltri({});
+        }}
+        aiuto={
+          <Aiuto argomento={t('titoloStorico')}>
+            <p>{t('spiegazioneStorico')}</p>
+          </Aiuto>
+        }
+      />
       {storico.error ? <AvvisoErrore errore={storico.error} /> : null}
-      {prima ? (
-        <p role="status" className="text-sm text-neutro-600">
-          {t('totale', { count: prima.totale })}
-        </p>
-      ) : null}
+      {sede && storico.isPending ? <AttesaElenco /> : null}
       {storico.isSuccess && voci.length === 0 ? (
-        <Scheda>
-          <p className="text-neutro-600">{t('nessunaEsecuzione')}</p>
-        </Scheda>
+        attivi > 0 ? (
+          <ElencoVuoto titolo={t('nessunaEsecuzione')} testo={t('cambiaFiltri')} />
+        ) : (
+          <ElencoVuoto
+            illustrazione={<IllustrazioneScrittura className="w-20 shrink-0 md:w-24" />}
+            titolo={t('storicoVuoto')}
+            testo={t('spiegazioneStorico')}
+          />
+        )
       ) : null}
       {voci.length > 0 ? (
-        <>
-          {/* Mobile: schede */}
-          <Scheda spaziatura="nessuno" className="overflow-hidden md:hidden">
-            <ElencoRighe data-testid="storico-pulizie-mobile">
-              {voci.map((v) => (
-                <li key={v.id}>
-                  {apri(
-                    v,
-                    <>
-                      <span className="flex min-w-0 flex-col gap-1">
-                        <span className="font-medium">{v.superficie}</span>
-                        <span className="text-sm text-neutro-600">
-                          {[dataOra(v.eseguitaIl), v.locale, v.prodotto]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        <span className="text-sm">{t('registrataDa', { addetto: v.addetto })}</span>
-                        <Segni v={v} />
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-neutro-600"
-                      />
-                    </>,
-                    classiRigaElenco,
-                  )}
-                </li>
-              ))}
-            </ElencoRighe>
-          </Scheda>
-          {/* Desktop: tabella */}
-          <Scheda spaziatura="nessuno" className="hidden overflow-hidden md:flex">
-            <table className={classiTabella.tabella} data-testid="storico-pulizie-tabella">
-              <thead className={classiTabella.intestazione}>
-                <tr>
-                  <th className={classiTabella.cellaIntestazione}>{t('quando')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('voce')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('addetto')}</th>
-                  <th className={classiTabella.cellaIntestazione}>{t('segnalazioni')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {voci.map((v) => (
-                  <tr key={v.id} className={classiTabella.riga}>
-                    <td className={`${classiTabella.cella} whitespace-nowrap`}>
-                      {apri(v, dataOra(v.eseguitaIl), 'font-medium text-accento underline')}
-                    </td>
-                    <td className={classiTabella.cella}>
-                      <span className="font-medium">{v.superficie}</span>
-                      {v.locale ? <span className="block text-neutro-600">{v.locale}</span> : null}
-                      {v.prodotto ? (
-                        <span className="block text-neutro-600">{v.prodotto}</span>
-                      ) : null}
-                    </td>
-                    <td className={classiTabella.cella}>{v.addetto}</td>
-                    <td className={classiTabella.cella}>
-                      <Segni v={v} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Scheda>
-        </>
+        <TabellaElenco
+          etichetta={t('titoloStorico')}
+          voci={voci}
+          chiave={(v) => v.id}
+          colonne={[
+            {
+              id: 'quando',
+              titolo: t('quando'),
+              className: 'w-44 whitespace-nowrap tabular-nums',
+              cella: (v) => (
+                <Link {...registrazione(v)} aria-label={nomeDi(v)} className={classeApriInTabella}>
+                  {dataOra(v.eseguitaIl)}
+                </Link>
+              ),
+            },
+            {
+              id: 'voce',
+              titolo: t('voce'),
+              cella: (v) => (
+                <CellaNome
+                  nome={v.superficie}
+                  sotto={[v.locale, v.prodotto].filter(Boolean).join(' · ')}
+                />
+              ),
+            },
+            { id: 'addetto', titolo: t('addetto'), className: 'w-48', cella: (v) => v.addetto },
+            {
+              id: 'segnalazioni',
+              titolo: t('segnalazioni'),
+              className: 'w-80',
+              cella: (v) => <Segni v={v} />,
+            },
+          ]}
+          riga={(v) => (
+            <ContenutoRiga
+              nome={v.superficie}
+              stato={<Segni v={v} />}
+              dati={[dataOra(v.eseguitaIl), v.locale, v.prodotto]}
+            >
+              <span className="text-sm">{t('registrataDa', { addetto: v.addetto })}</span>
+            </ContenutoRiga>
+          )}
+          apri={(v, proprieta) => (
+            <Link {...registrazione(v)} aria-label={nomeDi(v)} {...proprieta} />
+          )}
+          onApri={(v) => {
+            void navigate(registrazione(v));
+          }}
+        />
       ) : null}
       {storico.hasNextPage ? (
         <Pulsante
           variante="secondario"
+          className="md:self-center"
           disabled={storico.isFetchingNextPage}
           onClick={() => {
             void storico.fetchNextPage();

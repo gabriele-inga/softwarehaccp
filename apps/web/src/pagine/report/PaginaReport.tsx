@@ -1,16 +1,23 @@
 import { dataLocale, type ValoriPeriodo } from '@haccp/shared';
-import { classiTabella, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
+import { CampoTesto, classiTabella, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { FileDown, FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
 import { parametriConfronto, queryConfronto } from '../../api/report.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
-import { Campo } from '../../componenti/Campo.js';
-import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import type { Azione } from '../../componenti/elenco/azioni.js';
+import {
+  BarraStrumenti,
+  FiltroBarra,
+  FiltroCasella,
+} from '../../componenti/elenco/BarraStrumenti.js';
+import { AttesaElenco } from '../../componenti/elenco/TabellaElenco.js';
+import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
 
 const rotta = getRouteApi('/t/$tenantId/report');
 // Tabella larga (10 colonne): celle più strette di `classiTabella.cella`.
@@ -47,7 +54,34 @@ function Celle({ p, c }: { p: ValoriPeriodo; c: ValoriPeriodo }) {
   );
 }
 
-/** F-099: confronto tra sedi e periodi (funzione Pro), con CSV e PDF. */
+/** Un giorno del periodo nella barra strumenti. */
+function Giorno({
+  etichetta,
+  valore,
+  onCambia,
+}: {
+  etichetta: string;
+  valore: string;
+  onCambia: (giorno: string) => void;
+}) {
+  return (
+    <FiltroBarra etichetta={etichetta}>
+      <CampoTesto
+        type="date"
+        className="md:w-36"
+        value={valore}
+        onChange={(e) => {
+          onCambia(e.target.value);
+        }}
+      />
+    </FiltroBarra>
+  );
+}
+
+/**
+ * F-099: confronto tra sedi e periodi (funzione Pro), con CSV e PDF. F-270: periodi ed
+ * esportazioni nella barra strumenti, tabella a tutta larghezza.
+ */
 export function PaginaReport() {
   const { t } = useTranslation('report');
   const { t: tAnteprima } = useTranslation('anteprima');
@@ -69,77 +103,101 @@ export function PaginaReport() {
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
   const r = report.data;
+  const pdf = useEsportaPdf(tenantId);
+  const azioni: Azione[] = r
+    ? [
+        {
+          id: 'csv',
+          Icona: FileDown,
+          etichetta: t('scaricaCsv'),
+          spiegazione: t('spiegazioneCsv'),
+          file: sorgenteUrl(
+            tAnteprima('nomi.confrontoSedi'),
+            `/api/v1/t/${encodeURIComponent(tenantId)}/report/confronto.csv?${parametriConfronto(filtri)}`,
+          ),
+        },
+        ...(esporta
+          ? [
+              {
+                id: 'pdf',
+                Icona: FileText,
+                etichetta: t('scaricaPdf'),
+                spiegazione: t('spiegazionePdf'),
+                disattivata: pdf.inCorso,
+                onScegli: () => {
+                  pdf.chiedi({ tipo: 'report_confronto', ...filtri }, t('titolo'));
+                },
+              },
+            ]
+          : []),
+      ]
+    : [];
   return (
-    <ContenitorePagina>
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titolo')}
-        sottotitolo={incluso ? t('spiegazione') : undefined}
+        sottotitolo={
+          incluso ? (
+            <span role="status" className="tabular-nums">
+              {r
+                ? t('periodi', {
+                    dal: data(r.dal),
+                    al: data(r.al),
+                    confrontoDal: data(r.confrontoDal),
+                    confrontoAl: data(r.confrontoAl),
+                  })
+                : null}
+            </span>
+          ) : undefined
+        }
       />
       {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
       {incluso ? (
         <>
-          <fieldset className="grid gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
-            <legend className="sr-only">{t('periodo')}</legend>
-            <Campo
-              etichetta={t('dal')}
-              type="date"
-              value={dal}
-              onChange={(e) => {
-                setDal(e.target.value);
-              }}
-            />
-            <Campo
-              etichetta={t('al')}
-              type="date"
-              value={al}
-              onChange={(e) => {
-                setAl(e.target.value);
-              }}
-            />
-            <label className="flex min-h-tocco items-center gap-3 sm:col-span-2">
-              <input
-                type="checkbox"
-                className="size-5"
-                checked={personalizzato}
-                onChange={(e) => {
-                  setPersonalizzato(e.target.checked);
-                }}
-              />
-              <span>{t('confrontoPersonalizzato')}</span>
-            </label>
-            {personalizzato ? (
+          <BarraStrumenti
+            filtri={
               <>
-                <Campo
-                  etichetta={t('confrontoDal')}
-                  type="date"
-                  value={confrontoDal}
-                  onChange={(e) => {
-                    setConfrontoDal(e.target.value);
-                  }}
-                />
-                <Campo
-                  etichetta={t('confrontoAl')}
-                  type="date"
-                  value={confrontoAl}
-                  onChange={(e) => {
-                    setConfrontoAl(e.target.value);
-                  }}
-                />
+                <Giorno etichetta={t('dal')} valore={dal} onCambia={setDal} />
+                <Giorno etichetta={t('al')} valore={al} onCambia={setAl} />
               </>
-            ) : null}
-          </fieldset>
+            }
+            altriFiltri={
+              <>
+                <FiltroCasella
+                  etichetta={t('confrontoPersonalizzato')}
+                  attivo={personalizzato}
+                  onCambia={setPersonalizzato}
+                />
+                {personalizzato ? (
+                  <>
+                    <Giorno
+                      etichetta={t('confrontoDal')}
+                      valore={confrontoDal}
+                      onCambia={setConfrontoDal}
+                    />
+                    <Giorno
+                      etichetta={t('confrontoAl')}
+                      valore={confrontoAl}
+                      onCambia={setConfrontoAl}
+                    />
+                  </>
+                ) : null}
+              </>
+            }
+            filtriAttivi={personalizzato ? 1 : 0}
+            azioni={[azioni]}
+            aiuto={
+              <Aiuto argomento={t('titolo')}>
+                <p>{t('spiegazione')}</p>
+              </Aiuto>
+            }
+          />
+          {pdf.esito}
+          {report.isLoading ? <AttesaElenco /> : null}
           {!valido ? <p className="text-tono-critico">{t('periodoNonValido')}</p> : null}
           {report.error ? <AvvisoErrore errore={report.error} /> : null}
           {r ? (
             <>
-              <p className="text-sm text-neutro-600">
-                {t('periodi', {
-                  dal: data(r.dal),
-                  al: data(r.al),
-                  confrontoDal: data(r.confrontoDal),
-                  confrontoAl: data(r.confrontoAl),
-                })}
-              </p>
               {/* F-088: la tabella scorre in orizzontale anche da tastiera (focus sul contenitore). */}
               <div
                 className="overflow-x-auto rounded-lg bg-superficie shadow-scheda focus-visible:outline-2 focus-visible:outline-accento"
@@ -203,24 +261,6 @@ export function PaginaReport() {
                     </tr>
                   </tbody>
                 </table>
-              </div>
-              <div className="flex flex-wrap gap-4">
-                <ApriFile
-                  sorgente={sorgenteUrl(
-                    tAnteprima('nomi.confrontoSedi'),
-                    `/api/v1/t/${encodeURIComponent(tenantId)}/report/confronto.csv?${parametriConfronto(filtri)}`,
-                  )}
-                  className="flex min-h-tocco items-center text-left font-medium text-accento underline"
-                >
-                  {t('scaricaCsv')}
-                </ApriFile>
-                {esporta ? (
-                  <ScaricaPdf
-                    tenantId={tenantId}
-                    richiesta={{ tipo: 'report_confronto', ...filtri }}
-                    etichetta={t('scaricaPdf')}
-                  />
-                ) : null}
               </div>
             </>
           ) : null}

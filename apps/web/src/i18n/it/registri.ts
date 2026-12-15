@@ -198,7 +198,6 @@ export const testiRegistri = {
       'Questo codice QR non corrisponde a un punto che puoi compilare: controlla di essere nell’azienda giusta.',
     home: 'Vai alla pagina iniziale',
     scansiona: 'Scansiona un QR',
-    indietro: 'Torna ai controlli di oggi',
     istruzioni: 'Inquadra il codice QR dell’etichetta sul punto di controllo.',
     anteprima: 'Anteprima della fotocamera',
     fotocamera:

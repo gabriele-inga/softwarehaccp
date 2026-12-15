@@ -8,10 +8,16 @@ export const testiCultura = {
     aiuto:
       'Il Reg. (CE) 852/2004 (all. II, cap. XI bis) chiede di istituire e mantenere una cultura della sicurezza alimentare adeguata e di poterla dimostrare. La legge non indica moduli né frequenze: scegli tu, con il tuo consulente, quali evidenze registrare. Per le imprese molto piccole le linee guida UE ammettono che la cultura emerga anche dai normali controlli.',
     fonti: 'Fonti',
+    obbligatorio: 'Campo obbligatorio',
+    // F-270: conferma in pagina dopo il salvataggio nel pannello.
+    fatto: {
+      comunicazione: 'Comunicazione pubblicata.',
+      segnalazione: 'Segnalazione inviata.',
+      evidenza: 'Evidenza registrata.',
+    },
     fonteRegolamento: 'Reg. (UE) 2021/382 (EUR-Lex)',
     fonteComunicazione: 'Comunicazione 2022/C 355/01 (EUR-Lex)',
     esempio: 'Esempio (prassi, non obbligo)',
-    caricamento: 'Caricamento…',
     salvataggio: 'Salvataggio…',
     // Piano
     piano: 'Sezione del piano HACCP',
@@ -102,6 +108,7 @@ export const testiCultura = {
     segnalazioni: 'Segnalazioni del personale',
     segnalazioniAiuto:
       'Chiunque lavora nella sede può segnalare una deviazione o un problema. Chi gestisce la sezione la segna come gestita o la trasforma in non conformità.',
+    apriSegnalazione: 'Nuova segnalazione',
     nuovaSegnalazione: 'Cosa vuoi segnalare?',
     invia: 'Invia la segnalazione',
     nessunaSegnalazione: 'Nessuna segnalazione.',
@@ -128,6 +135,8 @@ export const testiCultura = {
     allegato: 'Allegato {{n}}',
     registra: 'Registra l’evidenza',
     elimina: 'Elimina',
+    eliminaDi: 'Elimina l’evidenza «{{tipo}}» del {{data}}',
+    eliminaTitolo: 'Elimina l’evidenza',
     confermaElimina: 'Eliminare questa evidenza? Resta traccia nel registro delle attività.',
     medie: 'Medie del questionario (da 1 a 5, facoltative)',
     medieAiuto: 'Nessuna soglia: i valori servono solo a confrontare nel tempo.',
@@ -138,7 +147,6 @@ export const testiCultura = {
       'La legge non fissa una frequenza. Puoi pianificare una verifica con gli audit interni quando lo decidi, partendo da una checklist di esempio da adattare.',
     creaChecklist: 'Crea la checklist di esempio',
     checklistCreata: 'Checklist creata: pianificala dagli audit interni.',
-    apriVerifiche: 'Apri gli audit interni',
     verificheNonIncluse: 'Gli audit interni non sono inclusi nel piano dell’azienda.',
     // Impostazioni
     impostazioni: 'Impostazioni della sede',

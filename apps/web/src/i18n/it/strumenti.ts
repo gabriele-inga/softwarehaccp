@@ -6,6 +6,21 @@ export const testiStrumenti = {
     nessunaSede: 'Nessuna sede disponibile.',
     nessuno: 'Nessuno strumento di misura in questa sede.',
     nuovo: 'Nuovo strumento',
+    // F-270: barra strumenti, tabella e pannello «Nuovo strumento».
+    conteggio_one: '{{count}} strumento',
+    conteggio_other: '{{count}} strumenti',
+    cerca: 'Cerca uno strumento',
+    filtroStato: 'Stato',
+    tuttiStati: 'Tutti',
+    colonne: {
+      strumento: 'Strumento',
+      attrezzatura: 'Attrezzatura',
+      prossima: 'Prossima verifica',
+    },
+    strumentoAggiunto: 'Strumento aggiunto.',
+    vuoto: 'Qui compaiono termometri, sonde e bilance, con la prossima verifica e il loro stato.',
+    nessunoConFiltri: 'Nessuno strumento trovato.',
+    cambiaFiltri: 'Cambia il testo cercato o lo stato per vederne altri.',
     nome: 'Nome (es. sonda a infissione 1)',
     tipo: 'Tipo',
     tipi: {

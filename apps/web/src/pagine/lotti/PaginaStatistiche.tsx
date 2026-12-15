@@ -10,24 +10,36 @@ import {
   type Statistica,
   type TipoStatistica,
 } from '@haccp/shared';
-import { classi, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
+import {
+  Avviso,
+  CampoTesto,
+  classi,
+  classiTabella,
+  ContenitorePagina,
+  IntestazionePagina,
+  SceltaInRiga,
+  Segmenti,
+  Selezione,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { FileDown, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { queryStatistica, urlCsvStatistica } from '../../api/statistiche.js';
-import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
+import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
+import { useSchermoTabella } from '../../componenti/useDesktop.js';
+import { stampaSoloContenuto } from './comune-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/statistiche');
-/** Classe aggiunta al body durante la stampa: resta visibile solo la tabella. */
-const CLASSE_BODY_STAMPA = 'print:invisible';
-const classeLink = 'flex min-h-tocco items-center self-start font-medium text-accento underline';
-const classeSelect = 'min-h-tocco rounded-md border border-bordo bg-superficie px-3';
+/** Periodo mostrato all'apertura e quando si tolgono le date scelte a mano. */
+const PERIODO_INIZIALE = 'trentaGiorni' satisfies PeriodoRapidoStatistiche;
 
 const oggiRoma = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 const dataIt = (g: string) => g.split('-').reverse().join('/');
@@ -63,17 +75,27 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
         </p>
       ) : null}
       {s.righe.length === 0 ? (
-        <p>{t('nessunaRiga')}</p>
+        <ElencoVuoto titolo={t('nessunaRiga')} testo={t('altroPeriodo')} />
       ) : (
-        <div className="overflow-x-auto rounded-lg bg-superficie shadow-scheda print:shadow-none">
-          <table className="w-full min-w-max border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-bordo">
+        <div
+          role="region"
+          aria-label={t(`tipi.${s.tipo}`)}
+          // Sul telefono la tabella scorre di lato: anche da tastiera.
+          tabIndex={0}
+          className="overflow-x-auto rounded-lg bg-superficie shadow-scheda focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento print:shadow-none"
+        >
+          <table className={classi(classiTabella.tabella, 'min-w-max')}>
+            <thead className={classiTabella.intestazione}>
+              <tr>
                 {s.colonne.map((c) => (
                   <th
                     key={c.chiave}
                     scope="col"
-                    className={classi('px-3 py-2 font-semibold', allineaDestra(c.formato))}
+                    className={classi(
+                      classiTabella.cellaIntestazione,
+                      'tracking-wide uppercase',
+                      allineaDestra(c.formato),
+                    )}
                   >
                     {c.etichetta}
                   </th>
@@ -82,9 +104,16 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
             </thead>
             <tbody>
               {s.righe.map((r, i) => (
-                <tr key={i} className="border-b border-bordo last:border-0">
-                  {s.colonne.map((c) => (
-                    <td key={c.chiave} className={classi('px-3 py-2', allineaDestra(c.formato))}>
+                <tr key={i} className={classi(classiTabella.riga, 'border-primario/10')}>
+                  {s.colonne.map((c, n) => (
+                    <td
+                      key={c.chiave}
+                      className={classi(
+                        'px-4 py-2.5',
+                        n === 0 && 'font-medium text-neutro-900',
+                        allineaDestra(c.formato),
+                      )}
+                    >
                       {formatta(r[c.chiave], c.formato)}
                     </td>
                   ))}
@@ -95,7 +124,7 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
               <tfoot>
                 <tr className="border-t-2 border-bordo font-semibold">
                   {s.colonne.map((c, i) => (
-                    <td key={c.chiave} className={classi('px-3 py-2', allineaDestra(c.formato))}>
+                    <td key={c.chiave} className={classi('px-4 py-2.5', allineaDestra(c.formato))}>
                       {i === 0
                         ? t('totale')
                         : s.totali?.[c.chiave] === null
@@ -113,7 +142,10 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
   );
 }
 
-/** F-208: statistiche della sede su un periodo, con CSV e stampa. */
+/**
+ * F-208: statistiche della sede su un periodo, con CSV e stampa. F-270: tabella a tutta larghezza;
+ * la statistica e le date nella barra strumenti, i periodi rapidi accanto al titolo.
+ */
 export function PaginaStatistiche() {
   const { t } = useTranslation('statistiche');
   const { tenantId } = rotta.useParams();
@@ -122,9 +154,9 @@ export function PaginaStatistiche() {
   const economici = contesto.data?.permessi.food_cost.livello !== 'nessuno';
   const tipi = TIPI_STATISTICHE.filter((x) => x !== 'costi' || economici);
   const [tipo, setTipo] = useState<TipoStatistica>('produzione');
-  const [rapido, setRapido] = useState<PeriodoRapidoStatistiche | null>('trentaGiorni');
+  const [rapido, setRapido] = useState<PeriodoRapidoStatistiche | null>(PERIODO_INIZIALE);
   const [periodo, setPeriodo] = useState(() =>
-    periodoRapidoStatistiche('trentaGiorni', oggiRoma()),
+    periodoRapidoStatistiche(PERIODO_INIZIALE, oggiRoma()),
   );
   const filtri: FiltriStatistiche = { tipo, ...periodo };
   const valido = schemaFiltriStatistiche.safeParse(filtri).success;
@@ -138,93 +170,108 @@ export function PaginaStatistiche() {
     dal: dataIt(periodo.dal),
     al: dataIt(periodo.al),
   });
+  const scegliPeriodo = (p: PeriodoRapidoStatistiche) => {
+    setRapido(p);
+    setPeriodo(periodoRapidoStatistiche(p, oggiRoma()));
+  };
+  // Accanto al titolo dove ci stanno tutti, altrimenti su una riga propria che scorre.
+  const largo = useSchermoTabella();
+  const periodi = (
+    <Segmenti<PeriodoRapidoStatistiche | 'aMano'>
+      etichetta={t('periodo')}
+      className="max-w-full self-start overflow-x-auto *:flex-none"
+      // Con le date scelte a mano nessun periodo rapido è quello attivo.
+      valore={rapido ?? 'aMano'}
+      onCambia={(p) => {
+        if (p !== 'aMano') scegliPeriodo(p);
+      }}
+      opzioni={PERIODI_RAPIDI_STATISTICHE.map((p) => ({
+        valore: p,
+        etichetta: t(`periodi.${p}`),
+      }))}
+    />
+  );
   return (
-    <ContenitorePagina>
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
-      <div className="flex flex-col gap-4 print:hidden">
-        <p className="text-neutro-600">{t('spiegazione')}</p>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('tipo')}</span>
-          <select
-            className={classeSelect}
-            value={tipo}
-            onChange={(e) => {
-              setTipo(e.target.value as TipoStatistica);
-            }}
-          >
-            {tipi.map((x) => (
-              <option key={x} value={x}>
-                {t(`tipi.${x}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 font-medium">{t('periodo')}</legend>
-          <div className="flex flex-wrap gap-2">
-            {PERIODI_RAPIDI_STATISTICHE.map((p) => (
-              <Pulsante
-                key={p}
-                variante={rapido === p ? 'primario' : 'secondario'}
-                aria-pressed={rapido === p}
-                onClick={() => {
-                  setRapido(p);
-                  setPeriodo(periodoRapidoStatistiche(p, oggiRoma()));
-                }}
-              >
-                {t(`periodi.${p}`)}
-              </Pulsante>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-            <Campo
-              etichetta={t('dal')}
-              type="date"
-              value={periodo.dal}
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={sede?.nome}
+        azioni={largo ? periodi : null}
+      />
+      {largo ? null : periodi}
+      <BarraStrumenti
+        inizio={
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <span className="font-medium text-neutro-700 max-md:sr-only md:pl-2.5">
+              {t('tipo')}
+            </span>
+            <Selezione
+              className="min-w-0 md:w-64"
+              value={tipo}
               onChange={(e) => {
-                setRapido(null);
-                setPeriodo((p) => ({ ...p, dal: e.target.value }));
-              }}
-            />
-            <Campo
-              etichetta={t('al')}
-              type="date"
-              value={periodo.al}
-              onChange={(e) => {
-                setRapido(null);
-                setPeriodo((p) => ({ ...p, al: e.target.value }));
-              }}
-            />
-          </div>
-        </fieldset>
-        {!valido ? <p role="alert">{t('periodoNonValido')}</p> : null}
-        {sede && valido ? (
-          <div className="flex flex-wrap items-center gap-3">
-            {/* F-237: il CSV si apre nel visualizzatore, da cui si scarica. */}
-            <ApriFile
-              sorgente={sorgenteUrl(intestazione, urlCsvStatistica(tenantId, sede.id, filtri))}
-              className={classeLink}
-            >
-              {t('scaricaCsv')}
-            </ApriFile>
-            <Pulsante
-              variante="secondario"
-              onClick={() => {
-                document.body.classList.add(CLASSE_BODY_STAMPA);
-                try {
-                  window.print();
-                } finally {
-                  document.body.classList.remove(CLASSE_BODY_STAMPA);
-                }
+                setTipo(e.target.value as TipoStatistica);
               }}
             >
-              {t('stampa')}
-            </Pulsante>
-          </div>
-        ) : null}
-      </div>
+              <SceltaInRiga />
+              {tipi.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipi.${x}`)}
+                </option>
+              ))}
+            </Selezione>
+          </label>
+        }
+        filtri={(['dal', 'al'] as const).map((k) => (
+          <FiltroBarra key={k} etichetta={t(k)}>
+            <CampoTesto
+              type="date"
+              className="md:w-36"
+              value={periodo[k]}
+              onChange={(e) => {
+                setRapido(null);
+                setPeriodo((p) => ({ ...p, [k]: e.target.value }));
+              }}
+            />
+          </FiltroBarra>
+        ))}
+        filtriAttivi={rapido ? 0 : 1}
+        onTogliFiltri={() => {
+          scegliPeriodo(PERIODO_INIZIALE);
+        }}
+        azioni={[
+          sede && valido
+            ? [
+                {
+                  id: 'csv',
+                  Icona: FileDown,
+                  etichetta: t('scaricaCsv'),
+                  spiegazione: t('spiegazioneCsv'),
+                  // F-237: il CSV si apre nel visualizzatore, da cui si scarica.
+                  file: sorgenteUrl(intestazione, urlCsvStatistica(tenantId, sede.id, filtri)),
+                },
+                {
+                  id: 'stampa',
+                  Icona: Printer,
+                  etichetta: t('stampa'),
+                  spiegazione: t('spiegazioneStampa'),
+                  onScegli: stampaSoloContenuto,
+                },
+              ]
+            : [],
+        ]}
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+          </Aiuto>
+        }
+      />
+      {!valido ? (
+        <Avviso tono="attenzione" role="alert">
+          <p>{t('periodoNonValido')}</p>
+        </Avviso>
+      ) : null}
       {statistica.error ? <AvvisoErrore errore={statistica.error} /> : null}
-      {statistica.isPending && valido ? <p aria-live="polite">{t('caricamento')}</p> : null}
+      {statistica.isPending && valido ? <AttesaElenco /> : null}
       {statistica.data ? <Tabella s={statistica.data} intestazione={intestazione} /> : null}
     </ContenitorePagina>
   );

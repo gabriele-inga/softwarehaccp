@@ -178,6 +178,10 @@ describe('manuale HACCP', () => {
     rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
     await apriPagina(`/t/${T}/documenti/manuale`);
     expect(await screen.findByText('Questa sede non ha ancora un manuale HACCP.')).toBeDefined();
+    // F-270: nessun modulo aperto in pagina; il caricamento sta nel pannello laterale.
+    expect(screen.queryByLabelText('File del manuale')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Carica il manuale (PDF o Word)' }));
+    expect(screen.getByRole('dialog', { name: 'Carica il manuale (PDF o Word)' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Carica' }));
     expect(await screen.findByText('Scegli il file del manuale')).toBeDefined();
     const file = new File(['PK'], 'manuale.docx');
@@ -187,6 +191,7 @@ describe('manuale HACCP', () => {
     expect(
       await screen.findByText('Versione caricata: è in attesa di approvazione.'),
     ).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     // Il tipo Word si ricava dall'estensione quando il browser non lo indica.
     expect((caricaFinto.mock.calls[0]?.[1] as File).type).toBe(
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -219,7 +224,10 @@ describe('manuale HACCP', () => {
     // Approvazione con firma (componente dell'archivio, F-058).
     expect(within(versioni).getByRole('button', { name: /Approva/ })).toBeDefined();
     expect(screen.getByText(/C’è già una versione in attesa di approvazione/)).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Carica' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Carica una nuova versione (PDF o Word)' }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Torna ai documenti' })).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Apri nell’archivio documenti' }).getAttribute('href'),
     ).toBe(`/t/${T}/documenti/${D1}`);
@@ -228,6 +236,7 @@ describe('manuale HACCP', () => {
   it('compilazione da un modello: prepara il manuale e apre la compilazione', async () => {
     rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
     const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Compila da un modello' }));
     const scelta = await screen.findByLabelText('Modello');
     await screen.findAllByRole('option', { name: 'Manuale HACCP (esempio) (piattaforma)' });
     fireEvent.change(scelta, { target: { value: 'manuale-haccp' } });
@@ -244,6 +253,7 @@ describe('manuale HACCP', () => {
   it('F-251: scrive il manuale nel software partendo dal modello proposto', async () => {
     rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
     const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Scrivi il manuale nel software' }));
     const scelta = await screen.findByLabelText(
       'Parti da un modello (solo se il manuale non ha ancora un testo)',
     );
@@ -261,6 +271,7 @@ describe('manuale HACCP', () => {
   it('F-251: pagina vuota se non si sceglie un modello', async () => {
     rispondi({ sedeId: S, puoScrivere: true, modelloId: null, dettaglio: null });
     const { router } = await apriPagina(`/t/${T}/documenti/manuale`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Scrivi il manuale nel software' }));
     const scelta = await screen.findByLabelText(
       'Parti da un modello (solo se il manuale non ha ancora un testo)',
     );
@@ -277,8 +288,7 @@ describe('manuale HACCP', () => {
     rispondi({ ...manuale, puoScrivere: false });
     await apriPagina(`/t/${T}/documenti/manuale`);
     expect(await screen.findByRole('heading', { name: 'Manuale HACCP Via Roma' })).toBeDefined();
-    expect(screen.queryByLabelText('File del manuale')).toBeNull();
-    expect(screen.queryByLabelText('Modello')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Apri l’editor' })).toBeNull();
+    for (const nome of [/^Carica/, 'Compila da un modello', 'Scrivi il manuale nel software'])
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
   });
 });

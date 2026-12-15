@@ -12,15 +12,16 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 /** Collegamento che copre la card (tutta cliccabile, un solo nome accessibile). */
-const copri =
+export const classeCollegamentoCard =
   'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento';
 
 /**
  * Indicatore (linee guida §7.3): riquadro dell'icona con l'etichetta, numero grande a cifre
  * allineate, al massimo una barra di avanzamento e una riga di dettaglio. La card porta alla
- * pagina relativa. Finché i numeri non arrivano, al loro posto ci sono le sagome.
+ * pagina relativa. Finché i numeri non arrivano, al loro posto ci sono le sagome. F-270: usata
+ * anche dal cruscotto di produzione.
  */
-function Indicatore({
+export function Indicatore({
   titolo,
   Icona,
   colore,
@@ -165,7 +166,7 @@ export function Indicatori({
               to="/t/$tenantId/registri"
               params={{ tenantId }}
               aria-label={t('apriEseguiti')}
-              className={copri}
+              className={classeCollegamentoCard}
             />
           }
         />
@@ -191,7 +192,7 @@ export function Indicatori({
               to="/t/$tenantId/nc"
               params={{ tenantId }}
               aria-label={t('apriNc')}
-              className={copri}
+              className={classeCollegamentoCard}
             />
           }
         />
@@ -208,7 +209,7 @@ export function Indicatori({
               params={{ tenantId }}
               search={{ esito: 'non_conforme' }}
               aria-label={t('apriFuoriLimite')}
-              className={copri}
+              className={classeCollegamentoCard}
             />
           }
         />
@@ -235,7 +236,7 @@ export function Indicatori({
                 to="/t/$tenantId/documenti"
                 params={{ tenantId }}
                 aria-label={t('apriScadenze')}
-                className={copri}
+                className={classeCollegamentoCard}
               />
             }
           />

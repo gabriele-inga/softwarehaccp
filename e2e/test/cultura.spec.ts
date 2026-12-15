@@ -44,18 +44,16 @@ test('Cultura della sicurezza alimentare: riepilogo, comunicazioni, segnalazioni
   if (info.project.name !== 'desktop') return;
 
   const titolo = `Comunicazione E2E ${String(Date.now())}`;
-  const comunicazione = page.locator('form').filter({
-    has: page.getByRole('heading', { name: 'Nuova comunicazione' }),
-  });
+  await page.getByRole('button', { name: 'Nuova comunicazione' }).click();
+  const comunicazione = page.getByRole('dialog', { name: 'Nuova comunicazione' });
   await comunicazione.getByLabel('Titolo').fill(titolo);
   await comunicazione.getByLabel('Testo').fill('Ricordate di indossare la cuffia.');
   await comunicazione.getByLabel('Chiedi la presa visione (facoltativa)').check();
   await comunicazione.getByRole('button', { name: 'Pubblica' }).click();
   await expect(page.getByText(titolo)).toBeVisible();
 
-  const evidenza = page.locator('form').filter({
-    has: page.getByRole('heading', { name: 'Nuova evidenza' }),
-  });
+  await page.getByRole('button', { name: 'Nuova evidenza' }).click();
+  const evidenza = page.getByRole('dialog', { name: 'Nuova evidenza' });
   await evidenza.getByLabel('Tipo').fill('Affiancamento o supervisione sul posto');
   await evidenza.getByLabel('Descrizione').fill(`Affiancamento E2E ${titolo}`);
   await evidenza.getByRole('button', { name: 'Registra l’evidenza' }).click();

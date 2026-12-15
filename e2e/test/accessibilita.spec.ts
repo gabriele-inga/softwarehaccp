@@ -162,6 +162,51 @@ for (const schema of ['light', 'dark'] as const) {
 
       expect(problemi).toEqual({});
     });
+
+    // F-270: un test a parte, così ogni area aggiunge le sue pagine senza allungare quello sopra.
+    test('Accessibilità: axe e bersagli toccabili sulle pagine a elenco', async ({
+      page,
+    }, info) => {
+      test.setTimeout(240_000);
+      const t = `/t/${datiDemo().tenantId}`;
+      const problemi: Record<string, string[]> = {};
+      await accedi(page, 'marco@esempio.it');
+      for (const p of [
+        // Piano e documenti
+        '/piano',
+        '/riferimenti',
+        '/documenti/manuale',
+        '/documenti/modelli',
+        '/formazione',
+        // Verifiche e manutenzioni
+        '/verifiche',
+        '/analisi',
+        '/impostazioni/attrezzature',
+        '/impostazioni/strumenti',
+        '/esportazioni',
+        '/audit',
+        // Oggi
+        '/emergenze',
+        '/pulizie/storico',
+        // Produzione e lotti
+        '/spedizioni',
+        '/spedizioni/clienti',
+        '/ddt',
+        '/impostazioni/materie-prime',
+        '/food-cost',
+        '/tracciabilita/clienti',
+        '/richiami',
+        '/cruscotto-produzione',
+        '/statistiche',
+        '/codici-lotto',
+      ]) {
+        await pronta(page, `${t}${p}`);
+        const axe = await violazioniAxe(page);
+        const piccoli = info.project.name === 'mobile' ? await bersagliPiccoli(page) : [];
+        if (axe.length + piccoli.length > 0) problemi[p] = [...axe, ...piccoli];
+      }
+      expect(problemi).toEqual({});
+    });
   });
 }
 

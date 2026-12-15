@@ -246,6 +246,20 @@ function rispondi(approvazione = true) {
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
   });
 }
+/** Da 1280 px: la barra con i pulsanti a icona e il registro come tabella. */
+function schermoLargo() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+/** F-270: «Apri nel registro» e «Blocca i lotti coinvolti» aprono il pannello laterale. */
+async function apriPannello(nome: string) {
+  fireEvent.click(await screen.findByRole('button', { name: nome }));
+  return screen.findByRole('form', { name: nome });
+}
+
 beforeEach(() => {
   corpi = [];
   bloccato = false;
@@ -255,13 +269,18 @@ beforeEach(() => {
 describe('tracciabilità fino ai clienti', () => {
   it('ricerca, albero a valle con clienti, simulazione e blocco con approvazione', async () => {
     rispondi();
-    const conferma = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    await apriPagina(`/t/${T}/tracciabilita/clienti`);
+    const conferma = vi.fn();
+    vi.stubGlobal('confirm', conferma);
+    const { router } = await apriPagina(`/t/${T}/tracciabilita/clienti`);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Tracciabilità fino ai clienti' }),
     ).toBeDefined();
     fireEvent.change(screen.getByLabelText(/Lotto, materia prima/), { target: { value: 'orto' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    // F-270: la ricerca resta nell'URL, così «indietro» riporta ai risultati.
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ cerca: 'orto' });
+    });
     fireEvent.click(await screen.findByRole('link', { name: /^Pomodoro · lotto POM-7/ }));
 
     expect(await screen.findByRole('link', { name: 'Sugo · lotto SUGO-1' })).toBeDefined();
@@ -274,14 +293,31 @@ describe('tracciabilità fino ai clienti', () => {
     // Simulazione: report marcato, blocco nascosto, CSV con il parametro.
     fireEvent.click(screen.getByLabelText('Simulazione di richiamo'));
     expect(screen.getByRole('note').textContent).toContain('SIMULAZIONE DI RICHIAMO');
-    expect(screen.queryByRole('heading', { name: 'Blocca i lotti coinvolti' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Blocca i lotti coinvolti' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Apri nel registro' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    for (const nome of ['Scarica CSV', 'Stampa'])
+      expect(screen.getByRole('button', { name: nome })).toBeDefined();
+    expect(
+      screen.getByRole('link', { name: 'Catena delle preparazioni' }).getAttribute('href'),
+    ).toBe(`/t/${T}/tracciabilita?lotto=${L1}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     fireEvent.click(screen.getByLabelText('Simulazione di richiamo'));
 
-    const blocco = screen.getByRole('region', { name: 'Blocca i lotti coinvolti' });
+    const blocco = await apriPannello('Blocca i lotti coinvolti');
+    expect(within(blocco).getByText(/non si possono più usare in produzione/)).toBeDefined();
+    expect(within(blocco).getByText('Sugo · lotto SUGO-1')).toBeDefined();
+    const blocca = within(blocco).getByRole('button', { name: 'Blocca 3 lotti' });
+    // Senza motivo e senza conferma non parte nulla.
+    fireEvent.click(blocca);
+    expect(await within(blocco).findByText('Scrivi il motivo del blocco.')).toBeDefined();
     fireEvent.change(within(blocco).getByLabelText(/Motivo del blocco/), {
       target: { value: 'Allerta fornitore' },
     });
-    fireEvent.click(within(blocco).getByRole('button', { name: 'Blocca 3 lotti' }));
+    fireEvent.click(blocca);
+    expect(corpi).toEqual([]);
+    fireEvent.click(within(blocco).getByLabelText('Confermo il blocco dei lotti'));
+    fireEvent.click(blocca);
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
         k: `POST /sedi/${S}/tracciabilita/blocco`,
@@ -292,8 +328,12 @@ describe('tracciabilità fino ai clienti', () => {
       });
     });
     expect(await screen.findByText('Lotti bloccati: 3.')).toBeDefined();
-    expect(conferma).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: 'Sblocca il lotto ricevuto' }));
+    const domanda = await screen.findByRole('dialog', { name: 'Sblocca il lotto ricevuto' });
+    expect(domanda.textContent).toContain('Sbloccare il lotto POM-7? Tornerà utilizzabile.');
+    fireEvent.click(within(domanda).getByRole('button', { name: 'Sblocca il lotto ricevuto' }));
+    expect(conferma).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
         k: `POST /sedi/${S}/lotti/${L1}/blocco`,
@@ -308,8 +348,9 @@ describe('tracciabilità fino ai clienti', () => {
   it('F-244: apre una simulazione nel registro, cronometro, chiusura con esito', async () => {
     rispondi();
     await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
-    const apri = await screen.findByRole('region', { name: 'Apri nel registro' });
+    const apri = await apriPannello('Apri nel registro');
     expect(within(apri).getByText(/nessun lotto viene bloccato/)).toBeDefined();
+    expect(within(apri).queryByRole('checkbox')).toBeNull();
     fireEvent.change(within(apri).getByLabelText(/^Motivo/), {
       target: { value: 'Prova annuale' },
     });
@@ -321,7 +362,9 @@ describe('tracciabilità fino ai clienti', () => {
       });
     });
     // Dettaglio: report marcato come simulazione, cronometro che corre, chiusura.
-    expect(await screen.findByRole('heading', { name: /Simulazione di richiamo/ })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Simulazione di richiamo' }),
+    ).toBeDefined();
     expect(screen.getByRole('note').textContent).toContain('SIMULAZIONE DI RICHIAMO');
     expect(screen.getByRole('timer').textContent).toMatch(/Tempo trascorso: 0:01:0\d/);
     expect(screen.getByText('Motivo: Prova annuale')).toBeDefined();
@@ -346,23 +389,78 @@ describe('tracciabilità fino ai clienti', () => {
 
   it('F-244: ritiro con conferma', async () => {
     rispondi();
-    const conferma = vi.spyOn(window, 'confirm').mockReturnValue(false);
     await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
-    const apri = await screen.findByRole('region', { name: 'Apri nel registro' });
+    const apri = await apriPannello('Apri nel registro');
     fireEvent.change(within(apri).getByLabelText('Tipo'), { target: { value: 'ritiro' } });
     expect(within(apri).getByText(/Blocca subito tutti i lotti coinvolti/)).toBeDefined();
+    expect(
+      within(apri).getByText(
+        'Aprire «Ritiro dal mercato (clienti)»? I lotti coinvolti verranno bloccati.',
+      ),
+    ).toBeDefined();
     fireEvent.change(within(apri).getByLabelText(/^Motivo/), { target: { value: 'Analisi' } });
-    fireEvent.click(within(apri).getByRole('button', { name: 'Apri' }));
-    expect(conferma).toHaveBeenCalledWith(
-      'Aprire «Ritiro dal mercato (clienti)»? I lotti coinvolti verranno bloccati.',
-    );
-    expect(corpi.some((c) => c.k === `POST /sedi/${S}/richiami`)).toBe(false);
+    // Nemmeno un doppio clic apre il ritiro: serve la spunta.
+    const bottone = within(apri).getByRole('button', { name: 'Apri' });
+    fireEvent.click(bottone);
+    fireEvent.click(bottone);
+    expect(corpi).toEqual([]);
+    const conferma = within(apri).getByLabelText('Confermo: blocca i lotti coinvolti');
+    expect(conferma.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.click(conferma);
+    // Cambiando tipo la conferma non vale più.
+    fireEvent.change(within(apri).getByLabelText('Tipo'), { target: { value: 'richiamo' } });
+    expect((conferma as HTMLInputElement).checked).toBe(false);
+    fireEvent.change(within(apri).getByLabelText('Tipo'), { target: { value: 'ritiro' } });
+    fireEvent.click(conferma);
+    fireEvent.click(bottone);
+    await waitFor(() => {
+      expect(corpi).toEqual([
+        {
+          k: `POST /sedi/${S}/richiami`,
+          corpo: { tipo: 'ritiro', lottoId: L1, motivo: 'Analisi' },
+        },
+      ]);
+    });
+  });
+
+  it('F-270: registro in tabella, ricerca e tipo nell’URL, ritorno dal dettaglio', async () => {
+    schermoLargo();
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/richiami`);
+    const tabella = await screen.findByRole('table', { name: 'Registro dei richiami' });
+    expect(within(tabella).getByText('Prova annuale')).toBeDefined();
+    expect(within(tabella).getByText('Aperto')).toBeDefined();
+    // Le spiegazioni stanno nell'aiuto; nel contenuto nessun collegamento che ripete il menu.
+    expect(screen.queryByText(/Si apre dalla tracciabilità/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Aiuto: Registro dei richiami' }));
+    expect(await screen.findByText(/Si apre dalla tracciabilità/)).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'ritiro' } });
+    expect(await screen.findByText('Nessuna voce con questi filtri.')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ tipo: 'ritiro' });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    fireEvent.click(await screen.findByText('Prova annuale'));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Simulazione di richiamo' }),
+    ).toBeDefined();
+    const risultati = await axe.run(document.body, { rules: { region: { enabled: false } } });
+    expect(risultati.violations).toEqual([]);
+    const stampa = vi.fn(() => {
+      // In stampa resta visibile solo il report.
+      expect(document.body.classList.contains('print:invisible')).toBe(true);
+    });
+    vi.stubGlobal('print', stampa);
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa' }));
+    expect(stampa).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains('print:invisible')).toBe(false);
   });
 
   it('senza approvazione nessun blocco', async () => {
     rispondi(false);
     await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
     expect(await screen.findByRole('link', { name: 'Sugo · lotto SUGO-1' })).toBeDefined();
-    expect(screen.queryByRole('heading', { name: 'Blocca i lotti coinvolti' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Blocca i lotti coinvolti' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Apri nel registro' })).toBeNull();
   });
 });

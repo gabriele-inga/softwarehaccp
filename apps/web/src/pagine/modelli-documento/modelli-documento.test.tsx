@@ -1,7 +1,7 @@
 /** Modelli di documento (F-164). */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -235,6 +235,21 @@ beforeEach(() => {
 });
 
 describe('modelli di documento', () => {
+  it('F-270: «Nuovo modello» apre il pannello e chiede il titolo', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/modelli`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo modello' }));
+    const modulo = screen.getByRole('form', { name: 'Nuovo modello' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea il modello' }));
+    expect(within(modulo).getByText('Scrivi il titolo del modello')).toBeDefined();
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('form', { name: 'Nuovo modello' })).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca un modello' }), {
+      target: { value: 'nessuno così' },
+    });
+    expect(screen.getAllByText('Nessun modello trovato con questa ricerca.')).toHaveLength(2);
+  });
+
   it('usa come base un esempio, poi aggiunge un campo e salva', async () => {
     rispondi();
     await apriPagina(`/t/${T}/documenti/modelli`);

@@ -40,6 +40,7 @@ import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { AvvisoOk } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/richiami/$richiamoId/avviso/$tipo');
@@ -97,14 +98,18 @@ export function PaginaAvvisoRichiamo() {
   const titolo = eTipo(tipo) ? t(`titolo.${tipo}`) : t('tipoNonValido');
   return (
     <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={titolo} sottotitolo={sede?.nome} />
-      <Link
-        to="/t/$tenantId/richiami/$richiamoId"
-        params={{ tenantId, richiamoId }}
-        className={classi(classeLink, 'print:hidden')}
-      >
-        {t('indietro')}
-      </Link>
+      <IntestazionePagina
+        titolo={titolo}
+        sottotitolo={sede?.nome}
+        indietro={
+          <Indietro
+            nome={t('indietro')}
+            collegamento={
+              <Link to="/t/$tenantId/richiami/$richiamoId" params={{ tenantId, richiamoId }} />
+            }
+          />
+        }
+      />
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {!eTipo(tipo) ? <Avviso tono="critico">{t('tipoNonValido')}</Avviso> : null}
       {dati.data && !dati.data.consentito ? <Avviso tono="info">{t('nonPrevisto')}</Avviso> : null}

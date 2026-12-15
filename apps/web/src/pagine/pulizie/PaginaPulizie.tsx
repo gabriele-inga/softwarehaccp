@@ -2,7 +2,7 @@ import type { AttivitaPulizie, VocePulizie } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { History } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPianoPulizie } from '../../api/pulizie.js';
@@ -126,6 +126,7 @@ function Gruppo({
       {voci.length > 0 ? (
         <Pulsante
           dimensione="grande"
+          className="md:self-start"
           disabled={scelte.length === 0 || inCorso}
           onClick={() => void segna()}
         >
@@ -143,7 +144,8 @@ function Gruppo({
 /**
  * F-041: compilazione rapida multipla: le voci del piano da fare ora, da selezionare e segnare
  * come eseguite insieme (una registrazione per voce, ognuna sul suo controllo atteso). F-168:
- * pulizie e sanificazioni in due gruppi distinti.
+ * pulizie e sanificazioni in due gruppi distinti. F-270: è una scheda di «Controlli da fare»,
+ * quindi senza freccia di ritorno.
  */
 export function PaginaPulizie() {
   const { t } = useTranslation('pulizie');
@@ -159,23 +161,15 @@ export function PaginaPulizie() {
   const sanificazioni = daFare.filter((v) => v.attivita === 'sanificazione');
 
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titolo')}
-        indietro={
-          <Link
-            to="/t/$tenantId"
-            params={{ tenantId }}
-            aria-label={t('indietro')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
-        }
+        sottotitolo={sede?.nome}
         azioni={
           // F-173: storico delle esecuzioni per addetto.
           <Pulsante asChild variante="secondario">
             <Link to="/t/$tenantId/pulizie/storico" params={{ tenantId }}>
+              <History aria-hidden="true" className="size-4" />
               {t('vediStorico')}
             </Link>
           </Pulsante>
@@ -188,7 +182,8 @@ export function PaginaPulizie() {
         <p className="text-neutro-600">{t('nessunaDaFare')}</p>
       ) : null}
       {sede ? (
-        <>
+        // F-270: pulizie e sanificazioni affiancate su desktop.
+        <div className="grid gap-4 lg:grid-cols-[repeat(auto-fit,minmax(24rem,1fr))] lg:items-start">
           <Gruppo
             tenantId={tenantId}
             sedeId={sede.id}
@@ -203,7 +198,7 @@ export function PaginaPulizie() {
             voci={sanificazioni}
             titolo={t('gruppoSanificazioni')}
           />
-        </>
+        </div>
       ) : null}
     </ContenitorePagina>
   );

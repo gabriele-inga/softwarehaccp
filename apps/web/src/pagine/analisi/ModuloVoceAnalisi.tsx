@@ -11,11 +11,12 @@ import {
 import { Avviso, classiControllo, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryPericoliAnalisi } from '../../api/analisi.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { numeroDa, numeroIt } from '../strumenti/comune.js';
 import { testoCriterio } from './comune.js';
@@ -225,6 +226,7 @@ export function ModuloVoceAnalisi({
   testo,
   etichetta,
   onSalva,
+  onChiudi,
 }: {
   tenantId: string;
   sedeId: string;
@@ -233,7 +235,9 @@ export function ModuloVoceAnalisi({
   errore: unknown;
   testo: string;
   etichetta: string;
-  onSalva: (dati: DatiVoceAnalisi, azzera: () => void) => void;
+  onSalva: (dati: DatiVoceAnalisi) => void;
+  /** F-270: se c'è, il modulo sta nel pannello laterale e questa lo chiude. */
+  onChiudi?: () => void;
 }) {
   const { t } = useTranslation('analisi');
   const id = useId();
@@ -276,42 +280,25 @@ export function ModuloVoceAnalisi({
     numeriValidi;
   const elencoPericoli = pericoli.data?.pericoli ?? [];
 
-  function azzera() {
-    setNome('');
-    setOggetto('');
-    setPericoloId('');
-    setMotivazione('');
-    setLaboratorio('');
-    setParametri([{ ...VUOTO, chiave: nuovaChiave() }]);
-    setOgni('');
-    setProssimo('');
-    setPreavviso('');
-    setTentato(false);
-  }
-
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
-    onSalva(
-      {
-        nome: nome.trim(),
-        matrice,
-        oggetto: oggetto.trim(),
-        pericoloId,
-        motivazione,
-        laboratorio,
-        parametri: inviati.filter((x): x is DatiParametroAnalisi => x !== null),
-        intervallo: n === null ? null : { ogni: n, unita },
-        prossimoIl: prossimo || null,
-        preavvisoGiorni: p,
-      },
-      azzera,
-    );
+    onSalva({
+      nome: nome.trim(),
+      matrice,
+      oggetto: oggetto.trim(),
+      pericoloId,
+      motivazione,
+      laboratorio,
+      parametri: inviati.filter((x): x is DatiParametroAnalisi => x !== null),
+      intervallo: n === null ? null : { ogni: n, unita },
+      prossimoIl: prossimo || null,
+      preavvisoGiorni: p,
+    });
   }
 
-  return (
-    <form noValidate onSubmit={invia} aria-label={etichetta} className="flex flex-col gap-3">
+  const campi = (
+    <>
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -519,6 +506,10 @@ export function ModuloVoceAnalisi({
           }}
         />
       </fieldset>
+    </>
+  );
+  const avviso = (
+    <>
       {tentato && !numeriValidi ? (
         <Avviso tono="critico">
           <p>{t('valoriNonValidi')}</p>
@@ -528,6 +519,34 @@ export function ModuloVoceAnalisi({
         <p className="text-tono-critico">{t('incompleto')}</p>
       ) : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
+    </>
+  );
+  if (onChiudi)
+    return (
+      <PannelloModulo
+        titolo={etichetta}
+        onChiudi={onChiudi}
+        onInvia={invia}
+        azione={testo}
+        azioneInCorso={t('salvataggio')}
+        inCorso={inCorso}
+        avviso={avviso}
+      >
+        {campi}
+      </PannelloModulo>
+    );
+  return (
+    <form
+      noValidate
+      aria-label={etichetta}
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        invia();
+      }}
+    >
+      {campi}
+      {avviso}
       <InviaModulo inCorso={inCorso} testo={testo} testoInCorso={t('salvataggio')} />
     </form>
   );

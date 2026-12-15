@@ -106,49 +106,52 @@ export function PannelloAccessoIspettore({
       <summary className="flex min-h-tocco cursor-pointer items-center text-titolo-sezione">
         {t('titolo')}
       </summary>
-      <div className="mt-3 flex flex-col gap-4">
-        <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
-        {stato.isPending ? <p>{t('caricamento')}</p> : null}
-        {stato.error ? <AvvisoErrore errore={stato.error} /> : null}
-        {stato.data ? (
-          attivo ? (
-            <div className="flex flex-col gap-1 text-sm" data-testid="link-attivo">
-              <p className="font-medium">
-                {attivo.scaduto
-                  ? t('scaduto', { data: quando(attivo.scadeIl) })
-                  : t('attivo', { data: quando(attivo.scadeIl) })}
-              </p>
-              <p>{t('sezioniIncluse', { elenco: elenco(attivo.sezioni) })}</p>
-              <p>{t('periodo', { dal: data(attivo.dal), al: data(attivo.al) })}</p>
-              {attivo.pacchetto ? (
-                <p>{t('pacchettoStato', { stato: t(`statiPacchetto.${attivo.pacchetto}`) })}</p>
-              ) : null}
-              <div className="mt-2">
-                <Pulsante
-                  type="button"
-                  variante="critico"
-                  disabled={revoca.isPending}
-                  onClick={() => {
-                    genera.reset();
-                    revoca.mutate();
-                  }}
-                >
-                  {revoca.isPending ? t('revocaInCorso') : t('revoca')}
-                </Pulsante>
+      {/* F-270: stato e link generato a sinistra, scelte a destra; una colonna sul telefono. */}
+      <div className="mt-3 grid gap-4 *:min-w-0 lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
+          {stato.isPending ? <p>{t('caricamento')}</p> : null}
+          {stato.error ? <AvvisoErrore errore={stato.error} /> : null}
+          {stato.data ? (
+            attivo ? (
+              <div className="flex flex-col gap-1 text-sm" data-testid="link-attivo">
+                <p className="font-medium">
+                  {attivo.scaduto
+                    ? t('scaduto', { data: quando(attivo.scadeIl) })
+                    : t('attivo', { data: quando(attivo.scadeIl) })}
+                </p>
+                <p>{t('sezioniIncluse', { elenco: elenco(attivo.sezioni) })}</p>
+                <p>{t('periodo', { dal: data(attivo.dal), al: data(attivo.al) })}</p>
+                {attivo.pacchetto ? (
+                  <p>{t('pacchettoStato', { stato: t(`statiPacchetto.${attivo.pacchetto}`) })}</p>
+                ) : null}
+                <div className="mt-2">
+                  <Pulsante
+                    type="button"
+                    variante="critico"
+                    disabled={revoca.isPending}
+                    onClick={() => {
+                      genera.reset();
+                      revoca.mutate();
+                    }}
+                  >
+                    {revoca.isPending ? t('revocaInCorso') : t('revoca')}
+                  </Pulsante>
+                </div>
               </div>
-            </div>
-          ) : (
-            <p className="text-sm text-neutro-600">{t('nessunLink')}</p>
-          )
-        ) : null}
-        {revoca.isSuccess && !attivo ? (
-          <Avviso tono="info" role="status">
-            {t('revocato')}
-          </Avviso>
-        ) : null}
-        {revoca.error ? <AvvisoErrore errore={revoca.error} /> : null}
+            ) : (
+              <p className="text-sm text-neutro-600">{t('nessunLink')}</p>
+            )
+          ) : null}
+          {revoca.isSuccess && !attivo ? (
+            <Avviso tono="info" role="status">
+              {t('revocato')}
+            </Avviso>
+          ) : null}
+          {revoca.error ? <AvvisoErrore errore={revoca.error} /> : null}
 
-        {genera.data ? <LinkGenerato creato={genera.data} /> : null}
+          {genera.data ? <LinkGenerato creato={genera.data} /> : null}
+        </div>
 
         <form
           className="flex flex-col gap-4"

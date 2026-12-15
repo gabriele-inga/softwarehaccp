@@ -1,11 +1,8 @@
 import { Avviso, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lottoDaTesto, tokenDaTesto } from './lettura.js';
-
-const rotta = getRouteApi('/t/$tenantId/scansiona');
 
 interface RilevatoreCodici {
   detect: (sorgente: HTMLVideoElement) => Promise<{ rawValue: string }[]>;
@@ -18,7 +15,7 @@ type CostruttoreRilevatore = new (o: { formats: string[] }) => RilevatoreCodici;
  */
 export function PaginaScansiona() {
   const { t } = useTranslation('qr');
-  const { tenantId } = rotta.useParams();
+
   const navigate = useNavigate();
   const video = useRef<HTMLVideoElement>(null);
   const [errore, setErrore] = useState<'fotocamera' | 'codice' | null>(null);
@@ -100,19 +97,7 @@ export function PaginaScansiona() {
 
   return (
     <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina
-        titolo={t('scansiona')}
-        indietro={
-          <Link
-            to="/t/$tenantId"
-            params={{ tenantId }}
-            aria-label={t('indietro')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
-        }
-      />
+      <IntestazionePagina titolo={t('scansiona')} />
       <p className="text-neutro-600">{t('istruzioni')}</p>
       <video
         ref={video}
