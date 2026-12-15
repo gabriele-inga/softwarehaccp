@@ -1,264 +1,206 @@
-import { STATI_SCADENZA, type StatoScadenza } from '@haccp/shared';
-import {
-  classiControllo,
-  classiRigaElenco,
-  ContenitorePagina,
-  ElencoRighe,
-  IntestazionePagina,
-  Pulsante,
-  Scheda,
-} from '@haccp/ui';
+import type { Documento } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { Upload } from 'lucide-react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCategorie, queryDocumenti, queryScadenze } from '../../api/documenti.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { StatoScadenzaDoc } from './comune.js';
+import { IllustrazioneDocumenti } from '../../componenti/illustrazioni/index.js';
+import { puoScrivere } from '../../menu.js';
+import { CardTipi } from './CardTipi.js';
+import { ElencoDocumenti } from './ElencoDocumenti.js';
+import { ElencoTipo } from './ElencoTipo.js';
+import { Rinnovi } from './Rinnovi.js';
+import { Strumenti } from './Strumenti.js';
+import { contaPerTipo, schedeTipi, ultimiCaricati } from './tipi.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti');
-const classeCampo = classiControllo();
 
-/** F-055: archivio dei documenti aziendali e della sede corrente, con ricerca e filtri. */
-export function PaginaDocumenti() {
+/** Documenti mostrati in «Ultimi caricati». */
+const RECENTI = 5;
+
+/** Archivio senza documenti: che cosa ci va e, a chi può scrivere, da dove cominciare. */
+function ArchivioVuoto({ tenantId, scrive }: { tenantId: string; scrive: boolean }) {
   const { t } = useTranslation('documenti');
-  const { t: tt } = useTranslation('testi');
-  const { tenantId } = rotta.useParams();
-  const { sede } = useSedeCorrente(tenantId);
-  const contesto = useQuery(queryContesto(tenantId));
-  const categorie = useQuery(queryCategorie(tenantId));
-  const [q, setQ] = useState('');
-  const [categoria, setCategoria] = useState('');
-  const [soloAziendali, setSoloAziendali] = useState(false);
-  const [scadenza, setScadenza] = useState<StatoScadenza | ''>('');
-  const elenco = useQuery(
-    queryDocumenti(tenantId, {
-      q: q.trim() || undefined,
-      categoria: categoria || undefined,
-      sede: soloAziendali ? 'aziendali' : sede?.id,
-      scadenza: scadenza || undefined,
-    }),
-  );
-  const scadenze = useQuery(queryScadenze(tenantId, sede?.id));
-  const scrive = ['scrittura', 'gestione'].includes(
-    contesto.data?.permessi.documenti.livello ?? '',
-  );
-
+  const idTitolo = useId();
   return (
-    <ContenitorePagina>
-      <IntestazionePagina
-        titolo={t('titolo')}
-        azioni={
-          <>
+    <section
+      aria-labelledby={idTitolo}
+      className="flex min-w-0 flex-col items-start gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:flex-row sm:items-center sm:gap-5 md:p-6"
+    >
+      <IllustrazioneDocumenti className="w-28 md:w-36" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h2 id={idTitolo} className="text-titolo-sezione">
+          {t('vuoto.titolo')}
+        </h2>
+        <p className="max-w-prose text-sm text-neutro-600">
+          {scrive ? t('vuoto.testo') : t('vuoto.testoLettura')}
+        </p>
+        {scrive ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Pulsante asChild>
+              <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
+                {t('vuoto.carica')}
+              </Link>
+            </Pulsante>
             <Pulsante asChild variante="secondario">
               <Link to="/t/$tenantId/documenti/manuale" params={{ tenantId }}>
-                {t('manualeHaccp')}
+                {t('vuoto.manuale')}
               </Link>
             </Pulsante>
-            <Pulsante asChild variante="secondario">
-              <Link to="/t/$tenantId/documenti/modelli" params={{ tenantId }}>
-                {t('modelli')}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * «Ultimi caricati»: l'elenco dell'API porta la data di caricamento della versione in vigore (non
+ * una data di modifica), quindi qui ci sono i documenti con la versione in vigore più recente.
+ */
+function UltimiCaricati({
+  tenantId,
+  documenti,
+  nomeSede,
+}: {
+  tenantId: string;
+  documenti: readonly Documento[];
+  nomeSede: (sedeId: string) => string | undefined;
+}) {
+  const { t } = useTranslation('documenti');
+  const idTitolo = useId();
+  const recenti = ultimiCaricati(documenti, RECENTI);
+  if (recenti.length === 0) return null;
+  return (
+    <section aria-labelledby={idTitolo} className="flex min-w-0 flex-col gap-2 md:gap-3">
+      <div className="flex flex-col gap-0.5 px-0.5">
+        <h2 id={idTitolo} className="text-titolo-sezione">
+          {t('recenti.titolo')}
+        </h2>
+        <p className="text-sm text-neutro-600">{t('recenti.descrizione')}</p>
+      </div>
+      <ElencoDocumenti
+        tenantId={tenantId}
+        documenti={recenti}
+        conTipo
+        quarta="caricato"
+        nomeSede={nomeSede}
+      />
+    </section>
+  );
+}
+
+/**
+ * F-055, ridisegnata in F-263: archivio dei documenti dell'azienda e della sede corrente, diviso
+ * per tipo. In apertura una card per categoria (numero di documenti, scaduti e in scadenza), le
+ * scadenze da rinnovare, gli strumenti (manuale, modelli, moduli, documento scritto) e gli ultimi
+ * caricati; da una card si apre l'elenco di quel tipo, con ricerca e filtri. Tipo e filtri stanno
+ * nell'URL (`ricerca.ts`). Usa solo i dati che l'API già fornisce: i conti si fanno sull'elenco
+ * dei documenti; le azioni di scrittura compaiono a chi può scrivere e i permessi li verifica il
+ * server.
+ */
+export function PaginaDocumenti() {
+  const { t } = useTranslation('documenti');
+  const { tenantId } = rotta.useParams();
+  const ricerca = rotta.useSearch();
+  const { sede, sedi, caricate } = useSedeCorrente(tenantId);
+  const contesto = useQuery(queryContesto(tenantId));
+  const categorie = useQuery(queryCategorie(tenantId));
+  // Si aspetta la sede corrente: senza, la prima risposta conterebbe i documenti di tutte le sedi.
+  const elenco = useQuery({ ...queryDocumenti(tenantId, { sede: sede?.id }), enabled: caricate });
+  const aperto = ricerca.tipo !== undefined;
+  const scadenze = useQuery({
+    ...queryScadenze(tenantId, sede?.id),
+    enabled: caricate && !aperto,
+  });
+  const scrive = puoScrivere('documenti', contesto.data);
+  const gestisce = contesto.data?.permessi.documenti.livello === 'gestione';
+  const esporta = puoScrivere('export', contesto.data);
+
+  // Tra le card e l'elenco di un tipo la rotta è la stessa (cambia solo la ricerca): la pagina
+  // riparte dall'alto e il focus va al contenuto, come a ogni cambio di pagina (F-088).
+  const vistaPrima = useRef(aperto);
+  useEffect(() => {
+    if (vistaPrima.current === aperto) return;
+    vistaPrima.current = aperto;
+    window.scrollTo({ top: 0 });
+    document.getElementById('contenuto')?.focus({ preventScroll: true });
+  }, [aperto]);
+
+  const documenti = elenco.data?.documenti;
+  const inAttesa = elenco.isPending || categorie.isPending;
+  const schede = schedeTipi(categorie.data?.categorie ?? [], documenti ?? []);
+  const nomeSede = (sedeId: string) => sedi.find((s) => s.id === sedeId)?.nome;
+
+  if (aperto)
+    return (
+      <ElencoTipo
+        tenantId={tenantId}
+        ricerca={ricerca}
+        documenti={documenti}
+        schede={schede}
+        inAttesa={inAttesa}
+        errore={elenco.error ?? categorie.error}
+        scrive={scrive}
+        nomeSede={nomeSede}
+      />
+    );
+
+  const { tutti } = contaPerTipo(documenti ?? []);
+  const daRinnovare = tutti.scaduti + tutti.inScadenza;
+  const riga = [
+    sede?.nome,
+    documenti
+      ? tutti.totale === 0
+        ? t('nessunDocumento')
+        : t('conteggio', { count: tutti.totale })
+      : null,
+    documenti && daRinnovare > 0 ? t('daRinnovareConteggio', { count: daRinnovare }) : null,
+  ].filter(Boolean);
+
+  return (
+    <ContenitorePagina className="max-w-[82.5rem] md:gap-5">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={riga.length > 0 ? riga.join(' · ') : undefined}
+        azioni={
+          scrive ? (
+            <Pulsante asChild>
+              <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
+                <Upload aria-hidden="true" className="size-4" />
+                {t('nuovo')}
               </Link>
             </Pulsante>
-            <Pulsante asChild variante="secondario">
-              <Link to="/t/$tenantId/moduli" params={{ tenantId }}>
-                {t('moduli')}
-              </Link>
-            </Pulsante>
-            {/* F-238 (corsia A): documento scritto nel software. */}
-            {scrive ? (
-              <Pulsante asChild variante="secondario">
-                <Link to="/t/$tenantId/documenti/scrivi" params={{ tenantId }}>
-                  {tt('scrivi')}
-                </Link>
-              </Pulsante>
-            ) : null}
-            {scrive ? (
-              <Pulsante asChild>
-                <Link to="/t/$tenantId/documenti/nuovo" params={{ tenantId }}>
-                  {t('nuovo')}
-                </Link>
-              </Pulsante>
-            ) : null}
-          </>
+          ) : undefined
         }
       />
-      <div className="grid grid-cols-1 gap-3 rounded-lg bg-superficie p-4 shadow-scheda sm:grid-cols-2">
-        <label className="flex flex-col gap-1 sm:col-span-2">
-          <span className="text-sm font-medium">{t('cerca')}</span>
-          <input
-            type="search"
-            className={classeCampo}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value);
-            }}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">{t('categoria')}</span>
-          <select
-            className={classeCampo}
-            value={categoria}
-            onChange={(e) => {
-              setCategoria(e.target.value);
-            }}
-          >
-            <option value="">{t('tutte')}</option>
-            {categorie.data?.categorie.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">{t('scadenza')}</span>
-          <select
-            className={classeCampo}
-            value={scadenza}
-            onChange={(e) => {
-              setScadenza(e.target.value as StatoScadenza | '');
-            }}
-          >
-            <option value="">{t('tutte')}</option>
-            {STATI_SCADENZA.filter((s) => s !== 'nessuna').map((s) => (
-              <option key={s} value={s}>
-                {t(`filtroScadenza.${s}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-h-tocco items-center gap-3 sm:col-span-2">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={soloAziendali}
-            onChange={(e) => {
-              setSoloAziendali(e.target.checked);
-            }}
-          />
-          <span>{t('soloAziendali')}</span>
-        </label>
-      </div>
-      {scadenze.data && scadenze.data.scadenze.length > 0 ? (
-        <section
-          className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
-          aria-label={t('daRinnovare')}
-        >
-          <h2 className="text-titolo-sezione">{t('daRinnovare')}</h2>
-          <ul className="flex flex-col divide-y divide-bordo">
-            {scadenze.data.scadenze.map((s) => (
-              <li key={s.id}>
-                {s.tipo === 'manutenzione' && s.attrezzaturaId && s.sedeId ? (
-                  // F-157: piani di manutenzione, aperti nella scheda dell'attrezzatura.
-                  <Link
-                    to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
-                    params={{ tenantId, sedeId: s.sedeId, attrezzaturaId: s.attrezzaturaId }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">
-                      {t('manutenzione', { titolo: s.titolo })}
-                    </span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                ) : s.tipo === 'strumento' && s.sedeId ? (
-                  // F-221: prossima verifica di uno strumento di misura.
-                  <Link
-                    to="/t/$tenantId/strumenti/$sedeId/$strumentoId"
-                    params={{ tenantId, sedeId: s.sedeId, strumentoId: s.id }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">
-                      {t('strumento', { titolo: s.titolo })}
-                    </span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                ) : s.tipo === 'analisi' && s.sedeId ? (
-                  // F-222: prossimo campionamento del piano delle analisi.
-                  <Link
-                    to="/t/$tenantId/analisi/$sedeId/$voceId"
-                    params={{ tenantId, sedeId: s.sedeId, voceId: s.id }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">
-                      {t('analisi', { titolo: s.titolo })}
-                    </span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                ) : s.tipo === 'riesame' ? (
-                  // F-228: prossimo riesame periodico del piano.
-                  <Link
-                    to="/t/$tenantId/piano/$pianoId/riesame"
-                    params={{ tenantId, pianoId: s.id }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">
-                      {t('riesame', { titolo: s.titolo })}
-                    </span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                ) : s.tipo === 'formazione' ? (
-                  // F-059: attestati di formazione.
-                  <Link
-                    to="/t/$tenantId/formazione"
-                    params={{ tenantId }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">
-                      {t('formazione', { titolo: s.titolo })}
-                    </span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                ) : (
-                  <Link
-                    to="/t/$tenantId/documenti/$documentoId"
-                    params={{ tenantId, documentoId: s.id }}
-                    className="flex min-h-tocco flex-wrap items-center gap-2"
-                  >
-                    <span className="font-medium text-accento underline">{s.titolo}</span>
-                    <StatoScadenzaDoc stato={s.stato} scadenza={s.scadenza} />
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.documenti.length === 0 ? (
-        <Scheda>
-          <p className="text-neutro-600">{t('nessuno')}</p>
-        </Scheda>
-      ) : null}
-      {elenco.data && elenco.data.documenti.length > 0 ? (
-        <Scheda spaziatura="nessuno" className="overflow-hidden">
-          <ElencoRighe>
-            {elenco.data?.documenti.map((d) => (
-              <li key={d.id}>
-                <Link
-                  to="/t/$tenantId/documenti/$documentoId"
-                  params={{ tenantId, documentoId: d.id }}
-                  aria-label={t('apri', { titolo: d.titolo })}
-                  className={classiRigaElenco}
-                >
-                  <span className="flex min-w-0 flex-col items-start gap-1">
-                    <span className="font-medium">{d.titolo}</span>
-                    <span className="text-sm text-neutro-600">
-                      {d.categoria.nome} · {d.sedeId ? t('diSede') : t('aziendale')}
-                      {d.versioneCorrente ? '' : ` · ${t('inApprovazione')}`}
-                    </span>
-                    <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
-                </Link>
-              </li>
-            ))}
-          </ElencoRighe>
-        </Scheda>
+      {categorie.error ? <AvvisoErrore errore={categorie.error} /> : null}
+
+      <div className="grid gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
+        {documenti?.length === 0 ? (
+          <ArchivioVuoto tenantId={tenantId} scrive={scrive} />
+        ) : inAttesa || documenti ? (
+          <CardTipi
+            tenantId={tenantId}
+            schede={schede}
+            tutti={tutti}
+            inAttesa={inAttesa}
+            scrive={scrive}
+            gestisce={gestisce}
+          />
+        ) : null}
+        <Rinnovi tenantId={tenantId} scadenze={scadenze} />
+      </div>
+
+      <Strumenti tenantId={tenantId} scrive={scrive} esporta={esporta} />
+      {documenti ? (
+        <UltimiCaricati tenantId={tenantId} documenti={documenti} nomeSede={nomeSede} />
       ) : null}
     </ContenitorePagina>
   );

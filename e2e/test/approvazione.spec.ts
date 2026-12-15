@@ -15,6 +15,8 @@ test('Documenti: approvazione di una bozza con firma', async ({ page }, info) =>
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   await page.getByRole('link', { name: 'Documenti', exact: true }).first().click();
+  // F-263: l'elenco si apre dalla card del tipo.
+  await page.getByRole('link', { name: /^Tutti i documenti/ }).click();
   await page.getByRole('link', { name: `Apri ${titolo}` }).click();
   await expect(page.getByText('Versione 1 · in attesa di approvazione')).toBeVisible();
   await page.getByRole('button', { name: 'Approva' }).click();

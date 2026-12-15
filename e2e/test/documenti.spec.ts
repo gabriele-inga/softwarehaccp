@@ -15,6 +15,8 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
       .getByRole('region', { name: 'In scadenza o scaduti' })
       .getByText('Contratto di disinfestazione'),
   ).toBeVisible();
+  // F-263: l'elenco si apre dalla card del tipo.
+  await page.getByRole('link', { name: /^Tutti i documenti/ }).click();
   const contratto = page.getByRole('link', { name: 'Apri Contratto di disinfestazione' });
   await expect(contratto).toContainText('in scadenza');
   await contratto.click();

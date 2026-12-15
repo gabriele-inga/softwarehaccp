@@ -7,8 +7,11 @@ import {
   IllustrazioneControlli,
   IllustrazioneDocumenti,
   IllustrazioneEtichetta,
+  IllustrazioneModelli,
   IllustrazionePersone,
   IllustrazionePiano,
+  IllustrazioneScrittura,
+  IllustrazioneStampa,
   IllustrazioneTermometro,
 } from '../../componenti/illustrazioni/index.js';
 import { i18next } from '../../i18n/index.js';
@@ -230,8 +233,11 @@ describe('illustrazioni', () => {
     ['controlli', IllustrazioneControlli],
     ['documenti', IllustrazioneDocumenti],
     ['etichetta', IllustrazioneEtichetta],
+    ['modelli', IllustrazioneModelli],
     ['persone', IllustrazionePersone],
     ['piano', IllustrazionePiano],
+    ['scrittura', IllustrazioneScrittura],
+    ['stampa', IllustrazioneStampa],
     ['termometro', IllustrazioneTermometro],
   ] as const)('%s: decorativa, senza testo, colori solo dai token', (_nome, Illustrazione) => {
     const { container } = render(<Illustrazione className="w-40" />);

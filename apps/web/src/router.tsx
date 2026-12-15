@@ -118,6 +118,7 @@ import { PaginaTestoDocumento } from './pagine/testi/PaginaTestoDocumento.js';
 import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
 import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
 import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
+import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -335,6 +336,8 @@ const documenti = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti',
   component: PaginaDocumenti,
+  // F-263 (corsia A): tipo aperto e filtri dell'elenco stanno nell'URL.
+  validateSearch: ricercaDocumenti,
 });
 const nuovoDocumento = createRoute({
   getParentRoute: () => tenant,

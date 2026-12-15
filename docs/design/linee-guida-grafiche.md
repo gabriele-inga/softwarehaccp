@@ -226,7 +226,8 @@ della sezione 2.3. Niente emoji al posto delle icone.
 Aggiunte il 15/12/2026 (F-262) per le card di suggerimento, la guida «Per iniziare» e gli stati
 vuoti dell'app. Sono disegni del prodotto, non immagini generiche: oggetti del lavoro quotidiano
 (frigorifero e termometro, lavagna dei controlli, documenti, etichetta con QR, scudo del piano,
-persone, calendario).
+persone, calendario; dal 15/12/2026, con F-263, anche il modello da copiare, la stampante e il
+foglio con la matita).
 
 - **Come sono fatte:** tre livelli «di vetro»: una luce tenue dietro, una lastra arretrata,
   l'oggetto in primo piano con lo stesso tratto delle icone (spessore 2, estremità tonde), più una

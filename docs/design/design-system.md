@@ -65,11 +65,11 @@ Limiti, per non esagerare: stati e badge pieni; controlli dei moduli pieni (`bg-
 
 ## Illustrazioni (F-262)
 
-`apps/web/src/componenti/illustrazioni/`: sette soggetti disegnati a mano come componenti React (termometro e frigorifero, lavagna dei controlli, documenti, etichetta con QR, scudo del piano, persone, calendario), 160×120, senza marchi né testi.
+`apps/web/src/componenti/illustrazioni/`: dieci soggetti disegnati a mano come componenti React (termometro e frigorifero, lavagna dei controlli, documenti, etichetta con QR, scudo del piano, persone, calendario; da F-263 il modello con il segno della copia, la stampante e il foglio con la matita), 160×120, senza marchi né testi.
 
 - **Stile:** una luce tenue dietro (`Luce`), una lastra arretrata, l'oggetto in primo piano con il tratto delle icone lucide (spessore 2, estremità tonde), una o due scintille (`Scintilla`), un eventuale tondo con il segno (`Bollo`). I livelli hanno colori fissi, in `livello` di `base.tsx`.
 - **Colori:** solo classi `fill-*`/`stroke-*` dei token, così cambiano con il tema; verde e giallo solo dove dicono uno stato (spunta fatta, giorno in scadenza).
-- **Uso:** card di suggerimento, guida «Per iniziare», stati vuoti, card che presentano una funzione. Sempre decorative (`aria-hidden`): il significato sta nel testo accanto. Misura con `className` (`w-20` negli stati vuoti, `w-28` nelle card). Non al posto delle icone nei menu e nei pulsanti.
+- **Uso:** card di suggerimento, guida «Per iniziare», stati vuoti, card che presentano una funzione (gli «Strumenti» di Documenti). Sempre decorative (`aria-hidden`): il significato sta nel testo accanto. Misura con `className` (`w-20` negli stati vuoti, `w-28` nelle card). Non al posto delle icone nei menu e nei pulsanti.
 - **Una nuova illustrazione:** un file `Illustrazione<Nome>.tsx` con `Tela`, `Luce` e i livelli di `base.tsx`, esportato da `index.ts` e aggiunto all'elenco del test in `pagine/cruscotto/cruscotto.test.tsx`.
 
 ## Card di suggerimento e grafico (F-262)
@@ -77,6 +77,21 @@ Limiti, per non esagerare: stati e badge pieni; controlli dei moduli pieni (`bg-
 - **Suggerimenti** (`pagine/cruscotto/CardSuggerimenti.tsx`, regole in `regole-suggerimenti.ts`): illustrazione, titolo, il fatto con il suo numero, che cosa fare, un collegamento e la X. Compaiono **solo** se un dato reale li giustifica; chiusi, restano chiusi per azienda su questo dispositivo (`localStorage`, chiave `haccp.suggerimenti.<azienda>`) finché il dato non cambia (la «firma»). Inviti a completare ciò che manca, mai obblighi o scadenze inventati. Su telefono scorrono di lato in una riga.
 - **Guida «Per iniziare»** (`GuidaInizio.tsx`): per la sede senza punti di controllo, al posto di indicatori a zero; passi con stato «Fatto» dai dati veri e conteggio «1 di 3 completati».
 - **Grafico** (`pagine/Andamento.tsx`, conti in `cruscotto/serie.ts`): schede delle metriche (gruppo di pulsanti `aria-pressed`) con valore sull'intervallo e mini-andamento SVG decorativo; sotto, barre in SVG **a percentuali, senza `viewBox`** (non si deformano a nessuna larghezza), griglia tratteggiata, etichette degli assi in HTML. Il valore si legge al passaggio e, da tastiera, con frecce, Inizio e Fine; l'immagine ha il riassunto in `aria-label` e sotto resta la tabella dei dati. Un solo colore per le barre: il colore forte è per gli stati.
+
+## Pagina a card per tipo (F-263)
+
+Documenti è il primo esempio; le prossime pagine a card (impostazioni, F-265) partono da qui.
+
+| Cosa | Come |
+|---|---|
+| Card di categoria | `pagine/documenti/CardTipi.tsx`: `RiquadroIcona` grande, nome (`text-titolo-scheda`), numero, etichette di stato (`IndicatoreStato` con `px-2 text-xs`) solo se servono; `scheda-viva` e collegamento che copre la card, con il nome completo in `aria-label` («Contratti: 3 documenti, 1 scaduto»). Due colonne su telefono, poi `repeat(auto-fill,minmax(10.75rem,1fr))`. I riquadri dei tipi sono solo azzurri o acciaio: ambra e rosso restano a scadenze e non conformità |
+| Icona dal nome | `pagine/documenti/tipi.ts`, `aspettoTipo(nome)`: regole per parole chiave nell'ordine in cui sono scritte, senza badare a maiuscole e accenti, con un'icona generica di riserva. Le categorie le crea l'azienda: niente elenchi fissi |
+| Card vuota | Bordo tratteggiato, fondo `bg-superficie/35` senza ombra, riquadro dell'icona neutro. Il testo resta a pieno contrasto: si attenua la superficie, non le parole |
+| Card-strumento | `pagine/documenti/Strumenti.tsx`: illustrazione su una fascia tenue (a sinistra su telefono), nome con freccia e una riga che dice a che cosa serve; il collegamento copre la card e ha come nome **solo** il nome dello strumento |
+| Scheda con elenco | `componenti/SchedaElenco.tsx` (`SchedaElenco`, `VuotoElenco`): la scheda del cruscotto con icona, titolo, conteggio e collegamento, ora condivisa. È una regione che prende il nome dal titolo |
+| Riga di scadenza | `componenti/RigaScadenza.tsx`: unico posto che sa dove porta ogni tipo di scadenza (documento, manutenzione, attestato, strumento, riesame, analisi). `titoloIntero` manda a capo il titolo dove l'elenco è completo |
+| Elenco a colonne | `pagine/documenti/ElencoDocumenti.tsx`: una sola struttura, righe con dettagli sotto `xl` e colonne allineate da `xl` in su (`xl:grid` sulla riga, `xl:contents` sui gruppi). L'intestazione delle colonne è decorativa (`aria-hidden`): ogni riga è un collegamento descritto dai suoi dettagli (`aria-describedby`) |
+| Stato nell'URL | Vista e filtri di una pagina stanno nei parametri di ricerca della rotta (`validateSearch` in un file del modulo, es. `pagine/documenti/ricerca.ts`). Campi non controllati che partono dall'URL e lo riscrivono con `replace`; al cambio di vista sulla stessa rotta la pagina torna in alto e il focus va a `main` |
 
 ## Tema scuro (F-247)
 

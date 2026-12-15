@@ -9,20 +9,25 @@ import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
 /** Data `YYYY-MM-DD` in formato italiano senza passare dal fuso orario. */
 export const dataIt = (d: string) => d.split('-').reverse().join('/');
 
-/** Stato della scadenza con colore, simbolo e testo. */
+/** Stato della scadenza con colore, simbolo e testo; `compatto` nelle colonne degli elenchi. */
 export function StatoScadenzaDoc({
   stato,
   scadenza,
+  compatto = false,
 }: {
   stato: StatoScadenza;
   scadenza: string | null;
+  compatto?: boolean;
 }) {
   const { t } = useTranslation('documenti');
   if (stato === 'nessuna' || !scadenza) return null;
   const testo = t(`scadenze.${stato}`, { data: dataIt(scadenza) });
-  if (stato === 'scaduto') return <IndicatoreStato stato="critico">{testo}</IndicatoreStato>;
-  if (stato === 'in_scadenza') return <IndicatoreStato stato="attenzione">{testo}</IndicatoreStato>;
-  return <IndicatoreStato stato="ok">{testo}</IndicatoreStato>;
+  const tono = stato === 'scaduto' ? 'critico' : stato === 'in_scadenza' ? 'attenzione' : 'ok';
+  return (
+    <IndicatoreStato stato={tono} {...(compatto ? { className: 'px-2 text-xs' } : {})}>
+      {testo}
+    </IndicatoreStato>
+  );
 }
 
 /**
