@@ -72,5 +72,6 @@ test('Avvio guidato con il pacchetto di una tipologia (F-104)', async ({ page, d
   await expect(elenco.getByText('Cottura', { exact: true })).toBeVisible();
   await expect(elenco.getByText('Somministrazione', { exact: true })).toHaveCount(0);
   await page.goto(`/t/${tenantId}/impostazioni/modelli`);
-  await expect(page.getByText('Oli di frittura').first()).toBeVisible();
+  // Anche il filtro dei registri ha una voce con questo nome, nascosta finché non lo si apre.
+  await expect(page.getByText('Oli di frittura').filter({ visible: true }).first()).toBeVisible();
 });
