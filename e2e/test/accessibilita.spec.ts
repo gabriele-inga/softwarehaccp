@@ -199,6 +199,14 @@ for (const schema of ['light', 'dark'] as const) {
         '/cruscotto-produzione',
         '/statistiche',
         '/codici-lotto',
+        // Prodotti ed etichette
+        '/impostazioni/ricette',
+        '/impostazioni/schede-materie',
+        '/allergeni',
+        '/allergeni?vista=menu',
+        '/contaminazione',
+        '/etichette-interne',
+        '/giacenze',
       ]) {
         await pronta(page, `${t}${p}`);
         const axe = await violazioniAxe(page);
