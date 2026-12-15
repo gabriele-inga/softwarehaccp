@@ -21,10 +21,15 @@ export interface ProprietaTabellaElenco<V> {
   colonne: readonly Colonna<V>[];
   /** Sotto 1280 px: il contenuto della riga, che `apri` trasforma in collegamento o pulsante. */
   riga: (voce: V) => ReactNode;
-  /** Il collegamento o il pulsante che apre la voce; riceve contenuto e classi. */
-  apri: (voce: V, proprieta: { className: string; children: ReactNode }) => ReactElement;
+  /**
+   * Il collegamento o il pulsante che apre la voce; riceve contenuto e classi. Senza, l'elenco è
+   * di sola lettura (registri, statistiche): niente cursore, freccia o clic sulla riga.
+   */
+  apri?: (voce: V, proprieta: { className: string; children: ReactNode }) => ReactElement;
   /** Clic su un punto qualsiasi della riga della tabella: la stessa cosa che fa `apri`. */
-  onApri: (voce: V) => void;
+  onApri?: (voce: V) => void;
+  /** Con `apri`: falso per le singole voci che non si aprono. Di base si aprono tutte. */
+  apribile?: (voce: V) => boolean;
   /**
    * Azioni della riga (`AzioniRiga`), in una delle due forme. Nelle righe del telefono si può
    * rispondere `null` quando ripeterebbero ciò che fa già il tocco sulla riga.
@@ -40,8 +45,12 @@ export interface ProprietaTabellaElenco<V> {
 export const classeApriInTabella =
   'rounded-sm text-left font-semibold [overflow-wrap:anywhere] text-accento underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento';
 
-const classeApriInRiga =
-  'flex min-h-tocco min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento';
+const classeTestoRiga =
+  'flex min-h-tocco min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-2.5 text-left';
+const classeApriInRiga = classi(
+  classeTestoRiga,
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento',
+);
 
 /** Le azioni stanno nell'angolo: solo le prime due righe del testo lasciano loro il posto. */
 const classeSottoAzioni = '[&>:nth-child(-n+2)]:pr-22';
@@ -65,6 +74,7 @@ export function TabellaElenco<V>({
   riga,
   apri,
   onApri,
+  apribile = () => true,
   azioni,
   divisore,
   idProva,
@@ -73,8 +83,10 @@ export function TabellaElenco<V>({
   const tabella = useSchermoTabella();
 
   // La riga apre la voce, tranne sui comandi e mentre si seleziona del testo.
+  const siApre = (voce: V) => apri !== undefined && apribile(voce);
   const suRiga = (e: MouseEvent<HTMLTableRowElement>, voce: V) => {
     // Il visualizzatore dei file e i pannelli sono figli della riga solo per React.
+    if (!onApri || !siApre(voce)) return;
     if (!(e.target instanceof Element) || !e.currentTarget.contains(e.target)) return;
     if (e.target.closest('a, button, input, select, label, [popover], dialog')) return;
     if (window.getSelection()?.toString()) return;
@@ -97,18 +109,24 @@ export function TabellaElenco<V>({
                   className="relative flex items-center hover:bg-superficie-tenue/70"
                   data-testid={idProva}
                 >
-                  {apri(v, {
-                    className: classi(classeApriInRiga, comandi ? classeSottoAzioni : 'pr-0'),
-                    children: riga(v),
-                  })}
+                  {apri && siApre(v) ? (
+                    apri(v, {
+                      className: classi(classeApriInRiga, comandi ? classeSottoAzioni : 'pr-0'),
+                      children: riga(v),
+                    })
+                  ) : (
+                    <div className={classi(classeTestoRiga, comandi ? classeSottoAzioni : '')}>
+                      {riga(v)}
+                    </div>
+                  )}
                   {comandi ? (
                     <div className="absolute top-1 right-1">{comandi}</div>
-                  ) : (
+                  ) : siApre(v) ? (
                     <ChevronRight
                       aria-hidden="true"
                       className="mr-4 ml-3 size-5 shrink-0 text-neutro-600"
                     />
-                  )}
+                  ) : null}
                 </li>
               </Fragment>
             );
@@ -152,7 +170,8 @@ export function TabellaElenco<V>({
                     data-testid={idProva}
                     className={classi(
                       classiTabella.riga,
-                      'cursor-pointer border-primario/10 align-middle transition-colors duration-150 ease-uscita focus-within:bg-superficie-tenue/70 motion-reduce:transition-none',
+                      onApri && siApre(v) ? 'cursor-pointer' : '',
+                      'border-primario/10 align-middle transition-colors duration-150 ease-uscita focus-within:bg-superficie-tenue/70 motion-reduce:transition-none',
                     )}
                     onClick={(e) => {
                       suRiga(e, v);
