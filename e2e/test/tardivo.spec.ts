@@ -17,7 +17,22 @@ test('Controllo mancato: inserimento tardivo con motivo', async ({ page, dati },
   await page.getByLabel('Password').fill(demo.password);
   await page.getByRole('button', { name: 'Accedi' }).click();
   const mancati = page.getByRole('region', { name: 'Mancati' });
-  await mancati.getByRole('link', { name: `Registra in ritardo ${punto}` }).click();
+  // Solo il controllo creato qui: dopo la fine della sua finestra anche il controllo di oggi dei
+  // dati demo risulta mancato, con lo stesso nome del link. La riga mostra data e ora d'inizio.
+  const quando = new Intl.DateTimeFormat('it-IT', {
+    timeZone: 'Europe/Rome',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+    .format(inizio)
+    .replace(',', '');
+  await mancati
+    .getByRole('link', { name: `Registra in ritardo ${punto}` })
+    .filter({ hasText: quando })
+    .click();
 
   await expect(page.getByRole('heading', { level: 1, name: punto })).toBeVisible();
   await expect(

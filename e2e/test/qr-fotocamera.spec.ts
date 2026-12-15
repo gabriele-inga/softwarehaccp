@@ -74,7 +74,9 @@ test('QR dalla fotocamera: accesso, controllo mancato e inserimento tardivo', as
   await page.goto(`/q/${token}`);
   await expect(page.getByRole('heading', { level: 1, name: punto })).toBeVisible();
   await expect(page).toHaveURL(/\/compila\//);
-  await expect(page.getByRole('link', { name: /Registra in ritardo il controllo/ })).toHaveCount(0);
+  // Il controllo creato qui non è più proposto (quello di oggi dei dati demo può esserlo, se la sua
+  // finestra è già finita).
+  await expect(tardivo).toHaveCount(0);
 
   // Un codice che non è di un punto accessibile non apre nulla.
   await page.goto(`/qr/${'x'.repeat(32)}`);
