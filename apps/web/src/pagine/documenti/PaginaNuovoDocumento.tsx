@@ -9,6 +9,7 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { InviaModulo } from '../accesso/comune.js';
+import { CampoFileDocumento, fileDocumentoValido } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/nuovo');
 const classeCampo = classiControllo();
@@ -22,7 +23,6 @@ export function PaginaNuovoDocumento() {
   const categorie = useQuery(queryCategorie(tenantId));
   const salva = useNuovoDocumento(tenantId);
   const idCategoria = useId();
-  const idFile = useId();
   const [titolo, setTitolo] = useState('');
   const [categoriaId, setCategoriaId] = useState('');
   const [aziendale, setAziendale] = useState(true);
@@ -35,7 +35,7 @@ export function PaginaNuovoDocumento() {
   function invia(e: FormEvent) {
     e.preventDefault();
     setTentato(true);
-    if (!titolo.trim() || !categoriaId || !file) return;
+    if (!titolo.trim() || !categoriaId || !fileDocumentoValido(file)) return;
     salva.mutate(
       {
         titolo: titolo.trim(),
@@ -148,21 +148,7 @@ export function PaginaNuovoDocumento() {
               setScadenza(e.target.value);
             }}
           />
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idFile} className="font-medium">
-              {t('file')}
-            </label>
-            <input
-              id={idFile}
-              type="file"
-              accept="application/pdf,image/*"
-              className="min-h-tocco"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-              }}
-            />
-            {obbligatorio(!file)}
-          </div>
+          <CampoFileDocumento file={file} tentato={tentato} onFile={setFile} />
           <Campo
             etichetta={t('note')}
             value={note}

@@ -1,4 +1,9 @@
-import { RUOLI_INVITABILI, type MembroApi, type RuoloInvitabile } from '@haccp/shared';
+import {
+  RUOLI_INVITABILI,
+  VALIDITA_LINK_ORE,
+  type MembroApi,
+  type RuoloInvitabile,
+} from '@haccp/shared';
 import { Badge, classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -14,8 +19,15 @@ import {
 import { queryContesto, querySedi } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
-import { formattaData } from '../documenti/comune.js';
+import { ErroreApi } from '../../api/errori.js';
+import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
+import { dataIt, formattaData } from '../documenti/comune.js';
+import {
+  erroreEmailInvito,
+  erroreFineAccesso,
+  fineGiorno,
+  primoGiornoFineAccesso,
+} from './controlli-invito.js';
 import { ImpostaPin } from './ImpostaPin.js';
 import { Permessi } from './Permessi.js';
 import { SceltaSedi } from './SceltaSedi.js';
@@ -24,6 +36,10 @@ const rotta = getRouteApi('/t/$tenantId/impostazioni/persone');
 const classeCampo = classiControllo();
 
 type RuoloScelto = RuoloInvitabile | 'auditor';
+interface ErroriInvito {
+  email?: ReturnType<typeof erroreEmailInvito> | undefined;
+  validoAl?: ReturnType<typeof erroreFineAccesso> | undefined;
+}
 
 function SceltaRuolo<R extends RuoloScelto>({
   valore,
@@ -79,19 +95,38 @@ function Invita({
   const [tutte, setTutte] = useState(sedi.length <= 1);
   const [scelte, setScelte] = useState<string[]>([]);
   const [inviato, setInviato] = useState('');
+  // Collaudo M-11: errori trovati prima dell'invio, mostrati sul campo.
+  const [locali, setLocali] = useState<ErroriInvito>({});
+  const server = erroriServer(invita.error);
+  const fineVicina =
+    invita.error instanceof ErroreApi && invita.error.codice === 'SCADENZA_NON_VALIDA';
+  const minimoFine = primoGiornoFineAccesso();
+  const erroreEmail = locali.email ? [t(locali.email)] : server['email'];
+  const testoFine = { data: dataIt(minimoFine), giorni: VALIDITA_LINK_ORE.invito / 24 };
+  const erroreFine = locali.validoAl
+    ? [t(locali.validoAl, testoFine)]
+    : fineVicina
+      ? [t('fineTroppoVicina', testoFine)]
+      : server['validoAl'];
 
   function invia(e: FormEvent) {
     e.preventDefault();
+    const trovati: ErroriInvito = {
+      email: erroreEmailInvito(email),
+      validoAl: ruolo === 'auditor' ? erroreFineAccesso(fine) : null,
+    };
+    setLocali(trovati);
+    if (trovati.email || trovati.validoAl) {
+      invita.reset();
+      return;
+    }
     invita.mutate(
       {
         email: email.trim(),
         ruolo,
         tutteLeSedi: tutte,
         sedi: tutte ? [] : scelte,
-        // Fino alla fine del giorno scelto (ora locale).
-        ...(ruolo === 'auditor' && fine
-          ? { validoAl: new Date(`${fine}T23:59:00`).toISOString() }
-          : {}),
+        ...(ruolo === 'auditor' && fine ? { validoAl: fineGiorno(fine).toISOString() } : {}),
       },
       {
         onSuccess: (i) => {
@@ -116,9 +151,11 @@ function Invita({
         inputMode="email"
         autoComplete="off"
         value={email}
+        errori={erroreEmail}
         onChange={(e) => {
           setEmail(e.target.value);
           setInviato('');
+          setLocali((v) => ({ ...v, email: null }));
         }}
       />
       <SceltaRuolo
@@ -133,9 +170,12 @@ function Invita({
           etichetta={t('fineAccesso')}
           aiuto={t('aiutoFineAccesso')}
           type="date"
+          min={minimoFine}
           value={fine}
+          errori={erroreFine}
           onChange={(e) => {
             setFine(e.target.value);
+            setLocali((v) => ({ ...v, validoAl: null }));
           }}
         />
       ) : null}

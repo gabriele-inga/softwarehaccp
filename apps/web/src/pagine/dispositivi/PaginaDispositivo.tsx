@@ -1,4 +1,9 @@
-import { schemaDispositivoAbbinato, schemaEsitoLoginPin, schemaOperatori } from '@haccp/shared';
+import {
+  schemaAbbinamento,
+  schemaDispositivoAbbinato,
+  schemaEsitoLoginPin,
+  schemaOperatori,
+} from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
@@ -18,6 +23,9 @@ function Abbina() {
   const { t } = useTranslation('dispositivo');
   const queryClient = useQueryClient();
   const [codice, setCodice] = useState('');
+  // Collaudo M-11: codice incompleto fermato prima dell'invio (stessa regola dell'api), codice
+  // rifiutato dall'api (sbagliato, già usato o scaduto) segnalato anche sul campo.
+  const [formatoErrato, setFormatoErrato] = useState(false);
   const abbina = useMutation({
     mutationFn: () => api.post('/dispositivi/abbina', { codice }, schemaDispositivoAbbinato),
     onSuccess: async () => {
@@ -25,13 +33,18 @@ function Abbina() {
       await queryClient.invalidateQueries({ queryKey: chiaveOperatori });
     },
   });
+  const codiceRifiutato =
+    abbina.error instanceof ErroreApi && abbina.error.codice === 'CODICE_NON_VALIDO';
   return (
     <form
       noValidate
       className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        if (codice.trim()) abbina.mutate();
+        const valido = schemaAbbinamento.safeParse({ codice }).success;
+        setFormatoErrato(!valido);
+        if (valido) abbina.mutate();
+        else abbina.reset();
       }}
     >
       <p>{t('abbinaIntro')}</p>
@@ -41,8 +54,16 @@ function Abbina() {
         autoCapitalize="characters"
         value={codice}
         maxLength={12}
+        errori={
+          formatoErrato
+            ? [t(codice.trim() ? 'codiceIncompleto' : 'codiceObbligatorio')]
+            : codiceRifiutato
+              ? [t('codiceRifiutato')]
+              : undefined
+        }
         onChange={(e) => {
           setCodice(e.target.value);
+          setFormatoErrato(false);
         }}
       />
       {abbina.error ? <AvvisoErrore errore={abbina.error} /> : null}

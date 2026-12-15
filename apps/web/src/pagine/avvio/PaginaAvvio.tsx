@@ -16,7 +16,8 @@ import {
 import { queryProfiloRegionale, useRegionale } from '../../api/regionale.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
+import { erroreEmailInvito } from '../persone/controlli-invito.js';
 import {
   ProcedureDaAdottare,
   SelettoreTipologia,
@@ -222,6 +223,8 @@ function PassoPersone({ tenantId, onAvanti }: { tenantId: string; onAvanti: () =
     'consulente',
   );
   const [inviati, setInviati] = useState<string[]>([]);
+  // Collaudo M-11: email vuota o scritta male segnalata sul campo, prima dell'invio.
+  const [erroreEmail, setErroreEmail] = useState<ReturnType<typeof erroreEmailInvito>>(null);
   return (
     <div className="flex flex-col gap-4">
       <p>{t('personeIntro')}</p>
@@ -230,7 +233,12 @@ function PassoPersone({ tenantId, onAvanti }: { tenantId: string; onAvanti: () =
         className="flex flex-col gap-3 rounded-lg border border-bordo p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!email.trim()) return;
+          const errore = erroreEmailInvito(email);
+          setErroreEmail(errore);
+          if (errore) {
+            invita.reset();
+            return;
+          }
           invita.mutate(
             { email: email.trim(), ruolo, tutteLeSedi: true, sedi: [] },
             {
@@ -246,8 +254,10 @@ function PassoPersone({ tenantId, onAvanti }: { tenantId: string; onAvanti: () =
           etichetta={tP('email')}
           type="email"
           value={email}
+          errori={erroreEmail ? [tP(erroreEmail)] : erroriServer(invita.error)['email']}
           onChange={(e) => {
             setEmail(e.target.value);
+            setErroreEmail(null);
           }}
         />
         <label className="flex flex-col gap-1">

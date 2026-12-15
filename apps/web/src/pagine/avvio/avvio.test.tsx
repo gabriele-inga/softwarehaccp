@@ -241,6 +241,16 @@ describe('avvio guidato', () => {
     );
   });
 
+  it('passo 3: email scritta male segnalata sul campo, senza invio (collaudo M-11)', async () => {
+    rispondi();
+    localStorage.setItem(`haccp.avvio.${T}`, '3');
+    await apriPagina(`/t/${T}/avvio`);
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'consulente@' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Invia l’invito' }));
+    expect(await screen.findByText(/L’email non è scritta correttamente/)).toBeDefined();
+    expect(corpi.filter((c) => c.k === 'POST /inviti')).toEqual([]);
+  });
+
   describe('Regione al passo 1 (collaudo A-03)', () => {
     const salvataggi = () => corpi.filter((c) => c.k === 'PUT /profilo-regionale');
 

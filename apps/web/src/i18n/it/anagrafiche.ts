@@ -67,6 +67,12 @@ export const testiAnagrafiche = {
   persone: {
     fineAccesso: 'Accesso valido fino al',
     aiutoFineAccesso: 'Obbligatorio per l’Auditor: alla scadenza l’accesso si chiude da solo.',
+    // Collaudo M-11: errori sul campo prima dell'invio dell'invito.
+    emailObbligatoria: 'Scrivi l’email della persona da invitare.',
+    emailNonValida: 'L’email non è scritta correttamente: controllala (esempio: nome@azienda.it).',
+    fineObbligatoria: 'Per l’Auditor indica fino a quando vale l’accesso.',
+    fineTroppoVicina:
+      'L’invito vale {{giorni}} giorni e l’accesso deve finire dopo: scegli il {{data}} o una data successiva.',
     accessoFino: 'Accesso fino al {{data}}',
     permessi: 'Permessi di {{nome}}',
     titolo: 'Persone',

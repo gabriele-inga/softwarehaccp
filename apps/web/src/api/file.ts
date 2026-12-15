@@ -3,8 +3,11 @@ import {
   schemaCaricamento,
   schemaFile,
   schemaScaricamento,
+  TIPI_FILE_AMMESSI,
+  TIPI_FILE_SOLO_DOCUMENTI,
   type FileApi,
   type Funzionalita,
+  type TipoFile,
 } from '@haccp/shared';
 import { queryOptions } from '@tanstack/react-query';
 import { api } from './client.js';
@@ -17,6 +20,22 @@ import { ErroreApi } from './errori.js';
 export async function sha256(file: Blob): Promise<string> {
   const impronta = await crypto.subtle.digest('SHA-256', new Uint8Array(await file.arrayBuffer()));
   return [...new Uint8Array(impronta)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Tipi di file che l'api accetta per una funzionalità (stessa regola della rotta
+ * `/file/upload-url`): Word solo nell'archivio documenti (F-174). Collaudo M-11: serve per
+ * fermare prima dell'invio un file di tipo non ammesso, con il messaggio sul campo.
+ */
+export function tipiFileAmmessi(funzionalita: Funzionalita): readonly TipoFile[] {
+  return funzionalita === 'documenti'
+    ? TIPI_FILE_AMMESSI
+    : TIPI_FILE_AMMESSI.filter((t) => !TIPI_FILE_SOLO_DOCUMENTI.includes(t));
+}
+
+/** Il file ha un tipo accettato dall'api per la funzionalità. */
+export function fileAmmesso(file: Blob, funzionalita: Funzionalita): boolean {
+  return (tipiFileAmmessi(funzionalita) as readonly string[]).includes(file.type);
 }
 
 export async function caricaFile(

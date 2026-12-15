@@ -143,6 +143,14 @@ export const testiComune = {
       'Il piano dell’azienda non consente di aggiungerne altre. Archivia un elemento o contatta l’assistenza per cambiare piano.',
     codiceNonValido: 'Codice non valido o già usato: controlla l’ultima email ricevuta e riprova.',
     codiceScaduto: 'Il codice è scaduto: chiedine uno nuovo.',
+    codiceAbbinamento:
+      'Codice di abbinamento sbagliato, già usato o scaduto. Controlla di averlo copiato bene, oppure crea un nuovo codice in Altro › Dispositivi condivisi.',
+    fineAccessoVicina:
+      'La data «Accesso valido fino al» è troppo vicina: l’invito vale 7 giorni, quindi l’accesso deve finire dopo. Scegli una data più avanti.',
+    tipoFileNonAmmesso:
+      'Questo tipo di file non si può caricare. Scegli un PDF o una foto (JPG, PNG o WebP); nell’archivio documenti va bene anche un documento Word.',
+    fileTroppoGrande:
+      'Il file è troppo grande: riducilo (per esempio una foto più piccola) e riprova.',
     sfidaNonValida: 'La verifica è scaduta o ci sono stati troppi tentativi: accedi di nuovo.',
     collegamentoNonValido:
       'Il collegamento non è valido, è scaduto o è già stato usato. Richiedine uno nuovo.',

@@ -71,6 +71,8 @@ const sede = {
 
 const OP = 'd1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let abbinato = false;
+/** Il server rifiuta il codice di abbinamento (collaudo M-11). */
+let codiceRifiutato = false;
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi() {
   fetchFinto.mockImplementation((url, init) => {
@@ -89,6 +91,11 @@ function rispondi() {
             })
           : json({ errore: { codice: 'DISPOSITIVO_NON_ABBINATO', messaggio: 'x' } }, 401),
       'POST /dispositivi/abbina': () => {
+        if (codiceRifiutato)
+          return json(
+            { errore: { codice: 'CODICE_NON_VALIDO', messaggio: 'Codice non valido o scaduto' } },
+            422,
+          );
         abbinato = true;
         return json({ azienda: 'Trattoria', sede: 'Via Roma 1', nome: 'Tablet cucina' });
       },
@@ -105,6 +112,7 @@ function rispondi() {
 }
 beforeEach(() => {
   abbinato = false;
+  codiceRifiutato = false;
   corpi = [];
 });
 
@@ -137,5 +145,23 @@ describe('tablet condiviso', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+  });
+
+  it('codice incompleto fermato sul campo; codice rifiutato con un messaggio chiaro (collaudo M-11)', async () => {
+    rispondi();
+    await apriPagina('/dispositivo');
+    const campo = await screen.findByLabelText('Codice di abbinamento');
+    fireEvent.change(campo, { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Abbina il dispositivo' }));
+    expect(await screen.findByText(/Il codice è fatto di 8 caratteri/)).toBeDefined();
+    expect(campo.getAttribute('aria-invalid')).toBe('true');
+    expect(corpi).toEqual([]);
+
+    codiceRifiutato = true;
+    fireEvent.change(campo, { target: { value: 'ABCD-2345' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Abbina il dispositivo' }));
+    expect(await screen.findByText('Codice sbagliato, già usato o scaduto.')).toBeDefined();
+    expect(screen.getByRole('alert').textContent).toMatch(/crea un nuovo codice in Altro/);
+    expect(screen.queryByText('L’operazione non è consentita nello stato attuale.')).toBeNull();
   });
 });
