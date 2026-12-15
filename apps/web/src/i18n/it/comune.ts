@@ -1,4 +1,4 @@
-// Testi UI in italiano: comune, nav, inizio, altro, inPreparazione, nonTrovata, errori, coda, gravita, firma. Ricomposti in ../it.ts.
+// Testi UI in italiano: comune, nav, inizio, altro, inPreparazione, nonTrovata, paginaInArrivo, errori, coda, gravita, firma. Ricomposti in ../it.ts.
 export const testiComune = {
   comune: {
     nomeApp: 'Registri HACCP',
@@ -108,6 +108,20 @@ export const testiComune = {
   nonTrovata: {
     titolo: 'Pagina non trovata',
     testo: 'L’indirizzo richiesto non esiste o non è più disponibile.',
+  },
+  // F-267: pagina di un'area che sta arrivando, o che non è arrivata.
+  paginaInArrivo: {
+    caricamento: 'Caricamento della pagina…',
+    erroreTitolo: 'Questa pagina non si è aperta',
+    senzaRete:
+      'Sei senza connessione e questa parte del programma non è ancora stata scaricata su questo dispositivo. I controlli di oggi e le pagine già aperte continuano a funzionare. Appena torna la rete la pagina si apre da sola.',
+    nonArrivata:
+      'Non è stato possibile scaricare questa parte del programma. Riprova: se nel frattempo è uscita una versione nuova, l’app si ricarica e riapre questa pagina.',
+    imprevisto:
+      'In questa pagina si è verificato un errore imprevisto. Riprova; se succede ancora, ricarica l’app.',
+    riprova: 'Riprova',
+    riprovaInCorso: 'Nuovo tentativo…',
+    ricarica: 'Ricarica l’app',
   },
   // Messaggi degli errori dell'API (mappaErrore in api/errori.ts).
   errori: {

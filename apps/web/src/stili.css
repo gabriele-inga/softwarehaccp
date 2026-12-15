@@ -59,6 +59,27 @@
   }
 }
 
+/*
+ * F-267: comparsa delle sagome di `PaginaInArrivo` (pagina di un'area che sta arrivando). Una
+ * dissolvenza che parte piano: se la pagina arriva poco dopo la soglia dei 150 ms le sagome sono
+ * ancora quasi trasparenti e non danno un lampo. Solo opacità, quindi resta anche per chi chiede
+ * meno movimento (linee guida §8).
+ */
+@layer components {
+  .in-arrivo-sagome {
+    animation: in-arrivo-sagome 250ms ease-in both;
+  }
+}
+
+@keyframes in-arrivo-sagome {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* F-237: anteprima dei documenti Word (HTML sanificato, nessuna classe nel contenuto). */
 @layer components {
   .anteprima-word {

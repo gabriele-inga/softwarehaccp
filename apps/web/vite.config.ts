@@ -47,15 +47,59 @@ export default defineConfig({
         // F-237: i motori dell'anteprima (pdf.js, conversione Word) si scaricano solo quando
         // si apre un file: fuori dalla precache (~1,9 MB in meno a ogni installazione).
         globIgnores: ['**/pdf.worker*.js', '**/motore-pdf-*.js', '**/motore-word-*.js'],
-        // Provvisorio fino a F-267 (pagine caricate per area, collaudo A-01): il blocco unico
-        // dell'app ha superato i 2 MiB che workbox accetta in precache per impostazione
-        // predefinita, e senza questo limite la build si ferma. Con F-267 si torna al predefinito.
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // F-094: gestione dei messaggi Web Push e del tocco sulla notifica (public/push-sw.js).
         importScripts: ['push-sw.js'],
       },
     }),
   ],
+  // F-267: nessun blocco oltre 500 kB. Le aree (`src/aree/*.ts`) sono già blocchi a parte perché
+  // `router.tsx` le chiede con `import()`. Qui si divide il blocco iniziale (`$initial`: ciò che
+  // serve all'avvio) in file che cambiano con ritmi diversi, così a ogni versione il dispositivo
+  // riscarica solo quelli cambiati: le librerie quasi mai, i testi e il codice dell'app sì.
+  // L'ordine conta: vince il gruppo con la priorità più alta.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'libreria-react',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              tags: ['$initial'],
+              priority: 50,
+            },
+            { name: 'librerie', test: /node_modules[\\/]/, tags: ['$initial'], priority: 40 },
+            // Testi dell'interfaccia (i18n) e regole condivise con l'api (schemi, calcoli).
+            {
+              name: 'testi',
+              test: /apps[\\/]web[\\/]src[\\/]i18n[\\/]/,
+              tags: ['$initial'],
+              priority: 30,
+            },
+            {
+              name: 'dominio',
+              test: /packages[\\/]shared[\\/]/,
+              tags: ['$initial'],
+              priority: 30,
+            },
+            // Il resto dell'avvio: shell, pagine del blocco iniziale, client dell'api (finisce nel
+            // file d'ingresso `index`). Senza questo gruppo i suoi moduli, usati anche dalle aree,
+            // andrebbero in `aree-comune`, che si scaricherebbe all'avvio.
+            { name: 'app', tags: ['$initial'], priority: 20 },
+            // Lettore di QR (@zxing): si scarica solo aprendo «Scansiona».
+            { name: 'lettore-qr', test: /node_modules[\\/]@zxing[\\/]/, priority: 15 },
+            // Moduli usati da più aree ma non all'avvio: un solo file invece di tanti piccoli.
+            {
+              name: 'aree-comune',
+              test: /apps[\\/]web[\\/]src[\\/]|packages[\\/]|node_modules[\\/]lucide-react[\\/]/,
+              minShareCount: 2,
+              priority: 10,
+            },
+          ],
+        },
+      },
+    },
+  },
   // F-082: header di sicurezza sulla build servita in locale (`vite preview`); in produzione li
   // applica il reverse proxy con gli stessi valori.
   preview: {
@@ -68,6 +112,12 @@ export default defineConfig({
   optimizeDeps: { include: ['pdfjs-dist/legacy/build/pdf.mjs', 'mammoth'] },
   server: {
     port: 5173,
+    // F-267: le aree arrivano a richiesta. Il server di sviluppo (quello di `pnpm demo` e degli
+    // E2E) ne prepara i moduli all'avvio, così il primo cambio di area non aspetta che vengano
+    // trasformati. Non serve a Vitest, che non serve pagine.
+    ...(process.env.VITEST
+      ? {}
+      : { warmup: { clientFiles: ['./src/main.tsx', './src/aree/*.ts'] } }),
     proxy: {
       // `API_PROXY_TARGET`: api su un'altra porta (test E2E, F-014).
       '/api': process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:3000',

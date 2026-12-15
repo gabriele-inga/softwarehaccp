@@ -6,117 +6,36 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { PERCORSO_ACCESSO, PERCORSO_CREA_AZIENDA, percorsoSicuro } from './accesso.js';
+import { daArea } from './aree/indice.js';
+import { ErrorePagina } from './componenti/ErrorePagina.js';
+import { PaginaInArrivo } from './componenti/PaginaInArrivo.js';
 import { Shell } from './componenti/Shell.js';
+// F-267: qui si importano in modo statico SOLO le pagine del blocco iniziale (accesso e
+// registrazione, dispositivo condiviso, pagina iniziale con i controlli di oggi, compilazione,
+// pulizie da fare, QR, sincronizzazione, Menu, profilo): devono aprirsi subito, e senza rete
+// anche se non erano mai state aperte. Tutte le altre arrivano dalle aree (più sotto, `daArea`).
+// L'elenco è controllato da `aree/aree.test.tsx`; il perché in docs/04-architettura.md.
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
 import { PaginaRecuperoPassword } from './pagine/accesso/PaginaRecuperoPassword.js';
 import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
-import { PaginaAzienda } from './pagine/azienda/PaginaAzienda.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
-import { PaginaPrivacy } from './pagine/legale/PaginaPrivacy.js';
-import { PaginaTermini } from './pagine/legale/PaginaTermini.js';
-import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
-import { PaginaDettaglioNc } from './pagine/nc/PaginaDettaglioNc.js';
-import { PaginaGravita } from './pagine/nc/PaginaGravita.js';
-import { PaginaNc } from './pagine/nc/PaginaNc.js';
-import { PaginaNuovaNc } from './pagine/nc/PaginaNuovaNc.js';
-import { PaginaCategorie } from './pagine/documenti/PaginaCategorie.js';
-import { PaginaAddetti } from './pagine/addetti/PaginaAddetti.js';
-import { PaginaAvvio } from './pagine/avvio/PaginaAvvio.js';
-import { PaginaModelli } from './pagine/modelli/PaginaModelli.js';
-import { PaginaDispositivi } from './pagine/dispositivi/PaginaDispositivi.js';
-import { PaginaDispositivo } from './pagine/dispositivi/PaginaDispositivo.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
-import { PaginaFornitori } from './pagine/fornitori/PaginaFornitori.js';
-import { PaginaPianoPulizie } from './pagine/pulizie/PaginaPianoPulizie.js';
-import { PaginaInfestanti } from './pagine/infestanti/PaginaInfestanti.js';
-import { PaginaAttrezzatura } from './pagine/attrezzature/PaginaAttrezzatura.js';
-import { PaginaAttrezzature } from './pagine/attrezzature/PaginaAttrezzature.js';
-import { PaginaFormazione } from './pagine/formazione/PaginaFormazione.js';
-import { PaginaPiani } from './pagine/piano/PaginaPiani.js';
-import { PaginaPiano } from './pagine/piano/PaginaPiano.js';
-import { PaginaRiferimenti } from './pagine/piano/PaginaRiferimenti.js';
-import { PaginaMatrice } from './pagine/piano/PaginaMatrice.js';
-import { PaginaDdt } from './pagine/lotti/PaginaDdt.js';
-import { PaginaPreparazioni } from './pagine/lotti/PaginaPreparazioni.js';
-import { PaginaCalendario } from './pagine/calendario/PaginaCalendario.js';
-import { PaginaCompilaModello } from './pagine/modelli-documento/PaginaCompilaModello.js';
-import { PaginaReport } from './pagine/report/PaginaReport.js';
-import { PaginaModuli } from './pagine/moduli/PaginaModuli.js';
-import { PaginaModelloDocumento } from './pagine/modelli-documento/PaginaModelloDocumento.js';
-import { PaginaModelliDocumento } from './pagine/modelli-documento/PaginaModelliDocumento.js';
-import { PaginaChecklistVerifica } from './pagine/verifiche/PaginaChecklistVerifica.js';
-import { PaginaVerifica } from './pagine/verifiche/PaginaVerifica.js';
-import { PaginaVerifiche } from './pagine/verifiche/PaginaVerifiche.js';
-import { PaginaIspezione } from './pagine/ispezione/PaginaIspezione.js';
-import { PaginaTracciabilita } from './pagine/lotti/PaginaTracciabilita.js';
-import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
-import { PaginaLotti } from './pagine/lotti/PaginaLotti.js';
-import { PaginaMateriePrime } from './pagine/lotti/PaginaMateriePrime.js';
-import { PaginaAudit } from './pagine/audit/PaginaAudit.js';
-import { PaginaEsportazioni } from './pagine/export/PaginaEsportazioni.js';
-import { PaginaDisiscrizioneDigest } from './pagine/notifiche/PaginaDisiscrizioneDigest.js';
-import { PaginaRegole } from './pagine/notifiche/PaginaRegole.js';
+import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
+import { PaginaDispositivo } from './pagine/dispositivi/PaginaDispositivo.js';
+import { PaginaInvito } from './pagine/persone/PaginaInvito.js';
 import { PaginaPulizie } from './pagine/pulizie/PaginaPulizie.js';
-import { PaginaNotifiche } from './pagine/notifiche/PaginaNotifiche.js';
-import { PaginaProfilo } from './pagine/PaginaProfilo.js';
 import { PaginaQr } from './pagine/qr/PaginaQr.js';
 import { PaginaScansiona } from './pagine/qr/PaginaScansiona.js';
-import { PaginaDocumenti } from './pagine/documenti/PaginaDocumenti.js';
-import { PaginaDocumento } from './pagine/documenti/PaginaDocumento.js';
-import { PaginaNuovoDocumento } from './pagine/documenti/PaginaNuovoDocumento.js';
 import { PaginaAltro } from './pagine/PaginaAltro.js';
-import { PaginaOggiSede } from './pagine/PaginaOggi.js';
-import { PaginaInvito } from './pagine/persone/PaginaInvito.js';
-import { PaginaPersone } from './pagine/persone/PaginaPersone.js';
-import { PaginaRegistrazione } from './pagine/registri/PaginaRegistrazione.js';
-import { PaginaRegistri } from './pagine/registri/PaginaRegistri.js';
-import { PaginaPunti } from './pagine/punti/PaginaPunti.js';
-import { PaginaPunto } from './pagine/punti/PaginaPunto.js';
-import { PaginaSede } from './pagine/sedi/PaginaSede.js';
-import { PaginaSedi } from './pagine/sedi/PaginaSedi.js';
 import { PaginaIngresso } from './pagine/PaginaIngresso.js';
 import { PaginaInizioAzienda } from './pagine/PaginaInizioAzienda.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
+import { PaginaOggiSede } from './pagine/PaginaOggi.js';
+import { PaginaProfilo } from './pagine/PaginaProfilo.js';
+import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
 // ── corsia A ──
-import { PaginaManuale } from './pagine/manuali/PaginaManuale.js';
-import { PaginaStoricoPulizie } from './pagine/pulizie/PaginaStoricoPulizie.js';
-import { PaginaDatiLegali } from './pagine/dati-legali/PaginaDatiLegali.js';
-import { PaginaConservazione } from './pagine/conservazione/PaginaConservazione.js';
-import { PaginaIspettore } from './pagine/ispezione/PaginaIspettore.js';
-import { PaginaPreparazioneControllo } from './pagine/preparazione/PaginaPreparazioneControllo.js';
-import { PaginaStrumenti } from './pagine/strumenti/PaginaStrumenti.js';
-import { PaginaStrumento } from './pagine/strumenti/PaginaStrumento.js';
-import { PaginaRiesame } from './pagine/riesame/PaginaRiesame.js';
-import { PaginaAnalisi } from './pagine/analisi/PaginaAnalisi.js';
-import { PaginaVoceAnalisi } from './pagine/analisi/PaginaVoceAnalisi.js';
-import { PaginaProcedure } from './pagine/procedure/PaginaProcedure.js';
-import { PaginaProcedura } from './pagine/procedure/PaginaProcedura.js';
-import { PaginaManualeAutocontrollo } from './pagine/manuali/PaginaManualeAutocontrollo.js';
-import { PaginaLottiProduzione } from './pagine/lotti/PaginaLottiProduzione.js';
-import { PaginaCodiciLotto } from './pagine/lotti/PaginaCodiciLotto.js';
-import { PaginaPlanimetrie } from './pagine/planimetrie/PaginaPlanimetrie.js';
-import { PaginaFornitore } from './pagine/qualifica-fornitori/PaginaFornitore.js';
-import { PaginaQualificaFornitori } from './pagine/qualifica-fornitori/PaginaQualificaFornitori.js';
-import { PaginaCultura } from './pagine/cultura/PaginaCultura.js';
-import { PaginaLotto } from './pagine/lotti/PaginaLotto.js';
-import { PaginaSpedizioni } from './pagine/spedizioni/PaginaSpedizioni.js';
-import { PaginaClientiSpedizioni } from './pagine/spedizioni/PaginaClientiSpedizioni.js';
-import { PaginaRichiamo } from './pagine/lotti/PaginaRichiamo.js';
-import {
-  PaginaDettaglioRichiamo,
-  PaginaRegistroRichiami,
-} from './pagine/lotti/PaginaRegistroRichiami.js';
-import { PaginaAvvisoRichiamo } from './pagine/lotti/PaginaAvvisoRichiamo.js';
-import { PaginaFoodCost } from './pagine/lotti/PaginaFoodCost.js';
-import { PaginaStatistiche } from './pagine/lotti/PaginaStatistiche.js';
-import { PaginaCruscottoProduzione } from './pagine/lotti/PaginaCruscottoProduzione.js';
-import { PaginaScriviDocumento } from './pagine/testi/PaginaScriviDocumento.js';
-import { PaginaTestoDocumento } from './pagine/testi/PaginaTestoDocumento.js';
-import { PaginaEmergenze } from './pagine/emergenze/PaginaEmergenze.js';
-import { PaginaEmergenza } from './pagine/emergenze/PaginaEmergenza.js';
-import { PaginaTipiEmergenza } from './pagine/emergenze/PaginaTipiEmergenza.js';
 import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
 import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
 import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
@@ -141,6 +60,112 @@ import { PaginaOrganigramma } from './pagine/organigramma/PaginaOrganigramma.js'
 import { PaginaRegionale } from './pagine/regionale/PaginaRegionale.js';
 import { PaginaDisponibilita } from './pagine/igiene/PaginaDisponibilita.js';
 import { PaginaProdottiPulizia } from './pagine/prodotti-pulizia/PaginaProdottiPulizia.js';
+// ── fine corsia B ──
+
+// F-267: pagine caricate a richiesta, un blocco della build per area (`aree/<nome>.ts`). La
+// costante ha il nome della pagina, così le rotte qui sotto restano quelle di prima. Una pagina
+// nuova si aggiunge alla sua area e poi qui, nel blocco della propria corsia.
+// Operatività
+const PaginaCalendario = daArea('operativita', 'PaginaCalendario');
+const PaginaDettaglioNc = daArea('operativita', 'PaginaDettaglioNc');
+const PaginaNc = daArea('operativita', 'PaginaNc');
+const PaginaNotifiche = daArea('operativita', 'PaginaNotifiche');
+const PaginaNuovaNc = daArea('operativita', 'PaginaNuovaNc');
+const PaginaRegistrazione = daArea('operativita', 'PaginaRegistrazione');
+const PaginaRegistri = daArea('operativita', 'PaginaRegistri');
+// Produzione
+const PaginaDdt = daArea('produzione', 'PaginaDdt');
+const PaginaLotti = daArea('produzione', 'PaginaLotti');
+const PaginaPreparazioni = daArea('produzione', 'PaginaPreparazioni');
+const PaginaTracciabilita = daArea('produzione', 'PaginaTracciabilita');
+// Documenti
+const PaginaCompilaModello = daArea('documenti', 'PaginaCompilaModello');
+const PaginaDocumenti = daArea('documenti', 'PaginaDocumenti');
+const PaginaDocumento = daArea('documenti', 'PaginaDocumento');
+const PaginaModelliDocumento = daArea('documenti', 'PaginaModelliDocumento');
+const PaginaModelloDocumento = daArea('documenti', 'PaginaModelloDocumento');
+const PaginaModuli = daArea('documenti', 'PaginaModuli');
+const PaginaNuovoDocumento = daArea('documenti', 'PaginaNuovoDocumento');
+// Piano
+const PaginaFormazione = daArea('piano', 'PaginaFormazione');
+const PaginaMatrice = daArea('piano', 'PaginaMatrice');
+const PaginaPiani = daArea('piano', 'PaginaPiani');
+const PaginaPiano = daArea('piano', 'PaginaPiano');
+const PaginaRiferimenti = daArea('piano', 'PaginaRiferimenti');
+// Verifiche
+const PaginaAttrezzatura = daArea('verifiche', 'PaginaAttrezzatura');
+const PaginaAttrezzature = daArea('verifiche', 'PaginaAttrezzature');
+const PaginaAudit = daArea('verifiche', 'PaginaAudit');
+const PaginaChecklistVerifica = daArea('verifiche', 'PaginaChecklistVerifica');
+const PaginaEsportazioni = daArea('verifiche', 'PaginaEsportazioni');
+const PaginaIspezione = daArea('verifiche', 'PaginaIspezione');
+const PaginaReport = daArea('verifiche', 'PaginaReport');
+const PaginaVerifica = daArea('verifiche', 'PaginaVerifica');
+const PaginaVerifiche = daArea('verifiche', 'PaginaVerifiche');
+// Impostazioni
+const PaginaAddetti = daArea('impostazioni', 'PaginaAddetti');
+const PaginaAvvio = daArea('impostazioni', 'PaginaAvvio');
+const PaginaAzienda = daArea('impostazioni', 'PaginaAzienda');
+const PaginaCategorie = daArea('impostazioni', 'PaginaCategorie');
+const PaginaDispositivi = daArea('impostazioni', 'PaginaDispositivi');
+const PaginaFornitori = daArea('impostazioni', 'PaginaFornitori');
+const PaginaGravita = daArea('impostazioni', 'PaginaGravita');
+const PaginaInfestanti = daArea('impostazioni', 'PaginaInfestanti');
+const PaginaMateriePrime = daArea('impostazioni', 'PaginaMateriePrime');
+const PaginaModelli = daArea('impostazioni', 'PaginaModelli');
+const PaginaPersone = daArea('impostazioni', 'PaginaPersone');
+const PaginaPianoPulizie = daArea('impostazioni', 'PaginaPianoPulizie');
+const PaginaPunti = daArea('impostazioni', 'PaginaPunti');
+const PaginaPunto = daArea('impostazioni', 'PaginaPunto');
+const PaginaRegole = daArea('impostazioni', 'PaginaRegole');
+const PaginaSede = daArea('impostazioni', 'PaginaSede');
+const PaginaSedi = daArea('impostazioni', 'PaginaSedi');
+// Pubbliche (senza accesso)
+const PaginaDisiscrizioneDigest = daArea('pubbliche', 'PaginaDisiscrizioneDigest');
+const PaginaPrivacy = daArea('pubbliche', 'PaginaPrivacy');
+const PaginaTermini = daArea('pubbliche', 'PaginaTermini');
+// ── corsia A ──
+const PaginaEmergenza = daArea('operativita', 'PaginaEmergenza');
+const PaginaEmergenze = daArea('operativita', 'PaginaEmergenze');
+const PaginaStoricoPulizie = daArea('operativita', 'PaginaStoricoPulizie');
+const PaginaTipiEmergenza = daArea('operativita', 'PaginaTipiEmergenza');
+const PaginaAvvisoRichiamo = daArea('produzione', 'PaginaAvvisoRichiamo');
+const PaginaClientiSpedizioni = daArea('produzione', 'PaginaClientiSpedizioni');
+const PaginaCruscottoProduzione = daArea('produzione', 'PaginaCruscottoProduzione');
+const PaginaDettaglioRichiamo = daArea('produzione', 'PaginaDettaglioRichiamo');
+const PaginaFoodCost = daArea('produzione', 'PaginaFoodCost');
+const PaginaLottiProduzione = daArea('produzione', 'PaginaLottiProduzione');
+const PaginaLotto = daArea('produzione', 'PaginaLotto');
+const PaginaRegistroRichiami = daArea('produzione', 'PaginaRegistroRichiami');
+const PaginaRichiamo = daArea('produzione', 'PaginaRichiamo');
+const PaginaSpedizioni = daArea('produzione', 'PaginaSpedizioni');
+const PaginaStatistiche = daArea('produzione', 'PaginaStatistiche');
+const PaginaScriviDocumento = daArea('documenti', 'PaginaScriviDocumento');
+const PaginaTestoDocumento = daArea('documenti', 'PaginaTestoDocumento');
+const PaginaCultura = daArea('piano', 'PaginaCultura');
+const PaginaManuale = daArea('piano', 'PaginaManuale');
+const PaginaManualeAutocontrollo = daArea('piano', 'PaginaManualeAutocontrollo');
+const PaginaProcedura = daArea('piano', 'PaginaProcedura');
+const PaginaProcedure = daArea('piano', 'PaginaProcedure');
+const PaginaRiesame = daArea('piano', 'PaginaRiesame');
+const PaginaAnalisi = daArea('verifiche', 'PaginaAnalisi');
+const PaginaPreparazioneControllo = daArea('verifiche', 'PaginaPreparazioneControllo');
+const PaginaStrumenti = daArea('verifiche', 'PaginaStrumenti');
+const PaginaStrumento = daArea('verifiche', 'PaginaStrumento');
+const PaginaVoceAnalisi = daArea('verifiche', 'PaginaVoceAnalisi');
+const PaginaCodiciLotto = daArea('impostazioni', 'PaginaCodiciLotto');
+const PaginaConservazione = daArea('impostazioni', 'PaginaConservazione');
+const PaginaDatiLegali = daArea('impostazioni', 'PaginaDatiLegali');
+const PaginaFornitore = daArea('impostazioni', 'PaginaFornitore');
+const PaginaPlanimetrie = daArea('impostazioni', 'PaginaPlanimetrie');
+const PaginaQualificaFornitori = daArea('impostazioni', 'PaginaQualificaFornitori');
+const PaginaIspettore = daArea('pubbliche', 'PaginaIspettore');
+
+// ── fine corsia A ──
+// Le pagine della corsia B sono ancora importate in modo statico (blocco qui sopra): quando
+// passeranno a un'area, le loro costanti andranno in questo blocco.
+// ── corsia B ──
+
 // ── fine corsia B ──
 
 const radice = createRootRoute({
@@ -1095,7 +1120,19 @@ const alberoRotte = radice.addChildren([
 
 /** Crea il router; nei test si passa una memory history. */
 export function creaRouter(history?: RouterHistory) {
-  return createRouter({ routeTree: alberoRotte, history, defaultPreload: 'intent' });
+  return createRouter({
+    routeTree: alberoRotte,
+    history,
+    // Puntatore o focus su un collegamento: si scarica in anticipo il blocco della sua area.
+    defaultPreload: 'intent',
+    // F-267: mentre arriva il blocco di un'area la pagina di prima lascia subito il posto a
+    // `PaginaInArrivo` (che per i primi 150 ms non mostra nulla: niente lampi), senza durata
+    // minima; se il blocco non arriva, o la pagina va in errore, c'è `ErrorePagina`.
+    defaultPendingComponent: PaginaInArrivo,
+    defaultPendingMs: 0,
+    defaultPendingMinMs: 0,
+    defaultErrorComponent: ErrorePagina,
+  });
 }
 
 declare module '@tanstack/react-router' {
