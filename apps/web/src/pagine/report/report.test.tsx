@@ -129,13 +129,17 @@ describe('confronto tra sedi', () => {
     // F-237: il CSV si apre nel visualizzatore; la richiesta parte solo all'apertura.
     const csv = `/api/v1/t/${T}/report/confronto.csv?dal=2026-09-07&al=2026-10-06`;
     expect(fetchFinto.mock.calls.some(([u]) => String(u) === csv)).toBe(false);
+    // Nei test vale il telefono: azioni nel menu «⋯» e periodi dietro «Filtri» (F-270).
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.click(screen.getByRole('checkbox', { name: /Scegli il periodo di confronto/ }));
     fireEvent.change(screen.getByLabelText('Confronto dal giorno'), {
       target: { value: '2025-09-07' },

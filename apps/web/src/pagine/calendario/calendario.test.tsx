@@ -147,13 +147,17 @@ describe('calendario attività', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
+    // F-270: i tipi di attività stanno dietro «Filtri», con quanti sono spenti.
+    expect(screen.queryByRole('checkbox', { name: 'Controlli' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Controlli' }));
+    expect(screen.getByRole('button', { name: 'Filtri, 1 attivo' })).toBeDefined();
     await waitFor(() => {
       expect(screen.queryByRole('link', { name: /08:00 Frigo 1/ })).toBeNull();
     });
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Controlli' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Mese' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mese' }));
     const giorno = await screen.findByRole('button', { name: 'sabato 3 ottobre: 1 attività' });
     fireEvent.click(giorno);
     expect(

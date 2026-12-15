@@ -181,6 +181,8 @@ describe('strumenti di misura', () => {
     expect(screen.getByText('Verifica scaduta')).toBeDefined();
     expect(screen.getByText('Nessuna verifica programmata')).toBeDefined();
     await accessibile();
+    expect(screen.queryByRole('form', { name: 'Nuovo strumento' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo strumento' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo strumento' });
     // Nessun valore proposto per tolleranza, intervallo e preavviso.
     expect(
@@ -222,6 +224,15 @@ describe('strumenti di misura', () => {
         preavvisoGiorni: null,
       });
     });
+    expect(await screen.findByText('Strumento aggiunto.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Filtro per stato: nei test vale il telefono, quindi dietro «Filtri».
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(screen.getByLabelText('Stato'), { target: { value: 'scaduto' } });
+    expect(screen.getByText('1 strumento')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(screen.queryByText('1 strumento')).toBeNull();
   });
 
   it('scheda: avviso di scadenza con NC, verifica con esito calcolato sulla tolleranza', async () => {

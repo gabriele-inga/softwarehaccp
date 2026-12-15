@@ -171,8 +171,9 @@ describe('storico pulizie (F-173)', () => {
       await screen.findByRole('heading', { name: 'Storico di pulizie e sanificazioni' }),
     ).toBeDefined();
     expect(await screen.findByText('3 esecuzioni')).toBeDefined();
-    const tabella = screen.getByTestId('storico-pulizie-tabella');
-    const righe = within(tabella).getAllByRole('row').slice(1);
+    // Nei test valgono le righe del telefono: la tabella c'è solo da 1280 px (F-270).
+    const elenco = () => screen.getByRole('list', { name: 'Storico di pulizie e sanificazioni' });
+    const righe = [...elenco().children];
     expect(righe).toHaveLength(3);
     expect(righe[0]?.textContent).toContain('Piano di lavoro');
     expect(righe[0]?.textContent).toContain('Ahmed Karim');
@@ -183,20 +184,20 @@ describe('storico pulizie (F-173)', () => {
     expect(righe[2]?.textContent).toContain('Sala');
     // Data e ora locali; la riga apre la registrazione.
     expect(
-      within(tabella).getByRole('link', {
+      within(elenco()).getByRole('link', {
         name: 'Apri la registrazione di Piano di lavoro del 04/10/2026, 20:00',
       }),
     ).toBeDefined();
-    // Su mobile le stesse voci come schede.
-    const mobile = screen.getByTestId('storico-pulizie-mobile');
-    expect(within(mobile).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(mobile).getByText('Registrata da Giulia Verdi')).toBeDefined();
+    expect(within(elenco()).getByText('Registrata da Giulia Verdi')).toBeDefined();
+    // È una voce del menu: nessuna freccia verso un'altra pagina.
+    expect(
+      within(screen.getByRole('main')).queryByRole('link', { name: 'Torna alle pulizie da fare' }),
+    ).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Addetto'), { target: { value: U2 } });
     await waitFor(() => {
-      expect(
-        within(screen.getByTestId('storico-pulizie-tabella')).getAllByRole('row'),
-      ).toHaveLength(2);
+      expect(elenco().children).toHaveLength(1);
     });
     expect(richieste.some((r) => r.includes(`addetto=${U2}`))).toBe(true);
     fireEvent.change(screen.getByLabelText('Addetto'), { target: { value: '' } });
@@ -227,6 +228,7 @@ describe('storico pulizie (F-173)', () => {
       await screen.findByRole('link', { name: 'Storico delle pulizie e sanificazioni' }),
     );
     expect(await screen.findByText('3 esecuzioni')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Addetto'), { target: { value: U2 } });
     fireEvent.change(screen.getByLabelText('Attività'), { target: { value: 'sanificazione' } });
     expect(

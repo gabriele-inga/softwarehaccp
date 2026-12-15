@@ -4,11 +4,15 @@ import {
   classi,
   classiRigaElenco,
   ContenitorePagina,
+  ElencoRighe,
   IntestazionePagina,
   Pulsante,
+  Scheda,
+  Selezione,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { ListChecks } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryEmergenze, queryTipiEmergenza, useEmergenze } from '../../api/emergenze.js';
@@ -16,11 +20,10 @@ import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
 
 const rotta = getRouteApi('/t/$tenantId/emergenze');
 const classeVoce = classi(classiRigaElenco, 'flex-col items-start justify-center gap-0.5');
-const classeLink = 'flex min-h-tocco items-center self-start font-medium text-accento underline';
-const classeSelect = 'min-h-tocco rounded-md border border-bordo bg-superficie px-3';
 export const quando = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
 
@@ -48,13 +51,13 @@ function Attivazione({ tenantId, sedeId }: { tenantId: string; sedeId: string })
       <h2 id="attiva-emergenza" className="text-titolo-sezione">
         {t('titolo')}
       </h2>
+      <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
       {attiva.error ? <AvvisoErrore errore={attiva.error} /> : null}
       {!daConfermare ? (
         <form noValidate onSubmit={avanti} className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('tipo')}</span>
-            <select
-              className={classeSelect}
+            <span className="font-medium md:text-sm">{t('tipo')}</span>
+            <Selezione
               value={tipoId}
               onChange={(e) => {
                 setTipoId(e.target.value);
@@ -66,7 +69,7 @@ function Attivazione({ tenantId, sedeId }: { tenantId: string; sedeId: string })
                   {x.nome}
                 </option>
               ))}
-            </select>
+            </Selezione>
           </label>
           <Campo
             etichetta={t('motivo')}
@@ -154,7 +157,10 @@ function Voce({ tenantId, e }: { tenantId: string; e: VoceEmergenza }) {
   );
 }
 
-/** F-209: pulsante di emergenza della sede, con l'elenco delle emergenze. */
+/**
+ * F-209: pulsante di emergenza della sede, con l'elenco delle emergenze. F-270: attivazione ed
+ * elenco affiancati su desktop; i tipi di emergenza sono un'icona dell'intestazione.
+ */
 export function PaginaEmergenze() {
   const { t } = useTranslation('emergenze');
   const { tenantId } = rotta.useParams();
@@ -169,41 +175,57 @@ export function PaginaEmergenze() {
   const emergenze = elenco.data?.emergenze ?? [];
   const attive = emergenze.filter((e) => !e.chiusaIl);
   const chiuse = emergenze.filter((e) => e.chiusaIl);
-  const elencoDi = (voci: VoceEmergenza[]) => (
-    <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda">
-      {voci.map((e) => (
-        <Voce key={e.id} tenantId={tenantId} e={e} />
-      ))}
-    </ul>
-  );
+  const elencoDi = (id: string, titolo: string, voci: VoceEmergenza[]) =>
+    voci.length > 0 ? (
+      <section aria-labelledby={id}>
+        <Scheda spaziatura="nessuno" className="gap-2 overflow-hidden">
+          <h2 id={id} className="px-4 pt-4 text-titolo-sezione">
+            {titolo}
+          </h2>
+          <ElencoRighe>
+            {voci.map((e) => (
+              <Voce key={e.id} tenantId={tenantId} e={e} />
+            ))}
+          </ElencoRighe>
+        </Scheda>
+      </section>
+    ) : null;
+  const attiva = sede !== undefined && scrive;
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
-      <p className="text-neutro-600">{t('spiegazione')}</p>
-      {configura ? (
-        <Link to="/t/$tenantId/emergenze/tipi" params={{ tenantId }} className={classeLink}>
-          {t('gestisciTipi')}
-        </Link>
-      ) : null}
-      {sede && scrive ? <Attivazione tenantId={tenantId} sedeId={sede.id} /> : null}
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={sede?.nome}
+        azioni={
+          configura ? (
+            <AzioniPagina
+              azioni={[
+                {
+                  id: 'tipi',
+                  Icona: ListChecks,
+                  etichetta: t('gestisciTipi'),
+                  spiegazione: t('spiegazioneTipi'),
+                  collegamento: <Link to="/t/$tenantId/emergenze/tipi" params={{ tenantId }} />,
+                },
+              ]}
+            />
+          ) : null
+        }
+      />
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {attive.length > 0 ? (
-        <section aria-labelledby="emergenze-attive" className="flex flex-col gap-2">
-          <h2 id="emergenze-attive" className="text-titolo-sezione">
-            {t('attive')}
-          </h2>
-          {elencoDi(attive)}
-        </section>
-      ) : null}
-      {chiuse.length > 0 ? (
-        <section aria-labelledby="emergenze-chiuse" className="flex flex-col gap-2">
-          <h2 id="emergenze-chiuse" className="text-titolo-sezione">
-            {t('chiuse')}
-          </h2>
-          {elencoDi(chiuse)}
-        </section>
-      ) : null}
-      {elenco.isSuccess && emergenze.length === 0 ? <p>{t('nessuna')}</p> : null}
+      {/* Il modulo di attivazione resta aperto: in un'emergenza un clic in meno conta. */}
+      <div className={classi('grid gap-4 *:min-w-0', attiva && 'lg:grid-cols-2 lg:items-start')}>
+        {attiva ? <Attivazione tenantId={tenantId} sedeId={sede.id} /> : null}
+        <div className="flex flex-col gap-4">
+          {elencoDi('emergenze-attive', t('attive'), attive)}
+          {elencoDi('emergenze-chiuse', t('chiuse'), chiuse)}
+          {elenco.isSuccess && emergenze.length === 0 ? (
+            <Scheda>
+              <p className="text-neutro-600">{t('nessuna')}</p>
+            </Scheda>
+          ) : null}
+        </div>
+      </div>
     </ContenitorePagina>
   );
 }

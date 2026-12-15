@@ -174,7 +174,8 @@ describe('AnteprimaFile', () => {
     expect(await screen.findByRole('heading', { name: 'Manuale HACCP' })).toBeDefined();
     const word = screen.getByTestId('anteprima-word');
     expect(word.innerHTML).toBe('<h1>Manuale HACCP</h1><p>Testo</p>');
-    expect(screen.getByText(/Anteprima semplificata/)).toBeDefined();
+    // Il documento entra nel DOM prima del nuovo render di React: l'avviso va atteso.
+    expect(await screen.findByText(/Anteprima semplificata/)).toBeDefined();
   });
 
   it('ZIP: elenco dei file; tipi non visualizzabili: messaggio e "Scarica"', async () => {

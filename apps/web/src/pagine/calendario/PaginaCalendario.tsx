@@ -4,7 +4,7 @@ import {
   type EventoCalendario,
   type TipoEventoCalendario,
 } from '@haccp/shared';
-import { ContenitorePagina, ElencoRighe, IntestazionePagina, Pulsante } from '@haccp/ui';
+import { ContenitorePagina, ElencoRighe, IntestazionePagina, Pulsante, Segmenti } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -14,6 +14,8 @@ import { queryCalendario } from '../../api/calendario.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { classePulsanteIcona } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
 
 const rotta = getRouteApi('/t/$tenantId/calendario');
 
@@ -163,7 +165,15 @@ function ElencoGiorno({
   );
 }
 
-function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+function Calendario({
+  tenantId,
+  sedeId,
+  nomeSede,
+}: {
+  tenantId: string;
+  sedeId: string;
+  nomeSede: string;
+}) {
   const { t } = useTranslation('calendario');
   const oggi = dataLocale(new Date());
   const [vista, setVista] = useState<'settimana' | 'mese'>('settimana');
@@ -193,131 +203,143 @@ function Calendario({ tenantId, sedeId }: { tenantId: string; sedeId: string }) 
       : `${dal.split('-').reverse().join('/')} – ${al.split('-').reverse().join('/')}`;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="radiogroup" aria-label={t('vista')} className="flex gap-2">
-          {(['settimana', 'mese'] as const).map((v) => (
-            <Pulsante
-              key={v}
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          <>
+            {nomeSede}
+            <span aria-hidden="true"> · </span>
+            <span role="status" className="tabular-nums">
+              {titoloPeriodo}
+            </span>
+          </>
+        }
+        azioni={
+          <Segmenti
+            etichetta={t('vista')}
+            opzioni={(['settimana', 'mese'] as const).map((v) => ({ valore: v, etichetta: t(v) }))}
+            valore={vista}
+            onCambia={setVista}
+          />
+        }
+      />
+      <BarraStrumenti
+        inizio={
+          <>
+            <button
               type="button"
-              role="radio"
-              aria-checked={vista === v}
-              variante={vista === v ? 'primario' : 'secondario'}
+              aria-label={t('precedente')}
+              className={classePulsanteIcona}
               onClick={() => {
-                setVista(v);
+                sposta(-1);
               }}
             >
-              {t(v)}
-            </Pulsante>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label={t('precedente')}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-            onClick={() => {
-              sposta(-1);
-            }}
-          >
-            <ChevronLeft aria-hidden="true" className="size-6" />
-          </button>
-          <Pulsante
-            type="button"
-            variante="secondario"
-            onClick={() => {
-              setRiferimento(oggi);
-              setScelto(oggi);
-            }}
-          >
-            {t('oggi')}
-          </Pulsante>
-          <button
-            type="button"
-            aria-label={t('successivo')}
-            className="flex size-12 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-            onClick={() => {
-              sposta(1);
-            }}
-          >
-            <ChevronRight aria-hidden="true" className="size-6" />
-          </button>
-        </div>
-      </div>
-      <fieldset className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-superficie px-4 pt-3 pb-2 shadow-scheda">
-        <legend className="float-left mb-1 w-full text-sm font-semibold text-neutro-600">
-          {t('filtri')}
-        </legend>
-        {TIPI_EVENTO_CALENDARIO.map((x) => (
-          <label key={x} className="flex min-h-tocco items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={tipi.length === 0 || tipi.includes(x)}
-              onChange={(e) => {
-                const attivi = tipi.length === 0 ? [...TIPI_EVENTO_CALENDARIO] : tipi;
-                const nuovi = e.target.checked ? [...attivi, x] : attivi.filter((y) => y !== x);
-                setTipi(nuovi.length === TIPI_EVENTO_CALENDARIO.length ? [] : nuovi);
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </button>
+            <Pulsante
+              type="button"
+              variante="fantasma"
+              onClick={() => {
+                setRiferimento(oggi);
+                setScelto(oggi);
               }}
-            />
-            <span>{t(`tipi.${x}`)}</span>
-          </label>
-        ))}
-      </fieldset>
-      <h2 className="px-1 text-titolo-sezione first-letter:uppercase">{titoloPeriodo}</h2>
+            >
+              {t('oggi')}
+            </Pulsante>
+            <button
+              type="button"
+              aria-label={t('successivo')}
+              className={classePulsanteIcona}
+              onClick={() => {
+                sposta(1);
+              }}
+            >
+              <ChevronRight aria-hidden="true" className="size-5" />
+            </button>
+          </>
+        }
+        altriFiltri={
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 text-sm font-semibold text-neutro-600">{t('filtri')}</legend>
+            {TIPI_EVENTO_CALENDARIO.map((x) => (
+              <FiltroCasella
+                key={x}
+                etichetta={t(`tipi.${x}`)}
+                attivo={tipi.length === 0 || tipi.includes(x)}
+                onCambia={(attivo) => {
+                  const attivi = tipi.length === 0 ? [...TIPI_EVENTO_CALENDARIO] : tipi;
+                  const nuovi = attivo ? [...attivi, x] : attivi.filter((y) => y !== x);
+                  setTipi(nuovi.length === TIPI_EVENTO_CALENDARIO.length ? [] : nuovi);
+                }}
+              />
+            ))}
+          </fieldset>
+        }
+        filtriAttivi={tipi.length === 0 ? 0 : TIPI_EVENTO_CALENDARIO.length - tipi.length}
+        onTogliFiltri={() => {
+          setTipi([]);
+        }}
+      />
       {calendario.error ? <AvvisoErrore errore={calendario.error} /> : null}
       {vista === 'settimana' ? (
-        <div className="flex flex-col gap-3">
+        // F-270: i giorni affiancati su desktop, nell'ordine della settimana.
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 xl:items-start">
           {giorniTra(dal, al).map((g) => (
             <ElencoGiorno key={g} tenantId={tenantId} giorno={g} eventi={perGiorno.get(g) ?? []} />
           ))}
         </div>
       ) : (
-        <>
-          <div className="grid grid-cols-7 gap-1 text-center text-sm" aria-hidden="true">
-            {t('giorniSettimana')
-              .split(',')
-              .map((g) => (
-                <span key={g} className="font-medium text-neutro-600">
-                  {g}
-                </span>
-              ))}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="grid grid-cols-7 gap-1 text-center text-sm" aria-hidden="true">
+              {t('giorniSettimana')
+                .split(',')
+                .map((g) => (
+                  <span key={g} className="font-medium text-neutro-600">
+                    {g}
+                  </span>
+                ))}
+            </div>
+            <ul className="grid grid-cols-7 gap-1">
+              {giorniTra(dal, al).map((g) => {
+                const n = perGiorno.get(g)?.length ?? 0;
+                const fuoriMese = g.slice(0, 7) !== riferimento.slice(0, 7);
+                return (
+                  <li key={g}>
+                    <button
+                      type="button"
+                      aria-pressed={scelto === g}
+                      aria-label={`${etichettaGiorno(g)}: ${t('eventi', { count: n })}`}
+                      onClick={() => {
+                        setScelto(g);
+                      }}
+                      className={`flex min-h-tocco w-full flex-col items-center justify-center rounded-md border xl:min-h-16 ${
+                        scelto === g
+                          ? 'border-accento bg-accento-tenue'
+                          : 'border-bordo bg-superficie hover:bg-superficie-tenue'
+                      } ${fuoriMese ? 'text-neutro-500' : ''} ${g === oggi ? 'font-bold' : ''}`}
+                    >
+                      <span>{Number(g.slice(8))}</span>
+                      {n > 0 ? (
+                        <span className="text-xs font-semibold text-accento-scuro">{n}</span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-          <ul className="grid grid-cols-7 gap-1">
-            {giorniTra(dal, al).map((g) => {
-              const n = perGiorno.get(g)?.length ?? 0;
-              const fuoriMese = g.slice(0, 7) !== riferimento.slice(0, 7);
-              return (
-                <li key={g}>
-                  <button
-                    type="button"
-                    aria-pressed={scelto === g}
-                    aria-label={`${etichettaGiorno(g)}: ${t('eventi', { count: n })}`}
-                    onClick={() => {
-                      setScelto(g);
-                    }}
-                    className={`flex min-h-tocco w-full flex-col items-center justify-center rounded-md border ${
-                      scelto === g
-                        ? 'border-accento bg-accento-tenue'
-                        : 'border-bordo bg-superficie hover:bg-superficie-tenue'
-                    } ${fuoriMese ? 'text-neutro-500' : ''} ${g === oggi ? 'font-bold' : ''}`}
-                  >
-                    <span>{Number(g.slice(8))}</span>
-                    {n > 0 ? (
-                      <span className="text-xs font-semibold text-accento-scuro">{n}</span>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
           <ElencoGiorno tenantId={tenantId} giorno={scelto} eventi={perGiorno.get(scelto) ?? []} />
-        </>
+        </div>
       )}
     </>
   );
 }
 
-/** F-097: calendario delle attività della sede corrente (funzione Pro). */
+/**
+ * F-097: calendario delle attività della sede corrente (funzione Pro). F-270: settimana e mese a
+ * tutta larghezza, spostamento e tipi di attività nella barra strumenti.
+ */
 export function PaginaCalendario() {
   const { t } = useTranslation('calendario');
   const { tenantId } = rotta.useParams();
@@ -325,10 +347,13 @@ export function PaginaCalendario() {
   const { sede } = useSedeCorrente(tenantId);
   const incluso = contesto.data?.funzioni.includes('calendario_attivita');
   return (
-    <ContenitorePagina>
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+    <ContenitorePagina larghezza="piena">
+      {incluso && sede ? (
+        <Calendario key={sede.id} tenantId={tenantId} sedeId={sede.id} nomeSede={sede.nome} />
+      ) : (
+        <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+      )}
       {contesto.data && !incluso ? <p className="text-neutro-600">{t('nonIncluso')}</p> : null}
-      {incluso && sede ? <Calendario key={sede.id} tenantId={tenantId} sedeId={sede.id} /> : null}
     </ContenitorePagina>
   );
 }

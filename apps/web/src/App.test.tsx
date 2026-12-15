@@ -125,6 +125,10 @@ describe('Shell dell’azienda', () => {
     await apriPagina(`/t/${A}`);
     const intestazione = screen.getByRole('banner');
     expect(intestazione.className).toContain('vetro-barra');
+    // F-269: sotto le due barre scorre la pagina, quindi usano il vetro più pieno (il contrasto
+    // delle etichette nel caso peggiore è provato in `tema.test.ts` di `@haccp/ui`).
+    expect(intestazione.className).toContain('md:vetro-forte');
+    expect(screen.getByTestId('barra-inferiore').className.split(' ')).toContain('vetro-forte');
     const sidebar = screen.getByRole('navigation', { name: 'Navigazione principale' });
     expect(within(sidebar).getAllByText('Registri HACCP').length).toBeGreaterThan(0);
     expect(

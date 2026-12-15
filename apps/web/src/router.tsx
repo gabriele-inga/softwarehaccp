@@ -52,6 +52,7 @@ import {
 } from './pagine/lotti/ricerca.js'; // F-270
 import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
 import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
+import { ricercaElenco } from './pagine/ricerca-elenco.js'; // F-270
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -434,6 +435,7 @@ const impostazioniInfestanti = createRoute({
 const impostazioniAttrezzature = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/attrezzature',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaAttrezzature,
 });
 const schedaAttrezzatura = createRoute({
@@ -490,6 +492,7 @@ const calendario = createRoute({
 const modelliDocumento = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti/modelli',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaModelliDocumento,
 });
 const modelloDocumento = createRoute({
@@ -524,6 +527,7 @@ const report = createRoute({
 const verifiche = createRoute({
   getParentRoute: () => tenant,
   path: '/verifiche',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaVerifiche,
 });
 const verifica = createRoute({
@@ -638,6 +642,7 @@ const preparazioneControllo = createRoute({
 const impostazioniStrumenti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/strumenti',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaStrumenti,
 });
 const schedaStrumento = createRoute({
@@ -655,6 +660,7 @@ const riesamePiano = createRoute({
 const analisi = createRoute({
   getParentRoute: () => tenant,
   path: '/analisi',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaAnalisi,
 });
 const voceAnalisi = createRoute({

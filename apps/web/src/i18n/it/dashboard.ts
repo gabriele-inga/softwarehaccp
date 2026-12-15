@@ -208,9 +208,11 @@ export const testiDashboard = {
     nonIncluso: 'I report avanzati non sono inclusi nel piano dell’azienda.',
     spiegazione:
       'Indice di completamento dei controlli, fuori limite e non conformità di ogni sede, confrontati con un altro periodo. Sono conteggi dei dati registrati, non un giudizio di conformità.',
-    periodo: 'Periodo',
     dal: 'Dal giorno',
     al: 'Al giorno (compreso)',
+    // F-270: suggerimenti delle icone nella barra strumenti.
+    spiegazioneCsv: 'La tabella in un foglio di calcolo, con il periodo scelto.',
+    spiegazionePdf: 'Un PDF da stampare o allegare; resta anche tra le esportazioni.',
     confrontoPersonalizzato: 'Scegli il periodo di confronto (altrimenti quello precedente)',
     confrontoDal: 'Confronto dal giorno',
     confrontoAl: 'Confronto al giorno (compreso)',
@@ -233,7 +235,15 @@ export const testiDashboard = {
     titolo: 'Registro delle attività',
     spiegazione:
       'Ogni operazione sui registri e sulle impostazioni, con chi l’ha fatta, quando e cosa è cambiato. Le voci non si possono modificare né cancellare.',
-    filtri: 'Filtri',
+    // F-270: filtri nella barra, tabella e dettaglio nel pannello laterale.
+    conteggio_one: '{{count}} voce mostrata',
+    conteggio_other: '{{count}} voci mostrate',
+    colonne: { quando: 'Quando', chi: 'Chi', cosa: 'Che cosa', numero: 'Voce' },
+    apriVoce: 'Apri la voce n. {{n}}: {{azione}} · {{entita}}',
+    dettaglio: 'Voce n. {{n}}',
+    cambiaFiltri: 'Cambia il periodo o gli altri filtri per vederne altre.',
+    spiegazioneCsv: 'Le voci con i filtri scelti, in un foglio di calcolo.',
+    spiegazioneVerifica: 'Controlla che nessuna voce sia stata cambiata o tolta.',
     azione: 'Azione',
     aiutoAzione: 'Ad esempio crea, modifica, correggi, approva, export',
     entita: 'Tipo di elemento',

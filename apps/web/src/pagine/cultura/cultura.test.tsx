@@ -213,8 +213,9 @@ describe('cultura della sicurezza alimentare', () => {
     });
 
     // Nuova evidenza: il tipo di esempio imposta il punto; nessuna media senza questionario.
-    const modulo = screen.getByRole('heading', { name: 'Nuova evidenza' }).closest('form');
-    if (!modulo) throw new Error('modulo assente');
+    expect(screen.queryByLabelText('Tipo')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova evidenza' }));
+    const modulo = screen.getByRole('dialog', { name: 'Nuova evidenza' });
     expect(within(modulo).queryByText(/Medie del questionario/)).toBeNull();
     fireEvent.change(within(modulo).getByLabelText('Tipo'), {
       target: { value: 'Affiancamento o supervisione sul posto' },
@@ -235,6 +236,23 @@ describe('cultura della sicurezza alimentare', () => {
       });
     });
 
+    expect(await screen.findByText('Evidenza registrata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // F-270: la comunicazione senza testo non parte e il pannello dice che cosa manca.
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova comunicazione' }));
+    const comunicazione = screen.getByRole('dialog', { name: 'Nuova comunicazione' });
+    fireEvent.click(within(comunicazione).getByRole('button', { name: 'Pubblica' }));
+    expect(within(comunicazione).getAllByText('Campo obbligatorio')).toHaveLength(2);
+    expect(corpi.some((c) => c.k.endsWith('/cultura/comunicazioni'))).toBe(false);
+    fireEvent.click(within(comunicazione).getByRole('button', { name: 'Chiudi' }));
+
+    // L'eliminazione si conferma nel pannello, senza finestre del browser.
+    fireEvent.click(screen.getByRole('button', { name: /^Elimina l’evidenza/ }));
+    const conferma = screen.getByRole('dialog', { name: 'Elimina l’evidenza' });
+    fireEvent.click(within(conferma).getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
     // Questionario spento di default; checklist di esempio senza frequenza.
     expect(screen.getByText('Spento')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Crea la checklist di esempio' }));
@@ -252,8 +270,8 @@ describe('cultura della sicurezza alimentare', () => {
     rispondi('dipendente');
     await apriPagina(`/t/${T}/cultura`);
     expect(await screen.findByText('Nuovo dispenser')).toBeDefined();
-    expect(screen.queryByRole('heading', { name: 'Nuova evidenza' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Nuova comunicazione' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova evidenza' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova comunicazione' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Apri una non conformità' })).toBeNull();
     expect(screen.queryByText('Impostazioni della sede')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confermo di aver letto' }));
@@ -264,6 +282,7 @@ describe('cultura della sicurezza alimentare', () => {
         ),
       ).toBe(true);
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova segnalazione' }));
     fireEvent.change(screen.getByLabelText('Cosa vuoi segnalare?'), {
       target: { value: 'Manca il sapone' },
     });
