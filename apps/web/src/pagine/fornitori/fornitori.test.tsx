@@ -134,8 +134,9 @@ describe('fornitori', () => {
     await waitFor(() => {
       expect(richieste).toContain('GET /fornitori?q=orto');
     });
+    // F-270: il modulo si apre nel pannello.
     fireEvent.click(screen.getByRole('button', { name: 'Nuovo fornitore' }));
-    const nuovo = screen.getByRole('region', { name: 'Nuovo fornitore' });
+    const nuovo = await screen.findByRole('form', { name: 'Nuovo fornitore' });
     fireEvent.change(within(nuovo).getByLabelText('Ragione sociale'), {
       target: { value: 'Ortofrutta' },
     });
@@ -161,6 +162,11 @@ describe('fornitori', () => {
         attivo: true,
       });
     });
+    expect(await screen.findByText('Ortofrutta salvato.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Scheda di Latteria Rossi' }).getAttribute('href'),
+    ).toContain('/fornitori/');
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });

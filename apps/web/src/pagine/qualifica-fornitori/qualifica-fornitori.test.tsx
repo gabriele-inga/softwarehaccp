@@ -253,8 +253,14 @@ describe('qualifica fornitori', () => {
         preavvisoRivalutazioneGiorni: null,
       });
     });
+    // F-270: sul telefono le azioni della barra stanno nel menu «⋯».
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     fireEvent.click(screen.getByRole('button', { name: 'Carica il modello di esempio' }));
     expect(await screen.findByText(/9 criteri di esempio aggiunti/)).toBeDefined();
+    // Il modulo di un criterio si apre nel pannello.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo criterio' }));
+    expect(await screen.findByRole('form', { name: 'Nuovo criterio' })).toBeDefined();
   });
 
   it('scheda: stato, documenti richiesti, storico, NC e valutazione con motivazione', async () => {

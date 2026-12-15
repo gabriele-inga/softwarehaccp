@@ -1,388 +1,248 @@
-import { dataLocale, type Addetto } from '@haccp/shared';
+import type { Addetto } from '@haccp/shared';
 import {
-  classiControllo,
+  Badge,
   ContenitorePagina,
-  ElencoRighe,
   IntestazionePagina,
+  IntestazioneScheda,
   Pulsante,
   Scheda,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { Pencil, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryAddetti, useNominaResponsabile, useSalvaAddetto } from '../../api/addetti.js';
-import { queryPersone } from '../../api/persone.js';
+import { queryAddetti } from '../../api/addetti.js';
 import { queryContesto, querySedi } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazionePersone } from '../../componenti/illustrazioni/index.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData } from '../documenti/comune.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { contiene } from '../lotti/ricerca.js';
+import { ModuloAddetto, NuovoResponsabile } from './ModuliAddetti.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/addetti');
-const classeCampo = classiControllo();
 const data = (iso: string) => formattaData(new Date(`${iso}T12:00:00`));
 
-function ModuloAddetto({
-  tenantId,
-  iniziale,
-  onFatto,
-}: {
-  tenantId: string;
-  iniziale?: Addetto;
-  onFatto: () => void;
-}) {
-  const { t } = useTranslation('addetti');
-  const salva = useSalvaAddetto(tenantId);
-  const sedi = useQuery(querySedi(tenantId));
-  const contesto = useQuery(queryContesto(tenantId));
-  const vedePersone = (contesto.data?.permessi.utenti.livello ?? 'nessuno') !== 'nessuno';
-  const persone = useQuery({ ...queryPersone(tenantId), enabled: vedePersone });
-  const idUtente = useId();
-  const [nome, setNome] = useState(iniziale?.nome ?? '');
-  const [cognome, setCognome] = useState(iniziale?.cognome ?? '');
-  const [mansione, setMansione] = useState(iniziale?.mansione ?? '');
-  const [scelte, setScelte] = useState<string[]>(iniziale?.sedi ?? []);
-  const [utenteId, setUtenteId] = useState(iniziale?.utente?.id ?? '');
-  const [cessazione, setCessazione] = useState(iniziale?.dataCessazione ?? '');
-  const [tentato, setTentato] = useState(false);
-
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    setTentato(true);
-    if (!nome.trim() || !cognome.trim()) return;
-    salva.mutate(
-      {
-        ...(iniziale ? { id: iniziale.id } : {}),
-        nome: nome.trim(),
-        cognome: cognome.trim(),
-        mansione,
-        sedi: scelte,
-        ...(vedePersone ? { utenteId: utenteId || null } : {}),
-        dataCessazione: cessazione || null,
-        ...(iniziale ? { attivo: !cessazione } : {}),
-      },
-      { onSuccess: onFatto },
-    );
-  }
-  return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
-      <Campo
-        etichetta={t('nome')}
-        value={nome}
-        maxLength={80}
-        errori={tentato && !nome.trim() ? [t('obbligatorio')] : undefined}
-        onChange={(e) => {
-          setNome(e.target.value);
-        }}
-      />
-      <Campo
-        etichetta={t('cognome')}
-        value={cognome}
-        maxLength={80}
-        errori={tentato && !cognome.trim() ? [t('obbligatorio')] : undefined}
-        onChange={(e) => {
-          setCognome(e.target.value);
-        }}
-      />
-      <Campo
-        etichetta={t('mansione')}
-        value={mansione}
-        maxLength={120}
-        onChange={(e) => {
-          setMansione(e.target.value);
-        }}
-      />
-      <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-medium">{t('sedi')}</legend>
-        {(sedi.data?.sedi ?? []).map((s) => (
-          <label key={s.id} className="flex min-h-tocco items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={scelte.includes(s.id)}
-              onChange={(e) => {
-                setScelte((v) => (e.target.checked ? [...v, s.id] : v.filter((x) => x !== s.id)));
-              }}
-            />
-            <span>{s.nome}</span>
-          </label>
-        ))}
-      </fieldset>
-      {vedePersone ? (
-        <div className="flex flex-col gap-1">
-          <label htmlFor={idUtente} className="font-medium">
-            {t('utente')}
-          </label>
-          <select
-            id={idUtente}
-            className={classeCampo}
-            value={utenteId}
-            onChange={(e) => {
-              setUtenteId(e.target.value);
-            }}
-          >
-            <option value="">{t('nessunUtente')}</option>
-            {(persone.data?.membri ?? [])
-              .filter((m) => m.stato === 'attivo')
-              .map((m) => (
-                <option key={m.utenteId} value={m.utenteId}>
-                  {m.nome} ({m.email})
-                </option>
-              ))}
-          </select>
-        </div>
-      ) : null}
-      {iniziale ? (
-        <Campo
-          etichetta={t('cessazione')}
-          type="date"
-          value={cessazione}
-          onChange={(e) => {
-            setCessazione(e.target.value);
-          }}
-        />
-      ) : null}
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('salvataggio')} />
-    </form>
-  );
-}
-
-function Responsabili({
-  tenantId,
-  addetti,
-  storico,
-  scrive,
-}: {
-  tenantId: string;
-  addetti: Addetto[];
-  storico: {
-    id: string;
-    sedeId: string | null;
-    addetto: { nome: string };
-    dal: string;
-    al: string | null;
-  }[];
-  scrive: boolean;
-}) {
-  const { t } = useTranslation('addetti');
-  const sedi = useQuery(querySedi(tenantId));
-  const nomina = useNominaResponsabile(tenantId);
-  const idAddetto = useId();
-  const idAmbito = useId();
-  const [addettoId, setAddettoId] = useState('');
-  const [ambito, setAmbito] = useState('');
-  const [dal, setDal] = useState(dataLocale(new Date()));
-  const nomeAmbito = (sedeId: string | null) =>
-    sedeId ? (sedi.data?.sedi.find((s) => s.id === sedeId)?.nome ?? '') : t('aziendale');
-
-  return (
-    <section className="flex flex-col gap-3" aria-label={t('responsabili')}>
-      <h2 className="px-1 text-titolo-sezione">{t('responsabili')}</h2>
-      {storico.length === 0 ? <p className="text-neutro-600">{t('nessunResponsabile')}</p> : null}
-      {storico.length > 0 ? (
-        <Scheda spaziatura="nessuno" className="overflow-hidden">
-          <ElencoRighe>
-            {storico.map((r) => (
-              <li key={r.id} className="flex min-h-tocco flex-col justify-center px-4 py-2.5">
-                <span className="font-medium">
-                  {r.addetto.nome} · {nomeAmbito(r.sedeId)}
-                </span>
-                <span className="text-sm text-neutro-600">
-                  {r.al
-                    ? t('periodo', { dal: data(r.dal), al: data(r.al) })
-                    : t('inCarica', { dal: data(r.dal) })}
-                </span>
-              </li>
-            ))}
-          </ElencoRighe>
-        </Scheda>
-      ) : null}
-      {scrive ? (
-        <form
-          noValidate
-          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!addettoId || !dal) return;
-            nomina.mutate({ addettoId, sedeId: ambito || null, dal });
-          }}
-        >
-          <h3 className="text-titolo-sezione">{t('nomina')}</h3>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idAddetto} className="font-medium">
-              {t('addetto')}
-            </label>
-            <select
-              id={idAddetto}
-              className={classeCampo}
-              value={addettoId}
-              onChange={(e) => {
-                setAddettoId(e.target.value);
-              }}
-            >
-              <option value="">{t('scegli')}</option>
-              {addetti
-                .filter((a) => a.attivo)
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nome} {a.cognome}
-                  </option>
-                ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={idAmbito} className="font-medium">
-              {t('ambito')}
-            </label>
-            <select
-              id={idAmbito}
-              className={classeCampo}
-              value={ambito}
-              onChange={(e) => {
-                setAmbito(e.target.value);
-              }}
-            >
-              <option value="">{t('aziendale')}</option>
-              {(sedi.data?.sedi ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Campo
-            etichetta={t('dal')}
-            type="date"
-            value={dal}
-            onChange={(e) => {
-              setDal(e.target.value);
-            }}
-          />
-          <p className="text-sm text-neutro-600">{t('spiegazioneNomina')}</p>
-          {nomina.error ? <AvvisoErrore errore={nomina.error} /> : null}
-          {nomina.isSuccess ? <AvvisoOk>{t('nominato')}</AvvisoOk> : null}
-          <InviaModulo
-            inCorso={nomina.isPending}
-            testo={t('salvaNomina')}
-            testoInCorso={t('salvataggio')}
-          />
-        </form>
-      ) : null}
-    </section>
-  );
-}
-
-/** F-019: addetti dell'azienda e storico dei Responsabili HACCP. */
+/**
+ * F-019: addetti dell'azienda e storico dei Responsabili HACCP. F-270: addetti in elenco con barra
+ * strumenti, Responsabile HACCP accanto, moduli nel pannello.
+ */
 export function PaginaAddetti() {
   const { t } = useTranslation('addetti');
   const { tenantId } = rotta.useParams();
+  const [cerca, setCerca] = useState('');
   const [tutti, setTutti] = useState(false);
   const elenco = useQuery(queryAddetti(tenantId, tutti));
   const contesto = useQuery(queryContesto(tenantId));
   const livello = contesto.data?.permessi.anagrafica.livello;
   const scrive = livello === 'scrittura' || livello === 'gestione';
   const sedi = useQuery(querySedi(tenantId));
-  const [aperto, setAperto] = useState<string | null>(null);
-  const [nuovo, setNuovo] = useState(false);
-  const nomiSedi = (ids: string[]) =>
-    ids.map((id) => sedi.data?.sedi.find((s) => s.id === id)?.nome ?? '').filter(Boolean);
+  const [aperto, setAperto] = useState<Addetto | 'nuovo' | 'responsabile' | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
+  const nomeSede = (id: string) => sedi.data?.sedi.find((s) => s.id === id)?.nome ?? '';
+  const nomiSedi = (a: Addetto) => a.sedi.map(nomeSede).filter(Boolean).join(', ');
+  const nomeDi = (a: Addetto) => `${a.nome} ${a.cognome}`;
+  const voci = elenco.data?.addetti.filter((a) =>
+    contiene(cerca, [nomeDi(a), a.mansione, nomiSedi(a)]),
+  );
+  const responsabili = elenco.data?.responsabili ?? [];
+  const apri = (p: Addetto | 'nuovo' | 'responsabile') => {
+    setEsito(null);
+    setAperto(p);
+  };
+  const chiudi = () => {
+    setAperto(null);
+  };
 
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
-      <label className="flex min-h-tocco items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={tutti}
-          onChange={(e) => {
-            setTutti(e.target.checked);
-          }}
-        />
-        <span>{t('ancheCessati')}</span>
-      </label>
-      {scrive ? (
-        nuovo ? (
-          <section
-            className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-            aria-label={t('nuovo')}
-          >
-            <h2 className="text-titolo-sezione">{t('nuovo')}</h2>
-            <ModuloAddetto
-              tenantId={tenantId}
-              onFatto={() => {
-                setNuovo(false);
-              }}
-            />
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          <span role="status" className="tabular-nums">
+            {voci ? t('conteggio', { count: voci.length }) : null}
+          </span>
+        }
+        azioni={
+          scrive ? (
             <Pulsante
-              variante="fantasma"
-              className="self-start"
               onClick={() => {
-                setNuovo(false);
+                apri('nuovo');
               }}
             >
-              {t('annulla')}
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovo')}
             </Pulsante>
-          </section>
-        ) : (
-          <Pulsante
-            className="self-start"
-            onClick={() => {
-              setNuovo(true);
-            }}
-          >
-            {t('nuovo')}
-          </Pulsante>
-        )
-      ) : null}
+          ) : null
+        }
+      />
+      <BarraStrumenti
+        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        filtri={<FiltroCasella etichetta={t('ancheCessati')} attivo={tutti} onCambia={setTutti} />}
+        filtriAttivi={tutti ? 1 : 0}
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+            <p>{t('spiegazioneNomina')}</p>
+          </Aiuto>
+        }
+      />
+      {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.data?.addetti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.data?.addetti.map((a) => (
-          <li key={a.id}>
-            <Scheda className="gap-1">
-              <span className="font-medium">
-                {a.nome} {a.cognome}
-                {a.attivo ? '' : ` · ${t('cessato')}`}
-              </span>
-              {a.mansione ? <span className="text-sm">{a.mansione}</span> : null}
-              <span className="text-sm text-neutro-600">
-                {a.sedi.length > 0 ? nomiSedi(a.sedi).join(' · ') : t('senzaSede')}
-                {a.utente ? ` · ${t('conAccount', { nome: a.utente.nome })}` : ''}
-              </span>
-              {scrive ? (
-                aperto === a.id ? (
-                  <ModuloAddetto
-                    tenantId={tenantId}
-                    iniziale={a}
-                    onFatto={() => {
-                      setAperto(null);
-                    }}
-                  />
-                ) : (
-                  <Pulsante
-                    variante="secondario"
-                    className="self-start"
-                    onClick={() => {
-                      setAperto(a.id);
-                    }}
-                  >
-                    {t('modifica', { nome: `${a.nome} ${a.cognome}` })}
-                  </Pulsante>
-                )
-              ) : null}
-            </Scheda>
-          </li>
-        ))}
-      </ul>
-      {elenco.data ? (
-        <Responsabili
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {elenco.isPending ? <AttesaElenco /> : null}
+          {elenco.data?.addetti.length === 0 ? (
+            <ElencoVuoto
+              illustrazione={<IllustrazionePersone className="w-20 shrink-0 md:w-24" />}
+              titolo={t('nessuno')}
+              testo={t('vuoto')}
+            />
+          ) : voci?.length === 0 ? (
+            <ElencoVuoto titolo={t('nessunoConRicerca')} testo={t('cambiaRicerca')} />
+          ) : null}
+          {voci && voci.length > 0 ? (
+            <TabellaElenco
+              etichetta={t('titolo')}
+              voci={voci}
+              chiave={(a) => a.id}
+              colonne={[
+                {
+                  id: 'nome',
+                  titolo: t('addetto'),
+                  cella: (a) => (
+                    <CellaNome
+                      nome={a.attivo ? nomeDi(a) : `${nomeDi(a)} · ${t('cessato')}`}
+                      sotto={a.utente ? t('conAccount', { nome: a.utente.nome }) : null}
+                    />
+                  ),
+                },
+                {
+                  id: 'mansione',
+                  titolo: t('colonne.mansione'),
+                  cella: (a) => a.mansione ?? <CellaVuota />,
+                },
+                {
+                  id: 'sedi',
+                  titolo: t('colonne.sedi'),
+                  cella: (a) => nomiSedi(a) || t('senzaSede'),
+                },
+              ]}
+              riga={(a) => (
+                <ContenutoRiga
+                  nome={a.attivo ? nomeDi(a) : `${nomeDi(a)} · ${t('cessato')}`}
+                  dati={[
+                    a.mansione,
+                    nomiSedi(a) || t('senzaSede'),
+                    a.utente ? t('conAccount', { nome: a.utente.nome }) : null,
+                  ]}
+                />
+              )}
+              apribile={() => scrive}
+              apri={(a, proprieta) => (
+                <button
+                  type="button"
+                  aria-label={t('modifica', { nome: nomeDi(a) })}
+                  onClick={() => {
+                    apri(a);
+                  }}
+                  {...proprieta}
+                />
+              )}
+              onApri={apri}
+              azioni={
+                scrive
+                  ? (a, forma) =>
+                      forma === 'righe' ? null : (
+                        <AzioniRiga
+                          nome={nomeDi(a)}
+                          principali={[
+                            {
+                              id: 'modifica',
+                              Icona: Pencil,
+                              etichetta: t('modificaBreve'),
+                              nome: t('modifica', { nome: nomeDi(a) }),
+                              onScegli: () => {
+                                apri(a);
+                              },
+                            },
+                          ]}
+                        />
+                      )
+                  : undefined
+              }
+            />
+          ) : null}
+        </div>
+        {elenco.data ? (
+          <Scheda role="region" aria-label={t('responsabili')}>
+            <IntestazioneScheda titolo={t('responsabili')} />
+            {responsabili.length === 0 ? (
+              <p className="text-sm text-neutro-600">{t('nessunResponsabile')}</p>
+            ) : (
+              <ul className="-mx-4 flex flex-col divide-y divide-primario/10">
+                {responsabili.map((r) => (
+                  <li key={r.id} className="flex flex-col gap-0.5 px-4 py-2.5">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{r.addetto.nome}</span>
+                      {r.al ? null : <Badge tono="info">{t('attuale')}</Badge>}
+                    </span>
+                    <span className="text-sm text-neutro-600">
+                      {r.sedeId ? nomeSede(r.sedeId) : t('aziendale')}
+                    </span>
+                    <span className="text-sm text-neutro-600">
+                      {r.al
+                        ? t('periodo', { dal: data(r.dal), al: data(r.al) })
+                        : t('inCarica', { dal: data(r.dal) })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {scrive ? (
+              <Pulsante
+                variante="secondario"
+                onClick={() => {
+                  apri('responsabile');
+                }}
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                {t('nomina')}
+              </Pulsante>
+            ) : null}
+          </Scheda>
+        ) : null}
+      </div>
+      {aperto === 'responsabile' ? (
+        <NuovoResponsabile
           tenantId={tenantId}
-          addetti={elenco.data.addetti}
-          storico={elenco.data.responsabili}
-          scrive={scrive}
+          addetti={elenco.data?.addetti ?? []}
+          onChiudi={chiudi}
+          onSalvato={() => {
+            chiudi();
+            setEsito(t('nominato'));
+          }}
+        />
+      ) : aperto ? (
+        <ModuloAddetto
+          tenantId={tenantId}
+          iniziale={aperto === 'nuovo' ? undefined : aperto}
+          onChiudi={chiudi}
+          onSalvato={(a) => {
+            chiudi();
+            setEsito(t('salvato', { nome: nomeDi(a) }));
+          }}
         />
       ) : null}
     </ContenitorePagina>
