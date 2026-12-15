@@ -1,7 +1,7 @@
 /** Registro delle attività (F-081): voci, dettaglio prima/dopo, filtri, CSV, verifica. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -115,16 +115,24 @@ describe('registro delle attività', () => {
     rispondi();
     await apriPagina(`/t/${T}/audit`);
     expect(await screen.findByText(/n\. 3/)).toBeDefined();
-    expect(screen.getAllByText(/"telefono": "0123"/)).toHaveLength(2);
+    // F-270: prima e dopo stanno nel pannello della voce, non nell'elenco.
+    expect(screen.queryByText(/"telefono": "0123"/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Apri la voce n. 3: modifica · sede' }));
+    const dettaglio = screen.getByRole('dialog', { name: 'Voce n. 3' });
+    expect(within(dettaglio).getByText(/"telefono": "0123"/)).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    fireEvent.click(within(dettaglio).getByRole('button', { name: 'Chiudi' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Carica altre' }));
     expect(await screen.findByText(/n\. 1/)).toBeDefined();
 
+    // Nei test vale il telefono: filtri e azioni della barra sono dietro un pulsante.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     const azione = screen.getByLabelText('Azione');
     fireEvent.change(azione, { target: { value: 'crea' } });
     fireEvent.blur(azione);
@@ -132,6 +140,7 @@ describe('registro delle attività', () => {
       expect(richieste).toContain('GET /audit?azione=crea');
     });
     // F-237: il CSV si apre nel visualizzatore con i filtri correnti.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.getByRole('button', { name: 'Scarica in CSV' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Verifica l’integrità del registro' }));
     expect(await screen.findByText('Registro integro: 3 voci verificate.')).toBeDefined();

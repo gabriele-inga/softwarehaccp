@@ -127,6 +127,9 @@ describe('esportazioni', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    // F-270: prima l'elenco; la richiesta sta nel pannello laterale.
+    expect(screen.queryByLabelText('Cosa esportare')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova esportazione' }));
     fireEvent.change(screen.getByLabelText('Cosa esportare'), {
       target: { value: 'pacchetto_ispezione' },
     });
@@ -137,6 +140,7 @@ describe('esportazioni', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Prepara l’esportazione' }));
     expect(await screen.findByText('In preparazione…')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(corpi).toEqual([
       {
         k: 'POST /export',
@@ -145,16 +149,19 @@ describe('esportazioni', () => {
     ]);
     stato = 'completato';
     // F-237: si apre nel visualizzatore (nessun collegamento diretto allo storage).
-    expect(await screen.findByRole('button', { name: 'Apri' }, { timeout: 5000 })).toBeDefined();
+    expect(
+      await screen.findByRole('button', { name: 'Apri PDF di prova' }, { timeout: 5000 }),
+    ).toBeDefined();
     expect(screen.queryByRole('link', { name: 'Scarica' })).toBeNull();
-    expect(screen.getByText(/Pronto · scaricabile fino al 09\/10\/26/)).toBeDefined();
+    expect(screen.getByText('Pronto')).toBeDefined();
+    expect(screen.getByText(/^scaricabile fino al 09\/10\/26/)).toBeDefined();
   });
 
   it('solo lettura: niente richiesta', async () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/esportazioni`);
     expect(await screen.findByText('Nessuna esportazione richiesta.')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Prepara l’esportazione' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova esportazione' })).toBeNull();
     await waitFor(() => {
       expect(corpi).toEqual([]);
     });
@@ -163,7 +170,9 @@ describe('esportazioni', () => {
   it('export completo (F-080) solo con la capacità dell’Amministratore', async () => {
     rispondi('scrittura', ['export_completo']);
     await apriPagina(`/t/${T}/esportazioni`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Prepara l’export completo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tutti i dati dell’azienda' }));
+    expect(screen.getByText(/Non contiene password, PIN né codici di accesso/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Prepara l’export completo' }));
     await waitFor(() => {
       expect(corpi).toEqual([{ k: 'POST /export', corpo: { tipo: 'completo' } }]);
     });
@@ -172,7 +181,7 @@ describe('esportazioni', () => {
   it('senza capacità: niente export completo', async () => {
     rispondi();
     await apriPagina(`/t/${T}/esportazioni`);
-    expect(await screen.findByRole('button', { name: 'Prepara l’esportazione' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Prepara l’export completo' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Nuova esportazione' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Tutti i dati dell’azienda' })).toBeNull();
   });
 });

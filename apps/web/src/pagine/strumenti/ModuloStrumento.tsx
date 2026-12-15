@@ -7,11 +7,12 @@ import {
 } from '@haccp/shared';
 import { Avviso, classiControllo } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryAttrezzature } from '../../api/attrezzature.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { InviaModulo } from '../accesso/comune.js';
 import { numeroDa, numeroIt } from './comune.js';
 
@@ -31,6 +32,7 @@ export function ModuloStrumento({
   testo,
   onSalva,
   etichetta,
+  onChiudi,
 }: {
   tenantId: string;
   sedeId: string;
@@ -39,7 +41,9 @@ export function ModuloStrumento({
   errore: unknown;
   testo: string;
   etichetta: string;
-  onSalva: (dati: DatiStrumento, azzera: () => void) => void;
+  onSalva: (dati: DatiStrumento) => void;
+  /** F-270: se c'è, il modulo sta nel pannello laterale e questa lo chiude. */
+  onChiudi?: () => void;
 }) {
   const { t } = useTranslation('strumenti');
   const id = useId();
@@ -70,42 +74,25 @@ export function ModuloStrumento({
     (p === null || (p >= 1 && p <= 365));
   const valido = nome.trim() !== '' && numeriValidi;
 
-  function azzera() {
-    setNome('');
-    setCodice('');
-    setMarcaModello('');
-    setUnitaMisura('');
-    setTolleranza('');
-    setOgni('');
-    setProssima('');
-    setPreavviso('');
-    setAttrezzaturaId('');
-    setTentato(false);
-  }
-
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
-    onSalva(
-      {
-        nome: nome.trim(),
-        tipo,
-        attrezzaturaId: attrezzaturaId || null,
-        codice,
-        marcaModello,
-        unitaMisura,
-        tolleranza: tol,
-        intervallo: n === null ? null : { ogni: n, unita },
-        prossimaVerificaIl: prossima || null,
-        preavvisoGiorni: p,
-      },
-      azzera,
-    );
+    onSalva({
+      nome: nome.trim(),
+      tipo,
+      attrezzaturaId: attrezzaturaId || null,
+      codice,
+      marcaModello,
+      unitaMisura,
+      tolleranza: tol,
+      intervallo: n === null ? null : { ogni: n, unita },
+      prossimaVerificaIl: prossima || null,
+      preavvisoGiorni: p,
+    });
   }
 
-  return (
-    <form noValidate onSubmit={invia} aria-label={etichetta} className="flex flex-col gap-3">
+  const campi = (
+    <>
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -240,12 +227,44 @@ export function ModuloStrumento({
           }}
         />
       </fieldset>
+    </>
+  );
+  const avviso = (
+    <>
       {tentato && !numeriValidi ? (
         <Avviso tono="critico">
           <p>{t('valoriNonValidi')}</p>
         </Avviso>
       ) : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
+    </>
+  );
+  if (onChiudi)
+    return (
+      <PannelloModulo
+        titolo={etichetta}
+        onChiudi={onChiudi}
+        onInvia={invia}
+        azione={testo}
+        azioneInCorso={t('salvataggio')}
+        inCorso={inCorso}
+        avviso={avviso}
+      >
+        {campi}
+      </PannelloModulo>
+    );
+  return (
+    <form
+      noValidate
+      aria-label={etichetta}
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        invia();
+      }}
+    >
+      {campi}
+      {avviso}
       <InviaModulo inCorso={inCorso} testo={testo} testoInCorso={t('salvataggio')} />
     </form>
   );

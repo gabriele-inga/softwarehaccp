@@ -192,7 +192,12 @@ describe('audit interni', () => {
     checklist = [{ id: CK, nome: 'Igiene generale', descrizione: null, voci, attiva: true }];
     await apriPagina(`/t/${T}/verifiche`);
     expect(await screen.findByText('Nessun audit interno.')).toBeDefined();
+    // F-270: il modulo si apre dal pulsante, nel pannello laterale.
+    expect(screen.queryByLabelText('Checklist')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pianifica un audit' }));
     await screen.findByRole('option', { name: 'Igiene generale' });
+    fireEvent.click(screen.getByRole('button', { name: 'Pianifica' }));
+    expect(screen.getByText('Scegli una checklist')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Checklist'), { target: { value: CK } });
     fireEvent.change(screen.getByLabelText('Data prevista'), { target: { value: '2026-10-15' } });
     fireEvent.change(screen.getByLabelText('Auditore (facoltativo)'), {
@@ -206,6 +211,8 @@ describe('audit interni', () => {
         auditore: 'Anna Rossi',
       });
     });
+    expect(await screen.findByText('Audit pianificato.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(
       await screen.findByRole('link', { name: 'Apri l’audit Igiene generale del 15/10/2026' }),
     );
