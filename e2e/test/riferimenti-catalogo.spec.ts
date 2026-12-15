@@ -31,12 +31,16 @@ test('Catalogo di partenza: data di verifica e importazione di una voce', async 
     page.getByRole('heading', { level: 1, name: 'Riferimenti normativi' }),
   ).toBeVisible();
 
-  // Riferimenti importati nella demo: data di verifica e provenienza visibili.
-  const igiene = page.getByRole('listitem').filter({ hasText: 'Igiene dei prodotti alimentari' });
+  // Riferimenti importati nella demo: data di verifica e provenienza visibili. Da 1280 px
+  // l'elenco è una tabella, sul telefono righe.
+  const mobile = info.project.name === 'mobile';
+  const righe = page.getByRole('main').getByRole(mobile ? 'listitem' : 'row');
+  const igiene = righe.filter({ hasText: 'Igiene dei prodotti alimentari' });
   await expect(igiene.getByText(/^Verificato il \d{2}\/\d{2}\/\d{4}$/)).toBeVisible();
   await expect(igiene.getByText('Dal catalogo di partenza')).toBeVisible();
 
-  await page.getByText('Mostra il catalogo di partenza').click();
+  if (mobile) await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
+  await page.getByRole('button', { name: 'Catalogo di partenza' }).click();
   const catalogo = page.getByRole('form', { name: 'Catalogo di partenza' });
   await expect(
     catalogo.getByRole('checkbox', { name: /Igiene dei prodotti alimentari/ }),
@@ -49,7 +53,10 @@ test('Catalogo di partenza: data di verifica e importazione di una voce', async 
     await expect(catalogo.getByText('Voci importate: 1. Già presenti: 0.')).toBeVisible();
   }
   await expect(scelta).toBeDisabled();
-  await expect(
-    page.getByRole('listitem').filter({ hasText: voce }).getByText('Dal catalogo di partenza'),
-  ).toBeVisible();
+  await page
+    .getByRole('dialog', { name: 'Catalogo di partenza' })
+    .getByRole('button', { name: 'Chiudi' })
+    .first()
+    .click();
+  await expect(righe.filter({ hasText: voce }).getByText('Dal catalogo di partenza')).toBeVisible();
 });

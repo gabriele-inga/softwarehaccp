@@ -31,6 +31,10 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
 
   async function caricaEApprova() {
     const nome = `manuale-${info.project.name}.pdf`;
+    const caricaNuova = page.getByRole('button', {
+      name: 'Carica una nuova versione (PDF o Word)',
+    });
+    await caricaNuova.click();
     await page.getByLabel('File del manuale').setInputFiles({
       name: nome,
       mimeType: 'application/pdf',
@@ -40,7 +44,7 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
     await page.getByRole('button', { name: 'Carica', exact: true }).click();
     await expect(page.getByText('Versione caricata: è in attesa di approvazione.')).toBeVisible();
     await expect(versioni.getByText('In attesa di approvazione')).toBeVisible();
-    await expect(page.getByLabel('File del manuale')).toHaveCount(0);
+    await expect(caricaNuova).toHaveCount(0);
 
     await versioni.getByRole('button', { name: 'Approva' }).click();
     await page.getByLabel(/Confermo di aver verificato/).check();
@@ -48,7 +52,7 @@ test('Manuale HACCP: nuova versione approvata con firma e in evidenza in ispezio
     await page.getByRole('button', { name: 'Firma', exact: true }).click();
     await expect(versioni.getByText('In attesa di approvazione')).toHaveCount(0);
     await expect(page.getByRole('button', { name: `Apri ${nome}` }).first()).toBeVisible();
-    await expect(page.getByLabel('File del manuale')).toBeVisible();
+    await expect(caricaNuova).toBeVisible();
   }
 
   // Modalità ispezione: il manuale della sede in evidenza.
