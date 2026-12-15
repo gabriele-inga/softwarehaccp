@@ -72,6 +72,9 @@ const sede = {
 const NUOVA = 'a9000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 let corpi: { k: string; corpo: unknown }[] = [];
 let sedi: object[] = [];
+/** Regione salvata nel profilo regionale e risposta al salvataggio (collaudo A-03). */
+let regioneSalvata: string | null = null;
+let rispostaRegione: () => Response = () => json({ regione: 'toscana' });
 function rispondi() {
   const ctx = { ...contesto, ruolo: 'admin', sedi: '*' };
   fetchFinto.mockImplementation((url, init) => {
@@ -126,6 +129,8 @@ function rispondi() {
       'POST /modelli-registro/da-template': () => json({}, 201),
       'GET /procedure': () => json({ procedure: [], puoScrivere: true }),
       'POST /procedure': () => json({}, 201),
+      'GET /profilo-regionale': () => json({ regione: regioneSalvata, adempimenti: [] }),
+      'PUT /profilo-regionale': () => rispostaRegione(),
     };
     const g = mappa[k];
     return g
@@ -136,6 +141,8 @@ function rispondi() {
 beforeEach(() => {
   corpi = [];
   sedi = [];
+  regioneSalvata = null;
+  rispostaRegione = () => json({ regione: 'toscana' });
 });
 
 describe('avvio guidato', () => {
@@ -232,5 +239,49 @@ describe('avvio guidato', () => {
     expect(ordine.indexOf('POST /modelli-registro/da-template')).toBeLessThan(
       ordine.indexOf('POST /procedure'),
     );
+  });
+
+  describe('Regione al passo 1 (collaudo A-03)', () => {
+    const salvataggi = () => corpi.filter((c) => c.k === 'PUT /profilo-regionale');
+
+    it('«Avanti» salva la Regione scelta e passa al passo 2', async () => {
+      rispondi();
+      await apriPagina(`/t/${T}/avvio`);
+      fireEvent.change(await screen.findByLabelText('Regione o Provincia autonoma'), {
+        target: { value: 'toscana' },
+      });
+      // Il pulsante separato non c'è più: basta «Avanti».
+      expect(screen.queryByRole('button', { name: 'Salva la Regione' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Avanti' }));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Sedi e locali' })).toBeDefined();
+      expect(salvataggi().map((c) => c.corpo)).toEqual([{ regione: 'toscana' }]);
+    });
+
+    it('senza cambi rispetto alla Regione salvata «Avanti» non salva nulla', async () => {
+      regioneSalvata = 'lazio';
+      rispondi();
+      await apriPagina(`/t/${T}/avvio`);
+      const scelta = (await screen.findByLabelText(
+        'Regione o Provincia autonoma',
+      )) as HTMLSelectElement;
+      expect(scelta.value).toBe('lazio');
+      fireEvent.click(screen.getByRole('button', { name: 'Avanti' }));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Sedi e locali' })).toBeDefined();
+      expect(salvataggi()).toEqual([]);
+    });
+
+    it('se il salvataggio fallisce resta sul passo 1 con l’errore', async () => {
+      rispostaRegione = () => json({ errore: { codice: 'ERRORE_INTERNO', messaggio: 'x' } }, 500);
+      rispondi();
+      await apriPagina(`/t/${T}/avvio`);
+      fireEvent.change(await screen.findByLabelText('Regione o Provincia autonoma'), {
+        target: { value: 'toscana' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Avanti' }));
+      expect(await screen.findByRole('alert')).toBeDefined();
+      expect(salvataggi()).toHaveLength(1);
+      expect(screen.getByText('Passo 1 di 4')).toBeDefined();
+      expect(screen.queryByRole('heading', { level: 1, name: 'Sedi e locali' })).toBeNull();
+    });
   });
 });

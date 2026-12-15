@@ -1,8 +1,8 @@
 import { Avviso, classiControllo, ContenitorePagina, Pulsante, Scheda } from '@haccp/ui';
-import type { TipologiaAttivita } from '@haccp/shared';
+import { REGIONI, type TipologiaAttivita } from '@haccp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { useInvita } from '../../api/persone.js';
@@ -13,6 +13,7 @@ import {
   querySedi,
   queryTemplate,
 } from '../../api/query.js';
+import { queryProfiloRegionale, useRegionale } from '../../api/regionale.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
@@ -21,7 +22,6 @@ import {
   SelettoreTipologia,
   useProcedureAdottate,
 } from '../procedure/PacchettoAvvio.js';
-import { RegioneAvvio } from '../regionale/avvio.js';
 
 const rotta = getRouteApi('/t/$tenantId/avvio');
 const PASSI = [1, 2, 3, 4] as const;
@@ -44,6 +44,73 @@ function ricordaPasso(tenantId: string, passo: Passo): void {
   } catch {
     // archiviazione non disponibile: si riparte dal passo calcolato dai dati
   }
+}
+
+/**
+ * Passo 1: azienda creata e Regione (F-230). Collaudo A-03: la Regione scelta si salva premendo
+ * «Avanti» (prima serviva un pulsante separato che passava inosservato); se il salvataggio
+ * fallisce si resta sul passo con l'errore. Senza cambi rispetto a quella salvata non parte
+ * nessuna chiamata.
+ */
+function PassoAzienda({
+  tenantId,
+  nomeAzienda,
+  onAvanti,
+}: {
+  tenantId: string;
+  nomeAzienda: string;
+  onAvanti: () => void;
+}) {
+  const { t } = useTranslation('avvio');
+  const { t: tR } = useTranslation('regionale');
+  const idRegione = useId();
+  const profilo = useQuery(queryProfiloRegionale(tenantId));
+  const { impostaRegione } = useRegionale(tenantId);
+  // null = l'utente non ha ancora toccato la scelta: vale quella salvata.
+  const [scelta, setScelta] = useState<string | null>(null);
+  const salvata = profilo.data?.regione ?? '';
+  const regione = scelta ?? salvata;
+  function avanti() {
+    const daSalvare = REGIONI.find((r) => r.codice === regione);
+    if (!daSalvare || regione === salvata) {
+      onAvanti();
+      return;
+    }
+    impostaRegione.mutate(daSalvare.codice, { onSuccess: onAvanti });
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <AvvisoOk>{t('aziendaCreata', { nome: nomeAzienda })}</AvvisoOk>
+      <p>{t('aziendaIntro')}</p>
+      {profilo.data ? (
+        <section className="flex flex-col gap-2">
+          <p>{tR('avvioRegione')}</p>
+          <label htmlFor={idRegione} className="font-medium">
+            {tR('regione')}
+          </label>
+          <select
+            id={idRegione}
+            className={classeCampo}
+            value={regione}
+            onChange={(e) => {
+              setScelta(e.target.value);
+            }}
+          >
+            <option value="">{tR('sceltaRegione')}</option>
+            {REGIONI.map((r) => (
+              <option key={r.codice} value={r.codice}>
+                {r.nome}
+              </option>
+            ))}
+          </select>
+        </section>
+      ) : null}
+      {impostaRegione.error ? <AvvisoErrore errore={impostaRegione.error} /> : null}
+      <Pulsante dimensione="grande" disabled={impostaRegione.isPending} onClick={avanti}>
+        {impostaRegione.isPending ? t('salvataggio') : t('avanti')}
+      </Pulsante>
+    </div>
+  );
 }
 
 function PassoSedi({ tenantId, onAvanti }: { tenantId: string; onAvanti: () => void }) {
@@ -349,21 +416,13 @@ export function PaginaAvvio() {
       </div>
       <Scheda className="gap-4 md:p-6">
         {corrente === 1 ? (
-          <div className="flex flex-col gap-4">
-            <AvvisoOk>{t('aziendaCreata', { nome: azienda?.ragioneSociale ?? '' })}</AvvisoOk>
-            <p>{t('aziendaIntro')}</p>
-            {/* ── corsia B ── F-230 */}
-            <RegioneAvvio tenantId={tenantId} />
-            {/* ── fine corsia B ── */}
-            <Pulsante
-              dimensione="grande"
-              onClick={() => {
-                vai(2);
-              }}
-            >
-              {t('avanti')}
-            </Pulsante>
-          </div>
+          <PassoAzienda
+            tenantId={tenantId}
+            nomeAzienda={azienda?.ragioneSociale ?? ''}
+            onAvanti={() => {
+              vai(2);
+            }}
+          />
         ) : null}
         {corrente === 2 ? (
           <PassoSedi
