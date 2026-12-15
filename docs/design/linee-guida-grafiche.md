@@ -317,6 +317,16 @@ Intestazione in maiuscolo 11,5 px su fondo bianco al 38–60%, righe alte almeno
 tenui, riga al passaggio con fondo superficie tenue al 70%. Stato sempre come etichetta nella sua
 colonna. Su telefono le righe diventano schede.
 
+**Barra strumenti (F-270).** Sopra un elenco una sola striscia di vetro, 44 px su desktop e 52 sul
+telefono: ricerca e filtri a sinistra, azioni come pulsanti a icona a destra (36 px su desktop, 48
+sul telefono), gruppi divisi da una linea `rgb(39 81 134 / 0.15)`. Ogni icona ha un suggerimento con
+nome e una riga, su fondo `#10294A` pieno. Mai una scheda intera per caricare, scaricare o filtrare.
+
+**Pannello laterale (F-270).** I moduli «Nuovo …» si aprono da destra, staccati dal bordo di 12 px,
+raggio 22 px, 520 px di larghezza (fino a 880 su due colonne); sul telefono salgono dal basso a tutto
+schermo. Titolo e azioni fermi, scorre solo il contenuto. Se ci sono dati non salvati la chiusura
+chiede conferma dentro il pannello.
+
 ### 7.6 Banner
 
 Sfumatura banner, raggio 22 px, testo bianco, una luce Frosted Blue in un angolo, luce interna in
