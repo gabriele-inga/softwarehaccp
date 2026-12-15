@@ -5,17 +5,20 @@ import {
   ContenitorePagina,
   ElencoRighe,
   IntestazionePagina,
-  Scheda,
+  RiquadroIcona,
+  Scheletro,
+  type ColoreRiquadro,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, type LucideIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { ChevronRight, HardDrive, type LucideIcon } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
 import { queryContesto } from '../api/query.js';
-import { gruppiVisibili, sezioniVisibili, type PaginaMenu } from '../menu.js';
+import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { gruppiVisibili, sezioniVisibili, type IdGruppo, type PaginaMenu } from '../menu.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
 
@@ -37,23 +40,120 @@ export function dimensione(byte: number): string {
   return `${testo} ${unita[i] ?? 'GB'}`;
 }
 
+/**
+ * Colore del riquadro di ogni argomento delle impostazioni: dice di che cosa si parla, non come
+ * sta (linee guida §6).
+ */
+const COLORE_GRUPPO: Record<IdGruppo, ColoreRiquadro> = {
+  azienda: 'acciaio',
+  sedi: 'acciaio',
+  persone: 'azzurro',
+  registri: 'azzurro',
+  fornitori: 'acciaio',
+  nc: 'rosso',
+  notifiche: 'ambra',
+  documentiLotti: 'acciaio',
+};
+
 interface Riga {
-  pagina: PaginaMenu;
-  Icona: LucideIcon;
+  to: PaginaMenu['to'];
+  nome: string;
+  /** Icona della voce, nelle card che mescolano più voci (le sezioni del menu). */
+  Icona?: LucideIcon;
   /** Pagina che su desktop è già una voce della barra laterale: lì non si ripete. */
   inBarraLaterale: boolean;
 }
 
+/** Card di un argomento: intestazione (con il riquadro dell'icona), poi le pagine come righe. */
+function CardPagine({
+  tenantId,
+  titolo,
+  descrizione,
+  intestazione,
+  righe,
+  className,
+}: {
+  tenantId: string;
+  titolo: string;
+  descrizione?: string | undefined;
+  /** Riquadro dell'icona dell'argomento (le card delle sezioni non lo hanno: l'icona è per riga). */
+  intestazione?: ReactNode;
+  righe: readonly Riga[];
+  className?: string | undefined;
+}) {
+  const idTitolo = useId();
+  return (
+    <section
+      aria-labelledby={idTitolo}
+      className={classi(
+        'flex min-w-0 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda',
+        className,
+      )}
+    >
+      <header className="flex items-start gap-3 px-4 pt-4 pb-3">
+        {intestazione}
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 id={idTitolo} className="text-titolo-scheda">
+            {titolo}
+          </h3>
+          {descrizione ? <p className="text-sm text-neutro-600">{descrizione}</p> : null}
+        </div>
+      </header>
+      <ElencoRighe className="border-t border-primario/10">
+        {righe.map(({ to, nome, Icona, inBarraLaterale }) => (
+          <li key={to} className={classi(inBarraLaterale && 'md:hidden')}>
+            <Link
+              to={to as PercorsoAzienda}
+              params={{ tenantId }}
+              className={classi(classiRigaElenco, 'md:min-h-11')}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                {Icona ? (
+                  <RiquadroIcona dimensione="piccolo">
+                    <Icona />
+                  </RiquadroIcona>
+                ) : null}
+                <span className="min-w-0 font-medium">{nome}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+            </Link>
+          </li>
+        ))}
+      </ElencoRighe>
+    </section>
+  );
+}
+
+/** Sagoma di una card mentre arriva il contesto dell'azienda (ruolo e permessi). */
+function CardInAttesa() {
+  return (
+    <div className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda">
+      <div className="flex items-center gap-3">
+        <Scheletro className="size-11 rounded-md" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Scheletro className="h-4 w-2/5" />
+          <Scheletro className="h-3 w-4/5" />
+        </div>
+      </div>
+      <Scheletro className="h-4 w-3/5" />
+      <Scheletro className="h-4 w-1/2" />
+    </div>
+  );
+}
+
 /**
- * «Menu» (F-261, prima «Altro»): tutte le pagine dell'azienda consentite dal ruolo, nelle stesse
- * sezioni della barra laterale e con le impostazioni raggruppate per argomento. Su telefono è il
- * menu completo; su desktop mostra ciò che la barra laterale non elenca. Le cose personali
- * (profilo, uscita) sono nel menu del profilo, in alto a destra.
+ * «Menu» (F-261, prima «Altro»; a card da F-265): tutte le pagine dell'azienda consentite dal
+ * ruolo. Prima le pagine nelle stesse sezioni della barra laterale (su telefono è il menu
+ * completo, su desktop resta ciò che la barra non elenca), poi le impostazioni: una card per
+ * argomento con le sue pagine. Le cose personali (profilo, uscita) sono nel menu del profilo.
  */
 export function PaginaAltro() {
   const { t } = useTranslation(['altro', 'menu']);
   const { tenantId } = rotta.useParams();
   const idCerca = useId();
+  const idPagine = useId();
+  const idImpostazioni = useId();
+  const idSpazio = useId();
   const [filtro, setFiltro] = useState('');
   const contesto = useQuery(queryContesto(tenantId));
   // F-132: spazio dei file dell'azienda rispetto al limite del piano.
@@ -64,43 +164,66 @@ export function PaginaAltro() {
   });
 
   const cercato = filtro.trim().toLocaleLowerCase('it');
-  const corrisponde = (pagina: PaginaMenu) =>
-    cercato === '' || t(pagina.etichetta).toLocaleLowerCase('it').includes(cercato);
+  const corrisponde = (nome: string) =>
+    cercato === '' || nome.toLocaleLowerCase('it').includes(cercato);
 
-  const blocchi = [
-    ...sezioniVisibili(contesto.data).map(({ sezione, voci }) => ({
-      id: sezione.id as string,
+  const sezioni = sezioniVisibili(contesto.data)
+    .map(({ sezione, voci }) => ({
+      id: sezione.id,
       titolo: t(`menu:sezioni.${sezione.id}`),
-      righe: voci.flatMap(({ voce, pagine }) => {
-        const nomeVoce = t(`menu:voci.${voce.id}`).toLocaleLowerCase('it');
-        return pagine.map((pagina, i): Riga => ({
-          pagina,
-          Icona: voce.Icona,
-          // Solo la pagina che la voce apre, e solo se porta lo stesso nome: «Lotti in giacenza»
-          // sotto «Ricevimento e lotti» resta visibile, altrimenti non si saprebbe dove cercarla.
-          inBarraLaterale:
-            i === 0 && nomeVoce.includes(t(pagina.etichetta).toLocaleLowerCase('it')),
-        }));
-      }),
-    })),
-    ...gruppiVisibili(contesto.data).map(({ gruppo, pagine }) => ({
-      id: `impostazioni-${gruppo.id}`,
-      titolo: `${t('menu:impostazioni')} · ${t(`menu:gruppi.${gruppo.id}`)}`,
-      righe: pagine.map((pagina): Riga => ({
-        pagina,
-        Icona: gruppo.Icona,
+      righe: voci
+        .flatMap(({ voce, pagine }) => {
+          const nomeVoce = t(`menu:voci.${voce.id}`).toLocaleLowerCase('it');
+          return pagine.map((pagina, i): Riga => {
+            const nome = t(pagina.etichetta);
+            return {
+              to: pagina.to,
+              nome,
+              Icona: voce.Icona,
+              // Solo la pagina che la voce apre, e solo se porta lo stesso nome: «Lotti in
+              // giacenza» sotto «Ricevimento e lotti» resta visibile, altrimenti non si
+              // saprebbe dove cercarla.
+              inBarraLaterale: i === 0 && nomeVoce.includes(nome.toLocaleLowerCase('it')),
+            };
+          });
+        })
+        .filter((r) => corrisponde(r.nome)),
+    }))
+    .filter((s) => s.righe.length > 0);
+
+  const gruppi = gruppiVisibili(contesto.data)
+    .map(({ gruppo, pagine }) => {
+      const titolo = t(`menu:gruppi.${gruppo.id}`);
+      const righe = pagine.map((pagina): Riga => ({
+        to: pagina.to,
+        nome: t(pagina.etichetta),
         inBarraLaterale: false,
-      })),
-    })),
-  ]
-    .map((b) => ({ ...b, righe: b.righe.filter((r) => corrisponde(r.pagina)) }))
-    .filter((b) => b.righe.length > 0);
+      }));
+      return {
+        id: gruppo.id,
+        Icona: gruppo.Icona,
+        titolo,
+        descrizione: t(`menu:descrizioni.${gruppo.id}`),
+        // Cercando il nome dell'argomento («persone») si vede tutta la sua card.
+        righe: corrisponde(titolo) ? righe : righe.filter((r) => corrisponde(r.nome)),
+      };
+    })
+    .filter((g) => g.righe.length > 0);
+
+  // Su desktop le sezioni fatte solo di voci della barra laterale non si ripetono.
+  const soloBarraLaterale = sezioni.every((s) => s.righe.every((r) => r.inBarraLaterale));
+  const usato = spazio.data ? dimensione(spazio.data.usatoByte) : '';
+  const limiteByte = spazio.data?.limiteByte ?? null;
+  const quota =
+    spazio.data && limiteByte !== null && limiteByte > 0
+      ? Math.min(100, Math.round((spazio.data.usatoByte / limiteByte) * 100))
+      : null;
 
   return (
-    <ContenitorePagina larghezza="normale">
-      <IntestazionePagina titolo={t('altro:titolo')} />
+    <ContenitorePagina larghezza="larga">
+      <IntestazionePagina titolo={t('altro:titolo')} sottotitolo={t('menu:sottotitolo')} />
 
-      <div className="flex flex-col gap-1">
+      <div className="flex max-w-md flex-col gap-1">
         <label htmlFor={idCerca} className="text-sm font-medium">
           {t('menu:cerca')}
         </label>
@@ -114,61 +237,107 @@ export function PaginaAltro() {
         />
       </div>
 
-      {contesto.data && blocchi.length === 0 ? (
+      {contesto.error ? <AvvisoErrore errore={contesto.error} /> : null}
+      {contesto.isPending ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+          <span className="sr-only">{t('menu:caricamento')}</span>
+          {[0, 1, 2].map((i) => (
+            <CardInAttesa key={i} />
+          ))}
+        </div>
+      ) : null}
+
+      {contesto.data && sezioni.length === 0 && gruppi.length === 0 ? (
         <p className="text-neutro-600">{t('menu:nessunaPagina')}</p>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {blocchi.map((blocco) => (
-          <section
-            key={blocco.id}
-            // Su desktop spariscono i blocchi fatti solo di voci della barra laterale.
-            className={classi(
-              'flex flex-col gap-2',
-              blocco.righe.every((r) => r.inBarraLaterale) && 'md:hidden',
-            )}
-          >
-            <h2 className="px-1 text-titolo-sezione">{blocco.titolo}</h2>
-            <Scheda spaziatura="nessuno" className="overflow-hidden">
-              <ElencoRighe>
-                {blocco.righe.map(({ pagina, Icona, inBarraLaterale }) => (
-                  <li key={pagina.to} className={classi(inBarraLaterale && 'md:hidden')}>
-                    <Link
-                      to={pagina.to as PercorsoAzienda}
-                      params={{ tenantId }}
-                      className={classiRigaElenco}
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="flex size-8 shrink-0 items-center justify-center rounded-md bg-accento-tenue text-accento-scuro"
-                        >
-                          <Icona className="size-4.5" />
-                        </span>
-                        <span className="min-w-0">{t(pagina.etichetta)}</span>
-                      </span>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="size-5 shrink-0 text-neutro-500"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ElencoRighe>
-            </Scheda>
-          </section>
-        ))}
-      </div>
+      {sezioni.length > 0 ? (
+        <section
+          aria-labelledby={idPagine}
+          className={classi('flex flex-col gap-3', soloBarraLaterale && 'md:hidden')}
+        >
+          <h2 id={idPagine} className="px-1 text-titolo-sezione">
+            {t('menu:pagineTitolo')}
+          </h2>
+          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {sezioni.map((s) => (
+              <CardPagine
+                key={s.id}
+                tenantId={tenantId}
+                titolo={s.titolo}
+                righe={s.righe}
+                className={classi(s.righe.every((r) => r.inBarraLaterale) && 'md:hidden')}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {gruppi.length > 0 ? (
+        <section aria-labelledby={idImpostazioni} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-0.5 px-1">
+            <h2 id={idImpostazioni} className="text-titolo-sezione">
+              {t('menu:impostazioni')}
+            </h2>
+            <p className="text-sm text-neutro-600">{t('menu:impostazioniTesto')}</p>
+          </div>
+          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {gruppi.map((g) => (
+              <CardPagine
+                key={g.id}
+                tenantId={tenantId}
+                titolo={g.titolo}
+                descrizione={g.descrizione}
+                intestazione={
+                  <RiquadroIcona colore={COLORE_GRUPPO[g.id]} dimensione="grande">
+                    <g.Icona />
+                  </RiquadroIcona>
+                }
+                righe={g.righe}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {spazio.data ? (
-        <p className="px-1 text-sm text-neutro-600">
-          {spazio.data.limiteByte === null
-            ? t('altro:spazioSenzaLimite', { usato: dimensione(spazio.data.usatoByte) })
-            : t('altro:spazio', {
-                usato: dimensione(spazio.data.usatoByte),
-                limite: dimensione(spazio.data.limiteByte),
-              })}
-        </p>
+        <section
+          aria-labelledby={idSpazio}
+          className="flex max-w-md items-start gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+        >
+          <RiquadroIcona colore="acciaio" dimensione="grande">
+            <HardDrive />
+          </RiquadroIcona>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 id={idSpazio} className="sr-only">
+              {t('menu:spazioTitolo')}
+            </h2>
+            <p className="text-sm font-medium text-neutro-900">
+              {limiteByte === null
+                ? t('altro:spazioSenzaLimite', { usato })
+                : t('altro:spazio', { usato, limite: dimensione(limiteByte) })}
+            </p>
+            {quota !== null ? (
+              <>
+                {/* Decorativa: la quota è scritta nella riga sotto (come le barre del cruscotto). */}
+                <span
+                  aria-hidden="true"
+                  className="block h-1.5 overflow-hidden rounded-full bg-primario/15"
+                >
+                  <span
+                    className="block h-full rounded-full bg-linear-to-r from-dato-alto to-dato-basso"
+                    style={{ width: `${String(quota)}%` }}
+                  />
+                </span>
+                <p className="text-sm text-neutro-600">
+                  {quota === 0 && spazio.data.usatoByte > 0
+                    ? t('menu:spazioQuotaMinima')
+                    : t('menu:spazioQuota', { quota })}
+                </p>
+              </>
+            ) : null}
+          </div>
+        </section>
       ) : null}
     </ContenitorePagina>
   );
