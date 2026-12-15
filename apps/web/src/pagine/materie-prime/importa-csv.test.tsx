@@ -109,6 +109,9 @@ function rispondi(errori: boolean) {
 }
 
 async function scegliFile(testo: string) {
+  // F-270: importazione in un pannello, aperto dalle azioni della barra strumenti.
+  fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Importa da CSV' }));
   const file = new File([testo], 'schede.csv', { type: 'text/csv' });
   fireEvent.change(await screen.findByLabelText('File CSV'), { target: { files: [file] } });
   await waitFor(() => {
@@ -123,15 +126,25 @@ describe('import/export CSV delle schede (F-312)', () => {
     rispondi(false);
     await apriPagina(`/t/${T}/impostazioni/schede-materie`);
     // F-237: il CSV si apre nel visualizzatore (da cui si scarica).
+    const altre = await screen.findByRole('button', { name: 'Altre azioni' });
+    fireEvent.click(altre);
     expect(screen.getByRole('button', { name: 'Scarica le schede in CSV' })).toBeDefined();
+    fireEvent.click(altre);
     await scegliFile('nome\nFarina\nBurro\n');
     fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));
     expect(await screen.findByText('Nessun errore: 2 righe pronte da importare.')).toBeDefined();
+    const modello = screen.getByRole('link', { name: 'Scarica il modello vuoto' });
+    expect(modello.getAttribute('download')).toBe('modello-schede.csv');
+    expect(decodeURIComponent(modello.getAttribute('href') ?? '')).toContain(
+      'nome;allergeni;tracce',
+    );
     expect(screen.getByText(/già presente: sarà saltata/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
     expect(
       await screen.findByText(/Import completato: 1 nuove, 0 aggiornate, 1 saltate/),
     ).toBeDefined();
+    // Importato, il pannello si chiude e la conferma è in pagina.
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(corpi.map((c) => [c.conferma, c.sovrascrivi])).toEqual([
       [false, false],
       [true, false],

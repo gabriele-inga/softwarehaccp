@@ -38,12 +38,21 @@ import { PaginaSincronizzazione } from './pagine/PaginaSincronizzazione.js';
 // ── corsia A ──
 import { ricercaDocumenti } from './pagine/documenti/ricerca.js'; // F-263
 import {
+  ricercaClientiSpedizioni,
+  ricercaDdt,
+  ricercaFoodCost,
   ricercaLotti,
   ricercaLottiProduzione,
+  ricercaMateriePrime,
   ricercaPreparazioni,
+  ricercaRichiami,
+  ricercaRichiamo,
+  ricercaSpedizioni,
+  ricercaTracciabilita,
 } from './pagine/lotti/ricerca.js'; // F-270
 import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
 import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
+import { ricercaElenco } from './pagine/ricerca-elenco.js'; // F-270
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -52,6 +61,13 @@ import { PaginaContaminazione } from './pagine/contaminazione/PaginaContaminazio
 import { PaginaEtichetteInterne } from './pagine/etichette-interne/PaginaEtichetteInterne.js';
 import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
 import { PaginaGiacenze } from './pagine/giacenze/PaginaGiacenze.js';
+import {
+  ricercaAllergeni,
+  ricercaContaminazioni,
+  ricercaGiacenze,
+  ricercaRicette,
+  ricercaSchedeMaterie,
+} from './pagine/ricette/ricerca.js';
 import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaImpaginazioneEtichetta } from './pagine/etichette/PaginaImpaginazioneEtichetta.js';
@@ -426,6 +442,7 @@ const impostazioniInfestanti = createRoute({
 const impostazioniAttrezzature = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/attrezzature',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaAttrezzature,
 });
 const schedaAttrezzatura = createRoute({
@@ -482,6 +499,7 @@ const calendario = createRoute({
 const modelliDocumento = createRoute({
   getParentRoute: () => tenant,
   path: '/documenti/modelli',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaModelliDocumento,
 });
 const modelloDocumento = createRoute({
@@ -516,6 +534,7 @@ const report = createRoute({
 const verifiche = createRoute({
   getParentRoute: () => tenant,
   path: '/verifiche',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaVerifiche,
 });
 const verifica = createRoute({
@@ -541,11 +560,7 @@ const tracciabilita = createRoute({
   getParentRoute: () => tenant,
   path: '/tracciabilita',
   component: PaginaTracciabilita,
-  validateSearch: (search: Record<string, unknown>): { lotto?: string; preparazione?: string } => {
-    const lotto = idOpzionale(search['lotto']);
-    const preparazione = idOpzionale(search['preparazione']);
-    return { ...(lotto ? { lotto } : {}), ...(preparazione ? { preparazione } : {}) };
-  },
+  validateSearch: ricercaTracciabilita, // F-270: anche la ricerca fatta
 });
 // F-095: stato della sincronizzazione della coda offline.
 const sincronizzazione = createRoute({
@@ -557,15 +572,18 @@ const ricette = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/ricette',
   component: PaginaRicette,
+  validateSearch: ricercaRicette, // F-270
 });
 const archivioDdt = createRoute({
   getParentRoute: () => tenant,
   path: '/ddt',
+  validateSearch: ricercaDdt, // F-270
   component: PaginaDdt,
 });
 const materiePrime = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/materie-prime',
+  validateSearch: ricercaMateriePrime, // F-270
   component: PaginaMateriePrime,
 });
 // F-081: registro delle attività (audit log).
@@ -632,6 +650,7 @@ const preparazioneControllo = createRoute({
 const impostazioniStrumenti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/strumenti',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaStrumenti,
 });
 const schedaStrumento = createRoute({
@@ -649,6 +668,7 @@ const riesamePiano = createRoute({
 const analisi = createRoute({
   getParentRoute: () => tenant,
   path: '/analisi',
+  validateSearch: ricercaElenco, // F-270
   component: PaginaAnalisi,
 });
 const voceAnalisi = createRoute({
@@ -718,11 +738,13 @@ const schedaLotto = createRoute({
 const spedizioni = createRoute({
   getParentRoute: () => tenant,
   path: '/spedizioni',
+  validateSearch: ricercaSpedizioni, // F-270
   component: PaginaSpedizioni,
 });
 const clientiSpedizioni = createRoute({
   getParentRoute: () => tenant,
   path: '/spedizioni/clienti',
+  validateSearch: ricercaClientiSpedizioni, // F-270
   component: PaginaClientiSpedizioni,
 });
 // F-206: albero di tracciabilità fino ai clienti, simulazione di richiamo e blocco dei lotti.
@@ -730,19 +752,14 @@ const richiamo = createRoute({
   getParentRoute: () => tenant,
   path: '/tracciabilita/clienti',
   component: PaginaRichiamo,
-  validateSearch: (search: Record<string, unknown>): { lotto?: string; produzione?: string } => {
-    const uuid = (v: unknown) =>
-      typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : undefined;
-    const lotto = uuid(search['lotto']);
-    const produzione = uuid(search['produzione']);
-    return { ...(lotto ? { lotto } : {}), ...(produzione ? { produzione } : {}) };
-  },
+  validateSearch: ricercaRichiamo, // F-270: anche la ricerca fatta
 });
 
 // F-244: registro di simulazioni, ritiri e richiami (con il dettaglio stampabile).
 const registroRichiami = createRoute({
   getParentRoute: () => tenant,
   path: '/richiami',
+  validateSearch: ricercaRichiami, // F-270
   component: PaginaRegistroRichiami,
 });
 const dettaglioRichiamo = createRoute({
@@ -761,6 +778,7 @@ const avvisoRichiamo = createRoute({
 const foodCost = createRoute({
   getParentRoute: () => tenant,
   path: '/food-cost',
+  validateSearch: ricercaFoodCost, // F-270
   component: PaginaFoodCost,
 });
 
@@ -833,18 +851,21 @@ const schedeMaterie = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/schede-materie',
   component: PaginaSchedeMaterie,
+  validateSearch: ricercaSchedeMaterie, // F-270
 });
 // F-303: matrice degli allergeni delle ricette.
 const matriceAllergeni = createRoute({
   getParentRoute: () => tenant,
   path: '/allergeni',
   component: PaginaMatriceAllergeni,
+  validateSearch: ricercaAllergeni, // F-270
 });
 // F-321: matrice della contaminazione crociata della sede.
 const contaminazione = createRoute({
   getParentRoute: () => tenant,
   path: '/contaminazione',
   component: PaginaContaminazione,
+  validateSearch: ricercaContaminazioni, // F-270
 });
 // F-322: scheda del prodotto finito per il piano e il manuale.
 const schedaProdotto = createRoute({
@@ -896,6 +917,7 @@ const giacenze = createRoute({
   getParentRoute: () => tenant,
   path: '/giacenze',
   component: PaginaGiacenze,
+  validateSearch: ricercaGiacenze, // F-270
 });
 
 // F-224: contenitori dei rifiuti e registro degli svuotamenti.

@@ -16,8 +16,18 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
     page.getByRole('heading', { level: 1, name: 'Allergeni, nutrienti e costi' }),
   ).toBeVisible();
   // Dati demo: la farina ha glutine e tracce di soia; il basilico non ha la scheda.
-  await expect(page.getByText('Allergeni: Cereali contenenti glutine')).toBeVisible();
-  await page.getByLabel('Solo quelle con dati mancanti').check();
+  // F-270: una riga della tabella o dell'elenco; sul telefono il filtro sta in «Filtri».
+  const riga = (nome: string) => page.getByTestId('scheda-materia').filter({ hasText: nome });
+  const soloMancanti = async (attivo: boolean) => {
+    const mobile = info.project.name === 'mobile';
+    if (mobile) await page.getByRole('button', { name: /^Filtri/ }).click();
+    await page.getByLabel('Solo quelle con dati mancanti').setChecked(attivo);
+    if (mobile) await page.keyboard.press('Escape');
+  };
+  await expect(
+    riga('Farina 00 (demo)').getByText(/^(Allergeni: )?Cereali contenenti glutine$/),
+  ).toBeVisible();
+  await soloMancanti(true);
   await expect(page.getByText('Farina 00 (demo)')).toHaveCount(0);
 
   // Materie fuori dalla pizza demo: la sua etichetta e il menu degli allergeni (F-304, F-320)
@@ -27,17 +37,16 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
   await page
     .getByLabel('Ho indicato gli allergeni di questa materia prima (anche se nessuno)')
     .check();
-  await page.getByLabel('Latte').selectOption({ label: 'Contiene' });
+  await page.getByRole('dialog').getByLabel('Latte').selectOption({ label: 'Contiene' });
   await page.getByLabel('Sedano').selectOption({ label: 'Può contenere tracce' });
   await page.getByLabel('Sale (g)').fill('0,1');
   await page.getByRole('button', { name: 'Salva la scheda' }).click();
+  // Salvata, il pannello si chiude e la conferma è in pagina.
   await expect(page.getByText(/Scheda salvata\./)).toBeVisible();
-  await page.getByRole('button', { name: 'Chiudi' }).click();
-  await page.getByLabel('Solo quelle con dati mancanti').uncheck();
-  const riga = page.getByRole('listitem').filter({ hasText: materia });
-  await expect(riga.getByText('Allergeni: Latte')).toBeVisible();
-  await expect(riga.getByText('Può contenere tracce di: Sedano')).toBeVisible();
-  await expect(riga.getByText(/Mancano: valori nutrizionali obbligatori/)).toBeVisible();
+  await soloMancanti(false);
+  await expect(riga(materia).getByText(/^(Allergeni: )?Latte$/)).toBeVisible();
+  await expect(riga(materia).getByText(/[Tt]racce(?: di)?: Sedano$/)).toBeVisible();
+  await expect(riga(materia).getByText(/Mancano: valori nutrizionali obbligatori/)).toBeVisible();
 
   // F-313: i valori nutrizionali ripresi da Ciqual 2025 riempiono i campi, da controllare e salvare.
   await page.getByRole('button', { name: `Modifica la scheda di ${materia}` }).click();
@@ -50,8 +59,8 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
   await expect(page.getByLabel('Fonte dei valori (es. scheda tecnica, banca dati)')).toHaveValue(
     /Ciqual/,
   );
-  await page.getByRole('button', { name: 'Salva la scheda' }).click();
-  await expect(page.getByText(/Scheda salvata\./)).toBeVisible();
   // Ciqual non pubblica i grassi saturi di questa farina: il dato resta mancante, non inventato.
   await expect(page.getByLabel('Acidi grassi saturi (g)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Salva la scheda' }).click();
+  await expect(page.getByText(/Scheda salvata\./)).toBeVisible();
 });

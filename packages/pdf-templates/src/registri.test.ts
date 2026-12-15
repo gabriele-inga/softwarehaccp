@@ -62,6 +62,10 @@ describe('pdf dei registri', () => {
     expect(d.html).toContain('Correzione: Lettura sbagliata');
     expect(d.html).toContain('<strong>9 °C</strong> (fuori limite)');
     expect(d.html).toContain('Azione correttiva: Spostato');
+    // Stesse diciture dell'app per l'esito (#193): mai «Conforme».
+    expect(d.html).toContain('Nei limiti');
+    expect(d.html).toContain('Fuori limite');
+    expect(d.html).not.toMatch(/conforme/i);
     expect(d.html).toContain('ricevuta 01/10/26, 11:00');
     expect(d.html).toContain('Inserita in ritardo: Rete assente');
     expect(d.html).toContain('Registrata senza connessione');

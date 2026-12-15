@@ -1,7 +1,17 @@
 // Import/export CSV di schede delle materie prime e ricette (F-312, corsia B).
 export const testiCsvRicette = {
   csvRicette: {
-    titolo: 'Importa o esporta in CSV',
+    // F-270: azioni della barra strumenti e pannello dell'importazione.
+    scarica: 'Scarica CSV',
+    spiegazioneScarica: 'L’elenco in un file per Excel, da modificare e ricaricare.',
+    importaDa: 'Importa da CSV',
+    spiegazioneImporta: 'Carica un file: prima il controllo, poi la conferma.',
+    titoloMaterie: 'Importa le schede da CSV',
+    titoloRicette: 'Importa le ricette da CSV',
+    colonne: 'Colonne del file',
+    modello: 'Scarica il modello vuoto',
+    fileModello: { materie: 'modello-schede.csv', ricette: 'modello-ricette.csv' },
+    righe: 'Righe del file',
     esportaMaterie: 'Scarica le schede in CSV',
     esportaRicette: 'Scarica le ricette in CSV',
     spiegazioneMaterie:
@@ -21,6 +31,5 @@ export const testiCsvRicette = {
     conErrori: 'Correggi le righe con errori e ricarica il file: non viene importato nulla.',
     pronto: 'Nessun errore: {{n}} righe pronte da importare.',
     fatto: 'Import completato: {{create}} nuove, {{aggiornate}} aggiornate, {{saltate}} saltate.',
-    vuoto: 'Scegli un file CSV.',
   },
 } as const;

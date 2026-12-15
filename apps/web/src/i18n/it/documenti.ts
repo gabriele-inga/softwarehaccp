@@ -166,6 +166,15 @@ export const testiDocumenti = {
     piattaforma: 'Modelli di esempio',
     azienda: 'Modelli dell’azienda',
     nessuno: 'Nessun modello dell’azienda.',
+    // F-270: barra strumenti e pannello «Nuovo modello».
+    conteggio_one: '{{count}} modello',
+    conteggio_other: '{{count}} modelli',
+    cerca: 'Cerca un modello',
+    nessunoConRicerca: 'Nessun modello trovato con questa ricerca.',
+    avvisoEsempi:
+      'Solo una struttura di partenza: usali come base e falli completare e validare dal consulente.',
+    titoloObbligatorio: 'Scrivi il titolo del modello',
+    dopoCreazione: 'Dopo averlo creato aggiungi le sezioni e i campi da compilare.',
     usaComeBase: 'Usa come base',
     usaComeBaseDi: 'Usa come base {{titolo}}',
     apri: 'Apri',
@@ -259,7 +268,15 @@ export const testiDocumenti = {
     titolo: 'Le mie esportazioni',
     spiegazione:
       'I file si preparano in pochi istanti e restano scaricabili per qualche giorno. Ogni pagina dei PDF riporta data e ora di generazione e l’impronta dei dati.',
-    nuova: 'Nuova esportazione · {{sede}}',
+    // F-270: elenco per primo, le due richieste nel pannello laterale.
+    nuovaBreve: 'Nuova esportazione',
+    colonne: {
+      cosa: 'Che cosa',
+      periodo: 'Periodo',
+      richiesta: 'Richiesta il',
+      stato: 'Stato',
+    },
+    spiegazioneApri: 'Si apre qui; da lì si scarica o si stampa.',
     cosa: 'Cosa esportare',
     spiegazionePacchetto:
       'Un file ZIP con il piano HACCP in vigore, i registri e le non conformità del periodo, i documenti validi con i loro file e l’elenco degli hash SHA-256 di ogni file.',

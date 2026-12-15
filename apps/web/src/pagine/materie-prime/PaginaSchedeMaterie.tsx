@@ -1,467 +1,280 @@
 import {
   ALLERGENI_UE,
-  BASI_DATO_NUTRIZIONALE,
   NUTRIENTI_UE,
-  RIFERIMENTI_NUTRIENTI,
-  UNITA_COSTO,
-  type BaseDatoNutrizionale,
   type CodiceAllergene,
-  type CodiceNutriente,
-  fonteNutrientiCiqual,
-  nutrientiDaBancaDati,
-  type AlimentoBancaDati,
-  type DatiSchedaMateria,
-  type Nutrienti,
-  type RiferimentoNutrienti,
   type SchedaMateria,
-  type UnitaCosto,
 } from '@haccp/shared';
+import { Badge, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErroreApi } from '../../api/errori.js';
-import { querySchedeMaterie, useSchedeMaterie } from '../../api/materie-prime.js';
+import { querySchedeMaterie } from '../../api/materie-prime.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
-import { ImportaCsv } from '../ricette/ImportaCsv.js';
-import { CercaBancaDati } from './CercaBancaDati.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazioneEtichetta } from '../../componenti/illustrazioni/index.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { contiene } from '../lotti/ricerca.js';
+import { useCsvRicette } from '../ricette/ImportaCsv.js';
+import { ricercaSchedeMaterie, type RicercaSchedeMaterie } from '../ricette/ricerca.js';
+import { ModuloScheda } from './ModuloScheda.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/schede-materie');
-const classeSelect =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
-
-type Presenza = 'assente' | 'contiene' | 'tracce';
 const nomeAllergene = new Map(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
+const nomi = (c: readonly CodiceAllergene[]) => c.map((x) => nomeAllergene.get(x)).join(', ');
+const euro = (n: number) =>
+  n.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
 
-/** Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
-function numero(testo: string): number | null {
-  const s = testo.trim().replace(',', '.');
-  return s === '' ? null : Number(s);
-}
-const testoDi = (n: number | null | undefined) =>
-  n === null || n === undefined ? '' : String(n).replace('.', ',');
-const valido = (n: number | null) => n === null || (Number.isFinite(n) && n >= 0);
-
-function ErroreScheda({ errore }: { errore: unknown }) {
-  const { t } = useTranslation('schedeMaterie');
-  if (errore instanceof ErroreApi) {
-    const testo =
-      errore.codice === 'TRACCIA_GIA_ALLERGENE'
-        ? t('errori.tracciaGiaAllergene')
-        : errore.codice === 'COSTO_INCOMPLETO'
-          ? t('errori.costoIncompleto')
-          : null;
-    if (testo)
-      return (
-        <p role="alert" className="rounded-md bg-stato-critico-sfondo px-3 py-2 text-stato-critico">
-          {testo}
-        </p>
-      );
-  }
-  return <AvvisoErrore errore={errore} />;
-}
-
-/** Riepilogo della scheda: allergeni, tracce e dati mancanti. */
-function Riepilogo({ s }: { s: SchedaMateria }) {
-  const { t } = useTranslation('schedeMaterie');
-  const nomi = (c: readonly CodiceAllergene[]) => c.map((x) => nomeAllergene.get(x)).join(', ');
-  return (
-    <span className="flex flex-col text-sm text-neutro-700">
-      {s.allergeni && s.allergeni.length > 0 ? (
-        <span>{t('allergeniDi', { elenco: nomi(s.allergeni) })}</span>
-      ) : s.allergeni ? (
-        <span>{t('nessunAllergene')}</span>
-      ) : null}
-      {s.tracce && s.tracce.length > 0 ? (
-        <span>{t('tracceDi', { elenco: nomi(s.tracce) })}</span>
-      ) : null}
-      {s.mancanze.length > 0 ? (
-        <span className="font-medium text-stato-attenzione">
-          {t('mancano', { elenco: s.mancanze.map((m) => t(`mancanze.${m}`)).join(', ') })}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function ModuloScheda({
-  tenantId,
-  scheda,
-  onChiudi,
-}: {
-  tenantId: string;
-  scheda: SchedaMateria;
-  onChiudi: () => void;
-}) {
-  const { t } = useTranslation('schedeMaterie');
-  const op = useSchedeMaterie(tenantId);
-  const [verificati, setVerificati] = useState(scheda.allergeni !== null);
-  const [presenze, setPresenze] = useState<Record<CodiceAllergene, Presenza>>(
-    () =>
-      Object.fromEntries(
-        ALLERGENI_UE.map((a) => [
-          a.codice,
-          scheda.allergeni?.includes(a.codice)
-            ? 'contiene'
-            : scheda.tracce?.includes(a.codice)
-              ? 'tracce'
-              : 'assente',
-        ]),
-      ) as Record<CodiceAllergene, Presenza>,
-  );
-  const [fonteAllergeni, setFonteAllergeni] = useState(scheda.fonteAllergeni ?? '');
-  const [riferimento, setRiferimento] = useState<RiferimentoNutrienti>(scheda.riferimentoNutrienti);
-  const [valori, setValori] = useState<Record<string, string>>(() =>
-    Object.fromEntries(NUTRIENTI_UE.map((n) => [n.codice, testoDi(scheda.nutrienti[n.codice])])),
-  );
-  const [base, setBase] = useState<BaseDatoNutrizionale | ''>(scheda.baseNutrienti ?? '');
-  const [fonteNutrienti, setFonteNutrienti] = useState(scheda.fonteNutrienti ?? '');
-  const [costo, setCosto] = useState(testoDi(scheda.costoAcquisto));
-  const [costoUnita, setCostoUnita] = useState<UnitaCosto | ''>(scheda.costoUnita ?? '');
-  const [costoData, setCostoData] = useState(scheda.costoAggiornatoIl ?? '');
-  const [peso, setPeso] = useState(testoDi(scheda.pesoUnitarioG));
-  const [densita, setDensita] = useState(testoDi(scheda.densitaGMl));
-  const [numeriErrati, setNumeriErrati] = useState(false);
-
-  // F-313: valori proposti dalla banca dati, da controllare e salvare.
-  function usaBancaDati(a: AlimentoBancaDati) {
-    const { nutrienti } = nutrientiDaBancaDati(a);
-    setValori(
-      Object.fromEntries(NUTRIENTI_UE.map((n) => [n.codice, testoDi(nutrienti[n.codice])])),
-    );
-    setRiferimento('100g');
-    setBase('dati_generali');
-    setFonteNutrienti(fonteNutrientiCiqual(a.codice));
-  }
-
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    const nutrienti: Nutrienti = {};
-    const numeri: (number | null)[] = [];
-    for (const n of NUTRIENTI_UE) {
-      const v = numero(valori[n.codice] ?? '');
-      numeri.push(v);
-      if (v !== null) nutrienti[n.codice as CodiceNutriente] = v;
-    }
-    const c = numero(costo);
-    const p = numero(peso);
-    const d = numero(densita);
-    if (![...numeri, c, p, d].every(valido) || p === 0 || d === 0) {
-      setNumeriErrati(true);
-      return;
-    }
-    setNumeriErrati(false);
-    const codici = (x: Presenza) =>
-      ALLERGENI_UE.filter((a) => presenze[a.codice] === x).map((a) => a.codice);
-    const dati: DatiSchedaMateria = {
-      allergeni: verificati ? codici('contiene') : null,
-      tracce: verificati ? codici('tracce') : null,
-      fonteAllergeni: fonteAllergeni.trim() || null,
-      nutrienti,
-      riferimentoNutrienti: riferimento,
-      baseNutrienti: base || null,
-      fonteNutrienti: fonteNutrienti.trim() || null,
-      costoAcquisto: c,
-      costoUnita: costoUnita || null,
-      costoAggiornatoIl: costoData || null,
-      pesoUnitarioG: p,
-      densitaGMl: d,
-    };
-    op.salva.mutate({ id: scheda.materiaPrimaId, ...dati });
-  }
-
-  const salvata = op.salva.data;
-  return (
-    <form
-      noValidate
-      onSubmit={invia}
-      className="flex flex-col gap-5 border-t border-neutro-200 pt-4"
-      aria-label={t('apriDi', { nome: scheda.nome })}
-    >
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('sezioneAllergeni')}</legend>
-        <label className="flex min-h-tocco items-center gap-2">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={verificati}
-            onChange={(e) => {
-              setVerificati(e.target.checked);
-            }}
-          />
-          <span>{t('allergeniVerificati')}</span>
-        </label>
-        <p className="text-sm text-neutro-700">{t('aiutoAllergeni')}</p>
-        {verificati ? (
-          <ul className="flex flex-col gap-2">
-            {ALLERGENI_UE.map((a) => (
-              <li key={a.codice} className="flex flex-col gap-1 rounded-md bg-neutro-50 p-3">
-                <label className="flex flex-col gap-1">
-                  <span className="font-medium">{a.nome}</span>
-                  <select
-                    className={classeSelect}
-                    value={presenze[a.codice]}
-                    onChange={(e) => {
-                      const v = e.target.value as Presenza;
-                      setPresenze((x) => ({ ...x, [a.codice]: v }));
-                    }}
-                  >
-                    {(['assente', 'contiene', 'tracce'] as const).map((p) => (
-                      <option key={p} value={p}>
-                        {t(`presenza.${p}`)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <details className="text-sm text-neutro-700">
-                  <summary className="cursor-pointer">{t('testoPunto')}</summary>
-                  <p>{a.testo}</p>
-                </details>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <Campo
-          etichetta={t('fonteAllergeni')}
-          value={fonteAllergeni}
-          maxLength={200}
-          onChange={(e) => {
-            setFonteAllergeni(e.target.value);
-          }}
-        />
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('sezioneNutrienti')}</legend>
-        <p className="text-sm text-neutro-700">{t('obbligatori')}</p>
-        <CercaBancaDati tenantId={tenantId} onScegli={usaBancaDati} />
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('riferimento')}</span>
-          <select
-            className={classeSelect}
-            value={riferimento}
-            onChange={(e) => {
-              setRiferimento(e.target.value as RiferimentoNutrienti);
-            }}
-          >
-            {RIFERIMENTI_NUTRIENTI.map((r) => (
-              <option key={r} value={r}>
-                {t(`riferimenti.${r}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {NUTRIENTI_UE.map((n) => (
-            <Campo
-              key={n.codice}
-              className={n.diCui ? 'sm:pl-4' : undefined}
-              etichetta={t(n.diCui ? 'diCui' : 'nutriente', {
-                nome: n.diCui ? n.nome.toLowerCase() : n.nome,
-                unita: n.unita,
-              })}
-              inputMode="decimal"
-              value={valori[n.codice] ?? ''}
-              onChange={(e) => {
-                const v = e.target.value;
-                setValori((x) => ({ ...x, [n.codice]: v }));
-              }}
-            />
-          ))}
-        </div>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('baseNutrienti')}</span>
-          <select
-            className={classeSelect}
-            value={base}
-            onChange={(e) => {
-              setBase(e.target.value as BaseDatoNutrizionale | '');
-            }}
-          >
-            <option value="">{t('basi.nessuna')}</option>
-            {BASI_DATO_NUTRIZIONALE.map((b) => (
-              <option key={b} value={b}>
-                {t(`basi.${b}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Campo
-          etichetta={t('fonteNutrienti')}
-          value={fonteNutrienti}
-          maxLength={200}
-          onChange={(e) => {
-            setFonteNutrienti(e.target.value);
-          }}
-        />
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('sezioneCosto')}</legend>
-        <div className="grid grid-cols-2 gap-3">
-          <Campo
-            etichetta={t('costo')}
-            inputMode="decimal"
-            value={costo}
-            onChange={(e) => {
-              setCosto(e.target.value);
-            }}
-          />
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('costoUnita')}</span>
-            <select
-              className={classeSelect}
-              value={costoUnita}
-              onChange={(e) => {
-                setCostoUnita(e.target.value as UnitaCosto | '');
-              }}
-            >
-              <option value="">{t('scegliUnita')}</option>
-              {UNITA_COSTO.map((u) => (
-                <option key={u} value={u}>
-                  {t(`unitaCosto.${u}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <Campo
-          etichetta={t('costoData')}
-          type="date"
-          value={costoData}
-          onChange={(e) => {
-            setCostoData(e.target.value);
-          }}
-        />
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('sezioneConversioni')}</legend>
-        <p className="text-sm text-neutro-700">{t('aiutoConversioni')}</p>
-        <div className="grid grid-cols-2 gap-3">
-          <Campo
-            etichetta={t('pesoUnitario')}
-            inputMode="decimal"
-            value={peso}
-            onChange={(e) => {
-              setPeso(e.target.value);
-            }}
-          />
-          <Campo
-            etichetta={t('densita')}
-            inputMode="decimal"
-            value={densita}
-            onChange={(e) => {
-              setDensita(e.target.value);
-            }}
-          />
-        </div>
-      </fieldset>
-
-      <p className="text-sm text-neutro-700">{t('nota')}</p>
-      {numeriErrati ? (
-        <p role="alert" className="text-stato-critico">
-          {t('numeroNonValido')}
-        </p>
-      ) : null}
-      {op.salva.error ? <ErroreScheda errore={op.salva.error} /> : null}
-      {salvata && !op.salva.isPending ? (
-        <AvvisoOk>
-          {t('salvata')}
-          {salvata.nutrientiMancanti.length > 0
-            ? ` ${t('nutrientiMancanti', {
-                elenco: salvata.nutrientiMancanti
-                  .map((c) => {
-                    const n = NUTRIENTI_UE.find((x) => x.codice === c);
-                    return n ? `${n.nome} (${n.unita})` : c;
-                  })
-                  .join(', '),
-              })}`
-            : ''}
-        </AvvisoOk>
-      ) : null}
-      <InviaModulo
-        inCorso={op.salva.isPending}
-        testo={t('salva')}
-        testoInCorso={t('salvataggio')}
-      />
-      <button type="button" className="min-h-tocco underline" onClick={onChiudi}>
-        {t('chiudi')}
-      </button>
-    </form>
-  );
-}
-
-/** F-301: allergeni, tracce, valori nutrizionali e costo delle materie prime. */
+/**
+ * F-301: allergeni, tracce, valori nutrizionali e costo delle materie prime. F-270: elenco a tutta
+ * larghezza con i dati mancanti in vista, CSV nella barra strumenti, scheda nel pannello largo.
+ */
 export function PaginaSchedeMaterie() {
   const { t } = useTranslation('schedeMaterie');
   const { tenantId } = rotta.useParams();
+  const navigate = rotta.useNavigate();
+  const [filtri, setFiltri] = useState<RicercaSchedeMaterie>(rotta.useSearch());
+  const cambia = (nuovi: { cerca?: string; mancanti?: boolean }) => {
+    const puliti = ricercaSchedeMaterie({ ...filtri, ...nuovi });
+    setFiltri(puliti);
+    void navigate({ search: puliti, replace: true });
+  };
   const contesto = useQuery(queryContesto(tenantId));
   const schede = useQuery(querySchedeMaterie(tenantId));
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.anagrafica.livello ?? 'nessuno',
   );
-  const [soloMancanti, setSoloMancanti] = useState(false);
-  const [aperta, setAperta] = useState<string | null>(null);
-  const tutte = schede.data?.schede ?? [];
-  const elenco = soloMancanti ? tutte.filter((s) => s.mancanze.length > 0) : tutte;
+  const csv = useCsvRicette(tenantId, 'materie', scrive);
+  const [aperta, setAperta] = useState<SchedaMateria | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
+  const soloMancanti = filtri.mancanti === true;
+
+  const tutte = schede.data?.schede;
+  const elenco = tutte?.filter(
+    (s) => contiene(filtri.cerca ?? '', [s.nome]) && (!soloMancanti || s.mancanze.length > 0),
+  );
+  const apri = (s: SchedaMateria) => {
+    setEsito(null);
+    setAperta(s);
+  };
+  const salvata = (s: SchedaMateria) => {
+    setAperta(null);
+    const mancano = s.nutrientiMancanti.map((c) => {
+      const n = NUTRIENTI_UE.find((x) => x.codice === c);
+      return n ? `${n.nome} (${n.unita})` : c;
+    });
+    setEsito(
+      [
+        t('salvata'),
+        mancano.length > 0 ? t('nutrientiMancanti', { elenco: mancano.join(', ') }) : null,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
+  };
+  const mancanze = (s: SchedaMateria) => s.mancanze.map((m) => t(`mancanze.${m}`)).join(', ');
+  const costo = (s: SchedaMateria) =>
+    s.costoAcquisto !== null && s.costoUnita !== null
+      ? t('costoRiga', { costo: euro(s.costoAcquisto), unita: t(`unitaCosto.${s.costoUnita}`) })
+      : null;
+
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      <ImportaCsv tenantId={tenantId} oggetto="materie" scrive={scrive} />
-      <label className="flex min-h-tocco items-center gap-2">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={soloMancanti}
-          onChange={(e) => {
-            setSoloMancanti(e.target.checked);
-          }}
-        />
-        <span>{t('soloMancanti')}</span>
-      </label>
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          <span role="status" className="tabular-nums">
+            {elenco ? t('conteggio', { count: elenco.length }) : null}
+          </span>
+        }
+      />
+      <BarraStrumenti
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca ?? '',
+          onCambia: (cerca) => {
+            cambia({ cerca });
+          },
+        }}
+        filtri={
+          <FiltroCasella
+            etichetta={t('soloMancanti')}
+            attivo={soloMancanti}
+            onCambia={(mancanti) => {
+              cambia({ mancanti });
+            }}
+          />
+        }
+        filtriAttivi={soloMancanti ? 1 : 0}
+        azioni={[csv.azioni]}
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+            <p>{t('aiutoAllergeni')}</p>
+          </Aiuto>
+        }
+      />
+      {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {csv.esito}
       {schede.error ? <AvvisoErrore errore={schede.error} /> : null}
-      {schede.data && elenco.length === 0 ? (
-        <p>{soloMancanti && tutte.length > 0 ? t('nessunaMancante') : t('nessuna')}</p>
+      {schede.isPending ? <AttesaElenco /> : null}
+      {tutte?.length === 0 ? (
+        <ElencoVuoto
+          illustrazione={<IllustrazioneEtichetta className="w-20 shrink-0 md:w-24" />}
+          titolo={t('nessuna')}
+          testo={t('vuoto')}
+        />
+      ) : elenco?.length === 0 ? (
+        soloMancanti && !filtri.cerca ? (
+          <ElencoVuoto titolo={t('nessunaMancante')} testo={t('tutteCompilate')} />
+        ) : (
+          <ElencoVuoto titolo={t('nessunaConRicerca')} testo={t('senzaRisultati')} />
+        )
       ) : null}
-      <ul className="flex flex-col gap-2">
-        {elenco.map((s) => (
-          <li key={s.materiaPrimaId} className="flex flex-col gap-3 rounded-lg bg-superficie p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="flex flex-col">
-                <span className="font-medium">{s.nome}</span>
-                <Riepilogo s={s} />
-              </span>
-              {scrive && aperta !== s.materiaPrimaId ? (
-                <button
-                  type="button"
-                  className="min-h-tocco underline"
-                  aria-label={t('apriDi', { nome: s.nome })}
-                  onClick={() => {
-                    setAperta(s.materiaPrimaId);
-                  }}
-                >
-                  {t('apri')}
-                </button>
+      {elenco && elenco.length > 0 ? (
+        <TabellaElenco
+          etichetta={t('titolo')}
+          idProva="scheda-materia"
+          voci={elenco}
+          chiave={(s) => s.materiaPrimaId}
+          colonne={[
+            {
+              id: 'nome',
+              titolo: t('colonne.nome'),
+              cella: (s) =>
+                scrive ? (
+                  <button
+                    type="button"
+                    className={classeApriInTabella}
+                    aria-label={t('apriDi', { nome: s.nome })}
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      apri(s);
+                    }}
+                  >
+                    {s.nome}
+                  </button>
+                ) : (
+                  <CellaNome nome={s.nome} />
+                ),
+            },
+            {
+              id: 'allergeni',
+              titolo: t('colonne.allergeni'),
+              className: 'w-[26%]',
+              cella: (s) =>
+                s.allergeni === null ? (
+                  <CellaVuota />
+                ) : (
+                  <>
+                    <span className="text-neutro-900">
+                      {s.allergeni.length > 0 ? nomi(s.allergeni) : t('nessunoTabella')}
+                    </span>
+                    {s.tracce && s.tracce.length > 0 ? (
+                      <span className="block text-neutro-600">
+                        {t('tracceTabella', { elenco: nomi(s.tracce) })}
+                      </span>
+                    ) : null}
+                  </>
+                ),
+            },
+            {
+              id: 'costo',
+              titolo: t('colonne.costo'),
+              className: 'w-48 whitespace-nowrap tabular-nums',
+              cella: (s) =>
+                costo(s) ? (
+                  <>
+                    <span className="text-neutro-900">{costo(s)}</span>
+                    {s.costoAggiornatoIl ? (
+                      <span className="block text-neutro-600">
+                        {t('costoDel', {
+                          data: s.costoAggiornatoIl.split('-').reverse().join('/'),
+                        })}
+                      </span>
+                    ) : null}
+                  </>
+                ) : (
+                  <CellaVuota />
+                ),
+            },
+            {
+              id: 'mancanti',
+              titolo: t('colonne.mancanti'),
+              className: 'w-[30%]',
+              cella: (s) =>
+                s.mancanze.length > 0 ? (
+                  <span className="flex items-start gap-1.5 text-tono-attenzione">
+                    <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                    {t('mancano', { elenco: mancanze(s) })}
+                  </span>
+                ) : (
+                  <Badge tono="successo">{t('completa')}</Badge>
+                ),
+            },
+          ]}
+          riga={(s) => (
+            <ContenutoRiga nome={s.nome}>
+              {s.allergeni ? (
+                <span className="text-sm text-neutro-700">
+                  {s.allergeni.length > 0
+                    ? t('allergeniDi', { elenco: nomi(s.allergeni) })
+                    : t('nessunAllergene')}
+                </span>
               ) : null}
-            </div>
-            {scrive && aperta === s.materiaPrimaId ? (
-              <ModuloScheda
-                key={s.materiaPrimaId}
-                tenantId={tenantId}
-                scheda={s}
-                onChiudi={() => {
-                  setAperta(null);
-                }}
-              />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </div>
+              {s.tracce && s.tracce.length > 0 ? (
+                <span className="text-sm text-neutro-700">
+                  {t('tracceDi', { elenco: nomi(s.tracce) })}
+                </span>
+              ) : null}
+              {costo(s) ? (
+                <span className="text-sm text-neutro-600 tabular-nums">{costo(s)}</span>
+              ) : null}
+              {s.mancanze.length > 0 ? (
+                <span className="text-sm font-medium text-tono-attenzione">
+                  {t('mancano', { elenco: mancanze(s) })}
+                </span>
+              ) : null}
+            </ContenutoRiga>
+          )}
+          apri={(s, proprieta) => (
+            <button
+              type="button"
+              aria-label={t('apriDi', { nome: s.nome })}
+              aria-haspopup="dialog"
+              onClick={() => {
+                apri(s);
+              }}
+              {...proprieta}
+            />
+          )}
+          onApri={apri}
+          apribile={() => scrive}
+        />
+      ) : null}
+      {csv.pannello}
+      {aperta ? (
+        <ModuloScheda
+          key={aperta.materiaPrimaId}
+          tenantId={tenantId}
+          scheda={aperta}
+          onChiudi={() => {
+            setAperta(null);
+          }}
+          onSalvata={salvata}
+        />
+      ) : null}
+    </ContenitorePagina>
   );
 }

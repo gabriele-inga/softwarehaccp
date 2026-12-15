@@ -26,19 +26,16 @@ export function PannelloNutrizione({ tenantId, id }: { tenantId: string; id: str
     (x) => x && Object.values(x).some((v) => !v.completo),
   );
   return (
-    <section
-      className="flex flex-col gap-2 rounded-md bg-neutro-50 p-3"
-      aria-labelledby={`nutrizione-${id}`}
-    >
-      <h3 id={`nutrizione-${id}`} className="font-medium">
+    <section className="flex flex-col gap-2" aria-labelledby={`nutrizione-${id}`}>
+      <h3 id={`nutrizione-${id}`} className="text-titolo-scheda">
         {t('nutrizione.titolo')}
       </h3>
-      <p className="text-sm text-neutro-700">{t('nutrizione.nota')}</p>
+      <p className="text-sm text-neutro-600">{t('nutrizione.nota')}</p>
       {n.pesoFinaleG !== null ? (
         <p className="text-sm">{t('nutrizione.pesoFinale', { peso: Math.round(n.pesoFinaleG) })}</p>
       ) : null}
       {n.per100g ? (
-        <div className="overflow-x-auto">
+        <div className="max-w-2xl overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
@@ -59,7 +56,7 @@ export function PannelloNutrizione({ tenantId, id }: { tenantId: string; id: str
               {NUTRIENTI_UE.map((x) => {
                 const info = nomeNutriente.get(x.codice);
                 return (
-                  <tr key={x.codice} className="border-t border-neutro-200">
+                  <tr key={x.codice} className="border-t border-primario/10">
                     <th scope="row" className={`py-1 pr-2 font-normal ${x.diCui ? 'pl-4' : ''}`}>
                       {`${info?.nome ?? x.codice} (${x.unita})`}
                     </th>
@@ -74,11 +71,11 @@ export function PannelloNutrizione({ tenantId, id }: { tenantId: string; id: str
           </table>
         </div>
       ) : (
-        <p className="text-sm text-stato-attenzione">{t('nutrizione.nonCalcolabile')}</p>
+        <p className="text-sm text-tono-attenzione">{t('nutrizione.nonCalcolabile')}</p>
       )}
       {incompleto ? <p className="text-sm">{t('nutrizione.incompleto')}</p> : null}
       {n.energiaIngredienti ? (
-        <p className="text-sm text-neutro-700">
+        <p className="text-sm text-neutro-600">
           {t('nutrizione.energiaIngredienti', {
             kj: Math.round(n.energiaIngredienti.kj),
             kcal: Math.round(n.energiaIngredienti.kcal),
@@ -86,7 +83,7 @@ export function PannelloNutrizione({ tenantId, id }: { tenantId: string; id: str
         </p>
       ) : null}
       {n.avvisi.length > 0 ? (
-        <ul className="list-disc pl-5 text-sm text-stato-attenzione">
+        <ul className="list-disc pl-5 text-sm text-tono-attenzione">
           {n.avvisi.map((a, i) => (
             <li key={i}>
               {t(`nutrizione.avvisi.${a.tipo}`, {
@@ -100,7 +97,7 @@ export function PannelloNutrizione({ tenantId, id }: { tenantId: string; id: str
           ))}
         </ul>
       ) : null}
-      <p className="text-xs text-neutro-700">{t('nutrizione.arrotondamenti')}</p>
+      <p className="text-xs text-neutro-600">{t('nutrizione.arrotondamenti')}</p>
     </section>
   );
 }

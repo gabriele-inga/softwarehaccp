@@ -24,7 +24,8 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { Plus } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCultura, useCultura } from '../../api/cultura.js';
 import { queryContesto } from '../../api/query.js';
@@ -32,7 +33,11 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { useChecklistVerifica } from '../../api/verifiche.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { AttesaElenco } from '../../componenti/elenco/TabellaElenco.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
 
@@ -43,21 +48,44 @@ const dataOra = (iso: string) => dataIt(iso.slice(0, 10));
 
 type Mutazioni = ReturnType<typeof useCultura>;
 
+/** Modulo aperto nel pannello laterale (F-270). */
+type Modulo = 'comunicazione' | 'segnalazione' | 'evidenza';
+
 function Sezione({
   titolo,
   aiuto,
+  azione,
   children,
 }: {
   titolo: string;
+  /** F-270: spiegazione della sezione, dietro il «?» accanto al titolo. */
   aiuto?: string;
+  /** «Nuova …» della sezione. */
+  azione?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <Scheda className="flex flex-col gap-3">
-      <h2 className="text-titolo-sezione">{titolo}</h2>
-      {aiuto ? <p className="text-sm text-neutro-600">{aiuto}</p> : null}
+    <Scheda className="gap-2">
+      <div className="-my-1 flex min-h-tocco flex-wrap items-center gap-x-1 md:min-h-controllo">
+        <h2 className="text-titolo-sezione">{titolo}</h2>
+        {aiuto ? (
+          <Aiuto argomento={titolo}>
+            <p>{aiuto}</p>
+          </Aiuto>
+        ) : null}
+        {azione ? <span className="ml-auto">{azione}</span> : null}
+      </div>
       {children}
     </Scheda>
+  );
+}
+
+function PulsanteNuovo({ testo, onClick }: { testo: string; onClick: () => void }) {
+  return (
+    <Pulsante variante="secondario" onClick={onClick}>
+      <Plus aria-hidden="true" className="size-4" />
+      {testo}
+    </Pulsante>
   );
 }
 
@@ -199,48 +227,63 @@ function VoceComunicazione({
   );
 }
 
+function ErroreCampo({ id }: { id: string }) {
+  const { t } = useTranslation('cultura');
+  return (
+    <p id={id} className="text-sm font-medium text-tono-critico">
+      {t('obbligatorio')}
+    </p>
+  );
+}
+
 function NuovaComunicazione({
   tenantId,
   sedeId,
   m,
+  onChiudi,
+  onFatto,
 }: {
   tenantId: string;
   sedeId: string;
   m: Mutazioni;
+  onChiudi: () => void;
+  onFatto: () => void;
 }) {
   const { t } = useTranslation('cultura');
   const id = useId();
+  const [tentato, setTentato] = useState(false);
   const [titolo, setTitolo] = useState('');
   const [testo, setTesto] = useState('');
   const [ruoli, setRuoli] = useState<Ruolo[]>([]);
   const [presaVisione, setPresaVisione] = useState(false);
   const [notifica, setNotifica] = useState(false);
   const [allegati, setAllegati] = useState<string[]>([]);
-  const invia = (e: FormEvent) => {
-    e.preventDefault();
+  const invia = () => {
+    setTentato(true);
     if (!titolo.trim() || !testo.trim()) return;
     m.nuovaComunicazione.mutate(
       { titolo, testo, destinatariRuoli: ruoli, presaVisione, notifica, allegati },
-      {
-        onSuccess: () => {
-          setTitolo('');
-          setTesto('');
-          setRuoli([]);
-          setPresaVisione(false);
-          setNotifica(false);
-          setAllegati([]);
-        },
-      },
+      { onSuccess: onFatto },
     );
   };
   return (
-    <form className="flex flex-col gap-3 border-t border-bordo pt-3" onSubmit={invia} noValidate>
-      <h3 className="font-medium">{t('nuovaComunicazione')}</h3>
+    <PannelloModulo
+      titolo={t('nuovaComunicazione')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('pubblica')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={m.nuovaComunicazione.isPending}
+      avviso={
+        m.nuovaComunicazione.error ? <AvvisoErrore errore={m.nuovaComunicazione.error} /> : null
+      }
+    >
       <Campo
         etichetta={t('titoloComunicazione')}
         value={titolo}
         maxLength={160}
         required
+        errori={tentato && !titolo.trim() ? [t('obbligatorio')] : undefined}
         onChange={(e) => {
           setTitolo(e.target.value);
         }}
@@ -254,10 +297,13 @@ function NuovaComunicazione({
           value={testo}
           maxLength={4000}
           required
+          errore={tentato && !testo.trim()}
+          aria-describedby={tentato && !testo.trim() ? `${id}-errore` : undefined}
           onChange={(e) => {
             setTesto(e.target.value);
           }}
         />
+        {tentato && !testo.trim() ? <ErroreCampo id={`${id}-errore`} /> : null}
       </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium md:text-sm">{t('destinatari')}</legend>
@@ -306,13 +352,7 @@ function NuovaComunicazione({
         onValore={setAllegati}
         funzionalita="piano"
       />
-      {m.nuovaComunicazione.error ? <AvvisoErrore errore={m.nuovaComunicazione.error} /> : null}
-      <InviaModulo
-        inCorso={m.nuovaComunicazione.isPending}
-        testo={t('pubblica')}
-        testoInCorso={t('salvataggio')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -388,48 +428,76 @@ function VoceSegnalazione({
   );
 }
 
-function Segnalazioni({ tenantId, dati, m }: { tenantId: string; dati: DatiPagina; m: Mutazioni }) {
+function NuovaSegnalazione({
+  m,
+  onChiudi,
+  onFatto,
+}: {
+  m: Mutazioni;
+  onChiudi: () => void;
+  onFatto: () => void;
+}) {
   const { t } = useTranslation('cultura');
   const id = useId();
   const [testo, setTesto] = useState('');
+  const [tentato, setTentato] = useState(false);
+  const manca = tentato && !testo.trim();
   return (
-    <Sezione titolo={t('segnalazioni')} aiuto={t('segnalazioniAiuto')}>
-      {dati.segnala ? (
-        <form
-          className="flex flex-col gap-2"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!testo.trim()) return;
-            m.nuovaSegnalazione.mutate(
-              { testo },
-              {
-                onSuccess: () => {
-                  setTesto('');
-                },
-              },
-            );
+    <PannelloModulo
+      titolo={t('apriSegnalazione')}
+      onChiudi={onChiudi}
+      onInvia={() => {
+        setTentato(true);
+        if (testo.trim()) m.nuovaSegnalazione.mutate({ testo }, { onSuccess: onFatto });
+      }}
+      azione={t('invia')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={m.nuovaSegnalazione.isPending}
+      avviso={
+        m.nuovaSegnalazione.error ? <AvvisoErrore errore={m.nuovaSegnalazione.error} /> : null
+      }
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-segnala`} className="font-medium md:text-sm">
+          {t('nuovaSegnalazione')}
+        </label>
+        <AreaTesto
+          id={`${id}-segnala`}
+          value={testo}
+          maxLength={4000}
+          errore={manca}
+          aria-describedby={manca ? `${id}-errore` : undefined}
+          onChange={(e) => {
+            setTesto(e.target.value);
           }}
-        >
-          <label htmlFor={`${id}-segnala`} className="font-medium md:text-sm">
-            {t('nuovaSegnalazione')}
-          </label>
-          <AreaTesto
-            id={`${id}-segnala`}
-            value={testo}
-            maxLength={4000}
-            onChange={(e) => {
-              setTesto(e.target.value);
-            }}
-          />
-          {m.nuovaSegnalazione.error ? <AvvisoErrore errore={m.nuovaSegnalazione.error} /> : null}
-          <InviaModulo
-            inCorso={m.nuovaSegnalazione.isPending}
-            testo={t('invia')}
-            testoInCorso={t('salvataggio')}
-          />
-        </form>
-      ) : null}
+        />
+        {manca ? <ErroreCampo id={`${id}-errore`} /> : null}
+      </div>
+      <p className="text-sm text-neutro-600">{t('segnalazioniAiuto')}</p>
+    </PannelloModulo>
+  );
+}
+
+function Segnalazioni({
+  tenantId,
+  dati,
+  m,
+  onNuova,
+}: {
+  tenantId: string;
+  dati: DatiPagina;
+  m: Mutazioni;
+  onNuova: () => void;
+}) {
+  const { t } = useTranslation('cultura');
+  return (
+    <Sezione
+      titolo={t('segnalazioni')}
+      aiuto={t('segnalazioniAiuto')}
+      azione={
+        dati.segnala ? <PulsanteNuovo testo={t('apriSegnalazione')} onClick={onNuova} /> : null
+      }
+    >
       {dati.segnalazioni.length === 0 ? (
         <p className="text-neutro-600">{t('nessunaSegnalazione')}</p>
       ) : (
@@ -449,14 +517,19 @@ function NuovaEvidenza({
   sedeId,
   questionario,
   m,
+  onChiudi,
+  onFatto,
 }: {
   tenantId: string;
   sedeId: string;
   questionario: boolean;
   m: Mutazioni;
+  onChiudi: () => void;
+  onFatto: () => void;
 }) {
   const { t } = useTranslation('cultura');
   const id = useId();
+  const [tentato, setTentato] = useState(false);
   const [data, setData] = useState(oggi());
   const [componente, setComponente] = useState<ComponenteCultura>('comunicazione');
   const [tipo, setTipo] = useState('');
@@ -469,8 +542,9 @@ function NuovaEvidenza({
       .filter(([, v]) => v.trim() !== '')
       .map(([k, v]) => [k, Number(v.replace(',', '.'))]),
   ) as MedieQuestionario;
-  const invia = (e: FormEvent) => {
-    e.preventDefault();
+  const obbligatorio = (v: string) => (tentato && !v.trim() ? [t('obbligatorio')] : undefined);
+  const invia = () => {
+    setTentato(true);
     if (!tipo.trim() || !descrizione.trim() || !data) return;
     m.nuovaEvidenza.mutate(
       {
@@ -482,22 +556,23 @@ function NuovaEvidenza({
         allegati,
         medie: questionario && Object.keys(valoriMedie).length > 0 ? valoriMedie : null,
       },
-      {
-        onSuccess: () => {
-          setTipo('');
-          setDescrizione('');
-          setPartecipanti('');
-          setAllegati([]);
-          setMedie({});
-        },
-      },
+      { onSuccess: onFatto },
     );
   };
   return (
-    <form className="flex flex-col gap-3 border-t border-bordo pt-3" onSubmit={invia} noValidate>
-      <h3 className="font-medium">{t('nuovaEvidenza')}</h3>
+    <PannelloModulo
+      titolo={t('nuovaEvidenza')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('registra')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={m.nuovaEvidenza.isPending}
+      avviso={m.nuovaEvidenza.error ? <AvvisoErrore errore={m.nuovaEvidenza.error} /> : null}
+    >
       <Campo
+        className="sm:max-w-xs"
         etichetta={t('data')}
+        errori={obbligatorio(data)}
         type="date"
         value={data}
         max={oggi()}
@@ -528,6 +603,7 @@ function NuovaEvidenza({
       <Campo
         etichetta={t('tipo')}
         aiuto={t('tipoAiuto')}
+        errori={obbligatorio(tipo)}
         value={tipo}
         maxLength={160}
         required
@@ -552,10 +628,13 @@ function NuovaEvidenza({
           value={descrizione}
           maxLength={4000}
           required
+          errore={tentato && !descrizione.trim()}
+          aria-describedby={tentato && !descrizione.trim() ? `${id}-errore` : undefined}
           onChange={(e) => {
             setDescrizione(e.target.value);
           }}
         />
+        {tentato && !descrizione.trim() ? <ErroreCampo id={`${id}-errore`} /> : null}
       </div>
       <Campo
         etichetta={t('partecipanti')}
@@ -593,30 +672,30 @@ function NuovaEvidenza({
         onValore={setAllegati}
         funzionalita="piano"
       />
-      {m.nuovaEvidenza.error ? <AvvisoErrore errore={m.nuovaEvidenza.error} /> : null}
-      <InviaModulo
-        inCorso={m.nuovaEvidenza.isPending}
-        testo={t('registra')}
-        testoInCorso={t('salvataggio')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
 function Evidenze({
   tenantId,
-  sedeId,
   dati,
   m,
+  onNuova,
 }: {
   tenantId: string;
-  sedeId: string;
   dati: DatiPagina;
   m: Mutazioni;
+  onNuova: () => void;
 }) {
   const { t } = useTranslation('cultura');
+  /** F-270: evidenza di cui si è chiesta l'eliminazione, da confermare nel pannello. */
+  const [daEliminare, setDaEliminare] = useState<DatiPagina['evidenze'][number] | null>(null);
   return (
-    <Sezione titolo={t('evidenze')} aiuto={t('evidenzeAiuto')}>
+    <Sezione
+      titolo={t('evidenze')}
+      aiuto={t('evidenzeAiuto')}
+      azione={dati.gestione ? <PulsanteNuovo testo={t('nuovaEvidenza')} onClick={onNuova} /> : null}
+    >
       {dati.evidenze.length === 0 ? (
         <p className="text-neutro-600">{t('nessunaEvidenzaElenco')}</p>
       ) : (
@@ -647,29 +726,42 @@ function Evidenze({
                 />
               ))}
               {dati.gestione ? (
-                <span>
-                  <Pulsante
-                    variante="fantasma"
-                    disabled={m.eliminaEvidenza.isPending}
-                    onClick={() => {
-                      if (window.confirm(t('confermaElimina'))) m.eliminaEvidenza.mutate(e.id);
-                    }}
-                  >
-                    {t('elimina')}
-                  </Pulsante>
-                </span>
+                <Pulsante
+                  variante="fantasma"
+                  className="-ml-3 self-start"
+                  aria-label={t('eliminaDi', { tipo: e.tipo, data: dataIt(e.data) })}
+                  onClick={() => {
+                    m.eliminaEvidenza.reset();
+                    setDaEliminare(e);
+                  }}
+                >
+                  {t('elimina')}
+                </Pulsante>
               ) : null}
             </li>
           ))}
         </ul>
       )}
-      {dati.gestione ? (
-        <NuovaEvidenza
-          tenantId={tenantId}
-          sedeId={sedeId}
-          questionario={dati.impostazioni.questionarioAttivo}
-          m={m}
-        />
+      {daEliminare ? (
+        <PannelloConferma
+          titolo={t('eliminaTitolo')}
+          descrizione={`${daEliminare.tipo} · ${dataIt(daEliminare.data)}`}
+          azione={t('elimina')}
+          inCorso={m.eliminaEvidenza.isPending}
+          errore={m.eliminaEvidenza.error}
+          onChiudi={() => {
+            setDaEliminare(null);
+          }}
+          onConferma={() => {
+            m.eliminaEvidenza.mutate(daEliminare.id, {
+              onSuccess: () => {
+                setDaEliminare(null);
+              },
+            });
+          }}
+        >
+          <p>{t('confermaElimina')}</p>
+        </PannelloConferma>
       ) : null}
     </Sezione>
   );
@@ -684,25 +776,19 @@ function Verifiche({ tenantId, gestione }: { tenantId: string; gestione: boolean
     <Sezione titolo={t('verifiche')} aiuto={t('verificheAiuto')}>
       {!incluse ? <p className="text-neutro-600">{t('verificheNonIncluse')}</p> : null}
       {incluse && gestione ? (
-        <span className="flex flex-wrap gap-2">
-          <Pulsante
-            variante="secondario"
-            disabled={crea.isPending || crea.isSuccess}
-            onClick={() => {
-              crea.mutate({
-                ...CHECKLIST_CULTURA_ESEMPIO,
-                voci: CHECKLIST_CULTURA_ESEMPIO.voci.map((v) => ({ ...v })),
-              });
-            }}
-          >
-            {t('creaChecklist')}
-          </Pulsante>
-          <Pulsante asChild variante="fantasma">
-            <Link to="/t/$tenantId/verifiche" params={{ tenantId }}>
-              {t('apriVerifiche')}
-            </Link>
-          </Pulsante>
-        </span>
+        <Pulsante
+          variante="secondario"
+          className="self-start"
+          disabled={crea.isPending || crea.isSuccess}
+          onClick={() => {
+            crea.mutate({
+              ...CHECKLIST_CULTURA_ESEMPIO,
+              voci: CHECKLIST_CULTURA_ESEMPIO.voci.map((v) => ({ ...v })),
+            });
+          }}
+        >
+          {t('creaChecklist')}
+        </Pulsante>
       ) : null}
       {crea.isSuccess ? (
         <Avviso tono="successo" role="status">
@@ -744,68 +830,121 @@ function Contenuto({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('cultura');
   const pagina = useQuery(queryCultura(tenantId, sedeId));
   const m = useCultura(tenantId, sedeId);
+  const [modulo, setModulo] = useState<Modulo | null>(null);
+  const [fatto, setFatto] = useState<Modulo | null>(null);
+  const apri = (quale: Modulo) => () => {
+    m.nuovaComunicazione.reset();
+    m.nuovaSegnalazione.reset();
+    m.nuovaEvidenza.reset();
+    setFatto(null);
+    setModulo(quale);
+  };
+  const delPannello = (quale: Modulo) => ({
+    m,
+    onChiudi: () => {
+      setModulo(null);
+    },
+    onFatto: () => {
+      setModulo(null);
+      setFatto(quale);
+    },
+  });
   if (pagina.error) return <AvvisoErrore errore={pagina.error} />;
   const dati = pagina.data;
-  if (!dati) return <p className="text-neutro-600">{t('caricamento')}</p>;
+  if (!dati) return <AttesaElenco />;
   return (
     <>
-      <SezionePiano tenantId={tenantId} dati={dati} m={m} />
-      <Riepilogo dati={dati} />
-      <Sezione titolo={t('comunicazioni')}>
-        {dati.comunicazioni.length === 0 ? (
-          <p className="text-neutro-600">{t('nessunaComunicazione')}</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-bordo">
-            {dati.comunicazioni.map((c) => (
-              <VoceComunicazione
-                key={c.id}
-                tenantId={tenantId}
-                c={c}
-                gestione={dati.gestione}
-                m={m}
-              />
-            ))}
-          </ul>
-        )}
-        {m.presaVisione.error ? <AvvisoErrore errore={m.presaVisione.error} /> : null}
-        {dati.gestione ? <NuovaComunicazione tenantId={tenantId} sedeId={sedeId} m={m} /> : null}
-      </Sezione>
-      <Segnalazioni tenantId={tenantId} dati={dati} m={m} />
-      <Evidenze tenantId={tenantId} sedeId={sedeId} dati={dati} m={m} />
-      <Verifiche tenantId={tenantId} gestione={dati.gestione} />
-      {dati.gestione ? <Impostazioni dati={dati} m={m} /> : null}
+      {fatto ? <AvvisoOk>{t(`fatto.${fatto}`)}</AvvisoOk> : null}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Sezione
+            titolo={t('comunicazioni')}
+            azione={
+              dati.gestione ? (
+                <PulsanteNuovo testo={t('nuovaComunicazione')} onClick={apri('comunicazione')} />
+              ) : null
+            }
+          >
+            {dati.comunicazioni.length === 0 ? (
+              <p className="text-neutro-600">{t('nessunaComunicazione')}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-bordo">
+                {dati.comunicazioni.map((c) => (
+                  <VoceComunicazione
+                    key={c.id}
+                    tenantId={tenantId}
+                    c={c}
+                    gestione={dati.gestione}
+                    m={m}
+                  />
+                ))}
+              </ul>
+            )}
+            {m.presaVisione.error ? <AvvisoErrore errore={m.presaVisione.error} /> : null}
+          </Sezione>
+          <Segnalazioni tenantId={tenantId} dati={dati} m={m} onNuova={apri('segnalazione')} />
+          <Evidenze tenantId={tenantId} dati={dati} m={m} onNuova={apri('evidenza')} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <Riepilogo dati={dati} />
+          <SezionePiano tenantId={tenantId} dati={dati} m={m} />
+          <Verifiche tenantId={tenantId} gestione={dati.gestione} />
+          {dati.gestione ? <Impostazioni dati={dati} m={m} /> : null}
+        </div>
+      </div>
+      {modulo === 'comunicazione' ? (
+        <NuovaComunicazione tenantId={tenantId} sedeId={sedeId} {...delPannello(modulo)} />
+      ) : null}
+      {modulo === 'segnalazione' ? <NuovaSegnalazione {...delPannello(modulo)} /> : null}
+      {modulo === 'evidenza' ? (
+        <NuovaEvidenza
+          tenantId={tenantId}
+          sedeId={sedeId}
+          questionario={dati.impostazioni.questionarioAttivo}
+          {...delPannello(modulo)}
+        />
+      ) : null}
     </>
   );
 }
 
 /**
  * F-233: cultura della sicurezza alimentare della sede corrente (cap. XI bis dell'all. II del
- * Reg. 852/2004). Nessun obbligo di compilazione: tutto facoltativo e senza frequenze.
+ * Reg. 852/2004). Nessun obbligo di compilazione: tutto facoltativo e senza frequenze. F-270: ciò
+ * che si registra a sinistra e il riepilogo a destra; i tre moduli si aprono nel pannello.
  */
 export function PaginaCultura() {
   const { t } = useTranslation('cultura');
   const { tenantId } = rotta.useParams();
   const { sede, caricate } = useSedeCorrente(tenantId);
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
+      {/* L'avviso normativo resta in vista; le fonti sono dietro il suo «?». */}
       <Avviso tono="info">
-        <p>{t('aiuto')}</p>
-        <p className="mt-2 text-sm">
-          {t('fonti')}:{' '}
-          <a className="underline" href={LINK_CULTURA.regolamento} target="_blank" rel="noreferrer">
-            {t('fonteRegolamento')}
-          </a>
-          {' · '}
-          <a
-            className="underline"
-            href={LINK_CULTURA.comunicazione}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('fonteComunicazione')}
-          </a>
-        </p>
+        <div className="flex items-start gap-1">
+          <p className="min-w-0 flex-1">{t('aiuto')}</p>
+          <span className="-my-1.5 -mr-1.5 shrink-0">
+            <Aiuto argomento={t('fonti')}>
+              <a
+                className="flex min-h-tocco items-center text-accento underline md:min-h-0"
+                href={LINK_CULTURA.regolamento}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('fonteRegolamento')}
+              </a>
+              <a
+                className="flex min-h-tocco items-center text-accento underline md:min-h-0"
+                href={LINK_CULTURA.comunicazione}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('fonteComunicazione')}
+              </a>
+            </Aiuto>
+          </span>
+        </div>
       </Avviso>
       {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {sede ? <Contenuto tenantId={tenantId} sedeId={sede.id} /> : null}

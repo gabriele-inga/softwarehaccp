@@ -136,6 +136,9 @@ describe('formazione', () => {
     await apriPagina(`/t/${T}/formazione`);
     expect(await screen.findByText('Ahmed Karim · Corso alimentaristi')).toBeDefined();
     expect(screen.getByText('in scadenza il 20/10/2026')).toBeDefined();
+    // F-270: il modulo si apre nel pannello, l'elenco viene prima.
+    expect(screen.queryByRole('form', { name: 'Nuovo attestato' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo attestato' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo attestato' });
     await within(modulo).findByRole('option', { name: 'Ahmed Karim' });
     fireEvent.change(within(modulo).getByLabelText('Addetto'), { target: { value: A1 } });
@@ -166,13 +169,33 @@ describe('formazione', () => {
         fileId: null,
       });
     });
+    expect(await screen.findByText('Attestato aggiunto.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('ricerca e filtro per scadenza', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/formazione`);
+    expect(await screen.findByText('1 attestato')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca persona o corso' }), {
+      target: { value: 'giulia' },
+    });
+    expect(screen.getByText('Nessun attestato trovato.')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca persona o corso' }), {
+      target: { value: 'karim' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'scaduto' } });
+    expect(screen.getByText('Nessun attestato trovato.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'in_scadenza' } });
+    expect(screen.getByText('Ahmed Karim · Corso alimentaristi')).toBeDefined();
   });
 
   it('il Dipendente vede i propri attestati senza modificarli', async () => {
     rispondi('lettura', 'nessuno');
     await apriPagina(`/t/${T}/formazione`);
     expect(await screen.findByText('I tuoi attestati di formazione.')).toBeDefined();
-    expect(screen.queryByRole('form', { name: 'Nuovo attestato' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuovo attestato' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Archivia/ })).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 /** Modalità ispezione (F-148). */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -297,6 +297,13 @@ describe('modalità ispezione', () => {
       expect(chiamate.filter((c) => c === `POST /sedi/${S}/ispezione/avvio`)).toHaveLength(1);
     });
 
+    // F-270: la preparazione al controllo è una voce del menu, non un pulsante qui.
+    expect(
+      within(screen.getByRole('main')).queryByRole('link', { name: 'Preparazione al controllo' }),
+    ).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('registri dal 03/09/2026 al 02/10/2026');
+    // Nei test vale il telefono: il periodo sta dietro «Filtri».
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     const dal = screen.getByLabelText('Dal giorno') as HTMLInputElement;
     expect(dal.value).toBe('2026-09-03');
     fireEvent.change(dal, { target: { value: '2026-09-01' } });

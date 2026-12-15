@@ -152,12 +152,12 @@ beforeEach(() => {
 });
 
 describe('cruscotto di produzione', () => {
-  it('indicatori, grafico con tabella, scadenze con finestra e azioni rapide', async () => {
+  it('indicatori, grafico con tabella, scadenze con finestra e «Nuovo lotto»', async () => {
     rispondi();
     await apriPagina(`/t/${T}/cruscotto-produzione`);
     const indicatori = await screen.findByRole('region', { name: 'Indicatori' });
     expect(within(indicatori).getByText('Lotti di materie prime disponibili')).toBeDefined();
-    expect(within(indicatori).getByText('9')).toBeDefined();
+    expect(await within(indicatori).findByText('9')).toBeDefined();
     expect(within(indicatori).getByText('1 da verificare')).toBeDefined();
     expect(within(indicatori).getByText('Nessuno')).toBeDefined();
     expect(richieste[0]).toContain('giorni=7');
@@ -177,10 +177,14 @@ describe('cruscotto di produzione', () => {
     expect(
       screen.getByRole('link', { name: 'Elenco delle materie sotto scorta' }).getAttribute('href'),
     ).toBe(`/t/${T}/lotti#sotto-scorta`);
-    expect(screen.getByRole('link', { name: 'Registro dei richiami' })).toBeDefined();
+    // F-270: gli indicatori portano alla loro pagina; niente azioni che ripetono il menu.
     expect(
-      within(screen.getByRole('main')).getByRole('link', { name: 'Lotti di produzione' }),
-    ).toBeDefined();
+      screen
+        .getByRole('link', { name: 'Richiami e ritiri aperti: apri il registro' })
+        .getAttribute('href'),
+    ).toBe(`/t/${T}/richiami`);
+    expect(screen.queryByRole('heading', { name: 'Azioni rapide' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Nuovo lotto' })).toBeDefined();
 
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -199,5 +203,8 @@ describe('cruscotto di produzione', () => {
     await waitFor(() => {
       expect(richieste.at(-1)).toContain('giorni=14');
     });
+    // Il modulo si apre qui, nel pannello laterale.
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo lotto' }));
+    expect(await screen.findByRole('form', { name: 'Nuovo lotto di produzione' })).toBeDefined();
   });
 });

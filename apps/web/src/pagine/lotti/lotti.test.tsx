@@ -78,6 +78,7 @@ const MP = 'c0c0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const L1 = 'a1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const FORN = 'f0f0c1d2-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
 const PAG = 'b1000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+let ddtConPagine = [PAG];
 const ddt = (numero: string, data: string) => ({
   id:
     numero === 'DDT 9'
@@ -89,7 +90,7 @@ const ddt = (numero: string, data: string) => ({
   fornitoreId: FORN,
   fornitore: 'Latteria Rossi',
   registrazioneId: null,
-  pagine: [PAG],
+  pagine: ddtConPagine,
   note: null,
 });
 let corpi: { k: string; corpo: unknown }[] = [];
@@ -314,6 +315,7 @@ beforeEach(() => {
   scorte = [];
   stampe = 0;
   interno = INTERNO;
+  ddtConPagine = [PAG];
 });
 
 /** F-270: menu «⋯» della riga del lotto. */
@@ -424,6 +426,9 @@ describe('lotti e materie prime', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/materie-prime`);
     expect(await screen.findByText('Nessuna materia prima.')).toBeDefined();
+    // F-270: il modulo si apre dal pulsante, nel pannello laterale.
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova materia prima' }));
     fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Mozzarella' } });
     fireEvent.change(screen.getByLabelText('Unità di misura (facoltativa, es. kg)'), {
       target: { value: 'kg' },
@@ -440,6 +445,50 @@ describe('lotti e materie prime', () => {
       });
     });
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+    expect(screen.getByText('Mozzarella aggiunta.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('materie prime (F-270): tabella con i fornitori, ricerca, durata nel pannello', async () => {
+    schermoLargo();
+    rispondi();
+    const base = { categoria: 'Latticini', unita: 'kg', attiva: true, durataGiorni: 7 };
+    materie = [
+      { ...base, id: MP, nome: 'Mozzarella', fornitori: [FORN] },
+      { ...base, id: ALTRO, nome: 'Farina', categoria: null, fornitori: [], durataGiorni: null },
+    ];
+    const { router } = await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    const tabella = await screen.findByRole('table', { name: 'Materie prime' });
+    expect(await within(tabella).findByText('Latteria Rossi')).toBeDefined();
+    expect(within(tabella).getByText('7 giorni')).toBeDefined();
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Cerca nome o categoria'), {
+      target: { value: 'latt' },
+    });
+    expect(within(tabella).getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('1 materia prima')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ cerca: 'latt' });
+    });
+    fireEvent.click(
+      within(tabella).getByRole('button', { name: 'Modifica la durata di Mozzarella' }),
+    );
+    const modulo = await screen.findByRole('form', { name: 'Modifica la durata di Mozzarella' });
+    const campo = within(modulo).getByLabelText('Durata in giorni di Mozzarella');
+    fireEvent.change(campo, { target: { value: '0' } });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva la durata' }));
+    expect(await within(modulo).findByText(/numero intero di giorni/)).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(campo, { target: { value: '5' } });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva la durata' }));
+    expect(await screen.findByText('Durata di Mozzarella salvata.')).toBeDefined();
+    expect(corpi).toEqual([{ k: `PATCH /materie-prime/${MP}`, corpo: { durataGiorni: 5 } }]);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('materie prime: senza anagrafica (Dipendente) niente modulo e nessuna richiesta dei fornitori', async () => {
@@ -457,7 +506,8 @@ describe('lotti e materie prime', () => {
     ];
     await apriPagina(`/t/${T}/impostazioni/materie-prime`);
     expect(await screen.findByText('Mozzarella')).toBeDefined();
-    expect(screen.queryByLabelText('Nome')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova materia prima' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Modifica|Disattiva)/ })).toBeNull();
     // issue #186: la richiesta darebbe 403 (errore in console a ogni apertura).
     expect(
       fetchFinto.mock.calls.map(([url]) => String(url)).filter((u) => u.includes('/fornitori')),
@@ -466,20 +516,48 @@ describe('lotti e materie prime', () => {
 
   it('archivio DDT (F-140): elenco con le pagine e ricerca per numero', async () => {
     rispondi('lettura');
-    await apriPagina(`/t/${T}/ddt`);
-    expect(await screen.findByText('DDT DDT 145 del 01/10/2026')).toBeDefined();
-    expect(screen.getByText('DDT DDT 9 del 01/09/2026')).toBeDefined();
+    schermoLargo();
+    const { router } = await apriPagina(`/t/${T}/ddt`);
+    const tabella = await screen.findByRole('table', { name: 'Archivio DDT' });
+    expect(
+      within(tabella).getByRole('button', { name: 'Apri il DDT DDT 145 del 01/10/2026' }),
+    ).toBeDefined();
+    expect(within(tabella).getAllByRole('row')).toHaveLength(3);
     await waitFor(() => {
       expect(screen.getAllByRole('img', { name: /Pagina 1 del DDT/ })[0]?.getAttribute('src')).toBe(
         'http://storage.test/ddt.jpg',
       );
     });
-    const numero = screen.getByLabelText('Numero');
-    fireEvent.change(numero, { target: { value: '145' } });
-    fireEvent.blur(numero);
+    fireEvent.change(screen.getByLabelText('Cerca numero del DDT'), { target: { value: '145' } });
     await waitFor(() => {
-      expect(screen.queryByText('DDT DDT 9 del 01/09/2026')).toBeNull();
+      expect(screen.queryByText('DDT 9')).toBeNull();
     });
+    expect(screen.getByText('1 documento')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ cerca: '145' });
+    });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    // F-270: la riga apre la prima pagina nel visualizzatore.
+    fireEvent.click(within(tabella).getByText('Latteria Rossi'));
+    expect(await screen.findByRole('dialog', { name: 'Pagina 1 del DDT DDT 145' })).toBeDefined();
+  });
+
+  it('archivio DDT (F-270): sul telefono le altre pagine stanno nel menu della riga', async () => {
+    rispondi('lettura');
+    ddtConPagine = [PAG, ALTRO];
+    await apriPagina(`/t/${T}/ddt`);
+    expect(await screen.findByText('DDT DDT 145 del 01/10/2026')).toBeDefined();
+    expect(screen.getAllByText('Latteria Rossi · 2 pagine')).toHaveLength(2);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Altre azioni per DDT DDT 145 del 01/10/2026' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Pagina 2 del DDT DDT 145' }));
+    expect(await screen.findByRole('dialog', { name: 'Pagina 2 del DDT DDT 145' })).toBeDefined();
   });
 
   // La pagina delle ricette (F-142, F-300) si prova in `pagine/ricette/ricette.test.tsx`.
@@ -584,8 +662,11 @@ describe('lotti e materie prime', () => {
     expect(
       screen.getByRole('link', { name: /Pizza margherita · lotto 20261002-1 · 02\/10\/2026/ }),
     ).toBeDefined();
+    // F-270: la ricerca resta in testa con il suo testo; sul telefono le azioni nel menu.
+    expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('L12');
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     // F-237: il CSV si apre nel visualizzatore.
-    expect(screen.getByRole('button', { name: 'Scarica l’elenco (CSV)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -668,6 +749,7 @@ describe('lotti e materie prime', () => {
   it('materie prime (F-241): durata alla creazione e modifica (vuota = nessuna)', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova materia prima' }));
     fireEvent.change(await screen.findByLabelText('Nome'), { target: { value: 'Mozzarella' } });
     // ESEMPIO – valore dimostrativo: la durata la decide l'azienda.
     fireEvent.change(screen.getByLabelText('Durata in giorni (facoltativa)'), {

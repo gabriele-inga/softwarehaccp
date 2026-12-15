@@ -1,27 +1,45 @@
-import {
-  classiControllo,
-  classiRigaElenco,
-  ContenitorePagina,
-  ElencoRighe,
-  IntestazionePagina,
-  Scheda,
-} from '@haccp/ui';
+import type { Attrezzatura } from '@haccp/shared';
+import { Badge, classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryAttrezzature, useNuovaAttrezzatura } from '../../api/attrezzature.js';
 import { queryContesto, queryLocali } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
+import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazioneTermometro } from '../../componenti/illustrazioni/index.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/attrezzature');
 const classeCampo = classiControllo();
 
-function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+/** Nuova attrezzatura nel pannello laterale (F-270). */
+function NuovaAttrezzatura({
+  tenantId,
+  sedeId,
+  onChiudi,
+  onSalvata,
+}: {
+  tenantId: string;
+  sedeId: string;
+  onChiudi: () => void;
+  onSalvata: () => void;
+}) {
   const { t } = useTranslation('attrezzature');
   const idLocale = useId();
   const locali = useQuery(queryLocali(tenantId, sedeId));
@@ -31,23 +49,21 @@ function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: str
   const [tipo, setTipo] = useState('');
   const [tentato, setTentato] = useState(false);
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!nome.trim()) return;
-    crea.mutate(
-      { nome: nome.trim(), localeId: localeId || null, tipo },
-      {
-        onSuccess: () => {
-          setNome('');
-          setTipo('');
-          setTentato(false);
-        },
-      },
-    );
+    crea.mutate({ nome: nome.trim(), localeId: localeId || null, tipo }, { onSuccess: onSalvata });
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <PannelloModulo
+      titolo={t('nuova')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('aggiungi')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={crea.isPending}
+      avviso={crea.error ? <AvvisoErrore errore={crea.error} /> : null}
+    >
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -66,7 +82,7 @@ function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: str
         }}
       />
       <div className="flex flex-col gap-1">
-        <label htmlFor={idLocale} className="font-medium">
+        <label htmlFor={idLocale} className="font-medium md:text-sm">
           {t('locale')}
         </label>
         <select
@@ -85,16 +101,21 @@ function NuovaAttrezzatura({ tenantId, sedeId }: { tenantId: string; sedeId: str
           ))}
         </select>
       </div>
-      {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
-      <InviaModulo inCorso={crea.isPending} testo={t('aggiungi')} testoInCorso={t('salvataggio')} />
-    </form>
+    </PannelloModulo>
   );
 }
 
-/** F-047: attrezzature della sede corrente, ognuna con la sua scheda e il suo QR. */
+/**
+ * F-047: attrezzature della sede corrente, ognuna con la sua scheda e il suo QR. F-270: tabella
+ * con la barra strumenti; «Nuova attrezzatura» apre il pannello laterale.
+ */
 export function PaginaAttrezzature() {
   const { t } = useTranslation('attrezzature');
   const { tenantId } = rotta.useParams();
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
   const { sede, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const elenco = useQuery({
@@ -102,45 +123,140 @@ export function PaginaAttrezzature() {
     enabled: sede !== undefined,
   });
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
+  const [nuova, setNuova] = useState(false);
+  const [salvata, setSalvata] = useState(false);
+
+  const tutte = elenco.data?.attrezzature;
+  const voci = tutte?.filter((a) =>
+    contiene(filtri.cerca, [a.nome, a.tipo, a.marcaModello, a.matricola]),
+  );
+  const scheda = (a: Attrezzatura) => ({
+    to: '/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId' as const,
+    params: { tenantId, sedeId: a.sedeId, attrezzaturaId: a.id },
+  });
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          sede ? (
+            <>
+              {sede.nome}
+              {voci ? <span aria-hidden="true"> · </span> : null}
+              <span role="status" className="tabular-nums">
+                {voci ? t('conteggio', { count: voci.length }) : null}
+              </span>
+            </>
+          ) : undefined
+        }
+        azioni={
+          gestione && sede ? (
+            <Pulsante
+              onClick={() => {
+                setSalvata(false);
+                setNuova(true);
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuova')}
+            </Pulsante>
+          ) : null
+        }
+      />
       {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
+      {tutte && tutte.length > 0 ? (
+        <BarraStrumenti
+          ricerca={{
+            etichetta: t('cerca'),
+            valore: filtri.cerca,
+            onCambia: (cerca) => {
+              filtri.cambia({ cerca });
+            },
+          }}
+        />
+      ) : null}
+      {salvata ? <AvvisoOk>{t('aggiunta')}</AvvisoOk> : null}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.isSuccess && elenco.data.attrezzature.length === 0 ? (
-        <p className="text-neutro-600">{t('nessuna')}</p>
+      {sede && elenco.isPending ? <AttesaElenco /> : null}
+      {tutte?.length === 0 ? (
+        <ElencoVuoto
+          illustrazione={<IllustrazioneTermometro className="w-20 shrink-0 md:w-24" />}
+          titolo={t('nessuna')}
+          testo={t('vuoto')}
+        />
+      ) : voci?.length === 0 ? (
+        <ElencoVuoto titolo={t('nessunaConRicerca')} testo={t('senzaRisultati')} />
       ) : null}
-      {elenco.data && elenco.data.attrezzature.length > 0 ? (
-        <Scheda spaziatura="nessuno" className="overflow-hidden">
-          <ElencoRighe>
-            {elenco.data?.attrezzature.map((a) => (
-              <li key={a.id}>
-                <Link
-                  to="/t/$tenantId/attrezzature/$sedeId/$attrezzaturaId"
-                  params={{ tenantId, sedeId: a.sedeId, attrezzaturaId: a.id }}
-                  className={classiRigaElenco}
-                >
-                  <span className="flex flex-col">
-                    <span className="font-medium">{a.nome}</span>
-                    <span className="text-sm text-neutro-600">
-                      {[a.tipo, a.attiva ? null : t('disattivata')].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+      {voci && voci.length > 0 ? (
+        <TabellaElenco
+          etichetta={t('titolo')}
+          voci={voci}
+          chiave={(a) => a.id}
+          colonne={[
+            {
+              id: 'nome',
+              titolo: t('nome'),
+              cella: (a) => (
+                <Link {...scheda(a)} className={classeApriInTabella}>
+                  {a.nome}
                 </Link>
-              </li>
-            ))}
-          </ElencoRighe>
-        </Scheda>
+              ),
+            },
+            {
+              id: 'tipo',
+              titolo: t('colonne.tipo'),
+              className: 'w-52',
+              cella: (a) => a.tipo ?? <CellaVuota />,
+            },
+            {
+              id: 'marca',
+              titolo: t('marcaModello'),
+              className: 'w-52',
+              cella: (a) => a.marcaModello ?? <CellaVuota />,
+            },
+            {
+              id: 'matricola',
+              titolo: t('matricola'),
+              className: 'w-44',
+              cella: (a) => a.matricola ?? <CellaVuota />,
+            },
+            {
+              id: 'stato',
+              titolo: t('stato'),
+              className: 'w-36',
+              cella: (a) =>
+                a.attiva ? (
+                  <Badge tono="successo">{t('attiva')}</Badge>
+                ) : (
+                  <Badge>{t('disattivata')}</Badge>
+                ),
+            },
+          ]}
+          riga={(a) => (
+            <ContenutoRiga
+              nome={a.nome}
+              stato={a.attiva ? null : <Badge>{t('disattivata')}</Badge>}
+              dati={[a.tipo, a.marcaModello]}
+            />
+          )}
+          apri={(a, proprieta) => <Link {...scheda(a)} {...proprieta} />}
+          onApri={(a) => {
+            void navigate(scheda(a));
+          }}
+        />
       ) : null}
-      {gestione && sede ? (
-        <section
-          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-          aria-label={t('nuova')}
-        >
-          <h2 className="text-titolo-sezione">{t('nuova')}</h2>
-          <NuovaAttrezzatura tenantId={tenantId} sedeId={sede.id} />
-        </section>
+      {nuova && sede ? (
+        <NuovaAttrezzatura
+          tenantId={tenantId}
+          sedeId={sede.id}
+          onChiudi={() => {
+            setNuova(false);
+          }}
+          onSalvata={() => {
+            setNuova(false);
+            setSalvata(true);
+          }}
+        />
       ) : null}
     </ContenitorePagina>
   );

@@ -13,7 +13,7 @@ test('Etichetta di prodotto: stampa su foglio e ristampa dal registro', async ({
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
   await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
-  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Etichetta del prodotto' }).click();
   const sezione = page.getByRole('region', { name: 'Stampa su fogli di etichette o rotolo' });
   // Il formato completo (105 × 148 mm) entra solo nel foglio da 4: gli altri formati sono esclusi.
   const formato = sezione.getByLabel('Formato di stampa');

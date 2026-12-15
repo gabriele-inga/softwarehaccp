@@ -17,9 +17,19 @@ import {
   type TipoDataEtichetta,
   dataLocale,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  AreaTesto,
+  Avviso,
+  ContenitorePagina,
+  IntestazionePagina,
+  IntestazioneScheda,
+  Pulsante,
+  Scheda,
+  Selezione,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { FileText, Globe, Languages, ListOrdered } from 'lucide-react';
 import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,15 +43,15 @@ import { ErroreApi } from '../../api/errori.js';
 import { queryContesto } from '../../api/query.js';
 import { queryRicetta } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { Campo } from '../../componenti/Campo.js';
-import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { useCollegamentiRicetta } from '../ricette/collegamenti.js';
 import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
-const classeSelect =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
-const classeTesto = 'w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-2';
 
 /** Testo numerico → numero (accetta la virgola), `null` se vuoto, `NaN` se errato. */
 function numero(testo: string): number | null {
@@ -96,107 +106,153 @@ export function PaginaEtichetta() {
   const puoConfigurare = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
+  const pdf = useEsportaPdf(tenantId);
+  const collegamenti = useCollegamentiRicetta(tenantId);
   const nonProdotto =
     etichetta.error instanceof ErroreApi && etichetta.error.codice === 'NON_PRODOTTO';
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">{t('titolo', { nome: ricetta.data?.nome ?? '' })}</h1>
-      <Link
-        to="/t/$tenantId/impostazioni/ricette"
-        params={{ tenantId }}
-        className="min-h-tocco self-start underline"
-      >
-        {t('torna')}
-      </Link>
-      <p className="rounded-md bg-stato-attenzione-sfondo px-3 py-2 text-sm">{t('avvertenza')}</p>
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo', { nome: ricetta.data?.nome ?? '' })}
+        indietro={
+          <Indietro
+            nome={t('torna')}
+            collegamento={<Link to="/t/$tenantId/impostazioni/ricette" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          etichetta.data ? (
+            <AzioniPagina
+              azioni={[
+                {
+                  id: 'traduzioni',
+                  Icona: Languages,
+                  etichetta: t('traduzioni.apri'),
+                  spiegazione: t('spiegazioni.traduzioni'),
+                  collegamento: (
+                    <Link
+                      to="/t/$tenantId/impostazioni/ricette/$ricettaId/traduzioni"
+                      params={{ tenantId, ricettaId }}
+                    />
+                  ),
+                },
+                {
+                  id: 'esportazione',
+                  Icona: Globe,
+                  etichetta: t('esportazione.apri'),
+                  spiegazione: t('spiegazioni.esportazione'),
+                  collegamento: (
+                    <Link
+                      to="/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-export"
+                      params={{ tenantId, ricettaId }}
+                    />
+                  ),
+                },
+                ...(puoConfigurare
+                  ? [
+                      {
+                        id: 'impaginazione',
+                        Icona: ListOrdered,
+                        etichetta: t('impaginazione.apri'),
+                        spiegazione: t('spiegazioni.impaginazione'),
+                        collegamento: (
+                          <Link
+                            to="/t/$tenantId/impostazioni/etichette/impaginazione"
+                            params={{ tenantId }}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
+                ...collegamenti({ id: ricettaId, tipo: 'prodotto' }).filter(
+                  (a) => a.id !== 'etichetta',
+                ),
+              ]}
+            >
+              <Pulsante
+                disabled={pdf.inCorso}
+                onClick={() => {
+                  pdf.chiedi(
+                    { tipo: 'etichetta_prodotto', ricettaId, ...parametri },
+                    t('titolo', { nome: ricetta.data?.nome ?? '' }),
+                  );
+                }}
+              >
+                <FileText aria-hidden="true" className="size-4" />
+                {t('scaricaPdf')}
+              </Pulsante>
+            </AzioniPagina>
+          ) : null
+        }
+      />
+      {pdf.esito}
+      <Avviso tono="attenzione">
+        <p>{t('avvertenza')}</p>
+      </Avviso>
       {nonProdotto ? <p role="alert">{t('nonProdotto')}</p> : null}
       {etichetta.error && !nonProdotto ? <AvvisoErrore errore={etichetta.error} /> : null}
       {etichetta.data ? (
-        <>
-          <ModuloEtichetta
-            key={etichetta.data.ricettaId}
-            tenantId={tenantId}
-            ricettaId={ricettaId}
-            dati={etichetta.data.dati}
-            righe={etichetta.data.righe}
-            puoScrivere={['scrittura', 'gestione'].includes(
-              contesto.data?.permessi.config_registri.livello ?? 'nessuno',
-            )}
-          />
-          <PaginaPubblica
-            tenantId={tenantId}
-            ricettaId={ricettaId}
-            salvata={etichetta.data.salvata}
-            pubblica={etichetta.data.pubblica}
-            puoScrivere={['scrittura', 'gestione'].includes(
-              contesto.data?.permessi.config_registri.livello ?? 'nessuno',
-            )}
-          />
-          <section className="flex flex-col gap-3" aria-labelledby="stampa-etichetta">
-            <h2 id="stampa-etichetta" className="text-lg font-medium">
+        // F-266: ciò che si usa ogni giorno (lotto, formato, anteprima) viene prima nel documento e
+        // da 1024 px sta a destra, fermo, mentre a sinistra scorrono i dati.
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_27rem]">
+          <section
+            className="flex min-w-0 flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto"
+            aria-labelledby="stampa-etichetta"
+          >
+            <h2 id="stampa-etichetta" className="text-titolo-sezione">
               {t('stampa')}
             </h2>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">{t('formato')}</span>
-              <select
-                className={classeSelect}
-                value={stampa.formato}
-                onChange={(e) => {
-                  const formato = e.target.value as FormatoEtichetta;
-                  setStampa((s) => ({ ...s, formato }));
-                }}
-              >
-                {FORMATI_ETICHETTA.map((f) => (
-                  <option key={f} value={f}>
-                    {t(`formati.${f}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">{t('traduzioni.lingua')}</span>
-              <select
-                className={classeSelect}
-                value={stampa.lingua}
-                onChange={(e) => {
-                  const lingua = e.target.value as LinguaEtichetta;
-                  setStampa((s) => ({ ...s, lingua }));
-                }}
-              >
-                {LINGUE_ETICHETTA.map((l) => (
-                  <option key={l} value={l}>
-                    {t(`traduzioni.lingue.${l}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Link
-              to="/t/$tenantId/impostazioni/ricette/$ricettaId/traduzioni"
-              params={{ tenantId, ricettaId }}
-              className="min-h-tocco self-start underline"
-            >
-              {t('traduzioni.apri')}
-            </Link>
-            {conCodice ? (
+            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
-                <span className="font-medium">{t('codice')}</span>
-                <select
-                  className={classeSelect}
-                  value={stampa.codice}
+                <span className="font-medium md:text-sm">{t('formato')}</span>
+                <Selezione
+                  value={stampa.formato}
                   onChange={(e) => {
-                    const codice = e.target.value as TipoCodiceEtichetta;
-                    setStampa((s) => ({ ...s, codice }));
+                    const formato = e.target.value as FormatoEtichetta;
+                    setStampa((s) => ({ ...s, formato }));
                   }}
                 >
-                  {TIPI_CODICE_ETICHETTA.map((c) => (
-                    <option key={c} value={c}>
-                      {t(`codici.${c}`)}
+                  {FORMATI_ETICHETTA.map((f) => (
+                    <option key={f} value={f}>
+                      {t(`formati.${f}`)}
                     </option>
                   ))}
-                </select>
+                </Selezione>
               </label>
-            ) : null}
-            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium md:text-sm">{t('traduzioni.lingua')}</span>
+                <Selezione
+                  value={stampa.lingua}
+                  onChange={(e) => {
+                    const lingua = e.target.value as LinguaEtichetta;
+                    setStampa((s) => ({ ...s, lingua }));
+                  }}
+                >
+                  {LINGUE_ETICHETTA.map((l) => (
+                    <option key={l} value={l}>
+                      {t(`traduzioni.lingue.${l}`)}
+                    </option>
+                  ))}
+                </Selezione>
+              </label>
+              {conCodice ? (
+                <label className="flex flex-col gap-1">
+                  <span className="font-medium md:text-sm">{t('codice')}</span>
+                  <Selezione
+                    value={stampa.codice}
+                    onChange={(e) => {
+                      const codice = e.target.value as TipoCodiceEtichetta;
+                      setStampa((s) => ({ ...s, codice }));
+                    }}
+                  >
+                    {TIPI_CODICE_ETICHETTA.map((c) => (
+                      <option key={c} value={c}>
+                        {t(`codici.${c}`)}
+                      </option>
+                    ))}
+                  </Selezione>
+                </label>
+              ) : null}
               {conPeso ? (
                 <Campo
                   etichetta={t('pesoNetto')}
@@ -235,44 +291,44 @@ export function PaginaEtichetta() {
               />
             </div>
             {numeriErrati ? (
-              <p role="alert" className="text-stato-critico">
+              <p role="alert" className="text-sm font-medium text-tono-critico">
                 {t('errori.numero')}
               </p>
             ) : null}
             <Anteprima e={etichetta.data.anteprima} layout={layout.data ?? LAYOUT_STANDARD} />
-            {puoConfigurare ? (
-              <Link
-                to="/t/$tenantId/impostazioni/etichette/impaginazione"
-                params={{ tenantId }}
-                className="min-h-tocco self-start underline"
-              >
-                {t('impaginazione.apri')}
-              </Link>
-            ) : null}
-            <Link
-              to="/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-export"
-              params={{ tenantId, ricettaId }}
-              className="min-h-tocco self-start underline"
-            >
-              {t('esportazione.apri')}
-            </Link>
-            <ScaricaPdf
-              tenantId={tenantId}
-              richiesta={{ tipo: 'etichetta_prodotto', ricettaId, ...parametri }}
-              etichetta={t('scaricaPdf')}
-            />
           </section>
-          <StampeEtichetta
-            tenantId={tenantId}
-            ricettaId={ricettaId}
-            parametri={parametri}
-            puoStampare={['scrittura', 'gestione'].includes(
-              contesto.data?.permessi.export.livello ?? 'nessuno',
-            )}
-          />
-        </>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+            <ModuloEtichetta
+              key={etichetta.data.ricettaId}
+              tenantId={tenantId}
+              ricettaId={ricettaId}
+              dati={etichetta.data.dati}
+              righe={etichetta.data.righe}
+              puoScrivere={['scrittura', 'gestione'].includes(
+                contesto.data?.permessi.config_registri.livello ?? 'nessuno',
+              )}
+            />
+            <StampeEtichetta
+              tenantId={tenantId}
+              ricettaId={ricettaId}
+              parametri={parametri}
+              puoStampare={['scrittura', 'gestione'].includes(
+                contesto.data?.permessi.export.livello ?? 'nessuno',
+              )}
+            />
+            <PaginaPubblica
+              tenantId={tenantId}
+              ricettaId={ricettaId}
+              salvata={etichetta.data.salvata}
+              pubblica={etichetta.data.pubblica}
+              puoScrivere={['scrittura', 'gestione'].includes(
+                contesto.data?.permessi.config_registri.livello ?? 'nessuno',
+              )}
+            />
+          </div>
+        </div>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
 
@@ -373,11 +429,14 @@ function PaginaPubblica(props: {
   const p = props.pubblica;
   const link = p ? `${window.location.origin}/e?t=${p.token}` : null;
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="pagina-pubblica">
-      <h2 id="pagina-pubblica" className="text-lg font-medium">
+    <section
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+      aria-labelledby="pagina-pubblica"
+    >
+      <h2 id="pagina-pubblica" className="text-titolo-sezione">
         {t('pubblica.titolo')}
       </h2>
-      <p className="text-sm text-neutro-700">{t('pubblica.spiegazione')}</p>
+      <p className="text-sm text-neutro-600">{t('pubblica.spiegazione')}</p>
       {p && link ? (
         <>
           <p>
@@ -419,7 +478,7 @@ function PaginaPubblica(props: {
         </div>
       ) : null}
       {p && props.puoScrivere ? (
-        <p className="text-sm text-neutro-700">{t('pubblica.avvisoRigenera')}</p>
+        <p className="text-sm text-neutro-600">{t('pubblica.avvisoRigenera')}</p>
       ) : null}
       {imposta.error ? <AvvisoErrore errore={imposta.error} /> : null}
     </section>
@@ -439,9 +498,9 @@ function ErroreEtichetta({ errore }: { errore: unknown }) {
             : null;
     if (testo)
       return (
-        <p role="alert" className="rounded-md bg-stato-critico-sfondo px-3 py-2 text-stato-critico">
-          {testo}
-        </p>
+        <Avviso tono="critico" role="alert">
+          <p>{testo}</p>
+        </Avviso>
       );
   }
   return <AvvisoErrore errore={errore} />;
@@ -508,137 +567,148 @@ function ModuloEtichetta(props: {
   };
   const area = (k: 'conservazione' | 'istruzioniUso' | 'operatore', righe = 2) => (
     <div className="flex flex-col gap-1">
-      <label htmlFor={`${id}-${k}`} className="font-medium">
+      <label htmlFor={`${id}-${k}`} className="font-medium md:text-sm">
         {t(k)}
       </label>
-      <textarea
+      <AreaTesto
         id={`${id}-${k}`}
         rows={righe}
         maxLength={k === 'istruzioniUso' ? 1000 : 500}
-        className={classeTesto}
         value={f[k]}
         onChange={imposta(k)}
       />
     </div>
   );
   return (
-    <form className="flex flex-col gap-3" onSubmit={invia} aria-labelledby={`${id}-titolo`}>
-      <h2 id={`${id}-titolo`} className="text-lg font-medium">
-        {t('dati')}
-      </h2>
-      <fieldset disabled={!props.puoScrivere} className="flex flex-col gap-3">
-        <Campo
-          etichetta={t('denominazione')}
-          aiuto={t('denominazioneAiuto')}
-          maxLength={200}
-          value={f.denominazione}
-          onChange={imposta('denominazione')}
-        />
-        <div className="grid grid-cols-2 gap-3">
+    <form onSubmit={invia} aria-label={t('dati')}>
+      <Scheda className="gap-4">
+        <IntestazioneScheda titolo={t('dati')} />
+        <fieldset
+          disabled={!props.puoScrivere}
+          className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2"
+        >
           <Campo
-            etichetta={t('quantitaNetta')}
-            inputMode="decimal"
-            value={f.quantitaNetta}
-            onChange={imposta('quantitaNetta')}
+            etichetta={t('denominazione')}
+            aiuto={t('denominazioneAiuto')}
+            maxLength={200}
+            value={f.denominazione}
+            onChange={imposta('denominazione')}
           />
+          <div className="grid grid-cols-2 gap-3">
+            <Campo
+              etichetta={t('quantitaNetta')}
+              inputMode="decimal"
+              value={f.quantitaNetta}
+              onChange={imposta('quantitaNetta')}
+            />
+            <label className="flex flex-col gap-1">
+              <span className="font-medium md:text-sm">{t('unitaQuantita')}</span>
+              <Selezione value={f.unitaQuantita} onChange={imposta('unitaQuantita')}>
+                <option value="">{t('nessuna')}</option>
+                {UNITA_QUANTITA_NETTA.map((u) => (
+                  <option key={u} value={u}>
+                    {t(`unita.${u}`)}
+                  </option>
+                ))}
+              </Selezione>
+            </label>
+          </div>
           <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('unitaQuantita')}</span>
-            <select
-              className={classeSelect}
-              value={f.unitaQuantita}
-              onChange={imposta('unitaQuantita')}
-            >
+            <span className="font-medium md:text-sm">{t('tipoData')}</span>
+            <Selezione value={f.tipoData} onChange={imposta('tipoData')}>
               <option value="">{t('nessuna')}</option>
-              {UNITA_QUANTITA_NETTA.map((u) => (
-                <option key={u} value={u}>
-                  {t(`unita.${u}`)}
+              {TIPI_DATA_ETICHETTA.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipiData.${x}`)}
                 </option>
               ))}
-            </select>
+            </Selezione>
           </label>
-        </div>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('tipoData')}</span>
-          <select className={classeSelect} value={f.tipoData} onChange={imposta('tipoData')}>
-            <option value="">{t('nessuna')}</option>
-            {TIPI_DATA_ETICHETTA.map((x) => (
-              <option key={x} value={x}>
-                {t(`tipiData.${x}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Campo
-          etichetta={t('giorniDurata')}
-          aiuto={t('giorniAiuto')}
-          inputMode="numeric"
-          value={f.giorniDurata}
-          onChange={imposta('giorniDurata')}
-        />
-        {area('conservazione')}
-        {area('istruzioniUso')}
-        {area('operatore')}
-        <Campo
-          etichetta={t('origine')}
-          maxLength={200}
-          value={f.origine}
-          onChange={imposta('origine')}
-        />
-        <Campo
-          etichetta={t('gtin')}
-          aiuto={t('gtinAiuto')}
-          inputMode="numeric"
-          maxLength={14}
-          value={f.gtin}
-          onChange={imposta('gtin')}
-          errori={erroreGtin ? [t('errori.gtin')] : undefined}
-        />
-        {props.righe.length > 0 ? (
-          <fieldset className="flex flex-col gap-1">
-            <legend className="font-medium">{t('quid')}</legend>
-            <p className="text-sm text-neutro-700">{t('quidAiuto')}</p>
-            {props.righe.map((r) => (
-              <label key={r.id} className="flex min-h-tocco items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={f.quid.includes(r.id)}
-                  onChange={(e) => {
-                    const on = e.target.checked;
-                    setF((x) => ({
-                      ...x,
-                      quid: on ? [...x.quid, r.id] : x.quid.filter((q) => q !== r.id),
-                    }));
-                  }}
-                />
-                {r.nome}
-              </label>
-            ))}
-          </fieldset>
+          <Campo
+            etichetta={t('giorniDurata')}
+            aiuto={t('giorniAiuto')}
+            inputMode="numeric"
+            value={f.giorniDurata}
+            onChange={imposta('giorniDurata')}
+          />
+          {area('conservazione')}
+          {area('istruzioniUso')}
+          {area('operatore')}
+          <Campo
+            etichetta={t('origine')}
+            maxLength={200}
+            value={f.origine}
+            onChange={imposta('origine')}
+          />
+          <Campo
+            etichetta={t('gtin')}
+            aiuto={t('gtinAiuto')}
+            inputMode="numeric"
+            maxLength={14}
+            value={f.gtin}
+            onChange={imposta('gtin')}
+            errori={erroreGtin ? [t('errori.gtin')] : undefined}
+          />
+          {props.righe.length > 0 ? (
+            <fieldset className="flex flex-col gap-1 xl:col-span-2">
+              <legend className="mb-1 text-titolo-scheda">{t('quid')}</legend>
+              <p className="text-sm text-neutro-600">{t('quidAiuto')}</p>
+              {props.righe.map((r) => (
+                <label
+                  key={r.id}
+                  className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    checked={f.quid.includes(r.id)}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setF((x) => ({
+                        ...x,
+                        quid: on ? [...x.quid, r.id] : x.quid.filter((q) => q !== r.id),
+                      }));
+                    }}
+                  />
+                  {r.nome}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          {(['mostraNutrizione', 'mostraTracce'] as const).map((k) => (
+            <label
+              key={k}
+              className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm"
+            >
+              <input
+                type="checkbox"
+                checked={f[k]}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setF((x) => ({ ...x, [k]: on }));
+                }}
+              />
+              {t(k)}
+            </label>
+          ))}
+        </fieldset>
+        {erroreNumero ? (
+          <p role="alert" className="text-sm font-medium text-tono-critico">
+            {t('errori.numero')}
+          </p>
         ) : null}
-        {(['mostraNutrizione', 'mostraTracce'] as const).map((k) => (
-          <label key={k} className="flex min-h-tocco items-center gap-2">
-            <input
-              type="checkbox"
-              checked={f[k]}
-              onChange={(e) => {
-                const on = e.target.checked;
-                setF((x) => ({ ...x, [k]: on }));
-              }}
-            />
-            {t(k)}
-          </label>
-        ))}
-      </fieldset>
-      {erroreNumero ? (
-        <p role="alert" className="text-stato-critico">
-          {t('errori.numero')}
-        </p>
-      ) : null}
-      {salva.error ? <ErroreEtichetta errore={salva.error} /> : null}
-      {salva.isSuccess ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
-      {props.puoScrivere ? (
-        <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('salvataggio')} />
-      ) : null}
+        {salva.error ? <ErroreEtichetta errore={salva.error} /> : null}
+        {salva.isSuccess ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
+        {props.puoScrivere ? (
+          <Pulsante
+            type="submit"
+            className="md:min-w-40 md:self-start"
+            disabled={salva.isPending}
+            aria-busy={salva.isPending}
+          >
+            {salva.isPending ? t('salvataggio') : t('salva')}
+          </Pulsante>
+        ) : null}
+      </Scheda>
     </form>
   );
 }

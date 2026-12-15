@@ -163,16 +163,39 @@ forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL re
 
 | Componente | Dove | Come |
 |---|---|---|
-| `BarraStrumenti` | `componenti/elenco/` | 44 px su desktop, 52 sul telefono, vetro; su desktop resta ferma sotto la barra in alto. A sinistra `ricerca` (l'etichetta è anche il segnaposto) e `filtri`; a destra `azioni` (gruppi divisi da una riga) e `aiuto`. `filtri` sta in linea su desktop e nel pannellino «Filtri» sul telefono; `altriFiltri` sempre nel pannellino. `filtriAttivi` dà il numero sul pulsante, `onTogliFiltri` fa comparire «Togli i filtri». Sul telefono le `azioni` vanno nel menu «⋯» |
+| `BarraStrumenti` | `componenti/elenco/` | 44 px su desktop, 52 sul telefono, vetro; su desktop resta ferma sotto la barra in alto. A sinistra `ricerca` (l'etichetta è anche il segnaposto) e `filtri`; a destra `azioni` (gruppi divisi da una riga) e `aiuto`. `filtri` sta in linea su desktop e nel pannellino «Filtri» sul telefono; `altriFiltri` sempre nel pannellino. `filtriAttivi` dà il numero sul pulsante, `onTogliFiltri` fa comparire «Togli i filtri». Sul telefono le `azioni` vanno nel menu «⋯». `inizio`: ciò che resta in vista a sinistra anche sul telefono e non è un filtro |
 | `FiltroBarra`, `FiltroCasella` | `componenti/elenco/BarraStrumenti.tsx` | Un filtro con la sua etichetta: di fianco nella barra, sopra nel pannellino. Al massimo due filtri in linea: gli altri in `altriFiltri` |
 | `Azione` | `componenti/elenco/azioni.tsx` | `{ id, Icona, etichetta, nome?, spiegazione? }` più uno tra `onScegli`, `collegamento` (un `<Link>` senza contenuto) e `file` (si apre nel visualizzatore F-237). Pulsante a icona o voce di menu: il **nome accessibile** (`nome`, «Stampa l'etichetta del lotto L123 di Mozzarella») non cambia |
 | `AzioniRiga` | idem | Una o due azioni `principali` in vista come icone, le `altre` nel menu «⋯» («Altre azioni per …»). In vista quella più usata **e** che non toglie nulla: un «Segna esaurito» a un clic di distanza sta nel menu. Una sola azione in più resta in vista |
 | `Aiuto` | `componenti/elenco/` | Pulsante «?» con le spiegazioni che stavano in testa alla pagina. **In pagina restano solo gli avvisi normativi o di sicurezza** |
-| `TabellaElenco` | idem | Da 1280 px tabella (cinque o sei colonne, i dati secondari sotto il principale; tutta la riga apre la voce), sotto righe da almeno 48 px. Nel documento c'è **una forma sola** (`useSchermoTabella`): le righe hanno pulsanti e menu, e due copie darebbero nomi doppi a lettori di schermo ed E2E. Senza `matchMedia` (jsdom) sono righe: per provare la tabella si sostituisce `matchMedia`. `divisore` mette una riga prima di una voce (gli scaduti) |
+| `TabellaElenco` | idem | Da 1280 px tabella (cinque o sei colonne, i dati secondari sotto il principale; tutta la riga apre la voce), sotto righe da almeno 48 px. Nel documento c'è **una forma sola** (`useSchermoTabella`): le righe hanno pulsanti e menu, e due copie darebbero nomi doppi a lettori di schermo ed E2E. Senza `matchMedia` (jsdom) sono righe: per provare la tabella si sostituisce `matchMedia`. `divisore` mette una riga prima di una voce (gli scaduti). Senza `apri` l’elenco è di sola lettura; `apribile` esclude le singole voci |
 | `PannelloModulo` | idem | Modulo nel pannello laterale: `<form>` con il nome del titolo, campi che scorrono, in fondo «Annulla» e l'azione. `avviso` (errori del salvataggio, conferme) sta sopra i pulsanti, sempre in vista. Se si è scritto qualcosa la chiusura chiede conferma; dopo un invio con errori il focus va al primo campo con `aria-invalid` |
+| `PannelloConferma` | idem | Conferma di un'azione che toglie qualcosa, al posto di `window.confirm`: dice su che cosa agisce e che cosa succede |
+| `ContenutoRiga`, `CellaNome` | idem | Il contenuto di una riga sotto 1280 px (nome, stato, dati secondari su una riga separati da un punto) e la prima cella della tabella: uguali in ogni elenco |
+| `AzioniPagina` | idem | Le stesse `Azione` nell'intestazione di un dettaglio o di una configurazione, dove una barra senza ricerca né filtri sarebbe una striscia vuota |
+| `Indietro` | idem | La freccia «torna all'elenco» per `IntestazionePagina indietro={…}`: solo nelle pagine fuori dal menu |
+| `useEsportaPdf` | idem | PDF preparato dal worker chiesto da un'icona: `chiedi` nell'azione, `esito` sotto la barra |
 | `PannelloLaterale`, `CorpoPannello`, `BarraPannello` | `@haccp/ui` | La finestra: 520 px, o fino a 880 con `larghezza="larga"`; da destra su desktop (240 ms), dal basso a tutto schermo sul telefono, sola dissolvenza con meno movimento. `<dialog>` come `Dialogo`: focus trattenuto, Esc, clic fuori, ritorno del focus |
 | `Suggerimento` | `@haccp/ui` | Intorno a un pulsante a icona: nome e una riga dopo 300 ms, al passaggio e al focus da tastiera, mai al tocco. La riga è anche la descrizione del pulsante (`aria-describedby`). Non basta da solo: il pulsante ha sempre il suo nome |
 | `Comparsa` | `@haccp/ui` | Il pannellino di filtri, aiuto e menu: accanto al pulsante su desktop, dal basso con fondo velato sul telefono. Nel «top layer» (`popover`), quindi nessuna scheda lo taglia e funziona dentro un pannello |
+
+### Regole imparate facendo le pagine
+
+- Elenchi semplici: ricerca e stato nell'URL con `useRicercaElenco` (`pagine/ricerca-elenco.ts`).
+- I campi data nella barra hanno `md:w-36`: più stretti, l'etichetta va a capo.
+- Restano in pagina i testi che dicono che cosa la legge chiede o non chiede; le fonti e il resto
+  delle spiegazioni stanno in `Aiuto`.
+- Una barra con una sola icona è una striscia vuota: l'icona va nell'intestazione con
+  `AzioniPagina`.
+- Dove la ricerca è la pagina stessa (Tracciabilità) resta in testa, nell'URL; sotto, il risultato
+  con la sua barra. Esempio: `pagine/lotti/PaginaRichiamo.tsx`.
+- Operazione delicata nel pannello (ritiro, richiamo, blocco): avviso critico sopra i pulsanti, con
+  una casella da spuntare prima di confermare.
+- Due viste della stessa pagina: `Segmenti` sopra la barra (Matrice e Menu, In giacenza e
+  Consumate). Se un nome è lungo, `[&>button]:flex-auto`.
+- Un dato calcolato su ciò che è salvato lo dice quando ci sono modifiche non salvate.
+- I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
+  cruscotti.
 
 ### Pannello o pagina
 

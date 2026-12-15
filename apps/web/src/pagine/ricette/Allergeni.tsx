@@ -19,11 +19,8 @@ export function PannelloAllergeni({ tenantId, id }: { tenantId: string; id: stri
   if (!a) return null;
   const nomi = (c: readonly string[]) => c.map((x) => nome.get(x as never) ?? x);
   return (
-    <section
-      className="flex flex-col gap-2 rounded-md bg-neutro-50 p-3 text-sm"
-      aria-labelledby={`allergeni-${id}`}
-    >
-      <h3 id={`allergeni-${id}`} className="text-base font-medium">
+    <section className="flex flex-col gap-3" aria-labelledby={`allergeni-${id}`}>
+      <h3 id={`allergeni-${id}`} className="text-titolo-scheda">
         {t('pannello.titolo')}
       </h3>
       {a.contiene.length > 0 ? (
@@ -43,14 +40,16 @@ export function PannelloAllergeni({ tenantId, id }: { tenantId: string; id: stri
         <p>{t('pannello.tracce', { elenco: nomi(a.tracce).join(', ') })}</p>
       ) : null}
       {a.nonIndicati.length > 0 ? (
-        <p className="text-stato-attenzione">
+        <p className="text-tono-attenzione">
           {t('pannello.incompleto', { elenco: a.nonIndicati.join(', ') })}
         </p>
       ) : null}
       {a.ingredienti.length > 0 ? (
         <>
-          <p>{t('pannello.ingredienti')}</p>
-          <ul className="list-disc pl-5">
+          <p className="border-t border-primario/10 pt-3 text-sm font-medium">
+            {t('pannello.ingredienti')}
+          </p>
+          <ul className="list-disc pl-5 text-sm md:columns-2">
             {a.ingredienti.map((i, k) => (
               <li key={k}>
                 {i.allergeni && i.allergeni.length > 0 ? <strong>{i.nome}</strong> : i.nome}
@@ -61,7 +60,7 @@ export function PannelloAllergeni({ tenantId, id }: { tenantId: string; id: stri
               </li>
             ))}
           </ul>
-          <p className="text-xs text-neutro-700">{t('pannello.nota')}</p>
+          <p className="text-xs text-neutro-600">{t('pannello.nota')}</p>
         </>
       ) : null}
     </section>

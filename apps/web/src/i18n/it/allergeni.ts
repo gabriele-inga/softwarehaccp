@@ -4,6 +4,15 @@ export const testiAllergeni = {
     titolo: 'Matrice degli allergeni',
     spiegazione:
       'Per ogni ricetta attiva, gli allergeni (Reg. UE 1169/2011, Allegato II) presenti negli ingredienti, anche attraverso i semilavorati. Dati dichiarati nelle schede delle materie prime: da verificare.',
+    // F-270: due viste della stessa pagina, barra strumenti.
+    viste: { etichetta: 'Viste della pagina', matrice: 'Matrice', menu: 'Menu e cartelli' },
+    conteggio_one: '{{count}} ricetta',
+    conteggio_other: '{{count}} ricette',
+    pdfBreve: 'Scarica PDF',
+    spiegazionePdf: 'La matrice di tutte le ricette attive, da appendere al banco.',
+    aiutoIncompleti:
+      'Una ricetta ha dati incompleti se per qualche ingrediente gli allergeni non sono indicati: si completano in «Allergeni, nutrienti e costi».',
+    vuoto: 'La matrice si compone da sola con le ricette attive dell’azienda.',
     filtro: 'Mostra',
     filtri: {
       tutte: 'Tutte le ricette',
@@ -19,7 +28,6 @@ export const testiAllergeni = {
     incompleta: '{{nome}} (dati incompleti)',
     nessuna: 'Nessuna ricetta attiva.',
     scaricaPdf: 'Scarica la matrice in PDF',
-    schede: 'Completa le schede delle materie prime',
     pannello: {
       titolo: 'Allergeni',
       contiene: 'Contiene: ',
@@ -47,11 +55,32 @@ export const testiAllergeni = {
       scegli: 'Scegli una ricetta',
       sostituzioniDi: 'Sostituzioni del piatto {{n}}',
       aiutoSostituzioni:
-        'Facoltativo, ad esempio «impasto senza glutine su richiesta». Gli allergeni delle varianti non si calcolano: li indica l’azienda.',
+        'Accanto a ogni piatto le sostituzioni possibili, se ce ne sono: ad esempio «impasto senza glutine su richiesta». Gli allergeni delle varianti non si calcolano: li indica l’azienda.',
       togli: 'Togli il piatto {{n}}',
       aggiungi: 'Aggiungi un piatto',
       salva: 'Salva il menu',
-      annulla: 'Annulla',
+      salvataggio: 'Salvataggio…',
+      salvato: 'Menu «{{nome}}» salvato.',
+      conteggio_one: '{{count}} menu',
+      conteggio_other: '{{count}} menu',
+      cerca: 'Cerca un menu o un piatto',
+      colonne: { nome: 'Menu', piatti: 'Piatti', versione: 'Ultima stampa', stato: 'Stato' },
+      apriDi: 'Apri il menu {{nome}}',
+      ristampaBreve: 'Da ristampare',
+      daRistampareElenco:
+        'Allergeni, ingredienti o sostituzioni sono cambiati dall’ultima stampa di: {{elenco}}. Ristampa cartello e scheda.',
+      disattivatoBreve: 'Disattivato',
+      vuotoElenco:
+        'Un menu raggruppa i piatti di una carta, di un banco o di una vetrina e ne stampa gli allergeni.',
+      nessunoConRicerca: 'Nessun menu con questa ricerca.',
+      senzaRisultati: 'Prova con un’altra parola.',
+      sostituzioniSegnaposto: 'Sostituzioni possibili',
+      spiegazioni: {
+        cartello: 'Piatti × allergeni, da appendere.',
+        scheda: 'Ingredienti con gli allergeni in grassetto.',
+      },
+      disattivaDi: 'Disattiva {{nome}}',
+      riattivaDi: 'Riattiva {{nome}}',
       nomeObbligatorio: 'Inserisci il nome del menu.',
       doppio: 'Un piatto compare due volte.',
       versione: 'Versione {{n}} stampata il {{data}}',

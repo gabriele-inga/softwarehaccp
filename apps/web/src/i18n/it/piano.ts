@@ -29,6 +29,8 @@ export const testiPiano = {
     avviso:
       'Il contenuto del piano lo definisci con il consulente HACCP: il software propone solo i titoli delle sezioni.',
     nessuno: 'Nessun piano HACCP.',
+    vuoto: 'Qui compaiono i piani dell’azienda e delle tue sedi.',
+    colonne: { titolo: 'Piano', versione: 'Versione' },
     nuovo: 'Nuovo piano',
     titoloPiano: 'Titolo del piano',
     ambito: 'Vale per',
@@ -89,6 +91,18 @@ export const testiPiano = {
     spiegazione:
       'Catalogo dei riferimenti dell’azienda: si inseriscono a mano o si importano dal catalogo di partenza, sempre da verificare con il consulente HACCP.',
     nessuno: 'Nessun riferimento normativo inserito.',
+    // F-270: barra strumenti, tabella e pannelli.
+    conteggio_one: '{{count}} riferimento',
+    conteggio_other: '{{count}} riferimenti',
+    cerca: 'Cerca un riferimento',
+    nessunoConRicerca: 'Nessun riferimento trovato.',
+    senzaRisultati: 'Cambia il testo cercato per vedere gli altri riferimenti.',
+    daDove: 'Aggiungili a mano o importali dal catalogo di partenza.',
+    soloLettura: 'Qui compaiono le norme e le linee guida richiamate nel piano HACCP.',
+    colonne: { titolo: 'Riferimento', link: 'Link', verifica: 'Verifica' },
+    apriLink: 'Apri il link di {{titolo}}',
+    spiegazioneCatalogo: 'Norme UE, nazionali e pagine del Ministero da cui importare.',
+    salvato: 'Riferimento salvato.',
     // F-105: data di ultima verifica e catalogo di partenza
     verificatoIl: 'Data di ultima verifica (facoltativa)',
     verificatoIlElenco: 'Verificato il {{data}}',
@@ -97,7 +111,6 @@ export const testiPiano = {
     catalogoTitolo: 'Catalogo di partenza',
     catalogoSpiegazione:
       'Norme dell’Unione europea, norme nazionali e pagine del Ministero della Salute, con il link ufficiale. È un punto di partenza, non un elenco obbligatorio: quali si applicano dipende dall’attività e va verificato con il consulente HACCP. La data indica l’ultimo controllo di estremi e link, non del testo in vigore.',
-    catalogoApri: 'Mostra il catalogo di partenza',
     ambitoUe: 'Unione europea',
     ambitoNazionale: 'Norme nazionali',
     ambitoMinistero: 'Ministero della Salute',
@@ -122,6 +135,9 @@ export const testiPiano = {
     elimina: 'Elimina',
     eliminaDi: 'Elimina {{titolo}}',
     confermaElimina: 'Conferma: elimina {{titolo}}',
+    eliminaTitolo: 'Elimina il riferimento',
+    domandaElimina:
+      '«{{titolo}}» esce dal catalogo dell’azienda. Se serve di nuovo si può inserire a mano o importare dal catalogo di partenza.',
   },
   matrice: {
     titolo: 'Matrice del rischio',

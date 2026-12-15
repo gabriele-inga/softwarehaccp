@@ -31,9 +31,12 @@ export const testiStatistiche = {
     totale: 'Totale',
     valoriIncompleti:
       'Alcuni lotti non hanno il costo d’acquisto o la quantità: i valori in euro sono parziali.',
-    scaricaCsv: 'Scarica il CSV',
+    scaricaCsv: 'Scarica CSV',
     stampa: 'Stampa',
+    // F-270: statistica, date e azioni nella barra strumenti, periodi rapidi accanto al titolo.
+    spiegazioneCsv: 'La statistica che vedi, per il foglio di calcolo.',
+    spiegazioneStampa: 'La sola tabella, su carta o in PDF.',
+    altroPeriodo: 'Prova con un altro periodo.',
     intestazioneStampa: '{{titolo}} · {{sede}} · dal {{dal}} al {{al}}',
-    caricamento: 'Caricamento…',
   },
 };

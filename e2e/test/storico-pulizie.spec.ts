@@ -20,15 +20,16 @@ test('Storico pulizie: chi e quando, filtri e modalità ispezione', async ({ pag
     page.getByRole('heading', { level: 1, name: 'Storico di pulizie e sanificazioni' }),
   ).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: /esecuzioni/ })).toBeVisible();
-  const elenco = mobile
-    ? page.getByTestId('storico-pulizie-mobile')
-    : page.getByTestId('storico-pulizie-tabella');
+  const elenco = page
+    .getByRole('main')
+    .getByRole(mobile ? 'list' : 'table', { name: 'Storico di pulizie e sanificazioni' });
   await expect(elenco).toBeVisible();
   await expect(elenco.getByText(/Ahmed Karim/).first()).toBeVisible();
   await expect(elenco.getByText(/Inserita in ritardo/).first()).toBeVisible();
   await expect(elenco.getByText('Sanificazione').first()).toBeVisible();
 
   // Filtro per addetto: restano solo le esecuzioni di Giulia.
+  await page.getByRole('button', { name: 'Filtri', exact: true }).click();
   await page.getByLabel('Addetto').selectOption({ label: 'Giulia Verdi' });
   await expect(elenco.getByText(/Ahmed Karim/)).toHaveCount(0);
   await expect(elenco.getByText(/Giulia Verdi/).first()).toBeVisible();

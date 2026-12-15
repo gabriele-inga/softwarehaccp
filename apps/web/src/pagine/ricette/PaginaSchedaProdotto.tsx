@@ -4,19 +4,31 @@ import {
   type CampiSchedaProdotto,
   type SchedaProdotto,
 } from '@haccp/shared';
+import {
+  AreaTesto,
+  ContenitorePagina,
+  IntestazionePagina,
+  IntestazioneScheda,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { FileText } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
 import { queryContesto } from '../../api/query.js';
 import { querySchedaProdotto, useSalvaSchedaProdotto } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { useCollegamentiRicetta } from './collegamenti.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/scheda');
-const classeTesto = 'w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-2';
 const nomi = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
 
 /**
@@ -32,36 +44,65 @@ export function PaginaSchedaProdotto() {
   const permessi = contesto.data?.permessi;
   const scrive = ['scrittura', 'gestione'].includes(permessi?.config_registri.livello ?? 'nessuno');
   const esporta = (permessi?.export.livello ?? 'nessuno') !== 'nessuno';
+  const pdf = useEsportaPdf(tenantId);
+  const collegamenti = useCollegamentiRicetta(tenantId);
   const nonProdotto = scheda.error instanceof ErroreApi && scheda.error.codice === 'NON_PRODOTTO';
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">
-        {t('scheda.titolo', { nome: scheda.data?.nome ?? '' })}
-      </h1>
-      <Link
-        to="/t/$tenantId/impostazioni/ricette"
-        params={{ tenantId }}
-        className="min-h-tocco self-start underline"
-      >
-        {t('scheda.torna')}
-      </Link>
-      <p className="text-neutro-700">{t('scheda.spiegazione')}</p>
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('scheda.titolo', { nome: scheda.data?.nome ?? '' })}
+        indietro={
+          <Indietro
+            nome={t('scheda.torna')}
+            collegamento={<Link to="/t/$tenantId/impostazioni/ricette" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          scheda.data ? (
+            <AzioniPagina
+              azioni={collegamenti({ id: ricettaId, tipo: 'prodotto' }).filter(
+                (a) => a.id !== 'scheda',
+              )}
+              aiuto={
+                <Aiuto argomento={t('schedaProdotto')}>
+                  <p>{t('scheda.spiegazione')}</p>
+                </Aiuto>
+              }
+            >
+              {esporta ? (
+                <Pulsante
+                  variante="secondario"
+                  disabled={pdf.inCorso}
+                  onClick={() => {
+                    pdf.chiedi(
+                      { tipo: 'scheda_prodotto', ricettaId },
+                      t('scheda.titolo', { nome: scheda.data.nome }),
+                    );
+                  }}
+                >
+                  <FileText aria-hidden="true" className="size-4" />
+                  {t('scheda.pdf')}
+                </Pulsante>
+              ) : null}
+            </AzioniPagina>
+          ) : null
+        }
+      />
+      {pdf.esito}
       {nonProdotto ? <p role="alert">{t('scheda.nonProdotto')}</p> : null}
       {scheda.error && !nonProdotto ? <AvvisoErrore errore={scheda.error} /> : null}
       {scheda.data ? (
-        <>
-          <Calcolati s={scheda.data} />
-          <Modulo tenantId={tenantId} ricettaId={ricettaId} s={scheda.data} scrive={scrive} />
-          {esporta ? (
-            <ScaricaPdf
-              tenantId={tenantId}
-              richiesta={{ tipo: 'scheda_prodotto', ricettaId }}
-              etichetta={t('scheda.pdf')}
-            />
-          ) : null}
-        </>
+        // F-266: il riepilogo viene prima nel documento e sta a destra, fermo, da 1024 px.
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="min-w-0 lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1">
+            <Calcolati s={scheda.data} />
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            <Modulo tenantId={tenantId} ricettaId={ricettaId} s={scheda.data} scrive={scrive} />
+          </div>
+        </div>
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
 
@@ -70,10 +111,10 @@ function Calcolati({ s }: { s: SchedaProdotto }) {
   const e = s.etichetta;
   return (
     <section
-      className="flex flex-col gap-1 rounded-lg bg-superficie p-4 text-sm"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 text-sm shadow-scheda"
       aria-labelledby="calcolati"
     >
-      <h2 id="calcolati" className="text-lg font-semibold">
+      <h2 id="calcolati" className="text-titolo-sezione">
         {t('scheda.calcolati')}
       </h2>
       <p>
@@ -136,42 +177,44 @@ function Modulo({
     );
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3" aria-labelledby={`${id}-t`}>
-      <h2 id={`${id}-t`} className="text-lg font-semibold">
-        {t('scheda.descrizione')}
-      </h2>
-      <fieldset disabled={!scrive} className="flex flex-col gap-3">
-        {CAMPI_SCHEDA_PRODOTTO.map((c) => (
-          <div key={c} className="flex flex-col gap-1">
-            <label htmlFor={`${id}-${c}`} className="font-medium">
-              {t(`scheda.campi.${c}`)}
-            </label>
-            <textarea
-              id={`${id}-${c}`}
-              rows={2}
-              maxLength={2000}
-              className={classeTesto}
-              aria-describedby={`${id}-${c}-aiuto`}
-              value={campi[c]}
-              onChange={(e) => {
-                setCampi((v) => ({ ...v, [c]: e.target.value }));
-              }}
-            />
-            <p id={`${id}-${c}-aiuto`} className="text-sm text-neutro-700">
-              {t(`scheda.aiuti.${c}`)}
-            </p>
-          </div>
-        ))}
-      </fieldset>
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      {salva.isSuccess ? <AvvisoOk>{t('scheda.salvata')}</AvvisoOk> : null}
-      {scrive ? (
-        <InviaModulo
-          inCorso={salva.isPending}
-          testo={t('scheda.salva')}
-          testoInCorso={t('scheda.salvataggio')}
-        />
-      ) : null}
+    <form noValidate onSubmit={invia} aria-label={t('scheda.descrizione')}>
+      <Scheda className="gap-4">
+        <IntestazioneScheda titolo={t('scheda.descrizione')} />
+        <fieldset disabled={!scrive} className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+          {CAMPI_SCHEDA_PRODOTTO.map((c) => (
+            <div key={c} className="flex flex-col gap-1">
+              <label htmlFor={`${id}-${c}`} className="font-medium md:text-sm">
+                {t(`scheda.campi.${c}`)}
+              </label>
+              <AreaTesto
+                id={`${id}-${c}`}
+                rows={2}
+                maxLength={2000}
+                aria-describedby={`${id}-${c}-aiuto`}
+                value={campi[c]}
+                onChange={(e) => {
+                  setCampi((v) => ({ ...v, [c]: e.target.value }));
+                }}
+              />
+              <p id={`${id}-${c}-aiuto`} className="text-sm text-neutro-600">
+                {t(`scheda.aiuti.${c}`)}
+              </p>
+            </div>
+          ))}
+        </fieldset>
+        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+        {salva.isSuccess ? <AvvisoOk>{t('scheda.salvata')}</AvvisoOk> : null}
+        {scrive ? (
+          <Pulsante
+            type="submit"
+            className="md:min-w-40 md:self-start"
+            disabled={salva.isPending}
+            aria-busy={salva.isPending}
+          >
+            {salva.isPending ? t('scheda.salvataggio') : t('scheda.salva')}
+          </Pulsante>
+        ) : null}
+      </Scheda>
     </form>
   );
 }

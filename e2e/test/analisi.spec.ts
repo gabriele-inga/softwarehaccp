@@ -25,11 +25,15 @@ test('Analisi di laboratorio: stati, scheda con NC, nuova voce ed esito', async 
   await expect(
     page.getByRole('heading', { level: 1, name: 'Analisi di laboratorio' }),
   ).toBeVisible();
-  const tampone = page.getByRole('link', { name: /Tampone piano di lavoro gastronomia/ });
+  // Da 1280 px l'elenco è una tabella, sul telefono righe (F-270).
+  const righe = page
+    .getByRole('main')
+    .getByRole(info.project.name === 'mobile' ? 'listitem' : 'row');
+  const tampone = righe.filter({ hasText: 'Tampone piano di lavoro gastronomia' });
   await expect(tampone).toContainText('Campionamento programmato');
-  const carne = page.getByRole('link', { name: /Carne macinata preparata in sede/ });
+  const carne = righe.filter({ hasText: 'Carne macinata preparata in sede' });
   await expect(carne).toContainText('Ultimo esito non soddisfacente');
-  await expect(page.getByRole('link', { name: /Acqua di rete/ })).toContainText(
+  await expect(righe.filter({ hasText: 'Acqua di rete' })).toContainText(
     'Nessun campionamento programmato',
   );
   const larghezze = await page.evaluate(() => ({
@@ -39,7 +43,7 @@ test('Analisi di laboratorio: stati, scheda con NC, nuova voce ed esito', async 
   expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
 
   // Scheda della carne: avviso, esito non soddisfacente con la sua NC.
-  await carne.click();
+  await carne.getByRole('link').click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Carne macinata preparata in sede' }),
   ).toBeVisible();
@@ -49,6 +53,7 @@ test('Analisi di laboratorio: stati, scheda con NC, nuova voce ed esito', async 
 
   // Nuova voce: pericolo del piano, parametro dagli esempi, nessuna frequenza proposta.
   await page.goBack();
+  await page.getByRole('button', { name: 'Nuova voce del piano' }).click();
   const modulo = page.getByRole('form', { name: 'Nuova voce del piano' });
   const nome = `Tampone E2E ${info.project.name} ${String(info.retry + 1)}`;
   await modulo.getByLabel('Nome (es. tampone banco gastronomia)').fill(nome);

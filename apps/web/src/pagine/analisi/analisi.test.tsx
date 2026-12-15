@@ -227,6 +227,8 @@ describe('analisi di laboratorio', () => {
     expect(await screen.findByText('Carne macinata')).toBeDefined();
     expect(screen.getByText('Ultimo esito non soddisfacente')).toBeDefined();
     expect(screen.getByText('Nessun campionamento programmato')).toBeDefined();
+    expect(screen.queryByRole('form', { name: 'Nuova voce del piano' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova voce del piano' }));
     const modulo = screen.getByRole('form', { name: 'Nuova voce del piano' });
     await within(modulo).findByRole('option', { name: /Escherichia coli · Preparazione/ });
     await accessibile();
@@ -277,6 +279,8 @@ describe('analisi di laboratorio', () => {
         preavvisoGiorni: null,
       });
     });
+    expect(await screen.findByText('Voce aggiunta al piano.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('scheda: NC per l’esito non soddisfacente, esito calcolato, valutazione', async () => {

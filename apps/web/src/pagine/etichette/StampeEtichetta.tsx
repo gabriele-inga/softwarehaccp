@@ -8,7 +8,7 @@ import {
   type FormatoStampa,
   type StampaEtichetta,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,8 +24,6 @@ import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
 import { useFormatiAttivi } from '../etichette-interne/formati.js';
 
-const classeSelect =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const dataOra = (iso: string) =>
   new Date(iso).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -79,13 +77,13 @@ export function StampeEtichetta({
   }
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
       aria-labelledby={`${id}-titolo`}
     >
-      <h2 id={`${id}-titolo`} className="text-lg font-medium">
+      <h2 id={`${id}-titolo`} className="text-titolo-sezione">
         {t('prodotto.titolo')}
       </h2>
-      <p className="text-sm text-neutro-700">{t('prodotto.spiegazione')}</p>
+      <p className="text-sm text-neutro-600">{t('prodotto.spiegazione')}</p>
       {errore ? <AvvisoErrore errore={errore} /> : null}
       {formati.length > 0 && adatti.length === 0 ? (
         <p role="status">
@@ -94,54 +92,56 @@ export function StampeEtichetta({
       ) : null}
       {formati.length === 0 ? <p>{t('nessunFormato')}</p> : null}
       {esclusi.length > 0 && adatti.length > 0 ? (
-        <p className="text-sm text-neutro-700">
+        <p className="text-sm text-neutro-600">
           {t('prodotto.esclusi', { nomi: esclusi.map((f) => f.nome).join(', ') })}
         </p>
       ) : null}
       {!puoStampare ? <p className="text-sm">{t('prodotto.senzaPermesso')}</p> : null}
       {puoStampare && adatti.length > 0 ? (
         <form noValidate onSubmit={invia} className="flex flex-col gap-3">
-          <SceltaFormatoAdatto
-            formati={adatti}
-            valore={formato?.id ?? ''}
-            errore={inviato && !formato}
-            onCambia={setScelto}
-          />
-          <Campo
-            etichetta={t('prodotto.copie')}
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={LIMITI_STAMPA_ETICHETTE.copieMax}
-            value={copie}
-            errori={
-              inviato && !copieValide
-                ? [t('prodotto.copieNonValide', { max: LIMITI_STAMPA_ETICHETTE.copieMax })]
-                : undefined
-            }
-            onChange={(e) => {
-              setCopie(e.target.value);
-            }}
-          />
-          {formato?.tipo === 'foglio' ? (
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_14rem]">
+            <SceltaFormatoAdatto
+              formati={adatti}
+              valore={formato?.id ?? ''}
+              errore={inviato && !formato}
+              onCambia={setScelto}
+            />
             <Campo
-              etichetta={t('prodotto.saltaPosti')}
+              etichetta={t('prodotto.copie')}
               type="number"
               inputMode="numeric"
-              min={0}
-              max={posti - 1}
-              value={salta}
-              aiuto={t('prodotto.aiutoSaltaPosti', { max: posti - 1 })}
+              min={1}
+              max={LIMITI_STAMPA_ETICHETTE.copieMax}
+              value={copie}
               errori={
-                inviato && !saltaValido
-                  ? [t('prodotto.saltaNonValido', { max: posti - 1 })]
+                inviato && !copieValide
+                  ? [t('prodotto.copieNonValide', { max: LIMITI_STAMPA_ETICHETTE.copieMax })]
                   : undefined
               }
               onChange={(e) => {
-                setSalta(e.target.value);
+                setCopie(e.target.value);
               }}
             />
-          ) : null}
+            {formato?.tipo === 'foglio' ? (
+              <Campo
+                etichetta={t('prodotto.saltaPosti')}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={posti - 1}
+                value={salta}
+                aiuto={t('prodotto.aiutoSaltaPosti', { max: posti - 1 })}
+                errori={
+                  inviato && !saltaValido
+                    ? [t('prodotto.saltaNonValido', { max: posti - 1 })]
+                    : undefined
+                }
+                onChange={(e) => {
+                  setSalta(e.target.value);
+                }}
+              />
+            ) : null}
+          </div>
           {stampa.error ? <AvvisoErrore errore={stampa.error} /> : null}
           <Pulsante type="submit" className="self-start" disabled={stampa.isPending}>
             {stampa.isPending ? t('prodotto.inCorso') : t('prodotto.registra')}
@@ -175,14 +175,13 @@ function SceltaFormatoAdatto({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {t('prodotto.formato')}
       </label>
-      <select
+      <Selezione
         id={id}
-        className={classeSelect}
         value={valore}
-        aria-invalid={errore ? true : undefined}
+        errore={errore ?? false}
         onChange={(e) => {
           onCambia(e.target.value);
         }}
@@ -193,7 +192,7 @@ function SceltaFormatoAdatto({
             {f.nome}
           </option>
         ))}
-      </select>
+      </Selezione>
     </div>
   );
 }
@@ -206,7 +205,7 @@ function StatoPdf({ tenantId, exportId }: { tenantId: string; exportId: string }
   const e: Export | undefined = q.data;
   if (!e || e.stato === 'in_coda' || e.stato === 'in_corso')
     return (
-      <span className="text-sm text-neutro-700" role="status">
+      <span className="text-sm text-neutro-600" role="status">
         {t('inPreparazione')}
       </span>
     );
@@ -222,7 +221,7 @@ function StatoPdf({ tenantId, exportId }: { tenantId: string; exportId: string }
       </ApriFile>
     );
   return e.stato === 'errore' ? (
-    <span className="text-sm text-stato-critico">{t('errore')}</span>
+    <span className="text-sm text-tono-critico">{t('errore')}</span>
   ) : null;
 }
 
@@ -244,16 +243,19 @@ function Registro({
   const q = useQuery(queryStampeEtichette(tenantId, ricettaId));
   const [aperta, setAperta] = useState<string | null>(null);
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={`${id}-registro`}>
-      <h3 id={`${id}-registro`} className="font-medium">
+    <section
+      className="flex flex-col gap-2 border-t border-primario/10 pt-4"
+      aria-labelledby={`${id}-registro`}
+    >
+      <h3 id={`${id}-registro`} className="text-titolo-scheda">
         {t('prodotto.registro')}
       </h3>
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
       {q.data && q.data.stampe.length === 0 ? <p>{t('prodotto.nessunaStampa')}</p> : null}
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col divide-y divide-primario/10 text-sm empty:hidden">
         {q.data?.stampe.map((s) => (
-          <li key={s.id} className="flex flex-col gap-2 rounded-md bg-neutro-100 p-2">
-            <span>
+          <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
+            <span className="min-w-48 flex-1">
               {t('prodotto.voce', {
                 quando: dataOra(s.stampataIl),
                 copie: s.copie,
@@ -267,7 +269,7 @@ function Registro({
               <Pulsante
                 type="button"
                 variante="secondario"
-                className="self-start"
+                dimensione="compatto"
                 aria-label={t('prodotto.ristampaDi', { quando: dataOra(s.stampataIl) })}
                 onClick={() => {
                   setAperta(s.id);
@@ -333,7 +335,11 @@ function ModuloRistampa(props: {
     );
   }
   return (
-    <form className="flex flex-col gap-2" onSubmit={invia} noValidate>
+    <form
+      className="flex w-full flex-col gap-3 rounded-md bg-primario/5 p-3"
+      onSubmit={invia}
+      noValidate
+    >
       <Campo
         etichetta={t('prodotto.copie')}
         type="number"
