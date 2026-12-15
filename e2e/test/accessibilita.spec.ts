@@ -188,6 +188,17 @@ for (const schema of ['light', 'dark'] as const) {
         // Oggi
         '/emergenze',
         '/pulizie/storico',
+        // Produzione e lotti
+        '/spedizioni',
+        '/spedizioni/clienti',
+        '/ddt',
+        '/impostazioni/materie-prime',
+        '/food-cost',
+        '/tracciabilita/clienti',
+        '/richiami',
+        '/cruscotto-produzione',
+        '/statistiche',
+        '/codici-lotto',
       ]) {
         await pronta(page, `${t}${p}`);
         const axe = await violazioniAxe(page);

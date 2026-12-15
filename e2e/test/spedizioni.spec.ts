@@ -28,15 +28,22 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   ).toBeVisible();
   const bar = page.getByTestId('cliente-spedizioni').filter({ hasText: 'Bar Centrale (demo)' });
   await expect(bar).toContainText('ordini@bar-centrale.example');
-  await expect(bar).toContainText(/\d+ spedizion[ei]/);
+  // Il numero di spedizioni: solo la cifra nella tabella (F-270), con la parola sul telefono.
+  if (info.project.name === 'mobile') await expect(bar).toContainText(/\d+ spedizion[ei]/);
+  else await expect(bar.getByRole('cell', { name: /^\d+$/ })).toBeVisible();
 
   // Spedizioni: quella dei dati demo e una nuova.
-  await page.getByRole('main').getByRole('link', { name: 'Spedizioni', exact: true }).click();
+  // F-270: si passa dalla scheda sopra il contenuto, il collegamento nella pagina non c'è più.
+  await page
+    .getByTestId('schede-voce')
+    .getByRole('link', { name: 'Spedizioni', exact: true })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'Spedizioni' })).toBeVisible();
   const elenco = page.getByTestId('spedizione');
   await expect(elenco.filter({ hasText: 'DDT 1/2026 (demo)' })).toContainText('RAV-PROVA-1');
 
   const documento = `DDT E2E ${info.project.name} ${Date.now()}`;
+  await page.getByRole('button', { name: 'Nuova spedizione' }).click();
   const modulo = page.getByRole('form', { name: 'Nuova spedizione' });
   await modulo.getByLabel('Cliente').selectOption({ label: 'Gastronomia Rossi (demo) (Asti)' });
   const lotto = modulo.getByLabel('Lotto 1');
@@ -48,7 +55,8 @@ test('Spedizioni: clienti, nuova spedizione di un lotto e spedizioni a valle', a
   await modulo.getByLabel(/Quantità spedita/).fill('1');
   await modulo.getByLabel(/Documento di trasporto/).fill(documento);
   await modulo.getByRole('button', { name: 'Registra la spedizione' }).click();
-  await expect(modulo.getByText('Spedizione registrata.')).toBeVisible();
+  await expect(page.getByText('Spedizione registrata.')).toBeVisible();
+  await expect(modulo).toHaveCount(0);
   const nuova = elenco.filter({ hasText: documento });
   await expect(nuova).toContainText('Gastronomia Rossi (demo)');
   await expect(nuova).toContainText('lotto RAV-PROVA-1 · 1 pz');

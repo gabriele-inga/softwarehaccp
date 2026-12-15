@@ -4,7 +4,6 @@ export const testiCruscottoProduzione = {
     titolo: 'Cruscotto di produzione',
     spiegazione:
       'Lotti, spedizioni, richiami e scadenze della sede a colpo d’occhio. I conteggi “ultimi 30 giorni” includono oggi.',
-    caricamento: 'Caricamento del cruscotto…',
     indicatori: 'Indicatori',
     prodottiAttivi: 'Prodotti attivi',
     lottiProdotti: 'Lotti prodotti (30 giorni)',
@@ -37,12 +36,18 @@ export const testiCruscottoProduzione = {
     nonConfrontabili_one: '1 lotto con un’altra unità o senza quantità, non sommato',
     nonConfrontabili_other: '{{count}} lotti con un’altra unità o senza quantità, non sommati',
     vaiSottoScorta: 'Elenco delle materie sotto scorta',
-    azioni: 'Azioni rapide',
-    nuovoLotto: 'Lotti di produzione',
-    nuovaSpedizione: 'Spedizioni',
-    tracciabilita: 'Tracciabilità e simulazione di richiamo',
-    registroRichiami: 'Registro dei richiami',
-    lottiMaterie: 'Lotti delle materie prime',
-    statistiche: 'Statistiche',
+    elencoSottoScorta: 'Elenco',
+    // F-270: indicatori come nel cruscotto principale, «Nuovo lotto» nel pannello.
+    nuovoLotto: 'Nuovo lotto',
+    apri: {
+      prodottiAttivi: 'Prodotti attivi: apri ricette e prodotti',
+      lottiProdotti: 'Lotti prodotti: apri i lotti di produzione',
+      spedizioni: 'Spedizioni degli ultimi 30 giorni: apri le spedizioni',
+      lottiMateriaDisponibili: 'Lotti di materie prime: apri i lotti in giacenza',
+      richiamiAperti: 'Richiami e ritiri aperti: apri il registro',
+      lottiBloccati: 'Lotti bloccati: apri i lotti di produzione',
+    },
+    tuttiLotti: 'Mostra tutti i {{n}} lotti',
+    nessunLottoProdotto: 'Nessun lotto prodotto in questi giorni.',
   },
 } as const;

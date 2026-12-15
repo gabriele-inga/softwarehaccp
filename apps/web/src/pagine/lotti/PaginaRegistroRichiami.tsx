@@ -1,14 +1,22 @@
-import { durataLeggibile, type DettaglioRichiamo, type VoceRichiamo } from '@haccp/shared';
+import {
+  durataLeggibile,
+  TIPI_RICHIAMO,
+  type DettaglioRichiamo,
+  type VoceRichiamo,
+} from '@haccp/shared';
 import {
   Badge,
   classi,
-  classiRigaElenco,
   ContenitorePagina,
   IntestazionePagina,
+  IntestazioneScheda,
   Pulsante,
+  Scheda,
+  Selezione,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { ChevronRight, FileText, Printer, Timer } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
@@ -16,16 +24,33 @@ import { queryRichiami, queryRichiamo, useRichiami } from '../../api/richiami.js
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
+import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazioneControlli } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
-import { Report } from './PaginaRichiamo.js';
+import { SottotitoloElenco, stampaSoloContenuto } from './comune-elenco.js';
+import { Report } from './ReportTracciabilita.js';
+import { contiene, ricercaRichiami, type RicercaRichiami } from './ricerca.js';
 
 const rottaElenco = getRouteApi('/t/$tenantId/richiami');
 const rottaDettaglio = getRouteApi('/t/$tenantId/richiami/$richiamoId');
-const classeVoce = classi(classiRigaElenco, 'flex-col items-start justify-center gap-0.5');
-const classeLink = 'flex min-h-tocco items-center self-start font-medium text-accento underline';
-/** Classe aggiunta al body durante la stampa: resta visibile solo il report. */
-const CLASSE_BODY_STAMPA = 'print:invisible';
 const quando = (iso: string) => new Date(iso).toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
+const quandoBreve = (iso: string) =>
+  new Date(iso).toLocaleString('it-IT', {
+    timeZone: 'Europe/Rome',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
 
 function StatoRichiamo({ r }: { r: VoceRichiamo }) {
   const { t } = useTranslation('richiami');
@@ -36,52 +61,183 @@ function StatoRichiamo({ r }: { r: VoceRichiamo }) {
   );
 }
 
-/** F-244: registro di simulazioni, ritiri e richiami della sede. */
+/**
+ * F-244: registro di simulazioni, ritiri e richiami della sede. F-270: tabella con la barra
+ * strumenti; una voce si apre dalla tracciabilità fino ai clienti, non da qui.
+ */
 export function PaginaRegistroRichiami() {
   const { t } = useTranslation('richiami');
   const { tenantId } = rottaElenco.useParams();
+  const navigate = rottaElenco.useNavigate();
+  const [filtri, setFiltri] = useState<RicercaRichiami>(rottaElenco.useSearch());
+  const cambia = (nuovi: { cerca?: string; tipo?: string }) => {
+    const puliti = ricercaRichiami({ ...filtri, ...nuovi });
+    setFiltri(puliti);
+    void navigate({ search: puliti, replace: true });
+  };
   const { sede } = useSedeCorrente(tenantId);
   const elenco = useQuery({
     ...queryRichiami(tenantId, sede?.id ?? ''),
     enabled: Boolean(sede),
   });
-  const richiami = elenco.data?.richiami ?? [];
+  const tutti = elenco.data?.richiami;
+  const voci = tutti?.filter(
+    (r) =>
+      (!filtri.tipo || r.tipo === filtri.tipo) &&
+      contiene(filtri.cerca ?? '', [r.origineCodice, r.motivo, r.apertoDa, r.esito]),
+  );
+  const dettaglio = (r: VoceRichiamo) => ({
+    to: '/t/$tenantId/richiami/$richiamoId' as const,
+    params: { tenantId, richiamoId: r.id },
+  });
+  const nomeDi = (r: VoceRichiamo) =>
+    t('apriDi', {
+      tipo: t(`tipi.${r.tipo}`),
+      codice: r.origineCodice,
+      data: quando(r.apertoIl),
+    });
+
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
-      <p className="text-neutro-600">{t('spiegazione')}</p>
-      <p className="text-sm text-neutro-600">{t('comeAprire')}</p>
-      <Link to="/t/$tenantId/tracciabilita/clienti" params={{ tenantId }} className={classeLink}>
-        {t('vaiTracciabilita')}
-      </Link>
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          sede ? (
+            <SottotitoloElenco
+              sede={sede.nome}
+              conteggio={voci ? t('conteggio', { count: voci.length }) : null}
+            />
+          ) : undefined
+        }
+      />
+      <BarraStrumenti
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca ?? '',
+          onCambia: (cerca) => {
+            cambia({ cerca });
+          },
+        }}
+        filtri={
+          <FiltroBarra etichetta={t('filtroTipo')}>
+            <Selezione
+              className="md:w-60"
+              value={filtri.tipo ?? ''}
+              onChange={(e) => {
+                cambia({ tipo: e.target.value });
+              }}
+            >
+              <option value="">{t('tuttiTipi')}</option>
+              {TIPI_RICHIAMO.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipi.${x}`)}
+                </option>
+              ))}
+            </Selezione>
+          </FiltroBarra>
+        }
+        filtriAttivi={filtri.tipo ? 1 : 0}
+        onTogliFiltri={() => {
+          cambia({ tipo: '' });
+        }}
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+            <p>{t('comeAprire')}</p>
+          </Aiuto>
+        }
+      />
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {elenco.isSuccess && richiami.length === 0 ? <p>{t('nessuno')}</p> : null}
-      {richiami.length > 0 ? (
-        <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda">
-          {richiami.map((r) => (
-            <li key={r.id} data-testid="voce-richiamo">
-              <Link
-                to="/t/$tenantId/richiami/$richiamoId"
-                params={{ tenantId, richiamoId: r.id }}
-                className={classeVoce}
-              >
-                <span className="flex flex-wrap items-center gap-2 font-medium">
-                  {t('voce', { tipo: t(`tipi.${r.tipo}`), codice: r.origineCodice })}
-                  <StatoRichiamo r={r} />
-                </span>
-                <span className="text-sm text-neutro-600">
-                  {t('dettaglioVoce', { data: quando(r.apertoIl), nome: r.apertoDa })}
-                  {r.durataSecondi !== null
-                    ? ` · ${t('durata', { durata: durataLeggibile(r.durataSecondi) })}`
-                    : ''}
-                  {r.lottiBloccati > 0
-                    ? ` · ${t('lottiBloccati', { count: r.lottiBloccati })}`
-                    : ''}
-                </span>
+      {sede && elenco.isPending ? <AttesaElenco /> : null}
+      {tutti?.length === 0 ? (
+        <ElencoVuoto
+          illustrazione={<IllustrazioneControlli className="w-20 shrink-0 md:w-24" />}
+          titolo={t('nessuno')}
+          testo={t('comeAprire')}
+          azione={
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/tracciabilita/clienti" params={{ tenantId }}>
+                {t('vaiTracciabilita')}
               </Link>
-            </li>
-          ))}
-        </ul>
+            </Pulsante>
+          }
+        />
+      ) : voci?.length === 0 ? (
+        <ElencoVuoto titolo={t('nessunoConFiltri')} testo={t('senzaRisultati')} />
+      ) : null}
+      {voci && voci.length > 0 ? (
+        <TabellaElenco
+          etichetta={t('titolo')}
+          idProva="voce-richiamo"
+          voci={voci}
+          chiave={(r) => r.id}
+          colonne={[
+            {
+              id: 'tipo',
+              titolo: t('colonne.tipo'),
+              className: 'w-[24%]',
+              cella: (r) => (
+                <>
+                  <Link {...dettaglio(r)} aria-label={nomeDi(r)} className={classeApriInTabella}>
+                    {t(`tipi.${r.tipo}`)}
+                  </Link>
+                  <span className="block text-neutro-600 tabular-nums">
+                    {t('lottoRiga', { codice: r.origineCodice })}
+                  </span>
+                </>
+              ),
+            },
+            { id: 'motivo', titolo: t('colonne.motivo'), cella: (r) => r.motivo },
+            {
+              id: 'apertoIl',
+              titolo: t('colonne.apertoIl'),
+              className: 'w-40 tabular-nums',
+              cella: (r) => (
+                <>
+                  <span className="whitespace-nowrap">{quandoBreve(r.apertoIl)}</span>
+                  <span className="block text-neutro-600">{r.apertoDa}</span>
+                </>
+              ),
+            },
+            {
+              id: 'durata',
+              titolo: t('colonne.durata'),
+              className: 'w-24 tabular-nums',
+              cella: (r) =>
+                r.durataSecondi === null ? <CellaVuota /> : durataLeggibile(r.durataSecondi),
+            },
+            {
+              id: 'bloccati',
+              titolo: t('colonne.bloccati'),
+              className: 'w-32 text-right tabular-nums',
+              cella: (r) => r.lottiBloccati,
+            },
+            {
+              id: 'stato',
+              titolo: t('colonne.stato'),
+              className: 'w-24',
+              cella: (r) => <StatoRichiamo r={r} />,
+            },
+          ]}
+          riga={(r) => (
+            <ContenutoRiga
+              nome={t('voce', { tipo: t(`tipi.${r.tipo}`), codice: r.origineCodice })}
+              stato={<StatoRichiamo r={r} />}
+              dati={[
+                t('dettaglioVoce', { data: quandoBreve(r.apertoIl), nome: r.apertoDa }),
+                r.durataSecondi !== null &&
+                  t('durata', { durata: durataLeggibile(r.durataSecondi) }),
+                r.lottiBloccati > 0 && t('lottiBloccati', { count: r.lottiBloccati }),
+              ]}
+            >
+              <span className="text-sm [overflow-wrap:anywhere]">{r.motivo}</span>
+            </ContenutoRiga>
+          )}
+          apri={(r, proprieta) => <Link {...dettaglio(r)} aria-label={nomeDi(r)} {...proprieta} />}
+          onApri={(r) => {
+            void navigate(dettaglio(r));
+          }}
+        />
       ) : null}
     </ContenitorePagina>
   );
@@ -102,9 +258,12 @@ function Cronometro({ apertoIl }: { apertoIl: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `calcola` dipende solo da apertoIl
   }, [apertoIl]);
   return (
-    <p className="font-medium tabular-nums" role="timer">
-      {t('cronometro', { durata: durataLeggibile(secondi) })}
-    </p>
+    <div className="flex items-center gap-2.5 rounded-lg bg-superficie px-4 py-3 shadow-scheda">
+      <Timer aria-hidden="true" className="size-5 shrink-0 text-accento" />
+      <p className="font-semibold tabular-nums" role="timer">
+        {t('cronometro', { durata: durataLeggibile(secondi) })}
+      </p>
+    </div>
   );
 }
 
@@ -112,7 +271,8 @@ function Testata({ r }: { r: DettaglioRichiamo }) {
   const { t } = useTranslation('richiami');
   return (
     <section className="flex flex-col gap-1 rounded-lg bg-superficie p-4 shadow-scheda">
-      <h2 className="flex flex-wrap items-center gap-2 text-titolo-sezione">
+      {/* A schermo tipo e stato sono già il titolo della pagina; sulla carta servono qui. */}
+      <h2 className="hidden flex-wrap items-center gap-2 text-titolo-sezione print:flex">
         {t(`tipi.${r.tipo}`)}
         <StatoRichiamo r={r} />
       </h2>
@@ -139,10 +299,12 @@ function Chiusura({
   tenantId,
   sedeId,
   richiamoId,
+  onChiuso,
 }: {
   tenantId: string;
   sedeId: string;
   richiamoId: string;
+  onChiuso: () => void;
 }) {
   const { t } = useTranslation('richiami');
   const { chiudi } = useRichiami(tenantId, sedeId);
@@ -150,18 +312,17 @@ function Chiusura({
   function invia(e: FormEvent) {
     e.preventDefault();
     if (!esito.trim()) return;
-    chiudi.mutate({ id: richiamoId, esito: esito.trim() });
+    chiudi.mutate({ id: richiamoId, esito: esito.trim() }, { onSuccess: onChiuso });
   }
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda print:hidden"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
       aria-labelledby="chiusura-richiamo"
     >
       <h2 id="chiusura-richiamo" className="text-titolo-sezione">
         {t('chiudi')}
       </h2>
       <p className="text-sm text-neutro-600">{t('aiutoChiudi')}</p>
-      {chiudi.isSuccess ? <AvvisoOk>{t('chiusoOk')}</AvvisoOk> : null}
       {chiudi.error ? <AvvisoErrore errore={chiudi.error} /> : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-3">
         <Campo
@@ -173,7 +334,7 @@ function Chiusura({
             setEsito(e.target.value);
           }}
         />
-        <Pulsante type="submit" className="self-start" disabled={chiudi.isPending || !esito.trim()}>
+        <Pulsante type="submit" disabled={chiudi.isPending || !esito.trim()}>
           {t('bottoneChiudi')}
         </Pulsante>
       </form>
@@ -181,7 +342,10 @@ function Chiusura({
   );
 }
 
-/** F-244: un richiamo con l'albero salvato, cronometro, chiusura con esito e stampa. */
+/**
+ * F-244: un richiamo con l'albero salvato, cronometro, chiusura con esito e stampa. F-270: il
+ * report a sinistra e, da 1024 px, cronometro, avvisi e chiusura a destra (prima sul telefono).
+ */
 export function PaginaDettaglioRichiamo() {
   const { t } = useTranslation('richiami');
   const { tenantId, richiamoId } = rottaDettaglio.useParams();
@@ -191,50 +355,80 @@ export function PaginaDettaglioRichiamo() {
     ...queryRichiamo(tenantId, sede?.id ?? '', richiamoId),
     enabled: Boolean(sede),
   });
+  const [appenaChiuso, setAppenaChiuso] = useState(false);
   const r = dettaglio.data;
   const approva = contesto.data?.permessi.richiami.approvazione ?? false;
+  const corre = r?.tipo === 'simulazione' && !r.chiusoIl;
+  const daChiudere = approva && r && !r.chiusoIl;
+  const diLato = corre || r?.tipo === 'richiamo' || daChiudere;
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={sede?.nome} />
-      <Link
-        to="/t/$tenantId/richiami"
-        params={{ tenantId }}
-        className={classi(classeLink, 'print:hidden')}
-      >
-        {t('indietro')}
-      </Link>
-      {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
-      {r && sede ? (
-        <>
-          <div className="flex flex-col gap-3 print:hidden">
-            {r.tipo === 'simulazione' && !r.chiusoIl ? <Cronometro apertoIl={r.apertoIl} /> : null}
-            <Pulsante
-              variante="secondario"
-              className="self-start"
-              onClick={() => {
-                document.body.classList.add(CLASSE_BODY_STAMPA);
-                try {
-                  window.print();
-                } finally {
-                  document.body.classList.remove(CLASSE_BODY_STAMPA);
-                }
-              }}
-            >
-              {t('stampa')}
-            </Pulsante>
-          </div>
-          {r.tipo === 'richiamo' ? <LinkAvvisi tenantId={tenantId} richiamoId={r.id} /> : null}
-          <Report
-            a={r.albero}
-            simulazione={r.tipo === 'simulazione'}
-            tenantId={tenantId}
-            generatoIl={r.apertoIl}
-            testa={<Testata r={r} />}
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={r ? t(`tipi.${r.tipo}`) : t('titolo')}
+        sottotitolo={
+          r && sede ? `${sede.nome} · ${t('lottoRiga', { codice: r.origineCodice })}` : sede?.nome
+        }
+        accessori={r ? <StatoRichiamo r={r} /> : null}
+        indietro={
+          <Indietro
+            nome={t('indietro')}
+            collegamento={<Link to="/t/$tenantId/richiami" params={{ tenantId }} />}
           />
-          {approva && !r.chiusoIl ? (
-            <Chiusura tenantId={tenantId} sedeId={sede.id} richiamoId={r.id} />
+        }
+        azioni={
+          r ? (
+            <AzioniPagina
+              azioni={[
+                {
+                  id: 'stampa',
+                  Icona: Printer,
+                  etichetta: t('stampa'),
+                  spiegazione: t('spiegazioneStampa'),
+                  onScegli: stampaSoloContenuto,
+                },
+              ]}
+            />
+          ) : null
+        }
+      />
+      {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
+      {sede && dettaglio.isPending ? <AttesaElenco /> : null}
+      {appenaChiuso && r?.chiusoIl ? <AvvisoOk>{t('chiusoOk')}</AvvisoOk> : null}
+      {r && sede ? (
+        <div
+          className={classi(
+            'flex flex-col gap-4',
+            diLato &&
+              'lg:grid lg:grid-cols-[minmax(0,1fr)_17.5rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem]',
+          )}
+        >
+          {diLato ? (
+            <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 print:hidden">
+              {corre ? <Cronometro apertoIl={r.apertoIl} /> : null}
+              {r.tipo === 'richiamo' ? <LinkAvvisi tenantId={tenantId} richiamoId={r.id} /> : null}
+              {daChiudere ? (
+                <Chiusura
+                  tenantId={tenantId}
+                  sedeId={sede.id}
+                  richiamoId={r.id}
+                  onChiuso={() => {
+                    setAppenaChiuso(true);
+                  }}
+                />
+              ) : null}
+            </div>
           ) : null}
-        </>
+          <div className={classi('min-w-0', diLato && 'lg:col-start-1 lg:row-start-1')}>
+            <Report
+              a={r.albero}
+              simulazione={r.tipo === 'simulazione'}
+              tenantId={tenantId}
+              generatoIl={r.apertoIl}
+              testa={<Testata r={r} />}
+              affiancato={!diLato}
+            />
+          </div>
+        </div>
       ) : null}
     </ContenitorePagina>
   );
@@ -244,17 +438,20 @@ export function PaginaDettaglioRichiamo() {
 function LinkAvvisi({ tenantId, richiamoId }: { tenantId: string; richiamoId: string }) {
   const { t } = useTranslation('avvisiRichiamo');
   return (
-    <div className="flex flex-wrap gap-x-4 print:hidden">
+    <Scheda className="gap-1">
+      <IntestazioneScheda titolo={t('titoloGruppo')} />
       {(['richiamo', 'revoca'] as const).map((tipo) => (
         <Link
           key={tipo}
           to="/t/$tenantId/richiami/$richiamoId/avviso/$tipo"
           params={{ tenantId, richiamoId, tipo }}
-          className={classeLink}
+          className="-mx-2 flex min-h-tocco items-center gap-2.5 rounded-md px-2 font-medium text-neutro-900 hover:bg-primario/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento md:min-h-10 md:text-sm"
         >
-          {t(`apri.${tipo}`)}
+          <FileText aria-hidden="true" className="size-4.5 shrink-0 text-accento" />
+          <span className="min-w-0 flex-1">{t(`apri.${tipo}`)}</span>
+          <ChevronRight aria-hidden="true" className="size-4.5 shrink-0 text-neutro-600" />
         </Link>
       ))}
-    </div>
+    </Scheda>
   );
 }

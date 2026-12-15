@@ -7,7 +7,7 @@ export const testiRichiami = {
     nessuno: 'Nessuna simulazione, ritiro o richiamo registrato.',
     comeAprire:
       'Si apre dalla tracciabilità fino ai clienti: cerca il lotto e usa «Apri nel registro».',
-    vaiTracciabilita: 'Tracciabilità fino ai clienti',
+    vaiTracciabilita: 'Cerca il lotto',
     tipi: {
       simulazione: 'Simulazione di richiamo',
       ritiro: 'Ritiro dal mercato (clienti)',
@@ -30,11 +30,32 @@ export const testiRichiami = {
     // Apertura (dalla pagina della tracciabilità)
     apri: 'Apri nel registro',
     aiutoApri:
-      'Registra una simulazione, un ritiro o un richiamo partendo da questo lotto: l’elenco dei lotti e dei clienti qui sopra viene salvato nel registro.',
+      'Registra una simulazione, un ritiro o un richiamo partendo da questo lotto: l’elenco dei lotti e dei clienti coinvolti viene salvato nel registro.',
     tipo: 'Tipo',
     motivo: 'Motivo',
     bottoneApri: 'Apri',
     conferma: 'Aprire «{{tipo}}»? I lotti coinvolti verranno bloccati.',
+    // F-270: modulo nel pannello laterale, elenco con barra strumenti.
+    confermoApertura: 'Confermo: blocca i lotti coinvolti',
+    aperturaInCorso: 'Apertura…',
+    erroreMotivo: 'Scrivi il motivo.',
+    conteggio_one: '{{count}} voce',
+    conteggio_other: '{{count}} voci',
+    cerca: 'Cerca lotto, motivo o persona',
+    filtroTipo: 'Tipo',
+    tuttiTipi: 'Tutti',
+    colonne: {
+      tipo: 'Tipo e lotto',
+      motivo: 'Motivo',
+      apertoIl: 'Aperto il',
+      durata: 'Durata',
+      bloccati: 'Lotti bloccati',
+      stato: 'Stato',
+    },
+    lottoRiga: 'lotto {{codice}}',
+    apriDi: '{{tipo}} · lotto {{codice}}, aperto il {{data}}',
+    nessunoConFiltri: 'Nessuna voce con questi filtri.',
+    senzaRisultati: 'Prova con un’altra parola o togli i filtri.',
     // Dettaglio
     indietro: 'Registro dei richiami',
     apertoIl: 'Aperto il {{data}} da {{nome}}',
@@ -49,6 +70,7 @@ export const testiRichiami = {
     esito: 'Esito',
     bottoneChiudi: 'Chiudi con questo esito',
     chiusoOk: 'Chiuso.',
-    stampa: 'Stampa o salva in PDF',
+    stampa: 'Stampa',
+    spiegazioneStampa: 'Il report con il riquadro delle firme, su carta o in PDF.',
   },
 };

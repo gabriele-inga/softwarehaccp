@@ -119,6 +119,17 @@ const prodotti = [
   },
 ];
 
+/** Testo con gli spazi semplici (quello prima di «€» è indivisibile). */
+const piano = (e: HTMLElement) => e.textContent.replace(/\s+/g, ' ');
+/** Da 1280 px: la barra con i filtri in linea e l'elenco come tabella (F-270). */
+function schermoLargo() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 let corpi: { k: string; corpo: unknown }[] = [];
 function rispondi(anagrafica = 'scrittura') {
   fetchFinto.mockImplementation((url, init) => {
@@ -149,15 +160,16 @@ describe('food cost', () => {
     expect(voci).toHaveLength(2);
     const pasta = voci[0];
     if (!pasta) throw new Error('voce');
-    expect(within(pasta).getByText('Costo per kg: 2,42 €')).toBeDefined();
-    expect(within(pasta).getByText('Margine 19,4 %')).toBeDefined();
-    expect(within(pasta).getByText('Prezzo consigliato 6,65 €')).toBeDefined();
+    for (const testo of ['Costo per kg: 2,42 €', 'Margine 19,4 %', 'Prezzo consigliato 6,65 €'])
+      expect(piano(pasta)).toContain(testo);
     expect(within(pasta).getByText('Sotto obiettivo')).toBeDefined();
     const salata = voci[1];
     if (!salata) throw new Error('voce');
-    expect(within(salata).getByText('Costo non calcolabile')).toBeDefined();
+    expect(piano(salata)).toContain('Costo non calcolabile');
     expect(within(salata).getByText('Mancano costo o peso di: Sale')).toBeDefined();
 
+    // F-270: sul telefono il filtro sta nel pannellino «Filtri».
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Mostra'), { target: { value: 'incompleti' } });
     expect(screen.getAllByTestId('food-cost')).toHaveLength(1);
     expect(screen.getByText('Pasta salata')).toBeDefined();
@@ -167,8 +179,8 @@ describe('food cost', () => {
 
     const prima = screen.getAllByTestId('food-cost')[0];
     if (!prima) throw new Error('voce');
-    fireEvent.click(within(prima).getByRole('button', { name: 'Parametri' }));
-    const modulo = within(prima).getByRole('form', { name: 'Parametri' });
+    fireEvent.click(within(prima).getByRole('button', { name: 'Parametri di Pasta fresca' }));
+    const modulo = await screen.findByRole('form', { name: 'Parametri di Pasta fresca' });
     expect((within(modulo).getByLabelText('IVA (%)') as HTMLInputElement).value).toBe('10');
     fireEvent.change(within(modulo).getByLabelText('Manodopera (€/kg)'), {
       target: { value: '1,5' },
@@ -187,19 +199,44 @@ describe('food cost', () => {
       });
     });
     expect(await screen.findByText('Parametri salvati.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('F-270: tabella con i numeri a destra, ricerca e filtro nell’URL', async () => {
+    schermoLargo();
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/food-cost`);
+    const tabella = await screen.findByRole('table', { name: 'Food cost' });
+    const riga = within(tabella).getByRole('row', { name: /Pasta fresca/ });
+    // L'ultima cella ha solo il pulsante dei parametri.
+    const celle = within(riga).getAllByRole('cell').slice(0, 5).map(piano);
+    expect(celle).toEqual(['1,42 €/kg', '2,42 € / kg', '47,2 %', '19,4 %', '6,65 €']);
+    const costo = within(tabella).getByRole('columnheader', { name: 'Costo' });
+    expect(costo.className).toContain('text-right');
+    fireEvent.change(screen.getByLabelText('Cerca prodotto'), { target: { value: 'salata' } });
+    expect(within(tabella).getAllByRole('row')).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText('Mostra'), { target: { value: 'sottoObiettivo' } });
+    expect(await screen.findByText('Nessun prodotto in questo elenco.')).toBeDefined();
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ cerca: 'salata', mostra: 'sottoObiettivo' });
+    });
+    // La spiegazione lunga sta nell'aiuto.
+    expect(screen.queryByText(/Costo delle materie prime dalla ricetta/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Aiuto: Food cost' }));
+    expect(await screen.findByText(/Costo delle materie prime dalla ricetta/)).toBeDefined();
   });
 
   it('con anagrafica in gestione i parametri ci sono', async () => {
     rispondi('gestione');
     await apriPagina(`/t/${T}/food-cost`);
     await screen.findAllByTestId('food-cost');
-    expect(screen.getAllByRole('button', { name: 'Parametri' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Parametri di/ })).toHaveLength(2);
   });
 
   it('in sola lettura niente parametri', async () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/food-cost`);
     await screen.findAllByTestId('food-cost');
-    expect(screen.queryByRole('button', { name: 'Parametri' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Parametri/ })).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Statistiche: produzione, consumi con valore, clienti', async ({ page }) => {
+test('Statistiche: produzione, consumi con valore, clienti', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('marco@esempio.it');
@@ -25,8 +25,12 @@ test('Statistiche: produzione, consumi con valore, clienti', async ({ page }) =>
     tabella.getByRole('cell', { name: 'Ravioli ricotta e mozzarella (demo)' }).first(),
   ).toBeVisible();
   await expect(tabella.getByRole('cell', { name: 'Totale' })).toBeVisible();
-  await expect(page.getByText('Scarica il CSV')).toBeVisible();
+  // F-270: azioni come icone nella barra strumenti, nel menu «⋯» sul telefono.
+  const menu = page.getByRole('button', { name: 'Altre azioni' });
+  if (info.project.name === 'mobile') await menu.click();
+  await expect(page.getByRole('button', { name: 'Scarica CSV' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Stampa' })).toBeVisible();
+  if (info.project.name === 'mobile') await page.keyboard.press('Escape');
 
   await page.getByLabel('Statistica').selectOption('consumi');
   const mozzarella = tabella.getByRole('row').filter({ hasText: 'Mozzarella (demo)' });

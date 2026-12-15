@@ -7,22 +7,14 @@ import { Avviso, Badge, CorpoPannello, PannelloLaterale, Pulsante } from '@haccp
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, GitBranch } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryLottoProduzione, useLottiProduzione } from '../../api/lotti-produzione.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { useTestiPannello } from '../../componenti/elenco/PannelloModulo.js';
+import { Dato } from './comune-elenco.js';
 import { CampoSelezione, dataIt, num, TONI_LOTTO } from './comune-produzione.js';
 import { ErroreLottoProduzione } from './ErroreLottoProduzione.js';
-
-function Dato({ etichetta, children }: { etichetta: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <dt className="text-sm text-neutro-600">{etichetta}</dt>
-      <dd className="font-medium [overflow-wrap:anywhere] tabular-nums md:text-sm">{children}</dd>
-    </div>
-  );
-}
 
 /**
  * F-204: dettaglio del lotto: lotti consumati a monte, spedizioni a valle e, a chi approva, il
