@@ -9,7 +9,10 @@ import {
   cercaFornitori,
   cercaLotti,
   cercaMateriePrime,
+  cercaNonConformita,
+  cercaPersone,
   cercaPreparazioni,
+  cercaPuntiControllo,
   cercaRicette,
   elencoCategorie,
   elencoSedi,
@@ -103,6 +106,30 @@ export const FONTI_RICERCA: readonly FonteRicerca[] = [
       const categorie = categorieVisibili(ctx, await elencoCategorie(tx)).map((c) => c.id);
       return cercaDocumenti(tx, q, { sedi, aziendali, categorie }, limite);
     },
+  },
+  {
+    // Collaudo M-09 (F-051): non conformità per codice o titolo, nelle sedi in cui si leggono.
+    tipo: 'non_conformita',
+    cerca: async (tx, ctx, q, limite) => {
+      const sedi = await sediConsentite(tx, ctx, (s) => can(ctx, 'nc', 'lettura', s));
+      return (await cercaNonConformita(tx, q, sedi, limite)).map(conCodice);
+    },
+  },
+  {
+    // Collaudo M-09 (F-028): punti di controllo, letti da chi legge i registri della sede.
+    tipo: 'punto_controllo',
+    cerca: async (tx, ctx, q, limite) => {
+      const sedi = await sediConsentite(tx, ctx, (s) => can(ctx, 'registri', 'lettura', s));
+      return cercaPuntiControllo(tx, q, sedi, limite);
+    },
+  },
+  {
+    // Collaudo M-09 (F-020): persone dell'azienda, solo per chi può vedere le persone.
+    tipo: 'persona',
+    cerca: async (tx, ctx, q, limite) =>
+      consentito(() => richiedi(ctx, 'utenti', 'lettura'))
+        ? cercaPersone(tx, ctx.tenantId, q, limite)
+        : [],
   },
   // ── fine corsia A ──
   // ── corsia B ──

@@ -229,6 +229,15 @@ export const schemaTracciabilita = z
 export type Tracciabilita = z.infer<typeof schemaTracciabilita>;
 
 /**
+ * Collaudo M-04: lotto scaduto = data indicata (scadenza o TMC) prima di `oggi` (`AAAA-MM-GG`,
+ * giorno locale Europe/Rome). Stessa regola della proposta FEFO (`proponiFefo`): il lotto vale
+ * fino al giorno indicato compreso. Nessun preavviso: quello lo decide l'azienda altrove.
+ */
+export function lottoScaduto(scadenza: string | null, oggi: string): boolean {
+  return scadenza !== null && scadenza < oggi;
+}
+
+/**
  * F-241: scadenza proposta al ricevimento = data di ricevimento (`AAAA-MM-GG`) + durata in giorni.
  * Solo una proposta per la UI (modificabile); senza durata nessuna proposta.
  */

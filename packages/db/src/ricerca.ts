@@ -3,17 +3,34 @@
  * cerca un tipo di risultato con `ILIKE` e un limite; i permessi li verifica il chiamante, che
  * passa le sedi consentite per i dati di sede.
  */
-import { and, asc, desc, eq, ilike, inArray, isNull, or, sql, type AnyColumn } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+  type AnyColumn,
+} from 'drizzle-orm';
 import type { Tx } from './client.js';
 import {
   categoriaDocumento,
   documento,
   fornitore,
+  locale,
   lotto,
   materiaPrima,
+  membership,
+  nonConformita,
   preparazione,
+  puntoControllo,
   ricetta,
   sede,
+  utente,
 } from './schema.js';
 
 /** I caratteri jolly di LIKE valgono come lettere. */
@@ -183,4 +200,115 @@ export async function cercaDocumenti(
     dettaglio: r.categoria,
     sedeId: r.sedeId,
   }));
+}
+
+/**
+ * Collaudo M-09: non conformità per codice o titolo, nelle sedi date (le più recenti prima).
+ * Seconda riga: "codice · sede".
+ */
+export async function cercaNonConformita(
+  tx: Tx,
+  q: string,
+  sedi: readonly string[],
+  limite: number,
+): Promise<(VoceRicercaDb & { codice: string; sede: string })[]> {
+  if (sedi.length === 0) return [];
+  const righe = await tx
+    .select({
+      id: nonConformita.id,
+      titolo: nonConformita.titolo,
+      codice: nonConformita.codice,
+      sedeId: nonConformita.sedeId,
+      sede: sede.nome,
+    })
+    .from(nonConformita)
+    .innerJoin(sede, eq(sede.id, nonConformita.sedeId))
+    .where(
+      and(
+        inArray(nonConformita.sedeId, [...sedi]),
+        or(ilike(nonConformita.codice, contiene(q)), ilike(nonConformita.titolo, contiene(q))),
+      ),
+    )
+    .orderBy(primaIniziali(nonConformita.codice, q), desc(nonConformita.rilevataIl))
+    .limit(limite);
+  return righe.map((r) => ({
+    id: r.id,
+    titolo: r.titolo,
+    dettaglio: null,
+    sedeId: r.sedeId,
+    codice: r.codice,
+    sede: r.sede,
+  }));
+}
+
+/**
+ * Collaudo M-09: punti di controllo attivi per nome, nelle sedi date. Seconda riga: il locale
+ * (se c'è) e la sede.
+ */
+export async function cercaPuntiControllo(
+  tx: Tx,
+  q: string,
+  sedi: readonly string[],
+  limite: number,
+): Promise<VoceRicercaDb[]> {
+  if (sedi.length === 0) return [];
+  const righe = await tx
+    .select({
+      id: puntoControllo.id,
+      titolo: puntoControllo.nome,
+      sedeId: puntoControllo.sedeId,
+      sede: sede.nome,
+      locale: locale.nome,
+    })
+    .from(puntoControllo)
+    .innerJoin(sede, eq(sede.id, puntoControllo.sedeId))
+    .leftJoin(locale, eq(locale.id, puntoControllo.localeId))
+    .where(
+      and(
+        inArray(puntoControllo.sedeId, [...sedi]),
+        eq(puntoControllo.attivo, true),
+        ilike(puntoControllo.nome, contiene(q)),
+      ),
+    )
+    .orderBy(primaIniziali(puntoControllo.nome, q), asc(puntoControllo.nome))
+    .limit(limite);
+  return righe.map((r) => ({
+    id: r.id,
+    titolo: r.titolo,
+    dettaglio: r.locale ? `${r.locale} · ${r.sede}` : r.sede,
+    sedeId: r.sedeId,
+  }));
+}
+
+/**
+ * Collaudo M-09: persone dell'azienda (membership non revocate) per nome, cognome o
+ * "nome cognome". `id` è la membership; seconda riga: il ruolo (codice, tradotto dall'app).
+ */
+export async function cercaPersone(
+  tx: Tx,
+  tenantId: string,
+  q: string,
+  limite: number,
+): Promise<VoceRicercaDb[]> {
+  const nomeCompleto = sql<string>`trim(coalesce(${utente.nome}, '') || ' ' || coalesce(${utente.cognome}, ''))`;
+  const righe = await tx
+    .select({ id: membership.id, nome: nomeCompleto, ruolo: membership.ruolo })
+    .from(membership)
+    .innerJoin(utente, eq(utente.id, membership.utenteId))
+    .where(
+      and(
+        eq(membership.tenantId, tenantId),
+        ne(membership.stato, 'revocato'),
+        or(
+          ilike(utente.nome, contiene(q)),
+          ilike(utente.cognome, contiene(q)),
+          sql`${nomeCompleto} ILIKE ${contiene(q)}`,
+        ),
+      ),
+    )
+    .orderBy(asc(utente.nome), asc(utente.cognome))
+    .limit(limite);
+  return righe
+    .filter((r) => r.nome !== '')
+    .map((r) => ({ id: r.id, titolo: r.nome, dettaglio: r.ruolo, sedeId: null }));
 }

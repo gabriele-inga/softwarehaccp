@@ -18,6 +18,10 @@ export const TIPI_RISULTATO_RICERCA = [
   'materia_prima',
   'fornitore',
   'documento',
+  // Collaudo M-09: in fondo, dopo i gruppi già esistenti.
+  'non_conformita',
+  'punto_controllo',
+  'persona',
 ] as const;
 export type TipoRisultatoRicerca = (typeof TIPI_RISULTATO_RICERCA)[number];
 
@@ -31,7 +35,10 @@ export const schemaRisultatoRicerca = z.object({
   titolo: z.string(),
   /** Seconda riga (codice del lotto, sede, categoria…), se c'è. */
   dettaglio: z.string().nullable(),
-  /** Sede del risultato (lotti e preparazioni, documenti di sede), altrimenti `null`. */
+  /**
+   * Sede del risultato (lotti, preparazioni, non conformità, punti di controllo, documenti di
+   * sede), altrimenti `null`.
+   */
   sedeId: z.uuid().nullable(),
 });
 export type RisultatoRicerca = z.infer<typeof schemaRisultatoRicerca>;

@@ -176,7 +176,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
       attivita: 'sanificazione',
     },
   ]) {
-    await api.chiama(
+    const voce = await api.chiama<{ puntoId: string }>(
       'POST',
       `${t}/sedi/${sedeId}/piano-pulizie`,
       {
@@ -196,6 +196,14 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
         },
         valoriEsempio: true,
       },
+      rossi,
+    );
+    // Collaudo M-02: «Pulizia eseguita: No» deve risultare fuori limite, non nei limiti.
+    // ESEMPIO – valore dimostrativo: limite atteso «Sì» sul campo «eseguita» del punto.
+    await api.chiama(
+      'PATCH',
+      `${t}/sedi/${sedeId}/punti-controllo/${voce.corpo.puntoId}`,
+      { limiti: { eseguita: { atteso: true } }, valoriEsempio: true },
       rossi,
     );
   }

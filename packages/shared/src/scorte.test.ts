@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcolaScorta,
+  lottoScaduto,
   scadenzaProposta,
   schemaDatiMateriaPrima,
   schemaDatiScortaMinima,
@@ -73,5 +74,15 @@ describe('schemi', () => {
     expect(schemaDatiScortaMinima.safeParse({ minimo: 0, unita: 'kg' }).success).toBe(false);
     expect(schemaDatiScortaMinima.safeParse({ minimo: 1, unita: ' ' }).success).toBe(false);
     expect(schemaDatiScortaMinima.safeParse({ minimo: 1.5, unita: 'kg' }).success).toBe(true);
+  });
+});
+
+describe('lottoScaduto (collaudo M-04)', () => {
+  it('scaduto dal giorno dopo la data indicata; senza data mai scaduto', () => {
+    expect(lottoScaduto('2026-12-14', '2026-12-15')).toBe(true);
+    expect(lottoScaduto('2020-01-01', '2026-12-15')).toBe(true);
+    expect(lottoScaduto('2026-12-15', '2026-12-15')).toBe(false);
+    expect(lottoScaduto('2026-12-16', '2026-12-15')).toBe(false);
+    expect(lottoScaduto(null, '2026-12-15')).toBe(false);
   });
 });

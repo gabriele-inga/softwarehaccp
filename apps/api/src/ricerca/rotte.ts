@@ -42,7 +42,7 @@ export function rotteRicerca(
       schema: {
         tags: ['ricerca'],
         summary:
-          'Ricerca globale: lotti, preparazioni, ricette, materie prime, fornitori, documenti',
+          'Ricerca globale: lotti, preparazioni, ricette, materie prime, fornitori, documenti, non conformità, punti di controllo, persone',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
         querystring: schemaFiltriRicerca,

@@ -1,6 +1,8 @@
-import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
+import { dataLocale, lottoScaduto } from '@haccp/shared';
+import { Badge, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { CalendarX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryLotti, querySchedaLotto, useLotti } from '../../api/lotti.js';
@@ -27,6 +29,12 @@ export function PaginaLotti() {
   const [foglio, setFoglio] = useState<StampaLotto | null>(null);
   const sedeId = sede?.id ?? '';
   const lotti = useQuery({ ...queryLotti(tenantId, sedeId, !tutti), enabled: sede !== undefined });
+  // Collaudo M-04: i lotti scaduti (giorno locale Europe/Rome, come la proposta FEFO) in fondo,
+  // con l'etichetta di stato; l'ordine dell'api (materia, scadenza) resta per gli altri.
+  const oggi = dataLocale(new Date());
+  const elenco = (lotti.data?.lotti ?? [])
+    .map((l) => ({ l, scaduto: lottoScaduto(l.scadenza, oggi) }))
+    .sort((a, b) => Number(a.scaduto) - Number(b.scaduto));
   const op = useLotti(tenantId, sedeId);
   const scrive = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.registri.livello ?? 'nessuno',
@@ -42,6 +50,9 @@ export function PaginaLotti() {
       ) : null}
       <h2 className="text-titolo-sezione">{t('giacenza.lotti')}</h2>
       <p className="text-neutro-600">{t('giacenza.spiegazione')}</p>
+      {elenco.some((x) => x.scaduto) ? (
+        <p className="text-neutro-600">{t('giacenza.scadutiInFondo')}</p>
+      ) : null}
       <label className="flex min-h-tocco items-center gap-3">
         <input
           type="checkbox"
@@ -59,12 +70,21 @@ export function PaginaLotti() {
         <p className="text-neutro-600">{t('giacenza.nessuno')}</p>
       ) : null}
       <ul className="flex flex-col divide-y divide-bordo overflow-hidden rounded-lg bg-superficie shadow-scheda empty:hidden">
-        {lotti.data?.lotti.map((l) => (
+        {elenco.map(({ l, scaduto }) => (
           <li key={l.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {t('voce', { materia: l.materia, codice: l.codice })}
               {l.codiceInterno ? ` · ${t('interno', { codice: l.codiceInterno })}` : null}
             </span>
+            {scaduto ? (
+              <Badge
+                tono="critico"
+                icona={<CalendarX className="size-3.5" />}
+                className="self-start"
+              >
+                {t(l.tipoScadenza === 'tmc' ? 'giacenza.tmcSuperato' : 'giacenza.scaduto')}
+              </Badge>
+            ) : null}
             <span className="text-sm text-neutro-600">
               {[
                 l.scadenza

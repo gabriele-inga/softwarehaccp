@@ -1,5 +1,6 @@
 import {
   dataLocale,
+  lottoScaduto,
   STATI_INIZIALI_LOTTO,
   STATI_LOTTO_PRODUZIONE,
   UNITA_LOTTO_PRODUZIONE,
@@ -11,6 +12,7 @@ import {
   type VoceLottoProduzione,
 } from '@haccp/shared';
 import {
+  Avviso,
   Badge,
   ContenitorePagina,
   ElencoRighe,
@@ -222,11 +224,14 @@ function CampoSelezione({
   children,
   value,
   onChange,
+  errore,
 }: {
   etichetta: string;
   children: ReactNode;
   value: string;
   onChange: (v: string) => void;
+  /** Collaudo M-08: errore mostrato sotto la scelta e collegato per i lettori di schermo. */
+  errore?: string | undefined;
 }) {
   const id = useId();
   return (
@@ -237,12 +242,19 @@ function CampoSelezione({
       <Selezione
         id={id}
         value={value}
+        errore={Boolean(errore)}
+        aria-describedby={errore ? `${id}-errore` : undefined}
         onChange={(e) => {
           onChange(e.target.value);
         }}
       >
         {children}
       </Selezione>
+      {errore ? (
+        <p id={`${id}-errore`} className="text-sm font-medium text-tono-critico">
+          {errore}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -257,12 +269,20 @@ function OpzioniLotti({
   const { t } = useTranslation('lottiProduzione');
   const residuo = (r: number | null, u: string | null) =>
     r === null ? t('residuoNonIndicato') : `${num(r)} ${u ?? ''}`.trim();
+  // Collaudo M-04: l'api non propone più i lotti scaduti; il filtro resta anche qui per i dati
+  // già in memoria quando cambia il giorno.
+  const oggi = dataLocale(new Date());
   const mp = (disponibili?.materiePrime ?? []).filter(
     (l) =>
-      !riga.sottoRicettaId && (!riga.materiaPrimaId || l.materiaPrimaId === riga.materiaPrimaId),
+      !riga.sottoRicettaId &&
+      (!riga.materiaPrimaId || l.materiaPrimaId === riga.materiaPrimaId) &&
+      !lottoScaduto(l.scadenza, oggi),
   );
   const prod = (disponibili?.produzioni ?? []).filter(
-    (l) => !riga.materiaPrimaId && (!riga.sottoRicettaId || l.ricettaId === riga.sottoRicettaId),
+    (l) =>
+      !riga.materiaPrimaId &&
+      (!riga.sottoRicettaId || l.ricettaId === riga.sottoRicettaId) &&
+      !lottoScaduto(l.scadenza, oggi),
   );
   return (
     <>
@@ -325,6 +345,19 @@ function NuovoLotto({
   const [note, setNote] = useState('');
   const [righe, setRighe] = useState<RigaConsumo[]>([rigaVuota()]);
   const ultimaRicetta = useRef('');
+  // Collaudo M-08: errori delle righe dopo il primo invio; senza lotti consumati serve la
+  // conferma esplicita (la casella), perché la tracciabilità a monte resterebbe vuota.
+  const [tentato, setTentato] = useState(false);
+  const [senzaConsumiConfermato, setSenzaConsumiConfermato] = useState(false);
+  const erroreRiga = (r: RigaConsumo) =>
+    !tentato
+      ? {}
+      : !r.scelta && numero(r.quantita)
+        ? { lotto: t('erroreLottoMancante') }
+        : r.scelta && !numero(r.quantita)
+          ? { quantita: t('erroreQuantitaMancante') }
+          : {};
+  const nessunConsumo = !righe.some((r) => r.scelta && numero(r.quantita));
 
   function scegliProdotto(id: string) {
     setRicettaId(id);
@@ -353,8 +386,12 @@ function NuovoLotto({
 
   function invia(e: FormEvent) {
     e.preventDefault();
+    setTentato(true);
     const q = numero(quantita);
     if (!ricettaId || !q) return;
+    // Collaudo M-08: niente quantità senza lotto (o lotto senza quantità) ignorata in silenzio.
+    if (righe.some((r) => Boolean(r.scelta) !== Boolean(numero(r.quantita)))) return;
+    if (nessunConsumo && !senzaConsumiConfermato) return;
     const consumi: DatiLottoProduzione['consumi'] = righe
       .filter((r) => r.scelta && numero(r.quantita))
       .map((r) => {
@@ -388,6 +425,8 @@ function NuovoLotto({
           setConfezioni('');
           setNote('');
           setRighe([rigaVuota()]);
+          setTentato(false);
+          setSenzaConsumiConfermato(false);
         },
       },
     );
@@ -538,6 +577,7 @@ function NuovoLotto({
               <CampoSelezione
                 etichetta={r.nome ?? t('ingrediente', { n: i + 1 })}
                 value={r.scelta}
+                errore={erroreRiga(r).lotto}
                 onChange={(v) => {
                   cambiaRiga(i, { scelta: v });
                 }}
@@ -549,6 +589,7 @@ function NuovoLotto({
                   className="flex-1"
                   etichetta={t('quantitaPrelevata')}
                   inputMode="decimal"
+                  errori={erroreRiga(r).quantita ? [erroreRiga(r).quantita ?? ''] : undefined}
                   value={r.quantita}
                   onChange={(e) => {
                     cambiaRiga(i, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
@@ -585,6 +626,22 @@ function NuovoLotto({
             setNote(e.target.value);
           }}
         />
+        {tentato && ricettaId && nessunConsumo ? (
+          <Avviso tono="attenzione">
+            <p>{t('senzaConsumi')}</p>
+            <label className="mt-2 flex min-h-tocco items-center gap-3 font-medium">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={senzaConsumiConfermato}
+                onChange={(e) => {
+                  setSenzaConsumiConfermato(e.target.checked);
+                }}
+              />
+              <span>{t('confermaSenzaConsumi')}</span>
+            </label>
+          </Avviso>
+        ) : null}
         {crea.error ? <ErroreLottoProduzione errore={crea.error} /> : null}
         <InviaModulo inCorso={crea.isPending} testo={t('salva')} testoInCorso={t('salvataggio')} />
       </form>

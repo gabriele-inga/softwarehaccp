@@ -1,5 +1,11 @@
-import { dataLocale, scadenzaProposta, type Lotto, type RigaLotto } from '@haccp/shared';
-import { classiControllo } from '@haccp/ui';
+import {
+  dataLocale,
+  lottoScaduto,
+  scadenzaProposta,
+  type Lotto,
+  type RigaLotto,
+} from '@haccp/shared';
+import { Avviso, classiControllo } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -181,6 +187,12 @@ export function LottiRicevimento({
             <p className="text-sm text-neutro-600" role="status">
               {t('scadenzaProposta', { count: r.proposta })}
             </p>
+          ) : null}
+          {/* Collaudo M-04: data già passata ⇒ avviso prima del salvataggio (non bloccante). */}
+          {lottoScaduto(r.scadenza || null, dataLocale(new Date())) ? (
+            <Avviso tono="critico" role="status">
+              <p>{t(r.tmc ? 'tmcPassato' : 'scadenzaPassata')}</p>
+            </Avviso>
           ) : null}
           <label className="flex min-h-tocco items-center gap-3">
             <input

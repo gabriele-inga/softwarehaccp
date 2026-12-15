@@ -79,11 +79,15 @@ export const testiRegistri = {
     descriviAzione: 'Descrivi l’azione correttiva',
     obbligatorio: 'Campo obbligatorio',
     avvisoNc: 'Verrà aperta una non conformità e avvisato il responsabile.',
+    scadenzaProdottoPassata:
+      'Attenzione: la scadenza del prodotto è già passata. Controlla la data prima di confermare.',
     conferma: 'Conferma',
     inCorso: 'Salvataggio…',
     salvata: 'Registrazione salvata',
     salvataNelLimiti: 'Registrazione salvata: nei limiti.',
     salvataFuoriLimite: 'Registrazione salvata: fuori limite, azione correttiva registrata.',
+    salvataSenzaLimiti:
+      'Registrazione salvata. Questo controllo non ha limiti impostati: l’esito non è valutato.',
     ncAperta: 'È stata aperta una non conformità.',
     vediNc: 'Vedi la non conformità',
     nuova: 'Nuova registrazione',
