@@ -1,16 +1,49 @@
 import { formattaData } from '@haccp/shared';
-import { Avviso, ContenitorePagina, Scheda } from '@haccp/ui';
+import { Avviso, ContenitorePagina, Scheda, Scheletro } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { queryContesto, querySessione } from '../api/query.js';
+import { queryContesto, querySedi, querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { PaginaDashboard } from './PaginaDashboard.js';
 import { PaginaOggi } from './PaginaOggi.js';
 
 const rotta = getRouteApi('/t/$tenantId/');
 
-/** Pagina iniziale dell'azienda (provvisoria: diventerà la dashboard per ruolo, F-072). */
+/**
+ * F-262 (difetto M-01): mentre contesto e sedi arrivano non si sa ancora quale pagina iniziale
+ * spetta a chi guarda. Al posto del vecchio segnaposto, le sagome di banner e schede.
+ */
+function InizioInCaricamento() {
+  const { t } = useTranslation('comune');
+  return (
+    <ContenitorePagina
+      className="max-w-[82.5rem] md:gap-5"
+      aria-busy="true"
+      data-testid="inizio-in-caricamento"
+    >
+      <p role="status" className="sr-only">
+        {t('caricamento')}
+      </p>
+      <div className="flex flex-col gap-2">
+        <Scheletro className="h-8 w-44" />
+        <Scheletro className="h-4 w-64 max-w-full" />
+      </div>
+      <Scheletro className="h-24 w-full rounded-xl md:h-40" />
+      <div className="grid grid-cols-2 gap-2 md:gap-4 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Scheletro key={i} className="h-28 rounded-lg md:h-32" />
+        ))}
+      </div>
+      <Scheletro className="h-64 w-full rounded-lg" />
+    </ContenitorePagina>
+  );
+}
+
+/**
+ * Pagina iniziale dell'azienda: il cruscotto per chi ce l'ha (F-072), i controlli di oggi per chi
+ * registra (F-032), altrimenti un segnaposto con il collegamento al menu.
+ */
 export function PaginaInizioAzienda() {
   const { t } = useTranslation('inizio');
   const { t: tAvvio } = useTranslation('avvio');
@@ -19,6 +52,12 @@ export function PaginaInizioAzienda() {
   const azienda = data?.membership.find((m) => m.tenantId === tenantId);
   const { sede, sedi, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
+  const elencoSedi = useQuery(querySedi(tenantId));
+  // In attesa della prima risposta. Dopo un errore (rete assente, tentativi in corso) si passa
+  // subito al segnaposto: è l'unica cosa che si può mostrare senza quei dati.
+  const inCaricamento =
+    (contesto.isPending && contesto.failureCount === 0) ||
+    (elencoSedi.isPending && elencoSedi.failureCount === 0);
   const puoCreareSedi =
     contesto.data?.sedi === '*' &&
     ['scrittura', 'gestione'].includes(contesto.data.permessi.anagrafica.livello);
@@ -41,7 +80,9 @@ export function PaginaInizioAzienda() {
         registra={registra}
       />
     );
-  if (registra && sede) return <PaginaOggi tenantId={tenantId} sedeId={sede.id} />;
+  if (registra && sede) return <PaginaOggi tenantId={tenantId} sedeId={sede.id} inizio />;
+  // Il segnaposto solo quando davvero non ci sono né cruscotto né controlli.
+  if (inCaricamento) return <InizioInCaricamento />;
 
   return (
     <ContenitorePagina>

@@ -22,9 +22,16 @@ export {
 } from './Pagina.js';
 export { Pulsante, variantiPulsante, type ProprietaPulsante } from './Pulsante.js';
 export {
+  RiquadroIcona,
+  type ColoreRiquadro,
+  type ProprietaRiquadroIcona,
+} from './RiquadroIcona.js';
+export {
   IntestazioneScheda,
   Scheda,
   type ProprietaIntestazioneScheda,
   type ProprietaScheda,
 } from './Scheda.js';
+export { Scheletro, type ProprietaScheletro } from './Scheletro.js';
+export { Segmenti, type ProprietaSegmenti } from './Segmenti.js';
 export { classiTabella } from './Tabella.js';

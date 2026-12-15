@@ -667,3 +667,33 @@ export function voceDelPercorso(
   }
   return migliore?.voce;
 }
+
+// ── corsia A ──
+/**
+ * F-262: le azioni rapide della pagina iniziale riusano le condizioni del menu, così un'azione
+ * compare solo a chi vede anche la pagina che apre.
+ */
+const TUTTE_LE_PAGINE: readonly DefPagina[] = [
+  ...(SEZIONI as readonly DefSezione[]).flatMap((s) => s.voci.flatMap((v) => v.pagine)),
+  ...(GRUPPI as readonly DefVoce[]).flatMap((g) => g.pagine),
+];
+
+/** Vero se la pagina del menu `to` è visibile nel contesto (stessa regola della barra laterale). */
+export function paginaConsentita(
+  to: PaginaMenu['to'],
+  contesto: ContestoMenu | undefined,
+): boolean {
+  if (!contesto) return false;
+  return TUTTE_LE_PAGINE.find((p) => p.to === to)?.visibile(contesto) ?? false;
+}
+
+/** Vero se nel contesto la funzionalità si può almeno leggere. */
+export function puoLeggere(f: Funzionalita, contesto: ContestoMenu | undefined): boolean {
+  return contesto ? ha(f)(contesto) : false;
+}
+
+/** Vero se nel contesto la funzionalità si può scrivere (pagine «nuovo…», fuori dal menu). */
+export function puoScrivere(f: Funzionalita, contesto: ContestoMenu | undefined): boolean {
+  return contesto ? scrive(f)(contesto) : false;
+}
+// ── fine corsia A ──

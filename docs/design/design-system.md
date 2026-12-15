@@ -33,7 +33,9 @@ Palette di riferimento: Frosted Blue `#97DFF7` · Sky Blue `#84C7E4` · Sky Refl
 | Stati HACCP | `stato-{ok,attenzione,critico}` + `-sfondo` | `IndicatoreStato` (= toni successo/attenzione/critico) |
 | Raggi | `--radius-sm` 8 · `md` 12 · `lg` 16 · `xl` 22 px | Controlli e pulsanti `rounded-md`, schede `rounded-lg`, pannelli `rounded-xl` |
 | Ombre | `--shadow-scheda` · `--shadow-pulsante` · `--shadow-pulsante-scuro` · `--shadow-voce-attiva` | Schede, pulsanti, voce di menu attiva |
-| Testo | `--text-titolo-pagina` 26/32, peso 750 · `--text-titolo-sezione` 17/24 semibold | `text-titolo-pagina`, `text-titolo-sezione` |
+| Testo | `--text-titolo-pagina` 26/32, peso 750 · `--text-titolo-sezione` 17/24 semibold · F-262: `--text-titolo-banner` 25/30, `--text-indicatore` 31/34 (numeri, con `tabular-nums`), `--text-titolo-scheda` 15/22 | `text-titolo-pagina`, `text-titolo-sezione`, `text-titolo-banner`, `text-indicatore`, `text-titolo-scheda`. Mai insieme a un colore del testo dentro `classi()`: tailwind-merge li scambia per colori e ne toglie uno |
+| Dati (F-262) | `dato-alto` #5f98bf · `dato-basso` #275186 (tema scuro #97dff7 · #5f98bf) | Barre dei grafici (`fill` a sfumatura dall'alto al basso), barre di avanzamento (`bg-linear-to-r from-dato-alto to-dato-basso`), bordo delle card al passaggio |
+| Movimento (F-262) | `--ease-uscita` · `--animate-comparsa` (220 ms, 8 px) · `--animate-dissolvenza` | `ease-uscita` nelle transizioni; `animate-comparsa motion-reduce:animate-dissolvenza` per ciò che compare dopo una scelta (mai all'apertura della pagina) |
 | Altezze | `--spacing-tocco` 48 px · `--spacing-controllo` 36 px · `--spacing-barra` 56 px | `min-h-tocco` (mobile), `md:min-h-controllo`, barra |
 
 Tutte le coppie testo/sfondo hanno contrasto AA ≥ 4,5:1 e i bordi/focus ≥ 3:1, in entrambi i temi: lo verifica `packages/ui/src/tema.test.ts`. Un token nuovo va aggiunto lì e nel blocco del tema scuro. I token di colore restano **pieni** (`#rrggbb`): la trasparenza si applica dove il token viene usato.
@@ -51,6 +53,30 @@ F-247: `tono-critico-forte-hover` e `tono-critico-forte-testo` (pulsante `critic
 | Meno trasparenza | Con `prefers-reduced-transparency: reduce` e in stampa le superfici tornano piene e la sfocatura va a zero |
 
 Limiti, per non esagerare: stati e badge pieni; controlli dei moduli pieni (`bg-superficie` senza `shadow-scheda`); intestazioni di tabella ed evidenza al passaggio semitrasparenti ma leggibili (`classiTabella`, `classiRigaElenco`); nessuna sfocatura su elementi ripetuti in elenco.
+
+## Banner, card e movimento (F-262)
+
+| Cosa | Come |
+|---|---|
+| Banner | Classe `banner`: sfumatura `--sfumatura-banner` (una per tema), testo `text-barra-testo`, due luci Frosted Blue in alto a destra come pseudo-elementi dietro il contenuto, raggio 22 px. Un solo banner per pagina, testo a sinistra. In stampa diventa un riquadro con testo scuro |
+| Pulsanti sul banner | Il primo: `bg-barra-testo/95 text-barra`. Gli altri: `vetro-scuro text-barra-testo` e al passaggio `hover:[--vetro-scuro-opacita:0.44]`. Focus con `focus-visible:outline-barra-testo` (l'accento sul blu non si vede) |
+| Card che porta altrove | `scheda-viva` su un elemento `bg-superficie shadow-scheda`: al passaggio si alza di 2 px, bordo Steel Blue, fondo più pieno; con il focus dentro solo il bordo; ferma con `prefers-reduced-motion`. Il collegamento copre la card (`absolute inset-0`) con il nome in `aria-label` |
+| Attesa | `Scheletro` con le misure del contenuto, `aria-busy` sul blocco e un testo `sr-only` «Caricamento…». Mai la pagina vuota né una rotella in mezzo al contenuto |
+
+## Illustrazioni (F-262)
+
+`apps/web/src/componenti/illustrazioni/`: sette soggetti disegnati a mano come componenti React (termometro e frigorifero, lavagna dei controlli, documenti, etichetta con QR, scudo del piano, persone, calendario), 160×120, senza marchi né testi.
+
+- **Stile:** una luce tenue dietro (`Luce`), una lastra arretrata, l'oggetto in primo piano con il tratto delle icone lucide (spessore 2, estremità tonde), una o due scintille (`Scintilla`), un eventuale tondo con il segno (`Bollo`). I livelli hanno colori fissi, in `livello` di `base.tsx`.
+- **Colori:** solo classi `fill-*`/`stroke-*` dei token, così cambiano con il tema; verde e giallo solo dove dicono uno stato (spunta fatta, giorno in scadenza).
+- **Uso:** card di suggerimento, guida «Per iniziare», stati vuoti, card che presentano una funzione. Sempre decorative (`aria-hidden`): il significato sta nel testo accanto. Misura con `className` (`w-20` negli stati vuoti, `w-28` nelle card). Non al posto delle icone nei menu e nei pulsanti.
+- **Una nuova illustrazione:** un file `Illustrazione<Nome>.tsx` con `Tela`, `Luce` e i livelli di `base.tsx`, esportato da `index.ts` e aggiunto all'elenco del test in `pagine/cruscotto/cruscotto.test.tsx`.
+
+## Card di suggerimento e grafico (F-262)
+
+- **Suggerimenti** (`pagine/cruscotto/CardSuggerimenti.tsx`, regole in `regole-suggerimenti.ts`): illustrazione, titolo, il fatto con il suo numero, che cosa fare, un collegamento e la X. Compaiono **solo** se un dato reale li giustifica; chiusi, restano chiusi per azienda su questo dispositivo (`localStorage`, chiave `haccp.suggerimenti.<azienda>`) finché il dato non cambia (la «firma»). Inviti a completare ciò che manca, mai obblighi o scadenze inventati. Su telefono scorrono di lato in una riga.
+- **Guida «Per iniziare»** (`GuidaInizio.tsx`): per la sede senza punti di controllo, al posto di indicatori a zero; passi con stato «Fatto» dai dati veri e conteggio «1 di 3 completati».
+- **Grafico** (`pagine/Andamento.tsx`, conti in `cruscotto/serie.ts`): schede delle metriche (gruppo di pulsanti `aria-pressed`) con valore sull'intervallo e mini-andamento SVG decorativo; sotto, barre in SVG **a percentuali, senza `viewBox`** (non si deformano a nessuna larghezza), griglia tratteggiata, etichette degli assi in HTML. Il valore si legge al passaggio e, da tastiera, con frecce, Inizio e Fine; l'immagine ha il riassunto in `aria-label` e sotto resta la tabella dei dati. Un solo colore per le barre: il colore forte è per gli stati.
 
 ## Tema scuro (F-247)
 
@@ -74,6 +100,9 @@ Limiti, per non esagerare: stati e badge pieni; controlli dei moduli pieni (`bg-
 | `Avviso` (`tono`: info · attenzione · critico · successo; `role` facoltativo) — F-201 | Riquadri di messaggio (limiti, valori di esempio, errori, esiti) con simbolo + testo; `AvvisoErrore` e `AvvisoOk` lo usano |
 | `ElencoRighe` + `classiRigaElenco` — F-201 | Elenchi cliccabili dentro `Scheda spaziatura="nessuno"`: righe ≥ 48 px separate da divisori (Oggi, schede mobile dei registri) |
 | `classiTabella` (`tabella`, `intestazione`, `cellaIntestazione`, `riga`, `cella`) — F-201 | Tabelle dei dati su desktop, dentro `Scheda spaziatura="nessuno"` |
+| `RiquadroIcona` (`colore`: azzurro · acciaio · ambra · rosso; `dimensione`: piccolo 32 · normale 38 · grande 44 px) — F-262 | Icona lucide in un quadrato arrotondato dal fondo tenue. Il colore dice **di che cosa si parla** (controlli, magazzino e calendario, scadenze, non conformità), non come sta: lo stato resta a `IndicatoreStato` |
+| `Segmenti` (`etichetta`, `opzioni`, `valore`, `onCambia`) — F-262 | Scelta di una vista tra poche (Oggi · 7 giorni · 30 giorni): gruppo di pulsanti `aria-pressed`, 48 px su telefono |
+| `Scheletro` (`className` con le misure) — F-262 | Sagoma al posto di un numero, una riga o un grafico che sta arrivando |
 
 Esempio:
 

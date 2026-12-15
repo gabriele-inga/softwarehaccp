@@ -195,7 +195,52 @@ describe('controlli di oggi', () => {
     expect(
       within(screen.getByRole('region', { name: 'A evento' })).getByText('Ricevimento merci'),
     ).toBeDefined();
+    // F-262: come pagina iniziale del Dipendente apre con il saluto e i numeri del giorno.
+    const banner = within(screen.getByTestId('benvenuto'));
+    expect(
+      banner.getByRole('heading', {
+        level: 2,
+        name: /^(Buongiorno|Buon pomeriggio|Buonasera), Ahmed$/,
+      }),
+    ).toBeDefined();
+    expect(
+      banner.getByText('Oggi restano 2 controlli da fare e ce n’è 1 mancato da recuperare.'),
+    ).toBeDefined();
+    expect(screen.queryByText(/Ciao Ahmed/)).toBeNull();
+  });
+
+  it('F-262: azioni rapide del Dipendente, senza ripetere la pagina in cui è già', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}`);
+    const azioni = within(await screen.findByRole('region', { name: 'Azioni rapide' }));
+    expect(azioni.getAllByRole('link').map((l) => l.textContent)).toEqual([
+      'Scansiona QR',
+      'Nuova NC',
+      'Ricevi merce',
+      'Pulizie',
+      'Etichette',
+      'Carica documento',
+    ]);
+    // Su telefono «Scansiona QR» è un riquadro: nell'intestazione non si ripete.
+    expect(
+      within(screen.getByRole('main')).getAllByRole('link', { name: 'Scansiona QR' }),
+    ).toHaveLength(1);
+    // Il titolo della pagina resta l'unico h1 e viene prima del banner.
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      'Controlli di oggi',
+    ]);
+  });
+
+  it('F-262: da «Controlli di oggi» nel menu la pagina resta senza banner', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/oggi`);
+    await screen.findByRole('region', { name: 'Da fare' });
+    expect(screen.queryByTestId('benvenuto')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Azioni rapide' })).toBeNull();
     expect(screen.getByText(/Ciao Ahmed/)).toBeDefined();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Scansiona QR' }),
+    ).toBeDefined();
   });
 
   it('si aggiorna dopo una registrazione senza ricaricare', async () => {
