@@ -15,18 +15,18 @@ test('Materie prime: durata e scorta minima della sede', async ({ page }, info) 
   // Durata: dati demo sulla mozzarella; si imposta e si toglie su un'altra materia.
   await page.goto(`/t/${demo.tenantId}/impostazioni/materie-prime`);
   await expect(page.getByRole('heading', { level: 1, name: 'Materie prime' })).toBeVisible();
-  const mozzarella = page.getByRole('listitem').filter({ hasText: 'Mozzarella (demo)' });
-  await expect(mozzarella.getByText(/durata 7 giorni/)).toBeVisible();
-  const riga = page.getByRole('listitem').filter({ hasText: materia });
+  const voci = page.getByTestId('materia-prima');
+  await expect(voci.filter({ hasText: 'Mozzarella (demo)' })).toContainText('7 giorni');
+  const riga = voci.filter({ hasText: materia });
   await page.getByRole('button', { name: `Modifica la durata di ${materia}` }).click();
   // ESEMPIO – valore dimostrativo: la durata la decide l'azienda.
   await page.getByLabel(`Durata in giorni di ${materia}`).fill('3');
   await page.getByRole('button', { name: 'Salva la durata' }).click();
-  await expect(riga.getByText(/durata 3 giorni/)).toBeVisible();
+  await expect(riga).toContainText('3 giorni');
   await page.getByRole('button', { name: `Modifica la durata di ${materia}` }).click();
   await page.getByLabel(`Durata in giorni di ${materia}`).fill('');
   await page.getByRole('button', { name: 'Salva la durata' }).click();
-  await expect(riga.getByText(/durata 3 giorni/)).toHaveCount(0);
+  await expect(riga).not.toContainText('3 giorni');
 
   // Scorta minima: la mozzarella demo è sotto il minimo.
   await page.goto(`/t/${demo.tenantId}/lotti`);

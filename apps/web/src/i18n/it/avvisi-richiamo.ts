@@ -11,6 +11,7 @@ export const testiAvvisiRichiamo = {
     spiegazione:
       'Il documento segue i campi del «Modello standard per i richiami» del Ministero della Salute. Il programma lo prepara e lo stampa: non lo pubblica e non lo invia a nessuno.',
     indietro: 'Torna al richiamo',
+    titoloGruppo: 'Avvisi da preparare',
     apri: { richiamo: 'Prepara l’avviso al consumatore', revoca: 'Prepara l’avviso di revoca' },
     nonPrevisto:
       'L’avviso al consumatore si prepara solo per i richiami al consumatore, non per simulazioni e ritiri.',

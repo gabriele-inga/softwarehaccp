@@ -1,16 +1,9 @@
-import type { ClienteSpedizioni, DatiClienteSpedizioni } from '@haccp/shared';
-import {
-  Badge,
-  ContenitorePagina,
-  ElencoRighe,
-  IntestazionePagina,
-  IntestazioneScheda,
-  Pulsante,
-  Scheda,
-} from '@haccp/ui';
+import type { ClienteSpedizioni } from '@haccp/shared';
+import { Badge, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { getRouteApi } from '@tanstack/react-router';
+import { FileDown, Pencil, Plus, Power, PowerOff } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
 import {
@@ -18,252 +11,289 @@ import {
   urlCsvClientiSpedizioni,
   useClientiSpedizioni,
 } from '../../api/spedizioni.js';
-import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniRiga, type Azione } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { IllustrazionePersone } from '../../componenti/illustrazioni/index.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { SottotitoloElenco } from '../lotti/comune-elenco.js';
+import { ricercaClientiSpedizioni, type RicercaClientiSpedizioni } from '../lotti/ricerca.js';
+import { ModuloCliente, SchedaCliente } from './ModuloCliente.js';
 
 const rotta = getRouteApi('/t/$tenantId/spedizioni/clienti');
 
-const CAMPI = [
-  'ragioneSociale',
-  'partitaIva',
-  'indirizzo',
-  'cap',
-  'citta',
-  'provincia',
-  'nazione',
-  'email',
-  'telefono',
-  'referente',
-  'note',
-] as const;
-type Campi = Record<(typeof CAMPI)[number], string>;
-const vuoto = (): Campi => Object.fromEntries(CAMPI.map((c) => [c, ''])) as unknown as Campi;
-const daCliente = (c: ClienteSpedizioni): Campi =>
-  Object.fromEntries(CAMPI.map((k) => [k, c[k] ?? ''])) as unknown as Campi;
-
-function ModuloCliente({
-  tenantId,
-  cliente,
-  onFine,
-}: {
-  tenantId: string;
-  cliente?: ClienteSpedizioni;
-  onFine?: () => void;
-}) {
-  const { t } = useTranslation('clientiSpedizioni');
-  const { crea, modifica } = useClientiSpedizioni(tenantId);
-  const [v, setV] = useState<Campi>(() => (cliente ? daCliente(cliente) : vuoto()));
-  const mutazione = cliente ? modifica : crea;
-  const idTitolo = cliente ? `titolo-cliente-${cliente.id}` : 'titolo-nuovo-cliente';
-
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    if (!v.ragioneSociale.trim()) return;
-    const dati: DatiClienteSpedizioni = v;
-    if (cliente)
-      modifica.mutate(
-        { id: cliente.id, ...dati },
-        {
-          onSuccess: () => {
-            onFine?.();
-          },
-        },
-      );
-    else
-      crea.mutate(dati, {
-        onSuccess: () => {
-          setV(vuoto());
-        },
-      });
-  }
-  const campo = (k: (typeof CAMPI)[number], extra: Record<string, string> = {}) => (
-    <Campo
-      etichetta={t(k)}
-      value={v[k]}
-      onChange={(e) => {
-        setV((x) => ({ ...x, [k]: e.target.value }));
-      }}
-      {...extra}
-    />
-  );
-  return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3" aria-labelledby={idTitolo}>
-      <h2 id={idTitolo} className={cliente ? 'font-medium' : 'text-titolo-sezione'}>
-        {cliente ? `${t('modifica')}: ${cliente.ragioneSociale}` : t('nuovo')}
-      </h2>
-      {!cliente && crea.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
-      {campo('ragioneSociale', { required: 'required' })}
-      {campo('partitaIva')}
-      {campo('indirizzo')}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {campo('cap', { inputMode: 'numeric' })}
-        {campo('citta')}
-        {campo('provincia')}
-        {campo('nazione')}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {campo('email', { type: 'email', inputMode: 'email' })}
-        {campo('telefono', { type: 'tel', inputMode: 'tel' })}
-      </div>
-      {campo('referente')}
-      {campo('note')}
-      {mutazione.error ? <AvvisoErrore errore={mutazione.error} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <InviaModulo
-          inCorso={mutazione.isPending}
-          testo={t('salva')}
-          testoInCorso={t('salvataggio')}
-        />
-        {cliente ? (
-          <Pulsante type="button" variante="fantasma" onClick={onFine}>
-            {t('annulla')}
-          </Pulsante>
-        ) : null}
-      </div>
-    </form>
-  );
-}
-
-function RigaCliente({
-  tenantId,
-  cliente,
-  scrive,
-}: {
-  tenantId: string;
-  cliente: ClienteSpedizioni;
-  scrive: boolean;
-}) {
-  const { t } = useTranslation('clientiSpedizioni');
-  const { modifica } = useClientiSpedizioni(tenantId);
-  const [inModifica, setInModifica] = useState(false);
-  const c = cliente;
-  const luogo = [c.indirizzo, [c.cap, c.citta].filter(Boolean).join(' '), c.provincia, c.nazione]
-    .filter(Boolean)
-    .join(', ');
-  const contatti = [c.referente, c.email, c.telefono].filter(Boolean).join(' · ');
-  if (inModifica)
-    return (
-      <li className="px-4 py-3">
-        <ModuloCliente
-          tenantId={tenantId}
-          cliente={c}
-          onFine={() => {
-            setInModifica(false);
-          }}
-        />
-      </li>
-    );
-  return (
-    <li className="flex flex-col gap-1 px-4 py-3" data-testid="cliente-spedizioni">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{c.ragioneSociale}</span>
-        {c.attivo ? null : <Badge tono="neutro">{t('disattivato')}</Badge>}
-      </div>
-      {luogo ? <span className="text-sm text-neutro-600">{luogo}</span> : null}
-      {contatti ? <span className="text-sm text-neutro-600">{contatti}</span> : null}
-      {c.partitaIva ? <span className="text-sm text-neutro-600">{c.partitaIva}</span> : null}
-      <span className="text-sm">{t('spedizioni', { count: c.spedizioni })}</span>
-      {scrive ? (
-        <div className="flex flex-wrap gap-2">
-          <Pulsante
-            type="button"
-            variante="secondario"
-            onClick={() => {
-              setInModifica(true);
-            }}
-          >
-            {t('modifica')}
-          </Pulsante>
-          <Pulsante
-            type="button"
-            variante="fantasma"
-            disabled={modifica.isPending}
-            onClick={() => {
-              modifica.mutate({ id: c.id, attivo: !c.attivo });
-            }}
-          >
-            {c.attivo ? t('disattiva') : t('riattiva')}
-          </Pulsante>
-        </div>
-      ) : null}
-      {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
-    </li>
-  );
-}
-
-/** F-205: clienti delle spedizioni (anagrafica aziendale, contatti per i richiami). */
+/**
+ * F-205: clienti delle spedizioni (anagrafica aziendale, contatti per i richiami). F-270: elenco a
+ * tutta larghezza con la barra strumenti; «Nuovo cliente» e la modifica nel pannello laterale.
+ */
 export function PaginaClientiSpedizioni() {
   const { t } = useTranslation('clientiSpedizioni');
   const { tenantId } = rotta.useParams();
+  const navigate = rotta.useNavigate();
+  const [filtri, setFiltri] = useState<RicercaClientiSpedizioni>(rotta.useSearch());
+  const cambia = (nuovi: { cerca?: string; disattivati?: boolean }) => {
+    const puliti = ricercaClientiSpedizioni({ ...filtri, ...nuovi });
+    setFiltri(puliti);
+    void navigate({ search: puliti, replace: true });
+  };
   const contesto = useQuery(queryContesto(tenantId));
-  const [cerca, setCerca] = useState('');
-  const [tutti, setTutti] = useState(false);
-  const elenco = useQuery(
-    queryClientiSpedizioni(tenantId, { cerca: cerca.trim() || undefined, tutti }),
-  );
+  const tutti = filtri.disattivati ?? false;
+  const cerca = filtri.cerca?.trim().slice(0, 80) || undefined;
+  const elenco = useQuery({
+    ...queryClientiSpedizioni(tenantId, { cerca, tutti }),
+    placeholderData: (prima, query) => (query?.queryKey[1] === tenantId ? prima : undefined),
+  });
+  const { modifica } = useClientiSpedizioni(tenantId);
   const livello = contesto.data?.permessi.anagrafica.livello ?? 'nessuno';
   const scrive = livello === 'scrittura' || livello === 'gestione';
+  /** `nuovo`, il cliente aperto o nessun pannello. */
+  const [aperto, setAperto] = useState<'nuovo' | ClienteSpedizioni | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
+
+  const clienti = elenco.data?.clienti;
+  const apri = (c: 'nuovo' | ClienteSpedizioni) => {
+    setEsito(null);
+    setAperto(c);
+  };
+  const chiudi = () => {
+    setAperto(null);
+  };
+  const luogo = (c: ClienteSpedizioni) =>
+    [c.indirizzo, [c.cap, c.citta].filter(Boolean).join(' '), c.provincia, c.nazione]
+      .filter(Boolean)
+      .join(', ');
+  const contatti = (c: ClienteSpedizioni) =>
+    [c.referente, c.email, c.telefono].filter(Boolean).join(' · ');
+  const stato = (c: ClienteSpedizioni) =>
+    c.attivo ? null : <Badge tono="neutro">{t('disattivato')}</Badge>;
+  const nomeApri = (c: ClienteSpedizioni) =>
+    t(scrive ? 'modificaDi' : 'apriDi', { nome: c.ragioneSociale });
+  const attiva = (c: ClienteSpedizioni): Azione => ({
+    id: 'attivo',
+    Icona: c.attivo ? PowerOff : Power,
+    etichetta: c.attivo ? t('disattiva') : t('riattiva'),
+    nome: t(c.attivo ? 'disattivaDi' : 'riattivaDi', { nome: c.ragioneSociale }),
+    spiegazione: c.attivo ? t('spiegazioneDisattiva') : t('spiegazioneRiattiva'),
+    disattivata: modifica.isPending,
+    onScegli: () => {
+      setEsito(null);
+      modifica.mutate(
+        { id: c.id, attivo: !c.attivo },
+        {
+          onSuccess: () => {
+            setEsito(t(c.attivo ? 'disattivatoOk' : 'riattivatoOk', { nome: c.ragioneSociale }));
+          },
+        },
+      );
+    },
+  });
+
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} />
-      <p>{t('spiegazione')}</p>
-      <Link
-        to="/t/$tenantId/spedizioni"
-        params={{ tenantId }}
-        className="flex min-h-tocco items-center self-start font-medium text-accento underline"
-      >
-        {t('vaiSpedizioni')}
-      </Link>
-      {scrive ? (
-        <Scheda>
-          <ModuloCliente tenantId={tenantId} />
-        </Scheda>
-      ) : null}
-      <Scheda spaziatura="nessuno" className="overflow-hidden">
-        <div className="flex flex-col gap-3 p-4">
-          <IntestazioneScheda titolo={t('titolo')} />
-          <Campo
-            etichetta={t('cerca')}
-            type="search"
-            value={cerca}
-            onChange={(e) => {
-              setCerca(e.target.value);
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          <SottotitoloElenco
+            conteggio={clienti ? t('conteggio', { count: clienti.length }) : null}
+          />
+        }
+        azioni={
+          scrive ? (
+            <Pulsante
+              onClick={() => {
+                apri('nuovo');
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovo')}
+            </Pulsante>
+          ) : null
+        }
+      />
+      {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      <BarraStrumenti
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca ?? '',
+          onCambia: (v) => {
+            cambia({ cerca: v });
+          },
+        }}
+        filtri={
+          <FiltroCasella
+            etichetta={t('mostraDisattivati')}
+            attivo={tutti}
+            onCambia={(disattivati) => {
+              cambia({ disattivati });
             }}
           />
-          <label className="flex min-h-tocco items-center gap-2">
-            <input
-              type="checkbox"
-              checked={tutti}
-              onChange={(e) => {
-                setTutti(e.target.checked);
-              }}
+        }
+        filtriAttivi={tutti ? 1 : 0}
+        azioni={[
+          livello === 'nessuno'
+            ? []
+            : [
+                {
+                  id: 'csv',
+                  Icona: FileDown,
+                  etichetta: t('scaricaCsv'),
+                  spiegazione: t('spiegazioneCsv'),
+                  file: sorgenteUrl(t('nomeCsv'), urlCsvClientiSpedizioni(tenantId)),
+                },
+              ],
+        ]}
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+          </Aiuto>
+        }
+      />
+      {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
+      {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
+      {elenco.isPending ? <AttesaElenco /> : null}
+      {clienti?.length === 0 ? (
+        cerca ? (
+          <ElencoVuoto titolo={t('nessunoFiltro')} testo={t('senzaRisultati')} />
+        ) : (
+          <ElencoVuoto
+            illustrazione={<IllustrazionePersone className="w-20 shrink-0 md:w-24" />}
+            titolo={t('nessuno')}
+            testo={scrive ? `${t('vuoto')} ${t('invito')}` : t('vuoto')}
+          />
+        )
+      ) : null}
+      {clienti && clienti.length > 0 ? (
+        <TabellaElenco
+          etichetta={t('titolo')}
+          idProva="cliente-spedizioni"
+          voci={clienti}
+          chiave={(c) => c.id}
+          colonne={[
+            {
+              id: 'cliente',
+              titolo: t('colonne.cliente'),
+              className: 'w-[26%]',
+              cella: (c) => (
+                <CellaNome
+                  nome={
+                    // Chi scrive apre la modifica dalla matita a destra: qui un secondo pulsante
+                    // con lo stesso nome sarebbe un doppione per i lettori di schermo.
+                    scrive ? (
+                      c.ragioneSociale
+                    ) : (
+                      <button
+                        type="button"
+                        className={classeApriInTabella}
+                        aria-label={nomeApri(c)}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                          apri(c);
+                        }}
+                      >
+                        {c.ragioneSociale}
+                      </button>
+                    )
+                  }
+                  sotto={
+                    c.partitaIva || !c.attivo ? (
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+                        {c.partitaIva}
+                        {stato(c)}
+                      </span>
+                    ) : null
+                  }
+                />
+              ),
+            },
+            {
+              id: 'indirizzo',
+              titolo: t('colonne.indirizzo'),
+              cella: (c) => luogo(c) || <CellaVuota />,
+            },
+            {
+              id: 'contatti',
+              titolo: t('colonne.contatti'),
+              className: 'w-[30%] [overflow-wrap:anywhere]',
+              cella: (c) => contatti(c) || <CellaVuota />,
+            },
+            {
+              id: 'spedizioni',
+              titolo: t('colonne.spedizioni'),
+              className: 'w-28 text-right tabular-nums',
+              cella: (c) => c.spedizioni,
+            },
+          ]}
+          riga={(c) => (
+            <ContenutoRiga
+              nome={c.ragioneSociale}
+              stato={stato(c)}
+              dati={[luogo(c), contatti(c), c.partitaIva, t('spedizioni', { count: c.spedizioni })]}
             />
-            {t('mostraDisattivati')}
-          </label>
-          {livello !== 'nessuno' ? (
-            <ApriFile
-              sorgente={sorgenteUrl(t('nomeCsv'), urlCsvClientiSpedizioni(tenantId))}
-              className="flex min-h-tocco items-center self-start font-medium text-accento underline"
-            >
-              {t('scaricaCsv')}
-            </ApriFile>
-          ) : null}
-        </div>
-        {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-        {elenco.data?.clienti.length === 0 ? (
-          <p className="px-4 pb-4 text-neutro-600">
-            {cerca.trim() ? t('nessunoFiltro') : t('nessuno')}
-          </p>
-        ) : null}
-        <ElencoRighe>
-          {elenco.data?.clienti.map((c) => (
-            <RigaCliente key={c.id} tenantId={tenantId} cliente={c} scrive={scrive} />
-          ))}
-        </ElencoRighe>
-      </Scheda>
+          )}
+          apri={(c, proprieta) => (
+            <button
+              type="button"
+              aria-label={nomeApri(c)}
+              aria-haspopup="dialog"
+              onClick={() => {
+                apri(c);
+              }}
+              {...proprieta}
+            />
+          )}
+          onApri={apri}
+          {...(scrive
+            ? {
+                azioni: (c: ClienteSpedizioni, forma: 'tabella' | 'righe') => (
+                  <AzioniRiga
+                    nome={c.ragioneSociale}
+                    principali={[
+                      // Sul telefono tutta la riga apre già la modifica.
+                      ...(forma === 'tabella'
+                        ? [
+                            {
+                              id: 'modifica',
+                              Icona: Pencil,
+                              etichetta: t('modifica'),
+                              nome: t('modificaDi', { nome: c.ragioneSociale }),
+                              onScegli: () => {
+                                apri(c);
+                              },
+                            },
+                          ]
+                        : []),
+                      attiva(c),
+                    ]}
+                  />
+                ),
+              }
+            : {})}
+        />
+      ) : null}
+      {aperto === 'nuovo' || (aperto && scrive) ? (
+        <ModuloCliente
+          key={aperto === 'nuovo' ? 'nuovo' : aperto.id}
+          tenantId={tenantId}
+          cliente={aperto === 'nuovo' ? null : aperto}
+          onChiudi={chiudi}
+          onSalvato={() => {
+            chiudi();
+            setEsito(t('salvato'));
+          }}
+        />
+      ) : aperto ? (
+        <SchedaCliente cliente={aperto} onChiudi={chiudi} />
+      ) : null}
     </ContenitorePagina>
   );
 }

@@ -105,6 +105,15 @@ const richiami = {
   valoriIncompleti: false,
 };
 
+/** Schermo largo: filtri in linea nella barra e azioni come icone (F-270). */
+function schermoLargo() {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 let richieste: URLSearchParams[] = [];
 function rispondi(anagrafica = 'lettura') {
   fetchFinto.mockImplementation((url) => {
@@ -136,6 +145,7 @@ beforeEach(() => {
 
 describe('statistiche', () => {
   it('tabella con totali, tipi, periodi rapidi e date', async () => {
+    schermoLargo();
     rispondi();
     await apriPagina(`/t/${T}/statistiche`);
     const tabella = await screen.findByRole('table');
@@ -147,7 +157,7 @@ describe('statistiche', () => {
     expect(
       screen.getByRole('button', { name: 'Ultimi 30 giorni' }).getAttribute('aria-pressed'),
     ).toBe('true');
-    expect(screen.getByText('Scarica il CSV')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Stampa' })).toBeDefined();
 
     const esito = await axe.run(document.documentElement, {
@@ -181,7 +191,29 @@ describe('statistiche', () => {
     expect(screen.getByRole('button', { name: 'Oggi' }).getAttribute('aria-pressed')).toBe('false');
     fireEvent.change(screen.getByLabelText('Al'), { target: { value: '2026-10-01' } });
     expect(await screen.findByRole('alert')).toBeDefined();
-    expect(screen.queryByText('Scarica il CSV')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Scarica CSV' })).toBeNull();
+    // Togliere le date scelte a mano riporta al periodo di apertura.
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(
+      screen.getByRole('button', { name: 'Ultimi 30 giorni' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('F-270: sul telefono la statistica resta in vista, date nei filtri, azioni nel menu', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/statistiche`);
+    await screen.findByRole('table');
+    expect(screen.getByLabelText('Statistica')).toBeDefined();
+    expect(screen.queryByLabelText('Dal')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-11-01' } });
+    expect(screen.getByRole('button', { name: 'Filtri, 1 attivo' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    const stampa = vi.fn();
+    vi.stubGlobal('print', stampa);
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa' }));
+    expect(stampa).toHaveBeenCalledTimes(1);
   });
 
   it('senza anagrafica niente costi dei lotti', async () => {
