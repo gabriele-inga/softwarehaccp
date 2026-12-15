@@ -5,7 +5,7 @@ import {
   nutrientiDaBancaDati,
   type AlimentoBancaDati,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { CampoTesto, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,15 +38,14 @@ export function CercaBancaDati({
   };
   const convertiti = scelto ? nutrientiDaBancaDati(scelto).convertiti : [];
   return (
-    <div className="flex flex-col gap-2 rounded-md bg-neutro-50 p-3">
-      <label htmlFor={`${id}-q`} className="font-medium">
+    <div className="flex flex-col gap-2 rounded-md bg-primario/5 p-3">
+      <label htmlFor={`${id}-q`} className="font-medium md:text-sm">
         {t('bancaDati.cerca')}
       </label>
       <div className="flex gap-2">
-        <input
+        <CampoTesto
           id={`${id}-q`}
           type="search"
-          className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3"
           value={testo}
           maxLength={RICERCA_BANCA_DATI.max}
           aria-describedby={`${id}-a`}
@@ -64,7 +63,7 @@ export function CercaBancaDati({
           {t('bancaDati.vai')}
         </Pulsante>
       </div>
-      <p id={`${id}-a`} className="text-sm text-neutro-700">
+      <p id={`${id}-a`} className="text-sm text-neutro-600">
         {t('bancaDati.aiuto', {
           citazione: FONTE_CIQUAL.citazione,
           versione: FONTE_CIQUAL.versione,
@@ -81,7 +80,7 @@ export function CercaBancaDati({
               <li key={a.codice}>
                 <button
                   type="button"
-                  className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-1 text-left"
+                  className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-1 text-left text-sm hover:bg-superficie-tenue aria-pressed:border-primario aria-pressed:bg-primario-tenue"
                   aria-pressed={scelto?.codice === a.codice}
                   onClick={() => {
                     setScelto(a);
@@ -91,7 +90,7 @@ export function CercaBancaDati({
                   <span lang="fr" className="block">
                     {a.nomeFr}
                   </span>
-                  <span lang="en" className="block text-sm text-neutro-700">
+                  <span lang="en" className="block text-neutro-600">
                     {a.nomeEn}
                   </span>
                 </button>

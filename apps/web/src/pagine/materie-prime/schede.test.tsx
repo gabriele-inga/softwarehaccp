@@ -1,7 +1,7 @@
 /** Allergeni, nutrienti e costi delle materie prime (F-301): dati mancanti, compilazione. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -230,8 +230,9 @@ describe('banca dati Ciqual nella scheda (F-313)', () => {
     // Invio cerca senza salvare la scheda.
     fireEvent.keyDown(cerca, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('button', { name: /Wheat flour, type 110/ }));
-    expect(screen.getByRole('status').textContent).toContain('codice Ciqual 9410');
-    expect(screen.getByRole('status').textContent).toContain('Sale (g)');
+    const usati = within(screen.getByRole('dialog')).getByRole('status');
+    expect(usati.textContent).toContain('codice Ciqual 9410');
+    expect(usati.textContent).toContain('Sale (g)');
     expect((screen.getByLabelText('Proteine (g)') as HTMLInputElement).value).toBe('10,3');
     expect(corpi).toEqual([]);
     const esito = await axe.run(document.documentElement, {

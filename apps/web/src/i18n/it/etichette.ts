@@ -115,6 +115,12 @@ export const testiEtichette = {
     torna: 'Torna alle ricette',
     avvertenza:
       'Calcolo automatico, da verificare: ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati. La responsabilità delle informazioni resta dell’operatore.',
+    // F-270: azioni dell'intestazione.
+    spiegazioni: {
+      traduzioni: 'I testi dell’azienda in inglese, tedesco, francese o spagnolo.',
+      esportazione: 'Bozza con le regole del paese di destinazione.',
+      impaginazione: 'Ordine delle indicazioni e carattere, per tutti i prodotti.',
+    },
     nonProdotto: 'L’etichetta si compila solo per i prodotti, non per i semilavorati.',
     dati: 'Dati dell’etichetta',
     denominazione: 'Denominazione dell’alimento',

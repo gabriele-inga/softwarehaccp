@@ -1,11 +1,11 @@
 /**
  * E2E (F-146): gli alimenti etichettati della demo in «Oggi» e nella pagina delle giacenze; il
- * Dipendente ne chiude uno con un tocco. Desktop e mobile condividono il database: ognuno chiude
+ * Dipendente ne chiude uno dopo la conferma. Desktop e mobile condividono il database: ognuno chiude
  * un alimento diverso.
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Giacenze etichettate: evidenza in Oggi e chiusura con un tocco', async ({ page }, info) => {
+test('Giacenze etichettate: evidenza in Oggi e chiusura con conferma', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('ahmed@esempio.it');
@@ -29,6 +29,8 @@ test('Giacenze etichettate: evidenza in Oggi e chiusura con un tocco', async ({ 
       ? ['Salsa di pomodoro (demo)', 'consumato', 'Consumato']
       : ['Brodo vegetale (demo)', 'eliminato', 'Eliminato'];
   await page.getByRole('button', { name: `Segna «${nome}» come ${pulsante}` }).click();
+  // Issue #193, B-07: l'esito non si può annullare, quindi si conferma.
+  await page.getByRole('button', { name: `Segna come ${pulsante}`, exact: true }).click();
   await expect(page.getByText(`«${nome}» segnato come ${pulsante}.`)).toBeVisible();
   await expect(elenco.getByText(nome, { exact: true })).toHaveCount(0);
 
@@ -37,7 +39,7 @@ test('Giacenze etichettate: evidenza in Oggi e chiusura con un tocco', async ({ 
   await expect(chiuse.getByText('Crema pasticcera (demo)')).toBeVisible();
   await expect(
     chiuse
-      .getByRole('listitem')
+      .getByTestId('giacenza')
       .filter({ hasText: nome })
       .getByText(new RegExp(`${esito} il`)),
   ).toBeVisible();

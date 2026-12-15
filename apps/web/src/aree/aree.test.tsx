@@ -74,9 +74,6 @@ const PAGINE_TRASCINATE = [
   'pagine/PaginaDashboard.tsx',
   // `IndicatoreGravita`, usato dalle schede del cruscotto, è definito nel file di questa pagina.
   'pagine/nc/PaginaGravita.tsx',
-  // `GiacenzeDaControllare`, mostrato nei controlli di oggi, è definito nel file di questa pagina
-  // (corsia B).
-  'pagine/giacenze/PaginaGiacenze.tsx',
 ];
 
 interface Importazione {

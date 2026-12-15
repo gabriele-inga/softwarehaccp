@@ -10,7 +10,7 @@ test('Scheda prodotto: dati calcolati, testi demo e salvataggio', async ({ page 
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
   await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
-  await page.getByRole('link', { name: 'Scheda prodotto' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Scheda prodotto' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Scheda prodotto: Pizza margherita (demo)' }),
   ).toBeVisible();

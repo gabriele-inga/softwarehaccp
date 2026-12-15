@@ -23,9 +23,16 @@ test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ pa
   await page.getByRole('link', { name: 'Etichette interne' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Etichette interne' })).toBeVisible();
   // Dai dati demo: una stampa già registrata.
-  await expect(page.getByText(/Ravioli ricotta e mozzarella \(demo\) · 2 etichette/)).toBeVisible();
+  const stampate = (etichette: RegExp) =>
+    page
+      .getByTestId('etichette-stampate')
+      .filter({ hasText: 'Ravioli ricotta e mozzarella (demo)' })
+      .filter({ hasText: etichette });
+  await expect(stampate(/\b2 etichette/).first()).toBeVisible();
 
-  const scelta = page.getByLabel('Preparazione');
+  // F-270: la stampa si prepara nel pannello.
+  await page.getByRole('button', { name: 'Stampa etichette' }).click();
+  const scelta = page.getByRole('dialog').getByLabel('Preparazione');
   const valore = await scelta
     .locator('option', { hasText: 'Ravioli ricotta e mozzarella (demo)' })
     .getAttribute('value');
@@ -50,7 +57,5 @@ test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ pa
   await page.getByRole('button', { name: 'Registra e stampa' }).click();
   await expect(page.getByText(/Registrate 3 etichette/)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { stampe: number }).stampe)).toBe(1);
-  await expect(
-    page.getByText(/Ravioli ricotta e mozzarella \(demo\) · 3 etichette/).first(),
-  ).toBeVisible();
+  await expect(stampate(/\b3 etichette/).first()).toBeVisible();
 });

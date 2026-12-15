@@ -1,5 +1,12 @@
 /** E2E (F-304): etichetta del prodotto demo con allergeni evidenziati, mancanze e lotto. */
+import type { Page, TestInfo } from '@playwright/test';
 import { datiDemo, expect, test } from './fixture.js';
+
+/** F-270: le altre pagine dell'etichetta sono icone in testa; sul telefono, nel menu «⋯». */
+async function menuPagina(page: Page, info: TestInfo) {
+  if (info.project.name === 'mobile')
+    await page.getByRole('main').getByRole('button', { name: 'Altre azioni' }).click();
+}
 
 test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, browser }) => {
   const demo = datiDemo();
@@ -10,7 +17,7 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, 
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
   await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
-  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Etichetta del prodotto' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Etichetta di Pizza margherita (demo)' }),
   ).toBeVisible();
@@ -84,7 +91,7 @@ test('Etichetta: impaginazione dell’azienda con ordine e carattere (F-308)', a
 
 test('Etichetta: bozza per l’esportazione negli Stati Uniti e in Canada (F-310)', async ({
   page,
-}) => {
+}, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -93,7 +100,8 @@ test('Etichetta: bozza per l’esportazione negli Stati Uniti e in Canada (F-310
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
   await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
-  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await menuPagina(page, info);
   await page.getByRole('link', { name: /Etichetta per l’esportazione/ }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: /Etichetta per l’esportazione/ }),
@@ -110,7 +118,7 @@ test('Etichetta: bozza per l’esportazione negli Stati Uniti e in Canada (F-310
 
 test('Etichetta: traduzione in inglese e anteprima con le diciture ufficiali (F-311)', async ({
   page,
-}) => {
+}, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -119,7 +127,8 @@ test('Etichetta: traduzione in inglese e anteprima con le diciture ufficiali (F-
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
   await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
-  await page.getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  await menuPagina(page, info);
   await page.getByRole('link', { name: 'Traduzioni dell’etichetta' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: /Traduzioni dell’etichetta/ }),

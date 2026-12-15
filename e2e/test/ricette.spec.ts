@@ -14,9 +14,11 @@ test('Ricette: semilavorato dentro un prodotto', async ({ page }, info) => {
   // I dati demo hanno già un prodotto fatto con due semilavorati.
   await expect(page.getByText('Pizza margherita (demo)')).toBeVisible();
 
+  // F-270: «Nuova ricetta» apre il modulo nel pannello; creata, si apre la ricetta.
   const nuova = async (nome: string, tipo: 'Prodotto' | 'Semilavorato') => {
+    await page.getByRole('button', { name: 'Nuova ricetta' }).click();
     await page.getByLabel('Nome della ricetta').fill(nome);
-    await page.getByLabel('Tipo').selectOption({ label: tipo });
+    await page.getByRole('dialog').getByLabel('Tipo').selectOption({ label: tipo });
     await page.getByRole('button', { name: 'Aggiungi la ricetta' }).click();
     await expect(page.getByRole('button', { name: 'Aggiungi un ingrediente' })).toBeVisible();
   };
@@ -32,8 +34,8 @@ test('Ricette: semilavorato dentro un prodotto', async ({ page }, info) => {
   await ingrediente(1, 'Ricotta (demo)', '500', 'g');
   await page.getByLabel('Resa dopo la cottura (%)').fill('95');
   await page.getByRole('button', { name: 'Salva la ricetta' }).click();
+  // Salvata, il pannello si chiude e la conferma è in pagina.
   await expect(page.getByText('Ricetta salvata.')).toBeVisible();
-  await page.getByRole('button', { name: 'Chiudi' }).click();
 
   await nuova(`Cannolo ${suffisso}`, 'Prodotto');
   await ingrediente(1, crema, '80', 'g');
@@ -42,12 +44,13 @@ test('Ricette: semilavorato dentro un prodotto', async ({ page }, info) => {
   await expect(page.getByText('Ricetta salvata.')).toBeVisible();
 
   // La crema ora è usata dal cannolo: non si può disattivare.
-  await page.getByRole('button', { name: 'Chiudi' }).click();
+  await page.getByRole('button', { name: `Altre azioni per ${crema}` }).click();
   await page.getByRole('button', { name: `Disattiva ${crema}` }).click();
   await expect(page.getByText(`È usata come semilavorato in: Cannolo ${suffisso}.`)).toBeVisible();
 
   // F-302: valori nutrizionali calcolati dalle schede delle materie prime (dati demo).
   await page.getByRole('button', { name: 'Modifica Impasto per pizza (demo)' }).click();
+  await page.getByRole('button', { name: 'Nutrizione' }).click();
   const pannello = page.getByRole('region', { name: 'Valori nutrizionali (calcolati)' });
   // 1 kg di farina + 30 ml d'olio a 0,91 g/ml = 1027 g (dati demo di fantasia).
   await expect(pannello.getByText('Peso finale: 1027 g')).toBeVisible();
