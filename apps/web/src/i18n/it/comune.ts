@@ -23,8 +23,8 @@ export const testiComune = {
     titolo: 'Inizio',
     saluto: 'Ciao {{nome}}',
     introduzione:
-      'Le sezioni si attiveranno man mano che vengono realizzate. Intanto puoi completare i dati dell’azienda da “Altro”.',
-    vaiAltro: 'Impostazioni e account',
+      'Con il tuo ruolo qui non ci sono un cruscotto né controlli da registrare. Le pagine che puoi aprire sono tutte nel Menu.',
+    vaiAltro: 'Apri il Menu',
     primaSede: 'L’azienda non ha ancora sedi: aggiungine una per iniziare.',
     aggiungiPrima: 'Aggiungi la prima sede',
     nota: 'Gli indicatori mostreranno lo stato dei controlli configurati, non attestano la conformità normativa.',

@@ -1,52 +1,36 @@
 import { PERIODI_DASHBOARD, type PeriodoDashboard } from '@haccp/shared';
-import {
-  classi,
-  ContenitorePagina,
-  IndicatoreStato,
-  IntestazionePagina,
-  Pulsante,
-} from '@haccp/ui';
+import { classi, ContenitorePagina, Segmenti } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDashboard } from '../api/dashboard.js';
-import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { queryScadenze } from '../api/documenti.js';
+import { queryElencoNc } from '../api/nc.js';
+import { queryContesto, queryPunti } from '../api/query.js';
+import { queryOggi } from '../api/registrazioni.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
+import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { useDesktop } from '../componenti/useDesktop.js';
+import { puoLeggere } from '../menu.js';
 import { SezioneAndamento } from './Andamento.js';
+import { Benvenuto } from './cruscotto/Benvenuto.js';
+import { FIRMA_GUIDA, GuidaInizio } from './cruscotto/GuidaInizio.js';
+import { Indicatori } from './cruscotto/Indicatori.js';
+import { dataEstesa } from './cruscotto/saluto.js';
+import { DaFareOggi, InScadenza, NcDaGestire, PreparazioneControllo } from './cruscotto/Schede.js';
+import { Suggerimenti } from './cruscotto/CardSuggerimenti.js';
+import { suggerimentiDaiDati, useSuggerimentiChiusi } from './cruscotto/regole-suggerimenti.js';
 import { TutteLeSedi } from './TutteLeSedi.js';
 
-const classeRiquadro =
-  'flex h-full flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda group-hover:bg-superficie-tenue';
-
-function Riquadro({
-  titolo,
-  children,
-  collegamento,
-}: {
-  titolo: string;
-  children: ReactNode;
-  collegamento: ReactNode;
-}) {
-  return (
-    <li className="group relative">
-      <div className={classeRiquadro}>
-        <h2 className="text-sm font-semibold text-neutro-600">{titolo}</h2>
-        {children}
-      </div>
-      {collegamento}
-    </li>
-  );
-}
-
-/** Collegamento che copre il riquadro (tutto cliccabile, un solo nome accessibile). */
-const copri =
-  'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento';
+/** Stesso filtro (e stessa copia in memoria) dell'elenco «Da gestire» delle non conformità. */
+const NC_ATTIVE = { stato: 'attive', gravita: '', dal: '', al: '' } as const;
 
 /**
- * F-072: cruscotto del responsabile/amministratore (docs/07 W-03) sulla sede corrente: controlli
- * eseguiti e mancati, fuori limite, NC aperte per gravità, scadenze, configurazione incompleta.
+ * F-072, ridisegnato in F-262: cruscotto del responsabile/amministratore sulla sede corrente.
+ * Banner di benvenuto con le azioni rapide, quattro indicatori del periodo, suggerimenti e guida
+ * per l'azienda nuova, card di analisi con l'andamento, «In scadenza», «Da fare oggi» e «Non
+ * conformità da gestire». Usa solo dati che l'API già fornisce; ogni blocco compare a chi può
+ * leggerlo (stesse condizioni del menu) e i permessi li verifica il server.
  */
 export function PaginaDashboard({
   tenantId,
@@ -57,199 +41,138 @@ export function PaginaDashboard({
   tenantId: string;
   sedeId: string;
   sedeNome: string;
-  /** Chi registra i controlli ha anche il collegamento ai controlli di oggi. */
+  /** Chi registra i controlli vede anche quelli di oggi (banner, «Da fare oggi», mancati). */
   registra: boolean;
 }) {
   const { t } = useTranslation('dashboard');
-  const { t: tAuto } = useTranslation('autovalutazione');
+  const desktop = useDesktop();
   const [periodo, setPeriodo] = useState<PeriodoDashboard>('oggi');
-  const dati = useQuery(queryDashboard(tenantId, sedeId, periodo));
+  const contesto = useQuery(queryContesto(tenantId));
   const { sedi } = useSedeCorrente(tenantId);
+  const c = contesto.data;
+  // Come le rotte dell'API: le scadenze unificate si leggono con documenti, attrezzature o
+  // formazione; le non conformità con `nc`; i punti di controllo con `config_registri`.
+  const conScadenze =
+    puoLeggere('documenti', c) ||
+    puoLeggere('manutenzioni', c) ||
+    puoLeggere('config_registri', c) ||
+    puoLeggere('formazione', c);
+  const conNc = puoLeggere('nc', c);
+  const conPunti = puoLeggere('config_registri', c);
+
+  const dati = useQuery(queryDashboard(tenantId, sedeId, periodo));
+  const scadenze = useQuery({ ...queryScadenze(tenantId, sedeId), enabled: conScadenze });
+  const oggi = useQuery({ ...queryOggi(tenantId, sedeId), enabled: registra });
+  const nc = useQuery({ ...queryElencoNc(tenantId, sedeId, NC_ATTIVE), enabled: conNc });
+  const punti = useQuery({ ...queryPunti(tenantId, sedeId), enabled: conPunti });
+  const { chiuso, chiudi } = useSuggerimentiChiusi(tenantId);
+
   const d = dati.data;
-  const ncTotale = d?.ncAperte.reduce((n, g) => n + g.n, 0) ?? 0;
+  const guida = punti.data?.punti.length === 0 && !chiuso('guida', FIRMA_GUIDA);
+  const suggerimenti = suggerimentiDaiDati({
+    dashboard: d,
+    scadenze: scadenze.data?.scadenze,
+    oggi: oggi.data,
+  }).filter((s) => !chiuso(s.id, s.firma));
+
+  const andamento = <SezioneAndamento tenantId={tenantId} sedeId={sedeId} />;
+  const inScadenza = conScadenze ? (
+    <InScadenza tenantId={tenantId} scadenze={scadenze} className="flex-1" />
+  ) : null;
+  const daFare = registra ? <DaFareOggi tenantId={tenantId} oggi={oggi} /> : null;
+  const ncDaGestire = conNc ? <NcDaGestire tenantId={tenantId} nc={nc} /> : null;
+  const preparazione = <PreparazioneControllo tenantId={tenantId} />;
 
   return (
-    <ContenitorePagina>
-      <IntestazionePagina
-        titolo={t('titolo')}
-        sottotitolo={sedeNome}
-        azioni={
-          <div role="group" aria-label={t('periodo')} className="flex gap-1">
-            {PERIODI_DASHBOARD.map((p) => (
-              <Pulsante
-                key={p}
-                variante={periodo === p ? 'primario' : 'secondario'}
-                aria-pressed={periodo === p}
-                onClick={() => {
-                  setPeriodo(p);
-                }}
-              >
-                {t(`periodi.${p}`)}
-              </Pulsante>
-            ))}
-          </div>
-        }
+    <ContenitorePagina className="max-w-[82.5rem] md:gap-5">
+      {/* Senza <header>: l'unico "banner" della pagina è la barra superiore del guscio. */}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-titolo-pagina">{t('titolo')}</h1>
+          <p className="text-sm text-neutro-600">
+            {t('sedeEData', { sede: sedeNome, data: dataEstesa(new Date()) })}
+          </p>
+        </div>
+        <Segmenti
+          etichetta={t('periodo')}
+          className="max-md:w-full"
+          valore={periodo}
+          onCambia={setPeriodo}
+          opzioni={PERIODI_DASHBOARD.map((p) => ({ valore: p, etichetta: t(`periodi.${p}`) }))}
+        />
+      </div>
+
+      <Benvenuto
+        tenantId={tenantId}
+        inAttesa={dati.isPending || (registra && oggi.isPending)}
+        numeri={{
+          daFare: oggi.data?.daFare.length,
+          mancati: oggi.data?.mancati.length,
+          nc: d?.ncAperte.reduce((n, g) => n + g.n, 0),
+        }}
       />
-      {registra ? (
-        <Link
-          to="/t/$tenantId/oggi"
-          params={{ tenantId }}
-          className="flex min-h-tocco items-center justify-between rounded-lg bg-superficie px-4 font-medium shadow-scheda hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:outline-accento"
-        >
-          {t('controlliOggi')}
-          <ChevronRight aria-hidden="true" className="size-5 text-neutro-600" />
-        </Link>
+
+      {guida ? (
+        <GuidaInizio
+          tenantId={tenantId}
+          sedeId={sedeId}
+          onChiudi={() => {
+            chiudi('guida', FIRMA_GUIDA);
+            document.getElementById('contenuto')?.focus();
+          }}
+        />
       ) : null}
-      {/* F-229: preparazione al controllo della sede (autovalutazione dai dati). */}
-      <Link
-        to="/t/$tenantId/preparazione-controllo"
-        params={{ tenantId }}
-        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-superficie px-4 py-2 shadow-scheda hover:bg-superficie-tenue focus-visible:outline-2 focus-visible:outline-accento"
-      >
-        <span className="flex flex-col">
-          <span className="font-medium">{tAuto('apri')}</span>
-          <span className="text-sm text-neutro-600">{tAuto('apriDescrizione')}</span>
-        </span>
-        <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-600" />
-      </Link>
+
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
-      {d ? (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <li className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda sm:col-span-2 lg:col-span-3">
-            <h2 className="text-sm font-semibold text-neutro-600">{t('indice')}</h2>
-            <p className="text-3xl font-bold tabular-nums">
-              {d.indice === null ? t('nessunControllo') : t('percentuale', { valore: d.indice })}
-            </p>
-            <p className="text-sm text-neutro-600">
-              {t('spiegazioneIndice', { inFinestra: d.inFinestra, attesi: d.attesi })}
-              {d.tardivi > 0 ? ` ${t('tardivi', { count: d.tardivi })}` : ''}
-            </p>
-          </li>
-          <Riquadro
-            titolo={t('eseguiti')}
-            collegamento={
-              <Link
-                to="/t/$tenantId/registri"
-                params={{ tenantId }}
-                aria-label={t('apriEseguiti')}
-                className={copri}
-              />
-            }
-          >
-            <IndicatoreStato stato="ok" className="self-start text-lg">
-              {t('suAttesi', { eseguiti: d.eseguiti, attesi: d.attesi })}
-            </IndicatoreStato>
-          </Riquadro>
-          <Riquadro
-            titolo={t('mancati')}
-            collegamento={
-              registra ? (
-                <Link
-                  to="/t/$tenantId/oggi"
-                  params={{ tenantId }}
-                  aria-label={t('apriMancati')}
-                  className={copri}
-                />
-              ) : null
-            }
-          >
-            <IndicatoreStato
-              stato={d.mancati > 0 ? 'critico' : 'ok'}
-              className="self-start text-lg"
-            >
-              {String(d.mancati)}
-            </IndicatoreStato>
-          </Riquadro>
-          <Riquadro
-            titolo={t('fuoriLimite')}
-            collegamento={
-              <Link
-                to="/t/$tenantId/registri"
-                params={{ tenantId }}
-                search={{ esito: 'non_conforme' }}
-                aria-label={t('apriFuoriLimite')}
-                className={copri}
-              />
-            }
-          >
-            <IndicatoreStato
-              stato={d.fuoriLimite > 0 ? 'critico' : 'ok'}
-              className="self-start text-lg"
-            >
-              {String(d.fuoriLimite)}
-            </IndicatoreStato>
-          </Riquadro>
-          <Riquadro
-            titolo={t('ncAperte')}
-            collegamento={
-              <Link
-                to="/t/$tenantId/nc"
-                params={{ tenantId }}
-                aria-label={t('apriNc')}
-                className={copri}
-              />
-            }
-          >
-            <IndicatoreStato stato={ncTotale > 0 ? 'critico' : 'ok'} className="self-start text-lg">
-              {String(ncTotale)}
-            </IndicatoreStato>
-            {d.ncAperte.length > 0 ? (
-              <span className="text-sm text-neutro-600">
-                {d.ncAperte
-                  .map((g) => `${String(g.n)} ${g.gravita?.nome ?? t('senzaGravita')}`)
-                  .join(' · ')}
-              </span>
-            ) : null}
-          </Riquadro>
-          {d.inScadenza !== null ? (
-            <Riquadro
-              titolo={t('inScadenza')}
-              collegamento={
-                <Link
-                  to="/t/$tenantId/documenti"
-                  params={{ tenantId }}
-                  aria-label={t('apriScadenze')}
-                  className={copri}
-                />
-              }
-            >
-              <IndicatoreStato
-                stato={d.inScadenza > 0 ? 'attenzione' : 'ok'}
-                className="self-start text-lg"
-              >
-                {String(d.inScadenza)}
-              </IndicatoreStato>
-            </Riquadro>
-          ) : null}
-          {d.puntiIncompleti !== null ? (
-            <Riquadro
-              titolo={t('configurazione')}
-              collegamento={
-                <Link
-                  to="/t/$tenantId/impostazioni/punti-controllo"
-                  params={{ tenantId }}
-                  aria-label={t('apriConfigurazione')}
-                  className={copri}
-                />
-              }
-            >
-              <IndicatoreStato
-                stato={d.puntiIncompleti > 0 ? 'attenzione' : 'ok'}
-                className={classi('self-start', d.puntiIncompleti > 0 ? '' : 'text-lg')}
-              >
-                {d.puntiIncompleti > 0
-                  ? t('puntiIncompleti', { count: d.puntiIncompleti })
-                  : t('tuttiConfigurati')}
-              </IndicatoreStato>
-            </Riquadro>
-          ) : null}
-        </ul>
+      {d || dati.isPending ? (
+        <Indicatori
+          tenantId={tenantId}
+          periodo={periodo}
+          dati={d}
+          scadenze={scadenze.data?.scadenze}
+          inAttesa={dati.isPending}
+          inAggiornamento={dati.isPlaceholderData}
+        />
       ) : null}
+
+      <Suggerimenti
+        tenantId={tenantId}
+        suggerimenti={suggerimenti}
+        onChiudi={(s) => {
+          chiudi(s.id, s.firma);
+        }}
+      />
+
+      {desktop ? (
+        <>
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+            {andamento}
+            <div className="flex min-w-0 flex-col gap-4">
+              {inScadenza}
+              {preparazione}
+            </div>
+          </div>
+          {daFare || ncDaGestire ? (
+            <div className={classi('grid gap-4', daFare && ncDaGestire && 'xl:grid-cols-2')}>
+              {daFare}
+              {ncDaGestire}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {daFare}
+          {ncDaGestire}
+          {inScadenza}
+          {andamento}
+          {preparazione}
+        </>
+      )}
+
       {sedi.length > 1 ? (
         <TutteLeSedi tenantId={tenantId} periodo={periodo} sedeCorrente={sedeId} />
       ) : null}
-      <SezioneAndamento tenantId={tenantId} sedeId={sedeId} />
-      <p className="text-sm text-neutro-600">{t('nota')}</p>
+      <p className="text-xs text-neutro-600">{t('nota')}</p>
     </ContenitorePagina>
   );
 }

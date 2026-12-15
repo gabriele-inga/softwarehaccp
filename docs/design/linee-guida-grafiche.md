@@ -221,6 +221,23 @@ giustificati. Niente titoletto in maiuscolo sopra i titoli: il titolo regge da s
 Il colore del riquadro dice **di che cosa si parla**, non come sta: lo stato lo danno le etichette
 della sezione 2.3. Niente emoji al posto delle icone.
 
+### 6.1 Illustrazioni
+
+Aggiunte il 15/12/2026 (F-262) per le card di suggerimento, la guida «Per iniziare» e gli stati
+vuoti dell'app. Sono disegni del prodotto, non immagini generiche: oggetti del lavoro quotidiano
+(frigorifero e termometro, lavagna dei controlli, documenti, etichetta con QR, scudo del piano,
+persone, calendario).
+
+- **Come sono fatte:** tre livelli «di vetro»: una luce tenue dietro, una lastra arretrata,
+  l'oggetto in primo piano con lo stesso tratto delle icone (spessore 2, estremità tonde), più una
+  o due scintille Frosted Blue. Niente testi, marchi o personaggi.
+- **Colori:** solo la palette blu e le sue trasparenze; verde e giallo compaiono solo dove dicono
+  uno stato (una spunta fatta, un giorno in scadenza). Devono funzionare anche nel tema scuro.
+- **Dove:** accanto a un testo che dice la stessa cosa, mai da sole; 80–110 px di larghezza.
+  Non sostituiscono le icone in menu e pulsanti. Sul sito restano le schermate vere (sezione 10).
+- **Quando:** una card di suggerimento compare solo se un dato reale la giustifica e si può
+  chiudere; non invita mai a fare qualcosa che la legge non chiede come se fosse un obbligo.
+
 ## 7. Componenti
 
 ### 7.1 Pulsanti

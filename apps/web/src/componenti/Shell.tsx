@@ -2,7 +2,7 @@ import { classi } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams, useRouterState } from '@tanstack/react-router';
 import { House, Settings, ShieldCheck } from 'lucide-react';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA } from '../accesso.js';
 import { queryContesto, querySessione } from '../api/query.js';
@@ -21,34 +21,12 @@ import { PulsanteIspezione } from './PulsanteIspezione.js';
 import { RicercaGlobale } from './RicercaGlobale.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
+import { useDesktop } from './useDesktop.js';
 
 const ID_CONTENUTO = 'contenuto';
 
 /** Le pagine del menu hanno solo `$tenantId` come parametro: al `Link` basta un percorso tipo. */
 type PercorsoAzienda = '/t/$tenantId/altro';
-
-/** Punto di interruzione `md` di Tailwind: da qui in su c'è la barra laterale. */
-const QUERY_DESKTOP = '(min-width: 48rem)';
-
-/**
- * Vero su desktop. Serve a mettere azienda e sede in un posto solo (barra laterale su desktop,
- * barra in alto su telefono): due copie nascoste a turno darebbero due menu con la stessa
- * etichetta. Senza `matchMedia` (test) vale il telefono.
- */
-function useDesktop(): boolean {
-  return useSyncExternalStore(
-    (avvisa) => {
-      if (typeof window.matchMedia !== 'function') return () => undefined;
-      const query = window.matchMedia(QUERY_DESKTOP);
-      query.addEventListener('change', avvisa);
-      return () => {
-        query.removeEventListener('change', avvisa);
-      };
-    },
-    () => typeof window.matchMedia === 'function' && window.matchMedia(QUERY_DESKTOP).matches,
-    () => false,
-  );
-}
 
 const classeVoceLaterale =
   'flex min-h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-barra-testo hover:bg-barra-testo/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-barra-testo';

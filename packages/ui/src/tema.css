@@ -73,6 +73,10 @@
   --color-stato-critico: #8e1022;
   --color-stato-critico-sfondo: #fecdd3;
 
+  /* F-262: barre dei grafici e di avanzamento, dall'alto (Steel Blue) al basso (Dusk Blue). */
+  --color-dato-alto: #5f98bf;
+  --color-dato-basso: #275186;
+
   /* Raggi: controlli e pulsanti `rounded-md`, schede `rounded-lg`, pannelli `rounded-xl` */
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
@@ -102,11 +106,52 @@
   --text-titolo-sezione: 1.0625rem;
   --text-titolo-sezione--line-height: 1.5rem;
   --text-titolo-sezione--font-weight: 650;
+  /* F-262: titolo di banner 25/30, numero di indicatore 31/34, titolo di scheda 15/22. */
+  --text-titolo-banner: 1.5625rem;
+  --text-titolo-banner--line-height: 1.875rem;
+  --text-titolo-banner--font-weight: 750;
+  --text-titolo-banner--letter-spacing: -0.02em;
+  --text-indicatore: 1.9375rem;
+  --text-indicatore--line-height: 2.125rem;
+  --text-indicatore--font-weight: 750;
+  --text-indicatore--letter-spacing: -0.03em;
+  --text-titolo-scheda: 0.9375rem;
+  --text-titolo-scheda--line-height: 1.375rem;
+  --text-titolo-scheda--font-weight: 680;
 
   /* Altezze: target touch minimo su mobile (docs/07: ≥ 48 px), controlli compatti su desktop */
   --spacing-tocco: 3rem;
   --spacing-controllo: 2.25rem;
   --spacing-barra: 3.5rem;
+
+  /*
+   * F-262: movimento. Andamento «in uscita» delle linee guida (150–250 ms) e le due comparse:
+   * con spostamento di 8 px per ciò che cambia, sola dissolvenza per chi chiede meno movimento
+   * (`motion-reduce:animate-dissolvenza`).
+   */
+  --ease-uscita: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-comparsa: comparsa 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-dissolvenza: dissolvenza 200ms ease-out both;
+
+  @keyframes comparsa {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes dissolvenza {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
 
 /*
@@ -174,6 +219,14 @@
     --color-stato-critico: #fecdd3;
     --color-stato-critico-sfondo: #6b1020;
 
+    --color-dato-alto: #97dff7;
+    --color-dato-basso: #5f98bf;
+
+    --sfumatura-banner: linear-gradient(112deg, #1b3a63 0%, #234a7a 45%, #2f5d8f 100%);
+    --luce-banner: radial-gradient(circle, rgb(151 223 247 / 0.34), transparent 66%);
+    --luce-banner-tenue: radial-gradient(circle, rgb(132 199 228 / 0.2), transparent 66%);
+    --ombra-banner: rgb(0 0 0 / 0.7);
+
     --ombra-linea: transparent;
     --ombra-scheda: rgb(0 0 0 / 0.7);
     --ombra-pulsante-bordo: rgb(151 223 247 / 0.22);
@@ -222,6 +275,12 @@
     --ombra-primario: rgb(39 81 134 / 0.9);
     --ombra-voce-bordo: rgb(255 255 255 / 0.9);
     --ombra-voce: rgb(39 81 134 / 0.5);
+
+    /* F-262: banner (linee guida §2.4 e §7.6): dal Dusk Blue al Baltic Blue, con due luci. */
+    --sfumatura-banner: linear-gradient(112deg, #275186 0%, #2d5a90 45%, #3a6999 100%);
+    --luce-banner: radial-gradient(circle, rgb(151 223 247 / 0.62), transparent 66%);
+    --luce-banner-tenue: radial-gradient(circle, rgb(132 199 228 / 0.34), transparent 66%);
+    --ombra-banner: rgb(39 81 134 / 0.85);
   }
 
   .tema-chiaro {
@@ -273,6 +332,8 @@
     --color-stato-attenzione-sfondo: #ffe680;
     --color-stato-critico: #8e1022;
     --color-stato-critico-sfondo: #fecdd3;
+    --color-dato-alto: #5f98bf;
+    --color-dato-basso: #275186;
 
     --vetro-bordo: rgb(255 255 255 / 0.85);
     --ombra-linea: rgb(39 81 134 / 0.06);
@@ -347,6 +408,109 @@
   background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-scheda), transparent);
 }
 
+/*
+ * F-262: banner (linee guida §7.6). Sfumatura blu, testo bianco, due luci Frosted Blue
+ * nell'angolo in alto a destra (pseudo-elementi dietro il contenuto: il testo sta a sinistra).
+ * Un solo banner per pagina.
+ */
+@utility banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background-image: var(--sfumatura-banner);
+  color: var(--color-barra-testo);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.25),
+    0 20px 38px -20px var(--ombra-banner);
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    z-index: -1;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  &::before {
+    right: 0;
+    width: clamp(9rem, 36%, 23.75rem);
+    translate: 24% -55%;
+    background: var(--luce-banner);
+  }
+
+  &::after {
+    right: 14%;
+    width: clamp(7rem, 24%, 16.25rem);
+    translate: 0 -65%;
+    background: var(--luce-banner-tenue);
+  }
+}
+
+/*
+ * F-262: «vetro scuro» dei pulsanti secondari sopra un banner (linee guida §3). Al passaggio si
+ * scurisce cambiando solo l'opacità: `hover:[--vetro-scuro-opacita:0.44]`.
+ */
+@utility vetro-scuro {
+  background-color: rgb(16 41 74 / var(--vetro-scuro-opacita, 0.3));
+  -webkit-backdrop-filter: blur(min(12px, var(--vetro-sfocatura)));
+  backdrop-filter: blur(min(12px, var(--vetro-sfocatura)));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.3),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.28);
+}
+
+/*
+ * F-262: scheda che porta altrove (indicatori, card di categoria). Al passaggio e con il focus
+ * dentro si alza di 2 px, prende il bordo Steel Blue e diventa un po' più piena (linee guida
+ * §7.3 e §8). Regole fuori dai layer, come quella delle schede qui sopra, per valere sulle
+ * utility. Chi chiede meno movimento ha solo il cambio di bordo.
+ */
+.scheda-viva {
+  transition:
+    transform 200ms var(--ease-uscita),
+    box-shadow 200ms var(--ease-uscita),
+    background-color 200ms var(--ease-uscita);
+}
+
+.scheda-viva:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--color-dato-alto),
+    0 1px 2px 0 var(--ombra-linea),
+    0 12px 28px -18px var(--ombra-scheda);
+}
+
+@media (hover: hover) {
+  .scheda-viva:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 0 0 1px var(--color-dato-alto),
+      0 1px 2px 0 var(--ombra-linea),
+      0 18px 32px -18px var(--ombra-scheda);
+  }
+
+  .bg-superficie.shadow-scheda.scheda-viva:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--color-superficie) var(--vetro-pannello),
+      transparent
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scheda-viva {
+    transition: none;
+  }
+
+  .scheda-viva:hover {
+    transform: none;
+  }
+}
+
 /* Chi chiede meno trasparenza al sistema, e la stampa, hanno superfici piene e nessuna sfocatura. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
@@ -365,6 +529,18 @@
   }
 
   .sfondo-pagina::before {
+    display: none;
+  }
+
+  /* I browser non stampano gli sfondi: il banner torna testo scuro in un riquadro. */
+  .banner {
+    background-image: none;
+    color: var(--color-neutro-900);
+    box-shadow: inset 0 0 0 1px var(--color-bordo-controllo);
+  }
+
+  .banner::before,
+  .banner::after {
     display: none;
   }
 }

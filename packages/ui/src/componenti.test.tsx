@@ -10,7 +10,10 @@ import { classiRigaElenco, ElencoRighe } from './Elenco.js';
 import { IndicatoreStato } from './IndicatoreStato.js';
 import { ContenitorePagina, IntestazionePagina } from './Pagina.js';
 import { Pulsante } from './Pulsante.js';
+import { RiquadroIcona } from './RiquadroIcona.js';
 import { IntestazioneScheda, Scheda } from './Scheda.js';
+import { Scheletro } from './Scheletro.js';
+import { Segmenti } from './Segmenti.js';
 import { classiTabella } from './Tabella.js';
 
 afterEach(cleanup);
@@ -370,5 +373,82 @@ describe('Dialogo', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chiudi' }));
     fireEvent.keyDown(d, { key: 'Escape' });
     expect(chiusure).toBe(1);
+  });
+});
+
+describe('primitive del cruscotto (F-262)', () => {
+  it('RiquadroIcona: decorativo, colore e misura dai token', () => {
+    const { container } = render(
+      <RiquadroIcona colore="ambra" dimensione="grande">
+        <svg data-icona="" />
+      </RiquadroIcona>,
+    );
+    const riquadro = container.firstElementChild as HTMLElement;
+    expect(riquadro.getAttribute('aria-hidden')).toBe('true');
+    expect(riquadro.getAttribute('data-colore')).toBe('ambra');
+    expect(riquadro.className).toContain('bg-tono-attenzione-sfondo/55');
+    expect(riquadro.className).toContain('text-tono-attenzione');
+    expect(riquadro.className).toContain('size-11');
+    expect(riquadro.querySelector('[data-icona]')).not.toBeNull();
+    // Senza colore indicato vale l'azzurro delle funzioni principali.
+    cleanup();
+    const azzurro = render(
+      <RiquadroIcona>
+        <svg />
+      </RiquadroIcona>,
+    ).container.firstElementChild as HTMLElement;
+    expect(azzurro.className).toContain('bg-accento-tenue');
+    expect(azzurro.className).toContain('size-9.5');
+  });
+
+  it('Segmenti: gruppo con nome, un solo segmento premuto, bersagli da 48 px su telefono', () => {
+    const scelte: string[] = [];
+    const opzioni = [
+      { valore: 'oggi', etichetta: 'Oggi' },
+      { valore: '7g', etichetta: '7 giorni' },
+    ] as const;
+    const { rerender } = render(
+      <Segmenti
+        etichetta="Periodo"
+        opzioni={opzioni}
+        valore="oggi"
+        onCambia={(v) => scelte.push(v)}
+      />,
+    );
+    const gruppo = screen.getByRole('group', { name: 'Periodo' });
+    const pulsanti = screen.getAllByRole('button');
+    expect(pulsanti.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    for (const b of pulsanti) {
+      expect(b.getAttribute('type')).toBe('button');
+      expect(b.className).toContain('min-h-tocco');
+      expect(b.className).toContain('min-w-tocco');
+      expect(b.className).toContain('focus-visible:outline-2');
+    }
+    expect(gruppo.contains(pulsanti[1] as Node)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '7 giorni' }));
+    expect(scelte).toEqual(['7g']);
+    rerender(
+      <Segmenti
+        etichetta="Periodo"
+        opzioni={opzioni}
+        valore="7g"
+        onCambia={(v) => scelte.push(v)}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+    ]);
+  });
+
+  it('Scheletro: sagoma decorativa, ferma per chi chiede meno movimento', () => {
+    const { container } = render(<Scheletro className="h-8 w-24" />);
+    const sagoma = container.firstElementChild as HTMLElement;
+    expect(sagoma.getAttribute('aria-hidden')).toBe('true');
+    expect(sagoma.hasAttribute('data-scheletro')).toBe(true);
+    expect(sagoma.className).toContain('animate-pulse');
+    expect(sagoma.className).toContain('motion-reduce:animate-none');
+    expect(sagoma.className).toContain('h-8 w-24');
+    expect(sagoma.textContent).toBe('');
   });
 });

@@ -7,11 +7,12 @@ import {
   IndicatoreStato,
   IntestazionePagina,
   Pulsante,
+  RiquadroIcona,
   Scheda,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, QrCode } from 'lucide-react';
+import { ChevronRight, QrCode, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { querySessione } from '../api/query.js';
@@ -19,6 +20,9 @@ import { queryPianoPulizie } from '../api/pulizie.js';
 import { queryOggi } from '../api/registrazioni.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { useDesktop } from '../componenti/useDesktop.js';
+import { Benvenuto } from './cruscotto/Benvenuto.js';
+import { dataEstesa } from './cruscotto/saluto.js';
 // ── corsia B ──
 import { GiacenzeDaControllare } from './giacenze/PaginaGiacenze.js';
 // ── fine corsia B ──
@@ -115,9 +119,20 @@ function Riga({
  * F-032: controlli di oggi della sede corrente (docs/07 W-01): da fare (giallo), mancati anche di
  * ieri (rosso, inserimento tardivo), fatti (verde o rosso se fuori limite), controlli a evento.
  * Si aggiorna dopo ogni registrazione e ogni minuto.
+ * F-262: come pagina iniziale del Dipendente (`inizio`) apre con il saluto e le azioni rapide.
  */
-export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
+export function PaginaOggi({
+  tenantId,
+  sedeId,
+  inizio = false,
+}: {
+  tenantId: string;
+  sedeId: string;
+  /** È la pagina iniziale dell'azienda (chi non ha il cruscotto): saluto e azioni rapide in testa. */
+  inizio?: boolean;
+}) {
   const { t } = useTranslation('oggi');
+  const desktop = useDesktop();
   const sessione = useQuery(querySessione);
   const oggi = useQuery(queryOggi(tenantId, sedeId));
   const d: Oggi | undefined = oggi.data;
@@ -131,19 +146,34 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
     <ContenitorePagina larghezza="stretta" className="gap-5">
       <IntestazionePagina
         titolo={t('titolo')}
-        sottotitolo={t('saluto', {
-          nome: sessione.data?.utente.nome ?? '',
-          data: formattaData(new Date()),
-        })}
+        sottotitolo={
+          inizio
+            ? dataEstesa(new Date())
+            : t('saluto', {
+                nome: sessione.data?.utente.nome ?? '',
+                data: formattaData(new Date()),
+              })
+        }
         azioni={
-          <Pulsante asChild variante="secondario">
-            <Link to="/t/$tenantId/scansiona" params={{ tenantId }}>
-              <QrCode aria-hidden="true" className="size-5" />
-              {t('scansiona')}
-            </Link>
-          </Pulsante>
+          // Nella pagina iniziale su telefono «Scansiona QR» è il primo dei riquadri qui sotto.
+          inizio && !desktop ? null : (
+            <Pulsante asChild variante="secondario">
+              <Link to="/t/$tenantId/scansiona" params={{ tenantId }}>
+                <QrCode aria-hidden="true" className="size-5" />
+                {t('scansiona')}
+              </Link>
+            </Pulsante>
+          )
         }
       />
+      {inizio ? (
+        <Benvenuto
+          tenantId={tenantId}
+          inAttesa={oggi.isPending}
+          numeri={{ daFare: d?.daFare.length, mancati: d?.mancati.length }}
+          escluse={['controlli']}
+        />
+      ) : null}
       {oggi.error ? <AvvisoErrore errore={oggi.error} /> : null}
       {vuoto ? (
         <Scheda>
@@ -157,9 +187,14 @@ export function PaginaOggi({ tenantId, sedeId }: { tenantId: string; sedeId: str
         <Link
           to="/t/$tenantId/pulizie"
           params={{ tenantId }}
-          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border-l-4 border-accento bg-superficie px-4 font-semibold shadow-scheda hover:bg-superficie-tenue"
+          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-superficie px-4 py-2 font-semibold shadow-scheda hover:bg-superficie-tenue"
         >
-          <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
+          <span className="flex min-w-0 items-center gap-3">
+            <RiquadroIcona colore="acciaio" dimensione="piccolo">
+              <Sparkles />
+            </RiquadroIcona>
+            <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
+          </span>
           <ChevronRight aria-hidden="true" className="size-5 text-accento" />
         </Link>
       ) : null}
