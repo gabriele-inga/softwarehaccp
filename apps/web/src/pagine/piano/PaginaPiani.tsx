@@ -1,12 +1,5 @@
 import type { PianoHaccp } from '@haccp/shared';
-import {
-  Badge,
-  classiControllo,
-  ContenitorePagina,
-  IntestazionePagina,
-  Pulsante,
-  type Tono,
-} from '@haccp/ui';
+import { Badge, classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
@@ -26,18 +19,10 @@ import {
   TabellaElenco,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazionePiano } from '../../componenti/illustrazioni/index.js';
+import { TONO_VERSIONE } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/piano');
 const classeCampo = classiControllo();
-
-type StatoVersione = NonNullable<PianoHaccp['versione']>['stato'];
-const TONO: Record<StatoVersione, Tono> = {
-  bozza: 'neutro',
-  in_approvazione: 'attenzione',
-  approvata: 'successo',
-  superata: 'neutro',
-  rifiutata: 'critico',
-};
 
 /** Nuovo piano nel pannello laterale: creato, si apre subito il piano da compilare. */
 function NuovoPiano({ tenantId, onChiudi }: { tenantId: string; onChiudi: () => void }) {
@@ -132,7 +117,7 @@ export function PaginaPiani() {
   });
   const versione = (p: PianoHaccp) =>
     p.versione ? (
-      <Badge tono={TONO[p.versione.stato]}>
+      <Badge tono={TONO_VERSIONE[p.versione.stato]}>
         {t('versione', { n: p.versione.numero, stato: t(`stati.${p.versione.stato}`) })}
       </Badge>
     ) : null;

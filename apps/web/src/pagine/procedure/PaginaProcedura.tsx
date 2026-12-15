@@ -21,22 +21,31 @@ import {
   Badge,
   ContenitorePagina,
   IntestazionePagina,
-  IntestazioneScheda,
   Pulsante,
-  Scheda,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { FileText, History, Link2, Pencil } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryProcedura, useProcedure } from '../../api/procedure.js';
 import { queryModelli, queryPunti } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import {
+  AttesaDettaglio,
+  Dato,
+  DueColonne,
+  Riepilogo,
+  VuotoDettaglio,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { Firma } from '../../componenti/Firma.js';
 import { Markdown } from '../../componenti/Markdown.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { BadgeStatoProcedura, dataDi } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/procedure/$proceduraId');
@@ -45,14 +54,14 @@ const rotta = getRouteApi('/t/$tenantId/procedure/$proceduraId');
 function TestoProcedura({ c }: { c: ContenutoProcedura }) {
   const { t } = useTranslation('procedure');
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col divide-y divide-primario/10">
       {SEZIONI_PROCEDURA.map((s) => (
-        <section key={s} className="flex flex-col gap-1">
+        <section key={s} className="flex flex-col gap-1 px-4 py-3">
           <h3 className="font-semibold">{t(`sezioni.${s}`)}</h3>
           {c.sezioni[s].trim() === '' ? (
-            <p className="text-neutro-600">{t('sezioneVuota')}</p>
+            <p className="text-sm text-neutro-600">{t('sezioneVuota')}</p>
           ) : (
-            <div className="flex flex-col gap-2 [&_ul]:list-disc [&_ul]:pl-6">
+            <div className="flex max-w-prose flex-col gap-2 [&_ul]:list-disc [&_ul]:pl-6">
               <Markdown testo={c.sezioni[s]} />
             </div>
           )}
@@ -65,8 +74,8 @@ function TestoProcedura({ c }: { c: ContenutoProcedura }) {
 function ElencoCollegamenti({ titolo, voci }: { titolo: string; voci: ReactNode[] }) {
   const { t } = useTranslation('procedure');
   return (
-    <div className="flex flex-col gap-1">
-      <span className="font-medium">{titolo}</span>
+    <div className="flex flex-col gap-0.5">
+      <span className="text-sm font-medium">{titolo}</span>
       {voci.length === 0 ? (
         <span className="text-sm text-neutro-600">{t('nessunCollegamento')}</span>
       ) : (
@@ -79,7 +88,7 @@ function ElencoCollegamenti({ titolo, voci }: { titolo: string; voci: ReactNode[
 function Collegamenti({ tenantId, c }: { tenantId: string; c: ContenutoProcedura }) {
   const { t } = useTranslation('procedure');
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 px-4 py-3">
       <p className="text-sm">
         <span className="font-medium">{t('tipologieCampo')}: </span>
         {c.tipologie.length === 0
@@ -105,7 +114,7 @@ function Collegamenti({ tenantId, c }: { tenantId: string; c: ContenutoProcedura
             <Link
               to="/t/$tenantId/impostazioni/punti-controllo/$sedeId/$puntoId"
               params={{ tenantId, sedeId: p.sedeId, puntoId: p.id }}
-              className="text-accento underline"
+              className="inline-flex min-h-tocco items-center text-accento underline md:min-h-6"
             >
               {p.nome}
             </Link>
@@ -186,14 +195,20 @@ function CampoSezione({
   );
 }
 
+/**
+ * Testo e collegamenti della procedura, nel pannello laterale (F-270): le sezioni a sinistra, a
+ * destra ciò a cui la procedura si collega.
+ */
 function ModuloProcedura({
   tenantId,
   p,
-  onFine,
+  onChiudi,
+  onSalvata,
 }: {
   tenantId: string;
   p: Procedura;
-  onFine: () => void;
+  onChiudi: () => void;
+  onSalvata: () => void;
 }) {
   const { t } = useTranslation('procedure');
   const op = useProcedure(tenantId);
@@ -231,8 +246,7 @@ function ModuloProcedura({
       .filter((x) => !(punti.data?.punti ?? []).some((y) => y.id === x.id))
       .map((x) => ({ valore: x.id, etichetta: x.nome })),
   ];
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     if (titolo.trim() === '') return;
     op.salva.mutate(
       {
@@ -246,13 +260,23 @@ function ModuloProcedura({
           puntiControllo,
         },
       },
-      { onSuccess: onFine },
+      { onSuccess: onSalvata },
     );
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-4" aria-label={t('modifica')}>
-      <Scheda>
-        <div className="flex flex-col gap-4">
+    <PannelloModulo
+      titolo={t('modifica')}
+      descrizione={c.titolo}
+      larghezza="larga"
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salva')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={op.salva.isPending}
+      avviso={op.salva.error ? <AvvisoErrore errore={op.salva.error} /> : null}
+    >
+      <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
           <Campo
             etichetta={t('titoloCampo')}
             value={titolo}
@@ -274,10 +298,7 @@ function ModuloProcedura({
             />
           ))}
         </div>
-      </Scheda>
-      <Scheda>
-        <IntestazioneScheda titolo={t('collegamenti')} />
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Caselle
             legenda={t('tipologieCampo')}
             aiuto={t('tipologieAiuto')}
@@ -310,17 +331,8 @@ function ModuloProcedura({
             />
           )}
         </div>
-      </Scheda>
-      {op.salva.error ? <AvvisoErrore errore={op.salva.error} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Pulsante type="submit" disabled={op.salva.isPending}>
-          {t('salva')}
-        </Pulsante>
-        <Pulsante variante="secondario" onClick={onFine}>
-          {t('annulla')}
-        </Pulsante>
       </div>
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -331,7 +343,7 @@ function Approvazione({ tenantId, p }: { tenantId: string; p: Procedura }) {
   if (p.stato === 'approvata') return <p className="text-sm text-neutro-600">{t('giaInVigore')}</p>;
   if (!p.puoApprovare) return <p className="text-sm text-neutro-600">{t('approvaSoloA')}</p>;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" {...(firmare ? { 'data-modulo-lungo': '' } : {})}>
       {firmare ? (
         <Firma
           tenantId={tenantId}
@@ -356,7 +368,7 @@ function Approvazione({ tenantId, p }: { tenantId: string; p: Procedura }) {
         />
       ) : (
         <Pulsante
-          className="self-start"
+          className="w-full"
           onClick={() => {
             setFirmare(true);
           }}
@@ -369,18 +381,23 @@ function Approvazione({ tenantId, p }: { tenantId: string; p: Procedura }) {
   );
 }
 
+/** Le versioni approvate, ognuna con il testo che era in vigore. */
 function Versioni({ tenantId, p }: { tenantId: string; p: Procedura }) {
   const { t } = useTranslation('procedure');
   return (
-    <Scheda>
-      <IntestazioneScheda titolo={t('versioni')} />
+    <SchedaElenco
+      titolo={t('versioni')}
+      Icona={History}
+      conteggio={p.versioni.length}
+      inAttesa={false}
+    >
       {p.versioni.length === 0 ? (
-        <p className="text-neutro-600">{t('nessunaVersioneApprovata')}</p>
+        <VuotoDettaglio>{t('nessunaVersioneApprovata')}</VuotoDettaglio>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col divide-y divide-primario/10">
           {p.versioni.map((v) => (
-            <li key={v.id} className="flex flex-col gap-1">
-              <span>
+            <li key={v.id} className="flex flex-col px-4 py-2">
+              <span className="pt-1 font-medium">
                 {t('versione', {
                   numero: v.numero,
                   nome: v.approvataDa,
@@ -388,23 +405,31 @@ function Versioni({ tenantId, p }: { tenantId: string; p: Procedura }) {
                 })}
               </span>
               <details>
-                <summary className="min-h-tocco cursor-pointer py-3 text-accento md:min-h-0 md:py-1">
+                <summary className="min-h-tocco cursor-pointer py-3 text-accento md:min-h-0 md:py-1.5 md:text-sm">
                   {t('mostraTesto')}
                 </summary>
-                <div className="flex flex-col gap-4 pt-2">
-                  <h3 className="text-titolo-sezione">{v.contenuto.titolo}</h3>
+                <div className="mt-1 mb-2 flex flex-col rounded-md border border-bordo">
+                  <h3 className="border-b border-bordo px-4 py-2.5 text-titolo-scheda">
+                    {v.contenuto.titolo}
+                  </h3>
                   <TestoProcedura c={v.contenuto} />
-                  <Collegamenti tenantId={tenantId} c={v.contenuto} />
+                  <div className="border-t border-bordo">
+                    <Collegamenti tenantId={tenantId} c={v.contenuto} />
+                  </div>
                 </div>
               </details>
             </li>
           ))}
         </ol>
       )}
-    </Scheda>
+    </SchedaElenco>
   );
 }
 
+/**
+ * F-231: una procedura. F-270: il testo e le versioni a sinistra; a destra stato, approvazione con
+ * la firma e collegamenti. «Modifica» apre il pannello laterale.
+ */
 export function PaginaProcedura() {
   const { t } = useTranslation('procedure');
   const { tenantId, proceduraId } = rotta.useParams();
@@ -412,6 +437,7 @@ export function PaginaProcedura() {
   const q = useQuery(queryProcedura(tenantId, proceduraId));
   const op = useProcedure(tenantId);
   const [modifica, setModifica] = useState(false);
+  const [salvata, setSalvata] = useState(false);
   const p = q.data;
   const nomeSede = p
     ? p.sedeId === null
@@ -419,31 +445,20 @@ export function PaginaProcedura() {
       : (sedi.find((s) => s.id === p.sedeId)?.nome ?? '')
     : '';
   return (
-    <ContenitorePagina>
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={p ? p.contenuto.titolo : t('titolo')}
         sottotitolo={p ? t('sede', { nome: nomeSede }) : undefined}
-        accessori={
-          p ? (
-            p.archiviata ? (
-              <Badge tono="neutro">{t('archiviata')}</Badge>
-            ) : (
-              <BadgeStatoProcedura stato={p.stato} inVigore={p.inVigore !== null} />
-            )
-          ) : undefined
-        }
         indietro={
-          <Link
-            to="/t/$tenantId/procedure"
-            params={{ tenantId }}
-            aria-label={t('indietro')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('indietro')}
+            collegamento={<Link to="/t/$tenantId/procedure" params={{ tenantId }} />}
+          />
         }
       />
+      {salvata ? <AvvisoOk>{t('salvata')}</AvvisoOk> : null}
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
+      {q.isPending ? <AttesaDettaglio /> : null}
       {p ? (
         <>
           {p.archiviata ? <Avviso tono="info">{t('archiviataNota')}</Avviso> : null}
@@ -461,60 +476,89 @@ export function PaginaProcedura() {
               {t('avvisoBozzaInVigore', { numero: p.inVigore.numero })}
             </Avviso>
           ) : null}
+          <DueColonne
+            lato={
+              <>
+                <Riepilogo
+                  stato={
+                    p.archiviata ? (
+                      <Badge tono="neutro">{t('archiviata')}</Badge>
+                    ) : (
+                      <BadgeStatoProcedura stato={p.stato} inVigore={p.inVigore !== null} />
+                    )
+                  }
+                  azioni={
+                    <>
+                      {!p.archiviata && (p.puoScrivere || p.puoApprovare) ? (
+                        <Approvazione tenantId={tenantId} p={p} />
+                      ) : null}
+                      {p.puoScrivere && !p.archiviata ? (
+                        <Pulsante
+                          variante="secondario"
+                          className="w-full"
+                          onClick={() => {
+                            setSalvata(false);
+                            setModifica(true);
+                          }}
+                        >
+                          <Pencil aria-hidden="true" className="size-4" />
+                          {t('modifica')}
+                        </Pulsante>
+                      ) : null}
+                      {p.puoScrivere ? (
+                        <Pulsante
+                          variante="fantasma"
+                          className="w-full"
+                          disabled={op.archivia.isPending}
+                          onClick={() => {
+                            op.archivia.mutate({ id: p.id, archiviata: !p.archiviata });
+                          }}
+                        >
+                          {p.archiviata ? t('ripristina') : t('archivia')}
+                        </Pulsante>
+                      ) : null}
+                      {op.archivia.error ? <AvvisoErrore errore={op.archivia.error} /> : null}
+                    </>
+                  }
+                >
+                  <Dato etichetta={t('versioneInVigore')} largo>
+                    {p.inVigore
+                      ? t('numeroData', {
+                          numero: p.inVigore.numero,
+                          data: dataDi(p.inVigore.approvataIl),
+                        })
+                      : t('nessunaVersione')}
+                  </Dato>
+                  <Dato etichetta={t('creataDa')} largo>
+                    {p.creataDa}
+                  </Dato>
+                </Riepilogo>
+                <SchedaElenco titolo={t('collegamenti')} Icona={Link2} inAttesa={false}>
+                  <Collegamenti tenantId={tenantId} c={p.contenuto} />
+                </SchedaElenco>
+              </>
+            }
+          >
+            <SchedaElenco titolo={t('testo')} Icona={FileText} inAttesa={false}>
+              <TestoProcedura c={p.contenuto} />
+            </SchedaElenco>
+            <Versioni tenantId={tenantId} p={p} />
+          </DueColonne>
           {modifica && p.puoScrivere && !p.archiviata ? (
             // Senza `key` legata ai dati: un rimontaggio al rientro dei dati aggiornati farebbe
             // perdere a TanStack Query la chiusura del modulo dopo il salvataggio.
             <ModuloProcedura
               tenantId={tenantId}
               p={p}
-              onFine={() => {
+              onChiudi={() => {
                 setModifica(false);
               }}
+              onSalvata={() => {
+                setModifica(false);
+                setSalvata(true);
+              }}
             />
-          ) : (
-            <>
-              <Scheda>
-                <div className="flex flex-col gap-4">
-                  <TestoProcedura c={p.contenuto} />
-                  {p.puoScrivere && !p.archiviata ? (
-                    <Pulsante
-                      variante="secondario"
-                      className="self-start"
-                      onClick={() => {
-                        setModifica(true);
-                      }}
-                    >
-                      {t('modifica')}
-                    </Pulsante>
-                  ) : null}
-                </div>
-              </Scheda>
-              <Scheda>
-                <IntestazioneScheda titolo={t('collegamenti')} />
-                <Collegamenti tenantId={tenantId} c={p.contenuto} />
-              </Scheda>
-              {!p.archiviata && (p.puoScrivere || p.puoApprovare) ? (
-                <Approvazione tenantId={tenantId} p={p} />
-              ) : null}
-            </>
-          )}
-          <Versioni tenantId={tenantId} p={p} />
-          {p.puoScrivere ? (
-            <div className="flex flex-col gap-2">
-              <Pulsante
-                variante="secondario"
-                className="self-start"
-                disabled={op.archivia.isPending}
-                onClick={() => {
-                  op.archivia.mutate({ id: p.id, archiviata: !p.archiviata });
-                }}
-              >
-                {p.archiviata ? t('ripristina') : t('archivia')}
-              </Pulsante>
-              {op.archivia.error ? <AvvisoErrore errore={op.archivia.error} /> : null}
-            </div>
           ) : null}
-          <p className="text-sm text-neutro-600">{t('creataDa', { nome: p.creataDa })}</p>
         </>
       ) : null}
     </ContenitorePagina>

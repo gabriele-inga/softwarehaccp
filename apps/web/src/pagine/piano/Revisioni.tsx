@@ -1,12 +1,13 @@
 import type { DettaglioPiano, VoceVersionePiano } from '@haccp/shared';
-import { Avviso, classiControllo, Pulsante } from '@haccp/ui';
+import { Avviso, Badge, classiControllo, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryConfronto, useRevisioni } from '../../api/piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Firma } from '../../componenti/Firma.js';
+import { TONO_VERSIONE } from './comune.js';
 
 const classeCampo = classiControllo();
 const dataIt = (iso: string) => new Date(iso).toLocaleDateString('it-IT');
@@ -31,8 +32,9 @@ function Esito({
   const [firmare, setFirmare] = useState(false);
   if (scelta === null) {
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Pulsante
+          className="w-full"
           onClick={() => {
             setScelta('approvata');
             setFirmare(true);
@@ -42,6 +44,7 @@ function Esito({
         </Pulsante>
         <Pulsante
           variante="secondario"
+          className="w-full"
           onClick={() => {
             setScelta('rifiutata');
           }}
@@ -52,7 +55,11 @@ function Esito({
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      // La firma è un modulo lungo: il lato smette di stare fermo e scorre con la pagina.
+      data-modulo-lungo=""
+      className="flex flex-col gap-3"
+    >
       {scelta === 'rifiutata' && !firmare ? (
         <form
           noValidate
@@ -141,8 +148,8 @@ function Confronto({
       )
     : [];
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="font-medium">
+    <div className="flex flex-col gap-1 border-t border-primario/10 pt-3">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {t('confrontaCon')}
       </label>
       <select
@@ -161,7 +168,7 @@ function Confronto({
         ))}
       </select>
       {confronto.error ? <AvvisoErrore errore={confronto.error} /> : null}
-      {c && voci.length === 0 ? <p>{t('nessunaDifferenza')}</p> : null}
+      {c && voci.length === 0 ? <p className="text-sm">{t('nessunaDifferenza')}</p> : null}
       {voci.length > 0 ? (
         <ul className="flex flex-col gap-1 text-sm">
           {voci.map((x, i) => (
@@ -177,7 +184,8 @@ function Confronto({
 
 /**
  * F-064: versioni del piano, workflow di revisione (invio, ritiro, approvazione o rifiuto con
- * firma), nuova revisione e confronto.
+ * firma), nuova revisione e confronto. F-270: è il riepilogo della pagina, nel lato; i pulsanti
+ * stanno in colonna.
  */
 export function Revisioni({
   tenantId,
@@ -185,12 +193,15 @@ export function Revisioni({
   scrittura,
   approvazione,
   onVersione,
+  azioni,
 }: {
   tenantId: string;
   dettaglio: DettaglioPiano;
   scrittura: boolean;
   approvazione: boolean;
   onVersione: (id: string) => void;
+  /** Altre azioni sulla versione mostrata (il PDF), dopo quelle della revisione. */
+  azioni?: ReactNode;
 }) {
   const { t } = useTranslation('revisioni');
   const id = useId();
@@ -203,14 +214,17 @@ export function Revisioni({
   if (!corrente) return null;
   return (
     <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+      className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
       aria-labelledby={`${id}-titolo`}
     >
-      <h2 id={`${id}-titolo`} className="text-titolo-sezione">
-        {t('titolo')}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={`${id}-titolo`} className="text-titolo-scheda">
+          {t('titolo')}
+        </h2>
+        <Badge tono={TONO_VERSIONE[corrente.stato]}>{t(`stati.${corrente.stato}`)}</Badge>
+      </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-versione`} className="font-medium">
+        <label htmlFor={`${id}-versione`} className="font-medium md:text-sm">
           {t('versioneMostrata')}
         </label>
         <select
@@ -263,7 +277,7 @@ export function Revisioni({
               setNote(e.target.value);
             }}
           />
-          <Pulsante type="submit" disabled={op.invia.isPending} className="self-start">
+          <Pulsante type="submit" disabled={op.invia.isPending} className="w-full">
             {t('invia')}
           </Pulsante>
         </form>
@@ -283,7 +297,7 @@ export function Revisioni({
           {scrittura ? (
             <Pulsante
               variante="secondario"
-              className="self-start"
+              className="w-full"
               disabled={op.ritira.isPending}
               onClick={() => {
                 op.ritira.mutate(corrente.id);
@@ -296,8 +310,7 @@ export function Revisioni({
       ) : null}
       {!aperta && scrittura ? (
         <Pulsante
-          variante="secondario"
-          className="self-start"
+          className="w-full"
           disabled={op.nuova.isPending}
           onClick={() => {
             op.nuova.mutate('', {
@@ -310,6 +323,7 @@ export function Revisioni({
           {t('nuova')}
         </Pulsante>
       ) : null}
+      {azioni}
       {[op.invia.error, op.ritira.error, op.nuova.error].map((e, i) =>
         e ? <AvvisoErrore key={i} errore={e} /> : null,
       )}

@@ -425,12 +425,10 @@ function EtichettaDaElenco({
     >
       {scheda.data ? (
         <ModuloEtichettaLotto
-          nelPannello
           tenantId={tenantId}
           sedeId={lotto.sedeId}
           s={scheda.data}
           onStampata={onStampata}
-          onAnnulla={onChiudi}
         />
       ) : (
         <CorpoPannello>

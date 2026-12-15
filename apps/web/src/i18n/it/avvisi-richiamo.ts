@@ -77,6 +77,9 @@ export const testiAvvisiRichiamo = {
     mancano: 'Per stampare mancano: {{campi}}.',
     salva: 'Salva',
     salvato: 'Avviso salvato.',
+    // F-270: anteprima del foglio di fianco al modulo.
+    anteprima: 'Anteprima del foglio',
+    azioni: 'Salvataggio e stampa',
     stampa: 'Stampa o salva in PDF',
     stampe_one: 'Stampato {{count}} volta, l’ultima il {{data}}.',
     stampe_other: 'Stampato {{count}} volte, l’ultima il {{data}}.',

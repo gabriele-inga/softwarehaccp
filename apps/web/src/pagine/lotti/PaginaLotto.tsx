@@ -1,6 +1,14 @@
-import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
+import {
+  Avviso,
+  Badge,
+  ContenitorePagina,
+  IntestazionePagina,
+  PannelloLaterale,
+  Pulsante,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { ClipboardList, Package, Printer, Route, Tag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
@@ -8,6 +16,16 @@ import { querySchedaLotto } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
 import { scegliSede } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import {
+  AttesaDettaglio,
+  CollegamentoDettaglio,
+  Dato,
+  DueColonne,
+  Riepilogo,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { useTestiPannello } from '../../componenti/elenco/PannelloModulo.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import {
   codiceLotto,
   FoglioEtichettaLotto,
@@ -29,15 +47,17 @@ const dataOra = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
-const classeLink = 'flex min-h-tocco items-center font-medium text-accento underline';
 
 /**
  * F-242: scheda del lotto di materia prima, destinazione del QR dell'etichetta. Senza sessione
  * il 401 porta all'accesso con il ritorno qui (come ogni pagina dell'azienda); i dati li mostra
  * solo l'api, a chi è nella stessa azienda e ha la sede del lotto in ambito ("non trovato").
+ * F-270: a destra (prima sul telefono) stato, scadenza e collegamenti; la stampa dell'etichetta
+ * si prepara nel pannello laterale.
  */
 export function PaginaLotto() {
   const { t } = useTranslation('lotti');
+  const testi = useTestiPannello();
   const { tenantId, sedeId, lottoId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const scheda = useQuery({ ...querySchedaLotto(tenantId, sedeId, lottoId), retry: false });
@@ -53,123 +73,154 @@ export function PaginaLotto() {
   );
   const nonTrovato = scheda.error instanceof ErroreApi && [403, 404].includes(scheda.error.stato);
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="larga">
       <IntestazionePagina
         titolo={s ? t('scheda.titolo', { codice: codiceLotto(s) }) : t('scheda.caricamento')}
         sottotitolo={s?.materia}
+        indietro={
+          <Indietro
+            nome={t('scheda.torna')}
+            collegamento={<Link to="/t/$tenantId/lotti" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          s && puoStampare ? (
+            <Pulsante
+              onClick={() => {
+                setFoglio(null);
+                setStampa(true);
+              }}
+            >
+              <Printer aria-hidden="true" className="size-4" />
+              {t('etichetta.stampa')}
+            </Pulsante>
+          ) : null
+        }
       />
       {nonTrovato ? <Avviso tono="attenzione">{t('scheda.nonTrovato')}</Avviso> : null}
       {scheda.error && !nonTrovato ? <AvvisoErrore errore={scheda.error} /> : null}
+      {scheda.isPending ? <AttesaDettaglio /> : null}
+      {foglio ? (
+        <FoglioEtichettaLotto
+          key={`${foglio.e.scheda.id}-${String(foglio.e.scheda.stampe)}`}
+          tenantId={tenantId}
+          {...foglio}
+          puoStampare={puoStampare}
+          onStampata={setFoglio}
+        />
+      ) : null}
       {s ? (
-        <>
-          <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-            <div className="flex flex-wrap items-start gap-4">
-              <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <dt className="text-neutro-600">{t('scheda.materia')}:</dt>
-                <dd>{s.materia}</dd>
-                {s.codiceInterno ? (
-                  <>
-                    <dt className="text-neutro-600">{t('scheda.codiceInterno')}:</dt>
-                    <dd className="font-semibold">{s.codiceInterno}</dd>
-                    <dt className="text-neutro-600">{t('scheda.codiceFornitore')}:</dt>
-                    <dd>{s.codice}</dd>
-                  </>
-                ) : (
-                  <>
-                    <dt className="text-neutro-600">{t('scheda.codice')}:</dt>
-                    <dd className="font-semibold">{s.codice}</dd>
-                  </>
-                )}
-                <dt className="text-neutro-600">{t('scheda.fornitore')}:</dt>
-                <dd>{s.fornitore ?? t('scheda.senzaFornitore')}</dd>
-                <dt className="text-neutro-600">
-                  {s.tipoScadenza === 'tmc' ? t('scheda.tmc') : t('scheda.scadenza')}:
-                </dt>
-                <dd>{s.scadenza ? data(s.scadenza) : t('scheda.senzaScadenza')}</dd>
-                {s.quantita !== null ? (
-                  <>
-                    <dt className="text-neutro-600">{t('scheda.quantita')}:</dt>
-                    <dd>{`${String(s.quantita).replace('.', ',')} ${s.unita ?? ''}`.trim()}</dd>
-                  </>
-                ) : null}
-                <dt className="text-neutro-600">{t('scheda.ricevuto')}:</dt>
-                <dd>{giorno(s.ricevutoIl)}</dd>
-                <dt className="text-neutro-600">{t('scheda.stato')}:</dt>
-                <dd>{s.esaurito ? t('scheda.esaurito') : t('scheda.inGiacenza')}</dd>
-              </dl>
-              <img src={s.qr} alt={t('scheda.qr')} className="size-32 shrink-0" />
-            </div>
-            <p className="text-sm text-neutro-600">
-              {s.stampe === 0
-                ? t('scheda.maiStampata')
-                : t('scheda.stampe', {
-                    count: s.stampe,
-                    quando: s.ultimaStampa ? dataOra(s.ultimaStampa) : '',
-                  })}
-            </p>
-            <nav className="flex flex-wrap gap-x-4">
-              {s.registrazioneId ? (
-                <Link
-                  to="/t/$tenantId/registri/$registrazioneId"
-                  params={{ tenantId, registrazioneId: s.registrazioneId }}
-                  className={classeLink}
-                >
-                  {t('scheda.ricevimento')}
-                </Link>
-              ) : null}
-              <Link
-                to="/t/$tenantId/tracciabilita"
-                params={{ tenantId }}
-                search={{ lotto: s.id }}
-                className={classeLink}
+        <DueColonne
+          lato={
+            <Riepilogo
+              stato={
+                <Badge tono={s.esaurito ? 'neutro' : 'successo'}>
+                  {s.esaurito ? t('scheda.esaurito') : t('scheda.inGiacenza')}
+                </Badge>
+              }
+              azioni={
+                <div className="flex flex-col border-t border-primario/10 pt-2">
+                  <CollegamentoDettaglio
+                    Icona={Route}
+                    collegamento={
+                      <Link
+                        to="/t/$tenantId/tracciabilita"
+                        params={{ tenantId }}
+                        search={{ lotto: s.id }}
+                      />
+                    }
+                  >
+                    {t('scheda.tracciabilita')}
+                  </CollegamentoDettaglio>
+                  {s.registrazioneId ? (
+                    <CollegamentoDettaglio
+                      Icona={ClipboardList}
+                      collegamento={
+                        <Link
+                          to="/t/$tenantId/registri/$registrazioneId"
+                          params={{ tenantId, registrazioneId: s.registrazioneId }}
+                        />
+                      }
+                    >
+                      {t('scheda.ricevimento')}
+                    </CollegamentoDettaglio>
+                  ) : null}
+                </div>
+              }
+            >
+              <Dato
+                etichetta={s.tipoScadenza === 'tmc' ? t('scheda.tmc') : t('scheda.scadenza')}
+                largo
               >
-                {t('scheda.tracciabilita')}
-              </Link>
-              <Link to="/t/$tenantId/lotti" params={{ tenantId }} className={classeLink}>
-                {t('scheda.tuttiILotti')}
-              </Link>
-            </nav>
-          </section>
-          {puoStampare ? (
-            <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-              <h2 className="text-titolo-sezione">{t('etichetta.titolo')}</h2>
-              {stampa ? (
-                <ModuloEtichettaLotto
-                  tenantId={tenantId}
-                  sedeId={s.sedeId}
-                  s={s}
-                  onStampata={(x) => {
-                    setStampa(false);
-                    setFoglio(x);
-                  }}
-                  onAnnulla={() => {
-                    setStampa(false);
-                  }}
-                />
+                <span className="text-titolo-sezione">
+                  {s.scadenza ? data(s.scadenza) : t('scheda.senzaScadenza')}
+                </span>
+              </Dato>
+              {s.quantita !== null ? (
+                <Dato etichetta={t('scheda.quantita')}>
+                  {`${String(s.quantita).replace('.', ',')} ${s.unita ?? ''}`.trim()}
+                </Dato>
+              ) : null}
+              <Dato etichetta={t('scheda.ricevuto')}>{giorno(s.ricevutoIl)}</Dato>
+            </Riepilogo>
+          }
+        >
+          <SchedaElenco titolo={t('scheda.dati')} Icona={Package} inAttesa={false}>
+            <dl className="grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2">
+              <Dato etichetta={t('scheda.materia')}>{s.materia}</Dato>
+              <Dato etichetta={t('scheda.fornitore')}>
+                {s.fornitore ?? t('scheda.senzaFornitore')}
+              </Dato>
+              {s.codiceInterno ? (
+                <>
+                  <Dato etichetta={t('scheda.codiceInterno')}>{s.codiceInterno}</Dato>
+                  <Dato etichetta={t('scheda.codiceFornitore')}>{s.codice}</Dato>
+                </>
               ) : (
-                <Pulsante
-                  type="button"
-                  className="self-start"
-                  onClick={() => {
-                    setFoglio(null);
-                    setStampa(true);
-                  }}
-                >
-                  {t('etichetta.stampa')}
-                </Pulsante>
+                <Dato etichetta={t('scheda.codice')}>{s.codice}</Dato>
               )}
-            </section>
-          ) : null}
-          {foglio ? (
-            <FoglioEtichettaLotto
-              key={`${foglio.e.scheda.id}-${String(foglio.e.scheda.stampe)}`}
-              tenantId={tenantId}
-              {...foglio}
-              puoStampare={puoStampare}
-              onStampata={setFoglio}
-            />
-          ) : null}
-        </>
+            </dl>
+          </SchedaElenco>
+          <SchedaElenco titolo={t('scheda.etichetta')} Icona={Tag} inAttesa={false}>
+            <div className="flex flex-wrap items-center gap-4 p-4">
+              {/* Fondo chiaro anche nel tema scuro: il QR lo legge una fotocamera. */}
+              <img
+                src={s.qr}
+                alt={t('scheda.qr')}
+                className="size-32 shrink-0 rounded-md bg-superficie p-1 tema-chiaro"
+              />
+              <p className="min-w-0 flex-1 basis-40 text-sm text-neutro-600">
+                {s.stampe === 0
+                  ? t('scheda.maiStampata')
+                  : t('scheda.stampe', {
+                      count: s.stampe,
+                      quando: s.ultimaStampa ? dataOra(s.ultimaStampa) : '',
+                    })}
+              </p>
+            </div>
+          </SchedaElenco>
+        </DueColonne>
+      ) : null}
+      {s && stampa ? (
+        <PannelloLaterale
+          aperto
+          onChiudi={() => {
+            setStampa(false);
+          }}
+          titolo={t('etichetta.titolo')}
+          descrizione={t('voce', { materia: s.materia, codice: codiceLotto(s) })}
+          testi={testi}
+        >
+          <ModuloEtichettaLotto
+            tenantId={tenantId}
+            sedeId={s.sedeId}
+            s={s}
+            onStampata={(x) => {
+              setStampa(false);
+              setFoglio(x);
+            }}
+          />
+        </PannelloLaterale>
       ) : null}
     </ContenitorePagina>
   );

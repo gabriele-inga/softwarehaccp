@@ -117,6 +117,13 @@ export const testiAnalisi = {
     esitiTitolo: 'Esiti dei campionamenti',
     nessunEsito: 'Nessun esito registrato.',
     nuovoEsito: 'Registra un esito',
+    // F-270: scheda a due colonne e moduli nel pannello laterale.
+    torna: 'Torna alle analisi',
+    fatto: {
+      dati: 'Voce del piano salvata.',
+      esito: 'Esito registrato.',
+      valutazione: 'Valutazione salvata.',
+    },
     campionatoIl: 'Data del campionamento',
     laboratorioEsito: 'Laboratorio',
     numeroReferto: 'Numero del referto (facoltativo)',

@@ -8,10 +8,14 @@ import {
   type PuntoCritico,
 } from '@haccp/shared';
 import { Pulsante } from '@haccp/ui';
+import { Workflow } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFasi } from '../../api/piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import { ANCORE } from './comune.js';
 
 const PASSO_TASTIERA = 20;
 const SOGLIA_TRASCINAMENTO = 4;
@@ -138,176 +142,189 @@ export function EditorDiagramma({
 
   if (fasi.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-diagramma-fasi">
-      <h2 id="titolo-diagramma-fasi" className="text-titolo-sezione">
-        {t('diagrammaFasi.titolo')}
-      </h2>
-      <p className="text-sm text-neutro-600">
-        {modificabile ? t('diagrammaFasi.istruzioni') : t('diagrammaFasi.legenda')}
-      </p>
-      {modificabile ? (
-        <div className="flex flex-wrap gap-3">
-          <Pulsante
-            type="button"
-            variante={collega ? 'primario' : 'secondario'}
-            aria-pressed={collega}
-            onClick={() => {
-              setCollega((c) => !c);
-              setOrigine(null);
-            }}
-          >
-            {collega ? t('diagrammaFasi.fineCollega') : t('diagrammaFasi.collega')}
-          </Pulsante>
-          <Pulsante
-            type="button"
-            variante="fantasma"
-            onClick={() => {
-              setLocali({});
-              for (const f of fasi)
-                if (f.posizione) operazioni.modifica.mutate({ id: f.id, posizione: null });
-            }}
-          >
-            {t('diagrammaFasi.automatica')}
-          </Pulsante>
-        </div>
-      ) : null}
-      {collega ? (
-        <p role="status" className="text-sm font-medium">
-          {origine
-            ? t('diagrammaFasi.sceltaOrigine', { nome: nome(origine) })
-            : t('diagrammaFasi.scegliOrigine')}
-        </p>
-      ) : null}
-      {operazioni.modifica.error ? <AvvisoErrore errore={operazioni.modifica.error} /> : null}
-      <div className="overflow-auto rounded-lg border border-bordo bg-superficie">
-        <svg
-          width={disposizione.larghezza}
-          height={disposizione.altezza}
-          viewBox={`0 0 ${String(disposizione.larghezza)} ${String(disposizione.altezza)}`}
-          role="group"
-          aria-label={t('diagrammaFasi.titolo')}
-        >
-          <defs>
-            <marker
-              id="freccia-fase"
-              viewBox="0 0 10 10"
-              refX="10"
-              refY="5"
-              markerWidth="8"
-              markerHeight="8"
-              orient="auto-start-reverse"
-            >
-              <path d="M0,0 L10,5 L0,10 z" className="fill-neutro-600" />
-            </marker>
-          </defs>
-          {collegamenti.map((a) => {
-            const da = posizione.get(a.da);
-            const verso = posizione.get(a.a);
-            if (!da || !verso) return null;
-            const p = puntiFreccia(da, verso);
-            return (
-              <line
-                key={`${a.da}-${a.a}`}
-                {...p}
-                className={TRATTO.nessuno}
-                strokeWidth={1.5}
-                markerEnd="url(#freccia-fase)"
-              />
-            );
-          })}
-          {fasi.map((f) => {
-            const n = posizione.get(f.id);
-            if (!n) return null;
-            const ti = tipo(f.id);
-            const scelto = origine === f.id;
-            return (
-              <g
-                key={f.id}
-                transform={`translate(${String(n.x)} ${String(n.y)})`}
-                role="button"
-                tabIndex={modificabile ? 0 : -1}
-                aria-label={t(modificabile ? 'diagrammaFasi.nodo' : 'diagrammaFasi.nodoLettura', {
-                  nome: f.nome,
-                  tipo: ti === 'nessuno' ? '' : ` (${ti})`,
-                })}
-                aria-pressed={collega ? scelto : undefined}
-                style={{
-                  touchAction: modificabile ? 'none' : 'auto',
-                  cursor: modificabile ? 'grab' : 'default',
-                }}
-                onPointerDown={(e) => {
-                  giu(e, f.id);
-                }}
-                onPointerMove={muovi}
-                onPointerUp={() => {
-                  su(f.id);
-                }}
-                onKeyDown={(e) => {
-                  tasto(e, f.id);
+    <div id={ANCORE.diagramma} className="scroll-mt-24">
+      <SchedaElenco
+        titolo={t('diagrammaFasi.titolo')}
+        Icona={Workflow}
+        inAttesa={false}
+        collegamento={
+          modificabile ? (
+            <Aiuto argomento={t('diagrammaFasi.titolo')}>
+              <p>{t('diagrammaFasi.istruzioni')}</p>
+            </Aiuto>
+          ) : null
+        }
+      >
+        <div className="flex flex-col gap-3 p-4">
+          <p className="text-sm text-neutro-600">{t('diagrammaFasi.legenda')}</p>
+          {modificabile ? (
+            <div className="flex flex-wrap gap-2">
+              <Pulsante
+                type="button"
+                variante={collega ? 'primario' : 'secondario'}
+                aria-pressed={collega}
+                onClick={() => {
+                  setCollega((c) => !c);
+                  setOrigine(null);
                 }}
               >
-                <rect
-                  width={NODO.larghezza}
-                  height={NODO.altezza}
-                  rx={8}
-                  className={`${scelto ? 'fill-tono-info-sfondo' : 'fill-superficie'} ${TRATTO[ti]}`}
-                  strokeWidth={ti === 'nessuno' ? 1.5 : 3}
-                />
-                <text
-                  x={NODO.larghezza / 2}
-                  y={ti === 'nessuno' ? 37 : 26}
-                  textAnchor="middle"
-                  fontSize={14}
-                  className="fill-neutro-900"
+                {collega ? t('diagrammaFasi.fineCollega') : t('diagrammaFasi.collega')}
+              </Pulsante>
+              <Pulsante
+                type="button"
+                variante="fantasma"
+                onClick={() => {
+                  setLocali({});
+                  for (const f of fasi)
+                    if (f.posizione) operazioni.modifica.mutate({ id: f.id, posizione: null });
+                }}
+              >
+                {t('diagrammaFasi.automatica')}
+              </Pulsante>
+            </div>
+          ) : null}
+          {collega ? (
+            <p role="status" className="text-sm font-medium">
+              {origine
+                ? t('diagrammaFasi.sceltaOrigine', { nome: nome(origine) })
+                : t('diagrammaFasi.scegliOrigine')}
+            </p>
+          ) : null}
+          {operazioni.modifica.error ? <AvvisoErrore errore={operazioni.modifica.error} /> : null}
+          <div className="overflow-auto rounded-md border border-bordo">
+            <svg
+              width={disposizione.larghezza}
+              height={disposizione.altezza}
+              viewBox={`0 0 ${String(disposizione.larghezza)} ${String(disposizione.altezza)}`}
+              role="group"
+              aria-label={t('diagrammaFasi.titolo')}
+            >
+              <defs>
+                <marker
+                  id="freccia-fase"
+                  viewBox="0 0 10 10"
+                  refX="10"
+                  refY="5"
+                  markerWidth="8"
+                  markerHeight="8"
+                  orient="auto-start-reverse"
                 >
-                  {f.codice ? `${f.codice} · ${f.nome}` : f.nome}
-                </text>
-                {ti === 'nessuno' ? null : (
-                  <text
-                    x={NODO.larghezza / 2}
-                    y={48}
-                    textAnchor="middle"
-                    fontSize={12}
-                    fontWeight="bold"
-                    className={TESTO_TIPO[ti]}
+                  <path d="M0,0 L10,5 L0,10 z" className="fill-neutro-600" />
+                </marker>
+              </defs>
+              {collegamenti.map((a) => {
+                const da = posizione.get(a.da);
+                const verso = posizione.get(a.a);
+                if (!da || !verso) return null;
+                const p = puntiFreccia(da, verso);
+                return (
+                  <line
+                    key={`${a.da}-${a.a}`}
+                    {...p}
+                    className={TRATTO.nessuno}
+                    strokeWidth={1.5}
+                    markerEnd="url(#freccia-fase)"
+                  />
+                );
+              })}
+              {fasi.map((f) => {
+                const n = posizione.get(f.id);
+                if (!n) return null;
+                const ti = tipo(f.id);
+                const scelto = origine === f.id;
+                return (
+                  <g
+                    key={f.id}
+                    transform={`translate(${String(n.x)} ${String(n.y)})`}
+                    role="button"
+                    tabIndex={modificabile ? 0 : -1}
+                    aria-label={t(
+                      modificabile ? 'diagrammaFasi.nodo' : 'diagrammaFasi.nodoLettura',
+                      {
+                        nome: f.nome,
+                        tipo: ti === 'nessuno' ? '' : ` (${ti})`,
+                      },
+                    )}
+                    aria-pressed={collega ? scelto : undefined}
+                    style={{
+                      touchAction: modificabile ? 'none' : 'auto',
+                      cursor: modificabile ? 'grab' : 'default',
+                    }}
+                    onPointerDown={(e) => {
+                      giu(e, f.id);
+                    }}
+                    onPointerMove={muovi}
+                    onPointerUp={() => {
+                      su(f.id);
+                    }}
+                    onKeyDown={(e) => {
+                      tasto(e, f.id);
+                    }}
                   >
-                    {ti}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-      {modificabile && collegamenti.length > 0 ? (
-        <details className="rounded-lg bg-superficie shadow-scheda p-3">
-          <summary className="min-h-tocco cursor-pointer content-center font-medium">
-            {t('diagrammaFasi.collegamenti', { count: collegamenti.length })}
-          </summary>
-          <ul className="mt-2 flex flex-col gap-1">
-            {collegamenti.map((a) => (
-              <li key={`${a.da}-${a.a}`} className="flex flex-wrap items-center gap-3">
-                <span>{t('diagrammaFasi.freccia', { da: nome(a.da), a: nome(a.a) })}</span>
-                <button
-                  type="button"
-                  className="min-h-tocco font-medium text-accento underline"
-                  aria-label={t('diagrammaFasi.rimuoviDi', { da: nome(a.da), a: nome(a.a) })}
-                  onClick={() => {
-                    const verso = fasi.find((f) => f.id === a.a);
-                    if (verso)
-                      operazioni.modifica.mutate({
-                        id: verso.id,
-                        precedenti: verso.precedenti.filter((p) => p !== a.da),
-                      });
-                  }}
-                >
-                  {t('diagrammaFasi.rimuovi')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </section>
+                    <rect
+                      width={NODO.larghezza}
+                      height={NODO.altezza}
+                      rx={8}
+                      className={`${scelto ? 'fill-tono-info-sfondo' : 'fill-superficie'} ${TRATTO[ti]}`}
+                      strokeWidth={ti === 'nessuno' ? 1.5 : 3}
+                    />
+                    <text
+                      x={NODO.larghezza / 2}
+                      y={ti === 'nessuno' ? 37 : 26}
+                      textAnchor="middle"
+                      fontSize={14}
+                      className="fill-neutro-900"
+                    >
+                      {f.codice ? `${f.codice} · ${f.nome}` : f.nome}
+                    </text>
+                    {ti === 'nessuno' ? null : (
+                      <text
+                        x={NODO.larghezza / 2}
+                        y={48}
+                        textAnchor="middle"
+                        fontSize={12}
+                        fontWeight="bold"
+                        className={TESTO_TIPO[ti]}
+                      >
+                        {ti}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+          {modificabile && collegamenti.length > 0 ? (
+            <details className="rounded-md border border-bordo px-3 py-1">
+              <summary className="min-h-tocco cursor-pointer content-center font-medium">
+                {t('diagrammaFasi.collegamenti', { count: collegamenti.length })}
+              </summary>
+              <ul className="mt-2 flex flex-col gap-1">
+                {collegamenti.map((a) => (
+                  <li key={`${a.da}-${a.a}`} className="flex flex-wrap items-center gap-3">
+                    <span>{t('diagrammaFasi.freccia', { da: nome(a.da), a: nome(a.a) })}</span>
+                    <button
+                      type="button"
+                      className="min-h-tocco font-medium text-accento underline"
+                      aria-label={t('diagrammaFasi.rimuoviDi', { da: nome(a.da), a: nome(a.a) })}
+                      onClick={() => {
+                        const verso = fasi.find((f) => f.id === a.a);
+                        if (verso)
+                          operazioni.modifica.mutate({
+                            id: verso.id,
+                            precedenti: verso.precedenti.filter((p) => p !== a.da),
+                          });
+                      }}
+                    >
+                      {t('diagrammaFasi.rimuovi')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </SchedaElenco>
+    </div>
   );
 }

@@ -30,33 +30,35 @@ export function Proposte({
   const titolo = (chiave: string) => sezioni.find((s) => s.chiave === chiave)?.titolo ?? chiave;
   return (
     <section
-      className="flex flex-col gap-2 rounded-lg border-2 border-tono-attenzione bg-superficie shadow-scheda p-4"
+      className="flex flex-col gap-2 rounded-lg border-2 border-tono-attenzione bg-superficie p-4 shadow-scheda"
       aria-labelledby="titolo-proposte"
     >
       <h2 id="titolo-proposte" className="text-titolo-sezione">
         {t('titolo', { count: elenco.length })}
       </h2>
       <p className="text-sm text-neutro-600">{t('spiegazione')}</p>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-primario/10">
         {elenco.map((p) => (
-          <li key={p.id} className="flex flex-col gap-1">
-            <span className="font-medium">{p.descrizione}</span>
-            {p.sezioni.length > 0 ? (
-              <span className="text-sm text-neutro-600">
-                {t('daRivedere', { sezioni: p.sezioni.map(titolo).join(', ') })}
-              </span>
-            ) : null}
+          <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="flex min-w-0 flex-col">
+              <span className="font-medium [overflow-wrap:anywhere]">{p.descrizione}</span>
+              {p.sezioni.length > 0 ? (
+                <span className="text-sm text-neutro-600">
+                  {t('daRivedere', { sezioni: p.sezioni.map(titolo).join(', ') })}
+                </span>
+              ) : null}
+            </span>
             {scrittura ? (
-              <button
-                type="button"
-                className="min-h-tocco self-start font-medium text-accento underline"
+              <Pulsante
+                variante="fantasma"
+                className="shrink-0"
                 aria-label={t('ignoraDi', { descrizione: p.descrizione })}
                 onClick={() => {
                   op.ignora.mutate(p.id);
                 }}
               >
                 {t('ignora')}
-              </button>
+              </Pulsante>
             ) : null}
           </li>
         ))}

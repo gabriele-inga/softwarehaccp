@@ -375,8 +375,15 @@ describe('piano HACCP', () => {
     fireEvent.change(within(editor).getByLabelText('Contenuto'), { target: { value: 'Testo' } });
     fireEvent.click(await within(editor).findByLabelText('Riferimento di prova'));
     fireEvent.click(within(editor).getByRole('button', { name: 'Salva la sezione' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Sposta su Gruppo di lavoro' }));
+    // F-270: salvata la sezione il pannello si chiude; ordine ed eliminazione stanno nel menu.
+    expect(await screen.findByText('Sezione salvata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const menu = () => screen.getByRole('button', { name: 'Altre azioni per Gruppo di lavoro' });
+    fireEvent.click(menu());
+    fireEvent.click(screen.getByRole('button', { name: 'Sposta su Gruppo di lavoro' }));
+    fireEvent.click(menu());
     fireEvent.click(screen.getByRole('button', { name: 'Elimina la sezione Gruppo di lavoro' }));
+    expect(screen.getByRole('dialog', { name: 'Elimina la sezione' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma: elimina Gruppo di lavoro' }));
     await waitFor(() => {
       expect(corpi.map((c) => c.k)).toEqual([
@@ -402,7 +409,35 @@ describe('piano HACCP', () => {
     await apriPagina(`/t/${T}/piano/${P1}`);
     expect(await screen.findByText('Cucina')).toBeDefined();
     expect(screen.queryByRole('button', { name: /Modifica la sezione/ })).toBeNull();
+    for (const nome of ['Nuova sezione', 'Nuova fase', 'Nuovo pericolo', 'Nuovo punto critico'])
+      expect(screen.queryByRole('button', { name: nome })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Altre azioni per/ })).toBeNull();
+  });
+
+  it('F-270: indice delle sezioni a lato e nuova sezione nel pannello', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/piano/${P1}`);
+    const indice = await screen.findByRole('navigation', { name: 'In questa pagina' });
+    const voci = within(indice).getAllByRole('link');
+    expect(voci.map((a) => a.textContent.trim())).toEqual([
+      'Sezioni del piano',
+      'Descrizione dell’attività',
+      'Gruppo di lavoro',
+      'Descrizione dei prodotti',
+      'Fasi di processo 2',
+      'Diagramma delle fasi',
+      'Analisi dei pericoli 1',
+      'Punti critici 1',
+    ]);
+    // Ogni voce porta a un punto che esiste nella pagina.
+    for (const a of voci)
+      expect(document.getElementById(a.getAttribute('href')?.slice(1) ?? '')).not.toBeNull();
     expect(screen.queryByRole('form', { name: 'Nuova sezione' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova sezione' }));
+    const modulo = screen.getByRole('form', { name: 'Nuova sezione' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi la sezione' }));
+    expect(within(modulo).getByText('Campo obbligatorio')).toBeDefined();
+    expect(corpi).toEqual([]);
   });
 
   it('catalogo dei riferimenti (F-065): nuovo riferimento ed eliminazione con conferma', async () => {
@@ -518,6 +553,8 @@ describe('piano HACCP', () => {
     // Il nome compare nell'elenco e nel diagramma (F-096).
     expect((await screen.findAllByText('F1 · Ricevimento')).length).toBe(2);
     expect(screen.getByText('Dopo: Ricevimento')).toBeDefined();
+    expect(screen.queryByRole('form', { name: 'Nuova fase' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova fase' }));
     const modulo = screen.getByRole('form', { name: 'Nuova fase' });
     fireEvent.change(within(modulo).getByLabelText('Nome della fase'), {
       target: { value: 'Servizio' },
@@ -532,11 +569,13 @@ describe('piano HACCP', () => {
         precedenti: [F2],
       });
     });
+    expect(await screen.findByText('Fase salvata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     cleanup();
     rispondi('lettura', false);
     await apriPagina(`/t/${T}/piano/${P1}`);
     await screen.findAllByText('F1 · Ricevimento');
-    expect(screen.queryByRole('form', { name: 'Nuova fase' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova fase' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Modifica la fase/ })).toBeNull();
   });
 
@@ -546,6 +585,7 @@ describe('piano HACCP', () => {
     expect(await screen.findByText('Biologico · Pericolo di prova')).toBeDefined();
     expect(await screen.findByText('Valore 6 · Alto')).toBeDefined();
     expect(screen.getByText('Probabilità: Alta · Gravità: Grave')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo pericolo' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo pericolo' });
     fireEvent.change(within(modulo).getByLabelText('Fase'), { target: { value: F1 } });
     fireEvent.change(within(modulo).getByLabelText('Categoria'), {
@@ -585,7 +625,7 @@ describe('piano HACCP', () => {
     ).toHaveLength(3);
   });
 
-  it('pericoli (F-160): modifica in linea con i valori attuali', async () => {
+  it('pericoli (F-160): modifica nel pannello con i valori attuali', async () => {
     rispondi();
     await apriPagina(`/t/${T}/piano/${P1}`);
     fireEvent.click(
@@ -621,6 +661,7 @@ describe('piano HACCP', () => {
     expect(await screen.findByText('CCP CCP1 · Cottura')).toBeDefined();
     expect(screen.getByText('Collegato a 2 punti di controllo')).toBeDefined();
     expect(screen.getByText('Per: Pericolo di prova')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo punto critico' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo punto critico' });
     fireEvent.change(within(modulo).getByLabelText('Fase'), { target: { value: F1 } });
     fireEvent.change(within(modulo).getByLabelText('Tipo (scelto dal consulente)'), {
@@ -662,7 +703,7 @@ describe('piano HACCP', () => {
     expect(
       await screen.findByText('In attesa di approvazione: il contenuto non è modificabile.'),
     ).toBeDefined();
-    expect(screen.queryByRole('form', { name: 'Nuova sezione' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova sezione' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approva' }));
     expect(
       await screen.findByText(/Approvi la versione 1 di «Piano HACCP Trattoria»/),
@@ -859,8 +900,7 @@ describe('piano HACCP', () => {
     };
     rispondi();
     await apriPagina(`/t/${T}/piano/${P1}`);
-    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
-      .parentElement as HTMLElement;
+    const riquadro = await screen.findByRole('region', { name: 'Descrizione dei prodotti' });
     expect(await within(riquadro).findByText('Pane')).toBeDefined();
     expect(within(riquadro).getByText('Allergeni: Cereali contenenti glutine')).toBeDefined();
     expect(within(riquadro).getByText('Uso previsto: Consumo tal quale')).toBeDefined();
@@ -906,8 +946,7 @@ describe('piano HACCP', () => {
     };
     rispondi('gestione', false, 'approvata');
     await apriPagina(`/t/${T}/piano/${P1}`);
-    const riquadro = (await screen.findByRole('heading', { name: 'Descrizione dei prodotti' }))
-      .parentElement as HTMLElement;
+    const riquadro = await screen.findByRole('region', { name: 'Descrizione dei prodotti' });
     const apri = await within(riquadro).findByText('Scheda completa di «Pane»');
     const scheda = apri.closest('details') as HTMLDetailsElement;
     expect(scheda.open).toBe(false);

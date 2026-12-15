@@ -12,12 +12,14 @@ import {
   type CodiceFaseQuestionario,
   type TipologiaAttivita,
 } from '@haccp/shared';
-import { classi, classiControllo } from '@haccp/ui';
-import { useId, useState, type FormEvent } from 'react';
+import { AreaTesto, classiControllo, Pulsante, Scheda } from '@haccp/ui';
+import { ClipboardList } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuestionarioPiano } from '../../api/questionario-piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { AvvisoOk } from '../accesso/comune.js';
 
 const classeCampo = classiControllo();
 
@@ -37,14 +39,14 @@ function Spunte<C extends string>({
   const id = useId();
   return (
     <fieldset className="flex flex-col gap-1" aria-describedby={aiuto ? id : undefined}>
-      <legend className="mb-1 font-medium">{legenda}</legend>
+      <legend className="mb-1 font-medium md:text-sm">{legenda}</legend>
       {aiuto ? (
         <p id={id} className="mb-1 text-sm text-neutro-600">
           {aiuto}
         </p>
       ) : null}
       {voci.map((v) => (
-        <label key={v.codice} className="flex min-h-tocco items-center gap-3">
+        <label key={v.codice} className="flex min-h-tocco items-center gap-3 md:min-h-9">
           <input
             type="checkbox"
             className="size-5"
@@ -62,6 +64,10 @@ function Spunte<C extends string>({
   );
 }
 
+/**
+ * Invito al questionario nella bozza senza fasi; le domande si aprono nel pannello laterale
+ * (F-270) e l'esito resta in pagina.
+ */
 export function QuestionarioPiano({
   tenantId,
   versioneId,
@@ -79,11 +85,11 @@ export function QuestionarioPiano({
   const [fasi, setFasi] = useState<CodiceFaseQuestionario[]>(() => fasiPerTipologia('ristorante'));
   const [attrezzature, setAttrezzature] = useState<CodiceAttrezzaturaQuestionario[]>([]);
   const [prodotti, setProdotti] = useState('');
+  const [aperto, setAperto] = useState(false);
   const idProdotti = useId();
   const esito = prepara.data;
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     prepara.mutate({
       tipologia,
       fasi,
@@ -114,69 +120,90 @@ export function QuestionarioPiano({
   if (fasiPresenti) return null;
 
   return (
-    <details className="rounded-lg bg-superficie p-4 shadow-scheda">
-      <summary className="min-h-tocco cursor-pointer content-center text-titolo-sezione">
-        {t('titolo')}
-      </summary>
-      <form noValidate onSubmit={invia} className="mt-3 flex flex-col gap-4">
-        <p>{t('spiegazione')}</p>
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t('tipologia')}</span>
-          <select
-            className={classeCampo}
-            value={tipologia}
-            onChange={(e) => {
-              const v = e.target.value as TipologiaAttivita;
-              setTipologia(v);
-              setFasi(fasiPerTipologia(v));
-            }}
-          >
-            {TIPOLOGIE_ATTIVITA.map((x) => (
-              <option key={x} value={x}>
-                {tP(`tipologie.${x}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Spunte
-          legenda={t('fasi')}
-          aiuto={t('aiutoFasi')}
-          voci={FASI_QUESTIONARIO}
-          scelte={fasi}
-          onCambia={setFasi}
-        />
-        <Spunte
-          legenda={t('attrezzature')}
-          voci={ATTREZZATURE_QUESTIONARIO}
-          scelte={attrezzature}
-          onCambia={setAttrezzature}
-        />
-        <div className="flex flex-col gap-1">
-          <label htmlFor={idProdotti} className="font-medium">
-            {t('prodotti')}
-          </label>
-          <textarea
-            id={idProdotti}
-            rows={3}
-            maxLength={2000}
-            value={prodotti}
-            aria-describedby={`${idProdotti}-aiuto`}
-            onChange={(e) => {
-              setProdotti(e.target.value);
-            }}
-            className={classi(classeCampo, 'py-2')}
-          />
-          <p id={`${idProdotti}-aiuto`} className="text-sm text-neutro-600">
-            {t('aiutoProdotti')}
-          </p>
-        </div>
-        {prepara.error ? <AvvisoErrore errore={prepara.error} /> : null}
-        <InviaModulo
+    <>
+      <Scheda className="sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        <p className="min-w-0 text-sm text-neutro-700">{t('invito')}</p>
+        <Pulsante
+          variante="secondario"
+          className="shrink-0"
+          onClick={() => {
+            setAperto(true);
+          }}
+        >
+          <ClipboardList aria-hidden="true" className="size-4" />
+          {t('titolo')}
+        </Pulsante>
+      </Scheda>
+      {aperto ? (
+        <PannelloModulo
+          titolo={t('titolo')}
+          larghezza="larga"
+          onChiudi={() => {
+            setAperto(false);
+          }}
+          onInvia={invia}
+          azione={t('prepara')}
+          azioneInCorso={t('preparazione')}
           inCorso={prepara.isPending}
-          testo={t('prepara')}
-          testoInCorso={t('preparazione')}
-        />
-      </form>
-    </details>
+          avviso={prepara.error ? <AvvisoErrore errore={prepara.error} /> : null}
+        >
+          <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
+          <label className="flex flex-col gap-1 sm:max-w-xs">
+            <span className="font-medium md:text-sm">{t('tipologia')}</span>
+            <select
+              className={classeCampo}
+              value={tipologia}
+              onChange={(e) => {
+                const v = e.target.value as TipologiaAttivita;
+                setTipologia(v);
+                setFasi(fasiPerTipologia(v));
+              }}
+            >
+              {TIPOLOGIE_ATTIVITA.map((x) => (
+                <option key={x} value={x}>
+                  {tP(`tipologie.${x}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2 lg:items-start">
+            <Spunte
+              legenda={t('fasi')}
+              aiuto={t('aiutoFasi')}
+              voci={FASI_QUESTIONARIO}
+              scelte={fasi}
+              onCambia={setFasi}
+            />
+            <div className="flex min-w-0 flex-col gap-5">
+              <Spunte
+                legenda={t('attrezzature')}
+                voci={ATTREZZATURE_QUESTIONARIO}
+                scelte={attrezzature}
+                onCambia={setAttrezzature}
+              />
+              <div className="flex flex-col gap-1">
+                <label htmlFor={idProdotti} className="font-medium md:text-sm">
+                  {t('prodotti')}
+                </label>
+                <AreaTesto
+                  id={idProdotti}
+                  rows={3}
+                  maxLength={2000}
+                  value={prodotti}
+                  aria-describedby={`${idProdotti}-aiuto`}
+                  onChange={(e) => {
+                    setProdotti(e.target.value);
+                  }}
+                  className="py-2"
+                />
+                <p id={`${idProdotti}-aiuto`} className="text-sm text-neutro-600">
+                  {t('aiutoProdotti')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </PannelloModulo>
+      ) : null}
+    </>
   );
 }

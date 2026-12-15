@@ -224,10 +224,17 @@ describe('attrezzature', () => {
     expect(screen.getByRole('button', { name: 'Scarica l’etichetta QR (PDF)' })).toBeDefined();
     expect(screen.getByText('Nessun intervento registrato.')).toBeDefined();
     expect(screen.getByText('Ogni 3 mesi · prossima il 15/10/2026')).toBeDefined();
-    const scelta = await screen.findByLabelText('Collega un punto di controllo');
-    await screen.findByRole('option', { name: 'Frigo latticini' });
-    fireEvent.change(scelta, { target: { value: P2 } });
+    // F-270: il punto si sceglie nel pannello laterale.
+    expect(screen.queryByLabelText('Collega un punto di controllo')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Collega un punto' }));
     fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    expect(screen.getByText('Campo obbligatorio')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Collega un punto di controllo'), {
+      target: { value: P2 },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
+    expect(await screen.findByText('Punto di controllo collegato.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Disattiva' }));
     await waitFor(() => {
       expect(corpi.map((c) => c.corpo)).toEqual([{ attrezzaturaId: A1 }, { attiva: false }]);
@@ -237,13 +244,33 @@ describe('attrezzature', () => {
     await apriPagina(`/t/${T}/attrezzature/${S}/${A1}`);
     await screen.findByRole('link', { name: 'Frigo carni – temperatura' });
     expect(screen.queryByRole('button', { name: 'Disattiva' })).toBeNull();
-    expect(screen.queryByLabelText('Collega un punto di controllo')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifica i dati' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Collega un punto' })).toBeNull();
+  });
+
+  it('modifica i dati nel pannello: salva, chiude e conferma in pagina', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/attrezzature/${S}/${A1}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica i dati' }));
+    const modulo = screen.getByRole('form', { name: 'Modifica i dati' });
+    fireEvent.change(within(modulo).getByLabelText('Matricola'), { target: { value: 'SN-2' } });
+    // Con qualcosa di scritto la chiusura chiede conferma.
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Annulla' }));
+    expect(await screen.findByText('Chiudere senza salvare?')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Continua a compilare' }));
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva le modifiche' }));
+    expect(await screen.findByText('Dati dell’attrezzatura salvati.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(corpi.find((c) => c.k.startsWith('PATCH'))?.corpo).toMatchObject({ matricola: 'SN-2' });
   });
 
   it('manutenzioni (F-048): nuovo piano e intervento con esito negativo e NC', async () => {
     rispondi();
     await apriPagina(`/t/${T}/attrezzature/${S}/${A1}`);
-    const piano = await screen.findByRole('form', { name: 'Nuovo piano di manutenzione' });
+    const nuovoPiano = await screen.findByRole('button', { name: 'Nuovo piano di manutenzione' });
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(nuovoPiano);
+    const piano = screen.getByRole('form', { name: 'Nuovo piano di manutenzione' });
     fireEvent.change(within(piano).getByLabelText('Descrizione (es. pulizia del condensatore)'), {
       target: { value: 'Sanificazione guarnizioni' },
     });
@@ -266,6 +293,10 @@ describe('attrezzature', () => {
       });
     });
 
+    expect(await screen.findByText('Piano di manutenzione aggiunto.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Registra un intervento' }));
     const intervento = screen.getByRole('form', { name: 'Registra un intervento' });
     fireEvent.change(within(intervento).getByLabelText('Intervento'), { target: { value: PIANO } });
     fireEvent.change(within(intervento).getByLabelText('Eseguito il'), {
@@ -295,5 +326,7 @@ describe('attrezzature', () => {
         apriNc: true,
       });
     });
+    expect(await screen.findByText('Intervento registrato.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
   });
 });

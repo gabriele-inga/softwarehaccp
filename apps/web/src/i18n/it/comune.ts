@@ -214,6 +214,8 @@ export const testiComune = {
     elimina: 'Elimina',
     confermaElimina:
       'Eliminare questa registrazione dal dispositivo? Non sarà più inviata e non si potrà recuperare.',
+    eliminaSi: 'Sì, elimina dal dispositivo',
+    eliminaNo: 'Tieni la registrazione',
     altruiSpiegazione_one:
       'Su questo dispositivo c’è {{count}} registrazione di un altro utente: resta attribuita a chi l’ha fatta e si invierà quando accede di nuovo.',
     altruiSpiegazione_other:

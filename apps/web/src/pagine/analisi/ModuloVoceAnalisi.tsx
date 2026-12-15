@@ -17,7 +17,6 @@ import { queryPericoliAnalisi } from '../../api/analisi.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
-import { InviaModulo } from '../accesso/comune.js';
 import { numeroDa, numeroIt } from '../strumenti/comune.js';
 import { testoCriterio } from './comune.js';
 
@@ -236,8 +235,7 @@ export function ModuloVoceAnalisi({
   testo: string;
   etichetta: string;
   onSalva: (dati: DatiVoceAnalisi) => void;
-  /** F-270: se c'è, il modulo sta nel pannello laterale e questa lo chiude. */
-  onChiudi?: () => void;
+  onChiudi: () => void;
 }) {
   const { t } = useTranslation('analisi');
   const id = useId();
@@ -521,33 +519,17 @@ export function ModuloVoceAnalisi({
       {errore ? <AvvisoErrore errore={errore} /> : null}
     </>
   );
-  if (onChiudi)
-    return (
-      <PannelloModulo
-        titolo={etichetta}
-        onChiudi={onChiudi}
-        onInvia={invia}
-        azione={testo}
-        azioneInCorso={t('salvataggio')}
-        inCorso={inCorso}
-        avviso={avviso}
-      >
-        {campi}
-      </PannelloModulo>
-    );
   return (
-    <form
-      noValidate
-      aria-label={etichetta}
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        invia();
-      }}
+    <PannelloModulo
+      titolo={etichetta}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={testo}
+      azioneInCorso={t('salvataggio')}
+      inCorso={inCorso}
+      avviso={avviso}
     >
       {campi}
-      {avviso}
-      <InviaModulo inCorso={inCorso} testo={testo} testoInCorso={t('salvataggio')} />
-    </form>
+    </PannelloModulo>
   );
 }
