@@ -9,7 +9,6 @@ import {
 import { Avviso, ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDocumento, useNuovaVersione } from '../../api/documenti.js';
@@ -21,10 +20,20 @@ import {
 } from '../../api/testi-documento.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AnteprimaTesto } from './AnteprimaTesto.js';
+import { BarraSalva } from '../../componenti/dettaglio/BarraSalva.js';
+import {
+  AttesaDettaglio,
+  Dato,
+  DueColonne,
+  Riepilogo,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { CellaVuota } from '../../componenti/elenco/TabellaElenco.js';
+import { AiutoScrittura } from './AiutoScrittura.js';
 import { fileDocx } from './docx.js';
 import { contenutoDaSalvare, EditorTesto } from './EditorTesto.js';
-import { stampaAnteprima } from './stampa.js';
+import { ImpaginazioneTesto, RiquadroAnteprima } from './ImpaginazioneTesto.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/$documentoId/testo');
 /** Attesa dopo l'ultima modifica prima del salvataggio automatico della bozza. */
@@ -51,18 +60,21 @@ export function PaginaTestoDocumento() {
   const attesaModello = modelloId !== undefined && vuoto && !modello.data && !modello.error;
   const d = dettaglio.data?.documento;
   return (
-    <ContenitorePagina>
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titoloModifica', { titolo: d?.titolo ?? '' })}
         indietro={
-          <Link
-            to="/t/$tenantId/documenti/$documentoId"
-            params={{ tenantId, documentoId }}
-            aria-label={t('torna')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10 print:hidden"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('torna')}
+            collegamento={
+              <Link to="/t/$tenantId/documenti/$documentoId" params={{ tenantId, documentoId }} />
+            }
+          />
+        }
+        azioni={
+          d?.modificabile && d.stato === 'attivo' ? (
+            <AzioniPagina aiuto={<AiutoScrittura />} />
+          ) : undefined
         }
       />
       {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
@@ -76,8 +88,13 @@ export function PaginaTestoDocumento() {
           modello={vuoto ? (modello.data ?? null) : null}
           modelloNonApplicato={modelloId !== undefined && !vuoto}
         />
-      ) : (
-        <p aria-live="polite">{t('caricamentoTesto')}</p>
+      ) : dettaglio.error || testo.error ? null : (
+        <>
+          <p aria-live="polite" className="sr-only">
+            {t('caricamentoTesto')}
+          </p>
+          <AttesaDettaglio />
+        </>
       )}
     </ContenitorePagina>
   );
@@ -174,15 +191,33 @@ function ModificaTesto({
     }
   }
 
+  const dati = (
+    <Riepilogo>
+      <Dato etichetta={t('categoria')}>{d.categoria.nome}</Dato>
+      <Dato etichetta={t('versioneAttuale')}>
+        {d.versioneCorrente ? (
+          t('numeroVersione', { n: d.versioneCorrente.numero })
+        ) : (
+          <CellaVuota />
+        )}
+      </Dato>
+    </Riepilogo>
+  );
+  const anteprima = (
+    <RiquadroAnteprima
+      titolo={d.titolo}
+      contenuto={contenutoDaSalvare(contenuto)}
+      tenantId={tenantId}
+    />
+  );
   return (
     <>
-      <p className="text-neutro-600 print:hidden">{t('spiegazione')}</p>
       {testo?.bozza ? (
         <Avviso>
           <p>{t('bozzaRipresa')}</p>
         </Avviso>
       ) : null}
-      {modello && d.modificabile && d.stato === 'attivo' ? (
+      {modello && scrive ? (
         <Avviso>
           <p>{t('daModello', { titolo: modello.titolo })}</p>
         </Avviso>
@@ -192,13 +227,8 @@ function ModificaTesto({
           <p>{t('modelloNonApplicato')}</p>
         </Avviso>
       ) : null}
-      {!scrive ? (
-        <Avviso>
-          <p>{t('soloLettura')}</p>
-        </Avviso>
-      ) : null}
       {scrive ? (
-        <div className="print:hidden">
+        <ImpaginazioneTesto dati={dati} anteprima={anteprima}>
           <EditorTesto
             contenuto={contenuto}
             tenantId={tenantId}
@@ -208,57 +238,49 @@ function ModificaTesto({
               setModificato(true);
             }}
           />
-        </div>
-      ) : null}
-      <p aria-live="polite" className="text-sm text-neutro-600 print:hidden">
-        {inBozza ? t('bozzaInCorso') : bozzaIl ? t('bozzaSalvata', { ora: ora(bozzaIl) }) : null}
-      </p>
-      <section aria-labelledby="anteprima-testo" className="flex flex-col gap-2">
-        <h2 id="anteprima-testo" className="font-semibold print:hidden">
-          {t('anteprima')}
-        </h2>
-        <Scheda>
-          <div
-            id="stampa-testo"
-            className="print:visible print:absolute print:inset-x-0 print:top-0"
-          >
-            <AnteprimaTesto
-              titolo={d.titolo}
-              contenuto={contenutoDaSalvare(contenuto)}
-              tenantId={tenantId}
+          <Scheda>
+            <Campo
+              etichetta={t('note')}
+              value={note}
+              maxLength={500}
+              onChange={(e) => {
+                setNote(e.target.value);
+              }}
             />
-          </div>
-        </Scheda>
-      </section>
-      {escluse > 0 ? (
-        <Avviso tono="attenzione">
-          <p>{t('immaginiEscluse')}</p>
-        </Avviso>
-      ) : null}
-      {errore ? <AvvisoErrore errore={errore} /> : null}
-      {vuoto ? <p role="alert">{t('vuoto')}</p> : null}
-      <div className="flex flex-col gap-3 print:hidden">
-        {scrive ? (
-          <Campo
-            etichetta={t('note')}
-            value={note}
-            maxLength={500}
-            onChange={(e) => {
-              setNote(e.target.value);
-            }}
-          />
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          {scrive ? (
-            <Pulsante disabled={salvando} onClick={() => void salva()}>
+          </Scheda>
+          {escluse > 0 ? (
+            <Avviso tono="attenzione">
+              <p>{t('immaginiEscluse')}</p>
+            </Avviso>
+          ) : null}
+          {errore ? <AvvisoErrore errore={errore} /> : null}
+          {vuoto ? (
+            <p role="alert" className="text-sm font-medium text-tono-critico">
+              {t('vuoto')}
+            </p>
+          ) : null}
+          <BarraSalva
+            stato={
+              inBozza
+                ? t('bozzaInCorso')
+                : bozzaIl
+                  ? t('bozzaSalvata', { ora: ora(bozzaIl) })
+                  : null
+            }
+          >
+            <Pulsante disabled={salvando} aria-busy={salvando} onClick={() => void salva()}>
               {salvando ? t('salvataggio') : t('salva')}
             </Pulsante>
-          ) : null}
-          <Pulsante variante="secondario" onClick={stampaAnteprima}>
-            {t('stampa')}
-          </Pulsante>
-        </div>
-      </div>
+          </BarraSalva>
+        </ImpaginazioneTesto>
+      ) : (
+        <>
+          <Avviso>
+            <p>{t('soloLettura')}</p>
+          </Avviso>
+          <DueColonne lato={dati}>{anteprima}</DueColonne>
+        </>
+      )}
     </>
   );
 }

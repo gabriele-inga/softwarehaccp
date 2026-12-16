@@ -7,8 +7,13 @@ export const testiManualeAutocontrollo = {
     apri: 'Componi il manuale di autocontrollo',
     apriNota:
       'Genera il manuale dai dati già presenti (anagrafica, piano HACCP, procedure, registri…) più i tuoi testi.',
+    // F-270: come funziona sta nel pulsante «?»; che cosa succede a ciò che manca resta in pagina.
+    argomentoAiuto: 'Manuale di autocontrollo',
     spiegazione:
-      'Il manuale si compone dai dati già presenti nel software e dai testi dei capitoli, che puoi modificare. Ciò che manca non viene inventato: compare come «da completare». Il PDF generato diventa una nuova versione del manuale HACCP della sede, da approvare con la firma.',
+      'Il manuale si compone dai dati già presenti nel software e dai testi dei capitoli, che puoi modificare.',
+    nonInventato: 'Ciò che manca non viene inventato: compare come «da completare».',
+    spiegazionePdf:
+      'Il PDF generato diventa una nuova versione del manuale HACCP della sede, da approvare con la firma.',
     scegliSede: 'Scegli una sede per comporre il suo manuale.',
     tipologia: 'Tipologia di attività',
     tipologiaNota:
@@ -27,9 +32,8 @@ export const testiManualeAutocontrollo = {
     nessuna: 'Questa sede non ha ancora una bozza del manuale di autocontrollo.',
     cambiaTipologia: 'Cambia tipologia',
     salvataggio: 'Salvataggio…',
-    aggiornata: 'Bozza aggiornata da {{nome}} il {{data}}',
-    generata: 'Ultimo PDF richiesto da {{nome}} il {{data}}',
-    riepilogo: 'Riepilogo',
+    aggiornata: 'Bozza aggiornata',
+    generata: 'Ultimo PDF richiesto',
     completo: 'Nessuna voce da completare.',
     vociDaCompletare: 'Voci da completare: {{n}} in {{capitoli}} capitoli.',
     genera: 'Genera il PDF',
