@@ -86,6 +86,7 @@ export function QuestionarioPiano({
   const [attrezzature, setAttrezzature] = useState<CodiceAttrezzaturaQuestionario[]>([]);
   const [prodotti, setProdotti] = useState('');
   const [aperto, setAperto] = useState(false);
+  const idTipologia = useId();
   const idProdotti = useId();
   const esito = prepara.data;
 
@@ -148,9 +149,12 @@ export function QuestionarioPiano({
           avviso={prepara.error ? <AvvisoErrore errore={prepara.error} /> : null}
         >
           <p className="text-sm text-neutro-700">{t('spiegazione')}</p>
-          <label className="flex flex-col gap-1 sm:max-w-xs">
-            <span className="font-medium md:text-sm">{t('tipologia')}</span>
+          <div className="flex flex-col gap-1 sm:max-w-xs">
+            <label htmlFor={idTipologia} className="font-medium md:text-sm">
+              {t('tipologia')}
+            </label>
             <select
+              id={idTipologia}
               className={classeCampo}
               value={tipologia}
               onChange={(e) => {
@@ -165,7 +169,7 @@ export function QuestionarioPiano({
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2 lg:items-start">
             <Spunte
               legenda={t('fasi')}
