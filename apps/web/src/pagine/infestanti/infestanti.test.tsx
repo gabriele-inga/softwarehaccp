@@ -177,6 +177,12 @@ describe('controllo infestanti', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
+    // F-270: il modulo si apre da «Nuove postazioni».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuove postazioni' }));
+    await screen.findByRole('form', { name: 'Nuove postazioni' });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi le postazioni' }));
+    expect(screen.getByText('Scrivi almeno una postazione.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Nomi delle postazioni'), {
       target: { value: 'Postazione 2\n\nPostazione 3 ' },
     });
@@ -190,6 +196,10 @@ describe('controllo infestanti', () => {
         ],
       });
     });
+    expect(
+      await screen.findByText('Postazione aggiunta: aprila per indicare la frequenza.'),
+    ).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
 
     const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'pianta.png', {
       type: 'image/png',
@@ -216,6 +226,6 @@ describe('controllo infestanti', () => {
     await screen.findByText('Postazione 1');
     await screen.findByRole('img', { name: 'Planimetria con le postazioni di monitoraggio' });
     expect(screen.queryByLabelText('Sostituisci la planimetria')).toBeNull();
-    expect(screen.queryByLabelText('Nomi delle postazioni')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuove postazioni' })).toBeNull();
   });
 });

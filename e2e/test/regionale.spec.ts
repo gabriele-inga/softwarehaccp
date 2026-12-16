@@ -27,5 +27,5 @@ test('Profilo regionale: requisiti in Formazione e pagina in sola lettura', asyn
   await expect(
     page.getByRole('heading', { level: 1, name: 'Regione e adempimenti regionali' }),
   ).toBeVisible();
-  await expect(page.getByRole('form', { name: 'Nuovo requisito o adempimento' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nuovo requisito o adempimento' })).toHaveCount(0);
 });

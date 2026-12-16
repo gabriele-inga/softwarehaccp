@@ -193,6 +193,12 @@ forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL re
   una casella da spuntare prima di confermare.
 - Due viste della stessa pagina: `Segmenti` sopra la barra (Matrice e Menu, In giacenza e
   Consumate). Se un nome è lungo, `[&>button]:flex-auto`.
+- Elenco con un riquadro accanto: `lg:grid-cols-[minmax(0,1fr)_20rem]`, da 1280 px 24–26rem
+  (Addetti, Infestanti, Qualifica fornitori).
+- Se la riga apre la modifica, la matita compare solo nella tabella: sul telefono ripeterebbe il
+  tocco.
+- Pagine di configurazione: sezioni affiancate su desktop, spiegazioni in `Aiuto`, avvisi normativi
+  in vista.
 - Un dato calcolato su ciò che è salvato lo dice quando ci sono modifiche non salvate.
 - I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
   cruscotti.

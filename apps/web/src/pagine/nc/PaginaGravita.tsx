@@ -1,24 +1,26 @@
 import { COLORI_GRAVITA, type ColoreGravita, type Gravita } from '@haccp/shared';
 import {
   Avviso,
-  classiControllo,
+  CampoTesto,
   ContenitorePagina,
   IndicatoreStato,
   IntestazionePagina,
   Pulsante,
+  Scheda,
+  Selezione,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryGravita, useSalvaGravita } from '../../api/nc.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { PulsanteAzione } from '../../componenti/elenco/azioni.js';
+import { AvvisoOk } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/gravita');
-const classeCampo = classiControllo();
 
 interface Voce {
   chiave: string;
@@ -90,108 +92,125 @@ function Elenco({
   }
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <form noValidate aria-label={t('titolo')} onSubmit={invia} className="flex flex-col gap-4">
       {voci.length === 0 ? <p className="text-neutro-600">{t('nessuna')}</p> : null}
-      <ol className="flex flex-col gap-2">
-        {voci.map((v, i) => (
-          <li
-            key={v.chiave}
-            className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-3"
-          >
-            <div className="grid grid-cols-[1fr_8rem] gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{t('nome', { n: i + 1 })}</span>
-                <input
-                  className={classeCampo}
-                  value={v.nome}
-                  maxLength={40}
-                  disabled={!modificabile}
-                  aria-invalid={tentato && !v.nome.trim() ? true : undefined}
-                  onChange={(e) => {
-                    cambia(i, { nome: e.target.value });
-                  }}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{t('colore')}</span>
-                <select
-                  className={classeCampo}
-                  value={v.colore}
-                  disabled={!modificabile}
-                  onChange={(e) => {
-                    cambia(i, { colore: e.target.value as ColoreGravita });
-                  }}
+      {voci.length > 0 ? (
+        <Scheda spaziatura="nessuno">
+          <ol className="flex flex-col divide-y divide-primario/10">
+            {voci.map((v, i) => {
+              const errore = tentato && !v.nome.trim();
+              return (
+                // Su desktop una riga sola: nome, colore, anteprima e comandi.
+                <li
+                  key={v.chiave}
+                  className="grid grid-cols-[minmax(0,1fr)_8rem] items-end gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_9rem_14rem_auto]"
                 >
-                  {COLORI_GRAVITA.map((c) => (
-                    <option key={c} value={c}>
-                      {t(`colori.${c}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {v.nome.trim() ? <IndicatoreGravita gravita={v} /> : <span />}
-              {modificabile ? (
-                <span className="flex gap-1">
-                  <Pulsante
-                    variante="fantasma"
-                    aria-label={t('su', { nome: v.nome })}
-                    disabled={i === 0}
-                    onClick={() => {
-                      sposta(i, -1);
-                    }}
-                  >
-                    <ArrowUp aria-hidden="true" className="size-5" />
-                  </Pulsante>
-                  <Pulsante
-                    variante="fantasma"
-                    aria-label={t('giu', { nome: v.nome })}
-                    disabled={i === voci.length - 1}
-                    onClick={() => {
-                      sposta(i, 1);
-                    }}
-                  >
-                    <ArrowDown aria-hidden="true" className="size-5" />
-                  </Pulsante>
-                  <Pulsante
-                    variante="fantasma"
-                    aria-label={t('rimuovi', { nome: v.nome })}
-                    onClick={() => {
-                      setVoci((vv) => vv.filter((_, j) => j !== i));
-                      salva.reset();
-                    }}
-                  >
-                    <Trash2 aria-hidden="true" className="size-5" />
-                  </Pulsante>
-                </span>
-              ) : null}
-            </div>
-            {tentato && !v.nome.trim() ? (
-              <p className="text-sm text-tono-critico">{t('obbligatorio')}</p>
-            ) : null}
-          </li>
-        ))}
-      </ol>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm font-medium">{t('nome', { n: i + 1 })}</span>
+                    <CampoTesto
+                      value={v.nome}
+                      maxLength={40}
+                      disabled={!modificabile}
+                      errore={errore}
+                      aria-describedby={errore ? `errore-${v.chiave}` : undefined}
+                      onChange={(e) => {
+                        cambia(i, { nome: e.target.value });
+                      }}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm font-medium">{t('colore')}</span>
+                    <Selezione
+                      value={v.colore}
+                      disabled={!modificabile}
+                      onChange={(e) => {
+                        cambia(i, { colore: e.target.value as ColoreGravita });
+                      }}
+                    >
+                      {COLORI_GRAVITA.map((c) => (
+                        <option key={c} value={c}>
+                          {t(`colori.${c}`)}
+                        </option>
+                      ))}
+                    </Selezione>
+                  </label>
+                  <span className="flex min-h-tocco items-center md:min-h-controllo">
+                    {v.nome.trim() ? <IndicatoreGravita gravita={v} /> : null}
+                  </span>
+                  {modificabile ? (
+                    <span className="flex justify-end">
+                      <PulsanteAzione
+                        azione={{
+                          id: 'su',
+                          Icona: ArrowUp,
+                          etichetta: t('su', { nome: v.nome }),
+                          disattivata: i === 0,
+                          onScegli: () => {
+                            sposta(i, -1);
+                          },
+                        }}
+                      />
+                      <PulsanteAzione
+                        azione={{
+                          id: 'giu',
+                          Icona: ArrowDown,
+                          etichetta: t('giu', { nome: v.nome }),
+                          disattivata: i === voci.length - 1,
+                          onScegli: () => {
+                            sposta(i, 1);
+                          },
+                        }}
+                      />
+                      <PulsanteAzione
+                        azione={{
+                          id: 'togli',
+                          Icona: Trash2,
+                          etichetta: t('rimuovi', { nome: v.nome }),
+                          onScegli: () => {
+                            setVoci((vv) => vv.filter((_, j) => j !== i));
+                            salva.reset();
+                          },
+                        }}
+                      />
+                    </span>
+                  ) : null}
+                  {errore ? (
+                    <p
+                      id={`errore-${v.chiave}`}
+                      className="col-span-full text-sm font-medium text-tono-critico"
+                    >
+                      {t('obbligatorio')}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </Scheda>
+      ) : null}
       {modificabile ? (
         <>
-          <Pulsante
-            variante="secondario"
-            disabled={voci.length >= 10}
-            onClick={() => {
-              setVoci((vv) => [...vv, { chiave: crypto.randomUUID(), nome: '', colore: 'giallo' }]);
-              salva.reset();
-            }}
-          >
-            {t('aggiungi')}
-          </Pulsante>
           {salva.isSuccess ? <AvvisoOk>{t('salvate')}</AvvisoOk> : null}
           {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-          <InviaModulo
-            inCorso={salva.isPending}
-            testo={t('salva')}
-            testoInCorso={t('salvataggio')}
-          />
+          <div className="flex flex-col gap-2 md:flex-row md:justify-between">
+            <Pulsante
+              variante="secondario"
+              disabled={voci.length >= 10}
+              onClick={() => {
+                setVoci((vv) => [
+                  ...vv,
+                  { chiave: crypto.randomUUID(), nome: '', colore: 'giallo' },
+                ]);
+                salva.reset();
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('aggiungi')}
+            </Pulsante>
+            <Pulsante type="submit" disabled={salva.isPending} aria-busy={salva.isPending}>
+              {salva.isPending ? t('salvataggio') : t('salva')}
+            </Pulsante>
+          </div>
         </>
       ) : null}
     </form>
@@ -206,7 +225,7 @@ export function PaginaGravita() {
   const gravita = useQuery(queryGravita(tenantId));
   const modificabile = contesto.data?.permessi.nc.livello === 'gestione';
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina>
       <IntestazionePagina titolo={t('titolo')} />
       <Avviso tono="attenzione">
         <p>{t('avviso')}</p>

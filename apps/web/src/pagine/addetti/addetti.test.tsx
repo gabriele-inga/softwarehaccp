@@ -142,7 +142,7 @@ describe('addetti', () => {
     expect((await screen.findAllByText('Ahmed Benali')).length).toBeGreaterThan(0);
     expect(screen.getByText('in carica dal 01/01/2026')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Nuovo addetto' }));
-    const nuovo = screen.getByRole('region', { name: 'Nuovo addetto' });
+    const nuovo = await screen.findByRole('form', { name: 'Nuovo addetto' });
     fireEvent.change(within(nuovo).getByLabelText('Nome'), { target: { value: 'Luca' } });
     fireEvent.change(within(nuovo).getByLabelText('Cognome'), { target: { value: 'Verdi' } });
     fireEvent.click(within(nuovo).getByLabelText('Via Roma 1'));
@@ -156,7 +156,16 @@ describe('addetti', () => {
         dataCessazione: null,
       });
     });
-    const resp = screen.getByRole('region', { name: 'Responsabile HACCP' });
+    expect(await screen.findByText('Luca Benali salvato.')).toBeDefined();
+    // F-270: la nomina si apre dalla scheda del Responsabile HACCP.
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Responsabile HACCP' })).getByRole('button', {
+        name: 'Indica un nuovo Responsabile HACCP',
+      }),
+    );
+    const resp = await screen.findByRole('form', { name: 'Indica un nuovo Responsabile HACCP' });
+    fireEvent.click(within(resp).getByRole('button', { name: 'Salva il Responsabile HACCP' }));
+    expect(within(resp).getByText('Campo obbligatorio')).toBeDefined();
     fireEvent.change(within(resp).getByLabelText('Addetto'), { target: { value: A1 } });
     fireEvent.change(within(resp).getByLabelText('Per'), { target: { value: S } });
     fireEvent.change(within(resp).getByLabelText('Dal'), { target: { value: '2026-10-01' } });
@@ -168,6 +177,7 @@ describe('addetti', () => {
         dal: '2026-10-01',
       });
     });
+    expect(await screen.findByText('Responsabile HACCP salvato.')).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -181,6 +191,6 @@ describe('addetti', () => {
     await apriPagina(`/t/${T}/impostazioni/addetti`);
     await screen.findAllByText('Ahmed Benali');
     expect(screen.queryByRole('button', { name: 'Nuovo addetto' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Salva il Responsabile HACCP' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Indica un nuovo Responsabile HACCP' })).toBeNull();
   });
 });

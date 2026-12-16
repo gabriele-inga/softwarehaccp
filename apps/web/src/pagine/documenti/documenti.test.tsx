@@ -332,7 +332,10 @@ describe('documenti', () => {
     await apriPagina(`/t/${T}/altro`);
     fireEvent.click(await screen.findByRole('link', { name: 'Categorie dei documenti' }));
     expect(await screen.findByText(/avviso 30 giorni prima/)).toBeDefined();
-    const nuova = screen.getByRole('region', { name: 'Nuova categoria' });
+    // F-270: il modulo si apre da «Nuova categoria».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova categoria' }));
+    const nuova = await screen.findByRole('form', { name: 'Nuova categoria' });
     fireEvent.change(within(nuova).getByLabelText('Nome'), { target: { value: 'Procedure' } });
     fireEvent.click(within(nuova).getByLabelText('Visibile ai dipendenti'));
     fireEvent.click(within(nuova).getByRole('button', { name: 'Salva la categoria' }));
@@ -345,6 +348,7 @@ describe('documenti', () => {
         attiva: true,
       });
     });
+    expect(await screen.findByText('Categoria Procedure salvata.')).toBeDefined();
   });
 
   it('file di un tipo non ammesso: messaggio sul campo e nessun caricamento (collaudo M-11)', async () => {

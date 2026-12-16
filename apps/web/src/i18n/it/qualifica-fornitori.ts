@@ -38,6 +38,13 @@ export const testiQualificaFornitori = {
     esempioCaricato_one: '{{count}} criterio di esempio aggiunto (disattivato).',
     esempioCaricato_other: '{{count}} criteri di esempio aggiunti (disattivati).',
     nuovoCriterio: 'Nuovo criterio',
+    // F-270: criteri in elenco, impostazioni accanto.
+    spiegazioneEsempio: 'Aggiunge criteri di esempio, disattivati: li scegli e li adatti tu.',
+    colonne: { criterio: 'Criterio', risposta: 'Risposta', stato: 'Stato' },
+    modificaBreve: 'Modifica',
+    disattivaBreve: 'Disattiva',
+    attivaBreve: 'Attiva',
+    criterioSalvato: 'Criterio {{nome}} salvato.',
     nome: 'Nome',
     descrizione: 'Descrizione (facoltativa)',
     tipoRisposta: 'Tipo di risposta',

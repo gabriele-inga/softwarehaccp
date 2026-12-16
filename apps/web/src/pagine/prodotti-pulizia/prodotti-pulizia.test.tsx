@@ -162,7 +162,10 @@ describe('prodotti di pulizia', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    const nuovo = screen.getByRole('form', { name: 'Nuovo prodotto' });
+    // F-270: il modulo si apre da «Nuovo prodotto» e si chiude dopo il salvataggio.
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo prodotto' }));
+    const nuovo = await screen.findByRole('form', { name: 'Nuovo prodotto' });
     fireEvent.click(within(nuovo).getByRole('button', { name: 'Aggiungi il prodotto' }));
     expect(await within(nuovo).findByText('Campo obbligatorio')).toBeDefined();
     fireEvent.change(within(nuovo).getByLabelText('Nome commerciale'), {
@@ -188,6 +191,7 @@ describe('prodotti di pulizia', () => {
       });
     });
     expect(await screen.findByText('Prodotto salvato.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Disattiva Sgrassante alcalino' }));
     await waitFor(() => {
@@ -201,7 +205,7 @@ describe('prodotti di pulizia', () => {
     rispondi('lettura');
     await apriPagina(`/t/${T}/impostazioni/prodotti-pulizia`);
     expect(await screen.findByText('Sgrassante alcalino')).toBeDefined();
-    expect(screen.queryByRole('form', { name: 'Nuovo prodotto' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuovo prodotto' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Disattiva/ })).toBeNull();
   });
 
@@ -210,7 +214,8 @@ describe('prodotti di pulizia', () => {
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
     expect(await screen.findByText('Prodotto: Sgrassante alcalino')).toBeDefined();
     expect(screen.getByText('Verifica: Controllo visivo')).toBeDefined();
-    const nuova = screen.getByRole('region', { name: 'Nuova voce del piano' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova voce del piano' }));
+    const nuova = await screen.findByRole('form', { name: 'Nuova voce del piano' });
     const scelta = within(nuova).getByLabelText('Prodotto dall’elenco');
     await within(nuova).findByRole('option', { name: 'Sgrassante alcalino · Detergente' });
     // I prodotti disattivati non si propongono per le voci nuove.

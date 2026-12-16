@@ -17,8 +17,12 @@ test('Rifiuti: contenitori demo in sola lettura per la Responsabile', async ({ p
   await page.getByRole('link', { name: 'Gestione rifiuti' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Gestione rifiuti' })).toBeVisible();
   await expect(page.getByText('Bidone organico (demo) · Cucina')).toBeVisible();
-  await expect(page.getByText('Rifiuto: Oli di frittura esausti')).toBeVisible();
-  const carta = page.getByRole('listitem').filter({ hasText: 'Carta e cartone (demo)' });
+  // F-270: tabella su desktop, righe sul telefono.
+  await expect(page.getByText(/Oli di frittura esausti/).first()).toBeVisible();
+  const carta = page
+    .getByRole('main')
+    .locator('tr, li')
+    .filter({ hasText: 'Carta e cartone (demo)' });
   await expect(carta.getByText('Frequenza da impostare')).toBeVisible();
-  await expect(page.getByRole('form', { name: 'Nuovo contenitore' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Nuovo contenitore' })).toHaveCount(0);
 });

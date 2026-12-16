@@ -131,7 +131,10 @@ describe('gestione rifiuti', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
 
-    const nuovo = screen.getByRole('form', { name: 'Nuovo contenitore' });
+    // F-270: il modulo si apre da «Nuovo contenitore» e si chiude dopo il salvataggio.
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo contenitore' }));
+    const nuovo = await screen.findByRole('form', { name: 'Nuovo contenitore' });
     fireEvent.click(within(nuovo).getByRole('button', { name: 'Aggiungi il contenitore' }));
     expect(await within(nuovo).findByText('Campo obbligatorio')).toBeDefined();
     fireEvent.change(within(nuovo).getByLabelText('Contenitore (es. bidone organico cucina)'), {
@@ -154,9 +157,10 @@ describe('gestione rifiuti', () => {
       });
     });
     expect(await screen.findByText('Contenitore salvato.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Modifica Bidone organico' }));
-    const modulo = screen.getByRole('form', { name: 'Modifica di Bidone organico' });
+    const modulo = await screen.findByRole('form', { name: 'Modifica di Bidone organico' });
     fireEvent.change(within(modulo).getByLabelText('Contenitore chiudibile'), {
       target: { value: 'no' },
     });
@@ -172,7 +176,7 @@ describe('gestione rifiuti', () => {
     rispondi(false, []);
     await apriPagina(`/t/${T}/impostazioni/rifiuti`);
     expect(await screen.findByText('Bidone organico · Cucina')).toBeDefined();
-    expect(screen.queryByRole('form', { name: 'Nuovo contenitore' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuovo contenitore' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica Bidone organico' })).toBeNull();
   });
 });

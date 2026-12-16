@@ -1,7 +1,7 @@
 /** Organigramma (F-227): vista generata, ruoli, PDF solo con l'export. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -136,6 +136,8 @@ describe('organigramma', () => {
     expect(within(sedeVista).getByText(/Dipendente/)).toBeDefined();
     expect(within(sedeVista).getByText(/Senza accesso all’app/)).toBeDefined();
     expect(screen.getByText('Situazione al 11/12/2026')).toBeDefined();
+    // F-270: sul telefono le azioni dell'intestazione stanno nel menu «⋯».
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(
       screen.getByRole('button', { name: 'Scarica il PDF (anche per il manuale)' }),
     ).toBeDefined();
@@ -151,6 +153,7 @@ describe('organigramma', () => {
     rispondi(false);
     await apriPagina(`/t/${T}/organigramma`);
     expect(await screen.findByRole('region', { name: 'Via Roma 1' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Altre azioni' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Scarica il PDF/ })).toBeNull();
   });
 });

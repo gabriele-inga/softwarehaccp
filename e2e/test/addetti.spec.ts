@@ -13,6 +13,7 @@ test('Addetti: personale demo e Responsabile HACCP', async ({ page }) => {
   await expect(page.getByText('Sara Neri')).toBeVisible();
   await expect(page.getByText(/account di Ahmed/)).toBeVisible();
   const responsabile = page.getByRole('region', { name: 'Responsabile HACCP' });
-  await expect(responsabile.getByText('Giulia Verdi · Tutta l’azienda')).toBeVisible();
+  await expect(responsabile.getByText('Giulia Verdi')).toBeVisible();
+  await expect(responsabile.getByText('Tutta l’azienda')).toBeVisible();
   await expect(responsabile.getByText('in carica dal 01/01/2026')).toBeVisible();
 });

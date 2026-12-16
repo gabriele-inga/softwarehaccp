@@ -14,7 +14,7 @@ test('Prodotti di pulizia: dosaggi nel piano e nuovo prodotto', async ({ page },
   await page.waitForURL(/\/t\//);
 
   await page.goto(`/t/${demo.tenantId}/impostazioni/piano-pulizie`);
-  await expect(page.getByText('Prodotto: Sgrassatore (demo)')).toBeVisible();
+  await expect(page.getByText('Sgrassatore (demo)').first()).toBeVisible();
   await expect(
     page.getByText(
       'Dosaggio: 20 ml per litro d’acqua (esempio) · Contatto: 5 minuti · Risciacquo previsto',
@@ -22,10 +22,15 @@ test('Prodotti di pulizia: dosaggi nel piano e nuovo prodotto', async ({ page },
   ).toBeVisible();
   await expect(page.getByText('Verifica: Controllo visivo (esempio)').first()).toBeVisible();
 
+  // F-270: sul telefono le azioni della barra stanno nel menu «⋯».
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
+  }
   await page.getByRole('link', { name: 'Prodotti di pulizia' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Prodotti di pulizia' })).toBeVisible();
   await expect(page.getByText('Detergente pavimenti (demo)')).toBeVisible();
   const nome = `Sanificante cloro (${info.project.name})`;
+  await page.getByRole('button', { name: 'Nuovo prodotto' }).click();
   const nuovo = page.getByRole('form', { name: 'Nuovo prodotto' });
   await nuovo.getByLabel('Nome commerciale').fill(nome);
   await nuovo.getByLabel('Tipo').selectOption('sanificante');

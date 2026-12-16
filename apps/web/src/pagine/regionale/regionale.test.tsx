@@ -143,7 +143,9 @@ describe('profilo regionale', () => {
       expect(corpi).toContainEqual({ k: 'PUT /profilo-regionale', corpo: { regione: 'toscana' } });
     });
 
-    const nuovo = screen.getByRole('form', { name: 'Nuovo requisito o adempimento' });
+    // F-270: il modulo si apre da «Nuovo requisito o adempimento».
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo requisito o adempimento' }));
+    const nuovo = await screen.findByRole('form', { name: 'Nuovo requisito o adempimento' });
     fireEvent.click(within(nuovo).getByRole('button', { name: 'Aggiungi' }));
     expect(await within(nuovo).findByText('Indica almeno il titolo.')).toBeDefined();
     fireEvent.change(within(nuovo).getByLabelText('Tipo'), { target: { value: 'adempimento' } });
@@ -157,6 +159,7 @@ describe('profilo regionale', () => {
         preavvisoGiorni: null,
       });
     });
+    expect(await screen.findByText('Requisito aggiunto.')).toBeDefined();
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Disattiva «Aggiornamento alimentaristi»' }),
@@ -202,7 +205,7 @@ describe('profilo regionale', () => {
     rispondi(false, []);
     await apriPagina(`/t/${T}/impostazioni/regione`);
     expect(await screen.findByText('Aggiornamento alimentaristi')).toBeDefined();
-    expect(screen.queryByRole('form', { name: 'Nuovo requisito o adempimento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuovo requisito o adempimento' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Disattiva/ })).toBeNull();
     expect(screen.queryByLabelText('Regione o Provincia autonoma')).toBeNull();
   });

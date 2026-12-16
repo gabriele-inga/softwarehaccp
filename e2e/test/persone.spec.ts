@@ -19,6 +19,7 @@ test('Persone: invito dall’Amministratore', async ({ page }, info) => {
     page.getByRole('region', { name: 'Membri' }).getByText('ahmed@esempio.it'),
   ).toBeVisible();
   const email = `sara-${info.project.name}@esempio.it`;
+  await page.getByRole('button', { name: 'Invita una persona' }).click();
   const modulo = page.getByRole('form', { name: 'Invita una persona' });
   await modulo.getByLabel('Email').fill(email);
   await modulo.getByLabel('Ruolo').selectOption('responsabile_haccp');

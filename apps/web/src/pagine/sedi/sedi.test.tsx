@@ -104,6 +104,10 @@ describe('sedi', () => {
     await apriPagina(`/t/${T}/impostazioni/sedi`);
     expect(await screen.findByRole('link', { name: /Via Roma/ })).toBeDefined();
 
+    // F-270: il modulo si apre da «Nuova sede»; salvato, si chiude e lo dice la pagina.
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova sede' }));
+    await screen.findByRole('form', { name: 'Nuova sede' });
     fireEvent.change(screen.getByLabelText('Nome della sede'), { target: { value: 'Via Milano' } });
     fireEvent.change(screen.getByLabelText('CAP (facoltativo)'), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la sede' }));
@@ -111,9 +115,14 @@ describe('sedi', () => {
     fireEvent.change(screen.getByLabelText('CAP (facoltativo)'), { target: { value: '20100' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la sede' }));
     expect(await screen.findByRole('link', { name: /Via Milano/ })).toBeDefined();
+    expect(await screen.findByText('Sede Via Milano aggiunta.')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
 
     risposta = () => json({ errore: { codice: 'LIMITE_PIANO', messaggio: 'x' } }, 422);
-    fireEvent.change(screen.getByLabelText('Nome della sede'), { target: { value: 'Terza' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova sede' }));
+    fireEvent.change(await screen.findByLabelText('Nome della sede'), {
+      target: { value: 'Terza' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la sede' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /Il piano dell’azienda non consente/,
@@ -147,7 +156,8 @@ describe('sedi', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Via Roma' })).toBeDefined();
     await screen.findByText('Cucina');
 
-    fireEvent.change(screen.getByLabelText('Nome del nuovo locale'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Nuovo locale' }));
+    fireEvent.change(await screen.findByLabelText('Nome del nuovo locale'), {
       target: { value: 'Magazzino' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));

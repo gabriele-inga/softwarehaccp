@@ -1,7 +1,7 @@
 /** E2E (F-036): etichette QR in PDF e apertura del form dal link del QR. */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('QR: etichette PDF e link del QR che apre il punto', async ({ page, dati }) => {
+test('QR: etichette PDF e link del QR che apre il punto', async ({ page, dati }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -11,6 +11,10 @@ test('QR: etichette PDF e link del QR che apre il punto', async ({ page, dati })
   await page.goto(`/t/${demo.tenantId}/impostazioni/punti-controllo`);
   // F-237: le etichette si aprono nel visualizzatore (scaricabili da lì).
   const risposta = page.waitForResponse((r) => r.url().includes('/punti-controllo/etichette.pdf'));
+  // F-270: sul telefono le azioni della barra stanno nel menu «⋯».
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Stampa le etichette QR (PDF)' }).click();
   const pdf = await risposta;
   expect(pdf.status()).toBe(200);

@@ -4,23 +4,39 @@ import {
   type CodiceRegione,
   type TipoAdempimentoRegionale,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import {
+  AreaTesto,
+  ContenitorePagina,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+  Selezione,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { CircleCheck, CircleOff, Plus } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryProfiloRegionale, useRegionale } from '../../api/regionale.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { PulsanteAzione } from '../../componenti/elenco/azioni.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato } from '../compila/CampoAllegato.js';
-import { classeCampo, nomeRegione, SceltaRegione, VoceAdempimento } from './comune.js';
+import { nomeRegione, SceltaRegione, VoceAdempimento } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/regione');
 
 /**
  * F-230: Regione dell'azienda e requisiti formativi o adempimenti regionali. Nessun contenuto
- * precaricato: gli esempi della ricerca si aggiungono a mano, dopo averli verificati.
+ * precaricato: gli esempi della ricerca si aggiungono a mano, dopo averli verificati. F-270:
+ * requisiti in elenco, Regione ed esempi accanto, «Nuovo requisito» nel pannello.
  */
 export function PaginaRegionale() {
   const { t } = useTranslation('regionale');
@@ -28,65 +44,120 @@ export function PaginaRegionale() {
   const contesto = useQuery(queryContesto(tenantId));
   const gestisce = contesto.data?.permessi.config_registri.livello === 'gestione';
   const [tutti, setTutti] = useState(false);
+  const [nuovo, setNuovo] = useState(false);
+  const [salvato, setSalvato] = useState(false);
   const profilo = useQuery(queryProfiloRegionale(tenantId, tutti));
   const { modifica } = useRegionale(tenantId);
   const p = profilo.data;
+  const aiuto = (
+    <Aiuto argomento={t('titolo')}>
+      <p>{t('spiegazione')}</p>
+    </Aiuto>
+  );
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">{t('titolo')}</h1>
-        {p ? (
-          <p className="text-neutro-700">{nomeRegione(p.regione) ?? t('nessunaRegione')}</p>
-        ) : null}
-      </header>
-      <p className="text-neutro-700">{t('spiegazione')}</p>
-      {profilo.error ? <AvvisoErrore errore={profilo.error} /> : null}
-      {p && gestisce ? (
-        <SceltaRegione key={p.regione} tenantId={tenantId} attuale={p.regione} />
-      ) : null}
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={p ? (nomeRegione(p.regione) ?? t('nessunaRegione')) : undefined}
+        azioni={
+          gestisce ? (
+            <Pulsante
+              onClick={() => {
+                setSalvato(false);
+                setNuovo(true);
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovo')}
+            </Pulsante>
+          ) : (
+            <AzioniPagina aiuto={aiuto} />
+          )
+        }
+      />
       {gestisce ? (
-        <label className="flex min-h-tocco items-center gap-2">
-          <input
-            type="checkbox"
-            checked={tutti}
-            onChange={(e) => {
-              setTutti(e.target.checked);
-            }}
-          />
-          {t('mostraDisattivati')}
-        </label>
-      ) : null}
-      {p?.adempimenti.length === 0 ? <p>{t('nessunRequisito')}</p> : null}
-      <ul className="flex flex-col gap-3">
-        {p?.adempimenti.map((a) => (
-          <li key={a.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-4">
-            <VoceAdempimento tenantId={tenantId} a={a} />
-            {a.attivo ? null : <span className="text-sm font-medium">{t('disattivato')}</span>}
-            {gestisce ? (
-              <button
-                type="button"
-                className="min-h-tocco self-start underline"
-                aria-label={t(a.attivo ? 'disattivaDi' : 'riattivaDi', { titolo: a.titolo })}
-                onClick={() => {
-                  modifica.mutate({ id: a.id, attivo: !a.attivo });
-                }}
-              >
-                {t(a.attivo ? 'disattiva' : 'riattiva')}
-              </button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
-      {p?.regione && gestisce ? (
-        <Esempi
-          tenantId={tenantId}
-          regione={p.regione}
-          presenti={p.adempimenti.map((a) => a.titolo)}
+        <BarraStrumenti
+          filtri={
+            <FiltroCasella etichetta={t('mostraDisattivati')} attivo={tutti} onCambia={setTutti} />
+          }
+          filtriAttivi={tutti ? 1 : 0}
+          aiuto={aiuto}
         />
       ) : null}
-      {gestisce ? <NuovoAdempimento tenantId={tenantId} /> : null}
-    </div>
+      {salvato ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
+      {profilo.error ? <AvvisoErrore errore={profilo.error} /> : null}
+      {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
+      <div
+        className={
+          gestisce
+            ? 'grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]'
+            : 'flex flex-col gap-4'
+        }
+      >
+        <div className="flex min-w-0 flex-col gap-4">
+          {profilo.isPending ? <AttesaElenco /> : null}
+          {p?.adempimenti.length === 0 ? (
+            <ElencoVuoto titolo={t('nessunRequisito')} testo={t('vuoto')} />
+          ) : null}
+          {p && p.adempimenti.length > 0 ? (
+            <Scheda spaziatura="nessuno">
+              <ul className="flex flex-col divide-y divide-primario/10">
+                {p.adempimenti.map((a) => (
+                  <li key={a.id} className="flex items-start gap-2 py-3 pr-2 pl-4">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <VoceAdempimento tenantId={tenantId} a={a} />
+                      {a.attivo ? null : (
+                        <span className="text-sm font-medium">{t('disattivato')}</span>
+                      )}
+                    </div>
+                    {gestisce ? (
+                      <PulsanteAzione
+                        azione={{
+                          id: 'attivo',
+                          Icona: a.attivo ? CircleOff : CircleCheck,
+                          etichetta: t(a.attivo ? 'disattiva' : 'riattiva'),
+                          nome: t(a.attivo ? 'disattivaDi' : 'riattivaDi', { titolo: a.titolo }),
+                          disattivata: modifica.isPending,
+                          onScegli: () => {
+                            modifica.mutate({ id: a.id, attivo: !a.attivo });
+                          },
+                        }}
+                      />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </Scheda>
+          ) : null}
+        </div>
+        {p && gestisce ? (
+          <div className="flex min-w-0 flex-col gap-4">
+            <Scheda>
+              <SceltaRegione key={p.regione} tenantId={tenantId} attuale={p.regione} />
+            </Scheda>
+            {p.regione ? (
+              <Esempi
+                tenantId={tenantId}
+                regione={p.regione}
+                presenti={p.adempimenti.map((a) => a.titolo)}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {nuovo ? (
+        <NuovoAdempimento
+          tenantId={tenantId}
+          onChiudi={() => {
+            setNuovo(false);
+          }}
+          onSalvato={() => {
+            setNuovo(false);
+            setSalvato(true);
+          }}
+        />
+      ) : null}
+    </ContenitorePagina>
   );
 }
 
@@ -103,30 +174,27 @@ function Esempi({
   const { crea } = useRegionale(tenantId);
   const esempi = ESEMPI_REGIONALI[regione] ?? [];
   return (
-    <section aria-labelledby="esempi-regionali" className="flex flex-col gap-2">
-      <h2 id="esempi-regionali" className="text-lg font-semibold">
+    <Scheda role="region" aria-labelledby="esempi-regionali">
+      <h2 id="esempi-regionali" className="text-titolo-sezione">
         {t('esempi', { regione: nomeRegione(regione) })}
       </h2>
-      <p className="text-sm text-neutro-700">
+      <p className="text-sm text-neutro-600">
         {esempi.length > 0 ? t('esempiSpiegazione') : t('nessunEsempio')}
       </p>
-      <ul className="flex flex-col gap-3">
+      <ul className="-mx-4 flex flex-col divide-y divide-primario/10 empty:hidden">
         {esempi.map((e) => (
-          <li
-            key={e.titolo}
-            className="flex flex-col gap-1 rounded-lg border border-neutro-300 p-4"
-          >
+          <li key={e.titolo} className="flex flex-col gap-1 px-4 py-3">
             <span className="font-medium">
               {e.titolo}
-              <span className="text-sm font-normal text-neutro-700"> · {t(`tipi.${e.tipo}`)}</span>
+              <span className="text-sm font-normal text-neutro-600"> · {t(`tipi.${e.tipo}`)}</span>
             </span>
             <p className="text-sm">{e.descrizione}</p>
-            <span className="text-sm text-neutro-700">{t('fonteDi', { fonte: e.fonte })}</span>
+            <span className="text-sm text-neutro-600">{t('fonteDi', { fonte: e.fonte })}</span>
             <a
               href={e.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-tocco inline-flex items-center self-start underline"
+              className="inline-flex min-h-tocco items-center self-start font-medium text-accento underline md:min-h-8"
             >
               {t('apriLink')}
             </a>
@@ -147,11 +215,19 @@ function Esempi({
         ))}
       </ul>
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
-    </section>
+    </Scheda>
   );
 }
 
-function NuovoAdempimento({ tenantId }: { tenantId: string }) {
+function NuovoAdempimento({
+  tenantId,
+  onChiudi,
+  onSalvato,
+}: {
+  tenantId: string;
+  onChiudi: () => void;
+  onSalvato: () => void;
+}) {
   const { t } = useTranslation('regionale');
   const id = useId();
   const { crea } = useRegionale(tenantId);
@@ -166,8 +242,7 @@ function NuovoAdempimento({ tenantId }: { tenantId: string }) {
   const [tentato, setTentato] = useState(false);
   const valido = titolo.trim() !== '';
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
     crea.mutate(
@@ -181,37 +256,25 @@ function NuovoAdempimento({ tenantId }: { tenantId: string }) {
         scadeIl: scadeIl || null,
         preavvisoGiorni: preavviso ? Number(preavviso) : null,
       },
-      {
-        onSuccess: () => {
-          setTitolo('');
-          setDescrizione('');
-          setLink('');
-          setFonte('');
-          setFile([]);
-          setScadeIl('');
-          setPreavviso('');
-          setTentato(false);
-        },
-      },
+      { onSuccess: onSalvato },
     );
   }
   return (
-    <section aria-labelledby={`${id}-titolo`} className="flex flex-col gap-2">
-      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
-        {t('nuovo')}
-      </h2>
-      <form
-        className="flex flex-col gap-3"
-        aria-labelledby={`${id}-titolo`}
-        onSubmit={invia}
-        noValidate
-      >
-        <label htmlFor={`${id}-tipo`} className="font-medium">
+    <PannelloModulo
+      titolo={t('nuovo')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('aggiungi')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={crea.isPending}
+      avviso={crea.error ? <AvvisoErrore errore={crea.error} /> : null}
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-tipo`} className="font-medium md:text-sm">
           {t('tipo')}
         </label>
-        <select
+        <Selezione
           id={`${id}-tipo`}
-          className={classeCampo}
           value={tipo}
           onChange={(e) => {
             setTipo(e.target.value === 'adempimento' ? 'adempimento' : 'formazione');
@@ -222,74 +285,72 @@ function NuovoAdempimento({ tenantId }: { tenantId: string }) {
               {t(`tipi.${x}`)}
             </option>
           ))}
-        </select>
-        <Campo
-          etichetta={t('titoloCampo')}
-          value={titolo}
-          onChange={(e) => {
-            setTitolo(e.target.value);
-          }}
-          errori={tentato && !valido ? [t('incompleto')] : undefined}
-        />
-        <label htmlFor={`${id}-descrizione`} className="font-medium">
+        </Selezione>
+      </div>
+      <Campo
+        etichetta={t('titoloCampo')}
+        value={titolo}
+        onChange={(e) => {
+          setTitolo(e.target.value);
+        }}
+        errori={tentato && !valido ? [t('incompleto')] : undefined}
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-descrizione`} className="font-medium md:text-sm">
           {t('descrizione')}
         </label>
-        <textarea
+        <AreaTesto
           id={`${id}-descrizione`}
-          className="min-h-24 w-full rounded-md border border-bordo-controllo bg-superficie p-3"
+          rows={4}
           value={descrizione}
           onChange={(e) => {
             setDescrizione(e.target.value);
           }}
         />
-        <Campo
-          etichetta={t('link')}
-          type="url"
-          value={link}
-          onChange={(e) => {
-            setLink(e.target.value);
-          }}
-        />
-        <Campo
-          etichetta={t('fonte')}
-          value={fonte}
-          onChange={(e) => {
-            setFonte(e.target.value);
-          }}
-        />
-        <CampoAllegato
-          tenantId={tenantId}
-          sedeId={null}
-          etichetta={t('allegato')}
-          valore={file}
-          onValore={(v) => {
-            setFile(v.slice(-1));
-          }}
-          funzionalita="documenti"
-        />
-        <Campo
-          etichetta={t('scadenza')}
-          type="date"
-          value={scadeIl}
-          onChange={(e) => {
-            setScadeIl(e.target.value);
-          }}
-        />
-        <Campo
-          etichetta={t('preavviso')}
-          type="number"
-          min={1}
-          max={365}
-          value={preavviso}
-          onChange={(e) => {
-            setPreavviso(e.target.value);
-          }}
-        />
-        <Pulsante type="submit" className="self-start" disabled={crea.isPending}>
-          {t('aggiungi')}
-        </Pulsante>
-        {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
-      </form>
-    </section>
+      </div>
+      <Campo
+        etichetta={t('link')}
+        type="url"
+        value={link}
+        onChange={(e) => {
+          setLink(e.target.value);
+        }}
+      />
+      <Campo
+        etichetta={t('fonte')}
+        value={fonte}
+        onChange={(e) => {
+          setFonte(e.target.value);
+        }}
+      />
+      <CampoAllegato
+        tenantId={tenantId}
+        sedeId={null}
+        etichetta={t('allegato')}
+        valore={file}
+        onValore={(v) => {
+          setFile(v.slice(-1));
+        }}
+        funzionalita="documenti"
+      />
+      <Campo
+        etichetta={t('scadenza')}
+        type="date"
+        value={scadeIl}
+        onChange={(e) => {
+          setScadeIl(e.target.value);
+        }}
+      />
+      <Campo
+        etichetta={t('preavviso')}
+        type="number"
+        min={1}
+        max={365}
+        value={preavviso}
+        onChange={(e) => {
+          setPreavviso(e.target.value);
+        }}
+      />
+    </PannelloModulo>
   );
 }
