@@ -177,7 +177,9 @@ describe('storico pulizie (F-173)', () => {
     expect(righe).toHaveLength(3);
     expect(righe[0]?.textContent).toContain('Piano di lavoro');
     expect(righe[0]?.textContent).toContain('Ahmed Karim');
-    expect(righe[0]?.textContent).toContain('Inserita in ritardo: Rete assente');
+    expect(righe[0]?.textContent).toContain('Inserita in ritardo');
+    // Il motivo sta fuori dall'etichetta, così può andare a capo.
+    expect(within(righe[0] as HTMLElement).getByText('Rete assente')).toBeDefined();
     expect(righe[1]?.textContent).toContain('Sanificazione');
     expect(righe[1]?.textContent).toContain('Corretta');
     expect(righe[2]?.textContent).toContain('Giulia Verdi');

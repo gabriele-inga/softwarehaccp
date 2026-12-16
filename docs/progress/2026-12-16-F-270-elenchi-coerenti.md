@@ -1,0 +1,16 @@
+## 2026-12-16 — F-270 Le ultime cinque pagine fuori dallo schema
+- Fatto:
+  - **Registri e Non conformità:** il riquadro dei filtri è diventato la barra strumenti. Nei Registri restano in vista punto ed esito; date e caselle («Solo inserimenti tardivi», «Solo registrate offline») stanno in «Filtri»; «Esporta in PDF» è un'azione della barra e apre il pannello. Nelle Non conformità «Da gestire · Tutte» e la gravità restano in vista, le date in «Filtri».
+  - **Procedure operative:** l'elenco delle procedure dell'azienda viene per primo, a tutta larghezza, con ricerca e tipologia. «Nuova procedura» apre il modulo nel pannello (con o senza modello di partenza); i 26 modelli di esempio stanno nel pannello «Catalogo dei modelli».
+  - **Moduli da stampare:** due colonne da 1024 px (modelli di documento, fogli dei registri), ricerca del modulo e righe per foglio nella barra.
+  - **Controlli di oggi:** a tutta larghezza, due colonne da 1024 px: a sinistra ciò che è da fare, a destra fatti e a evento. Gli alimenti in scadenza stanno in una scheda sola, non più in una per alimento. Sul telefono l'ordine è quello di prima.
+  - **Barra strumenti:** se a sinistra non c'è altro, sul telefono il pulsante mostra «Filtri» accanto all'icona; dopo «Togli i filtri» il focus va alla ricerca o al primo campo della barra, anche dove la ricerca non c'è.
+  - **Testi tagliati:** un controllo automatico su tutte le pagine a 360, 1024 e 1280 px ha trovato il motivo del ritardo tagliato nello Storico delle pulizie (ora è fuori dall'etichetta e va a capo) e le categorie troncate in Documenti a 1280 px (ora vanno a capo).
+- Decisioni:
+  - Nei Registri contano come filtri solo quelli conosciuti: un parametro estraneo nell'indirizzo non fa più salire il numero accanto a «Filtri».
+  - Scansiona QR, Gravità, Menu ed Emergenze restano come sono: hanno uno scopo solo o un modulo breve, senza elenco da mettere davanti.
+  - Nessuna modifica a permessi, query, api, schema o valori normativi.
+- Problemi / debito tecnico: `ElencoRegistri` ed `ElencoNc` tengono ancora tabella e righe insieme nel documento (il CSS ne mostra una): a schermo è uguale, si potrà passare a `TabellaElenco`. Nelle Statistiche a 360 px il nome del tipo scelto finisce con i puntini nel selettore (si legge intero aprendolo); gli indirizzi web lunghi in Riferimenti sono abbreviati apposta. Non provati Safari, Firefox e la stampa vera.
+- Verifiche: tipi di web ed e2e, ESLint e Prettier puliti; suite web completa 648 test verdi prima degli ultimi ritocchi, poi ripetuti i 16 file toccati (80 verdi). A schermo a 1440, 1024, 1280 (scuro) e 360 px (scuro): nessuno scorrimento orizzontale, nessun bersaglio sotto 48 px, nessuna violazione axe seria. E2E locali delle pagine toccate: 38 verdi; `nc.spec` sul telefono ha superato i 30 secondi con il PC carico ed è verde due volte su due da solo.
+- Da fare dopo: aprendo tutte le rotte sono emerse pagine mai convertite (documenti per tipo, scheda e nuovo documento, Clienti, Notifiche, Emergenze, Matrice del rischio, nuova non conformità, modelli, scrittura dei documenti, manuale di autocontrollo): PR successiva.
+- Prossima feature suggerita: F-268 (dati demo che riempiono l'indice di completamento).

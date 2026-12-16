@@ -1,31 +1,30 @@
 import { STATI_NC, type StatoNc } from '@haccp/shared';
 import {
-  classi,
-  classiControllo,
+  CampoTesto,
   ContenitorePagina,
   IndicatoreStato,
   IntestazionePagina,
   Pulsante,
-  Scheda,
-  Scheletro,
   Segmenti,
+  Selezione,
   type Stato,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryElencoNc, queryGravita } from '../../api/nc.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
+import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazioneControlli } from '../../componenti/illustrazioni/index.js';
 import { ElencoNc } from './ElencoNc.js';
 import { conFiltri, filtriElenco, ricercaPulita, type RicercaNc } from './ricerca.js';
 
 const rotta = getRouteApi('/t/$tenantId/nc');
-const classeCampo = classiControllo();
 
 /** Stessi colori e simboli dello stato sulle righe; l'annullata è neutra. */
 const ASPETTO_STATO: Record<StatoNc, Stato | null> = {
@@ -44,7 +43,6 @@ const ASPETTO_STATO: Record<StatoNc, Stato | null> = {
  */
 export function PaginaNc() {
   const { t } = useTranslation('nc');
-  const { t: tComune } = useTranslation('comune');
   const { tenantId } = rotta.useParams();
   const navigate = rotta.useNavigate();
   const ricerca = rotta.useSearch();
@@ -58,8 +56,6 @@ export function PaginaNc() {
     setFiltri(puliti);
     void navigate({ search: puliti, replace: true });
   };
-  const campoGravita = useRef<HTMLSelectElement>(null);
-  const campoDal = useRef<HTMLInputElement>(null);
   const elencoGravita = useQuery(queryGravita(tenantId));
   const elenco = useQuery({
     ...queryElencoNc(tenantId, sede?.id ?? '', filtriElenco(filtri)),
@@ -126,18 +122,11 @@ export function PaginaNc() {
           ) : null
         }
       />
-      <Scheda>
-        <div
-          className={classi(
-            'grid grid-cols-2 gap-3 lg:items-end lg:justify-start',
-            conGravita
-              ? 'lg:grid-cols-[auto_minmax(0,1fr)_9.5rem_9.5rem] xl:grid-cols-[auto_minmax(0,16rem)_9.5rem_9.5rem_1fr]'
-              : 'lg:grid-cols-[auto_9.5rem_9.5rem_1fr]',
-          )}
-        >
+      <BarraStrumenti
+        inizio={
           <Segmenti
             etichetta={t('filtro')}
-            className="col-span-2 lg:col-span-1 lg:min-w-52"
+            className="flex-1 md:min-w-52"
             opzioni={[
               { valore: 'attive', etichetta: t('attive') },
               { valore: 'tutte', etichetta: t('tutte') },
@@ -147,12 +136,12 @@ export function PaginaNc() {
               cambia({ vista });
             }}
           />
-          {conGravita ? (
-            <label className="col-span-2 flex min-w-0 flex-col gap-1 lg:col-span-1">
-              <span className="text-sm font-medium">{t('campi.gravita')}</span>
-              <select
-                ref={campoGravita}
-                className={classeCampo}
+        }
+        filtri={
+          conGravita ? (
+            <FiltroBarra etichetta={t('campi.gravita')}>
+              <Selezione
+                className="md:w-44"
                 value={filtri.gravita ?? ''}
                 onChange={(e) => {
                   cambia({ gravita: e.target.value });
@@ -164,86 +153,50 @@ export function PaginaNc() {
                     {g.nome}
                   </option>
                 ))}
-              </select>
-            </label>
-          ) : null}
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm font-medium">{t('dal')}</span>
-            <input
-              ref={campoDal}
-              type="date"
-              className={classeCampo}
-              value={filtri.dal ?? ''}
-              onChange={(e) => {
-                cambia({ dal: e.target.value });
-              }}
-            />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1">
-            <span className="text-sm font-medium">{t('al')}</span>
-            <input
-              type="date"
-              className={classeCampo}
-              value={filtri.al ?? ''}
-              onChange={(e) => {
-                cambia({ al: e.target.value });
-              }}
-            />
-          </label>
-          {filtrato ? (
-            <Pulsante
-              variante="fantasma"
-              dimensione="compatto"
-              className={classi(
-                'col-span-2 justify-self-end',
-                conGravita ? 'lg:col-span-full xl:col-span-1' : 'lg:col-span-1',
-              )}
-              onClick={() => {
-                cambia({ gravita: '', dal: '', al: '' });
-                // Il pulsante sparisce con i filtri: il focus torna al primo filtro.
-                (campoGravita.current ?? campoDal.current)?.focus();
-              }}
-            >
-              {t('togliFiltri')}
-            </Pulsante>
-          ) : null}
-        </div>
-      </Scheda>
+              </Selezione>
+            </FiltroBarra>
+          ) : undefined
+        }
+        altriFiltri={
+          <>
+            <FiltroBarra etichetta={t('dal')}>
+              <CampoTesto
+                type="date"
+                value={filtri.dal ?? ''}
+                max={filtri.al}
+                onChange={(e) => {
+                  cambia({ dal: e.target.value });
+                }}
+              />
+            </FiltroBarra>
+            <FiltroBarra etichetta={t('al')}>
+              <CampoTesto
+                type="date"
+                value={filtri.al ?? ''}
+                min={filtri.dal}
+                onChange={(e) => {
+                  cambia({ al: e.target.value });
+                }}
+              />
+            </FiltroBarra>
+          </>
+        }
+        filtriAttivi={[filtri.gravita, filtri.dal, filtri.al].filter(Boolean).length}
+        onTogliFiltri={() => {
+          cambia({ gravita: '', dal: '', al: '' });
+        }}
+      />
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
-      {sede && elenco.isPending ? (
-        <Scheda aria-busy="true" className="gap-4">
-          <span className="sr-only">{tComune('caricamento')}</span>
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="flex items-center gap-4">
-              <Scheletro className="h-4 w-28 shrink-0 max-xl:hidden" />
-              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <Scheletro className="h-4 w-1/2" />
-                <Scheletro className="h-3.5 w-1/3" />
-              </span>
-              <Scheletro className="h-6 w-24 shrink-0 rounded-lg" />
-            </span>
-          ))}
-        </Scheda>
-      ) : null}
+      {sede && elenco.isPending ? <AttesaElenco /> : null}
       {nc?.length === 0 ? (
         filtrato ? (
-          <Scheda className="gap-1">
-            <p className="font-medium text-neutro-900">{t('nessunaConFiltri')}</p>
-            <p className="text-sm text-neutro-600">{t('senzaRisultati')}</p>
-          </Scheda>
+          <ElencoVuoto titolo={t('nessunaConFiltri')} testo={t('senzaRisultati')} />
         ) : (
-          <Scheda className="flex-row items-center gap-4">
-            <IllustrazioneControlli className="w-20 shrink-0 md:w-24" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="font-medium text-neutro-900">
-                {tutte ? t('nessuna') : t('nessunaAttiva')}
-              </p>
-              <p className="text-sm text-neutro-600">
-                {tutte ? t('vuoto.tutte') : t('vuoto.attive')}
-                {puoAprire ? ` ${t('vuoto.invito')}` : null}
-              </p>
-            </div>
-          </Scheda>
+          <ElencoVuoto
+            illustrazione={<IllustrazioneControlli className="w-20 shrink-0 md:w-24" />}
+            titolo={tutte ? t('nessuna') : t('nessunaAttiva')}
+            testo={`${tutte ? t('vuoto.tutte') : t('vuoto.attive')}${puoAprire ? ` ${t('vuoto.invito')}` : ''}`}
+          />
         )
       ) : null}
       {nc && nc.length > 0 ? <ElencoNc tenantId={tenantId} nc={nc} /> : null}

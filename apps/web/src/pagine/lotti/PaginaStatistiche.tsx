@@ -202,7 +202,7 @@ export function PaginaStatistiche() {
       <BarraStrumenti
         inizio={
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
-            <span className="font-medium text-neutro-700 max-md:sr-only md:pl-2.5">
+            <span className="font-medium text-neutro-700 max-xl:sr-only xl:pl-2.5">
               {t('tipo')}
             </span>
             <Selezione

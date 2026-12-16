@@ -21,14 +21,20 @@ test('Registri: storico, filtro, dettaglio e correzione', async ({ page }, info)
   const voci = page.getByRole('link', { name: /^Apri / }).filter({ visible: true });
   await expect(voci.first()).toBeVisible();
   expect(await voci.count()).toBeGreaterThan(5);
+  // F-270: sul telefono i filtri stanno nel pannellino «Filtri» della barra.
+  const telefono = info.project.name === 'mobile';
+  if (telefono) await page.getByRole('button', { name: 'Filtri' }).click();
   await page.getByLabel('Esito').selectOption('non_conforme');
+  if (telefono) await page.keyboard.press('Escape');
   await expect(
     page
       .getByRole('link', { name: /^Apri Frigo carni/ })
       .filter({ visible: true })
       .first(),
   ).toBeVisible();
+  if (telefono) await page.getByRole('button', { name: /^Filtri/ }).click();
   await page.getByLabel('Esito').selectOption('');
+  if (telefono) await page.keyboard.press('Escape');
 
   // Dettaglio dell'ultima registrazione del punto e correzione.
   await page

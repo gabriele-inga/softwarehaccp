@@ -1,7 +1,7 @@
 /** Moduli vuoti da stampare (F-165). */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -166,6 +166,8 @@ describe('moduli da stampare', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    // F-270: in questa larghezza i filtri stanno nel pannellino «Filtri» della barra.
+    fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
     fireEvent.change(screen.getByLabelText('Righe per foglio'), { target: { value: '40' } });
     fireEvent.click(screen.getByRole('button', { name: 'Scarica vuoto il modulo Frigo 1' }));
     expect(await screen.findByText('PDF in preparazione…')).toBeDefined();
@@ -185,6 +187,19 @@ describe('moduli da stampare', () => {
         name: 'Scarica vuoto il modulo Scheda tecnica di prodotto (esempio)',
       }),
     ).toBeDefined();
+  });
+
+  it('F-270: la ricerca filtra i due gruppi e dice quando non trova nulla', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/moduli`);
+    await screen.findByRole('button', { name: 'Scarica vuoto il modulo Frigo 1' });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca un modulo' }), {
+      target: { value: 'frigo' },
+    });
+    expect(screen.getByRole('button', { name: 'Scarica vuoto il modulo Frigo 1' })).toBeDefined();
+    const documenti = screen.getByRole('region', { name: 'Modelli di documento' });
+    expect(within(documenti).queryByRole('button')).toBeNull();
+    expect(within(documenti).getByText('Nessun modulo con questo nome.')).toBeDefined();
   });
 
   it('senza permesso di esportazione: avviso', async () => {

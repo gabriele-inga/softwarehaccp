@@ -3,13 +3,26 @@
 export const testiProcedure = {
   procedure: {
     titolo: 'Procedure operative',
-    sottotitolo: 'Procedure dell’azienda e catalogo dei modelli',
+    conteggio_one: '{{count}} procedura',
+    conteggio_other: '{{count}} procedure',
+    // F-270: elenco per primo, catalogo e nuova procedura nel pannello laterale.
+    nuova: 'Nuova procedura',
+    cerca: 'Cerca una procedura',
+    colonne: {
+      procedura: 'Procedura',
+      sede: 'Sede',
+      versione: 'Versione',
+      stato: 'Stato',
+    },
     indietro: 'Torna alle procedure',
     spiegazione:
       'Le procedure descrivono come l’azienda lavora ogni giorno (chi fa cosa, quando e come). Si parte da un modello di esempio e lo si adatta all’attività reale prima di approvarlo.',
     // Elenco dell'azienda
     dellAzienda: 'Procedure dell’azienda',
-    nessuna: 'Nessuna procedura: adotta un modello dal catalogo qui sotto.',
+    nessuna: 'Nessuna procedura, per ora.',
+    comeIniziare: 'Parti da un modello del catalogo e adattalo a come lavora l’azienda.',
+    sfogliaCatalogo: 'Sfoglia il catalogo',
+    cambiaFiltri: 'Prova a cambiare la ricerca o la tipologia.',
     nessunaFiltro: 'Nessuna procedura con questi filtri.',
     filtroTipologia: 'Tipologia di attività',
     tutteTipologie: 'Tutte',
@@ -34,8 +47,12 @@ export const testiProcedure = {
     adottaTitolo: 'Adotta «{{titolo}}»',
     perSede: 'Per quale sede',
     adottaConferma: 'Adotta il modello',
-    annulla: 'Annulla',
-    nuovaVuota: 'Nuova procedura senza modello',
+    spiegazioneCatalogo: 'Modelli di esempio da cui partire.',
+    modelloDiPartenza: 'Modello di partenza',
+    senzaModello: 'Senza modello',
+    spiegazioneNuova: 'Nasce in bozza: si completa e si approva nella pagina della procedura.',
+    creazione: 'Creazione…',
+    obbligatorio: 'Campo obbligatorio',
     titoloNuova: 'Titolo della procedura',
     crea: 'Crea',
     // Tipologie (etichette di filtro, non normative)

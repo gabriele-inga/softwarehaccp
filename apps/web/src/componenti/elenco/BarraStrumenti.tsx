@@ -47,6 +47,7 @@ export function BarraStrumenti({
 }: ProprietaBarraStrumenti) {
   const { t } = useTranslation('barraStrumenti');
   const desktop = useDesktop();
+  const barra = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLInputElement>(null);
   const gruppi = azioni.filter((g) => g.length > 0);
   const tutte = gruppi.flat();
@@ -60,12 +61,13 @@ export function BarraStrumenti({
   ) : null;
   const togli = () => {
     onTogliFiltri?.();
-    // Il pulsante sparisce con i filtri: il focus resta nella barra.
-    campo.current?.focus();
+    // Il pulsante sparisce con i filtri: il focus resta nella barra, sulla ricerca o sul primo campo.
+    (campo.current ?? barra.current?.querySelector<HTMLElement>('input, select, button'))?.focus();
   };
 
   return (
     <div
+      ref={barra}
       role="group"
       aria-label={t('strumenti')}
       data-testid="barra-strumenti"
@@ -94,12 +96,23 @@ export function BarraStrumenti({
         </span>
       ) : null}
       {desktop && filtri ? (
-        <div data-in-linea="" className="group/filtri flex min-w-0 items-center gap-3">
+        <div
+          data-in-linea=""
+          className={classi(
+            'group/filtri flex min-w-0 items-center gap-3',
+            // Senza altro prima, la prima etichetta non tocca il bordo della barra.
+            inizio || ricerca ? '' : 'pl-3',
+          )}
+        >
           {filtri}
         </div>
       ) : null}
       {inPannellino ? (
-        <Filtri attivi={filtriAttivi} onTogli={onTogliFiltri ? togli : undefined}>
+        <Filtri
+          attivi={filtriAttivi}
+          conTesto={!inizio && !ricerca}
+          onTogli={onTogliFiltri ? togli : undefined}
+        >
           {inPannellino}
         </Filtri>
       ) : null}
@@ -134,10 +147,13 @@ export function BarraStrumenti({
 /** Pulsante «Filtri» con il numero di quelli attivi e il pannellino che li contiene. */
 function Filtri({
   attivi,
+  conTesto,
   onTogli,
   children,
 }: {
   attivi: number;
+  /** Il nome accanto all'icona anche sul telefono: nella barra non c'è altro a sinistra. */
+  conTesto: boolean;
   onTogli: (() => void) | undefined;
   children: ReactNode;
 }) {
@@ -154,6 +170,7 @@ function Filtri({
           className={classi(
             classePulsanteIcona,
             'relative md:w-auto md:gap-1.5 md:px-2.5 md:text-sm md:font-semibold',
+            conTesto ? 'w-auto gap-2 px-3 font-semibold' : '',
           )}
           aria-label={attivi > 0 ? t('filtriAttivi', { count: attivi }) : t('filtri')}
           aria-expanded={aperto}
@@ -163,9 +180,14 @@ function Filtri({
           }}
         >
           <SlidersHorizontal aria-hidden="true" className="size-5 md:size-4.5" />
-          <span className="hidden md:inline">{t('filtri')}</span>
+          <span className={conTesto ? '' : 'hidden md:inline'}>{t('filtri')}</span>
           {attivi > 0 ? (
-            <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-primario text-xs font-bold text-primario-testo tabular-nums md:static">
+            <span
+              className={classi(
+                'flex size-5 items-center justify-center rounded-full bg-primario text-xs font-bold text-primario-testo tabular-nums',
+                conTesto ? '' : 'absolute top-1 right-1 md:static',
+              )}
+            >
               {attivi}
             </span>
           ) : null}

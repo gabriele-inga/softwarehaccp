@@ -68,7 +68,7 @@ test('Avvio guidato con il pacchetto di una tipologia (F-104)', async ({ page, d
 
   const tenantId = new URL(page.url()).pathname.split('/')[2] ?? '';
   await page.goto(`/t/${tenantId}/procedure`);
-  const elenco = page.getByRole('region', { name: 'Procedure dell’azienda' });
+  const elenco = page.getByRole('main');
   await expect(elenco.getByText('Cottura', { exact: true })).toBeVisible();
   await expect(elenco.getByText('Somministrazione', { exact: true })).toHaveCount(0);
   await page.goto(`/t/${tenantId}/impostazioni/modelli`);

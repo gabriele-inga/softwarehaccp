@@ -186,28 +186,50 @@ const accessibile = async () => {
 };
 
 describe('procedure operative', () => {
-  it('catalogo con 26 modelli di esempio, filtro per tipologia e adozione per la sede', async () => {
+  it('F-270: elenco per primo, filtro per tipologia e catalogo dei 26 modelli nel pannello', async () => {
     rispondi();
     await apriPagina(`/t/${T}/procedure`);
-    const catalogo = await screen.findByRole('list', { name: 'Catalogo dei modelli' });
-    expect(within(catalogo).getAllByText('Esempio')).toHaveLength(CATALOGO_PROCEDURE.length);
-    expect(screen.getByText('26 modelli')).toBeDefined();
-    expect(within(catalogo).getByText(/Adottata 1 volta/)).toBeDefined();
-    // Procedura dell'azienda in vigore.
-    expect(await screen.findByText(/In vigore: versione 1 del/)).toBeDefined();
+    // In pagina ci sono solo le procedure dell'azienda: niente catalogo né modulo già aperti.
+    const elenco = await screen.findByRole('list', { name: 'Procedure dell’azienda' });
+    expect(within(elenco).getByText(/In vigore: versione 1 del/)).toBeDefined();
+    expect(screen.getByText('1 procedura')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('1. Igiene personale')).toBeNull();
     await accessibile();
 
-    // Filtro "Negozio": niente cottura.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Tipologia di attività'), {
+      target: { value: 'negozio' },
+    });
+    expect(await screen.findByText('Nessuna procedura con questi filtri.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+    expect(await screen.findByRole('list', { name: 'Procedure dell’azienda' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    fireEvent.click(screen.getByText('Catalogo dei modelli'));
+    const pannello = await screen.findByRole('dialog');
+    const catalogo = within(pannello).getByRole('list', { name: 'Catalogo dei modelli' });
+    expect(within(catalogo).getAllByText('Esempio')).toHaveLength(CATALOGO_PROCEDURE.length);
+    expect(within(pannello).getByText('26 modelli')).toBeDefined();
+    expect(within(catalogo).getByText(/Adottata 1 volta/)).toBeDefined();
+    await accessibile();
+
+    // Filtro "Negozio" del catalogo: niente cottura.
+    fireEvent.change(within(pannello).getByLabelText('Tipologia di attività'), {
       target: { value: 'negozio' },
     });
     expect(within(catalogo).queryByText('10. Cottura')).toBeNull();
     expect(within(catalogo).getByText('1. Igiene personale')).toBeDefined();
-    expect(await screen.findByText('Nessuna procedura con questi filtri.')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Adotta «Igiene personale»' }));
-    expect((screen.getByLabelText('Per quale sede') as HTMLSelectElement).value).toBe(S);
-    fireEvent.click(screen.getByRole('button', { name: 'Adotta il modello' }));
+    // «Adotta» porta al modulo con il modello già scelto: il titolo non serve.
+    fireEvent.click(within(catalogo).getByRole('button', { name: 'Adotta «Igiene personale»' }));
+    const modulo = await screen.findByRole('form', { name: 'Nuova procedura' });
+    expect((within(modulo).getByLabelText('Modello di partenza') as HTMLSelectElement).value).toBe(
+      'igiene-personale',
+    );
+    expect(within(modulo).queryByLabelText('Titolo della procedura')).toBeNull();
+    expect((within(modulo).getByLabelText('Per quale sede') as HTMLSelectElement).value).toBe(S);
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Adotta il modello' }));
     await waitFor(() => {
       expect(corpi.find((c) => c.k === 'POST /procedure')?.corpo).toEqual({
         modelloCodice: 'igiene-personale',
@@ -216,6 +238,29 @@ describe('procedure operative', () => {
     });
     // Si apre la procedura nata dal modello.
     expect(await screen.findByText(/Nata dal modello di esempio/)).toBeDefined();
+  });
+
+  it('F-270: «Nuova procedura» senza modello chiede il titolo', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/procedure`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova procedura' }));
+    const modulo = await screen.findByRole('form', { name: 'Nuova procedura' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea' }));
+    expect(await within(modulo).findByText('Campo obbligatorio')).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(within(modulo).getByLabelText('Titolo della procedura'), {
+      target: { value: 'Apertura del locale' },
+    });
+    fireEvent.change(within(modulo).getByLabelText('Per quale sede'), {
+      target: { value: 'aziendale' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /procedure')?.corpo).toEqual({
+        titolo: 'Apertura del locale',
+        sedeId: null,
+      });
+    });
   });
 
   it('modifica del testo e dei collegamenti, poi approvazione con la firma', async () => {

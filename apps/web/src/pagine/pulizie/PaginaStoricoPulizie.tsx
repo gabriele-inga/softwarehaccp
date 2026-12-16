@@ -34,16 +34,16 @@ type Filtri = Omit<FiltriStoricoPulizie, 'cursore' | 'limite'>;
 function Segni({ v }: { v: EsecuzionePulizia }) {
   const { t } = useTranslation('pulizie');
   return (
-    <span className="flex flex-wrap gap-1">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
       <Badge tono={v.attivita === 'sanificazione' ? 'info' : 'neutro'}>
         {t(`attivitaNomi.${v.attivita}`)}
       </Badge>
-      {v.tardiva ? (
-        <Badge tono="attenzione">
-          {v.motivoRitardo ? t('tardivaMotivo', { motivo: v.motivoRitardo }) : t('tardiva')}
-        </Badge>
-      ) : null}
+      {v.tardiva ? <Badge tono="attenzione">{t('tardiva')}</Badge> : null}
       {v.versione > 1 ? <Badge tono="neutro">{t('corretta')}</Badge> : null}
+      {/* Il motivo lo scrive chi registra ed è lungo quanto vuole: fuori dall'etichetta va a capo. */}
+      {v.tardiva && v.motivoRitardo ? (
+        <span className="text-sm [overflow-wrap:anywhere] text-neutro-600">{v.motivoRitardo}</span>
+      ) : null}
     </span>
   );
 }
