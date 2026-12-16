@@ -82,22 +82,20 @@ export interface StampaLotto {
   salta: number;
 }
 
-/** Modulo di stampa: copie, formato aziendale e posti già usati; registra e poi stampa. */
+/**
+ * Modulo di stampa: copie, formato aziendale e posti già usati; registra e poi stampa. Sta nel
+ * pannello laterale (F-270): i campi scorrono e i pulsanti restano fermi in fondo.
+ */
 export function ModuloEtichettaLotto({
   tenantId,
   sedeId,
   s,
   onStampata,
-  onAnnulla,
-  nelPannello = false,
 }: {
   tenantId: string;
   sedeId: string;
   s: DatiLotto & { id: string };
   onStampata: (x: StampaLotto) => void;
-  onAnnulla?: () => void;
-  /** F-270: nel pannello laterale i campi scorrono e i pulsanti restano fermi in fondo. */
-  nelPannello?: boolean;
 }) {
   const { t } = useTranslation('lotti');
   const tf = useTranslation('formatiStampa').t;
@@ -129,79 +127,55 @@ export function ModuloEtichettaLotto({
       },
     );
   }
-  const campi = (
-    <>
-      <p className="text-sm text-neutro-600">{t('etichetta.spiegazione')}</p>
-      <Campo
-        etichetta={t('etichetta.copie')}
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={MAX_COPIE_ETICHETTA_LOTTO}
-        value={copie}
-        errori={inviato && !copieValide ? [t('etichetta.copieNonValide')] : undefined}
-        onChange={(e) => {
-          setCopie(e.target.value);
-        }}
-      />
-      {erroreFormati ? <AvvisoErrore errore={erroreFormati} /> : null}
-      <SceltaFormato formati={formati} valore={formatoId} onCambia={setFormatoId} />
-      {postiFoglio > 0 ? (
-        <Campo
-          etichetta={tf('saltaPosti')}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={postiFoglio - 1}
-          value={salta}
-          aiuto={tf('aiutoSaltaPosti')}
-          onChange={(e) => {
-            setSalta(e.target.value);
-          }}
-        />
-      ) : null}
-      <section aria-label={t('etichetta.anteprima')} className="max-w-sm">
-        <EtichettaLotto s={s} />
-      </section>
-    </>
-  );
-  const errore = stampa.error ? <AvvisoErrore errore={stampa.error} /> : null;
-  const conferma = (
-    <Pulsante type="submit" disabled={stampa.isPending} aria-busy={stampa.isPending}>
-      {stampa.isPending ? t('etichetta.inCorso') : t('etichetta.conferma')}
-    </Pulsante>
-  );
-  if (nelPannello)
-    return (
-      <form
-        noValidate
-        onSubmit={invia}
-        aria-label={t('etichetta.titolo')}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        <CorpoPannello>{campi}</CorpoPannello>
-        <BarraPannello annulla={t('etichetta.annulla')} avviso={errore}>
-          {conferma}
-        </BarraPannello>
-      </form>
-    );
   return (
     <form
       noValidate
       onSubmit={invia}
       aria-label={t('etichetta.titolo')}
-      className="flex flex-col gap-3"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      {campi}
-      {errore}
-      <div className="flex flex-wrap gap-2">
-        {conferma}
-        {onAnnulla ? (
-          <Pulsante type="button" variante="secondario" onClick={onAnnulla}>
-            {t('etichetta.annulla')}
-          </Pulsante>
+      <CorpoPannello>
+        <p className="text-sm text-neutro-600">{t('etichetta.spiegazione')}</p>
+        <Campo
+          etichetta={t('etichetta.copie')}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_COPIE_ETICHETTA_LOTTO}
+          value={copie}
+          errori={inviato && !copieValide ? [t('etichetta.copieNonValide')] : undefined}
+          onChange={(e) => {
+            setCopie(e.target.value);
+          }}
+        />
+        {erroreFormati ? <AvvisoErrore errore={erroreFormati} /> : null}
+        <SceltaFormato formati={formati} valore={formatoId} onCambia={setFormatoId} />
+        {postiFoglio > 0 ? (
+          <Campo
+            etichetta={tf('saltaPosti')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={postiFoglio - 1}
+            value={salta}
+            aiuto={tf('aiutoSaltaPosti')}
+            onChange={(e) => {
+              setSalta(e.target.value);
+            }}
+          />
         ) : null}
-      </div>
+        <section aria-label={t('etichetta.anteprima')} className="max-w-sm">
+          <EtichettaLotto s={s} />
+        </section>
+      </CorpoPannello>
+      <BarraPannello
+        annulla={t('etichetta.annulla')}
+        avviso={stampa.error ? <AvvisoErrore errore={stampa.error} /> : null}
+      >
+        <Pulsante type="submit" disabled={stampa.isPending} aria-busy={stampa.isPending}>
+          {stampa.isPending ? t('etichetta.inCorso') : t('etichetta.conferma')}
+        </Pulsante>
+      </BarraPannello>
     </form>
   );
 }

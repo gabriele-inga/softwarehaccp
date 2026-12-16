@@ -245,6 +245,8 @@ describe('strumenti di misura', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apri una non conformità' }));
     expect(await screen.findByRole('link', { name: 'Vedi la non conformità' })).toBeDefined();
 
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova verifica' }));
     const modulo = screen.getByRole('form', { name: 'Registra una taratura o verifica' });
     fireEvent.change(within(modulo).getByLabelText('Eseguita il'), {
       target: { value: '2026-11-02' },
@@ -282,6 +284,23 @@ describe('strumenti di misura', () => {
         apriNc: true,
       });
     });
+    expect(await screen.findByText('Verifica registrata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('modifica i dati nel pannello, con i valori già salvati', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/strumenti/${S}/${ST1}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica i dati' }));
+    const modulo = screen.getByRole('form', { name: 'Modifica i dati' });
+    expect(
+      (within(modulo).getByLabelText('Tolleranza ammessa (±, facoltativa)') as HTMLInputElement)
+        .value,
+    ).toBe('0,5');
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('in sola lettura niente moduli né NC', async () => {
@@ -289,7 +308,7 @@ describe('strumenti di misura', () => {
     await apriPagina(`/t/${T}/strumenti/${S}/${ST1}`);
     expect(await screen.findByText(/La verifica di questo strumento è scaduta/)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Apri una non conformità' })).toBeNull();
-    expect(screen.queryByRole('form', { name: 'Registra una taratura o verifica' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova verifica' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica i dati' })).toBeNull();
   });
 });

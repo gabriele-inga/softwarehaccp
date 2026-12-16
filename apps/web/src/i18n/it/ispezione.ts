@@ -190,6 +190,13 @@ export const testiIspezione = {
     daCompilare_one: 'Manca l’esito di {{count}} voce.',
     daCompilare_other: 'Manca l’esito di {{count}} voci.',
     annulla: 'Annulla l’audit',
+    // F-270: checklist a sinistra, riepilogo e azioni a destra.
+    annullaConferma: 'Annullare l’audit?',
+    annullaSpiegazione:
+      'L’audit resta nell’elenco come annullato e non si può più compilare. Gli esiti non ancora salvati andranno persi.',
+    voci: 'Voci della checklist',
+    vociCompilate: 'Voci compilate',
+    avanzamento: '{{fatte}} di {{totale}}',
     report: 'Prepara il report PDF',
     reportRichiesto: 'Report in preparazione: lo trovi tra le esportazioni.',
     vaiEsportazioni: 'Apri le esportazioni',

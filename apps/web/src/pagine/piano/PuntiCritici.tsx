@@ -1,30 +1,45 @@
-import { classi, classiControllo } from '@haccp/ui';
 import { TIPI_PUNTO_CRITICO, type Fase, type Pericolo, type PuntoCritico } from '@haccp/shared';
+import { AreaTesto, classiControllo, ElencoRighe, Pulsante } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuntiCritici } from '../../api/piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { RigaDettaglio, VuotoDettaglio } from '../../componenti/dettaglio/Dettaglio.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import { ANCORE, EsitoScheda } from './comune.js';
 
 const classeCampo = classiControllo();
 const TESTI = ['limitiCritici', 'monitoraggio', 'azioniCorrettive', 'verifiche'] as const;
 
+/**
+ * Nuovo punto critico o modifica, nel pannello laterale (F-270): a sinistra che cosa è, a destra
+ * limiti, monitoraggio, azioni e verifiche.
+ */
 function ModuloPuntoCritico({
-  operazioni,
+  tenantId,
+  versioneId,
   fasi,
   pericoli,
   punto,
-  onFine,
+  onChiudi,
+  onSalvato,
 }: {
-  operazioni: ReturnType<typeof usePuntiCritici>;
+  tenantId: string;
+  versioneId: string;
   fasi: readonly Fase[];
   pericoli: readonly Pericolo[];
-  punto?: PuntoCritico;
-  onFine?: () => void;
+  punto: PuntoCritico | null;
+  onChiudi: () => void;
+  onSalvato: () => void;
 }) {
   const { t } = useTranslation('puntiCritici');
+  const operazioni = usePuntiCritici(tenantId, versioneId);
   const id = useId();
   const [faseId, setFaseId] = useState(punto?.faseId ?? '');
   const [pericoloId, setPericoloId] = useState(punto?.pericoloId ?? '');
@@ -39,8 +54,7 @@ function ModuloPuntoCritico({
   const [responsabile, setResponsabile] = useState(punto?.responsabile ?? '');
   const [tentato, setTentato] = useState(false);
   const valido = faseId !== '' && codice.trim() !== '';
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
     operazioni.salva.mutate(
@@ -53,139 +67,129 @@ function ModuloPuntoCritico({
         ...testi,
         responsabile,
       },
-      {
-        onSuccess: () => {
-          if (!punto) {
-            setCodice('');
-            setTesti({ limitiCritici: '', monitoraggio: '', azioniCorrettive: '', verifiche: '' });
-            setResponsabile('');
-            setTentato(false);
-          }
-          onFine?.();
-        },
-      },
+      { onSuccess: onSalvato },
     );
   }
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={punto ? t('modificaDi', { codice: punto.codice }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+    <PannelloModulo
+      titolo={punto ? t('modificaDi', { codice: punto.codice }) : t('nuovo')}
+      larghezza="larga"
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={punto ? t('salva') : t('aggiungi')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={operazioni.salva.isPending}
+      avviso={
+        <>
+          {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
+          {operazioni.salva.error ? <AvvisoErrore errore={operazioni.salva.error} /> : null}
+        </>
+      }
     >
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-fase`} className="font-medium">
-          {t('fase')}
-        </label>
-        <select
-          id={`${id}-fase`}
-          className={classeCampo}
-          value={faseId}
-          onChange={(e) => {
-            setFaseId(e.target.value);
-            setPericoloId('');
-          }}
-        >
-          <option value="">{t('scegliFase')}</option>
-          {fasi.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.nome}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-pericolo`} className="font-medium">
-          {t('pericolo')}
-        </label>
-        <select
-          id={`${id}-pericolo`}
-          className={classeCampo}
-          value={pericoloId}
-          onChange={(e) => {
-            setPericoloId(e.target.value);
-          }}
-        >
-          <option value="">{t('nessunPericolo')}</option>
-          {pericoli
-            .filter((p) => p.faseId === faseId)
-            .map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.descrizione}
-              </option>
-            ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-tipo`} className="font-medium">
-          {t('tipo')}
-        </label>
-        <select
-          id={`${id}-tipo`}
-          className={classeCampo}
-          value={tipo}
-          onChange={(e) => {
-            setTipo(e.target.value as typeof tipo);
-          }}
-        >
-          {TIPI_PUNTO_CRITICO.map((x) => (
-            <option key={x} value={x}>
-              {t(`tipi.${x}`)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <Campo
-        etichetta={t('codice')}
-        aiuto={t('aiutoCodice')}
-        value={codice}
-        maxLength={40}
-        onChange={(e) => {
-          setCodice(e.target.value);
-        }}
-      />
-      {TESTI.map((k) => (
-        <div key={k} className="flex flex-col gap-1">
-          <label htmlFor={`${id}-${k}`} className="font-medium">
-            {t(k)}
-          </label>
-          <textarea
-            id={`${id}-${k}`}
-            rows={2}
-            maxLength={2000}
-            className={classi(classiControllo(), 'py-2')}
-            value={testi[k]}
+      <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-fase`} className="font-medium md:text-sm">
+              {t('fase')}
+            </label>
+            <select
+              id={`${id}-fase`}
+              className={classeCampo}
+              value={faseId}
+              aria-invalid={(tentato && faseId === '') || undefined}
+              onChange={(e) => {
+                setFaseId(e.target.value);
+                setPericoloId('');
+              }}
+            >
+              <option value="">{t('scegliFase')}</option>
+              {fasi.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-pericolo`} className="font-medium md:text-sm">
+              {t('pericolo')}
+            </label>
+            <select
+              id={`${id}-pericolo`}
+              className={classeCampo}
+              value={pericoloId}
+              onChange={(e) => {
+                setPericoloId(e.target.value);
+              }}
+            >
+              <option value="">{t('nessunPericolo')}</option>
+              {pericoli
+                .filter((p) => p.faseId === faseId)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.descrizione}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-tipo`} className="font-medium md:text-sm">
+              {t('tipo')}
+            </label>
+            <select
+              id={`${id}-tipo`}
+              className={classeCampo}
+              value={tipo}
+              onChange={(e) => {
+                setTipo(e.target.value as typeof tipo);
+              }}
+            >
+              {TIPI_PUNTO_CRITICO.map((x) => (
+                <option key={x} value={x}>
+                  {t(`tipi.${x}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Campo
+            etichetta={t('codice')}
+            aiuto={t('aiutoCodice')}
+            value={codice}
+            maxLength={40}
             onChange={(e) => {
-              setTesti((x) => ({ ...x, [k]: e.target.value }));
+              setCodice(e.target.value);
+            }}
+          />
+          <Campo
+            etichetta={t('responsabile')}
+            value={responsabile}
+            maxLength={200}
+            onChange={(e) => {
+              setResponsabile(e.target.value);
             }}
           />
         </div>
-      ))}
-      <Campo
-        etichetta={t('responsabile')}
-        value={responsabile}
-        maxLength={200}
-        onChange={(e) => {
-          setResponsabile(e.target.value);
-        }}
-      />
-      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
-      {operazioni.salva.error ? <AvvisoErrore errore={operazioni.salva.error} /> : null}
-      <InviaModulo
-        inCorso={operazioni.salva.isPending}
-        testo={punto ? t('salva') : t('aggiungi')}
-        testoInCorso={t('salvataggio')}
-      />
-      {punto ? (
-        <button
-          type="button"
-          className="min-h-tocco font-medium text-accento underline"
-          onClick={onFine}
-        >
-          {t('annulla')}
-        </button>
-      ) : null}
-    </form>
+        <div className="flex min-w-0 flex-col gap-4">
+          {TESTI.map((k) => (
+            <div key={k} className="flex flex-col gap-1">
+              <label htmlFor={`${id}-${k}`} className="font-medium md:text-sm">
+                {t(k)}
+              </label>
+              <AreaTesto
+                id={`${id}-${k}`}
+                rows={3}
+                maxLength={2000}
+                className="py-2"
+                value={testi[k]}
+                onChange={(e) => {
+                  setTesti((x) => ({ ...x, [k]: e.target.value }));
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </PannelloModulo>
   );
 }
 
@@ -210,41 +214,76 @@ export function PuntiCritici({
 }) {
   const { t } = useTranslation('puntiCritici');
   const operazioni = usePuntiCritici(tenantId, versioneId);
-  const [inModifica, setInModifica] = useState<string | null>(null);
-  const [daEliminare, setDaEliminare] = useState<string | null>(null);
+  const [modulo, setModulo] = useState<{ punto: PuntoCritico | null } | null>(null);
+  const [daEliminare, setDaEliminare] = useState<PuntoCritico | null>(null);
+  const [salvato, setSalvato] = useState(false);
   const nomeFase = (id: string) => fasi.find((f) => f.id === id)?.nome ?? '';
+  const apri = (punto: PuntoCritico | null) => {
+    setSalvato(false);
+    setModulo({ punto });
+  };
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-punti-critici">
-      <h2 id="titolo-punti-critici" className="text-titolo-sezione">
-        {t('titolo')}
-      </h2>
-      {punti.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {punti.map((p) =>
-          inModifica === p.id ? (
-            <li key={p.id}>
-              <ModuloPuntoCritico
-                operazioni={operazioni}
-                fasi={fasi}
-                pericoli={pericoli}
-                punto={p}
-                onFine={() => {
-                  setInModifica(null);
-                }}
-              />
-            </li>
-          ) : (
-            <li
-              key={p.id}
-              className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4"
+    <div id={ANCORE.puntiCritici} className="scroll-mt-24">
+      <SchedaElenco
+        titolo={t('titolo')}
+        Icona={ShieldAlert}
+        conteggio={punti.length}
+        inAttesa={false}
+        collegamento={
+          modificabile && fasi.length > 0 ? (
+            <Pulsante
+              variante="fantasma"
+              aria-label={t('nuovo')}
+              onClick={() => {
+                apri(null);
+              }}
             >
-              <span className="font-semibold">
-                {t('intestazione', {
-                  tipo: t(`tipi.${p.tipo}`),
-                  codice: p.codice,
-                  fase: nomeFase(p.faseId),
-                })}
-              </span>
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovoBreve')}
+            </Pulsante>
+          ) : null
+        }
+      >
+        {salvato ? <EsitoScheda>{t('salvato')}</EsitoScheda> : null}
+        {punti.length === 0 ? <VuotoDettaglio>{t('nessuno')}</VuotoDettaglio> : null}
+        <ElencoRighe className="divide-primario/10 empty:hidden">
+          {punti.map((p) => (
+            <RigaDettaglio
+              key={p.id}
+              titolo={t('intestazione', {
+                tipo: t(`tipi.${p.tipo}`),
+                codice: p.codice,
+                fase: nomeFase(p.faseId),
+              })}
+              azioni={
+                modificabile ? (
+                  <AzioniRiga
+                    nome={p.codice}
+                    principali={[
+                      {
+                        id: 'modifica',
+                        Icona: Pencil,
+                        etichetta: t('modifica'),
+                        nome: t('modificaDi', { codice: p.codice }),
+                        onScegli: () => {
+                          apri(p);
+                        },
+                      },
+                      {
+                        id: 'elimina',
+                        Icona: Trash2,
+                        etichetta: t('elimina'),
+                        nome: t('eliminaDi', { codice: p.codice }),
+                        onScegli: () => {
+                          operazioni.elimina.reset();
+                          setDaEliminare(p);
+                        },
+                      },
+                    ]}
+                  />
+                ) : null
+              }
+            >
               {p.pericoloId ? (
                 <span className="text-sm">
                   {t('perPericolo', {
@@ -252,12 +291,12 @@ export function PuntiCritici({
                   })}
                 </span>
               ) : null}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dl className="grid gap-x-6 gap-y-2 text-sm empty:hidden sm:grid-cols-2">
                 {[...TESTI, 'responsabile' as const].map((k) =>
                   p[k] ? (
-                    <div key={k} className="contents">
-                      <dt className="text-neutro-600">{t(k)}:</dt>
-                      <dd>{p[k]}</dd>
+                    <div key={k} className="min-w-0">
+                      <dt className="text-xs font-medium text-neutro-600">{t(k)}</dt>
+                      <dd className="[overflow-wrap:anywhere]">{p[k]}</dd>
                     </div>
                   ) : null,
                 )}
@@ -265,55 +304,51 @@ export function PuntiCritici({
               <Link
                 to="/t/$tenantId/impostazioni/punti-controllo"
                 params={{ tenantId }}
-                className="min-h-tocco content-center text-sm font-medium text-accento underline"
+                className="min-h-tocco content-center self-start text-sm font-medium text-accento underline md:min-h-8"
               >
                 {t('collegati', { count: p.puntiCollegati })}
               </Link>
-              {modificabile ? (
-                <span className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    className="min-h-tocco font-medium text-accento underline"
-                    aria-label={t('modificaDi', { codice: p.codice })}
-                    onClick={() => {
-                      setInModifica(p.id);
-                    }}
-                  >
-                    {t('modifica')}
-                  </button>
-                  {daEliminare === p.id ? (
-                    <button
-                      type="button"
-                      className="min-h-tocco font-semibold text-tono-critico underline"
-                      onClick={() => {
-                        operazioni.elimina.mutate(p.id);
-                        setDaEliminare(null);
-                      }}
-                    >
-                      {t('confermaElimina', { codice: p.codice })}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="min-h-tocco font-medium text-accento underline"
-                      aria-label={t('eliminaDi', { codice: p.codice })}
-                      onClick={() => {
-                        setDaEliminare(p.id);
-                      }}
-                    >
-                      {t('elimina')}
-                    </button>
-                  )}
-                </span>
-              ) : null}
-            </li>
-          ),
-        )}
-      </ul>
-      {operazioni.elimina.error ? <AvvisoErrore errore={operazioni.elimina.error} /> : null}
-      {modificabile && fasi.length > 0 ? (
-        <ModuloPuntoCritico operazioni={operazioni} fasi={fasi} pericoli={pericoli} />
+            </RigaDettaglio>
+          ))}
+        </ElencoRighe>
+      </SchedaElenco>
+      {modulo ? (
+        <ModuloPuntoCritico
+          tenantId={tenantId}
+          versioneId={versioneId}
+          fasi={fasi}
+          pericoli={pericoli}
+          punto={modulo.punto}
+          onChiudi={() => {
+            setModulo(null);
+          }}
+          onSalvato={() => {
+            setModulo(null);
+            setSalvato(true);
+          }}
+        />
       ) : null}
-    </section>
+      {daEliminare ? (
+        <PannelloConferma
+          titolo={t('eliminaTitolo')}
+          descrizione={daEliminare.codice}
+          azione={t('confermaElimina', { codice: daEliminare.codice })}
+          inCorso={operazioni.elimina.isPending}
+          errore={operazioni.elimina.error}
+          onChiudi={() => {
+            setDaEliminare(null);
+          }}
+          onConferma={() => {
+            operazioni.elimina.mutate(daEliminare.id, {
+              onSuccess: () => {
+                setDaEliminare(null);
+              },
+            });
+          }}
+        >
+          <p>{t('eliminaSpiegazione')}</p>
+        </PannelloConferma>
+      ) : null}
+    </div>
   );
 }

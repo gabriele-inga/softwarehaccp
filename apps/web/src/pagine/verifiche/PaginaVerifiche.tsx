@@ -6,7 +6,6 @@ import {
   IntestazionePagina,
   Pulsante,
   Selezione,
-  type Tono,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -32,16 +31,10 @@ import { IllustrazioneControlli } from '../../componenti/illustrazioni/index.js'
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { useRicercaElenco } from '../ricerca-elenco.js';
+import { TONO_VERIFICA } from './comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/verifiche');
 const data = (giorno: string) => giorno.split('-').reverse().join('/');
-
-type Stato = VerificaInterna['stato'];
-const TONO: Record<Stato, Tono> = {
-  pianificata: 'info',
-  completata: 'successo',
-  annullata: 'neutro',
-};
 
 /** Un audit da pianificare, nel pannello laterale (F-270). */
 function Pianifica({
@@ -169,7 +162,7 @@ export function PaginaVerifiche() {
   const nomeDi = (v: VerificaInterna) =>
     t('apri', { titolo: v.titolo, data: data(v.pianificataIl) });
   const etichettaStato = (v: VerificaInterna) => (
-    <Badge tono={TONO[v.stato]} className="self-start">
+    <Badge tono={TONO_VERIFICA[v.stato]} className="self-start">
       {t(`stati.${v.stato}`)}
     </Badge>
   );

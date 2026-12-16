@@ -1,8 +1,10 @@
+import { Pulsante } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
+import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useRichiediExport } from '../../api/export.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { AvvisoOk } from '../accesso/comune.js';
 
 /** F-078: PDF della versione del piano mostrata (bozza con filigrana, approvata con firma). */
 export function EsportaPiano({
@@ -17,15 +19,19 @@ export function EsportaPiano({
   const { t } = useTranslation('piano');
   const richiedi = useRichiediExport(tenantId);
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        richiedi.mutate({ tipo: 'piano', versioneId });
-      }}
-      className="flex flex-col gap-2"
-    >
-      {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}
+    <>
+      <Pulsante
+        variante="secondario"
+        className="w-full"
+        disabled={richiedi.isPending}
+        aria-busy={richiedi.isPending}
+        onClick={() => {
+          richiedi.mutate({ tipo: 'piano', versioneId });
+        }}
+      >
+        <Download aria-hidden="true" className="size-4" />
+        {richiedi.isPending ? t('esporta.richiesta') : t('esporta.prepara', { n: numero })}
+      </Pulsante>
       {richiedi.isSuccess ? (
         <AvvisoOk>
           {t('esporta.richiesto')}{' '}
@@ -38,11 +44,7 @@ export function EsportaPiano({
           </Link>
         </AvvisoOk>
       ) : null}
-      <InviaModulo
-        inCorso={richiedi.isPending}
-        testo={t('esporta.prepara', { n: numero })}
-        testoInCorso={t('esporta.richiesta')}
-      />
-    </form>
+      {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}
+    </>
   );
 }

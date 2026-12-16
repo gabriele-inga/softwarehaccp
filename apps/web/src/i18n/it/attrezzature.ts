@@ -39,11 +39,22 @@ export const testiAttrezzature = {
     collega: 'Collega',
     scollega: 'Scollega {{nome}}',
     scollegaBreve: 'Scollega',
+    // F-270: scheda a due colonne e moduli nel pannello laterale.
+    torna: 'Torna alle attrezzature',
+    collegaPuntoBreve: 'Collega un punto',
+    fatto: {
+      dati: 'Dati dell’attrezzatura salvati.',
+      punto: 'Punto di controllo collegato.',
+      piano: 'Piano di manutenzione aggiunto.',
+      intervento: 'Intervento registrato.',
+    },
   },
   manutenzioni: {
     piani: 'Piani di manutenzione',
     nessunPiano: 'Nessun piano di manutenzione.',
     nuovoPiano: 'Nuovo piano di manutenzione',
+    nuovoPianoBreve: 'Nuovo piano',
+    obbligatorio: 'Campo obbligatorio',
     descrizione: 'Descrizione (es. pulizia del condensatore)',
     ogni: 'Ogni',
     unita: 'Unità',

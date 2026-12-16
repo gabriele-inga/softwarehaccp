@@ -226,6 +226,7 @@ describe('procedure operative', () => {
     expect(screen.getByText('Bozza')).toBeDefined();
     await accessibile();
 
+    expect(screen.queryByRole('form')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Modifica' }));
     const modulo = screen.getByRole('form', { name: 'Modifica' });
     fireEvent.change(within(modulo).getByLabelText('Scopo'), {
@@ -249,6 +250,8 @@ describe('procedure operative', () => {
     // Il modello è proposto a tutte le tipologie: togliere "Negozio" la toglie dalle etichette.
     expect(inviato.tipologie).not.toContain('negozio');
     expect(inviato.tipologie).toContain('ristorante');
+    expect(await screen.findByText('Procedura salvata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Approva con firma' }));
     expect(await screen.findByText(/Diventa la versione 1 in vigore/)).toBeDefined();

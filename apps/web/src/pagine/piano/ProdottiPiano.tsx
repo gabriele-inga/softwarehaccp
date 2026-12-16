@@ -2,10 +2,12 @@ import { formattaData, type ProdottoPiano } from '@haccp/shared';
 import { Avviso } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ChefHat } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { queryProdottiPiano } from '../../api/prodotti-piano.js';
-import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import type { testiPiano } from '../../i18n/it/piano.js';
+import { ANCORE } from './comune.js';
 
 /**
  * F-330: descrizione dei prodotti finiti nel piano (schede di F-322). Le versioni approvate
@@ -22,54 +24,57 @@ export function ProdottiPiano({ tenantId, versioneId }: { tenantId: string; vers
   const daCompilare = prodotti.filter((p) => p.aggiornatoIl === null).length;
   const incompleti = prodotti.filter((p) => !p.completo).length;
   return (
-    <section
-      aria-labelledby="prodotti-piano"
-      className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4"
-    >
-      <h2 id="prodotti-piano" className="text-titolo-sezione">
-        {t('titolo')}
-      </h2>
-      {q.error ? <AvvisoErrore errore={q.error} /> : null}
-      {d ? (
-        <p className="text-sm text-neutro-600">{t(d.congelati ? 'congelati' : 'attuali')}</p>
-      ) : null}
-      {d && d.prodotti === null ? <p>{t('assenti')}</p> : null}
-      {d?.prodotti?.length === 0 ? <Avviso tono="attenzione">{t('nessuno')}</Avviso> : null}
-      {daCompilare > 0 ? (
-        <Avviso tono="attenzione">{t('daCompilare', { count: daCompilare })}</Avviso>
-      ) : null}
-      {incompleti > 0 ? (
-        <Avviso tono="attenzione">{t('allergeniIncompleti', { count: incompleti })}</Avviso>
-      ) : null}
-      {prodotti.length > 0 ? (
-        <ul className="flex flex-col gap-2">
-          {prodotti.map((p) => (
-            <li key={p.nome} className="flex flex-col gap-0.5 border-t border-bordo pt-2">
-              <span className="font-medium">{p.nome}</span>
-              <span className="text-sm">
-                {t('allergeni', {
-                  elenco:
-                    p.contiene.length > 0
-                      ? p.contiene.join(', ')
-                      : t(p.completo ? 'nessunAllergene' : 'allergeniDaCompletare'),
-                })}
-              </span>
-              <span className="text-sm">
-                {t('usoPrevisto', { testo: p.campi.usoPrevisto ?? t('daCompletare') })}
-              </span>
-              <SchedaCompleta p={p} congelata={d?.congelati ?? false} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <Link
-        to="/t/$tenantId/impostazioni/ricette"
-        params={{ tenantId }}
-        className="flex min-h-tocco items-center self-start font-medium text-accento underline"
+    <div id={ANCORE.prodotti} className="scroll-mt-24">
+      <SchedaElenco
+        titolo={t('titolo')}
+        Icona={ChefHat}
+        conteggio={prodotti.length}
+        inAttesa={q.isPending}
+        errore={q.error}
       >
-        {t(d?.congelati ? 'modifica' : 'apriRicette')}
-      </Link>
-    </section>
+        <div className="flex flex-col gap-2 px-4 py-3">
+          {d ? (
+            <p className="text-sm text-neutro-600">{t(d.congelati ? 'congelati' : 'attuali')}</p>
+          ) : null}
+          {d && d.prodotti === null ? <p>{t('assenti')}</p> : null}
+          {d?.prodotti?.length === 0 ? <Avviso tono="attenzione">{t('nessuno')}</Avviso> : null}
+          {daCompilare > 0 ? (
+            <Avviso tono="attenzione">{t('daCompilare', { count: daCompilare })}</Avviso>
+          ) : null}
+          {incompleti > 0 ? (
+            <Avviso tono="attenzione">{t('allergeniIncompleti', { count: incompleti })}</Avviso>
+          ) : null}
+          {prodotti.length > 0 ? (
+            <ul className="flex flex-col">
+              {prodotti.map((p) => (
+                <li key={p.nome} className="flex flex-col gap-0.5 border-t border-primario/10 pt-2">
+                  <span className="font-medium">{p.nome}</span>
+                  <span className="text-sm">
+                    {t('allergeni', {
+                      elenco:
+                        p.contiene.length > 0
+                          ? p.contiene.join(', ')
+                          : t(p.completo ? 'nessunAllergene' : 'allergeniDaCompletare'),
+                    })}
+                  </span>
+                  <span className="text-sm">
+                    {t('usoPrevisto', { testo: p.campi.usoPrevisto ?? t('daCompletare') })}
+                  </span>
+                  <SchedaCompleta p={p} congelata={d?.congelati ?? false} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <Link
+            to="/t/$tenantId/impostazioni/ricette"
+            params={{ tenantId }}
+            className="flex min-h-tocco items-center self-start font-medium text-accento underline md:min-h-9 md:text-sm"
+          >
+            {t(d?.congelati ? 'modifica' : 'apriRicette')}
+          </Link>
+        </div>
+      </SchedaElenco>
+    </div>
   );
 }
 
@@ -115,11 +120,11 @@ function SchedaCompleta({ p, congelata }: { p: ProdottoPiano; congelata: boolean
     ],
   ];
   return (
-    <details className="mt-1">
-      <summary className="flex min-h-tocco cursor-pointer items-center font-medium text-accento underline">
+    <details>
+      <summary className="flex min-h-tocco cursor-pointer items-center font-medium text-accento underline md:min-h-9 md:text-sm">
         {t('apriScheda', { nome: p.nome })}
       </summary>
-      <div className="flex flex-col gap-2 pt-1">
+      <div className="flex flex-col gap-2 pt-1 pb-3">
         <p className="text-sm text-neutro-600">
           {t(congelata ? 'soloLetturaCongelata' : 'soloLettura')}
         </p>

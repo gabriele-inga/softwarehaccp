@@ -67,6 +67,18 @@ export const testiPiano = {
     collegaRiferimenti: 'Riferimenti normativi collegati',
     nessunRiferimentoCatalogo: 'Nessun riferimento nel catalogo.',
     apriCatalogo: 'Gestisci il catalogo dei riferimenti',
+    // F-270: due colonne, menu di riga, moduli ed eliminazioni nel pannello laterale.
+    sezioni: 'Sezioni del piano',
+    sezioneSalvata: 'Sezione salvata.',
+    suBreve: 'Sposta su',
+    giuBreve: 'Sposta giù',
+    eliminaSezioneTitolo: 'Elimina la sezione',
+    eliminaSezioneSpiegazione:
+      'La sezione esce da questa bozza con il suo testo. Le altre versioni del piano non cambiano.',
+    faseSalvata: 'Fase salvata.',
+    eliminaFaseTitolo: 'Elimina la fase',
+    eliminaFaseSpiegazione:
+      'Con la fase si eliminano da questa bozza anche i suoi pericoli e i suoi punti critici. Le altre versioni del piano non cambiano.',
     fasi: 'Fasi di processo',
     nessunaFase: 'Nessuna fase di processo.',
     nuovaFase: 'Nuova fase',
@@ -192,6 +204,11 @@ export const testiPiano = {
     elimina: 'Elimina',
     eliminaDi: 'Elimina il pericolo {{descrizione}}',
     confermaElimina: 'Conferma l’eliminazione',
+    // F-270
+    salvato: 'Pericolo salvato.',
+    eliminaTitolo: 'Elimina il pericolo',
+    eliminaSpiegazione:
+      'Il pericolo esce da questa bozza; i punti critici che lo citano restano, senza il collegamento. Le altre versioni del piano non cambiano.',
     modifica: 'Modifica',
     modificaDi: 'Modifica il pericolo {{descrizione}}',
     salva: 'Salva il pericolo',
@@ -201,6 +218,12 @@ export const testiPiano = {
     titolo: 'Punti critici',
     nessuno: 'Nessun punto critico.',
     nuovo: 'Nuovo punto critico',
+    // F-270
+    nuovoBreve: 'Nuovo punto',
+    salvato: 'Punto critico salvato.',
+    eliminaTitolo: 'Elimina il punto critico',
+    eliminaSpiegazione:
+      'Il punto critico esce da questa bozza. I punti di controllo della sede e le altre versioni del piano non cambiano.',
     fase: 'Fase',
     scegliFase: 'Scegli la fase…',
     pericolo: 'Pericolo (facoltativo)',
@@ -286,6 +309,9 @@ export const testiPiano = {
   // F-153: piano guidato da questionario (prepara solo la struttura, da rivedere).
   questionarioPiano: {
     titolo: 'Prepara la bozza con il questionario',
+    // F-270: riga di invito in pagina, le domande stanno nel pannello.
+    invito:
+      'Rispondi a poche domande: nascono le fasi e si compilano le sezioni ancora vuote. La bozza va poi rivista e completata con il consulente HACCP.',
     spiegazione:
       'Rispondi a poche domande sull’attività: il questionario crea le fasi del diagramma e compila le sezioni ancora vuote con le tue risposte e con cosa resta da descrivere. Non scrive l’analisi dei pericoli, i punti critici né alcun limite: la bozza va rivista, completata e approvata con il consulente HACCP.',
     tipologia: 'Tipo di attività',

@@ -13,7 +13,6 @@ import { queryAttrezzature } from '../../api/attrezzature.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
-import { InviaModulo } from '../accesso/comune.js';
 import { numeroDa, numeroIt } from './comune.js';
 
 const classeCampo = classiControllo();
@@ -42,8 +41,7 @@ export function ModuloStrumento({
   testo: string;
   etichetta: string;
   onSalva: (dati: DatiStrumento) => void;
-  /** F-270: se c'è, il modulo sta nel pannello laterale e questa lo chiude. */
-  onChiudi?: () => void;
+  onChiudi: () => void;
 }) {
   const { t } = useTranslation('strumenti');
   const id = useId();
@@ -239,33 +237,17 @@ export function ModuloStrumento({
       {errore ? <AvvisoErrore errore={errore} /> : null}
     </>
   );
-  if (onChiudi)
-    return (
-      <PannelloModulo
-        titolo={etichetta}
-        onChiudi={onChiudi}
-        onInvia={invia}
-        azione={testo}
-        azioneInCorso={t('salvataggio')}
-        inCorso={inCorso}
-        avviso={avviso}
-      >
-        {campi}
-      </PannelloModulo>
-    );
   return (
-    <form
-      noValidate
-      aria-label={etichetta}
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        invia();
-      }}
+    <PannelloModulo
+      titolo={etichetta}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={testo}
+      azioneInCorso={t('salvataggio')}
+      inCorso={inCorso}
+      avviso={avviso}
     >
       {campi}
-      {avviso}
-      <InviaModulo inCorso={inCorso} testo={testo} testoInCorso={t('salvataggio')} />
-    </form>
+    </PannelloModulo>
   );
 }

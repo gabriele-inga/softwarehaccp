@@ -171,6 +171,8 @@ describe('riesame periodico del piano', () => {
     expect(screen.getByText(/Firmato da Anna/)).toBeDefined();
     await accessibile();
 
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Registra un riesame' }));
     const modulo = screen.getByRole('form', { name: 'Registra un riesame' });
     // La proposta aperta è proposta come valutata; la versione in vigore è preselezionata.
     expect(
@@ -202,6 +204,8 @@ describe('riesame periodico del piano', () => {
         allegati: [],
       });
     });
+    expect(await screen.findByText('Riesame salvato in bozza.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('senza configurazione nulla scade; la scadenza si imposta senza valori proposti', async () => {
@@ -236,7 +240,7 @@ describe('riesame periodico del piano', () => {
     await apriPagina(`/t/${T}/piano/${P}/riesame`);
     expect(await screen.findByText('In bozza: da firmare')).toBeDefined();
     // Con una bozza aperta non si registra un secondo riesame.
-    expect(screen.queryByRole('form', { name: 'Registra un riesame' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registra un riesame' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Conferma con la firma' }));
     expect(await screen.findByText('Firma elettronica semplice')).toBeDefined();
     fireEvent.click(screen.getByLabelText(/Confermo di aver verificato/));

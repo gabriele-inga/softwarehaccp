@@ -29,7 +29,8 @@ test('Piano guidato da questionario', async ({ page, dati }) => {
   await expect(fasi.getByLabel('Cottura')).not.toBeChecked();
   await page.getByLabel('Macchina del ghiaccio').check();
   await page.getByLabel('Prodotti (facoltativo)').fill('Caffetteria e panini');
-  await page.getByRole('button', { name: 'Prepara la bozza' }).click();
+  // Le domande stanno nel pannello laterale (F-270): il pulsante in pagina ha un nome più lungo.
+  await page.getByRole('button', { name: 'Prepara la bozza', exact: true }).click();
 
   await expect(page.getByText(/Bozza preparata: \d+ fasi nel diagramma/)).toBeVisible();
   await expect(page.getByText('Prepara la bozza con il questionario')).toBeHidden();

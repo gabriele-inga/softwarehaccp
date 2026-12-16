@@ -13,6 +13,7 @@ import {
 } from '@haccp/shared';
 import {
   Avviso,
+  Badge,
   classiControllo,
   ContenitorePagina,
   ElencoRighe,
@@ -21,7 +22,8 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { FlaskConical, Microscope, Pencil, Plus } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   querySchedaVoceAnalisi,
@@ -33,7 +35,19 @@ import {
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import {
+  AttesaDettaglio,
+  Dato,
+  DueColonne,
+  Riepilogo,
+  RigaDettaglio,
+  VuotoDettaglio,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { CellaVuota } from '../../componenti/elenco/TabellaElenco.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
 import { dataIt } from '../documenti/comune.js';
 import { numeroDa, numeroIt } from '../strumenti/comune.js';
@@ -106,7 +120,7 @@ function RisultatoParametro({
       <legend className="px-1 font-medium">
         {p.nome} · {testoCriterio(t, p.criterio)}
       </legend>
-      <label className="flex min-h-tocco items-center gap-3">
+      <label className="flex min-h-tocco items-center gap-3 md:min-h-9">
         <input
           type="checkbox"
           className="size-5"
@@ -121,7 +135,7 @@ function RisultatoParametro({
         <>
           {p.criterio?.tipo === 'assenza' ? (
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-rilevato`} className="font-medium">
+              <label htmlFor={`${id}-rilevato`} className="font-medium md:text-sm">
                 {t('ricerca')}
               </label>
               <select
@@ -152,7 +166,7 @@ function RisultatoParametro({
                   cambia({ valore: e.target.value.replace(/[^\d.,]/g, '') });
                 }}
               />
-              <label className="flex min-h-tocco items-center gap-3">
+              <label className="flex min-h-tocco items-center gap-3 md:min-h-9">
                 <input
                   type="checkbox"
                   className="size-5"
@@ -179,7 +193,7 @@ function RisultatoParametro({
             </p>
           ) : (
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${id}-esito`} className="font-medium">
+              <label htmlFor={`${id}-esito`} className="font-medium md:text-sm">
                 {t('esitoManuale')}
               </label>
               <select
@@ -205,14 +219,22 @@ function RisultatoParametro({
   );
 }
 
+/**
+ * Esito di un campionamento, nel pannello laterale (F-270): a sinistra i dati del referto, a destra
+ * i risultati parametro per parametro.
+ */
 function NuovoEsito({
   tenantId,
   scheda,
   puoAprireNc,
+  onChiudi,
+  onSalvato,
 }: {
   tenantId: string;
   scheda: SchedaVoceAnalisi;
   puoAprireNc: boolean;
+  onChiudi: () => void;
+  onSalvato: () => void;
 }) {
   const { t } = useTranslation('analisi');
   const id = useId();
@@ -238,8 +260,7 @@ function NuovoEsito({
   const valido =
     campionatoIl !== '' && laboratorio.trim() !== '' && analizzati.length > 0 && validi;
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
     registra.mutate(
@@ -253,146 +274,146 @@ function NuovoEsito({
         note,
         apriNc: complessivo === 'non_soddisfacente' && puoAprireNc && apriNc,
       },
-      {
-        onSuccess: () => {
-          setNumeroReferto('');
-          setRefertoIl('');
-          setReferti([]);
-          setCompilati({});
-          setNote('');
-          setTentato(false);
-        },
-      },
+      { onSuccess: onSalvato },
     );
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={t('nuovoEsito')}
-      className="flex flex-col gap-3 border-t border-bordo pt-3"
+    <PannelloModulo
+      titolo={t('nuovoEsito')}
+      descrizione={scheda.nome}
+      larghezza="larga"
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('registra')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={registra.isPending}
+      avviso={
+        <>
+          {complessivo ? (
+            <Avviso
+              tono={TONO_ESITO[complessivo] === 'successo' ? 'successo' : 'attenzione'}
+              role="status"
+            >
+              <p>{t('complessivo', { esito: t(`esiti.${complessivo}`) })}</p>
+            </Avviso>
+          ) : null}
+          {complessivo === 'non_soddisfacente' && puoAprireNc ? (
+            <label className="flex min-h-tocco items-center gap-3 md:min-h-9">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={apriNc}
+                onChange={(e) => {
+                  setApriNc(e.target.checked);
+                }}
+              />
+              <span>{t('apriNc')}</span>
+            </label>
+          ) : null}
+          {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
+          {registra.error ? <AvvisoErrore errore={registra.error} /> : null}
+        </>
+      }
     >
-      <h3 className="font-medium">{t('nuovoEsito')}</h3>
-      <Campo
-        etichetta={t('campionatoIl')}
-        type="date"
-        max={oggi()}
-        value={campionatoIl}
-        onChange={(e) => {
-          setCampionatoIl(e.target.value);
-        }}
-      />
-      <Campo
-        etichetta={t('laboratorioEsito')}
-        value={laboratorio}
-        maxLength={200}
-        errori={tentato && !laboratorio.trim() ? [t('obbligatorio')] : undefined}
-        onChange={(e) => {
-          setLaboratorio(e.target.value);
-        }}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Campo
-          etichetta={t('numeroReferto')}
-          value={numeroReferto}
-          maxLength={80}
-          onChange={(e) => {
-            setNumeroReferto(e.target.value);
-          }}
-        />
-        <Campo
-          etichetta={t('refertoIl')}
-          type="date"
-          min={campionatoIl}
-          value={refertoIl}
-          onChange={(e) => {
-            setRefertoIl(e.target.value);
-          }}
-        />
-      </div>
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('risultati')}</legend>
-        {scheda.parametri.map((p) => (
-          <RisultatoParametro
-            key={p.id}
-            p={p}
-            c={di(p)}
-            onCambia={(c) => {
-              setCompilati((x) => ({ ...x, [p.id]: c }));
-            }}
-          />
-        ))}
-        {tentato && analizzati.length === 0 ? (
-          <p className="text-sm font-medium text-tono-critico">{t('nessunRisultato')}</p>
-        ) : null}
-      </fieldset>
-      {complessivo ? (
-        <Avviso
-          tono={TONO_ESITO[complessivo] === 'successo' ? 'successo' : 'attenzione'}
-          role="status"
-        >
-          <p>{t('complessivo', { esito: t(`esiti.${complessivo}`) })}</p>
-        </Avviso>
-      ) : null}
-      {complessivo === 'non_soddisfacente' && puoAprireNc ? (
-        <label className="flex min-h-tocco items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={apriNc}
+      <div className="grid gap-x-6 gap-y-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Campo
+            etichetta={t('campionatoIl')}
+            type="date"
+            max={oggi()}
+            value={campionatoIl}
+            errori={tentato && campionatoIl === '' ? [t('obbligatorio')] : undefined}
             onChange={(e) => {
-              setApriNc(e.target.checked);
+              setCampionatoIl(e.target.value);
             }}
           />
-          <span>{t('apriNc')}</span>
-        </label>
-      ) : null}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-note`} className="font-medium">
-          {t('note')}
-        </label>
-        <textarea
-          id={`${id}-note`}
-          rows={2}
-          maxLength={2000}
-          className={classeCampo}
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-          }}
-        />
+          <Campo
+            etichetta={t('laboratorioEsito')}
+            value={laboratorio}
+            maxLength={200}
+            errori={tentato && !laboratorio.trim() ? [t('obbligatorio')] : undefined}
+            onChange={(e) => {
+              setLaboratorio(e.target.value);
+            }}
+          />
+          <Campo
+            etichetta={t('numeroReferto')}
+            value={numeroReferto}
+            maxLength={80}
+            onChange={(e) => {
+              setNumeroReferto(e.target.value);
+            }}
+          />
+          <Campo
+            etichetta={t('refertoIl')}
+            type="date"
+            min={campionatoIl}
+            value={refertoIl}
+            onChange={(e) => {
+              setRefertoIl(e.target.value);
+            }}
+          />
+          <CampoAllegato
+            tenantId={tenantId}
+            sedeId={scheda.sedeId}
+            etichetta={t('referti')}
+            valore={referti}
+            onValore={setReferti}
+            funzionalita="registri"
+          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-note`} className="font-medium md:text-sm">
+              {t('note')}
+            </label>
+            <textarea
+              id={`${id}-note`}
+              rows={2}
+              maxLength={2000}
+              className={classeCampo}
+              value={note}
+              onChange={(e) => {
+                setNote(e.target.value);
+              }}
+            />
+          </div>
+        </div>
+        <fieldset className="flex min-w-0 flex-col gap-3">
+          <legend className="mb-1 font-medium md:text-sm">{t('risultati')}</legend>
+          {scheda.parametri.map((p) => (
+            <RisultatoParametro
+              key={p.id}
+              p={p}
+              c={di(p)}
+              onCambia={(c) => {
+                setCompilati((x) => ({ ...x, [p.id]: c }));
+              }}
+            />
+          ))}
+          {tentato && analizzati.length === 0 ? (
+            <p className="text-sm font-medium text-tono-critico">{t('nessunRisultato')}</p>
+          ) : null}
+        </fieldset>
       </div>
-      <CampoAllegato
-        tenantId={tenantId}
-        sedeId={scheda.sedeId}
-        etichetta={t('referti')}
-        valore={referti}
-        onValore={setReferti}
-        funzionalita="registri"
-      />
-      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
-      {registra.error ? <AvvisoErrore errore={registra.error} /> : null}
-      <InviaModulo
-        inCorso={registra.isPending}
-        testo={t('registra')}
-        testoInCorso={t('salvataggio')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
-/** Completa la valutazione dei parametri "da valutare" di un esito. */
+/** Completa la valutazione dei parametri "da valutare" di un esito, nel pannello (F-270). */
 function Valutazione({
   tenantId,
   scheda,
   esito,
   puoAprireNc,
+  onChiudi,
+  onSalvata,
 }: {
   tenantId: string;
   scheda: SchedaVoceAnalisi;
   esito: EsitoAnalisiRegistrato;
   puoAprireNc: boolean;
+  onChiudi: () => void;
+  onSalvata: () => void;
 }) {
   const { t } = useTranslation('analisi');
   const id = useId();
@@ -400,59 +421,80 @@ function Valutazione({
   const daValutare = esito.risultati.filter((r) => r.esito === 'da_valutare');
   const [scelte, setScelte] = useState<Record<string, EsitoManualeAnalisi | ''>>({});
   const [apriNc, setApriNc] = useState(true);
+  const [tentato, setTentato] = useState(false);
   const completo = daValutare.every((r) => scelte[r.parametroId]);
   const nonSoddisfacente =
     esito.risultati.some((r) => r.esito === 'non_soddisfacente') ||
     Object.values(scelte).includes('non_soddisfacente');
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
+    setTentato(true);
     if (!completo) return;
-    valuta.mutate({
-      esitoId: esito.id,
-      risultati: daValutare.map((r) => ({
-        parametroId: r.parametroId,
-        esito: scelte[r.parametroId] || 'soddisfacente',
-      })),
-      apriNc: nonSoddisfacente && puoAprireNc && apriNc,
-    });
+    valuta.mutate(
+      {
+        esitoId: esito.id,
+        risultati: daValutare.map((r) => ({
+          parametroId: r.parametroId,
+          esito: scelte[r.parametroId] || 'soddisfacente',
+        })),
+        apriNc: nonSoddisfacente && puoAprireNc && apriNc,
+      },
+      { onSuccess: onSalvata },
+    );
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={t('valutazione')}
-      className="mt-2 flex flex-col gap-2 rounded-lg border border-bordo p-3"
+    <PannelloModulo
+      titolo={t('valutazione')}
+      descrizione={t('dettaglioEsito', {
+        data: dataIt(esito.campionatoIl),
+        laboratorio: esito.laboratorio,
+      })}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salvaValutazione')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={valuta.isPending}
+      avviso={valuta.error ? <AvvisoErrore errore={valuta.error} /> : null}
     >
-      <p className="font-medium">{t('valutazione')}</p>
-      {daValutare.map((r) => (
-        <div key={r.parametroId} className="flex flex-col gap-1">
-          <label htmlFor={`${id}-${r.parametroId}`} className="font-medium">
-            {r.nome}
-          </label>
-          <select
-            id={`${id}-${r.parametroId}`}
-            className={classeCampo}
-            value={scelte[r.parametroId] ?? ''}
-            onChange={(e) => {
-              setScelte((s) => ({
-                ...s,
-                [r.parametroId]: e.target.value as EsitoManualeAnalisi | '',
-              }));
-            }}
-          >
-            <option value="">—</option>
-            {ESITI_MANUALI_ANALISI.map((v) => (
-              <option key={v} value={v}>
-                {t(`esiti.${v}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
+      {daValutare.map((r) => {
+        const manca = tentato && !scelte[r.parametroId];
+        const idCampo = `${id}-${r.parametroId}`;
+        return (
+          <div key={r.parametroId} className="flex flex-col gap-1">
+            <label htmlFor={idCampo} className="font-medium md:text-sm">
+              {r.nome}
+            </label>
+            <select
+              id={idCampo}
+              className={classeCampo}
+              value={scelte[r.parametroId] ?? ''}
+              aria-invalid={manca || undefined}
+              aria-describedby={manca ? `${idCampo}-errore` : undefined}
+              onChange={(e) => {
+                setScelte((s) => ({
+                  ...s,
+                  [r.parametroId]: e.target.value as EsitoManualeAnalisi | '',
+                }));
+              }}
+            >
+              <option value="">—</option>
+              {ESITI_MANUALI_ANALISI.map((v) => (
+                <option key={v} value={v}>
+                  {t(`esiti.${v}`)}
+                </option>
+              ))}
+            </select>
+            {manca ? (
+              <p id={`${idCampo}-errore`} className="text-sm font-medium text-tono-critico">
+                {t('obbligatorio')}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
       {nonSoddisfacente && puoAprireNc ? (
-        <label className="flex min-h-tocco items-center gap-3">
+        <label className="flex min-h-tocco items-center gap-3 md:min-h-9">
           <input
             type="checkbox"
             className="size-5"
@@ -464,13 +506,7 @@ function Valutazione({
           <span>{t('apriNc')}</span>
         </label>
       ) : null}
-      {valuta.error ? <AvvisoErrore errore={valuta.error} /> : null}
-      <InviaModulo
-        inCorso={valuta.isPending}
-        testo={t('salvaValutazione')}
-        testoInCorso={t('salvataggio')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -494,30 +530,31 @@ function RigaEsito({
   tenantId,
   scheda,
   esito,
-  puoValutare,
   puoAprireNc,
+  onValuta,
 }: {
   tenantId: string;
   scheda: SchedaVoceAnalisi;
   esito: EsitoAnalisiRegistrato;
-  puoValutare: boolean;
   puoAprireNc: boolean;
+  /** Apre la valutazione dei parametri rimasti da valutare; assente a chi non può farla. */
+  onValuta?: (() => void) | undefined;
 }) {
   const { t } = useTranslation('analisi');
   const nc = useNcEsitoAnalisi(tenantId, scheda.sedeId, scheda.id);
-  const [valuta, setValuta] = useState(false);
   const ncId = esito.ncId ?? nc.data?.ncId ?? null;
+  const chiedeNc = !ncId && esito.esito === 'non_soddisfacente' && puoAprireNc;
+  const chiedeValutazione = esito.esito === 'da_valutare' && onValuta !== undefined;
   return (
-    <li className="flex flex-col gap-1 px-4 py-3">
-      <span className="font-medium">
-        {[
-          t('dettaglioEsito', { data: dataIt(esito.campionatoIl), laboratorio: esito.laboratorio }),
-          esito.numeroReferto ? t('refertoNumero', { numero: esito.numeroReferto }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </span>
-      <BadgeEsito esito={esito.esito} />
+    <RigaDettaglio
+      titolo={[
+        t('dettaglioEsito', { data: dataIt(esito.campionatoIl), laboratorio: esito.laboratorio }),
+        esito.numeroReferto ? t('refertoNumero', { numero: esito.numeroReferto }) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      stato={<BadgeEsito esito={esito.esito} />}
+    >
       <ul className="flex flex-col gap-0.5 text-sm">
         {esito.risultati.map((r) => (
           <li
@@ -534,21 +571,31 @@ function RigaEsito({
         </span>
       ) : null}
       {esito.note ? <span className="text-sm text-neutro-600">{esito.note}</span> : null}
-      {esito.referti.map((f, n) => (
-        <LinkAllegato key={f} tenantId={tenantId} fileId={f} testo={t('refertoN', { n: n + 1 })} />
-      ))}
-      {ncId ? (
-        <Link
-          to="/t/$tenantId/nc/$ncId"
-          params={{ tenantId, ncId }}
-          className="min-h-tocco content-center font-medium text-accento hover:underline"
-        >
-          {t('vediNc')}
-        </Link>
-      ) : esito.esito === 'non_soddisfacente' && puoAprireNc ? (
+      {esito.referti.length > 0 || ncId ? (
+        <span className="flex flex-wrap gap-x-5 text-sm">
+          {esito.referti.map((f, n) => (
+            <LinkAllegato
+              key={f}
+              tenantId={tenantId}
+              fileId={f}
+              testo={t('refertoN', { n: n + 1 })}
+            />
+          ))}
+          {ncId ? (
+            <Link
+              to="/t/$tenantId/nc/$ncId"
+              params={{ tenantId, ncId }}
+              className="min-h-tocco content-center font-medium text-accento hover:underline"
+            >
+              {t('vediNc')}
+            </Link>
+          ) : null}
+        </span>
+      ) : null}
+      {chiedeNc ? (
         <Pulsante
           variante="secondario"
-          className="self-start"
+          className="mt-1 self-start"
           disabled={nc.isPending}
           onClick={() => {
             nc.mutate(esito.id);
@@ -557,44 +604,115 @@ function RigaEsito({
           {t('apriNcEsito')}
         </Pulsante>
       ) : null}
-      {nc.error ? <AvvisoErrore errore={nc.error} /> : null}
-      {esito.esito === 'da_valutare' && puoValutare ? (
-        valuta ? (
-          <Valutazione
-            tenantId={tenantId}
-            scheda={scheda}
-            esito={esito}
-            puoAprireNc={puoAprireNc}
-          />
-        ) : (
-          <Pulsante
-            variante="secondario"
-            className="self-start"
-            onClick={() => {
-              setValuta(true);
-            }}
-          >
-            {t('valuta')}
-          </Pulsante>
-        )
+      {chiedeValutazione ? (
+        <Pulsante variante="secondario" className="mt-1 self-start" onClick={onValuta}>
+          {t('valuta')}
+        </Pulsante>
       ) : null}
-    </li>
+      {nc.error ? <AvvisoErrore errore={nc.error} /> : null}
+    </RigaDettaglio>
   );
 }
 
-/** F-222: scheda di una voce del piano di campionamento con il registro degli esiti. */
+/** Dati e configurazione della voce, nel pannello laterale (F-270). */
+function ModificaVoce({
+  tenantId,
+  scheda,
+  onChiudi,
+  onSalvata,
+}: {
+  tenantId: string;
+  scheda: SchedaVoceAnalisi;
+  onChiudi: () => void;
+  onSalvata: () => void;
+}) {
+  const { t } = useTranslation('analisi');
+  const modifica = useModificaVoceAnalisi(tenantId, scheda.sedeId, scheda.id);
+  return (
+    <ModuloVoceAnalisi
+      tenantId={tenantId}
+      sedeId={scheda.sedeId}
+      iniziale={scheda}
+      inCorso={modifica.isPending}
+      errore={modifica.error}
+      testo={t('salva')}
+      etichetta={t('modifica')}
+      onChiudi={onChiudi}
+      onSalva={(dati) => {
+        modifica.mutate(dati, { onSuccess: onSalvata });
+      }}
+    />
+  );
+}
+
+/** Riepilogo della voce: stato, scadenze, che cosa si campiona e perché. */
+function RiepilogoVoce({ scheda: s, azioni }: { scheda: SchedaVoceAnalisi; azioni: ReactNode }) {
+  const { t } = useTranslation('analisi');
+  return (
+    <Riepilogo
+      stato={s.attiva ? <BadgeStatoVoce stato={s.stato} /> : <Badge>{t('disattivata')}</Badge>}
+      azioni={azioni}
+    >
+      <Dato etichetta={t('dati.prossimo')}>
+        {s.prossimoIl ? dataIt(s.prossimoIl) : <CellaVuota />}
+      </Dato>
+      <Dato etichetta={t('dati.intervallo')}>
+        {s.intervallo
+          ? t('intervalloValore', {
+              ogni: s.intervallo.ogni,
+              unita: t(`unitaValori.${s.intervallo.unita}`),
+            })
+          : t('nessunIntervallo')}
+      </Dato>
+      <Dato etichetta={t('dati.ultimo')} largo>
+        {s.ultimoCampionamentoIl ? (
+          `${dataIt(s.ultimoCampionamentoIl)}${s.ultimoEsito ? ` · ${t(`esiti.${s.ultimoEsito}`)}` : ''}`
+        ) : (
+          <CellaVuota />
+        )}
+      </Dato>
+      <Dato etichetta={t('dati.matrice')} largo>
+        {t(`matrici.${s.matrice}`)}
+      </Dato>
+      <Dato etichetta={t('dati.oggetto')} largo>
+        {s.oggetto}
+      </Dato>
+      <Dato etichetta={t('dati.pericolo')} largo>
+        {s.pericoloTesto}
+      </Dato>
+      {s.motivazione ? (
+        <Dato etichetta={t('dati.motivazione')} largo>
+          {s.motivazione}
+        </Dato>
+      ) : null}
+      <Dato etichetta={t('dati.laboratorio')} largo>
+        {s.laboratorio ?? <CellaVuota />}
+      </Dato>
+    </Riepilogo>
+  );
+}
+
+type Pannello = { tipo: 'dati' } | { tipo: 'esito' } | { tipo: 'valutazione'; esitoId: string };
+
+/**
+ * F-222: scheda di una voce del piano di campionamento con il registro degli esiti. F-270: gli
+ * esiti per primi, a destra il riepilogo con le azioni e i parametri; i moduli nel pannello.
+ */
 export function PaginaVoceAnalisi() {
   const { t } = useTranslation('analisi');
   const { tenantId, sedeId, voceId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const scheda = useQuery(querySchedaVoceAnalisi(tenantId, sedeId, voceId));
   const modifica = useModificaVoceAnalisi(tenantId, sedeId, voceId);
-  const [inModifica, setInModifica] = useState(false);
+  const [pannello, setPannello] = useState<Pannello | null>(null);
+  const [fatto, setFatto] = useState<Pannello['tipo'] | null>(null);
   const permessi = contesto.data?.permessi;
   const configura = scrive(permessi?.piano.livello);
   const registra = scrive(permessi?.registri.livello);
   const puoAprireNc = scrive(permessi?.nc.livello);
   const s = scheda.data;
+  const daValutare =
+    pannello?.tipo === 'valutazione' ? s?.esiti.find((e) => e.id === pannello.esitoId) : undefined;
   const avviso =
     s?.attiva && s.stato === 'non_soddisfacente'
       ? t('avvisoNonSoddisfacente')
@@ -603,10 +721,42 @@ export function PaginaVoceAnalisi() {
         : s?.attiva && s.stato === 'scaduto'
           ? t('avvisoScaduto')
           : null;
+
+  const apri = (p: Pannello) => () => {
+    setFatto(null);
+    setPannello(p);
+  };
+  const chiudi = () => {
+    setPannello(null);
+  };
+  const salvato = () => {
+    setFatto(pannello?.tipo ?? null);
+    setPannello(null);
+  };
+
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={s?.nome ?? '…'} sottotitolo={t('titolo')} />
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={s?.nome ?? '…'}
+        sottotitolo={t('titolo')}
+        indietro={
+          <Indietro
+            nome={t('torna')}
+            collegamento={<Link to="/t/$tenantId/analisi" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          s?.attiva && registra ? (
+            <Pulsante onClick={apri({ tipo: 'esito' })}>
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovoEsito')}
+            </Pulsante>
+          ) : null
+        }
+      />
+      {fatto ? <AvvisoOk>{t(`fatto.${fatto}`)}</AvvisoOk> : null}
       {scheda.error ? <AvvisoErrore errore={scheda.error} /> : null}
+      {scheda.isPending ? <AttesaDettaglio /> : null}
       {s ? (
         <>
           {avviso ? (
@@ -619,120 +769,96 @@ export function PaginaVoceAnalisi() {
               <p>{t('pericoloNonAttuale')}</p>
             </Avviso>
           ) : null}
-          {inModifica ? (
-            <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-              <ModuloVoceAnalisi
-                tenantId={tenantId}
-                sedeId={sedeId}
-                iniziale={s}
-                inCorso={modifica.isPending}
-                errore={modifica.error}
-                testo={t('salva')}
-                etichetta={t('modifica')}
-                onSalva={(dati) => {
-                  modifica.mutate(dati, {
-                    onSuccess: () => {
-                      setInModifica(false);
-                    },
-                  });
-                }}
-              />
-              <Pulsante
-                variante="fantasma"
-                className="self-start"
-                onClick={() => {
-                  setInModifica(false);
-                }}
-              >
-                {t('annulla')}
-              </Pulsante>
-            </section>
-          ) : (
-            <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-              {s.attiva ? <BadgeStatoVoce stato={s.stato} /> : <span>{t('disattivata')}</span>}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 break-words">
-                <dt className="text-neutro-600">{t('dati.matrice')}:</dt>
-                <dd>{t(`matrici.${s.matrice}`)}</dd>
-                <dt className="text-neutro-600">{t('dati.oggetto')}:</dt>
-                <dd>{s.oggetto}</dd>
-                <dt className="text-neutro-600">{t('dati.pericolo')}:</dt>
-                <dd>{s.pericoloTesto}</dd>
-                <dt className="text-neutro-600">{t('dati.motivazione')}:</dt>
-                <dd>{s.motivazione ?? '—'}</dd>
-                <dt className="text-neutro-600">{t('dati.laboratorio')}:</dt>
-                <dd>{s.laboratorio ?? '—'}</dd>
-                <dt className="text-neutro-600">{t('dati.parametri')}:</dt>
-                <dd>
-                  <ul>
+          <DueColonne
+            lato={
+              <>
+                <RiepilogoVoce
+                  scheda={s}
+                  azioni={
+                    configura ? (
+                      <>
+                        <Pulsante
+                          variante="secondario"
+                          className="w-full"
+                          onClick={apri({ tipo: 'dati' })}
+                        >
+                          <Pencil aria-hidden="true" className="size-4" />
+                          {t('modifica')}
+                        </Pulsante>
+                        <Pulsante
+                          variante="fantasma"
+                          className="w-full"
+                          disabled={modifica.isPending}
+                          onClick={() => {
+                            modifica.mutate({ attiva: !s.attiva });
+                          }}
+                        >
+                          {s.attiva ? t('disattiva') : t('riattiva')}
+                        </Pulsante>
+                        {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
+                      </>
+                    ) : null
+                  }
+                />
+                <SchedaElenco titolo={t('parametri')} Icona={Microscope} inAttesa={false}>
+                  <ElencoRighe className="divide-primario/10">
                     {s.parametri.map((p) => (
-                      <li key={p.id}>
-                        {p.nome} · {testoCriterio(t, p.criterio)}
-                        {p.metodo ? ` · ${p.metodo}` : ''}
+                      <li key={p.id} className="flex flex-col px-4 py-2.5 text-sm">
+                        <span className="font-semibold">{p.nome}</span>
+                        <span className="[overflow-wrap:anywhere] text-neutro-600">
+                          {[testoCriterio(t, p.criterio), p.metodo].filter(Boolean).join(' · ')}
+                        </span>
                       </li>
                     ))}
-                  </ul>
-                </dd>
-                <dt className="text-neutro-600">{t('dati.intervallo')}:</dt>
-                <dd>
-                  {s.intervallo
-                    ? t('intervalloValore', {
-                        ogni: s.intervallo.ogni,
-                        unita: t(`unitaValori.${s.intervallo.unita}`),
-                      })
-                    : t('nessunIntervallo')}
-                </dd>
-                <dt className="text-neutro-600">{t('dati.prossimo')}:</dt>
-                <dd>{s.prossimoIl ? dataIt(s.prossimoIl) : '—'}</dd>
-                <dt className="text-neutro-600">{t('dati.ultimo')}:</dt>
-                <dd>
-                  {s.ultimoCampionamentoIl
-                    ? `${dataIt(s.ultimoCampionamentoIl)}${s.ultimoEsito ? ` · ${t(`esiti.${s.ultimoEsito}`)}` : ''}`
-                    : '—'}
-                </dd>
-              </dl>
-              {configura ? (
-                <div className="flex flex-wrap gap-2">
-                  <Pulsante
-                    variante="secondario"
-                    onClick={() => {
-                      setInModifica(true);
-                    }}
-                  >
-                    {t('modifica')}
-                  </Pulsante>
-                  <Pulsante
-                    variante="secondario"
-                    onClick={() => {
-                      modifica.mutate({ attiva: !s.attiva });
-                    }}
-                  >
-                    {s.attiva ? t('disattiva') : t('riattiva')}
-                  </Pulsante>
-                </div>
-              ) : null}
-              {modifica.error ? <AvvisoErrore errore={modifica.error} /> : null}
-            </section>
-          )}
-          <section className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-            <h2 className="text-titolo-sezione">{t('esitiTitolo')}</h2>
-            {s.esiti.length === 0 ? <p className="text-neutro-600">{t('nessunEsito')}</p> : null}
-            <ElencoRighe className="-mx-4 border-y border-bordo empty:hidden">
-              {s.esiti.map((e) => (
-                <RigaEsito
-                  key={e.id}
-                  tenantId={tenantId}
-                  scheda={s}
-                  esito={e}
-                  puoValutare={configura}
-                  puoAprireNc={puoAprireNc}
-                />
-              ))}
-            </ElencoRighe>
-            {registra && s.attiva ? (
-              <NuovoEsito tenantId={tenantId} scheda={s} puoAprireNc={puoAprireNc} />
-            ) : null}
-          </section>
+                  </ElencoRighe>
+                </SchedaElenco>
+              </>
+            }
+          >
+            <SchedaElenco
+              titolo={t('esitiTitolo')}
+              Icona={FlaskConical}
+              conteggio={s.esiti.length}
+              inAttesa={false}
+            >
+              {s.esiti.length === 0 ? <VuotoDettaglio>{t('nessunEsito')}</VuotoDettaglio> : null}
+              <ElencoRighe className="divide-primario/10 empty:hidden">
+                {s.esiti.map((e) => (
+                  <RigaEsito
+                    key={e.id}
+                    tenantId={tenantId}
+                    scheda={s}
+                    esito={e}
+                    puoAprireNc={puoAprireNc}
+                    onValuta={configura ? apri({ tipo: 'valutazione', esitoId: e.id }) : undefined}
+                  />
+                ))}
+              </ElencoRighe>
+            </SchedaElenco>
+          </DueColonne>
         </>
+      ) : null}
+      {s && pannello?.tipo === 'dati' ? (
+        <ModificaVoce tenantId={tenantId} scheda={s} onChiudi={chiudi} onSalvata={salvato} />
+      ) : null}
+      {s && pannello?.tipo === 'esito' ? (
+        <NuovoEsito
+          tenantId={tenantId}
+          scheda={s}
+          puoAprireNc={puoAprireNc}
+          onChiudi={chiudi}
+          onSalvato={salvato}
+        />
+      ) : null}
+      {s && daValutare ? (
+        <Valutazione
+          tenantId={tenantId}
+          scheda={s}
+          esito={daValutare}
+          puoAprireNc={puoAprireNc}
+          onChiudi={chiudi}
+          onSalvata={salvato}
+        />
       ) : null}
     </ContenitorePagina>
   );

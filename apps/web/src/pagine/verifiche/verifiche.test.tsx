@@ -120,6 +120,10 @@ function rispondi() {
         return json(verifica(), 201);
       },
       [`GET /sedi/${S}/verifiche/${VER}`]: () => json(verifiche[0] ?? verifica()),
+      [`POST /sedi/${S}/verifiche/${VER}/annulla`]: () => {
+        verifiche = [verifica({ stato: 'annullata' })];
+        return json(verifica({ stato: 'annullata' }));
+      },
       [`PUT /sedi/${S}/verifiche/${VER}`]: () => {
         const r = verifica({
           stato: 'completata',
@@ -226,6 +230,7 @@ describe('audit interni', () => {
     const completa = screen.getByRole('button', { name: 'Completa l’audit' });
     expect((completa as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('Manca l’esito di 2 voci.')).toBeDefined();
+    expect(screen.getByText('0 di 2')).toBeDefined();
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
@@ -263,5 +268,19 @@ describe('audit interni', () => {
       sedeId: S,
       verificaId: VER,
     });
+  });
+
+  it('annullare un audit chiede conferma nel pannello', async () => {
+    rispondi();
+    verifiche = [verifica()];
+    await apriPagina(`/t/${T}/verifiche/${VER}`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Annulla l’audit' }));
+    expect(corpi).toEqual([]);
+    const pannello = screen.getByRole('dialog', { name: 'Annullare l’audit?' });
+    expect(within(pannello).getByText(/non si può più compilare/)).toBeDefined();
+    fireEvent.click(within(pannello).getByRole('button', { name: 'Annulla l’audit' }));
+    expect(await screen.findByText('annullato')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 });

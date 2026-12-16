@@ -49,6 +49,8 @@ test('Riesame periodico: registro, scadenza, nuovo riesame firmato e proposta', 
 
   // Dai dati demo il prossimo riesame è nel preavviso; in un nuovo tentativo è già "in programma".
   await expect(page.getByText(/^Riesame (in scadenza|in programma)$/).first()).toBeVisible();
+  // Il modulo si apre nel pannello laterale (F-270).
+  await page.getByRole('button', { name: 'Registra un riesame' }).click();
   const modulo = page.getByRole('form', { name: 'Registra un riesame' });
   await modulo.getByLabel('Chi ha partecipato').fill('Giulia Verdi (E2E)');
   await modulo.getByLabel('Modifiche necessarie').check();

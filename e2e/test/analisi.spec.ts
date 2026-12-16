@@ -73,6 +73,7 @@ test('Analisi di laboratorio: stati, scheda con NC, nuova voce ed esito', async 
   await expect(page.getByText('Nessun esito registrato.')).toBeVisible();
 
   // Esito: il server lo valuta sul criterio della voce.
+  await page.getByRole('button', { name: 'Registra un esito' }).click();
   const esito = page.getByRole('form', { name: 'Registra un esito' });
   await esito.getByLabel('Laboratorio').fill('Laboratorio E2E');
   await esito.getByLabel(/^Valore \(ufc\/g\)/).fill('40');

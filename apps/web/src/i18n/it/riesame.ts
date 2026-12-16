@@ -41,6 +41,8 @@ export const testiRiesame = {
     nessunaProposta: 'Nessuna proposta di aggiornamento aperta.',
     // Modulo
     nuovo: 'Registra un riesame',
+    // F-270: conferma in pagina dopo il pannello.
+    salvato: { riesame: 'Riesame salvato in bozza.', scadenza: 'Scadenza del riesame salvata.' },
     modificaBozza: 'Modifica il riesame in bozza',
     eseguitoIl: 'Data del riesame',
     eseguitoDa: 'Chi ha partecipato',

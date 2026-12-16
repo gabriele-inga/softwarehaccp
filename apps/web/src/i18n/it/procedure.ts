@@ -66,7 +66,12 @@ export const testiProcedure = {
       'Testo di partenza di esempio: completa i punti segnati come da definire e adattalo all’attività reale prima di approvarlo.',
     avvisoBozzaInVigore:
       'Ci sono modifiche non ancora approvate: fino all’approvazione resta in vigore la versione {{numero}}.',
-    creataDa: 'Creata da {{nome}}',
+    creataDa: 'Creata da',
+    // F-270: testo a sinistra, riepilogo a destra, modulo nel pannello laterale.
+    testo: 'Testo della procedura',
+    versioneInVigore: 'Versione in vigore',
+    numeroData: '{{numero}} del {{data}}',
+    salvataggio: 'Salvataggio…',
     modifica: 'Modifica',
     salva: 'Salva',
     salvata: 'Procedura salvata.',

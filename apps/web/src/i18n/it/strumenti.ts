@@ -87,6 +87,10 @@ export const testiStrumenti = {
     verifiche: 'Tarature e verifiche',
     nessunaVerifica: 'Nessuna taratura o verifica registrata.',
     nuovaVerifica: 'Registra una taratura o verifica',
+    // F-270: scheda a due colonne e moduli nel pannello laterale.
+    nuovaVerificaBreve: 'Nuova verifica',
+    torna: 'Torna agli strumenti di misura',
+    fatto: { dati: 'Dati dello strumento salvati.', verifica: 'Verifica registrata.' },
     tipoVerifica: 'Tipo',
     tipiVerifica: { taratura: 'Taratura', verifica: 'Verifica interna' },
     eseguitaIl: 'Eseguita il',
@@ -109,6 +113,7 @@ export const testiStrumenti = {
     collegati: 'Strumenti di misura',
     nessunCollegato: 'Nessuno strumento di misura collegato.',
     gestisci: 'Gestisci gli strumenti di misura',
+    gestisciBreve: 'Gestisci',
     // Compilazione dei controlli e registri.
     usato: 'Strumento di misura usato',
     usatoFacoltativo: 'Strumento di misura usato (facoltativo)',

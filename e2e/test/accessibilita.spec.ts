@@ -216,6 +216,36 @@ for (const schema of ['light', 'dark'] as const) {
       expect(problemi).toEqual({});
     });
 
+    test('Accessibilità: axe e bersagli toccabili sulle pagine di dettaglio', async ({
+      page,
+    }, info) => {
+      test.setTimeout(240_000);
+      const t = `/t/${datiDemo().tenantId}`;
+      const problemi: Record<string, string[]> = {};
+      await accedi(page, 'marco@esempio.it');
+      for (const [elenco, voce] of [
+        ['/impostazioni/attrezzature', 'Frigo carni'],
+        ['/impostazioni/strumenti', 'Termometro frigo latticini'],
+        ['/analisi', 'Carne macinata'],
+        ['/piano', 'Piano HACCP – Trattoria da Esempio'],
+        ['/procedure', 'Gestione dei frigoriferi della cucina'],
+        ['/verifiche', 'Igiene dei locali'],
+      ] as const) {
+        await pronta(page, `${t}${elenco}`);
+        await page
+          .getByRole('main')
+          .getByRole('link', { name: new RegExp(voce) })
+          .first()
+          .click();
+        await expect(page.getByRole('heading', { level: 1, name: new RegExp(voce) })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        const axe = await violazioniAxe(page);
+        const piccoli = info.project.name === 'mobile' ? await bersagliPiccoli(page) : [];
+        if (axe.length + piccoli.length > 0) problemi[voce] = [...axe, ...piccoli];
+      }
+      expect(problemi).toEqual({});
+    });
+
     test('Accessibilità: axe e bersagli toccabili sulle impostazioni', async ({ page }, info) => {
       test.setTimeout(240_000);
       const t = `/t/${datiDemo().tenantId}`;

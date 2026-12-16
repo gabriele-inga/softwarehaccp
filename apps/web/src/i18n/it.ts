@@ -53,6 +53,7 @@ import { testiCultura } from './it/cultura.js';
 import { testiConservazione } from './it/conservazione.js';
 import { testiCampoSegreto } from './it/campo-segreto.js';
 import { testiBarraStrumenti } from './it/barra-strumenti.js';
+import { testiDettaglio } from './it/dettaglio.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -123,6 +124,7 @@ export const it = {
   ...testiCampoSegreto,
   ...testiMenu,
   ...testiBarraStrumenti,
+  ...testiDettaglio,
 
   // ── fine corsia A ──
   // ── corsia B ──

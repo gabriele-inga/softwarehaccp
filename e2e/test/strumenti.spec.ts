@@ -65,6 +65,8 @@ test('Strumenti di misura: stati, scheda, nuova verifica e strumento nella compi
   await modulo.getByRole('button', { name: 'Aggiungi lo strumento' }).click();
   await page.getByRole('link', { name: new RegExp(`${nome}\\b`) }).click();
   await expect(page.getByRole('heading', { level: 1, name: nome })).toBeVisible();
+  // Il modulo si apre nel pannello laterale (F-270).
+  await page.getByRole('button', { name: 'Nuova verifica' }).click();
   const verifica = page.getByRole('form', { name: 'Registra una taratura o verifica' });
   await verifica.getByLabel('Eseguita da (laboratorio, ditta o persona)').fill('Marco');
   await verifica.getByLabel('Valore di riferimento (facoltativo)').fill('0');

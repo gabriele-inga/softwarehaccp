@@ -1,13 +1,19 @@
 import { CATEGORIE_PERICOLO, type Fase, type MatriceRischio, type Pericolo } from '@haccp/shared';
-import { classiControllo, IndicatoreStato } from '@haccp/ui';
+import { Badge, classiControllo, ElencoRighe, IndicatoreStato, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type FormEvent } from 'react';
+import { Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryMatrice, usePericoli } from '../../api/piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { RigaDettaglio, VuotoDettaglio } from '../../componenti/dettaglio/Dettaglio.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import { ANCORE, EsitoScheda } from './comune.js';
 
 const classeCampo = classiControllo();
 const STATO_COLORE = {
@@ -41,21 +47,26 @@ function Valore({ p, m }: { p: Pericolo; m: MatriceRischio | null }) {
   );
 }
 
-/** Nuovo pericolo o (F-160) modifica in linea di uno esistente. */
+/** Nuovo pericolo o (F-160) modifica di uno esistente, nel pannello laterale (F-270). */
 function ModuloPericolo({
-  operazioni,
+  tenantId,
+  versioneId,
   fasi,
   matrice,
   pericolo,
-  onFine,
+  onChiudi,
+  onSalvato,
 }: {
-  operazioni: ReturnType<typeof usePericoli>;
+  tenantId: string;
+  versioneId: string;
   fasi: readonly Fase[];
   matrice: MatriceRischio | null;
-  pericolo?: Pericolo;
-  onFine?: () => void;
+  pericolo: Pericolo | null;
+  onChiudi: () => void;
+  onSalvato: () => void;
 }) {
   const { t } = useTranslation('pericoli');
+  const operazioni = usePericoli(tenantId, versioneId);
   const id = useId();
   const [faseId, setFaseId] = useState(pericolo?.faseId ?? '');
   const [categoria, setCategoria] = useState<(typeof CATEGORIE_PERICOLO)[number]>(
@@ -70,8 +81,7 @@ function ModuloPericolo({
   const [tentato, setTentato] = useState(false);
   const valido = faseId !== '' && descrizione.trim() !== '';
   const salva = pericolo ? operazioni.modifica : operazioni.nuovo;
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!valido) return;
     const dati = {
@@ -83,34 +93,35 @@ function ModuloPericolo({
       misureControllo: misure,
     };
     if (pericolo) {
-      operazioni.modifica.mutate({ id: pericolo.id, ...dati }, { onSuccess: onFine });
+      operazioni.modifica.mutate({ id: pericolo.id, ...dati }, { onSuccess: onSalvato });
       return;
     }
-    operazioni.nuovo.mutate(dati, {
-      onSuccess: () => {
-        setDescrizione('');
-        setValutazione({});
-        setSignificativo(false);
-        setMisure('');
-        setTentato(false);
-      },
-    });
+    operazioni.nuovo.mutate(dati, { onSuccess: onSalvato });
   }
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={pericolo ? t('modificaDi', { descrizione: pericolo.descrizione }) : t('nuovo')}
-      className="flex flex-col gap-3 rounded-lg bg-superficie shadow-scheda p-4"
+    <PannelloModulo
+      titolo={pericolo ? t('modificaDi', { descrizione: pericolo.descrizione }) : t('nuovo')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={pericolo ? t('salva') : t('aggiungi')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={salva.isPending}
+      avviso={
+        <>
+          {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
+          {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+        </>
+      }
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-fase`} className="font-medium">
+        <label htmlFor={`${id}-fase`} className="font-medium md:text-sm">
           {t('fase')}
         </label>
         <select
           id={`${id}-fase`}
           className={classeCampo}
           value={faseId}
+          aria-invalid={(tentato && faseId === '') || undefined}
           onChange={(e) => {
             setFaseId(e.target.value);
           }}
@@ -124,7 +135,7 @@ function ModuloPericolo({
         </select>
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-cat`} className="font-medium">
+        <label htmlFor={`${id}-cat`} className="font-medium md:text-sm">
           {t('categoria')}
         </label>
         <select
@@ -152,7 +163,7 @@ function ModuloPericolo({
       />
       {matrice?.assi.map((a) => (
         <div key={a.chiave} className="flex flex-col gap-1">
-          <label htmlFor={`${id}-${a.chiave}`} className="font-medium">
+          <label htmlFor={`${id}-${a.chiave}`} className="font-medium md:text-sm">
             {a.etichetta}
           </label>
           <select
@@ -176,7 +187,7 @@ function ModuloPericolo({
           </select>
         </div>
       ))}
-      <label className="flex min-h-tocco items-center gap-3">
+      <label className="flex min-h-tocco items-center gap-3 md:min-h-9">
         <input
           type="checkbox"
           className="size-5"
@@ -195,23 +206,7 @@ function ModuloPericolo({
           setMisure(e.target.value);
         }}
       />
-      {tentato && !valido ? <p className="text-tono-critico">{t('incompleto')}</p> : null}
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <InviaModulo
-        inCorso={salva.isPending}
-        testo={pericolo ? t('salva') : t('aggiungi')}
-        testoInCorso={t('salvataggio')}
-      />
-      {pericolo ? (
-        <button
-          type="button"
-          className="min-h-tocco font-medium text-accento underline"
-          onClick={onFine}
-        >
-          {t('annulla')}
-        </button>
-      ) : null}
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -236,112 +231,144 @@ export function Pericoli({
   const matrice = useQuery(queryMatrice(tenantId));
   const m = matrice.data?.matrice ?? null;
   const operazioni = usePericoli(tenantId, versioneId);
-  const [daEliminare, setDaEliminare] = useState<string | null>(null);
-  const [inModifica, setInModifica] = useState<string | null>(null);
+  const [modulo, setModulo] = useState<{ pericolo: Pericolo | null } | null>(null);
+  const [daEliminare, setDaEliminare] = useState<Pericolo | null>(null);
+  const [salvato, setSalvato] = useState(false);
+  const apri = (pericolo: Pericolo | null) => {
+    setSalvato(false);
+    setModulo({ pericolo });
+  };
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-pericoli">
-      <h2 id="titolo-pericoli" className="text-titolo-sezione">
-        {t('titolo')}
-      </h2>
-      <p className="text-sm text-neutro-600">{t('avviso')}</p>
-      {matrice.isSuccess && !m ? (
-        <p className="text-sm">
-          {t('senzaMatrice')}{' '}
-          <Link
-            to="/t/$tenantId/matrice-rischio"
-            params={{ tenantId }}
-            className="font-medium text-accento underline"
-          >
-            {t('apriMatrice')}
-          </Link>
-        </p>
-      ) : null}
-      {pericoli.length === 0 ? <p className="text-neutro-600">{t('nessuno')}</p> : null}
-      {fasi
-        .filter((f) => pericoli.some((p) => p.faseId === f.id))
-        .map((f) => (
-          <div key={f.id} className="flex flex-col gap-2">
-            <h3 className="font-semibold">{f.nome}</h3>
-            <ul className="flex flex-col gap-2">
-              {pericoli
-                .filter((p) => p.faseId === f.id)
-                .map((p) =>
-                  inModifica === p.id ? (
-                    <li key={p.id}>
-                      <ModuloPericolo
-                        operazioni={operazioni}
-                        fasi={fasi}
-                        matrice={m}
-                        pericolo={p}
-                        onFine={() => {
-                          setInModifica(null);
-                        }}
-                      />
-                    </li>
-                  ) : (
-                    <li
+    <div id={ANCORE.pericoli} className="scroll-mt-24">
+      <SchedaElenco
+        titolo={t('titolo')}
+        Icona={TriangleAlert}
+        conteggio={pericoli.length}
+        inAttesa={false}
+        collegamento={
+          modificabile && fasi.length > 0 ? (
+            <Pulsante
+              variante="fantasma"
+              onClick={() => {
+                apri(null);
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovo')}
+            </Pulsante>
+          ) : null
+        }
+      >
+        <div className="flex flex-col gap-1 border-b border-primario/10 px-4 py-2.5 text-sm">
+          <p className="text-neutro-600">{t('avviso')}</p>
+          {matrice.isSuccess && !m ? (
+            <p>
+              {t('senzaMatrice')}{' '}
+              <Link
+                to="/t/$tenantId/matrice-rischio"
+                params={{ tenantId }}
+                className="font-medium text-accento underline"
+              >
+                {t('apriMatrice')}
+              </Link>
+            </p>
+          ) : null}
+        </div>
+        {salvato ? <EsitoScheda>{t('salvato')}</EsitoScheda> : null}
+        {pericoli.length === 0 ? <VuotoDettaglio>{t('nessuno')}</VuotoDettaglio> : null}
+        {fasi
+          .filter((f) => pericoli.some((p) => p.faseId === f.id))
+          .map((f) => (
+            <div key={f.id} className="border-b border-primario/10 last:border-b-0">
+              <h3 className="bg-superficie-tenue/60 px-4 py-2 text-sm font-semibold">{f.nome}</h3>
+              <ElencoRighe className="divide-primario/10">
+                {pericoli
+                  .filter((p) => p.faseId === f.id)
+                  .map((p) => (
+                    <RigaDettaglio
                       key={p.id}
-                      className="flex flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4"
+                      titolo={`${t(`categorie.${p.categoria}`)} · ${p.descrizione}`}
+                      stato={
+                        p.significativo ? <Badge tono="info">{t('significativoSi')}</Badge> : null
+                      }
+                      azioni={
+                        modificabile ? (
+                          <AzioniRiga
+                            nome={p.descrizione}
+                            principali={[
+                              {
+                                id: 'modifica',
+                                Icona: Pencil,
+                                etichetta: t('modifica'),
+                                nome: t('modificaDi', { descrizione: p.descrizione }),
+                                onScegli: () => {
+                                  apri(p);
+                                },
+                              },
+                              {
+                                id: 'elimina',
+                                Icona: Trash2,
+                                etichetta: t('elimina'),
+                                nome: t('eliminaDi', { descrizione: p.descrizione }),
+                                onScegli: () => {
+                                  operazioni.elimina.reset();
+                                  setDaEliminare(p);
+                                },
+                              },
+                            ]}
+                          />
+                        ) : null
+                      }
                     >
-                      <span className="font-medium">
-                        {t(`categorie.${p.categoria}`)} · {p.descrizione}
-                      </span>
                       <Valore p={p} m={m} />
-                      {p.significativo ? (
-                        <span className="text-sm font-semibold">{t('significativoSi')}</span>
-                      ) : null}
                       {p.misureControllo ? (
-                        <span className="text-sm">
+                        <span className="text-sm text-neutro-600">
                           {t('misureDi', { misure: p.misureControllo })}
                         </span>
                       ) : null}
-                      {modificabile ? (
-                        <button
-                          type="button"
-                          className="min-h-tocco self-start font-medium text-accento underline"
-                          aria-label={t('modificaDi', { descrizione: p.descrizione })}
-                          onClick={() => {
-                            setInModifica(p.id);
-                          }}
-                        >
-                          {t('modifica')}
-                        </button>
-                      ) : null}
-                      {modificabile ? (
-                        daEliminare === p.id ? (
-                          <button
-                            type="button"
-                            className="min-h-tocco self-start font-semibold text-tono-critico underline"
-                            onClick={() => {
-                              operazioni.elimina.mutate(p.id);
-                              setDaEliminare(null);
-                            }}
-                          >
-                            {t('confermaElimina')}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="min-h-tocco self-start font-medium text-accento underline"
-                            aria-label={t('eliminaDi', { descrizione: p.descrizione })}
-                            onClick={() => {
-                              setDaEliminare(p.id);
-                            }}
-                          >
-                            {t('elimina')}
-                          </button>
-                        )
-                      ) : null}
-                    </li>
-                  ),
-                )}
-            </ul>
-          </div>
-        ))}
-      {operazioni.elimina.error ? <AvvisoErrore errore={operazioni.elimina.error} /> : null}
-      {modificabile && fasi.length > 0 ? (
-        <ModuloPericolo operazioni={operazioni} fasi={fasi} matrice={m} />
+                    </RigaDettaglio>
+                  ))}
+              </ElencoRighe>
+            </div>
+          ))}
+      </SchedaElenco>
+      {modulo ? (
+        <ModuloPericolo
+          tenantId={tenantId}
+          versioneId={versioneId}
+          fasi={fasi}
+          matrice={m}
+          pericolo={modulo.pericolo}
+          onChiudi={() => {
+            setModulo(null);
+          }}
+          onSalvato={() => {
+            setModulo(null);
+            setSalvato(true);
+          }}
+        />
       ) : null}
-    </section>
+      {daEliminare ? (
+        <PannelloConferma
+          titolo={t('eliminaTitolo')}
+          descrizione={daEliminare.descrizione}
+          azione={t('confermaElimina')}
+          inCorso={operazioni.elimina.isPending}
+          errore={operazioni.elimina.error}
+          onChiudi={() => {
+            setDaEliminare(null);
+          }}
+          onConferma={() => {
+            operazioni.elimina.mutate(daEliminare.id, {
+              onSuccess: () => {
+                setDaEliminare(null);
+              },
+            });
+          }}
+        >
+          <p>{t('eliminaSpiegazione')}</p>
+        </PannelloConferma>
+      ) : null}
+    </div>
   );
 }

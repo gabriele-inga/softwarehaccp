@@ -300,6 +300,8 @@ describe('analisi di laboratorio', () => {
       target: { value: 'soddisfacente' },
     });
     fireEvent.click(within(valutazione).getByRole('button', { name: 'Salva la valutazione' }));
+    expect(await screen.findByText('Valutazione salvata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => {
       expect(corpi.find((c) => c.k.endsWith('/valutazione'))?.corpo).toEqual({
         risultati: [{ parametroId: PB, esito: 'soddisfacente' }],
@@ -308,6 +310,7 @@ describe('analisi di laboratorio', () => {
     });
 
     // Nuovo esito: E. coli tra m e M ⇒ accettabile; Salmonella rilevata ⇒ non soddisfacente.
+    fireEvent.click(screen.getByRole('button', { name: 'Registra un esito' }));
     const modulo = screen.getByRole('form', { name: 'Registra un esito' });
     fireEvent.change(within(modulo).getByLabelText('Data del campionamento'), {
       target: { value: '2026-11-02' },
@@ -340,6 +343,8 @@ describe('analisi di laboratorio', () => {
         apriNc: true,
       });
     });
+    expect(await screen.findByText('Esito registrato.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('in sola lettura niente moduli, NC né valutazione', async () => {
@@ -350,7 +355,7 @@ describe('analisi di laboratorio', () => {
       screen.queryByRole('button', { name: 'Apri una non conformità per questo esito' }),
     ).toBeNull();
     expect(screen.queryByRole('button', { name: 'Completa la valutazione' })).toBeNull();
-    expect(screen.queryByRole('form', { name: 'Registra un esito' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registra un esito' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica la voce' })).toBeNull();
   });
 });

@@ -879,10 +879,10 @@ describe('lotti e materie prime', () => {
     ).toBeDefined();
     // Lotto interno (F-240) e lotto del fornitore, ognuno al suo posto (issue #186).
     const dato = (etichetta: string) => screen.getByText(etichetta).nextElementSibling?.textContent;
-    expect(dato('Lotto interno:')).toBe(INTERNO);
-    expect(dato('Lotto del fornitore:')).toBe('L123');
+    expect(dato('Lotto interno')).toBe(INTERNO);
+    expect(dato('Lotto del fornitore')).toBe('L123');
     expect(screen.getByText('Latteria Rossi')).toBeDefined();
-    expect(screen.getByText('Da consumarsi preferibilmente entro (TMC):')).toBeDefined();
+    expect(screen.getByText('Da consumarsi preferibilmente entro (TMC)')).toBeDefined();
     expect(screen.getByText('15/10/2026')).toBeDefined();
     expect(screen.getByText('in giacenza')).toBeDefined();
     expect(
@@ -902,8 +902,11 @@ describe('lotti e materie prime', () => {
     const anteprima = await screen.findByRole('region', { name: 'Anteprima dell’etichetta' });
     expect(anteprima.textContent).toContain(`Lotto interno: ${INTERNO}`);
     expect(anteprima.textContent).toContain('Lotto del fornitore: L123');
+    // F-270: la stampa si prepara nel pannello; registrata, il pannello si chiude.
+    expect(screen.getByRole('dialog', { name: 'Etichetta del lotto' })).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: 'Registra e stampa' }));
     expect(await screen.findByText('Ristampa registrata (1 etichetta).')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.querySelector('[data-foglio-etichette]')?.textContent).toContain(
       `Lotto interno: ${INTERNO}`,
     );

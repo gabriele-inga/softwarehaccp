@@ -154,10 +154,18 @@ describe('sincronizzazione', () => {
     await waitFor(() => {
       expect(inviati).toHaveLength(2);
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    // F-270: la conferma è in pagina; «Tieni» la chiude senza toccare la coda.
+    const conferma = vi.spyOn(window, 'confirm');
     fireEvent.click(await screen.findByRole('button', { name: 'Elimina' }));
+    expect(screen.getByText(/Non sarà più inviata e non si potrà recuperare/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Tieni la registrazione' }));
+    expect(screen.queryByText(/Non sarà più inviata/)).toBeNull();
+    expect(coda.voci()).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Elimina' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, elimina dal dispositivo' }));
     expect(await screen.findByText('Nessuna registrazione da inviare.')).toBeDefined();
     expect(coda.voci().map((v) => v.id)).toEqual([id(1)]);
+    expect(conferma).not.toHaveBeenCalled();
   });
 
   it('senza rete si compila con i dati del pacchetto salvato sul dispositivo', async () => {

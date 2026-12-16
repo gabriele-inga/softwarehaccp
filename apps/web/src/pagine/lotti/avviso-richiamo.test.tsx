@@ -151,6 +151,10 @@ describe('avviso di richiamo al consumatore (F-249)', () => {
       target: { value: 'Possibile presenza di frammenti di vetro nella confezione da 250 g' },
     });
     expect(screen.queryByText(/Il motivo sembra generico/)).toBeNull();
+    // F-270: l'anteprima del foglio riporta subito ciò che si scrive; è decorativa per chi ascolta.
+    const foglio = screen.getByText('RICHIAMO').closest('article');
+    expect(foglio?.textContent).toContain('frammenti di vetro nella confezione da 250 g');
+    expect(foglio?.parentElement?.getAttribute('aria-hidden')).toBe('true');
     // Promemoria e canali da spuntare, salvati con l'avviso.
     fireEvent.click(screen.getByLabelText(/Ho informato subito l’autorità sanitaria/));
     fireEvent.click(screen.getByLabelText('Cartelli nei punti vendita'));

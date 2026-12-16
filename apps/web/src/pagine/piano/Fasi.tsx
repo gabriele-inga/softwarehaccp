@@ -1,62 +1,66 @@
 import type { Fase } from '@haccp/shared';
-import { ArrowDown, ArrowUp } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Pulsante } from '@haccp/ui';
+import { ArrowDown, ArrowUp, ListOrdered, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFasi } from '../../api/piano.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { RigaDettaglio, VuotoDettaglio } from '../../componenti/dettaglio/Dettaglio.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { CampoAllegato, LinkAllegato } from '../compila/CampoAllegato.js';
+import { ANCORE, EsitoScheda } from './comune.js';
 
-const bottoneIcona =
-  'flex size-12 items-center justify-center rounded-lg bg-superficie shadow-pulsante hover:bg-superficie-tenue disabled:opacity-40';
-
+/** Nuova fase o modifica di una esistente, nel pannello laterale (F-270). */
 function ModuloFase({
+  tenantId,
+  versioneId,
   fase,
   fasi,
-  operazioni,
-  onFine,
+  onChiudi,
+  onSalvata,
 }: {
-  fase?: Fase;
+  tenantId: string;
+  versioneId: string;
+  fase: Fase | null;
   fasi: readonly Fase[];
-  operazioni: ReturnType<typeof useFasi>;
-  onFine?: () => void;
+  onChiudi: () => void;
+  onSalvata: () => void;
 }) {
   const { t } = useTranslation('piano');
+  const operazioni = useFasi(tenantId, versioneId);
   const [nome, setNome] = useState(fase?.nome ?? '');
   const [codice, setCodice] = useState(fase?.codice ?? '');
   const [descrizione, setDescrizione] = useState(fase?.descrizione ?? '');
   const [precedenti, setPrecedenti] = useState<string[]>(fase?.precedenti ?? []);
+  const [tentato, setTentato] = useState(false);
   const altre = fasi.filter((f) => f.id !== fase?.id);
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
+    setTentato(true);
     if (!nome.trim()) return;
     operazioni.salva.mutate(
       { ...(fase ? { id: fase.id } : {}), nome: nome.trim(), codice, descrizione, precedenti },
-      {
-        onSuccess: () => {
-          if (!fase) {
-            setNome('');
-            setCodice('');
-            setDescrizione('');
-            setPrecedenti([]);
-          }
-          onFine?.();
-        },
-      },
+      { onSuccess: onSalvata },
     );
   }
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={fase ? t('modificaFase', { nome: fase.nome }) : t('nuovaFase')}
-      className="flex flex-col gap-3"
+    <PannelloModulo
+      titolo={fase ? t('modificaFase', { nome: fase.nome }) : t('nuovaFase')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={fase ? t('salvaFase') : t('aggiungiFase')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={operazioni.salva.isPending}
+      avviso={operazioni.salva.error ? <AvvisoErrore errore={operazioni.salva.error} /> : null}
     >
       <Campo
         etichetta={t('nomeFase')}
         value={nome}
         maxLength={160}
+        errori={tentato && !nome.trim() ? [t('obbligatorio')] : undefined}
         onChange={(e) => {
           setNome(e.target.value);
         }}
@@ -79,9 +83,9 @@ function ModuloFase({
       />
       {altre.length > 0 ? (
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 font-medium">{t('precedenti')}</legend>
+          <legend className="mb-1 font-medium md:text-sm">{t('precedenti')}</legend>
           {altre.map((f) => (
-            <label key={f.id} className="flex min-h-tocco items-center gap-3">
+            <label key={f.id} className="flex min-h-tocco items-center gap-3 md:min-h-9">
               <input
                 type="checkbox"
                 className="size-5"
@@ -97,28 +101,13 @@ function ModuloFase({
           ))}
         </fieldset>
       ) : null}
-      {operazioni.salva.error ? <AvvisoErrore errore={operazioni.salva.error} /> : null}
-      <InviaModulo
-        inCorso={operazioni.salva.isPending}
-        testo={fase ? t('salvaFase') : t('aggiungiFase')}
-        testoInCorso={t('salvataggio')}
-      />
-      {fase ? (
-        <button
-          type="button"
-          className="min-h-tocco font-medium text-accento underline"
-          onClick={onFine}
-        >
-          {t('annulla')}
-        </button>
-      ) : null}
-    </form>
+    </PannelloModulo>
   );
 }
 
 /**
- * F-061: fasi di processo come diagramma testuale (frecce tra le fasi, predecessori indicati)
- * e diagramma di flusso caricato; modificabili solo nella bozza.
+ * F-061: fasi di processo in ordine, con i predecessori indicati, e diagramma di flusso caricato;
+ * modificabili solo nella bozza. F-270: righe compatte, modulo nel pannello laterale.
  */
 export function Fasi({
   tenantId,
@@ -137,9 +126,14 @@ export function Fasi({
 }) {
   const { t } = useTranslation('piano');
   const operazioni = useFasi(tenantId, versioneId);
-  const [inModifica, setInModifica] = useState<string | null>(null);
-  const [daEliminare, setDaEliminare] = useState<string | null>(null);
+  const [modulo, setModulo] = useState<{ fase: Fase | null } | null>(null);
+  const [daEliminare, setDaEliminare] = useState<Fase | null>(null);
+  const [salvata, setSalvata] = useState(false);
   const nome = (id: string) => fasi.find((f) => f.id === id)?.nome ?? '';
+  const apri = (fase: Fase | null) => {
+    setSalvata(false);
+    setModulo({ fase });
+  };
   const sposta = (i: number, d: -1 | 1) => {
     const ids = fasi.map((f) => f.id);
     const [x] = ids.splice(i, 1);
@@ -147,143 +141,171 @@ export function Fasi({
     operazioni.ordina.mutate(ids);
   };
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-fasi">
-      <h2 id="titolo-fasi" className="text-titolo-sezione">
-        {t('fasi')}
-      </h2>
-      {fasi.length === 0 ? <p className="text-neutro-600">{t('nessunaFase')}</p> : null}
-      <ol className="flex flex-col items-stretch gap-1">
-        {fasi.map((f, i) => (
-          <li key={f.id} className="flex flex-col items-center gap-1">
-            {i > 0 ? <ArrowDown aria-hidden="true" className="size-5 text-neutro-500" /> : null}
-            <div className="flex w-full flex-col gap-1 rounded-lg bg-superficie shadow-scheda p-4">
-              {inModifica === f.id ? (
-                <ModuloFase
-                  fase={f}
-                  fasi={fasi}
-                  operazioni={operazioni}
-                  onFine={() => {
-                    setInModifica(null);
-                  }}
-                />
-              ) : (
-                <>
-                  <span className="font-semibold">
-                    {f.codice ? `${f.codice} · ${f.nome}` : f.nome}
-                  </span>
-                  {f.descrizione ? <span className="text-sm">{f.descrizione}</span> : null}
-                  {f.precedenti.length > 0 ? (
-                    <span className="text-sm text-neutro-600">
-                      {t('dopo', { fasi: f.precedenti.map(nome).join(', ') })}
-                    </span>
-                  ) : null}
-                  {modificabile ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        className="min-h-tocco font-medium text-accento underline"
-                        aria-label={t('modificaFase', { nome: f.nome })}
-                        onClick={() => {
-                          setInModifica(f.id);
-                        }}
-                      >
-                        {t('modifica')}
-                      </button>
-                      <button
-                        type="button"
-                        className={bottoneIcona}
-                        aria-label={t('su', { titolo: f.nome })}
-                        disabled={i === 0 || operazioni.ordina.isPending}
-                        onClick={() => {
-                          sposta(i, -1);
-                        }}
-                      >
-                        <ArrowUp aria-hidden="true" className="size-5" />
-                      </button>
-                      <button
-                        type="button"
-                        className={bottoneIcona}
-                        aria-label={t('giu', { titolo: f.nome })}
-                        disabled={i === fasi.length - 1 || operazioni.ordina.isPending}
-                        onClick={() => {
-                          sposta(i, 1);
-                        }}
-                      >
-                        <ArrowDown aria-hidden="true" className="size-5" />
-                      </button>
-                      {daEliminare === f.id ? (
-                        <button
-                          type="button"
-                          className="min-h-tocco font-semibold text-tono-critico underline"
-                          onClick={() => {
-                            operazioni.elimina.mutate(f.id);
-                            setDaEliminare(null);
-                          }}
-                        >
-                          {t('confermaElimina', { titolo: f.nome })}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="min-h-tocco font-medium text-accento underline"
-                          aria-label={t('eliminaFase', { nome: f.nome })}
-                          onClick={() => {
-                            setDaEliminare(f.id);
-                          }}
-                        >
-                          {t('elimina')}
-                        </button>
-                      )}
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-      {[operazioni.elimina.error, operazioni.ordina.error, operazioni.diagramma.error].map(
-        (e, i) => (e ? <AvvisoErrore key={i} errore={e} /> : null),
-      )}
-      {modificabile ? (
-        <div className="rounded-lg bg-superficie shadow-scheda p-4">
-          <ModuloFase fasi={fasi} operazioni={operazioni} />
-        </div>
-      ) : null}
-      <div className="flex flex-col gap-2 rounded-lg bg-superficie shadow-scheda p-4">
-        <h3 className="font-semibold">{t('diagramma')}</h3>
-        {diagrammaFileId ? (
-          <LinkAllegato tenantId={tenantId} fileId={diagrammaFileId} testo={t('apriDiagramma')} />
-        ) : (
-          <p className="text-neutro-600">{t('nessunDiagramma')}</p>
-        )}
-        {modificabile ? (
-          <>
-            <CampoAllegato
-              tenantId={tenantId}
-              sedeId={sedeId}
-              etichetta={diagrammaFileId ? t('sostituisciDiagramma') : t('caricaDiagramma')}
-              valore={[]}
-              onValore={(v) => {
-                const ultimo = v.at(-1);
-                if (ultimo) operazioni.diagramma.mutate(ultimo);
+    <div id={ANCORE.fasi} className="scroll-mt-24">
+      <SchedaElenco
+        titolo={t('fasi')}
+        Icona={ListOrdered}
+        conteggio={fasi.length}
+        inAttesa={false}
+        errore={operazioni.ordina.error ?? operazioni.diagramma.error}
+        collegamento={
+          modificabile ? (
+            <Pulsante
+              variante="fantasma"
+              onClick={() => {
+                apri(null);
               }}
-              funzionalita="piano"
-            />
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovaFase')}
+            </Pulsante>
+          ) : null
+        }
+      >
+        {salvata ? <EsitoScheda>{t('faseSalvata')}</EsitoScheda> : null}
+        {fasi.length === 0 ? <VuotoDettaglio>{t('nessunaFase')}</VuotoDettaglio> : null}
+        <ol className="flex flex-col divide-y divide-primario/10 empty:hidden">
+          {fasi.map((f, i) => (
+            <RigaDettaglio
+              key={f.id}
+              titolo={f.codice ? `${f.codice} · ${f.nome}` : f.nome}
+              azioni={
+                modificabile ? (
+                  <AzioniRiga
+                    nome={f.nome}
+                    principali={[
+                      {
+                        id: 'modifica',
+                        Icona: Pencil,
+                        etichetta: t('modifica'),
+                        nome: t('modificaFase', { nome: f.nome }),
+                        onScegli: () => {
+                          apri(f);
+                        },
+                      },
+                    ]}
+                    altre={[
+                      {
+                        id: 'su',
+                        Icona: ArrowUp,
+                        etichetta: t('suBreve'),
+                        nome: t('su', { titolo: f.nome }),
+                        disattivata: i === 0 || operazioni.ordina.isPending,
+                        onScegli: () => {
+                          sposta(i, -1);
+                        },
+                      },
+                      {
+                        id: 'giu',
+                        Icona: ArrowDown,
+                        etichetta: t('giuBreve'),
+                        nome: t('giu', { titolo: f.nome }),
+                        disattivata: i === fasi.length - 1 || operazioni.ordina.isPending,
+                        onScegli: () => {
+                          sposta(i, 1);
+                        },
+                      },
+                      {
+                        id: 'elimina',
+                        Icona: Trash2,
+                        etichetta: t('elimina'),
+                        nome: t('eliminaFase', { nome: f.nome }),
+                        onScegli: () => {
+                          operazioni.elimina.reset();
+                          setDaEliminare(f);
+                        },
+                      },
+                    ]}
+                  />
+                ) : null
+              }
+            >
+              {f.descrizione ? <span className="text-sm">{f.descrizione}</span> : null}
+              {f.precedenti.length > 0 ? (
+                <span className="text-sm text-neutro-600">
+                  {t('dopo', { fasi: f.precedenti.map(nome).join(', ') })}
+                </span>
+              ) : null}
+            </RigaDettaglio>
+          ))}
+        </ol>
+        {/* Il disegno fatto altrove (immagine o PDF), accanto a quello costruito dalle fasi. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-primario/10 bg-superficie-tenue/60 px-4 py-2.5">
+          <div className="flex min-w-0 flex-col text-sm">
+            <h3 className="font-semibold">{t('diagramma')}</h3>
             {diagrammaFileId ? (
-              <button
-                type="button"
-                className="min-h-tocco self-start font-medium text-accento underline"
-                onClick={() => {
-                  operazioni.diagramma.mutate(null);
+              <LinkAllegato
+                tenantId={tenantId}
+                fileId={diagrammaFileId}
+                testo={t('apriDiagramma')}
+              />
+            ) : (
+              <p className="text-neutro-600">{t('nessunDiagramma')}</p>
+            )}
+          </div>
+          {modificabile ? (
+            <div className="flex flex-col items-start gap-1 text-sm">
+              <CampoAllegato
+                tenantId={tenantId}
+                sedeId={sedeId}
+                etichetta={diagrammaFileId ? t('sostituisciDiagramma') : t('caricaDiagramma')}
+                valore={[]}
+                onValore={(v) => {
+                  const ultimo = v.at(-1);
+                  if (ultimo) operazioni.diagramma.mutate(ultimo);
                 }}
-              >
-                {t('togliDiagramma')}
-              </button>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-    </section>
+                funzionalita="piano"
+              />
+              {diagrammaFileId ? (
+                <Pulsante
+                  variante="fantasma"
+                  onClick={() => {
+                    operazioni.diagramma.mutate(null);
+                  }}
+                >
+                  {t('togliDiagramma')}
+                </Pulsante>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </SchedaElenco>
+      {modulo ? (
+        <ModuloFase
+          tenantId={tenantId}
+          versioneId={versioneId}
+          fase={modulo.fase}
+          fasi={fasi}
+          onChiudi={() => {
+            setModulo(null);
+          }}
+          onSalvata={() => {
+            setModulo(null);
+            setSalvata(true);
+          }}
+        />
+      ) : null}
+      {daEliminare ? (
+        <PannelloConferma
+          titolo={t('eliminaFaseTitolo')}
+          descrizione={daEliminare.nome}
+          azione={t('confermaElimina', { titolo: daEliminare.nome })}
+          inCorso={operazioni.elimina.isPending}
+          errore={operazioni.elimina.error}
+          onChiudi={() => {
+            setDaEliminare(null);
+          }}
+          onConferma={() => {
+            operazioni.elimina.mutate(daEliminare.id, {
+              onSuccess: () => {
+                setDaEliminare(null);
+              },
+            });
+          }}
+        >
+          <p>{t('eliminaFaseSpiegazione')}</p>
+        </PannelloConferma>
+      ) : null}
+    </div>
   );
 }
