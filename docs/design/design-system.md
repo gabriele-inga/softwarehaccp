@@ -139,6 +139,20 @@ Nomi e testi cercati dagli E2E non cambiano: prima di spostare un testo si cerca
 un testo cercato con `getByText` senza `.first()` deve restare in **un solo** elemento della pagina
 (il titolo della non conformità, il motivo del ritardo, «Modifiche salvate.»).
 
+#### Pezzi del dettaglio (F-270)
+
+In `apps/web/src/componenti/dettaglio/Dettaglio.tsx`, usati da attrezzatura, strumento, analisi,
+audit, piano, riesame, procedura e scheda del lotto:
+
+- `DueColonne`: il lato viene prima nel documento (in testa sul telefono), da 1024 px resta fermo a
+  destra; con un modulo lungo dentro (`data-modulo-lungo`, la firma) scorre con la pagina.
+- `Riepilogo` e `Dato`: stato, dati principali e azioni sulla cosa aperta, in colonna. L'azione
+  principale («Nuova verifica», «Registra un esito») sta nell'intestazione, come negli elenchi.
+- `RigaDettaglio`, `CollegamentoDettaglio`, `VuotoDettaglio`, `AttesaDettaglio` per gli storici;
+  `IndiceSezioni` per le pagine lunghe (piano HACCP).
+- Ciò che si compila in più volte È la pagina (la checklist di un audit): resta in vista, con le
+  azioni in fondo sul telefono. Tutto il resto si apre in `PannelloModulo`.
+
 ## Pagina a elenco con barra strumenti (F-270)
 
 Schema delle pagine che elencano qualcosa e permettono di crearlo: prima l'elenco, il resto in una

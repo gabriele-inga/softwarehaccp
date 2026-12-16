@@ -51,7 +51,12 @@ export function StrumentiAttrezzatura({
             >
               {s.nome}
             </Link>
-            {s.attivo ? <BadgeStatoStrumento stato={s.stato} /> : null}
+            {s.attivo ? (
+              // L’etichetta si allinea da sé in alto: qui sta al centro della riga.
+              <span className="flex">
+                <BadgeStatoStrumento stato={s.stato} />
+              </span>
+            ) : null}
           </li>
         ))}
       </ElencoRighe>
