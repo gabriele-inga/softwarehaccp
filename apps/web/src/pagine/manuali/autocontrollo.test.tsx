@@ -234,6 +234,9 @@ describe('manuale di autocontrollo', () => {
     expect(within(capitoli).getByText('1. Dati dell’impresa')).toBeDefined();
     expect(within(capitoli).getByText('Ragione sociale: Trattoria')).toBeDefined();
     expect(within(capitoli).getAllByText('Titolare o legale rappresentante').length).toBe(1);
+    // F-270: la frase sulle lacune resta in pagina, il resto della spiegazione è nell'aiuto.
+    expect(screen.getByText(/Ciò che manca non viene inventato/)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Aiuto: Manuale di autocontrollo' })).toBeDefined();
     await accessibile();
 
     // Modifica del capitolo "Descrizione dei prodotti".
@@ -258,6 +261,22 @@ describe('manuale di autocontrollo', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Genera il PDF' }));
     expect(await screen.findByText('PDF in preparazione…')).toBeDefined();
     expect(corpi.some((c) => c.k === `POST /sedi/${S}/manuale-autocontrollo/genera`)).toBe(true);
+  });
+
+  it('F-270: dall’indice si arriva al capitolo già aperto', async () => {
+    stato = conBozza('ristorante', testiDiPartenza('ristorante'));
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/manuale/autocontrollo`);
+    const indice = await screen.findByRole('navigation', { name: 'In questa pagina' });
+    const voce = within(indice).getByRole('link', { name: /^5\. Descrizione dei prodotti/ });
+    const ancora = voce.getAttribute('href') ?? '';
+    const capitolo = document.getElementById(ancora.slice(1)) as HTMLDetailsElement;
+    expect(capitolo.open).toBe(false);
+    window.location.hash = ancora;
+    await waitFor(() => {
+      expect(capitolo.open).toBe(true);
+    });
+    window.location.hash = '';
   });
 
   it('con una versione in attesa di approvazione rimanda al manuale e non genera', async () => {

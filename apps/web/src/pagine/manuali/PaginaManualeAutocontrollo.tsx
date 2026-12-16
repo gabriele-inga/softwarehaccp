@@ -5,6 +5,9 @@
  * da approvare con la firma. Le voci mancanti restano «da completare», mai inventate. Prima di
  * generare si può aprire l'anteprima: la stessa pagina del PDF (composta dall'api con il modello
  * del worker) in un iframe `sandbox=""` dentro un dialogo a tutto schermo.
+ *
+ * F-270: i capitoli a sinistra, raccolti per parte; a destra, fermi, il riepilogo con ciò che manca
+ * e le azioni sul PDF, l'indice dei capitoli e la tipologia.
  */
 import {
   PARTI_MANUALE,
@@ -21,15 +24,22 @@ import {
   ContenitorePagina,
   Dialogo,
   IntestazionePagina,
-  IntestazioneScheda,
   Pulsante,
   Scheda,
   Selezione,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryAnteprimaManuale,
@@ -38,12 +48,30 @@ import {
 } from '../../api/manuale-autocontrollo.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import {
+  AttesaDettaglio,
+  Dato,
+  DueColonne,
+  IndiceSezioni,
+  Riepilogo,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData } from '../documenti/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/manuale/autocontrollo');
 
-const classiLink = 'flex min-h-tocco items-center font-medium text-accento underline';
+const classiLink =
+  'flex min-h-tocco items-center self-start font-medium text-accento underline underline-offset-2 hover:text-accento-scuro md:min-h-8 md:text-sm';
+
+/** Dove porta l'indice: la riga del capitolo, che si apre da sola. */
+const ancoraCapitolo = (chiave: string) => `capitolo-${chiave}`;
+const ancoraParte = (chiave: string) => `parte-${chiave}`;
+
+const quandoEChi = (iso: string, nome: string | null) =>
+  [formattaData(new Date(iso)), nome].filter(Boolean).join(', ');
 
 const tipologiaValida = (t: string | null | undefined): TipologiaAttivita | '' => {
   const v = (t ?? '').trim().toLowerCase();
@@ -61,7 +89,7 @@ function SceltaTipologia({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {t('tipologia')}
       </label>
       <Selezione
@@ -302,8 +330,8 @@ function righeDati(
 
 function Sottosezione({ titolo, children }: { titolo: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <h4 className="font-medium">{titolo}</h4>
+    <div className="flex min-w-0 flex-col gap-1">
+      <h5 className="text-sm font-semibold text-neutro-700">{titolo}</h5>
       {children}
     </div>
   );
@@ -330,6 +358,7 @@ function Capitolo({
   const { t } = useTranslation('manualeAutocontrollo');
   const { salva } = useManualeAutocontrollo(tenantId, sedeId);
   const id = useId();
+  const riga = useRef<HTMLDetailsElement>(null);
   const [testo, setTesto] = useState(c.testo);
   const [salvato, setSalvato] = useState(false);
   const modificato = testo !== c.testo;
@@ -339,6 +368,17 @@ function Capitolo({
       onModificato(c.chiave, false);
     };
   }, [onModificato, c.chiave, modificato]);
+  // Chi arriva dall'indice trova il capitolo già aperto.
+  useEffect(() => {
+    const apri = () => {
+      if (window.location.hash === `#${ancoraCapitolo(c.chiave)}` && riga.current)
+        riga.current.open = true;
+    };
+    window.addEventListener('hashchange', apri);
+    return () => {
+      window.removeEventListener('hashchange', apri);
+    };
+  }, [c.chiave]);
   const righe = righeDati(c.dati, d, t as (k: string, o?: Record<string, unknown>) => string);
 
   function invia(e: FormEvent) {
@@ -355,16 +395,20 @@ function Capitolo({
   }
 
   return (
-    <details className="group rounded-lg border border-bordo bg-superficie">
-      <summary className="flex min-h-tocco cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h3 className="font-semibold">{`${String(numero)}. ${c.titolo}`}</h3>
+    <details ref={riga} id={ancoraCapitolo(c.chiave)} className="group scroll-mt-24">
+      <summary className="flex min-h-tocco cursor-pointer list-none items-center gap-2.5 px-4 py-2 hover:bg-superficie-tenue/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-neutro-600 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+        />
+        <h4 className="min-w-0 flex-1 font-semibold md:text-sm">{`${String(numero)}. ${c.titolo}`}</h4>
         {c.daCompletare.length > 0 ? (
           <Badge tono="attenzione">{t('badgeDaCompletare', { n: c.daCompletare.length })}</Badge>
         ) : (
           <Badge tono="successo">{t('badgeCompleto')}</Badge>
         )}
       </summary>
-      <div className="flex flex-col gap-4 border-t border-bordo px-4 py-4">
+      <div className="flex flex-col gap-4 px-4 pt-1 pb-5 md:pl-10.5">
         {c.dati ? (
           <Sottosezione titolo={t('datiSistema')}>
             {righe.length > 0 ? (
@@ -427,7 +471,7 @@ function Capitolo({
           </Avviso>
         ) : null}
         <form noValidate onSubmit={invia} className="flex flex-col gap-2">
-          <label htmlFor={id} className="font-medium">
+          <label htmlFor={id} className="font-medium md:text-sm">
             {t('testo')}
           </label>
           <AreaTesto
@@ -488,7 +532,48 @@ function ContenutoAnteprima({ tenantId, sedeId }: { tenantId: string; sedeId: st
   );
 }
 
-function Riepilogo({
+/** La tipologia scelta: cambiarla propone altre procedure, i testi salvati restano. */
+function CambioTipologia({
+  tenantId,
+  sedeId,
+  attuale,
+}: {
+  tenantId: string;
+  sedeId: string;
+  attuale: TipologiaAttivita;
+}) {
+  const { t } = useTranslation('manualeAutocontrollo');
+  const { salva } = useManualeAutocontrollo(tenantId, sedeId);
+  const [tipologia, setTipologia] = useState<TipologiaAttivita | ''>(attuale);
+  return (
+    <Scheda className="md:p-5">
+      <form
+        noValidate
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (tipologia) salva.mutate({ tipologia });
+        }}
+      >
+        <SceltaTipologia valore={tipologia} onCambia={setTipologia} />
+        {tipologia !== attuale ? (
+          <Pulsante
+            type="submit"
+            variante="secondario"
+            className="w-full"
+            disabled={!tipologia || salva.isPending}
+          >
+            {salva.isPending ? t('salvataggio') : t('cambiaTipologia')}
+          </Pulsante>
+        ) : null}
+        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+      </form>
+    </Scheda>
+  );
+}
+
+/** Ciò che manca, a che punto è il PDF e le due azioni: anteprima e generazione. */
+function RiepilogoManuale({
   tenantId,
   m,
   nonSalvati,
@@ -498,9 +583,8 @@ function Riepilogo({
   nonSalvati: boolean;
 }) {
   const { t } = useTranslation('manualeAutocontrollo');
-  const { salva, genera } = useManualeAutocontrollo(tenantId, m.sedeId);
+  const { genera } = useManualeAutocontrollo(tenantId, m.sedeId);
   const bozza = m.bozza;
-  const [tipologia, setTipologia] = useState<TipologiaAttivita | ''>(bozza?.tipologia ?? '');
   const [richiesta, setRichiesta] = useState(false);
   const [anteprima, setAnteprima] = useState(false);
   if (!bozza) return null;
@@ -518,88 +602,77 @@ function Riepilogo({
   }
 
   return (
-    <Scheda className="flex flex-col gap-3">
-      <IntestazioneScheda titolo={t('riepilogo')} />
-      <p className="text-sm text-neutro-600">
-        {t('aggiornata', {
-          nome: bozza.aggiornatoDa,
-          data: formattaData(new Date(bozza.aggiornatoIl)),
-        })}
-      </p>
-      {bozza.generatoIl ? (
-        <p className="text-sm text-neutro-600">
-          {t('generata', {
-            nome: bozza.generatoDa ?? '',
-            data: formattaData(new Date(bozza.generatoIl)),
-          })}
-        </p>
-      ) : null}
-      <form
-        noValidate
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (tipologia) salva.mutate({ tipologia });
-        }}
+    <>
+      <Riepilogo
+        stato={
+          <p className="font-semibold text-neutro-900">
+            {voci === 0 ? t('completo') : t('vociDaCompletare', { n: voci, capitoli })}
+          </p>
+        }
+        azioni={
+          <>
+            {inAttesa !== null ? (
+              <Avviso tono="attenzione">
+                <p>{t('inAttesa', { n: inAttesa })}</p>
+                <Link
+                  to="/t/$tenantId/documenti/manuale"
+                  params={{ tenantId }}
+                  className={classiLink}
+                >
+                  {t('vaiAlManuale')}
+                </Link>
+              </Avviso>
+            ) : null}
+            {stato ? (
+              <p role="status" className="text-sm font-medium">
+                {t(`stati.${stato}`)}
+              </p>
+            ) : richiesta ? (
+              <p role="status" className="text-sm font-medium">
+                {t('richiesta')}
+              </p>
+            ) : null}
+            {nonSalvati ? (
+              <Avviso tono="attenzione">
+                <p>{t('anteprimaNonSalvati')}</p>
+              </Avviso>
+            ) : null}
+            {genera.error && !anteprima ? <AvvisoErrore errore={genera.error} /> : null}
+            {m.puoGenerare && inAttesa === null ? (
+              <Pulsante
+                className="w-full"
+                disabled={genera.isPending}
+                aria-busy={genera.isPending}
+                onClick={richiediPdf}
+              >
+                {genera.isPending ? t('generazione') : t('genera')}
+              </Pulsante>
+            ) : null}
+            <Pulsante
+              variante="secondario"
+              className="w-full"
+              onClick={() => {
+                setAnteprima(true);
+              }}
+            >
+              {t('anteprima')}
+            </Pulsante>
+            {m.puoGenerare && inAttesa === null ? (
+              <p className="text-sm text-neutro-600">{t('generaNota')}</p>
+            ) : null}
+            {m.puoGenerare ? null : <p className="text-sm text-neutro-600">{t('noGenera')}</p>}
+          </>
+        }
       >
-        <SceltaTipologia valore={tipologia} onCambia={setTipologia} />
-        {tipologia !== bozza.tipologia ? (
-          <Pulsante
-            type="submit"
-            variante="secondario"
-            className="self-start"
-            disabled={!tipologia || salva.isPending}
-          >
-            {salva.isPending ? t('salvataggio') : t('cambiaTipologia')}
-          </Pulsante>
+        <Dato etichetta={t('aggiornata')} largo>
+          {quandoEChi(bozza.aggiornatoIl, bozza.aggiornatoDa)}
+        </Dato>
+        {bozza.generatoIl ? (
+          <Dato etichetta={t('generata')} largo>
+            {quandoEChi(bozza.generatoIl, bozza.generatoDa)}
+          </Dato>
         ) : null}
-        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      </form>
-      {voci === 0 ? (
-        <p>{t('completo')}</p>
-      ) : (
-        <p className="font-medium">{t('vociDaCompletare', { n: voci, capitoli })}</p>
-      )}
-      {inAttesa !== null ? (
-        <Avviso tono="attenzione">
-          <p>{t('inAttesa', { n: inAttesa })}</p>
-          <Link to="/t/$tenantId/documenti/manuale" params={{ tenantId }} className={classiLink}>
-            {t('vaiAlManuale')}
-          </Link>
-        </Avviso>
-      ) : null}
-      {stato ? (
-        <p role="status" className="font-medium">
-          {t(`stati.${stato}`)}
-        </p>
-      ) : richiesta ? (
-        <p role="status">{t('richiesta')}</p>
-      ) : null}
-      {nonSalvati ? (
-        <Avviso tono="attenzione">
-          <p>{t('anteprimaNonSalvati')}</p>
-        </Avviso>
-      ) : null}
-      {m.puoGenerare && inAttesa === null ? (
-        <p className="text-sm text-neutro-600">{t('generaNota')}</p>
-      ) : null}
-      {genera.error && !anteprima ? <AvvisoErrore errore={genera.error} /> : null}
-      <div className="flex flex-wrap gap-2">
-        <Pulsante
-          variante="secondario"
-          onClick={() => {
-            setAnteprima(true);
-          }}
-        >
-          {t('anteprima')}
-        </Pulsante>
-        {m.puoGenerare && inAttesa === null ? (
-          <Pulsante disabled={genera.isPending} aria-busy={genera.isPending} onClick={richiediPdf}>
-            {genera.isPending ? t('generazione') : t('genera')}
-          </Pulsante>
-        ) : null}
-      </div>
-      {m.puoGenerare ? null : <p className="text-sm text-neutro-600">{t('noGenera')}</p>}
+      </Riepilogo>
       <Dialogo
         aperto={anteprima}
         onChiudi={() => {
@@ -648,7 +721,7 @@ function Riepilogo({
         ) : null}
         <ContenutoAnteprima tenantId={tenantId} sedeId={m.sedeId} />
       </Dialogo>
-    </Scheda>
+    </>
   );
 }
 
@@ -659,7 +732,7 @@ function Prepara({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo })
     tipologiaValida(m.tipologiaAzienda),
   );
   return (
-    <Scheda className="flex flex-col gap-3">
+    <Scheda className="w-full max-w-2xl md:p-5">
       <p>{t('nessuna')}</p>
       <form
         noValidate
@@ -694,39 +767,70 @@ function Manuale({ tenantId, m }: { tenantId: string; m: ManualeAutocontrollo })
   if (!m.bozza || !m.dati) return <Prepara tenantId={tenantId} m={m} />;
   const { tipologia } = m.bozza;
   const dati = m.dati;
+  const parti = PARTI_MANUALE.map((p) => ({
+    chiave: p.chiave,
+    titolo: t(`parti.${p.chiave}`),
+    capitoli: m.capitoli
+      .map((c, i) => ({ c, numero: i + 1 }))
+      .filter(({ c }) => c.parte === p.chiave),
+  })).filter((p) => p.capitoli.length > 0);
   return (
-    <>
-      <Riepilogo
-        key={m.bozza.tipologia}
-        tenantId={tenantId}
-        m={m}
-        nonSalvati={nonSalvati.size > 0}
-      />
-      <section aria-label={t('capitoli')} className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t('capitoli')}</h2>
-        {PARTI_MANUALE.map((p) => {
-          const capitoli = m.capitoli.filter((c) => c.parte === p.chiave);
-          if (capitoli.length === 0) return null;
-          return (
-            <div key={p.chiave} className="flex flex-col gap-2">
-              <h3 className="font-medium text-neutro-600">{t(`parti.${p.chiave}`)}</h3>
-              {capitoli.map((c) => (
+    <DueColonne
+      lato={
+        <>
+          <RiepilogoManuale
+            key={tipologia}
+            tenantId={tenantId}
+            m={m}
+            nonSalvati={nonSalvati.size > 0}
+          />
+          <IndiceSezioni
+            voci={parti.flatMap((p) => [
+              { id: ancoraParte(p.chiave), etichetta: p.titolo },
+              ...p.capitoli.map(({ c, numero }) => ({
+                id: ancoraCapitolo(c.chiave),
+                etichetta: `${String(numero)}. ${c.titolo}`,
+                sotto: true,
+                ...(c.daCompletare.length > 0 ? { conteggio: c.daCompletare.length } : {}),
+              })),
+            ])}
+          />
+          <CambioTipologia
+            key={`tipologia-${tipologia}`}
+            tenantId={tenantId}
+            sedeId={m.sedeId}
+            attuale={tipologia}
+          />
+        </>
+      }
+    >
+      <section aria-label={t('capitoli')} className="flex flex-col gap-4">
+        <h2 className="sr-only">{t('capitoli')}</h2>
+        {parti.map((p) => (
+          <div
+            key={p.chiave}
+            id={ancoraParte(p.chiave)}
+            className="flex scroll-mt-24 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda"
+          >
+            <h3 className="border-b border-primario/10 px-4 py-3 text-titolo-scheda">{p.titolo}</h3>
+            <div className="flex flex-col divide-y divide-primario/10">
+              {p.capitoli.map(({ c, numero }) => (
                 <Capitolo
                   key={c.chiave}
                   tenantId={tenantId}
                   sedeId={m.sedeId}
                   tipologia={tipologia}
-                  numero={m.capitoli.indexOf(c) + 1}
+                  numero={numero}
                   c={c}
                   d={dati}
                   onModificato={segnaModifica}
                 />
               ))}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </section>
-    </>
+    </DueColonne>
   );
 }
 
@@ -739,28 +843,36 @@ export function PaginaManualeAutocontrollo() {
     enabled: sede !== undefined,
   });
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titolo')}
         sottotitolo={sede?.nome}
         indietro={
-          <Link
-            to="/t/$tenantId/documenti/manuale"
-            params={{ tenantId }}
-            aria-label={t('torna')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('torna')}
+            collegamento={<Link to="/t/$tenantId/documenti/manuale" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          <AzioniPagina
+            aiuto={
+              <Aiuto argomento={t('argomentoAiuto')}>
+                <p>{t('spiegazione')}</p>
+                <p>{t('spiegazionePdf')}</p>
+              </Aiuto>
+            }
+          />
         }
       />
-      <p className="text-neutro-600">{t('spiegazione')}</p>
+      {/* Resta in vista: chi firma deve sapere che le lacune sono dichiarate, non riempite. */}
+      <p className="text-sm text-neutro-700">{t('nonInventato')}</p>
       {caricate && !sede ? (
         <Avviso>
           <p>{t('scegliSede')}</p>
         </Avviso>
       ) : null}
       {manuale.error ? <AvvisoErrore errore={manuale.error} /> : null}
+      {sede && manuale.isPending ? <AttesaDettaglio /> : null}
       {manuale.data ? (
         <Manuale key={manuale.data.sedeId} tenantId={tenantId} m={manuale.data} />
       ) : null}

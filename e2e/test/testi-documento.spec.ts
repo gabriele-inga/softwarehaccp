@@ -15,7 +15,7 @@ test('Documenti: scrivere un documento e salvarlo come versioni Word', async ({ 
   await page.getByRole('link', { name: 'Documenti', exact: true }).first().click();
   await page.getByRole('link', { name: 'Scrivi un documento' }).click();
   const titolo = `Procedura scritta (${info.project.name})`;
-  await page.getByLabel('Titolo').fill(titolo);
+  await page.getByLabel('Titolo', { exact: true }).fill(titolo);
   await page.getByLabel('Categoria').selectOption({ label: 'Procedure' });
   const editor = page.getByRole('region', { name: 'Contenuto' });
   await editor.getByRole('button', { name: 'Titolo', exact: true }).click();

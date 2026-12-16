@@ -244,6 +244,51 @@ describe('documenti scritti nel software', () => {
     expect(screen.queryByRole('button', { name: 'Salva come nuova versione' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Stampa' })).toBeDefined();
   });
+
+  it('F-270: un blocco nuovo va dopo quello in cui si scrive e prende il focus', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/${D1}/testo`);
+    const editor = await screen.findByRole('region', { name: 'Contenuto' });
+    const barra = within(editor).getByRole('group', { name: 'Aggiungi un blocco' });
+    const aggiungi = (nome: string) => {
+      fireEvent.click(within(barra).getByRole('button', { name: nome }));
+    };
+    const blocchi = () =>
+      within(editor)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent);
+    // Nessun blocco toccato: in fondo.
+    aggiungi('Paragrafo');
+    expect(blocchi()).toEqual(['Blocco 1: Titolo', 'Blocco 2: Paragrafo']);
+    expect(document.activeElement?.tagName).toBe('TEXTAREA');
+    // Si torna a scrivere nel primo: l'elenco va tra i due.
+    within(editor).getByDisplayValue('Scopo').focus();
+    aggiungi('Elenco');
+    expect(blocchi()).toEqual(['Blocco 1: Titolo', 'Blocco 2: Elenco', 'Blocco 3: Paragrafo']);
+    expect(document.activeElement).toBe(within(editor).getByLabelText('Voce 1'));
+    // La spiegazione di ogni pulsante è anche la sua descrizione.
+    const tabella = within(barra).getByRole('button', { name: 'Tabella' });
+    expect(
+      document.getElementById(tabella.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toBe('Righe e colonne; la prima riga è l’intestazione.');
+  });
+
+  it('F-270: in stampa nessun contenitore nasconde o taglia l’anteprima', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/${D1}/testo`);
+    const foglio = (await screen.findByRole('region', { name: 'Anteprima' })).querySelector(
+      '.print\\:absolute',
+    );
+    if (!foglio) throw new Error('anteprima senza le classi di stampa');
+    expect(foglio.classList.contains('print:visible')).toBe(true);
+    for (let el = foglio.parentElement; el; el = el.parentElement) {
+      const classi = [...el.classList];
+      expect(classi).not.toContain('print:hidden');
+      // Un antenato fermo, che scorre o con lo sfondo sfocato sposterebbe il foglio.
+      if (classi.some((c) => /sticky|overflow-|^relative$|^vetro|@container/.test(c)))
+        expect(classi.some((c) => c === 'print:contents' || c === 'shadow-scheda')).toBe(true);
+    }
+  });
 });
 
 // F-251: modello di documento come punto di partenza del testo.
