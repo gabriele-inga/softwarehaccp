@@ -63,6 +63,33 @@ Limiti, per non esagerare: stati e badge pieni; controlli dei moduli pieni (`bg-
 | Card che porta altrove | `scheda-viva` su un elemento `bg-superficie shadow-scheda`: al passaggio si alza di 2 px, bordo Steel Blue, fondo più pieno; con il focus dentro solo il bordo; ferma con `prefers-reduced-motion`. Il collegamento copre la card (`absolute inset-0`) con il nome in `aria-label` |
 | Attesa | `Scheletro` con le misure del contenuto, `aria-busy` sul blocco e un testo `sr-only` «Caricamento…». Mai la pagina vuota né una rotella in mezzo al contenuto |
 
+### Schermata di caricamento (F-270)
+
+Si vede aprendo il software dalla pagina iniziale (una volta per scheda del browser) e dopo l'accesso, quando si apre a cerchio dal pulsante «Accedi». Sul fondo del banner c'è un registro di vetro con tre righe, che si spuntano quando arrivano davvero sessione, azienda e contenuto; poi la schermata si richiude nel banner di benvenuto (`data-arrivo-avvio`).
+
+- **File:** `apps/web/index.html` e `public/avvio.css` (disegno, visibile prima del codice), `public/avvio-iniziale.js` (decide se mostrarla), `src/schermata-avvio.ts` (testi, spunte, chiusura).
+- **Non trattiene nessuno:** un tocco la chiude, dopo 6 secondi lascia il posto alla pagina. Mai ricaricando, su una pagina interna, da un codice QR o con `prefers-reduced-motion`.
+- `avvio.css` ripete la sfumatura e le luci di `tema.css`: un test controlla che restino uguali.
+
+### Icona sullo sfondo di una card (F-270)
+
+`IconaSfondo` (`colore` come `RiquadroIcona`): disegno grande in trasparenza e una luce tenue del suo colore che entra dal lato destro della card e svanisce in orizzontale (`luce-lato`; colori `--luce-azzurro`, `--luce-acciaio`, `--luce-ambra`, `--luce-rosso`, uno per tema). Mai un alone tondo dietro il disegno. La card è `relative isolate`; la posizione si dà con `className` e il testo le passa sopra. La usano gli indicatori dei due cruscotti e i riquadri di «Preparazione al controllo». Non in un elenco di righe: lì resta l'icona piccola.
+
+### Barra di scorrimento sottile (F-270)
+
+`scorrimento-fine`: un filo di 4 px semitrasparente, un po' più visibile al passaggio. Per ciò che scorre dentro un riquadro (menu laterale, finestre); la pagina tiene la barra del browser. Il colore si cambia con `--filo-colore`.
+
+### Anteprima di un file (F-270)
+
+`AnteprimaFile`, per ogni file del programma. Il documento si apre alla dimensione reale (100%), o più piccolo se non ci sta in larghezza; un'etichetta si apre ingrandita, al massimo il doppio; un'immagine si vede tutta. Le pagine di un PDF stanno una sotto l'altra e si disegnano man mano che si scorre.
+
+- **Zoom dal 25% al 400%** in tutti e due i versi: pulsanti, elenco delle percentuali con «Adatta alla larghezza» e «Pagina intera», Ctrl e rotella. Il punto che si sta guardando resta fermo. Regole in `componenti/anteprima/zoom.ts`.
+- Mai scegliere uno zoom iniziale che ingrandisce un documento A4: chi apre deve vedere la pagina, non un suo angolo.
+
+### Stampa di una parte della pagina (F-270)
+
+Etichette, report di un richiamo, avviso al pubblico, statistiche, testo di un documento: la parte da stampare ha `data-stampa`, e si stampa con `stampaSola()` o, per un foglio che compare già pronto, con `useStampaAppenaPronta()` (`componenti/stampa.ts`). In stampa il resto della pagina non c'è (`display: none` in `stili.css`). Mai nasconderlo con `visibility`: continua a occupare posto e dopo l'etichetta escono pagine bianche.
+
 ## Illustrazioni (F-262)
 
 `apps/web/src/componenti/illustrazioni/`: dieci soggetti disegnati a mano come componenti React (termometro e frigorifero, lavagna dei controlli, documenti, etichetta con QR, scudo del piano, persone, calendario; da F-263 il modello con il segno della copia, la stampante e il foglio con la matita), 160×120, senza marchi né testi.
@@ -201,6 +228,10 @@ stato nell'URL restano come lì.
 ### Regole imparate facendo le pagine
 
 - Elenchi semplici: ricerca e stato nell'URL con `useRicercaElenco` (`pagine/ricerca-elenco.ts`).
+  La freccia `Indietro` di una scheda riporta l'elenco con gli stessi filtri (`ultima-ricerca.ts`).
+- Un riepilogo in testa a una checklist è anche il suo filtro: pulsanti `aria-pressed`, il più
+  grande è quello da cui cominciare. Dentro, prima ciò che richiede attenzione; lo stato della
+  maggioranza non ha un'etichetta in vista. Esempio: `PaginaPreparazioneControllo.tsx`.
 - I campi data nella barra hanno `md:w-36`: più stretti, l'etichetta va a capo.
 - Restano in pagina i testi che dicono che cosa la legge chiede o non chiede; le fonti e il resto
   delle spiegazioni stanno in `Aiuto`.
@@ -222,16 +253,21 @@ stato nell'URL restano come lì.
 - I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
   cruscotti.
 
-### Pannello o pagina
+### Pannello, finestra o pagina
 
 - **Pannello normale** (520 px): fino a una decina di campi in una colonna, o il dettaglio di una voce
   che si guarda senza lasciare l'elenco.
 - **Pannello largo** (880 px): un modulo con due parti che si compilano guardandosi (i dati del lotto
   e i lotti consumati). Due colonne da 1024 px, una sotto.
+- **Finestra** (`Finestra`, aperta da `componenti/FinestraProgramma.tsx`): ciò che non appartiene
+  all'azienda in cui si sta lavorando, cioè profilo, clienti del consulente, nuova azienda, termini
+  e privacy. Vedi sotto.
 - **Pagina**: ciò che ha un indirizzo da condividere (la scheda del lotto aperta dal QR, una non
   conformità), che si compila in più volte, o che a sua volta apre elenchi e moduli.
 - Mai un pannello sopra un altro pannello: una conferma si chiede dentro (`chiedeElimina` in
   `DettaglioLottoProduzione.tsx`), mai con `window.confirm`.
+- Chiudendo un pannello con qualcosa di scritto, o dopo aver spostato, aggiunto o tolto una riga,
+  `PannelloModulo` chiede conferma. La chiusura è animata (`packages/ui/src/uscita.ts`).
 - Il pannello si monta quando si apre (`{nuovo ? <NuovoLotto … /> : null}`): ogni apertura parte
   pulita. Salvato, si chiude e la conferma compare in pagina.
 
@@ -262,7 +298,21 @@ stato nell'URL restano come lì.
 </ContenitorePagina>
 ```
 
-**E2E.** Il modulo si cerca dopo il clic su «Nuovo …»; dopo il salvataggio il pannello è chiuso e la
+### Finestra sopra il programma
+
+- **Niente barre sopra e sotto:** il contenuto parte subito e occupa tutto, con la sola X
+  nell'angolo. Sul telefono è a tutto schermo. Contenuto in `CorpoFinestra`, o in colonne che
+  scorrono ognuna per conto suo (il profilo: chi sei e indice a sinistra, una sezione a destra).
+- **Sta nell'indirizzo** della pagina che c'è sotto (`?finestra=profilo`, `src/finestre.ts`): il
+  tasto indietro la chiude, un ricaricamento la riapre, la pagina sotto non si muove. Si apre con
+  `LinkFinestra`. Gli indirizzi `/profilo`, `/clienti` e `/crea-azienda` ci portano da soli; chi
+  non ha ancora un'azienda vede la pagina semplice.
+- **Una nuova finestra:** un nome in `FINESTRE`, una riga in `CONTENUTI` (`FinestraProgramma.tsx`).
+  La pagina usa `useInFinestra()` per non disegnare la sua scheda né «Torna all'app».
+- **Termini e privacy** stanno solo nella pagina Impostazioni. Restano accanto all'invio dove si
+  accettano (registrazione e nuova azienda, in un'altra scheda) e nell'avviso dei cookie.
+
+**E2E.** Il profilo si apre con `apriProfilo(page, sezione)` di `e2e/test/fixture.ts`. Il modulo si cerca dopo il clic su «Nuovo …»; dopo il salvataggio il pannello è chiuso e la
 conferma è in pagina (`page.getByText`, non dentro il modulo). Il dettaglio è un `dialog` con il nome
 della voce. Sul telefono i filtri stanno dietro «Filtri».
 
@@ -310,6 +360,8 @@ Regole: colori solo dai token, segni SVG senza colori propri (`controlli.test.ts
 | `RiquadroIcona` (`colore`: azzurro · acciaio · ambra · rosso; `dimensione`: piccolo 32 · normale 38 · grande 44 px) — F-262 | Icona lucide in un quadrato arrotondato dal fondo tenue. Il colore dice **di che cosa si parla** (controlli, magazzino e calendario, scadenze, non conformità), non come sta: lo stato resta a `IndicatoreStato` |
 | `Segmenti` (`etichetta`, `opzioni`, `valore`, `onCambia`) — F-262 | Scelta di una vista tra poche (Oggi · 7 giorni · 30 giorni): gruppo di pulsanti `aria-pressed`, 48 px su telefono |
 | `PannelloLaterale` (`larghezza`, `nonSalvato`, `testi`), `CorpoPannello`, `BarraPannello` — F-270 | Moduli «Nuovo …» e dettagli aperti da un elenco; nelle pagine di solito tramite `PannelloModulo`. `Dialogo` resta per le finestre ampie al centro (anteprime, emergenza) |
+| `Finestra` (`misura`: ampia · media · stretta; `nonSalvato`, `testi`), `CorpoFinestra`, `useInFinestra()` — F-270 | Finestra grande sopra il programma, senza barre. Nelle pagine si apre con `LinkFinestra` |
+| `IconaSfondo` (`colore`, `className`) — F-270 | Icona grande in trasparenza sullo sfondo di una card |
 | `Suggerimento` (`titolo`, `testo`) — F-270 | Spiegazione di un pulsante a icona |
 | `Comparsa` (`id`, `ancora`, `etichetta`, `allinea`) — F-270 | Pannellino che si apre da un pulsante: filtri, aiuto, menu |
 | `Scheletro` (`className` con le misure) — F-262 | Sagoma al posto di un numero, una riga o un grafico che sta arrivando |
