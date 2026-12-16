@@ -10,10 +10,10 @@ import { useSedeCorrente } from '../api/sede-corrente.js';
 import { gruppiVisibili, sezioniVisibili, voceDelPercorso } from '../menu.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
-import { LinkLegali } from '../pagine/legale/comune.js';
 import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
+import { FinestraProgramma } from './FinestraProgramma.js';
 import { MenuProfilo } from './MenuProfilo.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { PulsanteEmergenza } from './PulsanteEmergenza.js';
@@ -76,7 +76,7 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-2">
+        <div className="scorrimento-fine mr-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-2 pl-2.5 [--filo-colore:var(--color-barra-testo)] [scrollbar-gutter:stable]">
           <Link
             to="/t/$tenantId"
             params={{ tenantId }}
@@ -234,7 +234,8 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
  * Layout dell'app (F-200, guscio F-261). Dentro un'azienda (`/t/$tenantId/…`): su desktop barra
  * laterale a sezioni e barra in alto in vetro con ricerca, emergenza, ispezione, notifiche e
  * utente; su telefono barra in alto blu con azienda e sede e barra inferiore a cinque voci.
- * Fuori (accesso, creazione azienda, profilo, clienti): il nome dell'app e, se c'è, l'utente.
+ * Fuori (accesso, creazione della prima azienda, pagine pubbliche): il nome dell'app e, se c'è,
+ * l'utente.
  */
 export function Shell() {
   const { t } = useTranslation('comune');
@@ -314,16 +315,14 @@ export function Shell() {
               </>
             )}
             <Outlet />
-            {/* F-083: nelle pagine di registrazione i link sono già sopra il tasto di invio. */}
-            {percorso === '/registrati' || percorso === PERCORSO_CREA_AZIENDA ? null : (
-              <LinkLegali className="mt-8 justify-center border-t border-bordo pt-2" />
-            )}
           </main>
           <BannerCookie />
         </div>
       </div>
 
       {tenantId ? <BarraInferiore tenantId={tenantId} /> : null}
+      {/* F-270: profilo, clienti, nuova azienda e testi legali, sopra la pagina in cui si è. */}
+      {tenantId ? <FinestraProgramma /> : null}
     </div>
   );
 }

@@ -278,7 +278,7 @@ describe('etichette interne (F-103)', () => {
       expect(stampa).toHaveBeenCalledTimes(1);
     });
     expect(document.querySelectorAll('[data-foglio-etichette] > div')).toHaveLength(3);
-    expect(document.body.classList.contains('print:invisible')).toBe(true);
+    expect(document.body.classList.contains('stampa-sola')).toBe(true);
     // F-145: «Stampa di nuovo» registra una ristampa con le stesse copie e lo stesso formato.
     fireEvent.click(screen.getByRole('button', { name: 'Stampa di nuovo' }));
     await screen.findByText('Ristampa registrata (etichette: 3).');

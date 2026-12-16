@@ -138,10 +138,22 @@ for (const schema of ['light', 'dark'] as const) {
         '/procedure', // F-231
         '/documenti/manuale/autocontrollo', // F-210
         '/cultura', // F-233
-        '/profilo', // F-247 (scelta del tema)
       ]) {
-        await pronta(page, p === '/profilo' ? p : `${t}${p}`);
+        await pronta(page, `${t}${p}`);
         await controlla(p || '/oggi');
+      }
+      // F-270: le finestre sopra la pagina; il profilo ha anche la scelta del tema (F-247).
+      for (const finestra of ['profilo', 'crea-azienda', 'termini']) {
+        await page.goto(`${t}/altro?finestra=${finestra}`);
+        const dialogo = page.getByTestId('finestra');
+        await expect(dialogo.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await controlla(`finestra ${finestra}`);
+        const indice = dialogo.getByRole('navigation', { name: 'Sezioni del profilo' });
+        for (const voce of await indice.getByRole('button').all()) {
+          await voce.click();
+          await controlla(`finestra ${finestra}, ${(await voce.textContent()) ?? ''}`);
+        }
       }
       await pronta(page, `${t}/nc`);
       await page.getByRole('link', { name: /Guarnizione del frigo latticini/ }).click();

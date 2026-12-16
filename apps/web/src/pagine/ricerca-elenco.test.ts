@@ -1,30 +1,50 @@
+/** F-270: ricerca e filtri degli elenchi nell'indirizzo. */
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { ricercaFinestra } from '../finestre.js';
+import { ricercaStatistiche } from './lotti/ricerca.js';
 import { ricercaElenco, useRicercaElenco } from './ricerca-elenco.js';
 
-describe('ricerca degli elenchi nell\u2019URL (F-270)', () => {
-  it('tiene solo testo e stato, senza valori vuoti', () => {
-    expect(ricercaElenco({ cerca: 'sonda', stato: 'scaduto', altro: 1 })).toEqual({
-      cerca: 'sonda',
-      stato: 'scaduto',
+describe('ricercaElenco', () => {
+  it('tiene solo ciò che è scritto e scarta il resto', () => {
+    expect(ricercaElenco({ cerca: 'frigo', stato: 'scaduti', casella: true, altro: 1 })).toEqual({
+      cerca: 'frigo',
+      stato: 'scaduti',
+      casella: true,
     });
-    expect(ricercaElenco({ cerca: 145 })).toEqual({ cerca: '145' });
-    expect(ricercaElenco({ cerca: '  ', stato: '' })).toEqual({});
-    expect(ricercaElenco({ cerca: ['a'], stato: {} })).toEqual({});
+    expect(ricercaElenco({ cerca: '  ', stato: '', casella: 'true' })).toEqual({});
+    // Un numero scritto a mano nell'indirizzo resta cercabile.
+    expect(ricercaElenco({ cerca: 145, stato: { a: 1 } })).toEqual({ cerca: '145' });
   });
 
-  it('parte dall\u2019URL e lo riscrive a ogni cambio', () => {
+  it('a ogni cambio aggiorna subito i filtri e riscrive l’indirizzo', () => {
     const scrivi = vi.fn();
-    const { result } = renderHook(() => useRicercaElenco({ cerca: 'frigo' }, scrivi));
-    expect(result.current.cerca).toBe('frigo');
+    const { result } = renderHook(() => useRicercaElenco({ cerca: 'sonda' }, scrivi));
+    expect(result.current).toMatchObject({ cerca: 'sonda', stato: '', casella: false });
     act(() => {
-      result.current.cambia({ stato: 'scaduto' });
+      result.current.cambia({ stato: 'tutti', casella: true });
     });
-    expect(scrivi).toHaveBeenLastCalledWith({ cerca: 'frigo', stato: 'scaduto' });
+    expect(result.current).toMatchObject({ cerca: 'sonda', stato: 'tutti', casella: true });
+    expect(scrivi).toHaveBeenLastCalledWith({ cerca: 'sonda', stato: 'tutti', casella: true });
     act(() => {
-      result.current.cambia({ cerca: '' });
+      result.current.cambia({ cerca: '', stato: '', casella: false });
     });
-    expect(scrivi).toHaveBeenLastCalledWith({ stato: 'scaduto' });
-    expect(result.current.cerca).toBe('');
+    expect(scrivi).toHaveBeenLastCalledWith({});
+  });
+});
+
+describe('ricercaStatistiche', () => {
+  it('periodo rapido o due date, mai insieme; i valori sconosciuti si ignorano', () => {
+    const date = { dal: '2026-11-01', al: '2026-11-30' };
+    expect(ricercaStatistiche({ ...date })).toEqual(date);
+    expect(ricercaStatistiche({ periodo: 'inventato', tipo: 'inventato' })).toEqual({});
+  });
+});
+
+describe('ricercaFinestra', () => {
+  it('accetta solo le finestre che esistono', () => {
+    expect(ricercaFinestra({ finestra: 'profilo' })).toEqual({ finestra: 'profilo' });
+    expect(ricercaFinestra({ finestra: 'altro' }).finestra).toBeUndefined();
+    expect(ricercaFinestra({})).toEqual({});
   });
 });

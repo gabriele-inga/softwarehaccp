@@ -22,6 +22,7 @@ import {
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { ModuloContenitore } from './ModuloContenitore.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/rifiuti');
 
@@ -39,7 +40,11 @@ export function PaginaRifiuti() {
   });
   const contesto = useQuery(queryContesto(tenantId));
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [aperto, setAperto] = useState<ContenitoreRifiuti | 'nuovo' | null>(null);
   const [salvato, setSalvato] = useState(false);
   const contenitori = elenco.data?.contenitori;
@@ -91,7 +96,13 @@ export function PaginaRifiuti() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('spiegazione')}</p>

@@ -25,14 +25,16 @@ test('Documenti: archivio, scadenze, nuovo documento', async ({ page }, info) =>
   await page.getByRole('link', { name: 'Torna ai documenti' }).click();
   await page.getByRole('link', { name: 'Nuovo documento' }).click();
   const titolo = `Attestato corso (${info.project.name})`;
-  await page.getByLabel('Titolo').fill(titolo);
-  await page.getByLabel('Categoria').selectOption({ label: 'Procedure' });
-  await page.getByLabel('File (PDF o immagine)').setInputFiles({
+  // F-270: sotto il pannello resta l'elenco con i suoi filtri («Cerca per titolo»).
+  const modulo = page.getByRole('dialog', { name: 'Nuovo documento' });
+  await modulo.getByLabel('Titolo').fill(titolo);
+  await modulo.getByLabel('Categoria').selectOption({ label: 'Procedure' });
+  await modulo.getByLabel('File (PDF o immagine)').setInputFiles({
     name: 'attestato.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from('%PDF-1.4\nattestato di prova'),
   });
-  await page.getByRole('button', { name: 'Salva il documento' }).click();
+  await modulo.getByRole('button', { name: 'Salva il documento' }).click();
   await expect(page.getByRole('heading', { level: 1, name: titolo })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Apri attestato.pdf' })).toBeVisible();
 

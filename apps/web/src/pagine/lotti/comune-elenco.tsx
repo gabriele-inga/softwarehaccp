@@ -116,16 +116,3 @@ export function ContenutoVoce({
     </>
   );
 }
-
-/** Classe aggiunta al body durante la stampa: resta visibile solo ciò che ha `print:visible`. */
-const CLASSE_BODY_STAMPA = 'print:invisible';
-
-/** Stampa solo il report o la tabella della pagina, senza guscio, filtri e comandi. */
-export function stampaSoloContenuto() {
-  document.body.classList.add(CLASSE_BODY_STAMPA);
-  try {
-    window.print();
-  } finally {
-    document.body.classList.remove(CLASSE_BODY_STAMPA);
-  }
-}

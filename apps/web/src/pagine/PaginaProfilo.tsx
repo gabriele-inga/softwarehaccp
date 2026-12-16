@@ -1,17 +1,8 @@
-import {
-  Avviso,
-  classi,
-  ContenitorePagina,
-  IntestazionePagina,
-  Pulsante,
-  RiquadroIcona,
-  type ColoreRiquadro,
-} from '@haccp/ui';
+import { Avviso, classi, Pulsante } from '@haccp/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   Bell,
-  BellRing,
   Building2,
   Download,
   History,
@@ -19,7 +10,7 @@ import {
   Palette,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api/client.js';
 import { querySessione } from '../api/query.js';
@@ -27,6 +18,7 @@ import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { SceltaTema } from '../componenti/SceltaTema.js';
 import { ApriFile } from '../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl, urlApi } from '../componenti/anteprima/sorgenti.js';
+import { useDesktop } from '../componenti/useDesktop.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
@@ -34,39 +26,15 @@ import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
 import { NotifichePush } from './push/NotifichePush.js';
 // ── fine corsia B ──
 
-/** Sezioni della pagina, nell'ordine in cui compaiono e nell'indice a lato. */
-const SEZIONI = ['accesso', 'aspetto', 'notifiche', 'accessi', 'dati'] as const;
-type IdSezione = (typeof SEZIONI)[number];
-
-const ancora = (id: IdSezione) => `profilo-${id}`;
-
-/**
- * Una sezione del profilo: scheda con il riquadro dell'icona a sinistra e il contenuto a destra.
- * Il titolo lo porta il contenuto (i riquadri esistenti hanno già il loro), così non si ripete.
- */
-function Sezione({
-  id,
-  Icona,
-  colore = 'acciaio',
-  children,
-}: {
-  id?: IdSezione;
-  Icona: LucideIcon;
-  colore?: ColoreRiquadro;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      id={id ? ancora(id) : undefined}
-      className="flex scroll-mt-24 items-start gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-    >
-      <RiquadroIcona colore={colore} dimensione="grande" className="hidden sm:flex">
-        <Icona />
-      </RiquadroIcona>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
-  );
-}
+/** Sezioni del profilo, nell'ordine dell'indice. */
+const SEZIONI = [
+  { id: 'accesso', Icona: KeyRound },
+  { id: 'aspetto', Icona: Palette },
+  { id: 'notifiche', Icona: Bell },
+  { id: 'accessi', Icona: History },
+  { id: 'dati', Icona: Download },
+] as const satisfies readonly { id: string; Icona: LucideIcon }[];
+type IdSezione = (typeof SEZIONI)[number]['id'];
 
 /**
  * Cambio della password (collaudo M-07) con il collegamento monouso via email, lo stesso di
@@ -107,140 +75,154 @@ function CambioPassword({ email }: { email: string }) {
   );
 }
 
+/** Dati personali da scaricare (F-124). */
+function DatiPersonali() {
+  const { t } = useTranslation('profilo');
+  const { t: tAnteprima } = useTranslation('anteprima');
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
+      <h2 id="titolo-dati-personali" className="text-titolo-sezione">
+        {t('datiPersonali')}
+      </h2>
+      <p className="text-sm text-neutro-600">{t('spiegazioneDatiPersonali')}</p>
+      <ApriFile
+        sorgente={sorgenteUrl(tAnteprima('nomi.datiPersonali'), urlApi('/me/dati-personali'))}
+        className="min-h-tocco self-start content-center text-left font-medium text-accento underline"
+      >
+        {t('scaricaDatiPersonali')}
+      </ApriFile>
+    </section>
+  );
+}
+
 /**
  * F-130 (docs/07 `/profilo`): dati dell'account, notifiche, ultimi accessi e dati personali.
  * F-247: aspetto (tema chiaro, scuro o come il sistema), salvato su questo dispositivo.
  * F-236: la verifica in due passaggi è il codice via email chiesto al login (scelta per ruolo
  * dall'Amministratore dell'azienda): non c'è nulla da attivare o gestire qui.
- * F-264: pagina a sezioni, con la scheda di chi sei e l'indice a lato su desktop, e il cambio
- * della password.
+ * F-270: contenuto della finestra del profilo. Su desktop a sinistra chi sei e l'indice, a destra
+ * una sezione alla volta; sul telefono le sezioni sono una sotto l'altra.
  */
-export function PaginaProfilo() {
+export function Profilo() {
   const { t } = useTranslation(['profilo', 'menu']);
-  const { t: tAnteprima } = useTranslation('anteprima');
+  const desktop = useDesktop();
+  const [scelta, setScelta] = useState<IdSezione>('accesso');
   const sessione = useQuery(querySessione);
-
-  if (sessione.isPending) return null;
-  if (!sessione.data) {
-    return (
-      <RiquadroAccesso titolo={t('titolo')} introduzione={t('serveAccesso')}>
-        <Link
-          to="/accedi"
-          search={{ ritorno: '/profilo' }}
-          className="min-h-tocco content-center font-medium text-accento underline"
-        >
-          {t('vaiAccesso')}
-        </Link>
-      </RiquadroAccesso>
-    );
-  }
+  if (!sessione.data) return null;
   const { utente, membership } = sessione.data;
   const nomeCompleto = [utente.nome, utente.cognome].filter(Boolean).join(' ');
   const sigla = `${utente.nome.charAt(0)}${utente.cognome?.charAt(0) ?? ''}`.toUpperCase();
 
+  const contenuti: Record<IdSezione, ReactNode> = {
+    accesso: <CambioPassword email={utente.email} />,
+    aspetto: <SceltaTema />,
+    notifiche: (
+      <>
+        <PreferenzeNotifiche />
+        {/* ── corsia B ── */}
+        <NotifichePush />
+        {/* ── fine corsia B ── */}
+      </>
+    ),
+    accessi: <MieiAccessi />,
+    dati: <DatiPersonali />,
+  };
+
   return (
-    <ContenitorePagina larghezza="larga">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('sottotitolo')} />
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <section
-            aria-labelledby="titolo-chi-sei"
-            className="flex flex-col gap-4 rounded-lg bg-superficie p-4 shadow-scheda"
+    <div className="scorrimento-fine flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain md:flex-row md:overflow-hidden">
+      <section
+        aria-label={t('chiSei')}
+        className="scorrimento-fine flex shrink-0 flex-col gap-4 bg-primario/6 p-4 md:w-72 md:overflow-y-auto md:p-5"
+      >
+        <h1
+          data-autofocus-riserva=""
+          tabIndex={-1}
+          className="pr-10 text-titolo-sezione outline-none focus-visible:outline-none md:pr-0"
+        >
+          {t('titolo')}
+        </h1>
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-barra-bordo to-barra text-base font-bold text-barra-testo"
           >
-            <div className="flex items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex size-14 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-barra-bordo to-barra text-lg font-bold text-barra-testo"
-              >
-                {sigla}
-              </span>
-              <h2 id="titolo-chi-sei" className="min-w-0 text-titolo-sezione">
-                {t('chiSei')}
-              </h2>
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-neutro-600">{t('nome')}</dt>
-              <dd className="font-medium">{nomeCompleto}</dd>
-              <dt className="text-neutro-600">{t('email')}</dt>
-              <dd className="font-medium break-all">{utente.email}</dd>
-            </dl>
-            {membership.length > 0 ? (
-              <div className="flex flex-col gap-2 border-t border-primario/10 pt-3">
-                <h3 className="text-sm font-semibold text-neutro-600">{t('aziende')}</h3>
-                <ul className="flex flex-col gap-2">
-                  {membership.map((m) => (
-                    <li key={m.tenantId} className="flex items-start gap-2 text-sm">
-                      <Building2
-                        aria-hidden="true"
-                        className="mt-0.5 size-4 shrink-0 text-neutro-600"
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="font-medium">{m.ragioneSociale}</span>
-                        <span className="text-neutro-600">{t(`menu:ruoli.${m.ruolo}`)}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </section>
-
-          <nav
-            aria-label={t('indice.titolo')}
-            className="hidden flex-col rounded-lg bg-superficie p-2 shadow-scheda lg:flex"
-          >
-            {SEZIONI.map((id) => (
-              <a
-                key={id}
-                href={`#${ancora(id)}`}
-                className={classi(
-                  'flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-neutro-700',
-                  'hover:bg-superficie-tenue/70 hover:text-neutro-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento',
-                )}
-              >
-                {t(`indice.${id}`)}
-              </a>
-            ))}
+            {sigla}
+          </span>
+          <div className="min-w-0 text-sm">
+            <p className="font-semibold">{nomeCompleto}</p>
+            <p className="break-all text-neutro-600">{utente.email}</p>
+          </div>
+        </div>
+        {desktop ? (
+          <nav aria-label={t('indice.titolo')}>
+            <ul className="-mx-2 flex flex-col gap-0.5">
+              {SEZIONI.map(({ id, Icona }) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-current={scelta === id ? 'true' : undefined}
+                    onClick={() => {
+                      setScelta(id);
+                    }}
+                    className={classi(
+                      'flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-neutro-700 hover:bg-superficie/60 hover:text-neutro-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento',
+                      scelta === id &&
+                        'bg-superficie font-semibold text-neutro-900 shadow-voce-attiva hover:bg-superficie',
+                    )}
+                  >
+                    <Icona aria-hidden="true" className="size-4.5 shrink-0 text-neutro-600" />
+                    {t(`indice.${id}`)}
+                  </button>
+                </li>
+              ))}
+            </ul>
           </nav>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <Sezione id="accesso" Icona={KeyRound} colore="azzurro">
-            <CambioPassword email={utente.email} />
-          </Sezione>
-          <Sezione id="aspetto" Icona={Palette}>
-            <SceltaTema />
-          </Sezione>
-          <Sezione id="notifiche" Icona={Bell} colore="ambra">
-            <PreferenzeNotifiche />
-          </Sezione>
-          {/* ── corsia B ── */}
-          <Sezione Icona={BellRing} colore="ambra">
-            <NotifichePush />
-          </Sezione>
-          {/* ── fine corsia B ── */}
-          <Sezione id="accessi" Icona={History}>
-            <MieiAccessi />
-          </Sezione>
-          <Sezione id="dati" Icona={Download}>
-            <section className="flex flex-col gap-2" aria-labelledby="titolo-dati-personali">
-              <h2 id="titolo-dati-personali" className="text-titolo-sezione">
-                {t('datiPersonali')}
-              </h2>
-              <p className="text-sm text-neutro-600">{t('spiegazioneDatiPersonali')}</p>
-              <ApriFile
-                sorgente={sorgenteUrl(
-                  tAnteprima('nomi.datiPersonali'),
-                  urlApi('/me/dati-personali'),
-                )}
-                className="min-h-tocco self-start content-center text-left font-medium text-accento underline"
-              >
-                {t('scaricaDatiPersonali')}
-              </ApriFile>
-            </section>
-          </Sezione>
-        </div>
+        ) : null}
+        {membership.length > 0 ? (
+          <div className="flex flex-col gap-2 md:mt-auto md:border-t md:border-primario/10 md:pt-4">
+            <h2 className="text-xs font-bold tracking-[0.08em] text-neutro-600 uppercase">
+              {t('aziende')}
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {membership.map((m) => (
+                <li key={m.tenantId} className="flex items-start gap-2 text-sm">
+                  <Building2
+                    aria-hidden="true"
+                    className="mt-0.5 size-4 shrink-0 text-neutro-600"
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium">{m.ragioneSociale}</span>
+                    <span className="text-neutro-600">{t(`menu:ruoli.${m.ruolo}`)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+      <div className="scorrimento-fine flex min-w-0 flex-1 flex-col gap-6 p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-md:divide-y max-md:divide-bordo max-md:*:pb-6 md:overflow-y-auto md:overscroll-contain md:p-5 md:pr-16 md:pl-8">
+        {SEZIONI.filter(({ id }) => !desktop || id === scelta).map(({ id }) => (
+          <div key={id} data-sezione={id} className="flex flex-col gap-6">
+            {contenuti[id]}
+          </div>
+        ))}
       </div>
-    </ContenitorePagina>
+    </div>
+  );
+}
+
+/** `/profilo` senza una sessione (es. da un'email): con la sessione si apre la finestra. */
+export function PaginaProfilo() {
+  const { t } = useTranslation('profilo');
+  return (
+    <RiquadroAccesso titolo={t('titolo')} introduzione={t('serveAccesso')}>
+      <Link
+        to="/accedi"
+        search={{ ritorno: '/profilo' }}
+        className="min-h-tocco content-center font-medium text-accento underline"
+      >
+        {t('vaiAccesso')}
+      </Link>
+    </RiquadroAccesso>
   );
 }

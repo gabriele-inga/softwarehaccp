@@ -6,7 +6,7 @@ import {
   type DatiAutovalutazione,
 } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -167,10 +167,28 @@ describe('preparazione al controllo', () => {
       ),
     ).toBeDefined();
 
-    // F-270: tutte le voci, nell'ordine della checklist, divise in quattro argomenti.
+    // F-270: tutte le voci, divise in quattro argomenti; in ogni argomento prima ciò che è da
+    // guardare, poi nell'ordine della checklist.
+    const ordine = ['da_guardare', 'a_mano', 'dati_presenti', 'non_visibile'];
+    const elenchi = [...document.querySelectorAll('ul:has(> li[data-voce])')].map((ul) =>
+      [...ul.querySelectorAll<HTMLElement>('li[data-voce]')].map((li) => ({
+        voce: li.dataset['voce'] ?? '',
+        posto: ordine.indexOf(li.dataset['stato'] ?? ''),
+      })),
+    );
+    expect(elenchi).toHaveLength(4);
     expect(
-      [...document.querySelectorAll('li[data-voce]')].map((x) => x.getAttribute('data-voce')),
-    ).toEqual([...VOCI_AUTOVALUTAZIONE]);
+      elenchi
+        .flat()
+        .map((x) => x.voce)
+        .sort(),
+    ).toEqual([...VOCI_AUTOVALUTAZIONE].sort());
+    const posto = (v: string) => VOCI_AUTOVALUTAZIONE.findIndex((x) => x === v);
+    for (const elenco of elenchi) {
+      expect(elenco).toEqual(
+        [...elenco].sort((a, b) => a.posto - b.posto || posto(a.voce) - posto(b.voce)),
+      );
+    }
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Piano e impresa',
       'Controlli, pulizie e attrezzature',
@@ -244,5 +262,26 @@ describe('preparazione al controllo', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+  });
+
+  it('F-270: i riquadri in testa contano le voci e filtrano la pagina', async () => {
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/preparazione-controllo`);
+    const riepilogo = within(await screen.findByRole('group', { name: /Riepilogo/ }));
+    const voci = () => [...document.querySelectorAll<HTMLElement>('li[data-voce]')];
+    const guardare = voci().filter((li) => li.dataset['stato'] === 'da_guardare').length;
+    expect(guardare).toBeGreaterThan(0);
+    const pulsante = riepilogo.getByRole('button', {
+      name: new RegExp(`^${guardare}\\b.*guardare`),
+    });
+    expect(pulsante.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pulsante);
+    expect(pulsante.getAttribute('aria-pressed')).toBe('true');
+    expect(voci()).toHaveLength(guardare);
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ stato: 'da_guardare' });
+    });
+    fireEvent.click(pulsante);
+    expect(voci()).toHaveLength(VOCI_AUTOVALUTAZIONE.length);
   });
 });

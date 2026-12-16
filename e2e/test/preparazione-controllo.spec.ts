@@ -37,9 +37,10 @@ test('Preparazione al controllo: voci dai dati, link e stati neutri', async ({ p
     'Documentazione aggiornata',
   ])
     await expect(page.getByRole('heading', { name: titolo })).toBeVisible();
+  // F-270: lo stato sta accanto al titolo; «Dati presenti» è solo per chi ascolta la pagina.
   for (const v of await voci.all()) {
-    const stato = (await v.locator('[data-tono]').first().innerText()).trim();
-    expect(STATI).toContain(stato);
+    const stato = await v.getByRole('heading').locator('+ *').textContent();
+    expect(STATI).toContain(stato?.trim());
   }
   // Dai dati demo: almeno una NC aperta ⇒ "Da guardare" con il motivo.
   const nc = page.locator('li[data-voce="nc_registrate"]');

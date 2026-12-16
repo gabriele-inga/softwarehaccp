@@ -1,10 +1,10 @@
 import type { ContenutoTesto } from '@haccp/shared';
 import { IntestazioneScheda, Pulsante, Scheda } from '@haccp/ui';
+import { stampaSola } from '../../componenti/stampa.js';
 import { Printer } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnteprimaTesto } from './AnteprimaTesto.js';
-import { stampaAnteprima } from './stampa.js';
 
 /**
  * F-270: chi scrive ha l'editor a sinistra e, da 1024 px, i dati e l'anteprima fermi a destra. Sul
@@ -55,13 +55,13 @@ export function RiquadroAnteprima({
           titolo={t('anteprima')}
           className="items-center print:hidden"
           azioni={
-            <Pulsante variante="secondario" onClick={stampaAnteprima}>
+            <Pulsante variante="secondario" onClick={stampaSola}>
               <Printer aria-hidden="true" className="size-4" />
               {t('stampa')}
             </Pulsante>
           }
         />
-        <div className="border-t border-primario/10 pt-4 print:visible print:absolute print:inset-x-0 print:top-0 print:border-0 print:pt-0">
+        <div data-stampa className="border-t border-primario/10 pt-4 print:border-0 print:pt-0">
           <AnteprimaTesto titolo={titolo} contenuto={contenuto} tenantId={tenantId} />
         </div>
       </Scheda>

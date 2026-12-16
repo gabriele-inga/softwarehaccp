@@ -51,7 +51,7 @@ export function PaginaCreaAzienda() {
       {crea.error ? <AvvisoErrore errore={crea.error} /> : null}
       <form noValidate onSubmit={invia} className="flex flex-col gap-4">
         <CampiAzienda errori={errori} />
-        <LinkLegali introduzione />
+        <LinkLegali />
         <InviaModulo
           inCorso={crea.isPending}
           testo={t('crea')}

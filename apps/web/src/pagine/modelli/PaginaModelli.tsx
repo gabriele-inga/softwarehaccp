@@ -1,4 +1,4 @@
-import { TIPI_MODELLO, type ModelloRegistro, type TipoModello } from '@haccp/shared';
+import { TIPI_MODELLO, type ModelloRegistro } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -16,6 +16,7 @@ import { IllustrazioneModelli } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { EditorModello } from './EditorModello.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/modelli');
 
@@ -30,8 +31,12 @@ export function PaginaModelli() {
   const modelli = useQuery(queryModelli(tenantId));
   const contesto = useQuery(queryContesto(tenantId));
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
-  const [cerca, setCerca] = useState('');
-  const [tipo, setTipo] = useState<TipoModello | ''>('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
+  const tipo = TIPI_MODELLO.find((x) => x === filtri.stato) ?? '';
   const [aperto, setAperto] = useState<ModelloRegistro | 'nuovo' | null>(null);
   const [salvato, setSalvato] = useState(false);
   const tutti = modelli.data?.modelli;
@@ -67,14 +72,20 @@ export function PaginaModelli() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           <FiltroBarra etichetta={t('tipoModello')}>
             <Selezione
               className="md:w-56"
               value={tipo}
               onChange={(e) => {
-                setTipo(e.target.value as TipoModello | '');
+                filtri.cambia({ stato: e.target.value });
               }}
             >
               <option value="">{t('tuttiITipi')}</option>
@@ -88,7 +99,7 @@ export function PaginaModelli() {
         }
         filtriAttivi={tipo ? 1 : 0}
         onTogliFiltri={() => {
-          setTipo('');
+          filtri.cambia({ stato: '' });
         }}
         aiuto={
           <Aiuto argomento={t('titolo')}>

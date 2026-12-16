@@ -1,4 +1,4 @@
-import type { AttivitaPulizie, VocePulizie } from '@haccp/shared';
+import { ATTIVITA_PULIZIE, type VocePulizie } from '@haccp/shared';
 import {
   ContenitorePagina,
   IndicatoreStato,
@@ -31,6 +31,7 @@ import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { testoProdotto } from '../prodotti-pulizia/DettaglioProdotto.js';
 import { ModuloVoce } from './ModuloVoce.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/piano-pulizie');
 
@@ -49,8 +50,12 @@ export function PaginaPianoPulizie() {
   });
   const contesto = useQuery(queryContesto(tenantId));
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
-  const [cerca, setCerca] = useState('');
-  const [attivita, setAttivita] = useState<AttivitaPulizie | ''>('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
+  const attivita = ATTIVITA_PULIZIE.find((x) => x === filtri.stato) ?? '';
   const [aperta, setAperta] = useState<VocePulizie | 'nuova' | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
 
@@ -148,14 +153,20 @@ export function PaginaPianoPulizie() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           <FiltroBarra etichetta={t('attivita')}>
             <Selezione
               className="md:w-44"
               value={attivita}
               onChange={(e) => {
-                setAttivita(e.target.value as AttivitaPulizie | '');
+                filtri.cambia({ stato: e.target.value });
               }}
             >
               <option value="">{t('tutteAttivita')}</option>
@@ -166,7 +177,7 @@ export function PaginaPianoPulizie() {
         }
         filtriAttivi={attivita ? 1 : 0}
         onTogliFiltri={() => {
-          setAttivita('');
+          filtri.cambia({ stato: '' });
         }}
         azioni={[
           [

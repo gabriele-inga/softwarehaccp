@@ -13,6 +13,7 @@ import {
 } from '../../api/richiamo.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
+import { stampaSola } from '../../componenti/stampa.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
@@ -20,12 +21,7 @@ import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco
 import { IllustrazioneEtichetta } from '../../componenti/illustrazioni/index.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
-import {
-  classeVoceCollegata,
-  ContenutoVoce,
-  ModuloRicerca,
-  stampaSoloContenuto,
-} from './comune-elenco.js';
+import { classeVoceCollegata, ContenutoVoce, ModuloRicerca } from './comune-elenco.js';
 import { ApriNelRegistro, BloccoLotti, LottoBloccato } from './OperazioniRichiamo.js';
 import { data, giornoDi, Report, StatoLotto } from './ReportTracciabilita.js';
 
@@ -249,7 +245,7 @@ export function PaginaRichiamo() {
                   Icona: Printer,
                   etichetta: t('stampa'),
                   spiegazione: t('spiegazioneStampa'),
-                  onScegli: stampaSoloContenuto,
+                  onScegli: stampaSola,
                 },
               ],
               'lottoId' in origine

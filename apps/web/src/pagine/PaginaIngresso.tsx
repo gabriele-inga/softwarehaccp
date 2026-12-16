@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { PERCORSO_ACCESSO, PERCORSO_CREA_AZIENDA } from '../accesso.js';
 import { querySessione } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
-import { ultimaAzienda } from '../navigazione.js';
+import { aziendaPreferita } from '../navigazione.js';
 
 /**
  * `/` (F-125): smista verso l'accesso, la creazione della prima azienda o l'azienda usata
@@ -25,11 +25,7 @@ export function PaginaIngresso() {
     );
   }
   if (!data) return <Navigate to={PERCORSO_ACCESSO} search={{ ritorno: undefined }} replace />;
-  if (data.membership.length === 0) return <Navigate to={PERCORSO_CREA_AZIENDA} replace />;
-  const preferita = ultimaAzienda();
-  const tenantId =
-    data.membership.find((m) => m.tenantId === preferita)?.tenantId ??
-    data.membership[0]?.tenantId ??
-    '';
+  const tenantId = aziendaPreferita(data.membership);
+  if (!tenantId) return <Navigate to={PERCORSO_CREA_AZIENDA} replace />;
   return <Navigate to="/t/$tenantId" params={{ tenantId }} replace />;
 }

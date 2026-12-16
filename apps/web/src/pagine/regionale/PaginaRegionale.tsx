@@ -30,6 +30,7 @@ import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco
 import { AvvisoOk } from '../accesso/comune.js';
 import { CampoAllegato } from '../compila/CampoAllegato.js';
 import { nomeRegione, SceltaRegione, VoceAdempimento } from './comune.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/regione');
 
@@ -43,7 +44,11 @@ export function PaginaRegionale() {
   const { tenantId } = rotta.useParams();
   const contesto = useQuery(queryContesto(tenantId));
   const gestisce = contesto.data?.permessi.config_registri.livello === 'gestione';
-  const [tutti, setTutti] = useState(false);
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { casella: tutti } = filtri;
   const [nuovo, setNuovo] = useState(false);
   const [salvato, setSalvato] = useState(false);
   const profilo = useQuery(queryProfiloRegionale(tenantId, tutti));
@@ -78,7 +83,13 @@ export function PaginaRegionale() {
       {gestisce ? (
         <BarraStrumenti
           filtri={
-            <FiltroCasella etichetta={t('mostraDisattivati')} attivo={tutti} onCambia={setTutti} />
+            <FiltroCasella
+              etichetta={t('mostraDisattivati')}
+              attivo={tutti}
+              onCambia={(casella) => {
+                filtri.cambia({ casella });
+              }}
+            />
           }
           filtriAttivi={tutti ? 1 : 0}
           aiuto={aiuto}

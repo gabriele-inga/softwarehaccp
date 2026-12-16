@@ -8,20 +8,15 @@ import {
   type ReactNode,
 } from 'react';
 import { classi } from './classi.js';
+import { DomandaUscita, type TestiUscita } from './DomandaUscita.js';
 import { escDaGestire, useFinestraModale } from './finestra.js';
 import { Pulsante } from './Pulsante.js';
+import { animaUscita } from './uscita.js';
 
 /** Testi del pannello: le primitive non ne hanno di propri. */
-export interface TestiPannello {
+export interface TestiPannello extends TestiUscita {
   /** Nome del pulsante con la X. */
   chiudi: string;
-  /** Domanda mostrata se si chiude con dati non salvati, e che cosa succede. */
-  conferma: string;
-  spiegazione: string;
-  /** Torna al modulo. */
-  resta: string;
-  /** Chiude e perde i dati. */
-  esci: string;
 }
 
 export interface ProprietaPannelloLaterale {
@@ -52,7 +47,7 @@ export function useChiusuraPannello(): () => void {
 /**
  * F-270: pannello per i moduli «Nuovo …» e «Modifica …» e per i dettagli aperti da un elenco. Su
  * desktop scorre da destra, staccato dal bordo come la barra laterale; sul telefono sale dal
- * basso a tutto schermo. È un `<dialog>` modale come `Dialogo`: il resto della pagina è inerte,
+ * basso a tutto schermo; alla chiusura esce da dove è entrato (`animaUscita`). È un `<dialog>` modale come `Dialogo`: il resto della pagina è inerte,
  * Esc chiude, alla chiusura il focus torna al pulsante che l'ha aperto. Dentro vanno
  * `CorpoPannello` (che scorre) e `BarraPannello` (ferma in fondo), di solito in un `<form>` che
  * li contiene entrambi.
@@ -69,7 +64,7 @@ export function PannelloLaterale({
   children,
   className,
 }: ProprietaPannelloLaterale) {
-  const ref = useFinestraModale(aperto);
+  const ref = useFinestraModale(aperto, animaUscita);
   const id = useId();
   const [conferma, setConferma] = useState(false);
   // Il clic fuori conta solo se è anche cominciato fuori: chi seleziona un testo e rilascia il
@@ -171,38 +166,14 @@ export function PannelloLaterale({
             {children}
           </div>
           {conferma ? (
-            <div className="absolute inset-0 flex animate-dissolvenza flex-col justify-end bg-velo">
-              <div
-                role="alertdialog"
-                aria-labelledby={`${id}-conferma`}
-                aria-describedby={`${id}-spiegazione`}
-                className="flex animate-comparsa flex-col gap-3 rounded-t-xl bg-superficie px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pannello motion-reduce:animate-dissolvenza md:px-5"
-              >
-                <div className="flex flex-col gap-1">
-                  <p id={`${id}-conferma`} className="text-titolo-scheda">
-                    {testi.conferma}
-                  </p>
-                  <p id={`${id}-spiegazione`} className="text-sm text-neutro-600">
-                    {testi.spiegazione}
-                  </p>
-                </div>
-                <div className="flex flex-col justify-end gap-2 md:flex-row">
-                  <Pulsante variante="critico" onClick={chiediChiusura}>
-                    {testi.esci}
-                  </Pulsante>
-                  <Pulsante
-                    // La scelta che non perde nulla riceve il focus e resta la più vicina al pollice.
-                    autoFocus
-                    variante="secondario"
-                    onClick={() => {
-                      setConferma(false);
-                    }}
-                  >
-                    {testi.resta}
-                  </Pulsante>
-                </div>
-              </div>
-            </div>
+            <DomandaUscita
+              id={id}
+              testi={testi}
+              onEsci={chiediChiusura}
+              onResta={() => {
+                setConferma(false);
+              }}
+            />
           ) : null}
         </Chiusura>
       ) : null}

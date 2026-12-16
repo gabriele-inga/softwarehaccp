@@ -6,9 +6,13 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
  * riceve il focus il primo elemento con `data-autofocus` (o, se non c'è, quello con
  * `data-autofocus-riserva`: il titolo del pannello); alla chiusura, anche quando il componente
  * sparisce senza passare da `aperto={false}`, il focus torna dov'era. Dove `showModal` manca
- * (jsdom) si usa l'attributo `open`.
+ * (jsdom) si usa l'attributo `open`. `uscita` (una funzione sempre uguale) riceve l'elemento che si sta
+ * chiudendo, ancora al suo posto: anima la chiusura, anche di una finestra smontata.
  */
-export function useFinestraModale(aperto: boolean): RefObject<HTMLDialogElement | null> {
+export function useFinestraModale(
+  aperto: boolean,
+  uscita?: (finestra: HTMLDialogElement) => void,
+): RefObject<HTMLDialogElement | null> {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const d = ref.current;
@@ -22,6 +26,7 @@ export function useFinestraModale(aperto: boolean): RefObject<HTMLDialogElement 
     primo?.focus();
     return () => {
       const dentro = d.contains(document.activeElement);
+      uscita?.(d);
       if (typeof d.close === 'function') d.close();
       else d.removeAttribute('open');
       const perso = dentro || document.activeElement === document.body;
@@ -29,7 +34,7 @@ export function useFinestraModale(aperto: boolean): RefObject<HTMLDialogElement 
         prima.focus({ preventScroll: true });
       }
     };
-  }, [aperto]);
+  }, [aperto, uscita]);
   return ref;
 }
 

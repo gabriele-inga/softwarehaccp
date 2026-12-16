@@ -1,7 +1,8 @@
 import { classi, variantiPulsante } from '@haccp/ui';
-import { Link } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LinkFinestra } from './FinestraProgramma.js';
 
 const CHIAVE = 'haccp.cookie.visto';
 
@@ -19,6 +20,7 @@ function giaVisto(): boolean {
  */
 export function BannerCookie() {
   const { t } = useTranslation('legale');
+  const { tenantId } = useParams({ strict: false });
   const [visto, setVisto] = useState(giaVisto);
   if (visto) return null;
   return (
@@ -29,9 +31,15 @@ export function BannerCookie() {
     >
       <p className="text-sm">
         {t('cookieBanner')}{' '}
-        <Link to="/privacy" className="font-medium text-accento underline">
-          {t('privacy')}
-        </Link>
+        {tenantId ? (
+          <LinkFinestra finestra="privacy" className="font-medium text-accento underline">
+            {t('privacy')}
+          </LinkFinestra>
+        ) : (
+          <Link to="/privacy" className="font-medium text-accento underline">
+            {t('privacy')}
+          </Link>
+        )}
       </p>
       <button
         type="button"

@@ -111,7 +111,8 @@ export function FoglioStampa({
     return (
       <div
         data-foglio-etichette
-        className="hidden print:visible print:absolute print:inset-x-0 print:top-0 print:grid print:grid-cols-2 print:gap-2 print:bg-superficie print:p-2"
+        data-stampa
+        className="hidden print:grid print:grid-cols-2 print:gap-2 print:bg-superficie print:p-2"
       >
         {Array.from({ length: copie }, (_, i) => (
           <div key={i}>{etichetta(false)}</div>
@@ -121,11 +122,7 @@ export function FoglioStampa({
   const pagine = impaginaEtichette(formato, copie, salta);
   const mm = (v: number) => `${String(v)}mm`;
   return (
-    <div
-      data-foglio-etichette
-      data-formato={formato.id}
-      className="hidden print:visible print:absolute print:left-0 print:top-0 print:block"
-    >
+    <div data-foglio-etichette data-formato={formato.id} data-stampa className="hidden print:block">
       <style>{`@page { size: ${mm(formato.paginaLarghezzaMm)} ${mm(formato.paginaAltezzaMm)}; margin: 0; }`}</style>
       {pagine.map((posti, n) => (
         <section
@@ -134,7 +131,8 @@ export function FoglioStampa({
           className="relative overflow-hidden bg-superficie tema-chiaro"
           style={{
             width: mm(formato.paginaLarghezzaMm),
-            height: mm(formato.paginaAltezzaMm),
+            // Un filo meno della pagina: con gli arrotondamenti del browser ne uscirebbe un'altra vuota.
+            height: `calc(${mm(formato.paginaAltezzaMm)} - 0.2mm)`,
             breakAfter: n < pagine.length - 1 ? 'page' : 'auto',
           }}
         >

@@ -189,8 +189,20 @@ test('Anteprima: PDF, immagine, Word e file non visualizzabile; si scarica solo 
   expect(area?.height).toBe(vista?.height);
   await finestra.getByRole('button', { name: 'Pagina successiva' }).click();
   await expect(finestra.getByText('Pagina 2 di 2')).toBeVisible();
-  await finestra.getByRole('button', { name: 'Ingrandisci' }).click();
-  await expect(finestra.getByText('150%')).toBeVisible();
+  // F-270: si apre con la pagina tutta in larghezza, mai più grande del vero; lo zoom va nei due versi.
+  const zoom = finestra.getByRole('combobox', { name: 'Zoom' });
+  const iniziale = Number(await zoom.inputValue());
+  expect(iniziale).toBeLessThanOrEqual(200);
+  const largo = await pagina.boundingBox();
+  expect(largo?.width ?? 0).toBeLessThanOrEqual(vista?.width ?? 0);
+  await finestra.getByRole('button', { name: 'Riduci' }).click();
+  expect(Number(await zoom.inputValue())).toBeLessThan(iniziale);
+  await zoom.selectOption('150');
+  await expect(zoom).toHaveValue('150');
+  await zoom.selectOption('pagina');
+  await expect
+    .poll(async () => (await pagina.boundingBox())?.height ?? 0)
+    .toBeLessThan(vista?.height ?? 0);
   expect(scaricati).toEqual([]);
 
   // "Scarica" scarica il file con il suo nome; la finestra resta aperta.
@@ -220,8 +232,10 @@ test('Anteprima: PDF, immagine, Word e file non visualizzabile; si scarica solo 
   const img = immagine.getByRole('img', { name: `Anteprima di foto-${p}.png` });
   await expect(img).toBeVisible();
   expect(await img.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(64);
+  const zoomImmagine = immagine.getByRole('combobox', { name: 'Zoom' });
+  await expect(zoomImmagine).toHaveValue('100');
   await immagine.getByRole('button', { name: 'Ingrandisci' }).click();
-  await expect(immagine.getByText('150%')).toBeVisible();
+  await expect(zoomImmagine).toHaveValue('125');
   await page.keyboard.press('Escape');
   await expect(immagine).toHaveCount(0);
 

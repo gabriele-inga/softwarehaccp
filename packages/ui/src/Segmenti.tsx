@@ -13,7 +13,8 @@ export interface ProprietaSegmenti<V extends string> {
 /**
  * F-262: schede a segmenti (linee guida §7.4) per scegliere una vista tra poche: Oggi · 7 giorni ·
  * 30 giorni. Un gruppo di pulsanti con `aria-pressed`: il segmento scelto è una pastiglia chiara
- * sul fondo tenue. Su telefono i segmenti sono alti 48 px e si dividono la larghezza.
+ * sul fondo tenue. Su telefono i segmenti sono alti 48 px e si dividono lo spazio che avanza: non
+ * la larghezza in parti uguali, che farebbe uscire il testo da quelli più lunghi.
  */
 export function Segmenti<V extends string>({
   etichetta,
@@ -39,7 +40,7 @@ export function Segmenti<V extends string>({
               onCambia(o.valore);
             }}
             className={classi(
-              'min-h-tocco min-w-tocco flex-1 rounded-[0.5625rem] px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 ease-uscita focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-8',
+              'min-h-tocco min-w-tocco shrink-0 grow rounded-[0.5625rem] px-3 text-sm font-semibold whitespace-nowrap transition-colors duration-150 ease-uscita focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-8',
               scelto
                 ? 'bg-superficie text-neutro-900 shadow-voce-attiva'
                 : 'text-neutro-700 hover:bg-superficie/50 hover:text-neutro-900',

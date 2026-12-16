@@ -28,8 +28,8 @@
 /t/:t/notifiche
 /t/:t/impostazioni/{azienda,sedi,persone,permessi,dispositivi,registri,punti-controllo,gravita,notifiche,categorie-documenti,riferimenti-normativi}
 /t/:t/audit                       → Registro attività
-/profilo                          → Dati personali, preferenze notifiche, ultimi accessi
-/privacy, /termini
+/profilo, /clienti, /crea-azienda → Finestra sopra l'ultima azienda usata (F-270); pagina a sé senza azienda
+/privacy, /termini                → Pubbliche; da dentro si aprono in una finestra dalle Impostazioni
 ```
 
 ## W-01 Controlli di oggi (operatore, mobile/tablet)

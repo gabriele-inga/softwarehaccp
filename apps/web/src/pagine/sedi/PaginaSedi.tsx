@@ -28,6 +28,7 @@ import {
 } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { CampiSede } from './CampiSede.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/sedi');
 /** Oltre queste sedi i locali non si chiedono dall'elenco: una richiesta per sede. */
@@ -43,7 +44,10 @@ export function PaginaSedi() {
   const navigate = rotta.useNavigate();
   const contesto = useQuery(queryContesto(tenantId));
   const sedi = useQuery(querySedi(tenantId, true));
-  const [cerca, setCerca] = useState('');
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [nuova, setNuova] = useState(false);
   const [esito, setEsito] = useState<string | null>(null);
   const puoCreare =
@@ -98,7 +102,13 @@ export function PaginaSedi() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('introduzione')}</p>

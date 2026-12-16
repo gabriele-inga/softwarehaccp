@@ -4,7 +4,13 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test as base, expect, type APIRequestContext } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 import { creaDb, SCHEMA_CODA, smistaNotifiche, UTENTE_SISTEMA, withTenant } from '@haccp/db';
 import postgres from 'postgres';
 import type { DatiDemo } from '@haccp/demo/dati';
@@ -190,5 +196,22 @@ export const test = base.extend<{ dati: Dati }>({
     await dati.chiudi();
   },
 });
+
+/**
+ * F-270: apre il profilo (una finestra sopra l'azienda) e, su desktop, la sezione indicata: lì se
+ * ne vede una alla volta, mentre sul telefono sono una sotto l'altra.
+ */
+export async function apriProfilo(page: Page, sezione: string): Promise<Locator> {
+  await page.goto('/profilo');
+  return sezioneProfilo(page, sezione);
+}
+
+export async function sezioneProfilo(page: Page, sezione: string): Promise<Locator> {
+  const profilo = page.getByRole('dialog', { name: 'Profilo e sicurezza' });
+  await expect(profilo).toBeVisible();
+  const indice = profilo.getByRole('navigation', { name: 'Sezioni del profilo' });
+  if (await indice.isVisible()) await indice.getByRole('button', { name: sezione }).click();
+  return profilo;
+}
 
 export { expect };

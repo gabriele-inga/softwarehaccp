@@ -65,6 +65,50 @@ describe('accedi', () => {
     ]);
   });
 
+  it('F-270: aprendo il software senza sessione basta un accesso solo', async () => {
+    let dentro = false;
+    const tenantId = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+    fetchFinto.mockImplementation((url) => {
+      const u = String(url);
+      if (u.endsWith('/auth/login')) {
+        dentro = true;
+        return Promise.resolve(json({ esito: 'accesso', ...UTENTE }));
+      }
+      if (u === '/api/v1/me' && dentro) {
+        const membership = {
+          id: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
+          tenantId,
+          ragioneSociale: 'Trattoria',
+          statoTenant: 'attivo',
+          ruolo: 'dipendente',
+          tutteLeSedi: true,
+          validoAl: null,
+        };
+        // Con un ritardo, come in rete: una risposta immediata nasconderebbe il difetto.
+        return new Promise((pronta) =>
+          setTimeout(() => {
+            pronta(json({ ...UTENTE, membership: [membership] }));
+          }, 30),
+        );
+      }
+      return Promise.resolve(errore(dentro ? 404 : 401, dentro ? 'X' : 'NON_AUTENTICATO'));
+    });
+    const { router } = await apriPagina('/');
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/accedi');
+    });
+    const passaggi: string[] = [];
+    router.subscribe('onBeforeNavigate', (e) => passaggi.push(e.toLocation.pathname));
+    compila('Email', 'anna@esempio.it');
+    compila('Password', 'una-password-lunga-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${tenantId}`);
+    });
+    // Mai di nuovo dalla pagina di accesso.
+    expect(passaggi).toEqual(['/', `/t/${tenantId}`]);
+  });
+
   it('mostra password (F-259): l’occhio mostra il testo scritto senza inviare, poi l’accesso lo nasconde', async () => {
     fetchFinto.mockImplementation((url) =>
       Promise.resolve(

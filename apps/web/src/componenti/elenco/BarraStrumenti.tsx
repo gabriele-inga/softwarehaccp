@@ -71,7 +71,7 @@ export function BarraStrumenti({
       role="group"
       aria-label={t('strumenti')}
       data-testid="barra-strumenti"
-      className="vetro z-10 flex items-center gap-1 rounded-lg p-0.5 shadow-scheda md:sticky md:top-19 md:gap-2 md:p-1 print:hidden"
+      className="vetro z-10 flex items-center gap-1 rounded-lg p-0.5 shadow-scheda md:sticky md:top-(--alto-barra,--spacing(19)) md:gap-2 md:p-1 print:hidden"
     >
       {inizio ? (
         <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">{inizio}</div>

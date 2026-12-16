@@ -11,13 +11,14 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, HardDrive, type LucideIcon } from 'lucide-react';
+import { ChevronRight, HardDrive, Scale, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { schemaSpazioFile } from '@haccp/shared';
 import { api } from '../api/client.js';
 import { queryContesto } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
+import { LinkFinestra } from '../componenti/FinestraProgramma.js';
 import { gruppiVisibili, sezioniVisibili, type IdGruppo, type PaginaMenu } from '../menu.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
@@ -148,12 +149,13 @@ function CardInAttesa() {
  * argomento con le sue pagine. Le cose personali (profilo, uscita) sono nel menu del profilo.
  */
 export function PaginaAltro() {
-  const { t } = useTranslation(['altro', 'menu']);
+  const { t } = useTranslation(['altro', 'menu', 'legale']);
   const { tenantId } = rotta.useParams();
   const idCerca = useId();
   const idPagine = useId();
   const idImpostazioni = useId();
   const idSpazio = useId();
+  const idLegali = useId();
   const [filtro, setFiltro] = useState('');
   const contesto = useQuery(queryContesto(tenantId));
   // F-132: spazio dei file dell'azienda rispetto al limite del piano.
@@ -209,6 +211,10 @@ export function PaginaAltro() {
       };
     })
     .filter((g) => g.righe.length > 0);
+
+  const legali = (['termini', 'privacy'] as const).filter(
+    (p) => corrisponde(t('menu:legaliTitolo')) || corrisponde(t(`legale:${p}`)),
+  );
 
   // Su desktop le sezioni fatte solo di voci della barra laterale non si ripetono.
   const soloBarraLaterale = sezioni.every((s) => s.righe.every((r) => r.inBarraLaterale));
@@ -300,45 +306,79 @@ export function PaginaAltro() {
         </section>
       ) : null}
 
-      {spazio.data ? (
-        <section
-          aria-labelledby={idSpazio}
-          className="flex max-w-md items-start gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-        >
-          <RiquadroIcona colore="acciaio" dimensione="grande">
-            <HardDrive />
-          </RiquadroIcona>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h2 id={idSpazio} className="sr-only">
-              {t('menu:spazioTitolo')}
-            </h2>
-            <p className="text-sm font-medium text-neutro-900">
-              {limiteByte === null
-                ? t('altro:spazioSenzaLimite', { usato })
-                : t('altro:spazio', { usato, limite: dimensione(limiteByte) })}
-            </p>
-            {quota !== null ? (
-              <>
-                {/* Decorativa: la quota è scritta nella riga sotto (come le barre del cruscotto). */}
-                <span
-                  aria-hidden="true"
-                  className="block h-1.5 overflow-hidden rounded-full bg-primario/15"
-                >
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {spazio.data ? (
+          <section
+            aria-labelledby={idSpazio}
+            className="flex items-start gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+          >
+            <RiquadroIcona colore="acciaio" dimensione="grande">
+              <HardDrive />
+            </RiquadroIcona>
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <h2 id={idSpazio} className="sr-only">
+                {t('menu:spazioTitolo')}
+              </h2>
+              <p className="text-sm font-medium text-neutro-900">
+                {limiteByte === null
+                  ? t('altro:spazioSenzaLimite', { usato })
+                  : t('altro:spazio', { usato, limite: dimensione(limiteByte) })}
+              </p>
+              {quota !== null ? (
+                <>
+                  {/* Decorativa: la quota è scritta nella riga sotto (come le barre del cruscotto). */}
                   <span
-                    className="block h-full rounded-full bg-linear-to-r from-dato-alto to-dato-basso"
-                    style={{ width: `${String(quota)}%` }}
-                  />
-                </span>
-                <p className="text-sm text-neutro-600">
-                  {quota === 0 && spazio.data.usatoByte > 0
-                    ? t('menu:spazioQuotaMinima')
-                    : t('menu:spazioQuota', { quota })}
-                </p>
-              </>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+                    aria-hidden="true"
+                    className="block h-1.5 overflow-hidden rounded-full bg-primario/15"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-linear-to-r from-dato-alto to-dato-basso"
+                      style={{ width: `${String(quota)}%` }}
+                    />
+                  </span>
+                  <p className="text-sm text-neutro-600">
+                    {quota === 0 && spazio.data.usatoByte > 0
+                      ? t('menu:spazioQuotaMinima')
+                      : t('menu:spazioQuota', { quota })}
+                  </p>
+                </>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+        {legali.length > 0 ? (
+          // F-270: termini e privacy stanno solo qui, non più in fondo a ogni pagina.
+          <section
+            aria-labelledby={idLegali}
+            className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda"
+          >
+            <header className="flex items-start gap-3 px-4 pt-4 pb-3">
+              <RiquadroIcona colore="acciaio" dimensione="grande">
+                <Scale />
+              </RiquadroIcona>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h2 id={idLegali} className="text-titolo-scheda">
+                  {t('menu:legaliTitolo')}
+                </h2>
+                <p className="text-sm text-neutro-600">{t('menu:legaliTesto')}</p>
+              </div>
+            </header>
+            <ElencoRighe className="border-t border-primario/10">
+              {legali.map((finestra) => (
+                <li key={finestra}>
+                  <LinkFinestra
+                    finestra={finestra}
+                    className={classi(classiRigaElenco, 'font-medium md:min-h-11')}
+                  >
+                    {t(`legale:${finestra}`)}
+                    <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                  </LinkFinestra>
+                </li>
+              ))}
+            </ElencoRighe>
+          </section>
+        ) : null}
+      </div>
     </ContenitorePagina>
   );
 }

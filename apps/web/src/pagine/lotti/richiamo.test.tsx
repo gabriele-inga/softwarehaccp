@@ -447,13 +447,14 @@ describe('tracciabilità fino ai clienti', () => {
     const risultati = await axe.run(document.body, { rules: { region: { enabled: false } } });
     expect(risultati.violations).toEqual([]);
     const stampa = vi.fn(() => {
-      // In stampa resta visibile solo il report.
-      expect(document.body.classList.contains('print:invisible')).toBe(true);
+      // In stampa c'è solo il report.
+      expect(document.querySelectorAll('[data-stampa]')).toHaveLength(1);
+      expect(document.body.classList.contains('stampa-sola')).toBe(true);
     });
     vi.stubGlobal('print', stampa);
     fireEvent.click(screen.getByRole('button', { name: 'Stampa' }));
     expect(stampa).toHaveBeenCalledTimes(1);
-    expect(document.body.classList.contains('print:invisible')).toBe(false);
+    expect(document.body.classList.contains('stampa-sola')).toBe(false);
   });
 
   it('senza approvazione nessun blocco', async () => {

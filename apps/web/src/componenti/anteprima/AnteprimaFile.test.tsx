@@ -10,11 +10,12 @@ import { ErroreApi } from '../../api/errori.js';
 import { ApriFile } from './ApriFile.js';
 import type { SorgenteFile } from './sorgenti.js';
 
-const disegna = vi.fn<(n: number, c: HTMLCanvasElement, l: number) => Promise<number>>(() =>
-  Promise.resolve(800),
+const disegna = vi.fn<(n: number, c: HTMLCanvasElement, scala: number) => Promise<void>>(() =>
+  Promise.resolve(),
 );
+const misura = vi.fn(() => Promise.resolve({ larghezza: 794, altezza: 1123 }));
 const apriPdf = vi.fn(() =>
-  Promise.resolve({ pagine: 3, disegna, chiudi: () => Promise.resolve() }),
+  Promise.resolve({ pagine: 3, misura, disegna, chiudi: () => Promise.resolve() }),
 );
 vi.mock('./motore-pdf.js', () => ({ apriPdf }));
 const wordInHtml = vi.fn<(dati: ArrayBuffer) => Promise<string>>(() => Promise.resolve(''));
@@ -86,26 +87,43 @@ describe('AnteprimaFile', () => {
     expect(s.urlAnteprima).toHaveBeenCalledTimes(1);
     expect(fetchFinto.mock.calls[0]?.[0]).toBe('http://localhost/firmato?anteprima');
     expect(apriPdf).toHaveBeenCalledTimes(1);
+    // F-270: tutte le pagine una sotto l'altra, alla dimensione reale.
     await waitFor(() => {
-      expect(disegna).toHaveBeenCalled();
+      expect(disegna.mock.calls.map(([n, , scala]) => [n, scala])).toEqual([
+        [1, 1],
+        [2, 1],
+        [3, 1],
+      ]);
     });
-    expect(disegna.mock.calls.at(-1)?.[0]).toBe(1);
+    expect(screen.getAllByRole('img', { name: /^Pagina \d di 3 di verbale.pdf$/ })).toHaveLength(3);
     expect(s.urlScaricamento).not.toHaveBeenCalled();
     expect(click).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Pagina successiva' }));
     expect(screen.getByText('Pagina 2 di 3')).toBeDefined();
-    await waitFor(() => {
-      expect(disegna.mock.calls.at(-1)?.[0]).toBe(2);
-    });
-    // Zoom: la larghezza raddoppia al 200%.
-    const larghezza = disegna.mock.calls.at(-1)?.[2] ?? 0;
+    // Zoom: si ingrandisce e si rimpicciolisce, anche con Ctrl e rotella o scegliendo dall'elenco.
+    const zoom = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Zoom' });
+    const ultimaScala = () => disegna.mock.calls.at(-1)?.[2];
+    expect(zoom.value).toBe('100');
     fireEvent.click(screen.getByRole('button', { name: 'Ingrandisci' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ingrandisci' }));
-    expect(screen.getByText('200%')).toBeDefined();
+    expect(zoom.value).toBe('125');
     await waitFor(() => {
-      expect(disegna.mock.calls.at(-1)?.[2]).toBe(larghezza * 2);
+      expect(ultimaScala()).toBe(1.25);
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Riduci' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Riduci' }));
+    expect(zoom.value).toBe('90');
+    fireEvent.change(zoom, { target: { value: '50' } });
+    await waitFor(() => {
+      expect(ultimaScala()).toBe(0.5);
+    });
+    const riquadro = zoom.closest('[role="dialog"]')?.querySelector('ol')?.parentElement;
+    if (!riquadro) throw new Error('riquadro assente');
+    // Solo con Ctrl: la rotella da sola scorre.
+    expect(fireEvent.wheel(riquadro, { deltaY: -100 })).toBe(true);
+    expect(zoom.value).toBe('50');
+    expect(fireEvent.wheel(riquadro, { deltaY: -100, ctrlKey: true })).toBe(false);
+    expect(zoom.value).toBe('61');
 
     fireEvent.click(screen.getByRole('button', { name: 'Scarica' }));
     await waitFor(() => {
@@ -130,16 +148,25 @@ describe('AnteprimaFile', () => {
     expect(immagine.getAttribute('src')).toBe('blob:anteprima-1');
     const chiudi = screen.getByRole('button', { name: 'Chiudi' });
     const riduci = screen.getByRole('button', { name: 'Riduci' });
-    expect(riduci.hasAttribute('disabled')).toBe(true);
     const ingrandisci = screen.getByRole('button', { name: 'Ingrandisci' });
     // Tab dall'ultimo elemento torna al primo, Maiusc+Tab dal primo va all'ultimo.
     chiudi.focus();
     fireEvent.keyDown(chiudi, { key: 'Tab' });
-    expect(document.activeElement).toBe(ingrandisci);
-    fireEvent.keyDown(ingrandisci, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(riduci);
+    fireEvent.keyDown(riduci, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(chiudi);
+    // Lo zoom parte dalla misura vera dell'immagine.
+    Object.defineProperties(immagine, {
+      naturalWidth: { value: 640 },
+      naturalHeight: { value: 480 },
+    });
+    fireEvent.load(immagine);
+    expect(immagine.style.width).toBe('640px');
+    fireEvent.click(riduci);
+    expect(immagine.style.width).toBe('576px');
     fireEvent.click(ingrandisci);
-    expect(immagine.style.width).toBe('150%');
+    fireEvent.click(ingrandisci);
+    expect(immagine.style.width).toBe('800px');
 
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },

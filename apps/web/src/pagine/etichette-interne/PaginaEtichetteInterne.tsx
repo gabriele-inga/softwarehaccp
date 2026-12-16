@@ -16,6 +16,7 @@ import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.
 import { AttesaElenco, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazioneStampa } from '../../componenti/illustrazioni/index.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 import { dataBreve, dataOra } from './date.js';
 import { Foglio, type Stampata } from './Foglio.js';
 import { ImpostazioniEtichetta } from './ImpostazioniEtichetta.js';
@@ -34,7 +35,15 @@ export function PaginaEtichetteInterne() {
   const { t } = useTranslation('etichetteInterne');
   const tf = useTranslation('formatiStampa').t;
   const { tenantId } = rotta.useParams();
-  const { preparazione } = rotta.useSearch();
+  const navigate = rotta.useNavigate();
+  const { preparazione, ...ricerca } = rotta.useSearch();
+  const filtri = useRicercaElenco(ricerca, ({ cerca: scritta }) => {
+    void navigate({
+      search: (prima) => ({ ...prima, cerca: scritta }),
+      replace: true,
+    });
+  });
+  const { cerca } = filtri;
   const { sede } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const scrive = ['scrittura', 'gestione'].includes(
@@ -47,7 +56,6 @@ export function PaginaEtichetteInterne() {
     ...queryRegistroEtichette(tenantId, sede?.id ?? ''),
     enabled: sede !== undefined,
   });
-  const [cerca, setCerca] = useState('');
   // Con la preparazione nell'indirizzo (dall'elenco delle preparazioni) si stampa subito.
   const [stampa, setStampa] = useState(preparazione !== undefined);
   const [impostazioni, setImpostazioni] = useState(false);
@@ -93,7 +101,13 @@ export function PaginaEtichetteInterne() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: cerca,
+          onCambia: (x) => {
+            filtri.cambia({ cerca: x });
+          },
+        }}
         azioni={[
           configura
             ? [

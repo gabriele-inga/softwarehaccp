@@ -7,6 +7,9 @@
     <meta name="theme-color" content="#275186" />
     <!-- F-247: tema chiaro/scuro prima del primo disegno (script classico, non un modulo). -->
     <script src="/tema-iniziale.js"></script>
+    <!-- F-270: schermata di caricamento, prima di tutto il resto. -->
+    <script src="/avvio-iniziale.js"></script>
+    <link rel="stylesheet" href="/avvio.css" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/icona.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
@@ -14,6 +17,39 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- F-270: la mostra avvio-iniziale.js; testi, spunte e chiusura in src/schermata-avvio.ts. -->
+    <div id="avvio" class="avvio" role="status">
+      <div class="avvio-centro">
+        <div class="avvio-registro" aria-hidden="true">
+          <span class="avvio-molla"></span>
+          <ul>
+            <li>
+              <svg class="avvio-spunta" viewBox="0 0 26 26">
+                <circle cx="13" cy="13" r="10" />
+                <path d="m8.5 13.4 3.1 3.1 6-6.4" />
+              </svg>
+              <span class="avvio-voce"></span>
+            </li>
+            <li>
+              <svg class="avvio-spunta" viewBox="0 0 26 26">
+                <circle cx="13" cy="13" r="10" />
+                <path d="m8.5 13.4 3.1 3.1 6-6.4" />
+              </svg>
+              <span class="avvio-voce"></span>
+            </li>
+            <li>
+              <svg class="avvio-spunta" viewBox="0 0 26 26">
+                <circle cx="13" cy="13" r="10" />
+                <path d="m8.5 13.4 3.1 3.1 6-6.4" />
+              </svg>
+              <span class="avvio-voce"></span>
+            </li>
+          </ul>
+        </div>
+        <p class="avvio-nome">Registri HACCP</p>
+        <p class="avvio-frase"></p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

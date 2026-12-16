@@ -1,10 +1,11 @@
 import type { EtichettaLotto as DatiEtichetta, SchedaLotto } from '@haccp/shared';
 import { MAX_COPIE_ETICHETTA_LOTTO } from '@haccp/shared';
 import { BarraPannello, CorpoPannello, Pulsante } from '@haccp/ui';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStampaEtichettaLotto } from '../../api/lotti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { useStampaAppenaPronta } from '../../componenti/stampa.js';
 import { Campo } from '../../componenti/Campo.js';
 import {
   FoglioStampa,
@@ -20,8 +21,6 @@ import { AvvisoOk } from '../accesso/comune.js';
  * delle etichette interne della corsia B (`FoglioStampa`, formati aziendali F-145) usato così com'è.
  */
 
-/** In stampa si vede solo il foglio delle etichette (come le etichette interne). */
-const CLASSE_BODY_STAMPA = 'print:invisible';
 const dataBreve = (d: string) => d.split('-').reverse().join('/');
 
 type DatiLotto = Pick<
@@ -197,18 +196,7 @@ export function FoglioEtichettaLotto({
 }) {
   const { t } = useTranslation('lotti');
   const ristampa = useStampaEtichettaLotto(tenantId, e.scheda.sedeId);
-  // Una sola finestra di stampa anche con il doppio montaggio di StrictMode in sviluppo.
-  const stampato = useRef(false);
-  useEffect(() => {
-    document.body.classList.add(CLASSE_BODY_STAMPA);
-    if (!stampato.current) {
-      stampato.current = true;
-      window.print();
-    }
-    return () => {
-      document.body.classList.remove(CLASSE_BODY_STAMPA);
-    };
-  }, []);
+  useStampaAppenaPronta();
   return (
     <section className="flex flex-col gap-2">
       <AvvisoOk>

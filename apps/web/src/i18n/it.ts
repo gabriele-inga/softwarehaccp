@@ -54,6 +54,7 @@ import { testiConservazione } from './it/conservazione.js';
 import { testiCampoSegreto } from './it/campo-segreto.js';
 import { testiBarraStrumenti } from './it/barra-strumenti.js';
 import { testiDettaglio } from './it/dettaglio.js';
+import { testiSchermataAvvio } from './it/schermata-avvio.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -125,6 +126,7 @@ export const it = {
   ...testiMenu,
   ...testiBarraStrumenti,
   ...testiDettaglio,
+  ...testiSchermataAvvio,
 
   // ── fine corsia A ──
   // ── corsia B ──

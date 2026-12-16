@@ -33,7 +33,7 @@ import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
-import { stampaSoloContenuto } from '../lotti/comune-elenco.js';
+import { stampaSola } from '../../componenti/stampa.js';
 import { quando } from './PaginaEmergenze.js';
 
 const rotta = getRouteApi('/t/$tenantId/emergenze/$emergenzaId');
@@ -365,10 +365,7 @@ export function PaginaEmergenza() {
   const approva = permessi?.registri.approvazione ?? false;
   const e = dettaglio.data;
   return (
-    <ContenitorePagina
-      larghezza="piena"
-      className="print:visible print:absolute print:inset-x-0 print:top-0"
-    >
+    <ContenitorePagina larghezza="piena" data-stampa>
       <IntestazionePagina
         titolo={e?.nomeTipo ?? t('titolo')}
         sottotitolo={sede?.nome}
@@ -389,7 +386,7 @@ export function PaginaEmergenza() {
                   Icona: Printer,
                   etichetta: t('stampa'),
                   spiegazione: t('spiegazioneStampa'),
-                  onScegli: stampaSoloContenuto,
+                  onScegli: stampaSola,
                 },
               ]}
             />

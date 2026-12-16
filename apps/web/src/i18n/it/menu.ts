@@ -24,6 +24,8 @@ export const testiMenu = {
       notifiche: 'Chi viene avvisato e per che cosa.',
       documentiLotti: 'Categorie dell’archivio e formato dei codici lotto.',
     },
+    legaliTitolo: 'Termini e privacy',
+    legaliTesto: 'Le condizioni del servizio e come sono trattati i dati.',
     spazioTitolo: 'Spazio per i file',
     spazioQuota: 'Usato il {{quota}} % dello spazio del piano.',
     spazioQuotaMinima: 'Usato meno dell’1 % dello spazio del piano.',

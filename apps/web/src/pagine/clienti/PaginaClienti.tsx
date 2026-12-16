@@ -49,7 +49,7 @@ function Semaforo({ c }: { c: Cliente }) {
 /**
  * F-023 (docs/07 W-04): le aziende in cui si è Consulente, con il semaforo di sintesi; un tocco
  * apre l'azienda (stesso login, contesto dell'azienda scelta). F-270: elenco a tutta larghezza con
- * la barra strumenti.
+ * la barra strumenti, di solito dentro una finestra sopra il programma (`FinestraProgramma`).
  */
 export function PaginaClienti() {
   const { t } = useTranslation('clienti');
@@ -67,7 +67,13 @@ export function PaginaClienti() {
   return (
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo', { count: tutti?.length ?? 0 })} />
-      <BarraStrumenti ricerca={{ etichetta: t('cerca'), valore: q, onCambia: setQ }} />
+      <BarraStrumenti
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: q,
+          onCambia: setQ,
+        }}
+      />
       {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
       {clienti.isPending ? <AttesaElenco /> : null}
       {tutti?.length === 0 ? (

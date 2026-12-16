@@ -23,6 +23,7 @@ import { queryContesto } from '../../api/query.js';
 import { queryRichiami, queryRichiamo, useRichiami } from '../../api/richiami.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { stampaSola } from '../../componenti/stampa.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
@@ -38,7 +39,7 @@ import {
 } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazioneControlli } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
-import { SottotitoloElenco, stampaSoloContenuto } from './comune-elenco.js';
+import { SottotitoloElenco } from './comune-elenco.js';
 import { Report } from './ReportTracciabilita.js';
 import { contiene, ricercaRichiami, type RicercaRichiami } from './ricerca.js';
 
@@ -384,7 +385,7 @@ export function PaginaDettaglioRichiamo() {
                   Icona: Printer,
                   etichetta: t('stampa'),
                   spiegazione: t('spiegazioneStampa'),
-                  onScegli: stampaSoloContenuto,
+                  onScegli: stampaSola,
                 },
               ]}
             />

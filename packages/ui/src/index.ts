@@ -18,6 +18,13 @@ export {
   type ProprietaSelezione,
 } from './Controlli.js';
 export { classiRigaElenco, ElencoRighe, type ProprietaElencoRighe } from './Elenco.js';
+export {
+  CorpoFinestra,
+  Finestra,
+  useInFinestra,
+  type ProprietaFinestra,
+} from './FinestraGrande.js';
+export { IconaSfondo, type ProprietaIconaSfondo } from './IconaSfondo.js';
 export { IndicatoreStato, type ProprietaIndicatoreStato, type Stato } from './IndicatoreStato.js';
 export {
   ContenitorePagina,

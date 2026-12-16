@@ -132,3 +132,22 @@
     height: auto;
   }
 }
+
+/*
+ * F-270: stampa di una parte sola della pagina (`componenti/stampa.ts`). I contenitori della parte
+ * non hanno più un riquadro e tutto il resto non c'è: niente spazio occupato, niente pagine bianche.
+ */
+@media print {
+  body.stampa-sola {
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  body.stampa-sola :has([data-stampa]) {
+    display: contents !important;
+  }
+  body.stampa-sola :not(:has([data-stampa]), [data-stampa], [data-stampa] *) {
+    display: none !important;
+  }
+}

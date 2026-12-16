@@ -30,6 +30,7 @@ import { CampoAllegato } from '../compila/CampoAllegato.js';
 import { dataIt, StatoScadenzaDoc } from '../documenti/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { RequisitiRegionali } from '../regionale/comune.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/formazione');
 
@@ -184,8 +185,12 @@ export function PaginaFormazione() {
   const contesto = useQuery(queryContesto(tenantId));
   const attestati = useQuery(queryAttestati(tenantId));
   const archivia = useArchiviaAttestato(tenantId);
-  const [cerca, setCerca] = useState('');
-  const [scadenza, setScadenza] = useState<FiltroScadenza>('tutti');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
+  const scadenza = FILTRI.find((f) => f === filtri.stato) ?? 'tutti';
   const [nuovo, setNuovo] = useState(false);
   const [esito, setEsito] = useState<'salvato' | 'archiviato' | null>(null);
   const livello = contesto.data?.permessi.formazione.livello;
@@ -279,13 +284,19 @@ export function PaginaFormazione() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           <FiltroBarra etichetta={t('filtroScadenza')}>
             <Selezione
               value={scadenza}
               onChange={(e) => {
-                setScadenza(e.target.value as FiltroScadenza);
+                filtri.cambia({ stato: e.target.value === 'tutti' ? '' : e.target.value });
               }}
             >
               {FILTRI.map((f) => (
@@ -298,7 +309,7 @@ export function PaginaFormazione() {
         }
         filtriAttivi={scadenza === 'tutti' ? 0 : 1}
         onTogliFiltri={() => {
-          setScadenza('tutti');
+          filtri.cambia({ stato: '' });
         }}
         aiuto={
           <Aiuto argomento={t('titolo')}>

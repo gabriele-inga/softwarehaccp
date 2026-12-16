@@ -161,21 +161,13 @@ describe('login con codice via email', () => {
     const account = screen.getByRole('region', { name: 'Il tuo account' });
     expect(within(account).getByText('Trattoria da Esempio')).toBeDefined();
     expect(within(account).getByText('Amministratore')).toBeDefined();
-    const indice = screen.getByRole('navigation', { name: 'Sezioni del profilo' });
+    // F-270: in una finestra; sul telefono (qui) le sezioni sono una sotto l'altra, senza indice.
+    expect(screen.queryByRole('navigation', { name: 'Sezioni del profilo' })).toBeNull();
     expect(
-      within(indice)
-        .getAllByRole('link')
-        .map((l) => l.getAttribute('href')),
-    ).toEqual([
-      '#profilo-accesso',
-      '#profilo-aspetto',
-      '#profilo-notifiche',
-      '#profilo-accessi',
-      '#profilo-dati',
-    ]);
-    for (const ancora of ['accesso', 'aspetto', 'notifiche', 'accessi', 'dati']) {
-      expect(document.getElementById(`profilo-${ancora}`)).not.toBeNull();
-    }
+      [...document.querySelectorAll<HTMLElement>('[data-sezione]')].map(
+        (s) => s.dataset['sezione'],
+      ),
+    ).toEqual(['accesso', 'aspetto', 'notifiche', 'accessi', 'dati']);
 
     // M-07: il collegamento per cambiare la password parte con l'email della sessione.
     const accesso = screen.getByRole('region', { name: 'Password e accesso' });
