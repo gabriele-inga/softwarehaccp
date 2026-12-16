@@ -28,9 +28,21 @@ import { queryContesto, querySessione } from '../api/query.js';
 import { coda, diUtente } from '../offline/coda.js';
 import { riferimenti } from '../offline/riferimenti.js';
 import { AvvisoErrore } from './AvvisoErrore.js';
+import { LinkFinestra } from './FinestraProgramma.js';
 
 const classeVoce =
   'flex min-h-tocco w-full items-center gap-3 rounded-md px-3 text-left text-base font-medium text-neutro-900 hover:bg-primario-tenue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento md:min-h-10 md:text-sm';
+
+const FINESTRE_MENU = [
+  { finestra: 'profilo', percorso: '/profilo', voce: 'profilo', Icona: UserRound },
+  { finestra: 'clienti', percorso: '/clienti', voce: 'clienti', Icona: Users },
+  {
+    finestra: 'crea-azienda',
+    percorso: '/crea-azienda',
+    voce: 'nuovaAzienda',
+    Icona: Building2,
+  },
+] as const;
 
 function Voce({ Icona, children }: { Icona: LucideIcon; children: ReactNode }) {
   return (
@@ -210,22 +222,34 @@ export function MenuProfilo({
                 </div>
                 <div className="border-t border-bordo" />
                 {tenantId ? null : (
-                  // Fuori dall'azienda (profilo, clienti) non c'è il menu: da qui si rientra.
+                  // Fuori dall'azienda (inviti, pagine pubbliche) non c'è il menu: da qui si rientra.
                   <Link to="/" className={classeVoce}>
                     <Voce Icona={House}>{t('menu:profilo.tornaAzienda')}</Voce>
                   </Link>
                 )}
-                <Link to="/profilo" className={classeVoce}>
-                  <Voce Icona={UserRound}>{t('menu:profilo.profilo')}</Voce>
-                </Link>
-                {consulente ? (
-                  <Link to="/clienti" className={classeVoce}>
-                    <Voce Icona={Users}>{t('menu:profilo.clienti')}</Voce>
-                  </Link>
-                ) : null}
-                <Link to="/crea-azienda" className={classeVoce}>
-                  <Voce Icona={Building2}>{t('menu:profilo.nuovaAzienda')}</Voce>
-                </Link>
+                {/* F-270: si aprono in una finestra sopra la pagina in cui si è. */}
+                {FINESTRE_MENU.map(({ finestra, percorso: pagina, voce, Icona }) => {
+                  if (finestra === 'clienti' && !consulente) return null;
+                  const contenuto = <Voce Icona={Icona}>{t(`menu:profilo.${voce}`)}</Voce>;
+                  return tenantId ? (
+                    <LinkFinestra
+                      key={finestra}
+                      finestra={finestra}
+                      className={classeVoce}
+                      onClick={() => {
+                        // Chiusa la finestra il focus torna al pulsante del menu, che intanto si chiude.
+                        setApertoSu(null);
+                        pulsante.current?.focus();
+                      }}
+                    >
+                      {contenuto}
+                    </LinkFinestra>
+                  ) : (
+                    <Link key={finestra} to={pagina} className={classeVoce}>
+                      {contenuto}
+                    </Link>
+                  );
+                })}
                 {tenantId ? (
                   <Link
                     to="/t/$tenantId/sincronizzazione"

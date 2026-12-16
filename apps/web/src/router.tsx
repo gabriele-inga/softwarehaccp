@@ -20,6 +20,8 @@ import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
 import { PaginaRecuperoPassword } from './pagine/accesso/PaginaRecuperoPassword.js';
 import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
+import { conFinestra } from './componenti/FinestraProgramma.js';
+import { ricercaFinestra } from './finestre.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
 import { PaginaCompila } from './pagine/compila/PaginaCompila.js';
@@ -193,6 +195,8 @@ const PaginaIspettore = daArea('pubbliche', 'PaginaIspettore');
 
 const radice = createRootRoute({
   component: Shell,
+  // F-270: la finestra aperta sopra la pagina (profilo, clienti, termini…) vale ovunque.
+  validateSearch: ricercaFinestra,
   notFoundComponent: PaginaNonTrovata,
 });
 
@@ -274,7 +278,7 @@ const verificaEmail = createRoute({
 const creaAzienda = createRoute({
   getParentRoute: () => radice,
   path: PERCORSO_CREA_AZIENDA,
-  component: PaginaCreaAzienda,
+  component: conFinestra('crea-azienda', PaginaCreaAzienda),
 });
 
 // Area di un'azienda (F-125): le pagine dei moduli stanno sotto `/t/$tenantId/`.
@@ -282,8 +286,7 @@ const creaAzienda = createRoute({
 const clienti = createRoute({
   getParentRoute: () => radice,
   path: '/clienti',
-  component: PaginaClienti,
-  validateSearch: ricercaElenco, // F-270
+  component: conFinestra('clienti', PaginaClienti),
 });
 // F-022: schermata del tablet condiviso ("Chi sei?" + PIN).
 const dispositivo = createRoute({
@@ -295,7 +298,7 @@ const dispositivo = createRoute({
 const profilo = createRoute({
   getParentRoute: () => radice,
   path: '/profilo',
-  component: PaginaProfilo,
+  component: conFinestra('profilo', PaginaProfilo),
 });
 // F-071: disiscrizione dal digest dal link dell'email (senza accesso).
 const disiscrizioneDigest = createRoute({

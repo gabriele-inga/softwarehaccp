@@ -61,6 +61,14 @@ export function ultimaAzienda(): string | null {
   }
 }
 
+/** Azienda da aprire: l'ultima usata su questo dispositivo se è ancora accessibile, o la prima. */
+export function aziendaPreferita(
+  membership: readonly { tenantId: string }[] | undefined,
+): string | undefined {
+  const ultima = ultimaAzienda();
+  return (membership?.find((m) => m.tenantId === ultima) ?? membership?.[0])?.tenantId;
+}
+
 export function ricordaAzienda(tenantId: string): void {
   try {
     localStorage.setItem(CHIAVE_ULTIMA_AZIENDA, tenantId);

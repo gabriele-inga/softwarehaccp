@@ -82,13 +82,24 @@ function prepara(dati: ArrayBuffer, contentType: string | null): Contenuto {
 const SELETTORE_FOCUS =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** Rende `inert` tutto il resto della pagina finché la finestra è aperta. */
+/**
+ * Rende `inert` tutto il resto della pagina finché la finestra è aperta. Se il file si apre da un
+ * pannello o da una finestra (`<dialog>` modale, F-270) l'anteprima va dentro quella, perché il
+ * resto della pagina lì è fermo, e sale sopra tutto come `popover`.
+ */
 function useFinestraModale(host: HTMLElement, primoFocus: () => HTMLElement | null) {
   useEffect(() => {
     const prima = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.append(host);
+    const sotto = [...document.querySelectorAll<HTMLElement>('dialog[open]:not([inert])')].at(-1);
+    const contenitore = sotto ?? document.body;
+    contenitore.append(host);
+    if (sotto && typeof host.showPopover === 'function') {
+      host.className = 'fixed inset-0 size-full max-h-none max-w-none overflow-hidden';
+      host.popover = 'manual';
+      host.showPopover();
+    }
     const resi: HTMLElement[] = [];
-    for (const el of Array.from(document.body.children)) {
+    for (const el of Array.from(contenitore.children)) {
       if (el !== host && el instanceof HTMLElement && !el.inert) {
         el.inert = true;
         resi.push(el);
@@ -154,6 +165,8 @@ export function AnteprimaFile({
   function tastiera(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Escape') {
       e.preventDefault();
+      // Chiude solo l'anteprima, non la finestra da cui si è aperta.
+      e.stopPropagation();
       onChiudi();
       return;
     }

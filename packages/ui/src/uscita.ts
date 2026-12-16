@@ -9,8 +9,8 @@ const puoAnimare = (d: HTMLElement) =>
   !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * F-270: chiusura animata del pannello laterale. Le pagine lo smontano (X, Esc, «Annulla» e dopo
- * il salvataggio), e un elemento smontato sparisce di colpo. Qui l'elemento che React ha appena
+ * F-270: chiusura animata del pannello laterale e della finestra grande. Le pagine li smontano (X,
+ * Esc, «Annulla» e dopo il salvataggio), e un elemento smontato sparisce di colpo. Qui l'elemento che React ha appena
  * tolto torna per un momento nella pagina, solo da vedere (inerte, nascosto ai lettori di schermo
  * e trasparente ai clic), esce da dove era entrato e si toglie. Focus e pagina sono già liberi:
  * nessuno aspetta l'animazione.
@@ -41,11 +41,16 @@ export function animaUscita(d: HTMLDialogElement): void {
     document.body.append(velo, d);
     for (const [el, alto] of scorrimenti) el.scrollTop = alto;
 
-    const daDestra = window.matchMedia('(min-width: 48rem)').matches;
+    const daDesktop = window.matchMedia('(min-width: 48rem)').matches;
     const tempi = { duration: DURATA, easing: ACCELERA, fill: 'forwards' } as const;
     velo.animate({ opacity: [1, 0] }, tempi);
+    // Sul telefono tutto esce dal basso; su desktop il pannello da destra, la finestra sul posto.
     d.animate(
-      { transform: ['none', daDestra ? 'translateX(calc(100% + 0.75rem))' : 'translateY(100%)'] },
+      !daDesktop
+        ? { transform: ['none', 'translateY(100%)'] }
+        : d.dataset['uscita'] === 'centro'
+          ? { opacity: [1, 0], transform: ['none', 'translateY(8px)'] }
+          : { transform: ['none', 'translateX(calc(100% + 0.75rem))'] },
       tempi,
     );
     // Un timer e non la fine dell'animazione: in una scheda nascosta quella può non arrivare.

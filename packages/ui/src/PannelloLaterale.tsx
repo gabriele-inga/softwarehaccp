@@ -8,21 +8,15 @@ import {
   type ReactNode,
 } from 'react';
 import { classi } from './classi.js';
+import { DomandaUscita, type TestiUscita } from './DomandaUscita.js';
 import { escDaGestire, useFinestraModale } from './finestra.js';
 import { Pulsante } from './Pulsante.js';
 import { animaUscita } from './uscita.js';
 
 /** Testi del pannello: le primitive non ne hanno di propri. */
-export interface TestiPannello {
+export interface TestiPannello extends TestiUscita {
   /** Nome del pulsante con la X. */
   chiudi: string;
-  /** Domanda mostrata se si chiude con dati non salvati, e che cosa succede. */
-  conferma: string;
-  spiegazione: string;
-  /** Torna al modulo. */
-  resta: string;
-  /** Chiude e perde i dati. */
-  esci: string;
 }
 
 export interface ProprietaPannelloLaterale {
@@ -172,38 +166,14 @@ export function PannelloLaterale({
             {children}
           </div>
           {conferma ? (
-            <div className="absolute inset-0 flex animate-dissolvenza flex-col justify-end bg-velo">
-              <div
-                role="alertdialog"
-                aria-labelledby={`${id}-conferma`}
-                aria-describedby={`${id}-spiegazione`}
-                className="flex animate-comparsa flex-col gap-3 rounded-t-xl bg-superficie px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-pannello motion-reduce:animate-dissolvenza md:px-5"
-              >
-                <div className="flex flex-col gap-1">
-                  <p id={`${id}-conferma`} className="text-titolo-scheda">
-                    {testi.conferma}
-                  </p>
-                  <p id={`${id}-spiegazione`} className="text-sm text-neutro-600">
-                    {testi.spiegazione}
-                  </p>
-                </div>
-                <div className="flex flex-col justify-end gap-2 md:flex-row">
-                  <Pulsante variante="critico" onClick={chiediChiusura}>
-                    {testi.esci}
-                  </Pulsante>
-                  <Pulsante
-                    // La scelta che non perde nulla riceve il focus e resta la più vicina al pollice.
-                    autoFocus
-                    variante="secondario"
-                    onClick={() => {
-                      setConferma(false);
-                    }}
-                  >
-                    {testi.resta}
-                  </Pulsante>
-                </div>
-              </div>
-            </div>
+            <DomandaUscita
+              id={id}
+              testi={testi}
+              onEsci={chiediChiusura}
+              onResta={() => {
+                setConferma(false);
+              }}
+            />
           ) : null}
         </Chiusura>
       ) : null}

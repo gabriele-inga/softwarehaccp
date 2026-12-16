@@ -1,7 +1,8 @@
 import { schemaClienti, type Cliente } from '@haccp/shared';
 import { ContenitorePagina, IndicatoreStato, IntestazionePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -15,9 +16,6 @@ import {
   TabellaElenco,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
-import { useRicercaElenco } from '../ricerca-elenco.js';
-
-const rotta = getRouteApi('/clienti');
 
 const queryClienti = {
   queryKey: ['consulente', 'clienti'] as const,
@@ -51,16 +49,13 @@ function Semaforo({ c }: { c: Cliente }) {
 /**
  * F-023 (docs/07 W-04): le aziende in cui si è Consulente, con il semaforo di sintesi; un tocco
  * apre l'azienda (stesso login, contesto dell'azienda scelta). F-270: elenco a tutta larghezza con
- * la barra strumenti.
+ * la barra strumenti, di solito dentro una finestra sopra il programma (`FinestraProgramma`).
  */
 export function PaginaClienti() {
   const { t } = useTranslation('clienti');
-  const navigate = rotta.useNavigate();
+  const navigate = useNavigate();
   const clienti = useQuery(queryClienti);
-  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
-    void navigate({ search, replace: true });
-  });
-  const { cerca: q } = filtri;
+  const [q, setQ] = useState('');
   const tutti = clienti.data?.clienti;
   const elenco = tutti?.filter((c) => contiene(q, [c.ragioneSociale])) ?? [];
   const azienda = (c: Cliente) => ({
@@ -75,10 +70,8 @@ export function PaginaClienti() {
       <BarraStrumenti
         ricerca={{
           etichetta: t('cerca'),
-          valore: filtri.cerca,
-          onCambia: (cerca) => {
-            filtri.cambia({ cerca });
-          },
+          valore: q,
+          onCambia: setQ,
         }}
       />
       {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}

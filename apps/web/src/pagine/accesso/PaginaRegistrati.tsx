@@ -91,7 +91,7 @@ export function PaginaRegistrati() {
           required
           errori={errori['password']}
         />
-        <LinkLegali introduzione />
+        <LinkLegali />
         <InviaModulo inCorso={registra.isPending} testo={t('crea')} testoInCorso={t('inCorso')} />
       </form>
       <p>

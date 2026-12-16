@@ -5,6 +5,7 @@
  * prossimo operatore non trova la ricerca di chi c'era prima.
  */
 import { PERCORSI_ACCESSO } from './accesso.js';
+import type { RicercaFinestra } from './finestre.js';
 
 interface Luogo {
   pathname: string;
@@ -26,7 +27,11 @@ export function ricordaRicerche(router: RouterConEventi): void {
   memoria.set(router, ricerche);
   router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
     if (PERCORSI_ACCESSO.includes(toLocation.pathname)) ricerche.clear();
-    else if (fromLocation) ricerche.set(fromLocation.pathname, fromLocation.search);
+    else if (fromLocation) {
+      // La finestra aperta sopra l'elenco (profilo, termini) non è un filtro.
+      const { finestra: _, ...filtri } = fromLocation.search as RicercaFinestra;
+      ricerche.set(fromLocation.pathname, filtri);
+    }
   });
 }
 
