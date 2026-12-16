@@ -133,7 +133,8 @@ seguono lo stesso schema. Accanto alla barra laterale (288 px) il contenuto è l
 | Indicatore dei passi | `pagine/nc/RiepilogoNc.tsx`, `Passi`: elenco ordinato con `aria-label`, passo attuale con `aria-current="step"`. Fatto: cerchio pieno con la spunta; attuale: cerchio con il punto e nome in evidenza; da fare: cerchio vuoto; in più il testo `sr-only` («fatto», «stato attuale», «da fare»). Blu della palette, non i colori di stato. Solo gli stati che esistono davvero, nell'ordine della macchina a stati |
 | Contenuto | Nell'ordine del lavoro, una scheda per argomento con il suo `h2` (`text-titolo-sezione`); i sottogruppi di un modulo lungo hanno un `h3` (`text-titolo-scheda`) sopra un divisore. Campi brevi (date, scelte) con `sm:max-w-xs`; il pulsante di invio non a tutta larghezza da 768 px (`md:min-w-40 md:self-start`) |
 | Cronologia | Elenco ordinato con un punto per voce e una linea che li unisce (`StoricoNc`, `Cronologia` della registrazione): data e autore in piccolo, poi il fatto. Niente bordo colorato a sinistra |
-| Moduli di creazione | Brevi o legati a un elenco: nel pannello laterale (F-270). Quelli che restano pagina: `ContenitorePagina larghezza="stretta"`, una `Scheda` per sezione con `fieldset` e `legend` (`text-titolo-sezione`), invio a destra da 768 px |
+| Moduli di creazione | Brevi o legati a un elenco: nel pannello laterale (F-270). Quelli che restano pagina: `ContenitorePagina larghezza="piena"`, una `Scheda` per sezione con `fieldset` e `legend` (`text-titolo-sezione`), le sezioni affiancate da 1024 px (nuova non conformità, matrice del rischio) perché i campi non si allunghino, invio a destra da 768 px |
+| Pagine in cui si scrive a lungo | Testo di un documento, modello, compilazione: il contenuto a sinistra; a destra, fermi, dati e anteprima (o riepilogo). Il salvataggio sta in `BarraSalva`, in vista in fondo alla colonna da 768 px. Nell'editor i tipi di blocco sono una striscia di icone con la spiegazione al passaggio; sul telefono sta in basso, sopra il menu |
 
 Nomi e testi cercati dagli E2E non cambiano: prima di spostare un testo si cerca in `e2e/test/`;
 un testo cercato con `getByText` senza `.first()` deve restare in **un solo** elemento della pagina
@@ -146,6 +147,9 @@ audit, piano, riesame, procedura e scheda del lotto:
 
 - `DueColonne`: il lato viene prima nel documento (in testa sul telefono), da 1024 px resta fermo a
   destra; con un modulo lungo dentro (`data-modulo-lungo`, la firma) scorre con la pagina.
+  Con `stampaLato` il lato si stampa con la pagina (il report di un'emergenza); senza, no.
+- `BarraSalva` (`componenti/dettaglio/BarraSalva.tsx`): stato del salvataggio («Modifiche non
+  salvate», «Bozza salvata alle 10:32.») e pulsanti di una pagina lunga, con il principale in fondo.
 - `Riepilogo` e `Dato`: stato, dati principali e azioni sulla cosa aperta, in colonna. L'azione
   principale («Nuova verifica», «Registra un esito») sta nell'intestazione, come negli elenchi.
 - `RigaDettaglio`, `CollegamentoDettaglio`, `VuotoDettaglio`, `AttesaDettaglio` per gli storici;
@@ -296,7 +300,7 @@ Regole: colori solo dai token, segni SVG senza colori propri (`controlli.test.ts
 | `IndicatoreStato` (`stato`: ok · attenzione · critico) | Stati HACCP: **sempre simbolo + testo** |
 | `Badge` (`tono`, `icona` facoltativa) | Categorie e conteggi (bozza, in scadenza…), non gli stati HACCP |
 | `Scheda` (`spaziatura`: normale · nessuno), `IntestazioneScheda` (titolo h2/h3, descrizione, azioni) | Ogni blocco di contenuto |
-| `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 · piena 1320 px, F-266), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina. `piena` per elenchi e dettagli, `stretta` per i moduli (un modulo non si allarga a 1320 px) |
+| `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 · piena 1320 px, F-266), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina. `piena` per elenchi, dettagli e moduli con le sezioni affiancate; `stretta` per le pagine con uno scopo solo (un campo non si allarga a 1320 px) |
 | `CampoTesto`, `Selezione`, `AreaTesto` (`errore`), `classiControllo()` | Controlli dei moduli; etichetta ed errore collegati da chi li usa (vedi `componenti/Campo.tsx`) |
 | `Interruttore` — F-269 | Sì/no che vale subito (casella con `role="switch"` e classe `interruttore`). In un modulo che si salva con un pulsante resta una casella |
 | `SceltaInRiga`, `elencoPersonalizzabile()` — F-269 | Primo figlio di un `<select>` stretto: dove il browser ha l'elenco personalizzabile mette la voce scelta in un `<selectedcontent>` su una riga con i puntini; altrove non disegna nulla |

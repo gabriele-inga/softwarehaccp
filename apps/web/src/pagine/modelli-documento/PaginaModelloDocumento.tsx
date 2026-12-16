@@ -113,7 +113,8 @@ function RiepilogoModello({
             </Pulsante>
           ) : null}
           {m.attivo && scrive ? (
-            <Pulsante asChild variante="secondario" className="w-full">
+            // Il testo può andare a capo: lo spazio sopra e sotto resta.
+            <Pulsante asChild variante="secondario" className="w-full py-1.5">
               {/* F-251: il modello come punto di partenza di un documento scritto nel software. */}
               <Link
                 to="/t/$tenantId/documenti/scrivi"

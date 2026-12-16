@@ -7,9 +7,15 @@
   - **Tipi di emergenza:** elenco con ricerca; «Nuovo tipo» e modifica nel pannello, con le proposte come scelta di partenza.
   - **Emergenza:** due colonne; stato e contatti nel lato e per primi sul telefono, poi passi e cronologia. La chiusura è nel pannello.
   - **Matrice del rischio, nuova non conformità, durata interna:** a tutta larghezza, con i riquadri affiancati da 1024 px.
+  - **Modello di documento e compilazione:** sezioni a sinistra, riepilogo e azioni a destra; «Salva il modello» in una barra che resta in vista, con «Modifiche non salvate» quando serve.
+  - **Scrittura di un documento:** i tipi di blocco in una striscia sottile come in un editor di testi, dati e anteprima fermi a destra. Il blocco nuovo si aggiunge dopo quello in cui si scrive e prende il focus.
+  - **Manuale di autocontrollo:** capitoli raccolti per parte, a destra quanto manca e l'indice. La frase «Ciò che manca non viene inventato» resta in vista.
 - Decisioni:
   - Nell'elenco di un tipo il tipo non conta tra i filtri attivi: è la pagina in cui si è. «Togli i filtri» non svuota la ricerca, come nelle altre pagine.
   - `DueColonne` ha `stampaLato`: il report di un'emergenza si stampa con stato e contatti.
   - Compila, Avvio, Dispositivo, pagine legali, QR, Scansiona, Gravità, Menu e Profilo restano come sono: hanno uno scopo solo.
   - Nessuna modifica a permessi lato api, query, schema o valori normativi.
-- Difetti corretti: chiudere un tipo di emergenza senza salvare mostrava «Tipo salvato.»; «Emergenza chiusa.» non compariva mai; se segnare un passo falliva, l'errore non si vedeva; «Nuovo tipo» compariva anche a chi l'api avrebbe respinto.
+- Difetti corretti: disattivare un modello cancellava le modifiche non salvate; chiudere un tipo di emergenza senza salvare mostrava «Tipo salvato.»; «Emergenza chiusa.» non compariva mai; se segnare un passo falliva, l'errore non si vedeva; «Nuovo tipo» compariva anche a chi l'api avrebbe respinto.
+- Problemi / debito tecnico: sul telefono il pulsante di aiuto «?» va a capo sotto i titoli lunghi. Non provati Safari e Firefox.
+- Verifiche: VERIFICHE
+- Prossima feature suggerita: F-268 (dati demo che riempiono l'indice di completamento).
