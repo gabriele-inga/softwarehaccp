@@ -256,30 +256,10 @@
     --luce-banner-tenue: radial-gradient(circle, rgb(132 199 228 / 0.2), transparent 66%);
     --ombra-banner: rgb(0 0 0 / 0.7);
 
-    --luce-azzurro: radial-gradient(
-      circle,
-      rgb(151 223 247 / 0.42),
-      rgb(132 199 228 / 0.14) 44%,
-      transparent 68%
-    );
-    --luce-acciaio: radial-gradient(
-      circle,
-      rgb(95 152 191 / 0.5),
-      rgb(95 152 191 / 0.16) 44%,
-      transparent 68%
-    );
-    --luce-ambra: radial-gradient(
-      circle,
-      rgb(253 206 72 / 0.36),
-      rgb(253 206 72 / 0.11) 44%,
-      transparent 68%
-    );
-    --luce-rosso: radial-gradient(
-      circle,
-      rgb(236 72 98 / 0.46),
-      rgb(236 72 98 / 0.14) 44%,
-      transparent 68%
-    );
+    --luce-azzurro: rgb(132 199 228 / 0.12);
+    --luce-acciaio: rgb(95 152 191 / 0.15);
+    --luce-ambra: rgb(253 206 72 / 0.09);
+    --luce-rosso: rgb(236 72 98 / 0.12);
 
     --ombra-linea: transparent;
     --ombra-scheda: rgb(0 0 0 / 0.7);
@@ -338,31 +318,11 @@
     --luce-banner-tenue: radial-gradient(circle, rgb(132 199 228 / 0.34), transparent 66%);
     --ombra-banner: rgb(39 81 134 / 0.85);
 
-    /* F-270: luci dietro le icone grandi delle card (`IconaSfondo`), una per colore. */
-    --luce-azzurro: radial-gradient(
-      circle,
-      rgb(114 190 226 / 0.85),
-      rgb(151 223 247 / 0.34) 44%,
-      transparent 68%
-    );
-    --luce-acciaio: radial-gradient(
-      circle,
-      rgb(95 152 191 / 0.62),
-      rgb(132 199 228 / 0.24) 44%,
-      transparent 68%
-    );
-    --luce-ambra: radial-gradient(
-      circle,
-      rgb(255 205 64 / 0.72),
-      rgb(255 226 128 / 0.32) 44%,
-      transparent 68%
-    );
-    --luce-rosso: radial-gradient(
-      circle,
-      rgb(240 92 116 / 0.58),
-      rgb(254 180 190 / 0.3) 44%,
-      transparent 68%
-    );
+    /* F-270: luce che entra dal lato delle card con l'icona grande (`luce-lato`), una per colore. */
+    --luce-azzurro: rgb(114 190 226 / 0.22);
+    --luce-acciaio: rgb(95 152 191 / 0.16);
+    --luce-ambra: rgb(255 205 64 / 0.18);
+    --luce-rosso: rgb(240 92 116 / 0.13);
   }
 
   .tema-chiaro {
@@ -462,6 +422,22 @@
   background-color: color-mix(in srgb, var(--color-superficie) var(--vetro-scheda), transparent);
   -webkit-backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
   backdrop-filter: blur(var(--vetro-sfocatura)) saturate(1.5);
+}
+
+/*
+ * F-270: luce tenue che entra dal lato destro di una card e svanisce verso sinistra. Il colore sta
+ * in `--luce`; le tappe seguono una curva, così non si vede dove finisce.
+ */
+@utility luce-lato {
+  background-image: linear-gradient(
+    to left,
+    var(--luce),
+    color-mix(in srgb, var(--luce) 70%, transparent) 20%,
+    color-mix(in srgb, var(--luce) 44%, transparent) 40%,
+    color-mix(in srgb, var(--luce) 22%, transparent) 60%,
+    color-mix(in srgb, var(--luce) 7%, transparent) 80%,
+    transparent
+  );
 }
 
 @utility vetro-forte {
