@@ -147,11 +147,12 @@ export function CorpoFinestra({
 }) {
   return (
     <div
-      // All'apertura il focus va qui e non sulla X: i tasti freccia scorrono subito il testo.
-      tabIndex={-1}
+      // All'apertura il focus va qui e non sulla X: i tasti freccia scorrono subito il testo, e ci
+      // si torna con Tab anche quando dentro non c'è nulla su cui fermarsi (termini e privacy).
+      tabIndex={0}
       data-autofocus-riserva=""
       className={classi(
-        'scorrimento-fine flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain outline-none p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6 [&_h1]:pr-10',
+        'scorrimento-fine flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accento pb-[max(1rem,env(safe-area-inset-bottom))] md:p-6 [&_h1]:pr-10',
         className,
       )}
     >
