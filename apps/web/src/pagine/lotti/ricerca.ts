@@ -3,10 +3,14 @@
  * conformità (F-266): tornando indietro da una scheda si ritrova lo stesso elenco.
  */
 import {
+  PERIODI_RAPIDI_STATISTICHE,
   STATI_LOTTO_PRODUZIONE,
   TIPI_RICHIAMO,
+  TIPI_STATISTICHE,
+  type PeriodoRapidoStatistiche,
   type StatoLottoProduzione,
   type TipoRichiamo,
+  type TipoStatistica,
 } from '@haccp/shared';
 
 export interface RicercaPreparazioni {
@@ -63,6 +67,14 @@ export interface RicercaFoodCost {
 export interface RicercaRichiami {
   cerca?: string;
   tipo?: TipoRichiamo;
+}
+
+/** Statistiche: il periodo è uno di quelli rapidi oppure due date, mai entrambi. */
+export interface RicercaStatistiche {
+  tipo?: TipoStatistica;
+  periodo?: PeriodoRapidoStatistiche;
+  dal?: string;
+  al?: string;
 }
 
 /** Tracciabilità: la ricerca fatta oppure la voce aperta. */
@@ -135,6 +147,12 @@ export function ricercaFoodCost(r: Record<string, unknown>): RicercaFoodCost {
 export function ricercaRichiami(r: Record<string, unknown>): RicercaRichiami {
   const tipo = TIPI_RICHIAMO.find((x) => x === r['tipo']);
   return { ...conCerca(r['cerca']), ...(tipo ? { tipo } : {}) };
+}
+
+export function ricercaStatistiche(r: Record<string, unknown>): RicercaStatistiche {
+  const tipo = TIPI_STATISTICHE.find((x) => x === r['tipo']);
+  const periodo = PERIODI_RAPIDI_STATISTICHE.find((x) => x === r['periodo']);
+  return { ...(tipo ? { tipo } : {}), ...(periodo ? { periodo } : giorni(r)) };
 }
 
 export function ricercaTracciabilita(r: Record<string, unknown>): RicercaTracciabilita {

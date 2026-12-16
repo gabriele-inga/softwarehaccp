@@ -12,6 +12,7 @@ import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
 import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/moduli');
 
@@ -90,7 +91,11 @@ export function PaginaModuli() {
   const modelli = useQuery(queryModelliDocumento(tenantId));
   const punti = useQuery({ ...queryPunti(tenantId, sede?.id ?? ''), enabled: sede !== undefined });
   const [righe, setRighe] = useState<number>(RIGHE_REGISTRO_VUOTO.predefinite);
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const esporta = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.export.livello ?? 'nessuno',
   );
@@ -124,7 +129,13 @@ export function PaginaModuli() {
       {esporta ? (
         <>
           <BarraStrumenti
-            ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+            ricerca={{
+              etichetta: t('cerca'),
+              valore: filtri.cerca,
+              onCambia: (cerca) => {
+                filtri.cambia({ cerca });
+              },
+            }}
             filtri={
               <FiltroBarra etichetta={t('righe')}>
                 <Selezione

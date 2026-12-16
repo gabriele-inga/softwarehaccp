@@ -22,6 +22,7 @@ import {
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { ModuloTipoEmergenza } from './ModuloTipoEmergenza.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/emergenze/tipi');
 
@@ -39,7 +40,11 @@ export function PaginaTipiEmergenza() {
   const configura = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [aperto, setAperto] = useState<TipoEmergenza | 'nuovo' | null>(null);
   const [salvato, setSalvato] = useState(false);
   const elenco = tipi.data?.tipi;
@@ -86,7 +91,13 @@ export function PaginaTipiEmergenza() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('tipi.cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('tipi.cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('tipi.titolo')}>
             <p>{t('tipi.spiegazione')}</p>

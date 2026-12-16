@@ -35,7 +35,8 @@ export function PaginaRegistrati() {
     mutationFn: (dati: DatiRegistrazione) =>
       api.post('/auth/registrazione', dati, schemaRispostaUtente),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
+      // `all` come dopo l'accesso: la risposta «nessuna sessione» può essere già in memoria.
+      await queryClient.invalidateQueries({ queryKey: chiaviQuery.me, refetchType: 'all' });
       router.history.push(ritorno ?? '/');
     },
   });

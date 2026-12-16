@@ -19,6 +19,7 @@ import { contiene } from '../lotti/ricerca.js';
 import { ImpostaPin } from './ImpostaPin.js';
 import { InvitaPersona, ModificaPersona } from './ModuliPersone.js';
 import { Permessi } from './Permessi.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/persone');
 const RUOLI = [...RUOLI_INVITABILI, 'auditor'] as const;
@@ -44,8 +45,12 @@ export function PaginaPersone() {
   const elencoSedi = useQuery(querySedi(tenantId));
   const revocaInvito = useRevocaInvito(tenantId);
   const revoca = useRevocaMembro(tenantId);
-  const [cerca, setCerca] = useState('');
-  const [ruolo, setRuolo] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
+  const ruolo = RUOLI.find((r) => r === filtri.stato) ?? '';
   const [pannello, setPannello] = useState<Pannello | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
   const gestione = contesto.data?.permessi.utenti.livello === 'gestione';
@@ -142,14 +147,20 @@ export function PaginaPersone() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           <FiltroBarra etichetta={t('ruolo')}>
             <Selezione
               className="md:w-56"
               value={ruolo}
               onChange={(e) => {
-                setRuolo(e.target.value);
+                filtri.cambia({ stato: e.target.value });
               }}
             >
               <option value="">{t('tuttiIRuoli')}</option>
@@ -163,7 +174,7 @@ export function PaginaPersone() {
         }
         filtriAttivi={ruolo ? 1 : 0}
         onTogliFiltri={() => {
-          setRuolo('');
+          filtri.cambia({ stato: '' });
         }}
       />
       {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}

@@ -8,7 +8,6 @@ import {
   type FiltriStatistiche,
   type PeriodoRapidoStatistiche,
   type Statistica,
-  type TipoStatistica,
 } from '@haccp/shared';
 import {
   Avviso,
@@ -36,6 +35,7 @@ import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrume
 import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
 import { useSchermoTabella } from '../../componenti/useDesktop.js';
 import { stampaSoloContenuto } from './comune-elenco.js';
+import { ricercaStatistiche, type RicercaStatistiche } from './ricerca.js';
 
 const rotta = getRouteApi('/t/$tenantId/statistiche');
 /** Periodo mostrato all'apertura e quando si tolgono le date scelte a mano. */
@@ -144,7 +144,8 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
 
 /**
  * F-208: statistiche della sede su un periodo, con CSV e stampa. F-270: tabella a tutta larghezza;
- * la statistica e le date nella barra strumenti, i periodi rapidi accanto al titolo.
+ * la statistica e le date nella barra strumenti, i periodi rapidi accanto al titolo. Statistica e
+ * periodo stanno nell'indirizzo: una pagina si può salvare tra i preferiti o mandare a un collega.
  */
 export function PaginaStatistiche() {
   const { t } = useTranslation('statistiche');
@@ -153,11 +154,19 @@ export function PaginaStatistiche() {
   const contesto = useQuery(queryContesto(tenantId));
   const economici = contesto.data?.permessi.food_cost.livello !== 'nessuno';
   const tipi = TIPI_STATISTICHE.filter((x) => x !== 'costi' || economici);
-  const [tipo, setTipo] = useState<TipoStatistica>('produzione');
-  const [rapido, setRapido] = useState<PeriodoRapidoStatistiche | null>(PERIODO_INIZIALE);
-  const [periodo, setPeriodo] = useState(() =>
-    periodoRapidoStatistiche(PERIODO_INIZIALE, oggiRoma()),
-  );
+  const navigate = rotta.useNavigate();
+  // Qui anche una data a metà o cancellata; nell'indirizzo solo quelle scritte per intero.
+  const [scelta, setScelta] = useState<RicercaStatistiche>(rotta.useSearch());
+  const cambia = (nuova: RicercaStatistiche) => {
+    setScelta(nuova);
+    void navigate({ search: ricercaStatistiche({ ...nuova }), replace: true });
+  };
+  const tipo = tipi.find((x) => x === scelta.tipo) ?? 'produzione';
+  const aMano = scelta.dal !== undefined || scelta.al !== undefined;
+  const rapido = scelta.periodo ?? (aMano ? null : PERIODO_INIZIALE);
+  const periodo = rapido
+    ? periodoRapidoStatistiche(rapido, oggiRoma())
+    : { dal: scelta.dal ?? '', al: scelta.al ?? '' };
   const filtri: FiltriStatistiche = { tipo, ...periodo };
   const valido = schemaFiltriStatistiche.safeParse(filtri).success;
   const statistica = useQuery({
@@ -171,8 +180,7 @@ export function PaginaStatistiche() {
     al: dataIt(periodo.al),
   });
   const scegliPeriodo = (p: PeriodoRapidoStatistiche) => {
-    setRapido(p);
-    setPeriodo(periodoRapidoStatistiche(p, oggiRoma()));
+    cambia({ tipo, periodo: p });
   };
   // Accanto al titolo dove ci stanno tutti, altrimenti su una riga propria che scorre.
   const largo = useSchermoTabella();
@@ -209,7 +217,8 @@ export function PaginaStatistiche() {
               className="min-w-0 md:w-64"
               value={tipo}
               onChange={(e) => {
-                setTipo(e.target.value as TipoStatistica);
+                const nuovo = tipi.find((x) => x === e.target.value);
+                if (nuovo) cambia({ ...scelta, tipo: nuovo });
               }}
             >
               <SceltaInRiga />
@@ -228,8 +237,7 @@ export function PaginaStatistiche() {
               className="md:w-36"
               value={periodo[k]}
               onChange={(e) => {
-                setRapido(null);
-                setPeriodo((p) => ({ ...p, [k]: e.target.value }));
+                cambia({ tipo, ...periodo, [k]: e.target.value });
               }}
             />
           </FiltroBarra>

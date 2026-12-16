@@ -30,7 +30,10 @@ export function ContenitorePagina({
 export interface ProprietaIntestazionePagina {
   titolo: ReactNode;
   sottotitolo?: ReactNode;
-  /** Azioni della pagina, a destra su desktop e sotto il titolo su mobile. */
+  /**
+   * Azioni della pagina, a destra su desktop e sotto il titolo su mobile. Se sono solo icone
+   * (`data-solo-icone`) restano accanto al titolo anche su mobile, per quanto sia lungo.
+   */
   azioni?: ReactNode;
   /** Link "indietro" (un `<Link>` del router, con la sua etichetta accessibile). */
   indietro?: ReactNode;
@@ -49,7 +52,12 @@ export function IntestazionePagina({
   className,
 }: ProprietaIntestazionePagina) {
   return (
-    <div className={classi('flex flex-wrap items-start justify-between gap-3', className)}>
+    <div
+      className={classi(
+        'flex flex-wrap items-start justify-between gap-3 has-data-solo-icone:flex-nowrap',
+        className,
+      )}
+    >
       <div className="flex min-w-0 items-start gap-2">
         {indietro ? <div className="shrink-0">{indietro}</div> : null}
         <div className="flex min-w-0 flex-col gap-1">
@@ -60,7 +68,11 @@ export function IntestazionePagina({
           {sottotitolo ? <p className="text-sm text-neutro-600">{sottotitolo}</p> : null}
         </div>
       </div>
-      {azioni ? <div className="flex flex-wrap items-center gap-2">{azioni}</div> : null}
+      {azioni ? (
+        <div className="flex flex-wrap items-center gap-2 has-data-solo-icone:shrink-0">
+          {azioni}
+        </div>
+      ) : null}
     </div>
   );
 }

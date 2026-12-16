@@ -18,6 +18,9 @@ export const testiAutovalutazione = {
       verifiche: 'Non conformità, verifiche e documenti',
     },
     riepilogoEtichetta: 'Riepilogo delle voci',
+    cominciaDaQui: 'Comincia da queste: qualcosa manca o è da controllare.',
+    nienteDaGuardare: 'Dai dati del programma non risulta niente da guardare.',
+    gruppoSenzaRilievi: 'Niente da guardare dai dati del programma',
     vai: 'Apri',
     vaiA: 'Apri: {{voce}}',
 

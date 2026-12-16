@@ -1,4 +1,4 @@
-import { TIPOLOGIE_ATTIVITA, type RiepilogoProcedura, type TipologiaAttivita } from '@haccp/shared';
+import { TIPOLOGIE_ATTIVITA, type RiepilogoProcedura } from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -25,6 +25,7 @@ import { IllustrazioneDocumenti } from '../../componenti/illustrazioni/index.js'
 import { contiene } from '../lotti/ricerca.js';
 import { BadgeStatoProcedura, dataDi } from './comune.js';
 import { CatalogoProcedure, ModuloProcedura } from './NuovaProcedura.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/procedure');
 
@@ -47,9 +48,11 @@ export function PaginaProcedure() {
   const { tenantId } = rotta.useParams();
   const navigate = rotta.useNavigate();
   const { sedi } = useSedeCorrente(tenantId);
-  const [tipologia, setTipologia] = useState<TipologiaAttivita | ''>('');
-  const [archiviate, setArchiviate] = useState(false);
-  const [cerca, setCerca] = useState('');
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca, casella: archiviate } = filtri;
+  const tipologia = TIPOLOGIE_ATTIVITA.find((x) => x === filtri.stato) ?? '';
   /** Il catalogo, la nuova procedura (con l'eventuale modello scelto) o nessun pannello. */
   const [pannello, setPannello] = useState<'catalogo' | { modello: string | null } | null>(null);
   const elenco = useQuery(
@@ -105,14 +108,20 @@ export function PaginaProcedure() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           <FiltroBarra etichetta={t('filtroTipologia')}>
             <Selezione
               className="md:w-36"
               value={tipologia}
               onChange={(e) => {
-                setTipologia(TIPOLOGIE_ATTIVITA.find((x) => x === e.target.value) ?? '');
+                filtri.cambia({ stato: e.target.value });
               }}
             >
               <option value="">{t('tutteTipologie')}</option>
@@ -128,13 +137,14 @@ export function PaginaProcedure() {
           <FiltroCasella
             etichetta={t('mostraArchiviate')}
             attivo={archiviate}
-            onCambia={setArchiviate}
+            onCambia={(casella) => {
+              filtri.cambia({ casella });
+            }}
           />
         }
         filtriAttivi={(tipologia ? 1 : 0) + (archiviate ? 1 : 0)}
         onTogliFiltri={() => {
-          setTipologia('');
-          setArchiviate(false);
+          filtri.cambia({ stato: '', casella: false });
         }}
         azioni={[
           [

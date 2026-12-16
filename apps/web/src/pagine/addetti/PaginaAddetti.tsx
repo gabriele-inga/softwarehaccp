@@ -30,6 +30,7 @@ import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData } from '../documenti/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { ModuloAddetto, NuovoResponsabile } from './ModuliAddetti.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/addetti');
 const data = (iso: string) => formattaData(new Date(`${iso}T12:00:00`));
@@ -41,8 +42,11 @@ const data = (iso: string) => formattaData(new Date(`${iso}T12:00:00`));
 export function PaginaAddetti() {
   const { t } = useTranslation('addetti');
   const { tenantId } = rotta.useParams();
-  const [cerca, setCerca] = useState('');
-  const [tutti, setTutti] = useState(false);
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca, casella: tutti } = filtri;
   const elenco = useQuery(queryAddetti(tenantId, tutti));
   const contesto = useQuery(queryContesto(tenantId));
   const livello = contesto.data?.permessi.anagrafica.livello;
@@ -88,8 +92,22 @@ export function PaginaAddetti() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
-        filtri={<FiltroCasella etichetta={t('ancheCessati')} attivo={tutti} onCambia={setTutti} />}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
+        filtri={
+          <FiltroCasella
+            etichetta={t('ancheCessati')}
+            attivo={tutti}
+            onCambia={(casella) => {
+              filtri.cambia({ casella });
+            }}
+          />
+        }
         filtriAttivi={tutti ? 1 : 0}
         aiuto={
           <Aiuto argomento={t('titolo')}>

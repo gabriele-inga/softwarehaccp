@@ -27,6 +27,7 @@ import {
   type ErroriCampi,
 } from './comune.js';
 import { riferimenti } from '../../offline/riferimenti.js';
+import { mostraSchermataAvvio } from '../../schermata-avvio.js';
 
 const rotta = getRouteApi(PERCORSO_ACCESSO);
 
@@ -45,9 +46,14 @@ export function PaginaAccedi() {
       setServeCodice(true);
       return;
     }
+    // F-270: si apre dal pulsante premuto e copre l'attesa della prima pagina.
+    const coperto = mostraSchermataAvvio(document.querySelector('main button[type="submit"]'));
     // F-095: i dati di riferimento salvati sul dispositivo erano della sessione precedente.
     await riferimenti.svuota();
-    await queryClient.invalidateQueries({ queryKey: chiaviQuery.me });
+    // `all`: aprendo il software da `/` la risposta «nessuna sessione» è già in memoria ma non in
+    // uso, e senza richiederla la pagina iniziale rimanderebbe qui.
+    await queryClient.invalidateQueries({ queryKey: chiaviQuery.me, refetchType: 'all' });
+    await coperto;
     router.history.push(ritorno ?? '/');
   }
 

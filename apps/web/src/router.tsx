@@ -48,11 +48,13 @@ import {
   ricercaRichiami,
   ricercaRichiamo,
   ricercaSpedizioni,
+  ricercaStatistiche,
   ricercaTracciabilita,
 } from './pagine/lotti/ricerca.js'; // F-270
 import { ricercaNc } from './pagine/nc/ricerca.js'; // F-266
 import { ricercaRegistri } from './pagine/registri/ricerca.js'; // F-266
 import { ricercaElenco } from './pagine/ricerca-elenco.js'; // F-270
+import { ricordaRicerche } from './ultima-ricerca.js'; // F-270
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -281,6 +283,7 @@ const clienti = createRoute({
   getParentRoute: () => radice,
   path: '/clienti',
   component: PaginaClienti,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-022: schermata del tablet condiviso ("Chi sei?" + PIN).
 const dispositivo = createRoute({
@@ -408,11 +411,13 @@ const impostazioniModelli = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/modelli',
   component: PaginaModelli,
+  validateSearch: ricercaElenco, // F-270
 });
 const impostazioniDispositivi = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/dispositivi',
   component: PaginaDispositivi,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-025: avvio guidato di una nuova azienda.
 const avvio = createRoute({ getParentRoute: () => tenant, path: '/avvio', component: PaginaAvvio });
@@ -420,23 +425,27 @@ const impostazioniAddetti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/addetti',
   component: PaginaAddetti,
+  validateSearch: ricercaElenco, // F-270
 });
 const impostazioniFornitori = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/fornitori',
   component: PaginaFornitori,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-041: piano pulizie (configurazione) e compilazione multipla.
 const impostazioniPianoPulizie = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/piano-pulizie',
   component: PaginaPianoPulizie,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-042: postazioni del controllo infestanti e planimetria.
 const impostazioniInfestanti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/infestanti',
   component: PaginaInfestanti,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-047: attrezzature e scheda (aperta anche dal QR).
 const impostazioniAttrezzature = createRoute({
@@ -455,6 +464,7 @@ const formazione = createRoute({
   getParentRoute: () => tenant,
   path: '/formazione',
   component: PaginaFormazione,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-060: piano HACCP (sezioni).
 const piani = createRoute({ getParentRoute: () => tenant, path: '/piano', component: PaginaPiani });
@@ -468,6 +478,7 @@ const riferimenti = createRoute({
   getParentRoute: () => tenant,
   path: '/riferimenti',
   component: PaginaRiferimenti,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-062: matrice del rischio.
 const matriceRischio = createRoute({
@@ -523,6 +534,7 @@ const moduli = createRoute({
   getParentRoute: () => tenant,
   path: '/moduli',
   component: PaginaModuli,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-099: report di confronto tra sedi (funzione Pro).
 const report = createRoute({
@@ -603,6 +615,7 @@ const regoleNotifica = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/notifiche',
   component: PaginaRegole,
+  validateSearch: ricercaElenco, // F-270
 });
 const pulizie = createRoute({
   getParentRoute: () => tenant,
@@ -645,6 +658,7 @@ const preparazioneControllo = createRoute({
   getParentRoute: () => tenant,
   path: '/preparazione-controllo',
   component: PaginaPreparazioneControllo,
+  validateSearch: ricercaElenco, // F-270
 });
 // F-221: strumenti di misura della sede corrente e scheda (tarature e verifiche).
 const impostazioniStrumenti = createRoute({
@@ -681,6 +695,7 @@ const procedure = createRoute({
   getParentRoute: () => tenant,
   path: '/procedure',
   component: PaginaProcedure,
+  validateSearch: ricercaElenco, // F-270
 });
 const schedaProcedura = createRoute({
   getParentRoute: () => tenant,
@@ -787,6 +802,7 @@ const statistiche = createRoute({
   getParentRoute: () => tenant,
   path: '/statistiche',
   component: PaginaStatistiche,
+  validateSearch: ricercaStatistiche, // F-270
 });
 
 // F-209: pulsante di emergenza, emergenza della sede e tipi di emergenza.
@@ -799,6 +815,7 @@ const tipiEmergenza = createRoute({
   getParentRoute: () => tenant,
   path: '/emergenze/tipi',
   component: PaginaTipiEmergenza,
+  validateSearch: ricercaElenco, // F-270
 });
 const dettaglioEmergenza = createRoute({
   getParentRoute: () => tenant,
@@ -884,9 +901,10 @@ const etichetteInterne = createRoute({
   getParentRoute: () => tenant,
   path: '/etichette-interne',
   component: PaginaEtichetteInterne,
-  validateSearch: (search: Record<string, unknown>): { preparazione?: string } => {
+  validateSearch: (search: Record<string, unknown>): { preparazione?: string; cerca?: string } => {
     const preparazione = idOpzionale(search['preparazione']);
-    return preparazione ? { preparazione } : {};
+    const { cerca } = ricercaElenco(search); // F-270
+    return { ...(preparazione ? { preparazione } : {}), ...(cerca ? { cerca } : {}) };
   },
 });
 // F-308: impaginazione delle etichette di prodotto.
@@ -925,6 +943,7 @@ const impostazioniRifiuti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/rifiuti',
   component: PaginaRifiuti,
+  validateSearch: ricercaElenco, // F-270
 });
 
 // F-227: organigramma e responsabilità (generato dall'anagrafica).
@@ -939,6 +958,7 @@ const impostazioniRegione = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/regione',
   component: PaginaRegionale,
+  validateSearch: ricercaElenco, // F-270
 });
 
 // F-220: igiene del personale e disponibilità alla manipolazione.
@@ -953,6 +973,7 @@ const impostazioniProdottiPulizia = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/prodotti-pulizia',
   component: PaginaProdottiPulizia,
+  validateSearch: ricercaElenco, // F-270
 });
 // ── fine corsia B ──
 const altro = createRoute({ getParentRoute: () => tenant, path: '/altro', component: PaginaAltro });
@@ -984,6 +1005,7 @@ const impostazioniSedi = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/sedi',
   component: PaginaSedi,
+  validateSearch: ricercaElenco, // F-270
 });
 const impostazioniSede = createRoute({
   getParentRoute: () => tenant,
@@ -995,6 +1017,7 @@ const impostazioniPunti = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/punti-controllo',
   component: PaginaPunti,
+  validateSearch: ricercaElenco, // F-270
 });
 const impostazioniPunto = createRoute({
   getParentRoute: () => tenant,
@@ -1014,6 +1037,7 @@ const impostazioniPersone = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/persone',
   component: PaginaPersone,
+  validateSearch: ricercaElenco, // F-270
 });
 
 const alberoRotte = radice.addChildren([
@@ -1155,7 +1179,7 @@ const alberoRotte = radice.addChildren([
 
 /** Crea il router; nei test si passa una memory history. */
 export function creaRouter(history?: RouterHistory) {
-  return createRouter({
+  const router = createRouter({
     routeTree: alberoRotte,
     history,
     // Puntatore o focus su un collegamento: si scarica in anticipo il blocco della sua area.
@@ -1168,6 +1192,8 @@ export function creaRouter(history?: RouterHistory) {
     defaultPendingMinMs: 0,
     defaultErrorComponent: ErrorePagina,
   });
+  ricordaRicerche(router); // F-270: filtri degli elenchi per la freccia «Torna all'elenco»
+  return router;
 }
 
 declare module '@tanstack/react-router' {

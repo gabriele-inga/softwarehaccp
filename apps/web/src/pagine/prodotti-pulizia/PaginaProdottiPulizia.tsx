@@ -24,6 +24,7 @@ import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
 import { testoProdotto } from './DettaglioProdotto.js';
 import { ModuloProdotto } from './ModuloProdotto.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/prodotti-pulizia');
 
@@ -38,7 +39,11 @@ export function PaginaProdottiPulizia() {
   const contesto = useQuery(queryContesto(tenantId));
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
   const { modifica } = useProdottiPulizia(tenantId);
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [aperto, setAperto] = useState<ProdottoPulizia | 'nuovo' | null>(null);
   const [salvato, setSalvato] = useState(false);
   const elenco = prodotti.data?.prodotti;
@@ -123,7 +128,13 @@ export function PaginaProdottiPulizia() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('spiegazione')}</p>

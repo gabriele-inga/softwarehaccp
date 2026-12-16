@@ -115,6 +115,8 @@ export function Benvenuto({
       <section
         aria-labelledby={idSaluto}
         data-testid="benvenuto"
+        // F-270: qui si richiude la schermata di caricamento.
+        data-arrivo-avvio=""
         className="banner px-4 pt-4 pb-4 md:px-7 md:pt-6 md:pb-7"
       >
         <h2

@@ -76,7 +76,7 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
           </div>
         ) : null}
 
-        <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-2">
+        <div className="scorrimento-fine mr-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-2 pl-2.5 [--filo-colore:var(--color-barra-testo)] [scrollbar-gutter:stable]">
           <Link
             to="/t/$tenantId"
             params={{ tenantId }}

@@ -1,23 +1,58 @@
-import {
-  STATI_VOCE_AUTOVALUTAZIONE,
-  type Funzionalita,
-  type StatoVoceAutovalutazione,
-  type VoceAutovalutazione,
-  type VoceAutovalutazioneId,
+import type {
+  Funzionalita,
+  StatoVoceAutovalutazione,
+  VoceAutovalutazione,
+  VoceAutovalutazioneId,
 } from '@haccp/shared';
 import {
-  Avviso,
   Badge,
+  classi,
   ContenitorePagina,
   ElencoRighe,
+  IconaSfondo,
   IntestazionePagina,
-  IntestazioneScheda,
   Scheda,
-  type Tono,
+  type ColoreRiquadro,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, Eye, EyeOff, FileText, Hand, type LucideIcon } from 'lucide-react';
+import {
+  BookOpenCheck,
+  BookText,
+  Bug,
+  Building2,
+  CalendarSync,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  Crosshair,
+  Eye,
+  EyeOff,
+  FileCheck,
+  FileText,
+  FolderOpen,
+  Gauge,
+  GraduationCap,
+  Hand,
+  Handshake,
+  ListChecks,
+  Map as Planimetria,
+  Microscope,
+  Route,
+  Ruler,
+  SearchCheck,
+  ShieldAlert,
+  ShoppingBasket,
+  Sparkles,
+  SprayCan,
+  Store,
+  Thermometer,
+  TriangleAlert,
+  Wheat,
+  Workflow,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { queryPreparazioneControllo } from '../../api/preparazione-controllo.js';
 import { queryContesto } from '../../api/query.js';
@@ -25,15 +60,21 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { AttesaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { data } from '../ispezione/sezioni.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/preparazione-controllo');
 
-/** Stati neutri (F-229): mai "conforme"; il significato è nel testo, non nel colore. */
-const ASPETTO: Record<StatoVoceAutovalutazione, { tono: Tono; Icona: LucideIcon }> = {
-  dati_presenti: { tono: 'info', Icona: FileText },
-  da_guardare: { tono: 'attenzione', Icona: Eye },
-  a_mano: { tono: 'neutro', Icona: Hand },
-  non_visibile: { tono: 'neutro', Icona: EyeOff },
+/**
+ * Stati neutri (F-229): mai "conforme"; il significato è nel testo, non nel colore. Nell'ordine in
+ * cui conviene occuparsene (F-270): prima ciò che è da guardare, per ultimo ciò che ha già i dati.
+ * L'ambra in questa pagina vuol dire solo «da guardare».
+ */
+const STATI = ['da_guardare', 'a_mano', 'dati_presenti', 'non_visibile'] as const;
+const ASPETTO: Record<StatoVoceAutovalutazione, { colore: ColoreRiquadro; Icona: LucideIcon }> = {
+  da_guardare: { colore: 'ambra', Icona: Eye },
+  a_mano: { colore: 'acciaio', Icona: Hand },
+  dati_presenti: { colore: 'azzurro', Icona: FileText },
+  non_visibile: { colore: 'acciaio', Icona: EyeOff },
 };
 
 type Destinazione =
@@ -105,50 +146,66 @@ const COLLEGAMENTI: Partial<
 };
 
 /**
- * F-270: le voci, nell'ordine della checklist, divise per argomento. Due colonne affiancate da
- * 1280 px (`COLONNE`), una sotto l'altra prima: si leggono comunque nello stesso ordine.
+ * F-270: le voci divise per argomento, ogni argomento con la sua icona; dentro, le voci vanno per
+ * stato (`STATI`) e, a parità di stato, nell'ordine della checklist.
  */
-const GRUPPI = {
-  piano: [
-    'piano_aggiornato',
-    'attivita_descritta',
-    'dati_impresa',
-    'planimetria',
-    'diagrammi_flusso',
-    'analisi_pericoli',
-    'punti_critici',
-  ],
-  controlli: [
-    'limiti_monitoraggi',
-    'controlli_registrati',
-    'registro_temperature',
-    'piano_pulizia',
-    'detergenti',
-    'piano_infestanti',
-    'manutenzioni',
-    'strumenti_misura',
-  ],
-  acquisti: [
-    'fornitori',
-    'rintracciabilita',
-    'allergeni',
-    'personale_formato',
-    'procedure_conosciute',
-  ],
-  verifiche: [
-    'nc_registrate',
-    'azioni_correttive',
-    'analisi_microbiologiche',
-    'manuale_coerente',
-    'verifica_periodica',
-    'riesame_piano',
-    'documentazione_aggiornata',
-  ],
-} as const satisfies Record<string, readonly VoceAutovalutazioneId[]>;
-const COLONNE = [
-  ['piano', 'controlli'],
-  ['acquisti', 'verifiche'],
-] as const;
+const GRUPPI = [
+  {
+    id: 'piano',
+    Icona: ClipboardList,
+    voci: {
+      piano_aggiornato: ClipboardCheck,
+      attivita_descritta: Store,
+      dati_impresa: Building2,
+      planimetria: Planimetria,
+      diagrammi_flusso: Workflow,
+      analisi_pericoli: ShieldAlert,
+      punti_critici: Crosshair,
+    },
+  },
+  {
+    id: 'controlli',
+    Icona: Thermometer,
+    voci: {
+      limiti_monitoraggi: Gauge,
+      controlli_registrati: ClipboardCheck,
+      registro_temperature: Thermometer,
+      piano_pulizia: Sparkles,
+      detergenti: SprayCan,
+      piano_infestanti: Bug,
+      manutenzioni: Wrench,
+      strumenti_misura: Ruler,
+    },
+  },
+  {
+    id: 'acquisti',
+    Icona: ShoppingBasket,
+    voci: {
+      fornitori: Handshake,
+      rintracciabilita: Route,
+      allergeni: Wheat,
+      personale_formato: GraduationCap,
+      procedure_conosciute: BookOpenCheck,
+    },
+  },
+  {
+    id: 'verifiche',
+    Icona: FileCheck,
+    voci: {
+      nc_registrate: TriangleAlert,
+      azioni_correttive: ListChecks,
+      analisi_microbiologiche: Microscope,
+      manuale_coerente: BookText,
+      verifica_periodica: SearchCheck,
+      riesame_piano: CalendarSync,
+      documentazione_aggiornata: FolderOpen,
+    },
+  },
+] as const satisfies readonly {
+  id: string;
+  Icona: LucideIcon;
+  voci: Partial<Record<VoceAutovalutazioneId, LucideIcon>>;
+}[];
 
 const CLASSE_LINK =
   '-my-1 flex min-h-tocco min-w-tocco items-center justify-center gap-1 rounded-lg px-2 text-sm font-semibold text-accento underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accento md:min-h-controllo';
@@ -165,34 +222,50 @@ const valoriLeggibili = (v: VoceAutovalutazione['valori']) =>
 function RigaVoce({
   tenantId,
   voce,
+  Icona,
   puoAprire,
 }: {
   tenantId: string;
   voce: VoceAutovalutazione;
+  Icona: LucideIcon;
   puoAprire: (f: Funzionalita | readonly Funzionalita[]) => boolean;
 }) {
   const { t } = useTranslation('autovalutazione');
-  const { tono, Icona } = ASPETTO[voce.stato];
+  const guardare = voce.stato === 'da_guardare';
   const titolo = t(`voci.${voce.id}`);
   const collegamento = COLLEGAMENTI[voce.id];
   return (
     <li
       data-voce={voce.id}
       data-stato={voce.stato}
-      className="flex items-center justify-between gap-2 py-2.5 pr-2 pl-4"
+      className="flex items-start gap-3 py-3 pr-2 pl-4"
     >
-      <div className="flex min-w-0 flex-col gap-1">
+      <span
+        aria-hidden="true"
+        className={classi(
+          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[0.625rem] [&>svg]:size-4',
+          guardare
+            ? 'bg-tono-attenzione-sfondo text-tono-attenzione'
+            : 'bg-primario-tenue/60 text-neutro-600',
+        )}
+      >
+        <Icona />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="font-semibold md:text-sm">{titolo}</h3>
-          <Badge tono={tono} icona={<Icona className="size-3.5" />}>
-            {t(`stati.${voce.stato}`)}
-          </Badge>
+          <h3 className={classi('md:text-sm', guardare ? 'font-bold' : 'font-medium')}>{titolo}</h3>
+          {/* Chi ha già i dati è la maggioranza: lo dice il motivo, l'etichetta resta per chi ascolta. */}
+          {voce.stato === 'dati_presenti' ? (
+            <span className="sr-only">{t('stati.dati_presenti')}</span>
+          ) : (
+            <Badge tono={guardare ? 'attenzione' : 'neutro'}>{t(`stati.${voce.stato}`)}</Badge>
+          )}
         </div>
-        <p className="text-sm text-neutro-600">
+        <p className={classi('text-sm', guardare ? 'text-neutro-700' : 'text-neutro-600')}>
           {t(`motivi.${voce.motivo}`, valoriLeggibili(voce.valori))}
         </p>
       </div>
-      <div className="shrink-0">
+      <div className="shrink-0 self-center">
         {collegamento && voce.stato !== 'non_visibile' && puoAprire(collegamento.funzionalita) ? (
           <Link
             to={collegamento.to}
@@ -232,10 +305,84 @@ function RigaVoce({
   );
 }
 
+/**
+ * Riepilogo in testa: quante voci per stato. Ogni riquadro è anche il filtro della pagina; quello
+ * di ciò che è da guardare è il più grande, perché è da lì che si comincia.
+ */
+function Riepilogo({
+  voci,
+  scelto,
+  onScegli,
+}: {
+  voci: readonly VoceAutovalutazione[];
+  scelto: StatoVoceAutovalutazione | undefined;
+  onScegli: (stato: StatoVoceAutovalutazione | undefined) => void;
+}) {
+  const { t } = useTranslation('autovalutazione');
+  const stati = STATI.map((s) => ({ s, n: voci.filter((v) => v.stato === s).length })).filter(
+    ({ s, n }) => s === 'da_guardare' || n > 0,
+  );
+  return (
+    <div
+      role="group"
+      aria-label={t('riepilogoEtichetta')}
+      className="grid grid-cols-2 gap-2 md:flex md:gap-4"
+    >
+      {stati.map(({ s, n }, i) => {
+        const { colore, Icona } = ASPETTO[s];
+        const primo = i === 0;
+        return (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={scelto === s}
+            aria-label={t(`riepilogo.${s}`, { count: n })}
+            onClick={() => {
+              onScegli(scelto === s ? undefined : s);
+            }}
+            className={classi(
+              'scheda-viva relative isolate flex min-h-24 flex-col items-start rounded-lg bg-superficie p-3 text-left shadow-scheda focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:flex-1 md:p-4',
+              primo && 'md:flex-[1.7]',
+              primo && stati.length % 2 === 1 && 'max-md:col-span-2',
+              scelto === s && 'outline-2 outline-accento',
+            )}
+          >
+            <IconaSfondo
+              colore={colore}
+              className={classi(
+                'top-1/2 right-3 -translate-y-1/2 md:right-4',
+                primo ? 'size-16 md:size-20' : 'size-11 md:size-16',
+              )}
+            >
+              <Icona />
+            </IconaSfondo>
+            <span className="text-2xl font-[750] tracking-[-0.03em] text-neutro-900 tabular-nums md:text-indicatore">
+              {n}
+            </span>
+            <span className="max-w-[70%] text-sm font-semibold text-neutro-700">
+              {t(`stati.${s}`)}
+            </span>
+            {primo ? (
+              <span className="mt-0.5 max-w-[75%] text-xs leading-[1.125rem] text-neutro-600">
+                {t(n > 0 ? 'cominciaDaQui' : 'nienteDaGuardare')}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function VistaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: string }) {
   const { t } = useTranslation('autovalutazione');
+  const navigate = rotta.useNavigate();
   const contesto = useQuery(queryContesto(tenantId));
   const vista = useQuery(queryPreparazioneControllo(tenantId, sedeId));
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const scelto = STATI.find((s) => s === filtri.stato);
   const v = vista.data;
   const permessi = contesto.data?.permessi;
   const puoAprire = (f: Funzionalita | readonly Funzionalita[]) =>
@@ -244,51 +391,86 @@ function VistaPreparazione({ tenantId, sedeId }: { tenantId: string; sedeId: str
     );
   if (vista.error) return <AvvisoErrore errore={vista.error} />;
   if (!v) return <AttesaElenco />;
+
+  const gruppi = GRUPPI.map((g) => {
+    const icone = g.voci as Partial<Record<VoceAutovalutazioneId, LucideIcon>>;
+    const tutte = v.voci.filter((x) => x.id in icone);
+    return {
+      ...g,
+      icone,
+      conteggi: STATI.map((s) => ({ s, n: tutte.filter((x) => x.stato === s).length })),
+      righe: STATI.filter((s) => !scelto || s === scelto).flatMap((s) =>
+        tutte.filter((x) => x.stato === s),
+      ),
+    };
+  }).filter((g) => g.righe.length > 0);
+  const meta = Math.ceil(gruppi.length / 2);
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <ul className="flex flex-wrap gap-2" aria-label={t('riepilogoEtichetta')}>
-          {STATI_VOCE_AUTOVALUTAZIONE.map((s) => {
-            const n = v.voci.filter((x) => x.stato === s).length;
-            return n > 0 ? (
-              <li key={s}>
-                <Badge tono={ASPETTO[s].tono}>{t(`riepilogo.${s}`, { count: n })}</Badge>
-              </li>
-            ) : null;
-          })}
-        </ul>
-        <p className="text-sm text-neutro-600">
-          {t('periodo', { dal: data(v.dal), al: data(v.al) })}
-        </p>
-      </div>
+      <Riepilogo
+        voci={v.voci}
+        scelto={scelto}
+        onScegli={(stato) => {
+          filtri.cambia({ stato: stato ?? '' });
+        }}
+      />
+      {/* Due colonne da 1280 px, una sotto l'altra prima: si leggono nello stesso ordine. */}
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
-        {COLONNE.map((colonna) => (
-          <div key={colonna[0]} className="flex min-w-0 flex-col gap-4">
-            {colonna.map((g) => {
-              const voci = v.voci.filter((x) =>
-                (GRUPPI[g] as readonly VoceAutovalutazioneId[]).includes(x.id),
-              );
-              return voci.length > 0 ? (
-                <Scheda key={g} spaziatura="nessuno">
-                  <IntestazioneScheda titolo={t(`gruppi.${g}`)} className="px-4 pt-4" />
-                  <ElencoRighe aria-label={t(`gruppi.${g}`)}>
-                    {voci.map((x) => (
-                      <RigaVoce key={x.id} tenantId={tenantId} voce={x} puoAprire={puoAprire} />
-                    ))}
-                  </ElencoRighe>
-                </Scheda>
-              ) : null;
-            })}
-          </div>
-        ))}
+        {[gruppi.slice(0, meta), gruppi.slice(meta)].map((colonna) =>
+          colonna[0] ? (
+            <div key={colonna[0].id} className="flex min-w-0 flex-col gap-4">
+              {colonna.map((g) => {
+                const daFare = g.conteggi.filter(
+                  ({ s, n }) => n > 0 && (s === 'da_guardare' || s === 'a_mano'),
+                );
+                return (
+                  <Scheda key={g.id} spaziatura="nessuno" className="gap-0">
+                    <div className="relative isolate flex min-h-20 flex-col justify-center rounded-t-lg border-b border-bordo py-3 pr-24 pl-4">
+                      <IconaSfondo
+                        colore={
+                          g.id === 'controlli' || g.id === 'verifiche' ? 'azzurro' : 'acciaio'
+                        }
+                        className="top-1/2 right-5 size-13 -translate-y-1/2"
+                      >
+                        <g.Icona />
+                      </IconaSfondo>
+                      <h2 className="text-titolo-sezione">{t(`gruppi.${g.id}`)}</h2>
+                      <p className="text-sm text-neutro-600">
+                        {daFare.length > 0
+                          ? daFare.map(({ s, n }) => t(`riepilogo.${s}`, { count: n })).join(' · ')
+                          : t('gruppoSenzaRilievi')}
+                      </p>
+                    </div>
+                    <ElencoRighe aria-label={t(`gruppi.${g.id}`)}>
+                      {g.righe.map((x) => (
+                        <RigaVoce
+                          key={x.id}
+                          tenantId={tenantId}
+                          voce={x}
+                          Icona={g.icone[x.id] ?? g.Icona}
+                          puoAprire={puoAprire}
+                        />
+                      ))}
+                    </ElencoRighe>
+                  </Scheda>
+                );
+              })}
+            </div>
+          ) : null,
+        )}
       </div>
+      <p className="text-sm text-neutro-600">
+        {t('periodo', { dal: data(v.dal), al: data(v.al) })}
+      </p>
     </>
   );
 }
 
 /**
- * F-229: preparazione al controllo della sede corrente (autovalutazione dai dati). F-270: voci
- * per argomento su due colonne; la modalità ispezione si apre dalla sua scheda sopra la pagina.
+ * F-229: preparazione al controllo della sede corrente (autovalutazione dai dati). F-270: prima il
+ * riepilogo, che dice da dove cominciare e filtra le voci, poi gli argomenti su due colonne; la
+ * modalità ispezione si apre dalla sua scheda sopra la pagina.
  */
 export function PaginaPreparazioneControllo() {
   const { t } = useTranslation('autovalutazione');
@@ -297,7 +479,7 @@ export function PaginaPreparazioneControllo() {
   return (
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo')} sottotitolo={sede ? sede.nome : undefined} />
-      <Avviso tono="info">{t('nota')}</Avviso>
+      <p className="-mt-2 max-w-4xl text-sm text-neutro-600">{t('nota')}</p>
       {sede ? (
         <VistaPreparazione key={sede.id} tenantId={tenantId} sedeId={sede.id} />
       ) : caricate ? (

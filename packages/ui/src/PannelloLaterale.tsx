@@ -10,6 +10,7 @@ import {
 import { classi } from './classi.js';
 import { escDaGestire, useFinestraModale } from './finestra.js';
 import { Pulsante } from './Pulsante.js';
+import { animaUscita } from './uscita.js';
 
 /** Testi del pannello: le primitive non ne hanno di propri. */
 export interface TestiPannello {
@@ -52,7 +53,7 @@ export function useChiusuraPannello(): () => void {
 /**
  * F-270: pannello per i moduli «Nuovo …» e «Modifica …» e per i dettagli aperti da un elenco. Su
  * desktop scorre da destra, staccato dal bordo come la barra laterale; sul telefono sale dal
- * basso a tutto schermo. È un `<dialog>` modale come `Dialogo`: il resto della pagina è inerte,
+ * basso a tutto schermo; alla chiusura esce da dove è entrato (`animaUscita`). È un `<dialog>` modale come `Dialogo`: il resto della pagina è inerte,
  * Esc chiude, alla chiusura il focus torna al pulsante che l'ha aperto. Dentro vanno
  * `CorpoPannello` (che scorre) e `BarraPannello` (ferma in fondo), di solito in un `<form>` che
  * li contiene entrambi.
@@ -69,7 +70,7 @@ export function PannelloLaterale({
   children,
   className,
 }: ProprietaPannelloLaterale) {
-  const ref = useFinestraModale(aperto);
+  const ref = useFinestraModale(aperto, animaUscita);
   const id = useId();
   const [conferma, setConferma] = useState(false);
   // Il clic fuori conta solo se è anche cominciato fuori: chi seleziona un testo e rilascia il

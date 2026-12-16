@@ -22,6 +22,7 @@ import {
 import { AvvisoOk } from '../accesso/comune.js';
 import { BadgeStatoQualifica } from '../qualifica-fornitori/comune.js';
 import { ModuloFornitore } from './ModuloFornitore.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/fornitori');
 
@@ -34,8 +35,10 @@ export function PaginaFornitori() {
   const { t: tq } = useTranslation('qualificaFornitori');
   const { tenantId } = rotta.useParams();
   const navigate = rotta.useNavigate();
-  const [q, setQ] = useState('');
-  const [tutti, setTutti] = useState(false);
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca: q, casella: tutti } = filtri;
   const fornitori = useQuery({
     ...queryFornitori(tenantId, { q: q.trim(), tutti }),
     placeholderData: keepPreviousData,
@@ -80,9 +83,21 @@ export function PaginaFornitori() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: q, onCambia: setQ }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
-          <FiltroCasella etichetta={t('ancheDisattivati')} attivo={tutti} onCambia={setTutti} />
+          <FiltroCasella
+            etichetta={t('ancheDisattivati')}
+            attivo={tutti}
+            onCambia={(casella) => {
+              filtri.cambia({ casella });
+            }}
+          />
         }
         filtriAttivi={tutti ? 1 : 0}
         azioni={[

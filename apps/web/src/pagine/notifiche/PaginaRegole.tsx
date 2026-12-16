@@ -18,6 +18,7 @@ import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CellaVuota, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/notifiche');
 const RUOLI = ['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor'] as const;
@@ -161,8 +162,12 @@ export function PaginaRegole() {
   const { sede } = useSedeCorrente(tenantId);
   const regole = useQuery(queryRegole(tenantId));
   const op = useRegole(tenantId);
-  const [cerca, setCerca] = useState('');
-  const [ambito, setAmbito] = useState<'azienda' | 'sede'>('azienda');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
+  const ambito = filtri.stato === 'sede' ? 'sede' : 'azienda';
   const [inModifica, setInModifica] = useState<Voce | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
   const sedeId = ambito === 'sede' ? (sede?.id ?? null) : null;
@@ -200,7 +205,13 @@ export function PaginaRegole() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         filtri={
           sede ? (
             <Segmenti
@@ -210,7 +221,9 @@ export function PaginaRegole() {
                 { valore: 'sede', etichetta: t('soloSede', { nome: sede.nome }) },
               ]}
               valore={ambito}
-              onCambia={setAmbito}
+              onCambia={(a) => {
+                filtri.cambia({ stato: a === 'sede' ? a : '' });
+              }}
             />
           ) : undefined
         }

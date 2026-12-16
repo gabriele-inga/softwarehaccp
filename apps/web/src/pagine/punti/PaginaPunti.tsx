@@ -28,6 +28,7 @@ import { contiene } from '../lotti/ricerca.js';
 import { NuoviPunti } from './NuoviPunti.js';
 import { riassuntoFrequenza, riassuntoLimiti } from './riassunto.js';
 import { StatoPunto } from './StatoPunto.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/punti-controllo');
 
@@ -47,14 +48,17 @@ export function PaginaPunti() {
   const punti = useQuery({ ...queryPunti(tenantId, sedeId), enabled: Boolean(sede) });
   const locali = useQuery({ ...queryLocali(tenantId, sedeId), enabled: Boolean(sede) });
   const modelli = useQuery(queryModelli(tenantId));
-  const [cerca, setCerca] = useState('');
-  const [modello, setModello] = useState('');
-  const [incompleti, setIncompleti] = useState(false);
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca, casella: incompleti } = filtri;
   const [nuovo, setNuovo] = useState(false);
   const [creati, setCreati] = useState(0);
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
 
   const tutti = punti.data?.punti;
+  // Solo un registro usato qui: cambiando sede quello scelto può non esserci.
+  const modello = tutti?.some((p) => p.modelloId === filtri.stato) ? filtri.stato : '';
   const modelloDi = (p: PuntoControllo) => modelli.data?.modelli.find((m) => m.id === p.modelloId);
   const localeDi = (p: PuntoControllo) =>
     locali.data?.locali.find((l) => l.id === p.localeId)?.nome ?? null;
@@ -113,7 +117,13 @@ export function PaginaPunti() {
       {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
       {sede && tutti && tutti.length > 0 ? (
         <BarraStrumenti
-          ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+          ricerca={{
+            etichetta: t('cerca'),
+            valore: filtri.cerca,
+            onCambia: (cerca) => {
+              filtri.cambia({ cerca });
+            },
+          }}
           filtri={
             <>
               <FiltroBarra etichetta={t('filtroRegistro')}>
@@ -121,7 +131,7 @@ export function PaginaPunti() {
                   className="md:w-52"
                   value={modello}
                   onChange={(e) => {
-                    setModello(e.target.value);
+                    filtri.cambia({ stato: e.target.value });
                   }}
                 >
                   <option value="">{t('tuttiIRegistri')}</option>
@@ -135,14 +145,15 @@ export function PaginaPunti() {
               <FiltroCasella
                 etichetta={t('soloDaCompletare')}
                 attivo={incompleti}
-                onCambia={setIncompleti}
+                onCambia={(casella) => {
+                  filtri.cambia({ casella });
+                }}
               />
             </>
           }
           filtriAttivi={(modello ? 1 : 0) + (incompleti ? 1 : 0)}
           onTogliFiltri={() => {
-            setModello('');
-            setIncompleti(false);
+            filtri.cambia({ stato: '', casella: false });
           }}
           azioni={[
             [

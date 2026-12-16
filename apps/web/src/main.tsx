@@ -7,6 +7,7 @@ import { creaQueryClient } from './api/query.js';
 import { App } from './App.js';
 import { avviaPrecaricamentoAree } from './aree/precarica.js';
 import { creaRouter } from './router.js';
+import { preparaSchermataAvvio } from './schermata-avvio.js';
 import { applicaTema, seguiTema } from './tema.js';
 
 // F-247: il tema è già su <html> (public/tema-iniziale.js); qui si seguono sistema e altre schede.
@@ -35,6 +36,8 @@ const queryClient = creaQueryClient({ suNonAutenticato: () => vaiAllAccesso(rout
 // nella build: sul server di sviluppo un'area sono centinaia di moduli sciolti, e precaricarle
 // tutte a ogni caricamento di pagina vorrebbe dire riscaricare l'intera app (anche negli E2E).
 if (import.meta.env.PROD) avviaPrecaricamentoAree(router, queryClient);
+
+preparaSchermataAvvio(router, queryClient); // F-270
 
 createRoot(radice).render(
   <StrictMode>

@@ -17,6 +17,9 @@ export default defineConfig({
     baseURL: URL_WEB,
     locale: 'it-IT',
     timezoneId: 'Europe/Rome',
+    // F-270: il pannello che si chiude resta in vista 180 ms, e le prove troverebbero due volte lo
+    // stesso testo. Con «meno movimento» sparisce subito (l'animazione è provata in packages/ui).
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
   },
   projects: [

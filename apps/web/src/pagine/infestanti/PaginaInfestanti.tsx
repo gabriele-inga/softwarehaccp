@@ -33,6 +33,7 @@ import { contiene } from '../lotti/ricerca.js';
 import { riassuntoFrequenza } from '../punti/riassunto.js';
 import { StatoPunto } from '../punti/StatoPunto.js';
 import { NuovePostazioni } from './NuovePostazioni.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/infestanti');
 const bottone = variantiPulsante({
@@ -144,7 +145,10 @@ export function PaginaInfestanti() {
   const modelli = useQuery(queryModelli(tenantId));
   const punti = useQuery({ ...queryPunti(tenantId, sedeId), enabled: Boolean(sede) });
   const locali = useQuery({ ...queryLocali(tenantId, sedeId), enabled: Boolean(sede) });
-  const [cerca, setCerca] = useState('');
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [nuove, setNuove] = useState(false);
   const [create, setCreate] = useState(0);
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
@@ -191,7 +195,13 @@ export function PaginaInfestanti() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('spiegazione')}</p>

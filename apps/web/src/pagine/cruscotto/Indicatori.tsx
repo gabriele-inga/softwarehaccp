@@ -1,5 +1,5 @@
 import type { Dashboard, PeriodoDashboard, Scadenza } from '@haccp/shared';
-import { classi, IndicatoreStato, RiquadroIcona, Scheletro, type ColoreRiquadro } from '@haccp/ui';
+import { classi, IconaSfondo, IndicatoreStato, Scheletro, type ColoreRiquadro } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
 import {
   Calendar,
@@ -16,9 +16,9 @@ export const classeCollegamentoCard =
   'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento';
 
 /**
- * Indicatore (linee guida §7.3): riquadro dell'icona con l'etichetta, numero grande a cifre
- * allineate, al massimo una barra di avanzamento e una riga di dettaglio. La card porta alla
- * pagina relativa. Finché i numeri non arrivano, al loro posto ci sono le sagome. F-270: usata
+ * Indicatore (linee guida §7.3): etichetta, numero grande a cifre allineate, al massimo una barra
+ * di avanzamento e una riga di dettaglio; l'icona è grande, in trasparenza sullo sfondo con la sua
+ * luce (F-270). La card porta alla pagina relativa. Finché i numeri non arrivano, al loro posto ci sono le sagome. F-270: usata
  * anche dal cruscotto di produzione.
  */
 export function Indicatore({
@@ -45,15 +45,17 @@ export function Indicatore({
   inAttesa: boolean;
 }) {
   return (
-    <li className="scheda-viva relative flex min-w-0 flex-col rounded-lg bg-superficie p-3 shadow-scheda md:p-4">
-      <div className="flex items-center gap-2.5">
-        <RiquadroIcona colore={colore} className="max-md:size-8 max-md:[&>svg]:size-4">
-          <Icona />
-        </RiquadroIcona>
-        <h3 className="min-w-0 text-xs leading-4 font-medium text-neutro-600 md:text-sm md:leading-[1.125rem]">
-          {titolo}
-        </h3>
-      </div>
+    <li className="scheda-viva relative isolate flex min-h-28 min-w-0 flex-col rounded-lg bg-superficie p-3 shadow-scheda md:p-4">
+      {/* Telefono: accanto al numero, così il dettaglio sotto resta libero. */}
+      <IconaSfondo
+        colore={colore}
+        className="top-8 right-2.5 size-11 md:top-1/2 md:right-4 md:size-20 md:-translate-y-1/2"
+      >
+        <Icona />
+      </IconaSfondo>
+      <h3 className="text-xs leading-4 font-semibold text-neutro-700 md:text-sm md:leading-[1.125rem]">
+        {titolo}
+      </h3>
       {inAttesa ? (
         <>
           <Scheletro className="mt-3 h-7 w-20 md:h-[2.125rem]" />
@@ -72,7 +74,7 @@ export function Indicatore({
           {barra !== undefined ? (
             <span
               aria-hidden="true"
-              className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-primario/15"
+              className="mt-2.5 block h-1.5 overflow-hidden md:mr-22 rounded-full bg-primario/15"
             >
               <span
                 className="block h-full rounded-full bg-linear-to-r from-dato-alto to-dato-basso transition-[width] duration-200 ease-uscita motion-reduce:transition-none"
@@ -80,7 +82,7 @@ export function Indicatore({
               />
             </span>
           ) : null}
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[1.125rem] text-neutro-600">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs md:pr-22 leading-[1.125rem] text-neutro-600">
             {dettaglio}
           </div>
         </>

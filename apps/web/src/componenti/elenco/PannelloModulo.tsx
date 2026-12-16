@@ -1,6 +1,7 @@
 import { BarraPannello, CorpoPannello, PannelloLaterale, Pulsante } from '@haccp/ui';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { improntaModulo } from './impronta-modulo.js';
 
 /** Testi del pannello laterale, uguali in tutte le pagine. */
 export function useTestiPannello() {
@@ -34,8 +35,8 @@ export interface ProprietaPannelloModulo {
 
 /**
  * F-270: modulo «Nuovo …» o «Modifica …» nel pannello laterale. Si monta quando serve e si smonta
- * alla chiusura, quindi ogni apertura parte da un modulo pulito. Se è stato scritto qualcosa la
- * chiusura chiede conferma. Dopo un invio con errori il focus va al primo campo da correggere.
+ * alla chiusura, quindi ogni apertura parte da un modulo pulito. Se è stato scritto qualcosa, o si
+ * è spostata, aggiunta o tolta una riga, la chiusura chiede conferma. Dopo un invio con errori il focus va al primo campo da correggere.
  */
 export function PannelloModulo({
   titolo,
@@ -72,6 +73,17 @@ export function PannelloModulo({
         className="flex min-h-0 flex-1 flex-col"
         onChange={() => {
           setToccato(true);
+        }}
+        // Spostare, aggiungere o togliere una riga non scrive in nessun campo: si confronta il
+        // modulo prima del clic e dopo il disegno che ne segue.
+        onClickCapture={(e) => {
+          const m = e.currentTarget;
+          const pulsante = e.target instanceof Element ? e.target.closest('button') : null;
+          if (toccato || pulsante?.type !== 'button') return;
+          const prima = improntaModulo(m);
+          requestAnimationFrame(() => {
+            if (m.isConnected && improntaModulo(m) !== prima) setToccato(true);
+          });
         }}
         onSubmit={(e) => {
           e.preventDefault();

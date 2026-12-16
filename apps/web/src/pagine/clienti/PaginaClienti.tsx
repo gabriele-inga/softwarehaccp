@@ -1,8 +1,7 @@
 import { schemaClienti, type Cliente } from '@haccp/shared';
 import { ContenitorePagina, IndicatoreStato, IntestazionePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -16,6 +15,9 @@ import {
   TabellaElenco,
 } from '../../componenti/elenco/TabellaElenco.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
+
+const rotta = getRouteApi('/clienti');
 
 const queryClienti = {
   queryKey: ['consulente', 'clienti'] as const,
@@ -53,9 +55,12 @@ function Semaforo({ c }: { c: Cliente }) {
  */
 export function PaginaClienti() {
   const { t } = useTranslation('clienti');
-  const navigate = useNavigate();
+  const navigate = rotta.useNavigate();
   const clienti = useQuery(queryClienti);
-  const [q, setQ] = useState('');
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca: q } = filtri;
   const tutti = clienti.data?.clienti;
   const elenco = tutti?.filter((c) => contiene(q, [c.ragioneSociale])) ?? [];
   const azienda = (c: Cliente) => ({
@@ -67,7 +72,15 @@ export function PaginaClienti() {
   return (
     <ContenitorePagina larghezza="piena">
       <IntestazionePagina titolo={t('titolo', { count: tutti?.length ?? 0 })} />
-      <BarraStrumenti ricerca={{ etichetta: t('cerca'), valore: q, onCambia: setQ }} />
+      <BarraStrumenti
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
+      />
       {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
       {clienti.isPending ? <AttesaElenco /> : null}
       {tutti?.length === 0 ? (

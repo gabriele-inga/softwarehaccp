@@ -30,6 +30,7 @@ import {
 import { AvvisoOk } from '../accesso/comune.js';
 import { formattaData } from '../documenti/comune.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/dispositivi');
 
@@ -51,7 +52,11 @@ export function PaginaDispositivi() {
     queryKey: chiave,
     queryFn: ({ signal }) => api.get(`${base}/dispositivi`, schemaElencoDispositivi, signal),
   });
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   const [nuovo, setNuovo] = useState(false);
   const [nome, setNome] = useState('');
   const [tentato, setTentato] = useState(false);
@@ -111,7 +116,13 @@ export function PaginaDispositivi() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         aiuto={
           <Aiuto argomento={t('titoloGestione')}>
             <p>{t('spiegazione')}</p>

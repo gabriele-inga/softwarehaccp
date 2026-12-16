@@ -40,6 +40,7 @@ import {
 import { IllustrazioneDocumenti } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { contiene } from '../lotti/ricerca.js';
+import { useRicercaElenco } from '../ricerca-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/riferimenti');
 
@@ -304,7 +305,11 @@ export function PaginaRiferimenti() {
   const contesto = useQuery(queryContesto(tenantId));
   const elenco = useQuery(queryRiferimenti(tenantId));
   const elimina = useEliminaRiferimento(tenantId);
-  const [cerca, setCerca] = useState('');
+  const navigate = rotta.useNavigate();
+  const filtri = useRicercaElenco(rotta.useSearch(), (search) => {
+    void navigate({ search, replace: true });
+  });
+  const { cerca } = filtri;
   /** `nuovo`, il riferimento da modificare, il catalogo o nessun pannello aperto. */
   const [pannello, setPannello] = useState<'nuovo' | 'catalogo' | Riferimento | null>(null);
   const [salvato, setSalvato] = useState(false);
@@ -353,7 +358,13 @@ export function PaginaRiferimenti() {
         }
       />
       <BarraStrumenti
-        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        ricerca={{
+          etichetta: t('cerca'),
+          valore: filtri.cerca,
+          onCambia: (cerca) => {
+            filtri.cambia({ cerca });
+          },
+        }}
         azioni={[
           [
             {
