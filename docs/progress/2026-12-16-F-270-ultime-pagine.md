@@ -1,0 +1,15 @@
+## 2026-12-16 — F-270 Le pagine mai convertite
+- Fatto:
+  - Aprendo tutte le rotte dell'app, e non solo quelle del menu, sono emerse 14 pagine ancora nella vecchia forma.
+  - **Documenti:** nell'elenco di un tipo il riquadro dei filtri è diventato la barra strumenti (ricerca e scadenza in vista, categoria e «Solo documenti aziendali» in «Filtri»). «Nuovo documento» si apre nel pannello sopra la pagina in cui si è, con la categoria già scelta; l'indirizzo `/documenti/nuovo` resta valido e porta lì. La scheda del documento è a due colonne, e «Carica una nuova versione» si apre nel pannello.
+  - **Clienti:** tabella a tutta larghezza con ricerca (azienda, sedi, configurazione, situazione); sul telefono restano le righe.
+  - **Notifiche:** «Non lette · Tutte» e «Segna tutte come lette» nella barra, righe a tutta larghezza.
+  - **Tipi di emergenza:** elenco con ricerca; «Nuovo tipo» e modifica nel pannello, con le proposte come scelta di partenza.
+  - **Emergenza:** due colonne; stato e contatti nel lato e per primi sul telefono, poi passi e cronologia. La chiusura è nel pannello.
+  - **Matrice del rischio, nuova non conformità, durata interna:** a tutta larghezza, con i riquadri affiancati da 1024 px.
+- Decisioni:
+  - Nell'elenco di un tipo il tipo non conta tra i filtri attivi: è la pagina in cui si è. «Togli i filtri» non svuota la ricerca, come nelle altre pagine.
+  - `DueColonne` ha `stampaLato`: il report di un'emergenza si stampa con stato e contatti.
+  - Compila, Avvio, Dispositivo, pagine legali, QR, Scansiona, Gravità, Menu e Profilo restano come sono: hanno uno scopo solo.
+  - Nessuna modifica a permessi lato api, query, schema o valori normativi.
+- Difetti corretti: chiudere un tipo di emergenza senza salvare mostrava «Tipo salvato.»; «Emergenza chiusa.» non compariva mai; se segnare un passo falliva, l'errore non si vedeva; «Nuovo tipo» compariva anche a chi l'api avrebbe respinto.
