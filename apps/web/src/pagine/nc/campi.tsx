@@ -19,7 +19,7 @@ export function AreaTesto({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {etichetta}
       </label>
       <textarea
@@ -52,7 +52,7 @@ export function SceltaGravita({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {t('campi.gravita')}
       </label>
       <select

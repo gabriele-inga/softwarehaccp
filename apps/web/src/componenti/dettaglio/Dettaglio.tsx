@@ -19,6 +19,7 @@ const classeDueColonne =
 export function DueColonne({
   lato,
   latoInFondo = false,
+  stampaLato = false,
   children,
 }: {
   lato: ReactNode;
@@ -27,10 +28,17 @@ export function DueColonne({
    * checklist di un audit): sul telefono si trovano dove si finisce di compilare.
    */
   latoInFondo?: boolean;
+  /** Il lato si stampa con la pagina: serve a chi legge il foglio (il report di un'emergenza). */
+  stampaLato?: boolean;
   children: ReactNode;
 }) {
   const colonnaLato = (
-    <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pb-3 lg:has-[[data-modulo-lungo]]:static lg:has-[[data-modulo-lungo]]:max-h-none lg:has-[[data-modulo-lungo]]:overflow-visible print:hidden [&>*]:shrink-0">
+    <div
+      className={classi(
+        'flex min-w-0 flex-col gap-4 lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pb-3 lg:has-[[data-modulo-lungo]]:static lg:has-[[data-modulo-lungo]]:max-h-none lg:has-[[data-modulo-lungo]]:overflow-visible [&>*]:shrink-0',
+        stampaLato ? 'print:static print:max-h-none print:overflow-visible' : 'print:hidden',
+      )}
+    >
       {lato}
     </div>
   );

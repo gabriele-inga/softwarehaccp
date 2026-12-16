@@ -42,5 +42,5 @@ test('Emergenza: attivazione in due passaggi, passi e NC', async ({ page }, info
     page.getByTestId('timeline').getByText('Passo fatto: Misura e annota'),
   ).toBeVisible();
   // Il dipendente non chiude l'emergenza: serve l'approvazione.
-  await expect(page.getByRole('heading', { name: 'Chiudi l’emergenza' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Chiudi l’emergenza' })).toHaveCount(0);
 });
