@@ -93,6 +93,7 @@ function Esito({
             titolo,
             n: versione.numero,
           })}
+          occupato={op.esito.isPending}
           onFirmata={(f) => {
             op.esito.mutate({
               id: versione.id,

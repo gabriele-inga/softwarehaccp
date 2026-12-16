@@ -68,4 +68,45 @@ describe('firme', () => {
         .statusCode,
     ).toBe(404);
   });
+
+  it('F-272: due firme identiche insieme diventano una; dopo, o con altro contenuto, si rifirma', async () => {
+    const { t, s1, amministratore, membro } = await azienda();
+    const nc = (
+      await chiama('POST', `${t}/sedi/${s1}/nc`, amministratore, { titolo: 'Frigo rotto' })
+    ).json<{ id: string }>();
+    const firma = async (u = amministratore, azione = 'chiude') => {
+      const r = await chiama('POST', `${t}/firme`, u, {
+        entitaTipo: 'non_conformita',
+        entitaId: nc.id,
+        azione,
+        password: PASSWORD,
+      });
+      expect(r.statusCode).toBe(201);
+      return r.json<{ id: string }>().id;
+    };
+    const conta = async () => {
+      const [r] = await admin<{ firme: number; audit: number }[]>`
+        select (select count(*)::int from firma where entita_id = ${nc.id}) as firme,
+          (select count(*)::int from audit_log
+            where entita_id = ${nc.id} and azione = 'firma') as audit`;
+      return r;
+    };
+
+    const insieme = await Promise.all([firma(), firma(), firma()]);
+    expect(new Set(insieme).size).toBe(1);
+    expect(await firma()).toBe(insieme[0]);
+    expect(await conta()).toEqual({ firme: 1, audit: 1 });
+
+    // Un'altra persona, un'altra azione o un contenuto diverso sono firme diverse.
+    expect(await firma(await membro('responsabile_haccp', [s1]))).not.toBe(insieme[0]);
+    expect(await firma(amministratore, 'conferma')).not.toBe(insieme[0]);
+    await chiama('PATCH', `${t}/nc/${nc.id}`, amministratore, { causa: 'Guarnizione' });
+    const aggiornata = await firma();
+    expect(insieme).not.toContain(aggiornata);
+    expect(await conta()).toEqual({ firme: 4, audit: 4 });
+
+    // Passata la finestra la stessa persona può firmare di nuovo lo stesso contenuto.
+    await admin`update firma set firmata_il = now() - interval '1 minute' where id = ${aggiornata}`;
+    expect(await firma()).not.toBe(aggiornata);
+  });
 });

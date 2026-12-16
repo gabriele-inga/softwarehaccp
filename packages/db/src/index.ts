@@ -135,6 +135,7 @@ export {
 export {
   firmeDiEntita,
   hashPasswordUtente,
+  firmaAppenaApposta,
   inserisciFirma,
   leggiFirma,
   type RigaFirma,

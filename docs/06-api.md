@@ -194,7 +194,7 @@
 ### Firme (F-035)
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
-| POST | `/t/:t/firme` | Firma elettronica semplice `{entitaTipo, entitaId, azione, password, immagineFileId?}` → 201; password errata → 403 `RIAUTENTICAZIONE_FALLITA`; hash SHA-256 del JSON canonico dei dati di sostanza dell'entità (non stato né orari di processo); entità: `non_conformita` (azione `chiude`), `documento_versione` (`approva`/`rifiuta`, F-058); riga append-only | lettura dell'entità firmata | ✓ |
+| POST | `/t/:t/firme` | Firma elettronica semplice `{entitaTipo, entitaId, azione, password, immagineFileId?}` → 201; password errata → 403 `RIAUTENTICAZIONE_FALLITA`; una firma identica entro 30 s restituisce quella già apposta, senza una seconda riga (F-272); hash SHA-256 del JSON canonico dei dati di sostanza dell'entità (non stato né orari di processo); entità: `non_conformita` (azione `chiude`), `documento_versione` (`approva`/`rifiuta`, F-058); riga append-only | lettura dell'entità firmata | ✓ |
 | GET | `/t/:t/firme/:id/verifica` | `{valida, hashFirmato, hashAttuale}` | lettura dell'entità | — |
 
 ## Corsia A (Percorso 6)

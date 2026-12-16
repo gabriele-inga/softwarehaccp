@@ -617,6 +617,7 @@ function VoceRiesame({
                   esito: t(`esiti.${r.esito}`),
                   partecipanti: r.eseguitoDaTesto,
                 })}
+                occupato={op.conferma.isPending}
                 onFirmata={(f) => {
                   op.conferma.mutate(
                     { id: r.id, firmaId: f.id },

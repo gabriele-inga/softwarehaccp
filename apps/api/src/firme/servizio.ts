@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import {
   audit,
+  firmaAppenaApposta,
   hashPasswordUtente,
   inserisciFirma,
   leggiDocumento,
@@ -174,14 +175,20 @@ export async function firmaEntita(
       throw new ErroreApi(422, 'FILE_NON_VALIDO', 'Immagine della firma non valida');
     }
   }
-  const riga = await inserisciFirma(tx, {
-    tenantId: ctx.tenantId,
+  const dati = {
     utenteId: ctx.userId,
     entitaTipo: d.entitaTipo,
     entitaId: d.entitaId,
     azione: d.azione,
     hashContenuto: hashCanonico(c.contenuto),
     metodo: d.immagineFileId ? 'grafometrica' : 'conferma_autenticata',
+  };
+  // F-272: doppio clic o richiesta ripetuta: vale la firma già apposta, senza una seconda riga.
+  const apposta = await firmaAppenaApposta(tx, dati);
+  if (apposta) return apposta;
+  const riga = await inserisciFirma(tx, {
+    tenantId: ctx.tenantId,
+    ...dati,
     immagineFileId: d.immagineFileId ?? null,
     ip: d.ip,
     userAgent: d.userAgent,
