@@ -55,6 +55,16 @@ export const testiNotifiche = {
     modifica: 'Modifica',
     modificaDi: 'Modifica la regola: {{evento}}',
     ripristina: 'Torna al predefinito',
+    // F-270: tabella degli eventi, regola nel pannello.
+    ripristinaDi: 'Torna al predefinito: {{evento}}',
+    conteggio_one: '{{count}} evento',
+    conteggio_other: '{{count}} eventi',
+    cerca: 'Cerca evento',
+    nessunEvento: 'Nessun evento con questa ricerca.',
+    cambiaRicerca: 'Cambia il testo cercato.',
+    colonne: { evento: 'Evento', destinatari: 'Destinatari', anticipo: 'Anticipo' },
+    propria: 'Personalizzata',
+    salvata: 'Regola salvata: {{evento}}.',
     ruoli: 'Ruoli che la ricevono',
     ruoliNomi: {
       admin: 'Amministratore',

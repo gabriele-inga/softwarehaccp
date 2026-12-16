@@ -11,12 +11,13 @@ import {
   classiControllo,
   ContenitorePagina,
   IntestazionePagina,
+  IntestazioneScheda,
   Pulsante,
   Scheda,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { CircleCheck, CircleOff, ClipboardList, Pencil, Plus } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCategorie } from '../../api/documenti.js';
@@ -27,7 +28,14 @@ import {
 } from '../../api/qualifica-fornitori.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
+import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/qualifica-fornitori');
 const classeCampo = classiControllo();
@@ -110,7 +118,7 @@ function ModuloConfigurazione({
           <span>{t('conRiserva')}</span>
         </label>
         <div className="flex flex-col gap-1">
-          <label htmlFor={idAzione} className="font-medium">
+          <label htmlFor={idAzione} className="font-medium md:text-sm">
             {t('azioneRicevimento')}
           </label>
           <select
@@ -149,7 +157,7 @@ function ModuloConfigurazione({
             }}
           />
           <div className="flex flex-col gap-1">
-            <label htmlFor={idUnita} className="font-medium">
+            <label htmlFor={idUnita} className="font-medium md:text-sm">
               {t('unita')}
             </label>
             <select
@@ -201,11 +209,13 @@ function ModuloConfigurazione({
 function ModuloCriterio({
   tenantId,
   iniziale,
-  onFatto,
+  onChiudi,
+  onSalvato,
 }: {
   tenantId: string;
-  iniziale?: CriterioQualifica;
-  onFatto: () => void;
+  iniziale?: CriterioQualifica | undefined;
+  onChiudi: () => void;
+  onSalvato: (nome: string) => void;
 }) {
   const { t } = useTranslation('qualificaFornitori');
   const { salvaCriterio } = useQualificaFornitori(tenantId);
@@ -225,8 +235,7 @@ function ModuloCriterio({
   const maxValido = tipo !== 'punteggio' || (intero(max) ?? 0) >= 1;
   const categoriaValida = tipo !== 'documento' || categoria !== '';
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!nome.trim() || !maxValido || !categoriaValida) return;
     salvaCriterio.mutate(
@@ -241,12 +250,24 @@ function ModuloCriterio({
         tipiFornitore: elenco(tipi),
         fonte,
       },
-      { onSuccess: onFatto },
+      {
+        onSuccess: () => {
+          onSalvato(nome.trim());
+        },
+      },
     );
   }
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <PannelloModulo
+      titolo={iniziale ? t('modificaCriterio', { nome: iniziale.nome }) : t('nuovoCriterio')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salvaCriterio')}
+      azioneInCorso={t('salvaCriterio')}
+      inCorso={salvaCriterio.isPending}
+      avviso={salvaCriterio.error ? <AvvisoErrore errore={salvaCriterio.error} /> : null}
+    >
       <Campo
         etichetta={t('nome')}
         value={nome}
@@ -265,7 +286,7 @@ function ModuloCriterio({
         }}
       />
       <div className="flex flex-col gap-1">
-        <label htmlFor={idTipo} className="font-medium">
+        <label htmlFor={idTipo} className="font-medium md:text-sm">
           {t('tipoRisposta')}
         </label>
         <select
@@ -300,7 +321,7 @@ function ModuloCriterio({
       ) : null}
       {tipo === 'documento' ? (
         <div className="flex flex-col gap-1">
-          <label htmlFor={idCategoria} className="font-medium">
+          <label htmlFor={idCategoria} className="font-medium md:text-sm">
             {t('categoriaDocumento')}
           </label>
           <select
@@ -353,123 +374,69 @@ function ModuloCriterio({
           setFonte(e.target.value);
         }}
       />
-      {salvaCriterio.error ? <AvvisoErrore errore={salvaCriterio.error} /> : null}
-      <InviaModulo
-        inCorso={salvaCriterio.isPending}
-        testo={t('salvaCriterio')}
-        testoInCorso={t('salvaCriterio')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
-function RigaCriterio({
-  tenantId,
-  c,
-  scrive,
-}: {
-  tenantId: string;
-  c: CriterioQualifica;
-  scrive: boolean;
-}) {
-  const { t } = useTranslation('qualificaFornitori');
-  const { salvaCriterio } = useQualificaFornitori(tenantId);
-  const [aperto, setAperto] = useState(false);
-  return (
-    <li className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{c.nome}</span>
-        <Badge tono={c.attivo ? 'successo' : 'neutro'}>
-          {c.attivo ? t('attivo') : t('disattivato')}
-        </Badge>
-        {c.esempio ? <Badge tono="info">{t('esempio')}</Badge> : null}
-        {c.obbligatorio ? <Badge tono="attenzione">{t('obbligatorioBreve')}</Badge> : null}
-      </div>
-      <span className="text-sm text-neutro-600">
-        {c.tipoRisposta === 'punteggio' && c.punteggioMax
-          ? t('scalaBreve', { max: c.punteggioMax })
-          : c.tipoRisposta === 'documento' && c.categoriaDocumento
-            ? `${t('tipiRisposta.documento')}: ${c.categoriaDocumento.nome}`
-            : t(`tipiRisposta.${c.tipoRisposta}`)}
-        {c.tipiFornitore.length > 0 ? ` · ${c.tipiFornitore.join(', ')}` : ''}
-      </span>
-      {c.descrizione ? <span className="text-sm">{c.descrizione}</span> : null}
-      {c.fonte ? <span className="text-xs text-neutro-600">{c.fonte}</span> : null}
-      {scrive ? (
-        aperto ? (
-          <>
-            <ModuloCriterio
-              tenantId={tenantId}
-              iniziale={c}
-              onFatto={() => {
-                setAperto(false);
-              }}
-            />
-            <Pulsante
-              variante="fantasma"
-              className="self-start"
-              onClick={() => {
-                setAperto(false);
-              }}
-            >
-              {t('annulla')}
-            </Pulsante>
-          </>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Pulsante
-              variante="secondario"
-              disabled={salvaCriterio.isPending}
-              onClick={() => {
-                salvaCriterio.mutate({ id: c.id, attivo: !c.attivo });
-              }}
-            >
-              {c.attivo
-                ? t('disattiva_criterio', { nome: c.nome })
-                : t('attiva_criterio', { nome: c.nome })}
-            </Pulsante>
-            <Pulsante
-              variante="fantasma"
-              onClick={() => {
-                setAperto(true);
-              }}
-            >
-              {t('modificaCriterio', { nome: c.nome })}
-            </Pulsante>
-          </div>
-        )
-      ) : null}
-      {salvaCriterio.error ? <AvvisoErrore errore={salvaCriterio.error} /> : null}
-    </li>
-  );
-}
-
-/** F-232: impostazioni della qualifica fornitori e catalogo dei criteri dell'azienda. */
+/**
+ * F-232: impostazioni della qualifica fornitori e catalogo dei criteri dell'azienda. F-270: criteri
+ * in elenco con il modulo nel pannello, impostazioni accanto, modello di esempio nella barra.
+ */
 export function PaginaQualificaFornitori() {
   const { t } = useTranslation('qualificaFornitori');
   const { tenantId } = rotta.useParams();
   const impostazioni = useQuery(queryImpostazioniQualifica(tenantId));
   const contesto = useQuery(queryContesto(tenantId));
-  const { esempio } = useQualificaFornitori(tenantId);
+  const { esempio, salvaCriterio } = useQualificaFornitori(tenantId);
   const livello = contesto.data?.permessi.anagrafica.livello;
   const scrive = livello === 'scrittura' || livello === 'gestione';
-  const [nuovo, setNuovo] = useState(false);
+  const [aperto, setAperto] = useState<CriterioQualifica | 'nuovo' | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
   const dati = impostazioni.data;
+  const apri = (c: CriterioQualifica | 'nuovo') => {
+    setEsito(null);
+    setAperto(c);
+  };
+  const risposta = (c: CriterioQualifica) =>
+    [
+      c.tipoRisposta === 'punteggio' && c.punteggioMax
+        ? t('scalaBreve', { max: c.punteggioMax })
+        : c.tipoRisposta === 'documento' && c.categoriaDocumento
+          ? `${t('tipiRisposta.documento')}: ${c.categoriaDocumento.nome}`
+          : t(`tipiRisposta.${c.tipoRisposta}`),
+      c.tipiFornitore.join(', '),
+    ].filter(Boolean);
+  const etichette = (c: CriterioQualifica) => (
+    <span className="flex flex-wrap items-center gap-1">
+      <Badge tono={c.attivo ? 'successo' : 'neutro'}>
+        {c.attivo ? t('attivo') : t('disattivato')}
+      </Badge>
+      {c.esempio ? <Badge tono="info">{t('esempio')}</Badge> : null}
+      {c.obbligatorio ? <Badge tono="attenzione">{t('obbligatorioBreve')}</Badge> : null}
+    </span>
+  );
 
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titoloImpostazioni')}
-        sottotitolo={t('spiegazione')}
         indietro={
-          <Link
-            to="/t/$tenantId/impostazioni/fornitori"
-            params={{ tenantId }}
-            aria-label={t('tornaFornitori')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('tornaFornitori')}
+            collegamento={<Link to="/t/$tenantId/impostazioni/fornitori" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          dati && scrive ? (
+            <Pulsante
+              onClick={() => {
+                apri('nuovo');
+              }}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              {t('nuovoCriterio')}
+            </Pulsante>
+          ) : null
         }
       />
       <Avviso tono="info">
@@ -477,9 +444,132 @@ export function PaginaQualificaFornitori() {
       </Avviso>
       {impostazioni.error ? <AvvisoErrore errore={impostazioni.error} /> : null}
       {dati ? (
-        <>
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('configurazione')}</h2>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <section className="flex min-w-0 flex-col gap-4" aria-label={t('criteri')}>
+            <BarraStrumenti
+              inizio={<h2 className="pl-3 text-titolo-scheda md:pl-2">{t('criteri')}</h2>}
+              azioni={
+                scrive
+                  ? [
+                      [
+                        {
+                          id: 'esempio',
+                          Icona: ClipboardList,
+                          etichetta: t('caricaEsempio'),
+                          spiegazione: t('spiegazioneEsempio'),
+                          disattivata: esempio.isPending,
+                          onScegli: () => {
+                            setEsito(null);
+                            esempio.mutate();
+                          },
+                        },
+                      ],
+                    ]
+                  : []
+              }
+              aiuto={
+                <Aiuto argomento={t('criteri')}>
+                  <p>{t('spiegazione')}</p>
+                  <p>{t('notaEsempio')}</p>
+                </Aiuto>
+              }
+            />
+            {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+            {esempio.data && !esito ? (
+              <AvvisoOk>{t('esempioCaricato', { count: esempio.data.creati })}</AvvisoOk>
+            ) : null}
+            {esempio.error ? <AvvisoErrore errore={esempio.error} /> : null}
+            {salvaCriterio.error ? <AvvisoErrore errore={salvaCriterio.error} /> : null}
+            {dati.criteri.length === 0 ? (
+              <ElencoVuoto titolo={t('nessunCriterio')} testo={t('notaEsempio')} />
+            ) : (
+              <TabellaElenco
+                etichetta={t('criteri')}
+                voci={dati.criteri}
+                chiave={(c) => c.id}
+                colonne={[
+                  {
+                    id: 'nome',
+                    titolo: t('colonne.criterio'),
+                    cella: (c) => (
+                      <CellaNome
+                        nome={c.nome}
+                        sotto={[c.descrizione, c.fonte].filter(Boolean).join(' · ')}
+                      />
+                    ),
+                  },
+                  {
+                    id: 'risposta',
+                    titolo: t('colonne.risposta'),
+                    className: 'w-36',
+                    cella: (c) => risposta(c).join(' · '),
+                  },
+                  {
+                    id: 'stato',
+                    titolo: t('colonne.stato'),
+                    className: 'w-36',
+                    cella: etichette,
+                  },
+                ]}
+                riga={(c) => (
+                  <ContenutoRiga nome={c.nome} stato={etichette(c)} dati={risposta(c)}>
+                    {c.descrizione ? <span className="text-sm">{c.descrizione}</span> : null}
+                    {c.fonte ? <span className="text-xs text-neutro-600">{c.fonte}</span> : null}
+                  </ContenutoRiga>
+                )}
+                apribile={() => scrive}
+                apri={(c, proprieta) => (
+                  <button
+                    type="button"
+                    aria-label={t('modificaCriterio', { nome: c.nome })}
+                    onClick={() => {
+                      apri(c);
+                    }}
+                    {...proprieta}
+                  />
+                )}
+                onApri={apri}
+                azioni={
+                  scrive
+                    ? (c, forma) => (
+                        <AzioniRiga
+                          nome={c.nome}
+                          principali={[
+                            ...(forma === 'tabella'
+                              ? [
+                                  {
+                                    id: 'modifica',
+                                    Icona: Pencil,
+                                    etichetta: t('modificaBreve'),
+                                    nome: t('modificaCriterio', { nome: c.nome }),
+                                    onScegli: () => {
+                                      apri(c);
+                                    },
+                                  },
+                                ]
+                              : []),
+                            {
+                              id: 'attivo',
+                              Icona: c.attivo ? CircleOff : CircleCheck,
+                              etichetta: c.attivo ? t('disattivaBreve') : t('attivaBreve'),
+                              nome: t(c.attivo ? 'disattiva_criterio' : 'attiva_criterio', {
+                                nome: c.nome,
+                              }),
+                              disattivata: salvaCriterio.isPending,
+                              onScegli: () => {
+                                salvaCriterio.mutate({ id: c.id, attivo: !c.attivo });
+                              },
+                            },
+                          ]}
+                        />
+                      )
+                    : undefined
+                }
+              />
+            )}
+          </section>
+          <Scheda role="region" aria-label={t('configurazione')}>
+            <IntestazioneScheda titolo={t('configurazione')} />
             <ModuloConfigurazione
               key={JSON.stringify(dati.configurazione)}
               tenantId={tenantId}
@@ -487,66 +577,20 @@ export function PaginaQualificaFornitori() {
               scrive={scrive}
             />
           </Scheda>
-          <section className="flex flex-col gap-3" aria-label={t('criteri')}>
-            <h2 className="text-titolo-sezione">{t('criteri')}</h2>
-            <p className="text-sm text-neutro-600">{t('notaEsempio')}</p>
-            {scrive ? (
-              <div className="flex flex-wrap gap-2">
-                <Pulsante
-                  onClick={() => {
-                    setNuovo(true);
-                  }}
-                >
-                  {t('nuovoCriterio')}
-                </Pulsante>
-                <Pulsante
-                  variante="secondario"
-                  disabled={esempio.isPending}
-                  onClick={() => {
-                    esempio.mutate();
-                  }}
-                >
-                  {t('caricaEsempio')}
-                </Pulsante>
-              </div>
-            ) : null}
-            {esempio.data ? (
-              <p role="status" className="text-sm">
-                {t('esempioCaricato', { count: esempio.data.creati })}
-              </p>
-            ) : null}
-            {esempio.error ? <AvvisoErrore errore={esempio.error} /> : null}
-            {nuovo ? (
-              <Scheda>
-                <h3 className="font-semibold">{t('nuovoCriterio')}</h3>
-                <ModuloCriterio
-                  tenantId={tenantId}
-                  onFatto={() => {
-                    setNuovo(false);
-                  }}
-                />
-                <Pulsante
-                  variante="fantasma"
-                  className="self-start"
-                  onClick={() => {
-                    setNuovo(false);
-                  }}
-                >
-                  {t('annulla')}
-                </Pulsante>
-              </Scheda>
-            ) : null}
-            {dati.criteri.length === 0 ? (
-              <p className="text-neutro-600">{t('nessunCriterio')}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {dati.criteri.map((c) => (
-                  <RigaCriterio key={c.id} tenantId={tenantId} c={c} scrive={scrive} />
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
+        </div>
+      ) : null}
+      {aperto ? (
+        <ModuloCriterio
+          tenantId={tenantId}
+          iniziale={aperto === 'nuovo' ? undefined : aperto}
+          onChiudi={() => {
+            setAperto(null);
+          }}
+          onSalvato={(nome) => {
+            setAperto(null);
+            setEsito(t('criterioSalvato', { nome }));
+          }}
+        />
       ) : null}
     </ContenitorePagina>
   );

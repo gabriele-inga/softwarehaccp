@@ -22,13 +22,14 @@ test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ pa
   await page.goto(`/t/${demo.tenantId}/altro`);
   await page.getByRole('link', { name: 'Etichette interne' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Etichette interne' })).toBeVisible();
-  // Dai dati demo: una stampa già registrata.
+  // Dai dati demo: una stampa già registrata. Il numero si cerca senza `\b`: nella tabella il testo
+  // delle celle vicine è attaccato («lotto 20261214-12 etichette»).
   const stampate = (etichette: RegExp) =>
     page
       .getByTestId('etichette-stampate')
       .filter({ hasText: 'Ravioli ricotta e mozzarella (demo)' })
       .filter({ hasText: etichette });
-  await expect(stampate(/\b2 etichette/).first()).toBeVisible();
+  await expect(stampate(/2 etichette/).first()).toBeVisible();
 
   // F-270: la stampa si prepara nel pannello.
   await page.getByRole('button', { name: 'Stampa etichette' }).click();
@@ -57,5 +58,5 @@ test('Etichette interne: proposta dalla ricetta, stampa registrata', async ({ pa
   await page.getByRole('button', { name: 'Registra e stampa' }).click();
   await expect(page.getByText(/Registrate 3 etichette/)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { stampe: number }).stampe)).toBe(1);
-  await expect(stampate(/\b3 etichette/).first()).toBeVisible();
+  await expect(stampate(/3 etichette/).first()).toBeVisible();
 });

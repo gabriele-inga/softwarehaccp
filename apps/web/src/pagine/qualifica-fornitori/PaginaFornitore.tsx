@@ -18,8 +18,7 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryCategorie, useNuovoDocumento } from '../../api/documenti.js';
 import { queryContesto } from '../../api/query.js';
@@ -29,8 +28,9 @@ import {
   useSchedaFornitore,
 } from '../../api/qualifica-fornitori.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
 import { dataIt, StatoScadenzaDoc } from '../documenti/comune.js';
 import { BadgeStatoQualifica } from './comune.js';
 
@@ -41,11 +41,13 @@ function ModuloAnagrafica({
   tenantId,
   f,
   tipi,
+  onChiudi,
   onFatto,
 }: {
   tenantId: string;
   f: Fornitore;
   tipi: readonly string[];
+  onChiudi: () => void;
   onFatto: () => void;
 }) {
   const { t } = useTranslation('qualificaFornitori');
@@ -65,8 +67,7 @@ function ModuloAnagrafica({
   const [occasionale, setOccasionale] = useState(f.acquistoOccasionale);
   const opzioniTipo = tipo && !tipi.includes(tipo) ? [tipo, ...tipi] : tipi;
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     anagrafica.mutate(
       {
         tipo,
@@ -98,9 +99,17 @@ function ModuloAnagrafica({
     </label>
   );
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <PannelloModulo
+      titolo={t('modificaAnagrafica')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('modificaAnagrafica')}
+      azioneInCorso={t('modificaAnagrafica')}
+      inCorso={anagrafica.isPending}
+      avviso={anagrafica.error ? <AvvisoErrore errore={anagrafica.error} /> : null}
+    >
       <div className="flex flex-col gap-1">
-        <label htmlFor={idTipo} className="font-medium">
+        <label htmlFor={idTipo} className="font-medium md:text-sm">
           {t('dati.tipo')}
         </label>
         <select
@@ -169,7 +178,7 @@ function ModuloAnagrafica({
       />
       {spunta(t('dati.origineAnimale'), origine, setOrigine)}
       <div className="flex flex-col gap-1">
-        <label htmlFor={idTrasporto} className="font-medium">
+        <label htmlFor={idTrasporto} className="font-medium md:text-sm">
           {t('dati.trasporto')}
         </label>
         <select
@@ -190,13 +199,7 @@ function ModuloAnagrafica({
       </div>
       {spunta(t('dati.temperatura'), temperatura, setTemperatura)}
       {spunta(t('dati.occasionale'), occasionale, setOccasionale)}
-      {anagrafica.error ? <AvvisoErrore errore={anagrafica.error} /> : null}
-      <InviaModulo
-        inCorso={anagrafica.isPending}
-        testo={t('modificaAnagrafica')}
-        testoInCorso={t('modificaAnagrafica')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -244,11 +247,13 @@ function ModuloValutazione({
   tenantId,
   fornitoreId,
   scheda,
+  onChiudi,
   onFatto,
 }: {
   tenantId: string;
   fornitoreId: string;
   scheda: SchedaQualifica;
+  onChiudi: () => void;
   onFatto: () => void;
 }) {
   const { t } = useTranslation('qualificaFornitori');
@@ -275,8 +280,7 @@ function ModuloValutazione({
     return v === 'si' || v === 'no' || v === 'na' ? v : null;
   }
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!motivazione.trim()) return;
     valuta.mutate(
@@ -295,9 +299,17 @@ function ModuloValutazione({
   }
 
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-4">
+    <PannelloModulo
+      titolo={t('valuta')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salvaValutazione')}
+      azioneInCorso={t('salvaValutazione')}
+      inCorso={valuta.isPending}
+      avviso={valuta.error ? <AvvisoErrore errore={valuta.error} /> : null}
+    >
       <div className="flex flex-col gap-1">
-        <label htmlFor={idStato} className="font-medium">
+        <label htmlFor={idStato} className="font-medium md:text-sm">
           {t('nuovoStato')}
         </label>
         <select
@@ -325,7 +337,7 @@ function ModuloValutazione({
           const doc = scheda.documentiRichiesti.find((d) => d.criterioId === c.id);
           return (
             <div key={c.id} className="flex flex-col gap-1 border-t border-bordo pt-2">
-              <span className="font-medium">
+              <span className="font-medium md:text-sm">
                 {c.nome}
                 {c.obbligatorio ? ` · ${t('obbligatorioBreve')}` : ''}
               </span>
@@ -371,7 +383,7 @@ function ModuloValutazione({
         })}
       </fieldset>
       <div className="flex flex-col gap-1">
-        <label htmlFor={idMotivazione} className="font-medium">
+        <label htmlFor={idMotivazione} className="font-medium md:text-sm">
           {t('motivazione')}
         </label>
         <p className="text-sm text-neutro-600">{t('aiutoMotivazione')}</p>
@@ -398,23 +410,19 @@ function ModuloValutazione({
           setProssima(e.target.value);
         }}
       />
-      {valuta.error ? <AvvisoErrore errore={valuta.error} /> : null}
-      <InviaModulo
-        inCorso={valuta.isPending}
-        testo={t('salvaValutazione')}
-        testoInCorso={t('salvaValutazione')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
 function CaricaDocumento({
   tenantId,
   fornitoreId,
+  onChiudi,
   onFatto,
 }: {
   tenantId: string;
   fornitoreId: string;
+  onChiudi: () => void;
   onFatto: () => void;
 }) {
   const { t } = useTranslation('qualificaFornitori');
@@ -429,8 +437,7 @@ function CaricaDocumento({
   const [tentato, setTentato] = useState(false);
   const attive = categorie.data?.categorie.filter((c) => c.attiva) ?? [];
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!titolo.trim() || !categoriaId || !file) return;
     // Stesso archivio documenti (F-055): file, versioni, antivirus, download e scadenze.
@@ -449,7 +456,15 @@ function CaricaDocumento({
   const obbligatorio = (vuoto: boolean) =>
     tentato && vuoto ? <p className="text-sm text-tono-critico">{t('obbligatoria')}</p> : null;
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <PannelloModulo
+      titolo={t('caricaDocumento')}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salvaDocumento')}
+      azioneInCorso={t('caricamento')}
+      inCorso={salva.isPending}
+      avviso={salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+    >
       <Campo
         etichetta={t('titoloDocumento')}
         value={titolo}
@@ -460,7 +475,7 @@ function CaricaDocumento({
         }}
       />
       <div className="flex flex-col gap-1">
-        <label htmlFor={idCategoria} className="font-medium">
+        <label htmlFor={idCategoria} className="font-medium md:text-sm">
           {t('categoria')}
         </label>
         <select
@@ -492,7 +507,7 @@ function CaricaDocumento({
         }}
       />
       <div className="flex flex-col gap-1">
-        <label htmlFor={idFile} className="font-medium">
+        <label htmlFor={idFile} className="font-medium md:text-sm">
           {t('file')}
         </label>
         <input
@@ -506,13 +521,7 @@ function CaricaDocumento({
         />
         {obbligatorio(!file)}
       </div>
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <InviaModulo
-        inCorso={salva.isPending}
-        testo={t('salvaDocumento')}
-        testoInCorso={t('caricamento')}
-      />
-    </form>
+    </PannelloModulo>
   );
 }
 
@@ -523,7 +532,10 @@ const TONO_DOCUMENTO = {
   mancante: 'critico',
 } as const;
 
-/** F-232: scheda del fornitore con anagrafica ampliata, qualifica, documenti e storico. */
+/**
+ * F-232: scheda del fornitore con anagrafica ampliata, qualifica, documenti e storico. F-270: a
+ * tutta larghezza, stato e documenti a destra.
+ */
 export function PaginaFornitore() {
   const { t } = useTranslation('qualificaFornitori');
   const { tenantId, fornitoreId } = rotta.useParams();
@@ -539,69 +551,46 @@ export function PaginaFornitore() {
   const s = scheda.data;
 
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={f?.ragioneSociale ?? '…'}
         sottotitolo={t('scheda')}
         indietro={
-          <Link
-            to="/t/$tenantId/impostazioni/fornitori"
-            params={{ tenantId }}
-            aria-label={t('tornaFornitori')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('tornaFornitori')}
+            collegamento={<Link to="/t/$tenantId/impostazioni/fornitori" params={{ tenantId }} />}
+          />
         }
       />
       {fornitore.error ? <AvvisoErrore errore={fornitore.error} /> : null}
       {scheda.error ? <AvvisoErrore errore={scheda.error} /> : null}
 
       {s && f ? (
-        <>
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('statoAttuale')}</h2>
-            {s.stato ? (
-              <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <BadgeStatoQualifica stato={s.stato} />
-                  {s.statoIl ? (
-                    <span className="text-sm text-neutro-600">
-                      {t('dal', { data: formattaData(new Date(s.statoIl)) })}
-                    </span>
+        // Stato e documenti prima nel documento (in testa sul telefono), a destra su desktop (F-266).
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_25rem]">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
+            <Scheda>
+              <h2 className="text-titolo-sezione">{t('statoAttuale')}</h2>
+              {s.stato ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <BadgeStatoQualifica stato={s.stato} />
+                    {s.statoIl ? (
+                      <span className="text-sm text-neutro-600">
+                        {t('dal', { data: formattaData(new Date(s.statoIl)) })}
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="text-sm text-neutro-600">{t('notaStato')}</p>
+                  {s.prossimaRivalutazioneIl ? (
+                    <p>{t('prossimaRivalutazione', { data: dataIt(s.prossimaRivalutazioneIl) })}</p>
                   ) : null}
-                </div>
-                <p className="text-sm text-neutro-600">{t('notaStato')}</p>
-                {s.prossimaRivalutazioneIl ? (
-                  <p>{t('prossimaRivalutazione', { data: dataIt(s.prossimaRivalutazioneIl) })}</p>
-                ) : null}
-                {s.riesameConsigliato ? (
-                  <Avviso tono="attenzione">
-                    <p>{t('riesameConsigliato', { count: s.ncDallUltimaValutazione })}</p>
-                  </Avviso>
-                ) : null}
-                {s.modificabile ? (
-                  valuta ? (
-                    <>
-                      <ModuloValutazione
-                        tenantId={tenantId}
-                        fornitoreId={fornitoreId}
-                        scheda={s}
-                        onFatto={() => {
-                          setValuta(false);
-                        }}
-                      />
-                      <Pulsante
-                        variante="fantasma"
-                        className="self-start"
-                        onClick={() => {
-                          setValuta(false);
-                        }}
-                      >
-                        {t('annulla')}
-                      </Pulsante>
-                    </>
-                  ) : (
+                  {s.riesameConsigliato ? (
+                    <Avviso tono="attenzione">
+                      <p>{t('riesameConsigliato', { count: s.ncDallUltimaValutazione })}</p>
+                    </Avviso>
+                  ) : null}
+                  {s.modificabile ? (
                     <Pulsante
                       className="self-start"
                       onClick={() => {
@@ -610,118 +599,58 @@ export function PaginaFornitore() {
                     >
                       {t('valuta')}
                     </Pulsante>
-                  )
-                ) : null}
-              </>
-            ) : (
-              <p className="text-sm text-neutro-600">{t('qualificaSpenta')}</p>
-            )}
-            <Link
-              to="/t/$tenantId/impostazioni/qualifica-fornitori"
-              params={{ tenantId }}
-              className="self-start font-medium text-accento hover:underline"
-            >
-              {t('impostazioni')}
-            </Link>
-          </Scheda>
-
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('anagrafica')}</h2>
-            {modifica ? (
-              <>
-                <ModuloAnagrafica
-                  tenantId={tenantId}
-                  f={f}
-                  tipi={s.configurazione.tipiFornitore}
-                  onFatto={() => {
-                    setModifica(false);
-                  }}
-                />
-                <Pulsante
-                  variante="fantasma"
-                  className="self-start"
-                  onClick={() => {
-                    setModifica(false);
-                  }}
-                >
-                  {t('annulla')}
-                </Pulsante>
-              </>
-            ) : (
-              <>
-                <DatiFornitore f={f} />
-                {s.modificabile ? (
-                  <Pulsante
-                    variante="secondario"
-                    className="self-start"
-                    onClick={() => {
-                      setModifica(true);
-                    }}
-                  >
-                    {t('modificaAnagrafica')}
-                  </Pulsante>
-                ) : null}
-              </>
-            )}
-          </Scheda>
-
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('documenti')}</h2>
-            {s.documentiRichiesti.length > 0 ? (
-              <div className="flex flex-col gap-1">
-                <h3 className="font-semibold">{t('documentiRichiesti')}</h3>
-                <ul className="flex flex-col gap-1">
-                  {s.documentiRichiesti.map((d) => (
-                    <li key={d.criterioId} className="flex flex-wrap items-center gap-2">
-                      <span>{d.categoria.nome}</span>
-                      <Badge tono={TONO_DOCUMENTO[d.stato]}>{t(`statiDocumento.${d.stato}`)}</Badge>
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-sm text-neutro-600">{t('qualificaSpenta')}</p>
+              )}
+              <Link
+                to="/t/$tenantId/impostazioni/qualifica-fornitori"
+                params={{ tenantId }}
+                className="self-start font-medium text-accento hover:underline"
+              >
+                {t('impostazioni')}
+              </Link>
+            </Scheda>
+            <Scheda>
+              <h2 className="text-titolo-sezione">{t('documenti')}</h2>
+              {s.documentiRichiesti.length > 0 ? (
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-semibold">{t('documentiRichiesti')}</h3>
+                  <ul className="flex flex-col gap-1">
+                    {s.documentiRichiesti.map((d) => (
+                      <li key={d.criterioId} className="flex flex-wrap items-center gap-2">
+                        <span>{d.categoria.nome}</span>
+                        <Badge tono={TONO_DOCUMENTO[d.stato]}>
+                          {t(`statiDocumento.${d.stato}`)}
+                        </Badge>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              {s.documenti.length === 0 ? (
+                <p className="text-sm text-neutro-600">{t('nessunDocumento')}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {s.documenti.map((d) => (
+                    <li key={d.id} className="flex flex-wrap items-center gap-2">
+                      {/* Il download passa dalla pagina del documento (stesso meccanismo F-055). */}
+                      <Link
+                        to="/t/$tenantId/documenti/$documentoId"
+                        params={{ tenantId, documentoId: d.id }}
+                        aria-label={t('apriDocumento', { titolo: d.titolo })}
+                        className="font-medium text-accento hover:underline"
+                      >
+                        {d.titolo}
+                      </Link>
+                      <span className="text-sm text-neutro-600">{d.categoria.nome}</span>
+                      <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
                     </li>
                   ))}
                 </ul>
-              </div>
-            ) : null}
-            {s.documenti.length === 0 ? (
-              <p className="text-sm text-neutro-600">{t('nessunDocumento')}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {s.documenti.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-center gap-2">
-                    {/* Il download passa dalla pagina del documento (stesso meccanismo F-055). */}
-                    <Link
-                      to="/t/$tenantId/documenti/$documentoId"
-                      params={{ tenantId, documentoId: d.id }}
-                      aria-label={t('apriDocumento', { titolo: d.titolo })}
-                      className="font-medium text-accento hover:underline"
-                    >
-                      {d.titolo}
-                    </Link>
-                    <span className="text-sm text-neutro-600">{d.categoria.nome}</span>
-                    <StatoScadenzaDoc stato={d.statoScadenza} scadenza={d.scadenza} />
-                  </li>
-                ))}
-              </ul>
-            )}
-            {scriveDoc ? (
-              carica ? (
-                <>
-                  <CaricaDocumento
-                    tenantId={tenantId}
-                    fornitoreId={fornitoreId}
-                    onFatto={() => {
-                      setCarica(false);
-                    }}
-                  />
-                  <Pulsante
-                    variante="fantasma"
-                    className="self-start"
-                    onClick={() => {
-                      setCarica(false);
-                    }}
-                  >
-                    {t('annulla')}
-                  </Pulsante>
-                </>
-              ) : (
+              )}
+              {scriveDoc ? (
                 <Pulsante
                   variante="secondario"
                   className="self-start"
@@ -731,86 +660,140 @@ export function PaginaFornitore() {
                 >
                   {t('caricaDocumento')}
                 </Pulsante>
-              )
-            ) : null}
-          </Scheda>
+              ) : null}
+            </Scheda>
+          </div>
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
+            <Scheda>
+              <h2 className="text-titolo-sezione">{t('anagrafica')}</h2>
+              <DatiFornitore f={f} />
+              {s.modificabile ? (
+                <Pulsante
+                  variante="secondario"
+                  className="self-start"
+                  onClick={() => {
+                    setModifica(true);
+                  }}
+                >
+                  {t('modificaAnagrafica')}
+                </Pulsante>
+              ) : null}
+            </Scheda>
+            <Scheda>
+              <h2 className="text-titolo-sezione">{t('valutazioni')}</h2>
+              {s.valutazioni.length === 0 ? (
+                <p className="text-sm text-neutro-600">{t('nessunaValutazione')}</p>
+              ) : (
+                <ol className="flex flex-col gap-3">
+                  {s.valutazioni.map((v) => (
+                    <li key={v.id} className="flex flex-col gap-1 border-t border-bordo pt-2">
+                      <span className="font-medium">
+                        {t('passaggio', {
+                          da: v.statoPrecedente ? t(`stati.${v.statoPrecedente}`) : '—',
+                          a: t(`stati.${v.stato}`),
+                        })}
+                      </span>
+                      <span className="text-sm text-neutro-600">
+                        {t('valutataDa', {
+                          data: formattaData(new Date(v.valutatoIl)),
+                          nome: v.valutatoDa ?? '—',
+                        })}
+                        {v.ncPeriodo !== null ? ` · ${t('ncPeriodo', { count: v.ncPeriodo })}` : ''}
+                      </span>
+                      <span className="whitespace-pre-line">{v.motivazione}</span>
+                      {v.esiti.length > 0 ? (
+                        <ul className="text-sm text-neutro-600">
+                          {v.esiti.map((e) => (
+                            <li key={e.criterioId}>
+                              {e.nome}:{' '}
+                              {e.valore === null
+                                ? '—'
+                                : typeof e.valore === 'number'
+                                  ? `${String(e.valore)}/${String(e.punteggioMax ?? '')}`
+                                  : e.valore === 'si' || e.valore === 'no' || e.valore === 'na'
+                                    ? t(`risposte.${e.valore}`)
+                                    : t(`statiDocumento.${e.valore}`)}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Scheda>
 
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('valutazioni')}</h2>
-            {s.valutazioni.length === 0 ? (
-              <p className="text-sm text-neutro-600">{t('nessunaValutazione')}</p>
-            ) : (
-              <ol className="flex flex-col gap-3">
-                {s.valutazioni.map((v) => (
-                  <li key={v.id} className="flex flex-col gap-1 border-t border-bordo pt-2">
-                    <span className="font-medium">
-                      {t('passaggio', {
-                        da: v.statoPrecedente ? t(`stati.${v.statoPrecedente}`) : '—',
-                        a: t(`stati.${v.stato}`),
-                      })}
-                    </span>
-                    <span className="text-sm text-neutro-600">
-                      {t('valutataDa', {
-                        data: formattaData(new Date(v.valutatoIl)),
-                        nome: v.valutatoDa ?? '—',
-                      })}
-                      {v.ncPeriodo !== null ? ` · ${t('ncPeriodo', { count: v.ncPeriodo })}` : ''}
-                    </span>
-                    <span className="whitespace-pre-line">{v.motivazione}</span>
-                    {v.esiti.length > 0 ? (
-                      <ul className="text-sm text-neutro-600">
-                        {v.esiti.map((e) => (
-                          <li key={e.criterioId}>
-                            {e.nome}:{' '}
-                            {e.valore === null
-                              ? '—'
-                              : typeof e.valore === 'number'
-                                ? `${String(e.valore)}/${String(e.punteggioMax ?? '')}`
-                                : e.valore === 'si' || e.valore === 'no' || e.valore === 'na'
-                                  ? t(`risposte.${e.valore}`)
-                                  : t(`statiDocumento.${e.valore}`)}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Scheda>
-
-          <Scheda>
-            <h2 className="text-titolo-sezione">{t('nc')}</h2>
-            {s.nc.length === 0 ? (
-              <p className="text-sm text-neutro-600">{t('nessunaNc')}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {s.nc.map((n) => (
-                  <li key={n.id} className="flex flex-wrap items-center gap-2">
-                    <Link
-                      to="/t/$tenantId/nc/$ncId"
-                      params={{ tenantId, ncId: n.id }}
-                      className="font-medium text-accento hover:underline"
-                    >
-                      {n.codice}
-                    </Link>
-                    <span>{n.titolo}</span>
-                    <Badge
-                      tono={
-                        n.stato === 'chiusa' || n.stato === 'annullata' ? 'neutro' : 'attenzione'
-                      }
-                    >
-                      {t(`statiNc.${n.stato}`)}
-                    </Badge>
-                    <span className="text-sm text-neutro-600">
-                      {formattaData(new Date(n.rilevataIl))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Scheda>
-        </>
+            <Scheda>
+              <h2 className="text-titolo-sezione">{t('nc')}</h2>
+              {s.nc.length === 0 ? (
+                <p className="text-sm text-neutro-600">{t('nessunaNc')}</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {s.nc.map((n) => (
+                    <li key={n.id} className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to="/t/$tenantId/nc/$ncId"
+                        params={{ tenantId, ncId: n.id }}
+                        className="font-medium text-accento hover:underline"
+                      >
+                        {n.codice}
+                      </Link>
+                      <span>{n.titolo}</span>
+                      <Badge
+                        tono={
+                          n.stato === 'chiusa' || n.stato === 'annullata' ? 'neutro' : 'attenzione'
+                        }
+                      >
+                        {t(`statiNc.${n.stato}`)}
+                      </Badge>
+                      <span className="text-sm text-neutro-600">
+                        {formattaData(new Date(n.rilevataIl))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Scheda>
+          </div>
+        </div>
+      ) : null}
+      {valuta && s ? (
+        <ModuloValutazione
+          tenantId={tenantId}
+          fornitoreId={fornitoreId}
+          scheda={s}
+          onChiudi={() => {
+            setValuta(false);
+          }}
+          onFatto={() => {
+            setValuta(false);
+          }}
+        />
+      ) : null}
+      {modifica && s && f ? (
+        <ModuloAnagrafica
+          tenantId={tenantId}
+          f={f}
+          tipi={s.configurazione.tipiFornitore}
+          onChiudi={() => {
+            setModifica(false);
+          }}
+          onFatto={() => {
+            setModifica(false);
+          }}
+        />
+      ) : null}
+      {carica ? (
+        <CaricaDocumento
+          tenantId={tenantId}
+          fornitoreId={fornitoreId}
+          onChiudi={() => {
+            setCarica(false);
+          }}
+          onFatto={() => {
+            setCarica(false);
+          }}
+        />
       ) : null}
     </ContenitorePagina>
   );

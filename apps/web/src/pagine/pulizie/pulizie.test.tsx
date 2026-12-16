@@ -234,9 +234,12 @@ describe('pulizie', () => {
     expect(await screen.findByText('Piano di lavoro · Cucina')).toBeDefined();
     // F-168: voci divise tra pulizie e sanificazioni.
     expect(
-      within(screen.getByRole('region', { name: 'Sanificazioni' })).getByText('Taglieri · Cucina'),
-    ).toBeDefined();
-    const nuova = screen.getByRole('region', { name: 'Nuova voce del piano' });
+      screen.getByRole('list', { name: 'Piano di pulizia e sanificazione' }).textContent,
+    ).toMatch(/Pulizie.*Piano di lavoro.*Sanificazioni.*Taglieri/);
+    // F-270: il modulo si apre da «Nuova voce del piano».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova voce del piano' }));
+    const nuova = await screen.findByRole('form', { name: 'Nuova voce del piano' });
     fireEvent.click(within(nuova).getByRole('radio', { name: 'Sanificazione' }));
     fireEvent.change(within(nuova).getByLabelText('Superficie o attrezzatura'), {
       target: { value: 'Forno' },
@@ -258,18 +261,24 @@ describe('pulizie', () => {
         verifica: '',
       });
     });
+    expect(
+      await screen.findByText('Forno aggiunta al piano: ora imposta la frequenza.'),
+    ).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
     cleanup();
     rispondi('lettura');
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
     await screen.findByText('Piano di lavoro · Cucina');
-    expect(screen.queryByRole('region', { name: 'Nuova voce del piano' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Nuova voce del piano' })).toBeNull();
   });
 
   it('piano: modifica di una voce esistente (F-155)', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/piano-pulizie`);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifica Piano di lavoro' }));
-    const modulo = screen.getByRole('form', { name: 'Modifica della voce Piano di lavoro' });
+    const modulo = await screen.findByRole('form', {
+      name: 'Modifica della voce Piano di lavoro',
+    });
     const superficie = within(modulo).getByLabelText('Superficie o attrezzatura');
     expect((superficie as HTMLInputElement).value).toBe('Piano di lavoro');
     fireEvent.change(superficie, { target: { value: 'Bancone' } });

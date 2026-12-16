@@ -18,7 +18,6 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -36,6 +35,9 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { PannelloConferma } from '../../componenti/elenco/PannelloConferma.js';
 import {
   AvvisoOk,
   erroriLocali,
@@ -50,6 +52,9 @@ const rotta = getRouteApi('/t/$tenantId/impostazioni/dati-legali');
 
 /** Tipi ammessi per visura e ricevuta: gli stessi dell'archivio documenti (PDF e immagini). */
 const TIPI_ALLEGATO = 'application/pdf,image/jpeg,image/png,image/webp';
+/** F-270: dati a sinistra, documenti e azioni a destra; sul telefono uno sotto l'altro. */
+const classeColonne =
+  'grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]';
 const dataItaliana = (giorno: string) => giorno.split('-').reverse().join('/');
 
 /** Modulo: legge i valori, li valida con lo schema condiviso e mostra gli errori per campo. */
@@ -116,7 +121,7 @@ function Allegato({
   }
 
   return (
-    <Scheda className="flex flex-col gap-3">
+    <Scheda>
       <IntestazioneScheda titolo={titolo} descrizione={spiegazione} />
       {allegato ? (
         <div className="flex flex-col gap-1">
@@ -217,13 +222,14 @@ function ModuloAzienda({
   return (
     <form
       noValidate
+      aria-label={t('titolare.titolo')}
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         const valori = modulo.valida(e);
         if (valori) salva.mutate(valori);
       }}
     >
-      <Scheda className="flex flex-col gap-4">
+      <Scheda className="gap-4">
         <IntestazioneScheda titolo={t('titolare.titolo')} />
         <div className="grid gap-4 sm:grid-cols-2">
           {campo('titolareNome', t('titolare.nome'), { autoComplete: 'off', maxLength: 100 })}
@@ -242,7 +248,7 @@ function ModuloAzienda({
           {campo('titolareEmail', t('titolare.email'), { type: 'email', maxLength: 254 })}
         </div>
       </Scheda>
-      <Scheda className="flex flex-col gap-4">
+      <Scheda className="gap-4">
         <IntestazioneScheda titolo={t('sedeLegale.titolo')} />
         {campo('sedeLegaleIndirizzo', t('sedeLegale.indirizzo'), { maxLength: 200 })}
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
@@ -254,7 +260,7 @@ function ModuloAzienda({
           {campo('sedeLegaleCap', t('sedeLegale.cap'), { inputMode: 'numeric', maxLength: 5 })}
         </div>
       </Scheda>
-      <Scheda className="flex flex-col gap-4">
+      <Scheda className="gap-4">
         <IntestazioneScheda titolo={t('registro.titolo')} />
         <div className="grid gap-4 sm:grid-cols-2">
           {campo('numeroRea', t('registro.numeroRea'), { maxLength: 30 })}
@@ -265,7 +271,14 @@ function ModuloAzienda({
       {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
       {disabilitati ? null : (
-        <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('salvataggio')} />
+        <Pulsante
+          type="submit"
+          className="md:min-w-40 md:self-end"
+          disabled={salva.isPending}
+          aria-busy={salva.isPending}
+        >
+          {salva.isPending ? t('salvataggio') : t('salva')}
+        </Pulsante>
       )}
     </form>
   );
@@ -284,11 +297,11 @@ function DatiPersonali({
   const { t } = useTranslation('datiLegali');
   const { t: tAnteprima } = useTranslation('anteprima');
   const cancella = useCancellaTitolare(tenantId);
+  const [chiede, setChiede] = useState(false);
   return (
-    <Scheda className="flex flex-col gap-3">
+    <Scheda>
       <IntestazioneScheda titolo={t('personali.titolo')} descrizione={t('personali.spiegazione')} />
       {cancella.isSuccess ? <AvvisoOk>{t('personali.cancellati')}</AvvisoOk> : null}
-      {cancella.error ? <AvvisoErrore errore={cancella.error} /> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Pulsante asChild variante="secondario">
           <ApriFile
@@ -299,18 +312,37 @@ function DatiPersonali({
         </Pulsante>
         {presenti ? (
           <Pulsante
-            type="button"
             variante="critico"
-            disabled={cancella.isPending}
             onClick={() => {
-              if (window.confirm(t('personali.conferma')))
-                cancella.mutate(undefined, { onSuccess: onCancellati });
+              cancella.reset();
+              setChiede(true);
             }}
           >
             {t('personali.cancella')}
           </Pulsante>
         ) : null}
       </div>
+      {chiede ? (
+        <PannelloConferma
+          titolo={t('personali.cancella')}
+          azione={t('personali.confermaCancella')}
+          inCorso={cancella.isPending}
+          errore={cancella.error}
+          onChiudi={() => {
+            setChiede(false);
+          }}
+          onConferma={() => {
+            cancella.mutate(undefined, {
+              onSuccess: () => {
+                setChiede(false);
+                onCancellati();
+              },
+            });
+          }}
+        >
+          <p>{t('personali.conferma')}</p>
+        </PannelloConferma>
+      ) : null}
     </Scheda>
   );
 }
@@ -338,9 +370,10 @@ function SciaDellaSede({ tenantId, sedeId }: { tenantId: string; sedeId: string 
     />
   );
   return (
-    <>
+    <div className={classeColonne}>
       <form
         noValidate
+        aria-label={t('scia.titolo')}
         key={s.aggiornatoIl ?? 'nuova'}
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -348,7 +381,7 @@ function SciaDellaSede({ tenantId, sedeId }: { tenantId: string; sedeId: string 
           if (valori) salva.mutate(valori);
         }}
       >
-        <Scheda className="flex flex-col gap-4">
+        <Scheda className="gap-4">
           <IntestazioneScheda titolo={t('scia.titolo')} descrizione={t('scia.spiegazione')} />
           <div className="grid gap-4 sm:grid-cols-2">
             {campo('numeroProtocollo', t('scia.numeroProtocollo'), { maxLength: 60 })}
@@ -377,11 +410,14 @@ function SciaDellaSede({ tenantId, sedeId }: { tenantId: string; sedeId: string 
         {salva.isSuccess ? <AvvisoOk>{t('scia.salvata')}</AvvisoOk> : null}
         {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
         {disabilitati ? null : (
-          <InviaModulo
-            inCorso={salva.isPending}
-            testo={t('salva')}
-            testoInCorso={t('salvataggio')}
-          />
+          <Pulsante
+            type="submit"
+            className="md:min-w-40 md:self-end"
+            disabled={salva.isPending}
+            aria-busy={salva.isPending}
+          >
+            {salva.isPending ? t('salvataggio') : t('salva')}
+          </Pulsante>
         )}
       </form>
       <Allegato
@@ -392,7 +428,7 @@ function SciaDellaSede({ tenantId, sedeId }: { tenantId: string; sedeId: string 
         puoAllegare={s.puoAllegare}
         allega={ricevuta}
       />
-    </>
+    </div>
   );
 }
 
@@ -407,7 +443,7 @@ export function PaginaDatiLegali() {
   const [versioneModulo, setVersioneModulo] = useState(0);
   const d = dati.data;
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('titolo')}
         sottotitolo={
@@ -415,18 +451,16 @@ export function PaginaDatiLegali() {
             ? t('aggiornatoIl', { data: formattaData(new Date(d.aggiornatoIl)) })
             : undefined
         }
-        indietro={
-          <Link
-            to="/t/$tenantId/altro"
-            params={{ tenantId }}
-            aria-label={t('torna')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+        azioni={
+          <AzioniPagina
+            aiuto={
+              <Aiuto argomento={t('titolo')}>
+                <p>{t('spiegazione')}</p>
+              </Aiuto>
+            }
+          />
         }
       />
-      <p className="text-neutro-600">{t('spiegazione')}</p>
       {dati.error ? <AvvisoErrore errore={dati.error} /> : null}
       {!d && !dati.error ? <p role="status">{t('caricamento')}</p> : null}
       {d ? (
@@ -436,36 +470,40 @@ export function PaginaDatiLegali() {
               <p>{t('soloLettura')}</p>
             </Avviso>
           )}
-          <ModuloAzienda
-            key={versioneModulo}
-            campi={d.campi}
-            disabilitati={!d.puoModificare}
-            tenantId={tenantId}
-          />
-          <Allegato
-            tenantId={tenantId}
-            titolo={t('visura.titolo')}
-            spiegazione={t('visura.spiegazione')}
-            allegato={d.visura}
-            puoAllegare={d.puoAllegare}
-            allega={visura}
-          />
-          {d.puoModificare ? (
-            <DatiPersonali
+          <div className={classeColonne}>
+            <ModuloAzienda
+              key={versioneModulo}
+              campi={d.campi}
+              disabilitati={!d.puoModificare}
               tenantId={tenantId}
-              onCancellati={() => {
-                setVersioneModulo((v) => v + 1);
-              }}
-              presenti={[
-                d.campi.titolareNome,
-                d.campi.titolareCognome,
-                d.campi.titolareCodiceFiscale,
-                d.campi.titolareQualifica,
-                d.campi.titolareTelefono,
-                d.campi.titolareEmail,
-              ].some(Boolean)}
             />
-          ) : null}
+            <div className="flex flex-col gap-4">
+              <Allegato
+                tenantId={tenantId}
+                titolo={t('visura.titolo')}
+                spiegazione={t('visura.spiegazione')}
+                allegato={d.visura}
+                puoAllegare={d.puoAllegare}
+                allega={visura}
+              />
+              {d.puoModificare ? (
+                <DatiPersonali
+                  tenantId={tenantId}
+                  onCancellati={() => {
+                    setVersioneModulo((v) => v + 1);
+                  }}
+                  presenti={[
+                    d.campi.titolareNome,
+                    d.campi.titolareCognome,
+                    d.campi.titolareCodiceFiscale,
+                    d.campi.titolareQualifica,
+                    d.campi.titolareTelefono,
+                    d.campi.titolareEmail,
+                  ].some(Boolean)}
+                />
+              ) : null}
+            </div>
+          </div>
         </>
       ) : null}
       {caricate && !sede ? (

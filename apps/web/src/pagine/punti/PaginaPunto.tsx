@@ -1,7 +1,15 @@
 import { schemaPunto, type CampoModello, type PuntoControllo } from '@haccp/shared';
-import { Avviso, classiControllo, ContenitorePagina, IntestazionePagina } from '@haccp/ui';
+import {
+  AreaTesto,
+  Avviso,
+  classiControllo,
+  ContenitorePagina,
+  IntestazionePagina,
+  Pulsante,
+  Scheda,
+} from '@haccp/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
@@ -15,7 +23,8 @@ import {
 import { queryGravita } from '../../api/nc.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
+import { AvvisoOk } from '../accesso/comune.js';
 import {
   frequenzaDaStato,
   limitiDaStato,
@@ -36,7 +45,7 @@ function Selezione({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {etichetta}
       </label>
       <select id={id} className={classiControllo()} {...resto}>
@@ -144,262 +153,284 @@ function Modulo({
   const off = !modificabile;
 
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      className="flex flex-col gap-5 rounded-lg bg-superficie p-4 shadow-scheda"
-    >
+    <form noValidate aria-label={punto.nome} onSubmit={invia} className="flex flex-col gap-4">
       {salva.isSuccess ? <AvvisoOk>{t('salvato')}</AvvisoOk> : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <Campo
-        etichetta={t('nome')}
-        name="nome"
-        value={nome}
-        disabled={off}
-        onChange={(e) => {
-          setNome(e.currentTarget.value);
-        }}
-      />
-      <Selezione
-        etichetta={t('locale')}
-        value={localeId}
-        disabled={off}
-        onChange={(e) => {
-          setLocaleId(e.currentTarget.value);
-        }}
-      >
-        <option value="">{t('nessunLocale')}</option>
-        {locali.data?.locali.map((l) => (
-          <option key={l.id} value={l.id}>
-            {l.nome}
-          </option>
-        ))}
-      </Selezione>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-titolo-sezione">{t('limiti')}</legend>
-        <p className="text-sm text-neutro-600">{t('aiutoLimiti')}</p>
-        {campiConLimite.map((c) => {
-          const s = limiti[c.chiave] as StatoLimite;
-          if (c.tipo === 'numero') {
-            return (
-              <div key={c.chiave} className="grid grid-cols-2 gap-3">
-                <Campo
-                  etichetta={t('minimo', { campo: c.etichetta, unita: unita(c) })}
-                  inputMode="decimal"
-                  value={s.min}
-                  disabled={off}
-                  errori={errori[c.chiave] ? [t(errori[c.chiave] as 'numeroNonValido')] : undefined}
-                  onChange={(e) => {
-                    limite(c.chiave, { min: e.currentTarget.value });
-                  }}
-                />
-                <Campo
-                  etichetta={t('massimo', { campo: c.etichetta, unita: unita(c) })}
-                  inputMode="decimal"
-                  value={s.max}
-                  disabled={off}
-                  onChange={(e) => {
-                    limite(c.chiave, { max: e.currentTarget.value });
-                  }}
-                />
-              </div>
-            );
-          }
-          if (c.tipo === 'si_no') {
-            return (
-              <Selezione
-                key={c.chiave}
-                etichetta={t('atteso', { campo: c.etichetta })}
-                value={s.atteso}
-                disabled={off}
-                onChange={(e) => {
-                  limite(c.chiave, { atteso: e.currentTarget.value as StatoLimite['atteso'] });
-                }}
-              >
-                <option value="">{t('nessunLimite')}</option>
-                <option value="si">{t('si')}</option>
-                <option value="no">{t('no')}</option>
-              </Selezione>
-            );
-          }
-          if (c.tipo !== 'scelta_singola' && c.tipo !== 'scelta_multipla') return null;
-          return (
-            <fieldset key={c.chiave} className="flex flex-col">
-              <legend className="font-medium">{t('ammessi', { campo: c.etichetta })}</legend>
-              {c.opzioni.map((o) => (
-                <Spunta
-                  key={o}
-                  etichetta={o}
-                  checked={s.ammessi.includes(o)}
-                  disabled={off}
-                  onChange={(e) => {
-                    const scelto = e.currentTarget.checked;
-                    limite(c.chiave, {
-                      ammessi: scelto ? [...s.ammessi, o] : s.ammessi.filter((x) => x !== o),
-                    });
-                  }}
-                />
-              ))}
-            </fieldset>
-          );
-        })}
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-titolo-sezione">{t('frequenza')}</legend>
-        <Selezione
-          etichetta={t('tipoFrequenza')}
-          value={frequenza.tipo}
-          disabled={off}
-          onChange={(e) => {
-            setFrequenza({ ...frequenza, tipo: e.currentTarget.value as StatoFrequenza['tipo'] });
-          }}
-        >
-          <option value="">{t('nonDefinita')}</option>
-          <option value="a_evento">{t('aEvento')}</option>
-          <option value="ricorrente">{t('ricorrente')}</option>
-        </Selezione>
-        {frequenza.tipo === 'ricorrente' ? (
-          <>
-            <Selezione
-              etichetta={t('periodo')}
-              value={frequenza.periodo}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Scheda className="gap-5">
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <Campo
+              etichetta={t('nome')}
+              name="nome"
+              value={nome}
               disabled={off}
               onChange={(e) => {
-                setFrequenza({
-                  ...frequenza,
-                  periodo: e.currentTarget.value as StatoFrequenza['periodo'],
-                });
+                setNome(e.currentTarget.value);
+              }}
+            />
+            <Selezione
+              etichetta={t('locale')}
+              value={localeId}
+              disabled={off}
+              onChange={(e) => {
+                setLocaleId(e.currentTarget.value);
               }}
             >
-              <option value="giornaliera">{t('giornaliera')}</option>
-              <option value="settimanale">{t('settimanale')}</option>
-              <option value="mensile">{t('mensile')}</option>
+              <option value="">{t('nessunLocale')}</option>
+              {locali.data?.locali.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                </option>
+              ))}
             </Selezione>
-            {frequenza.periodo === 'settimanale' ? (
-              <fieldset className="flex flex-wrap gap-x-4">
-                <legend className="font-medium">{t('giorniSettimana')}</legend>
-                {[1, 2, 3, 4, 5, 6, 7].map((g) => (
-                  <Spunta
-                    key={g}
-                    etichetta={t(`giorno.${String(g)}` as 'giorno.1')}
-                    checked={frequenza.giorniSettimana.includes(g)}
+          </div>
+
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 text-titolo-sezione">{t('limiti')}</legend>
+            <p className="text-sm text-neutro-600">{t('aiutoLimiti')}</p>
+            {campiConLimite.map((c) => {
+              const s = limiti[c.chiave] as StatoLimite;
+              if (c.tipo === 'numero') {
+                return (
+                  <div key={c.chiave} className="grid grid-cols-2 gap-3">
+                    <Campo
+                      etichetta={t('minimo', { campo: c.etichetta, unita: unita(c) })}
+                      inputMode="decimal"
+                      value={s.min}
+                      disabled={off}
+                      errori={
+                        errori[c.chiave] ? [t(errori[c.chiave] as 'numeroNonValido')] : undefined
+                      }
+                      onChange={(e) => {
+                        limite(c.chiave, { min: e.currentTarget.value });
+                      }}
+                    />
+                    <Campo
+                      etichetta={t('massimo', { campo: c.etichetta, unita: unita(c) })}
+                      inputMode="decimal"
+                      value={s.max}
+                      disabled={off}
+                      onChange={(e) => {
+                        limite(c.chiave, { max: e.currentTarget.value });
+                      }}
+                    />
+                  </div>
+                );
+              }
+              if (c.tipo === 'si_no') {
+                return (
+                  <Selezione
+                    key={c.chiave}
+                    etichetta={t('atteso', { campo: c.etichetta })}
+                    value={s.atteso}
                     disabled={off}
                     onChange={(e) => {
-                      const s = e.currentTarget.checked;
-                      setFrequenza({
-                        ...frequenza,
-                        giorniSettimana: s
-                          ? [...frequenza.giorniSettimana, g]
-                          : frequenza.giorniSettimana.filter((x) => x !== g),
-                      });
+                      limite(c.chiave, { atteso: e.currentTarget.value as StatoLimite['atteso'] });
                     }}
-                  />
-                ))}
-              </fieldset>
-            ) : null}
-            {frequenza.periodo === 'mensile' ? (
-              <Campo
-                etichetta={t('giorniMese')}
-                inputMode="numeric"
-                value={frequenza.giorniMese}
+                  >
+                    <option value="">{t('nessunLimite')}</option>
+                    <option value="si">{t('si')}</option>
+                    <option value="no">{t('no')}</option>
+                  </Selezione>
+                );
+              }
+              if (c.tipo !== 'scelta_singola' && c.tipo !== 'scelta_multipla') return null;
+              return (
+                <fieldset key={c.chiave} className="flex flex-col">
+                  <legend className="font-medium">{t('ammessi', { campo: c.etichetta })}</legend>
+                  {c.opzioni.map((o) => (
+                    <Spunta
+                      key={o}
+                      etichetta={o}
+                      checked={s.ammessi.includes(o)}
+                      disabled={off}
+                      onChange={(e) => {
+                        const scelto = e.currentTarget.checked;
+                        limite(c.chiave, {
+                          ammessi: scelto ? [...s.ammessi, o] : s.ammessi.filter((x) => x !== o),
+                        });
+                      }}
+                    />
+                  ))}
+                </fieldset>
+              );
+            })}
+          </fieldset>
+        </Scheda>
+
+        <div className="flex flex-col gap-4">
+          <Scheda>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 text-titolo-sezione">{t('frequenza')}</legend>
+              <Selezione
+                etichetta={t('tipoFrequenza')}
+                value={frequenza.tipo}
                 disabled={off}
                 onChange={(e) => {
-                  setFrequenza({ ...frequenza, giorniMese: e.currentTarget.value });
+                  setFrequenza({
+                    ...frequenza,
+                    tipo: e.currentTarget.value as StatoFrequenza['tipo'],
+                  });
+                }}
+              >
+                <option value="">{t('nonDefinita')}</option>
+                <option value="a_evento">{t('aEvento')}</option>
+                <option value="ricorrente">{t('ricorrente')}</option>
+              </Selezione>
+              {frequenza.tipo === 'ricorrente' ? (
+                <>
+                  <Selezione
+                    etichetta={t('periodo')}
+                    value={frequenza.periodo}
+                    disabled={off}
+                    onChange={(e) => {
+                      setFrequenza({
+                        ...frequenza,
+                        periodo: e.currentTarget.value as StatoFrequenza['periodo'],
+                      });
+                    }}
+                  >
+                    <option value="giornaliera">{t('giornaliera')}</option>
+                    <option value="settimanale">{t('settimanale')}</option>
+                    <option value="mensile">{t('mensile')}</option>
+                  </Selezione>
+                  {frequenza.periodo === 'settimanale' ? (
+                    <fieldset className="flex flex-wrap gap-x-4">
+                      <legend className="font-medium">{t('giorniSettimana')}</legend>
+                      {[1, 2, 3, 4, 5, 6, 7].map((g) => (
+                        <Spunta
+                          key={g}
+                          etichetta={t(`giorno.${String(g)}` as 'giorno.1')}
+                          checked={frequenza.giorniSettimana.includes(g)}
+                          disabled={off}
+                          onChange={(e) => {
+                            const s = e.currentTarget.checked;
+                            setFrequenza({
+                              ...frequenza,
+                              giorniSettimana: s
+                                ? [...frequenza.giorniSettimana, g]
+                                : frequenza.giorniSettimana.filter((x) => x !== g),
+                            });
+                          }}
+                        />
+                      ))}
+                    </fieldset>
+                  ) : null}
+                  {frequenza.periodo === 'mensile' ? (
+                    <Campo
+                      etichetta={t('giorniMese')}
+                      inputMode="numeric"
+                      value={frequenza.giorniMese}
+                      disabled={off}
+                      onChange={(e) => {
+                        setFrequenza({ ...frequenza, giorniMese: e.currentTarget.value });
+                      }}
+                    />
+                  ) : null}
+                  <Campo
+                    etichetta={t('orari')}
+                    value={frequenza.orari}
+                    disabled={off}
+                    onChange={(e) => {
+                      setFrequenza({ ...frequenza, orari: e.currentTarget.value });
+                    }}
+                  />
+                  <Campo
+                    etichetta={t('finestra')}
+                    inputMode="numeric"
+                    value={frequenza.finestraMinuti}
+                    disabled={off}
+                    onChange={(e) => {
+                      setFrequenza({ ...frequenza, finestraMinuti: e.currentTarget.value });
+                    }}
+                  />
+                </>
+              ) : null}
+              {errori['frequenza'] ? (
+                <p role="alert" className="text-sm text-tono-critico">
+                  {t(errori['frequenza'] as 'orariNonValidi')}
+                </p>
+              ) : null}
+            </fieldset>
+          </Scheda>
+          <Scheda>
+            <h2 className="text-titolo-sezione">{t('comportamento')}</h2>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="azioni-correttive" className="font-medium md:text-sm">
+                {t('azioni')}
+              </label>
+              <AreaTesto
+                id="azioni-correttive"
+                rows={3}
+                value={azioni}
+                disabled={off}
+                onChange={(e) => {
+                  setAzioni(e.currentTarget.value);
                 }}
               />
+            </div>
+            <Spunta
+              etichetta={t('apreNc')}
+              checked={apreNc}
+              disabled={off}
+              onChange={(e) => {
+                setApreNc(e.currentTarget.checked);
+              }}
+            />
+            {apreNc && gravita.data ? (
+              <Selezione
+                etichetta={t('gravitaNc')}
+                value={gravitaId}
+                disabled={off}
+                onChange={(e) => {
+                  setGravitaId(e.currentTarget.value);
+                }}
+              >
+                <option value="">{t('gravitaNessuna')}</option>
+                {gravita.data.gravita.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.nome}
+                  </option>
+                ))}
+              </Selezione>
             ) : null}
-            <Campo
-              etichetta={t('orari')}
-              value={frequenza.orari}
+            <Spunta
+              etichetta={tStrumenti('obbligatorioPunto')}
+              checked={conStrumento}
               disabled={off}
               onChange={(e) => {
-                setFrequenza({ ...frequenza, orari: e.currentTarget.value });
+                setConStrumento(e.currentTarget.checked);
               }}
             />
-            <Campo
-              etichetta={t('finestra')}
-              inputMode="numeric"
-              value={frequenza.finestraMinuti}
+            <Spunta
+              etichetta={t('attivo')}
+              checked={attivo}
               disabled={off}
               onChange={(e) => {
-                setFrequenza({ ...frequenza, finestraMinuti: e.currentTarget.value });
+                setAttivo(e.currentTarget.checked);
               }}
             />
-          </>
-        ) : null}
-        {errori['frequenza'] ? (
-          <p role="alert" className="text-sm text-tono-critico">
-            {t(errori['frequenza'] as 'orariNonValidi')}
-          </p>
-        ) : null}
-      </fieldset>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="azioni-correttive" className="font-medium">
-          {t('azioni')}
-        </label>
-        <textarea
-          id="azioni-correttive"
-          rows={3}
-          value={azioni}
-          disabled={off}
-          onChange={(e) => {
-            setAzioni(e.currentTarget.value);
-          }}
-          className={`${classiControllo()} py-2`}
-        />
+          </Scheda>
+        </div>
       </div>
-      <Spunta
-        etichetta={t('apreNc')}
-        checked={apreNc}
-        disabled={off}
-        onChange={(e) => {
-          setApreNc(e.currentTarget.checked);
-        }}
-      />
-      {apreNc && gravita.data ? (
-        <Selezione
-          etichetta={t('gravitaNc')}
-          value={gravitaId}
-          disabled={off}
-          onChange={(e) => {
-            setGravitaId(e.currentTarget.value);
-          }}
-        >
-          <option value="">{t('gravitaNessuna')}</option>
-          {gravita.data.gravita.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.nome}
-            </option>
-          ))}
-        </Selezione>
-      ) : null}
-      <Spunta
-        etichetta={tStrumenti('obbligatorioPunto')}
-        checked={conStrumento}
-        disabled={off}
-        onChange={(e) => {
-          setConStrumento(e.currentTarget.checked);
-        }}
-      />
-      <Spunta
-        etichetta={t('attivo')}
-        checked={attivo}
-        disabled={off}
-        onChange={(e) => {
-          setAttivo(e.currentTarget.checked);
-        }}
-      />
       {modificabile ? (
-        <InviaModulo inCorso={salva.isPending} testo={t('salva')} testoInCorso={t('inCorso')} />
+        <Pulsante
+          type="submit"
+          className="md:min-w-40 md:self-end"
+          disabled={salva.isPending}
+          aria-busy={salva.isPending}
+        >
+          {salva.isPending ? t('inCorso') : t('salva')}
+        </Pulsante>
       ) : null}
     </form>
   );
 }
 
-/** F-137: configurazione di un punto di controllo (solo `config_registri: gestione` modifica). */
+/**
+ * F-137: configurazione di un punto di controllo (solo `config_registri: gestione` modifica).
+ * F-270: limiti a sinistra, frequenza e comportamento a destra.
+ */
 export function PaginaPunto() {
   const { t } = useTranslation('punti');
   const { tenantId, sedeId, puntoId } = rotta.useParams();
@@ -412,9 +443,17 @@ export function PaginaPunto() {
   const errore = punto.error ?? modello.error;
 
   return (
-    <ContenitorePagina>
+    <ContenitorePagina larghezza="larga">
       <IntestazionePagina
         titolo={punto.data?.nome ?? t('titolo')}
+        indietro={
+          <Indietro
+            nome={t('torna')}
+            collegamento={
+              <Link to="/t/$tenantId/impostazioni/punti-controllo" params={{ tenantId }} />
+            }
+          />
+        }
         accessori={punto.data ? <StatoPunto punto={punto.data} /> : null}
       />
       {errore ? <AvvisoErrore errore={errore} /> : null}

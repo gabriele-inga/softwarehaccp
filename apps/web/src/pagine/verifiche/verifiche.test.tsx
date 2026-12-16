@@ -171,6 +171,12 @@ describe('audit interni', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/checklist-verifica`);
     expect(await screen.findByText('Nessuna checklist.')).toBeDefined();
+    // F-270: il modulo si apre da «Nuova checklist».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova checklist' }));
+    const modulo = await screen.findByRole('form', { name: 'Nuova checklist' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Aggiungi la checklist' }));
+    expect(within(modulo).getByText('Scrivi almeno una voce.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Nome della checklist'), {
       target: { value: 'Igiene generale' },
     });

@@ -15,42 +15,46 @@ export function CampiAzienda({
 }) {
   const { t } = useTranslation('azienda');
   return (
-    <>
-      <Campo
-        etichetta={t('ragioneSociale')}
-        name="ragioneSociale"
-        autoComplete="organization"
-        required
-        defaultValue={valori?.ragioneSociale}
-        disabled={disabilitati}
-        errori={errori['ragioneSociale']}
-      />
-      <Campo
-        etichetta={t('piva')}
-        name="piva"
-        inputMode="numeric"
-        maxLength={11}
-        defaultValue={valori?.piva ?? ''}
-        disabled={disabilitati}
-        errori={errori['piva']}
-      />
-      <Campo
-        etichetta={t('codiceFiscale')}
-        name="codiceFiscale"
-        autoCapitalize="characters"
-        maxLength={16}
-        defaultValue={valori?.codiceFiscale ?? ''}
-        disabled={disabilitati}
-        errori={errori['codiceFiscale']}
-      />
-      <Campo
-        etichetta={t('tipologiaAttivita')}
-        aiuto={t('aiutoTipologia')}
-        name="tipologiaAttivita"
-        defaultValue={valori?.tipologiaAttivita ?? ''}
-        disabled={disabilitati}
-        errori={errori['tipologiaAttivita']}
-      />
-    </>
+    <div className="@container">
+      <div className="grid items-start gap-4 @lg:grid-cols-2">
+        <Campo
+          className="col-span-full"
+          etichetta={t('ragioneSociale')}
+          name="ragioneSociale"
+          autoComplete="organization"
+          required
+          defaultValue={valori?.ragioneSociale}
+          disabled={disabilitati}
+          errori={errori['ragioneSociale']}
+        />
+        <Campo
+          etichetta={t('piva')}
+          name="piva"
+          inputMode="numeric"
+          maxLength={11}
+          defaultValue={valori?.piva ?? ''}
+          disabled={disabilitati}
+          errori={errori['piva']}
+        />
+        <Campo
+          etichetta={t('codiceFiscale')}
+          name="codiceFiscale"
+          autoCapitalize="characters"
+          maxLength={16}
+          defaultValue={valori?.codiceFiscale ?? ''}
+          disabled={disabilitati}
+          errori={errori['codiceFiscale']}
+        />
+        <Campo
+          className="col-span-full"
+          etichetta={t('tipologiaAttivita')}
+          aiuto={t('aiutoTipologia')}
+          name="tipologiaAttivita"
+          defaultValue={valori?.tipologiaAttivita ?? ''}
+          disabled={disabilitati}
+          errori={errori['tipologiaAttivita']}
+        />
+      </div>
+    </div>
   );
 }

@@ -125,6 +125,10 @@ describe('regole di notifica', () => {
         name: 'Modifica la regola: Manutenzione in scadenza o scaduta',
       }),
     );
+    // F-270: la regola si modifica nel pannello.
+    await screen.findByRole('dialog', {
+      name: 'Modifica la regola: Manutenzione in scadenza o scaduta',
+    });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Amministratore' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Email' }));
     fireEvent.change(screen.getByLabelText('Anticipo in giorni (facoltativo)'), {
@@ -144,7 +148,12 @@ describe('regole di notifica', () => {
     });
     expect(await screen.findByText(/7 giorni di anticipo/)).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Torna al predefinito' }));
+    expect(screen.getByText('Regola salvata: Manutenzione in scadenza o scaduta.')).toBeDefined();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Torna al predefinito: Manutenzione in scadenza o scaduta',
+      }),
+    );
     await waitFor(() => {
       expect(screen.getAllByText(/Predefinita \(esempio\)/).length).toBe(21); // F-100, F-146, F-220, F-221, F-228, F-222, F-209, F-232, F-233 (2)
     });

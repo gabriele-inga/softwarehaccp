@@ -1,19 +1,32 @@
 import { CANALI_NOTIFICA, EVENTI_NOTIFICA, type EventoNotifica, type Regola } from '@haccp/shared';
-import { ContenitorePagina, IntestazionePagina } from '@haccp/ui';
+import { Badge, ContenitorePagina, IntestazionePagina, Segmenti } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { Pencil, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFunzione } from '../../api/funzioni.js';
 import { queryRegole, useRegole } from '../../api/regole-notifica.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
+import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { CellaVuota, ElencoVuoto, TabellaElenco } from '../../componenti/elenco/TabellaElenco.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { contiene } from '../lotti/ricerca.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/notifiche');
 const RUOLI = ['admin', 'responsabile_haccp', 'dipendente', 'consulente', 'auditor'] as const;
 type Ruolo = (typeof RUOLI)[number];
+type DefEvento = (typeof EVENTI_NOTIFICA)[number];
+interface Voce {
+  e: DefEvento;
+  r: Regola | undefined;
+}
 
 function ModuloRegola({
   tenantId,
@@ -23,7 +36,9 @@ function ModuloRegola({
   predefiniti,
   anticipo,
   inMinuti,
-  onFine,
+  ambito,
+  onChiudi,
+  onSalvata,
 }: {
   tenantId: string;
   evento: EventoNotifica;
@@ -32,7 +47,10 @@ function ModuloRegola({
   predefiniti: readonly string[];
   anticipo: boolean;
   inMinuti: boolean;
-  onFine: () => void;
+  /** Per chi vale la regola: tutta l'azienda o una sede. */
+  ambito: string;
+  onChiudi: () => void;
+  onSalvata: () => void;
 }) {
   const { t } = useTranslation('regoleNotifica');
   const op = useRegole(tenantId);
@@ -50,8 +68,7 @@ function ModuloRegola({
   const [attiva, setAttiva] = useState(regola?.attiva ?? true);
   const alterna = (l: string[], x: string, si: boolean) =>
     si ? [...l, x] : l.filter((y) => y !== x);
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     op.salva.mutate(
       {
         sedeId,
@@ -62,18 +79,22 @@ function ModuloRegola({
         anticipoMinuti: anticipo && giorni ? Math.min(Number(giorni) * unita, 525_600) : null,
         attiva,
       },
-      { onSuccess: onFine },
+      { onSuccess: onSalvata },
     );
   }
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      aria-label={t('modificaDi', { evento: t(`eventi.${evento}`) })}
-      className="flex flex-col gap-3"
+    <PannelloModulo
+      titolo={t('modificaDi', { evento: t(`eventi.${evento}`) })}
+      descrizione={ambito}
+      onChiudi={onChiudi}
+      onInvia={invia}
+      azione={t('salva')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={op.salva.isPending}
+      avviso={op.salva.error ? <AvvisoErrore errore={op.salva.error} /> : null}
     >
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-medium">{t('ruoli')}</legend>
+        <legend className="mb-1 font-medium md:text-sm">{t('ruoli')}</legend>
         {RUOLI.map((r) => (
           <label key={r} className="flex min-h-tocco items-center gap-3">
             <input
@@ -89,7 +110,7 @@ function ModuloRegola({
         ))}
       </fieldset>
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-medium">{t('canali')}</legend>
+        <legend className="mb-1 font-medium md:text-sm">{t('canali')}</legend>
         {canaliVisibili.map((c) => (
           <label key={c} className="flex min-h-tocco items-center gap-3">
             <input
@@ -126,133 +147,193 @@ function ModuloRegola({
         />
         <span>{t('attiva')}</span>
       </label>
-      {op.salva.error ? <AvvisoErrore errore={op.salva.error} /> : null}
-      <InviaModulo
-        inCorso={op.salva.isPending}
-        testo={t('salva')}
-        testoInCorso={t('salvataggio')}
-      />
-      <button
-        type="button"
-        className="min-h-tocco font-medium text-accento underline"
-        onClick={onFine}
-      >
-        {t('annulla')}
-      </button>
-    </form>
+    </PannelloModulo>
   );
 }
 
-/** F-067: regole di notifica per evento, aziendali o della sede corrente (che prevale). */
+/**
+ * F-067: regole di notifica per evento, aziendali o della sede corrente (che prevale). F-270:
+ * tabella degli eventi con barra strumenti, la regola si modifica nel pannello.
+ */
 export function PaginaRegole() {
   const { t } = useTranslation('regoleNotifica');
   const { tenantId } = rotta.useParams();
   const { sede } = useSedeCorrente(tenantId);
   const regole = useQuery(queryRegole(tenantId));
   const op = useRegole(tenantId);
+  const [cerca, setCerca] = useState('');
   const [ambito, setAmbito] = useState<'azienda' | 'sede'>('azienda');
-  const [inModifica, setInModifica] = useState<EventoNotifica | null>(null);
+  const [inModifica, setInModifica] = useState<Voce | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
   const sedeId = ambito === 'sede' ? (sede?.id ?? null) : null;
-  const descrivi = (r: Regola | undefined, predefiniti: readonly string[]) => {
+  const nomeAmbito = sedeId ? t('soloSede', { nome: sede?.nome ?? '' }) : t('tuttaAzienda');
+  const nomeDi = (e: DefEvento) => t(`eventi.${e.evento}`);
+  const voci: Voce[] = EVENTI_NOTIFICA.filter((e) => contiene(cerca, [nomeDi(e)])).map((e) => ({
+    e,
+    r: regole.data?.regole.find((x) => x.evento === e.evento && x.sedeId === sedeId),
+  }));
+  const destinatari = ({ e, r }: Voce) => {
+    if (!r && 'soloConRegola' in e) return t('soloConRegola');
     if (r && !r.attiva) return t('disattivata');
-    const ruoli = ((r?.ruoli ?? predefiniti) as readonly Ruolo[])
+    const ruoli = ((r?.ruoli ?? e.predefiniti) as readonly Ruolo[])
       .map((x) => t(`ruoliNomi.${x}`))
       .join(', ');
     return ruoli || t('nessunRuolo');
   };
+  const anticipo = ({ e, r }: Voce) =>
+    r?.anticipoMinuti
+      ? 'anticipoInMinuti' in e
+        ? t('anticipoMinutiN', { count: r.anticipoMinuti })
+        : t('anticipoGiorni', { count: Math.floor(r.anticipoMinuti / 1440) })
+      : null;
+  const canali = ({ r }: Voce) => r?.canali.map((c) => t(`canaliNomi.${c}`)).join(', ');
+  const apri = (v: Voce) => {
+    setEsito(null);
+    setInModifica(v);
+  };
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo')} sottotitolo={t('spiegazione')} />
-      <div
-        className="flex flex-wrap gap-x-6 gap-y-2 rounded-lg bg-superficie px-4 py-1 shadow-scheda"
-        role="radiogroup"
-        aria-label={t('ambito')}
-      >
-        {(['azienda', 'sede'] as const).map((a) => (
-          <label key={a} className="flex min-h-tocco items-center gap-2">
-            <input
-              type="radio"
-              name="ambito"
-              className="size-5"
-              checked={ambito === a}
-              disabled={a === 'sede' && !sede}
-              onChange={() => {
-                setAmbito(a);
-                setInModifica(null);
-              }}
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina
+        titolo={t('titolo')}
+        sottotitolo={
+          <span role="status">{`${nomeAmbito} · ${t('conteggio', { count: voci.length })}`}</span>
+        }
+      />
+      <BarraStrumenti
+        ricerca={{ etichetta: t('cerca'), valore: cerca, onCambia: setCerca }}
+        filtri={
+          sede ? (
+            <Segmenti
+              etichetta={t('ambito')}
+              opzioni={[
+                { valore: 'azienda', etichetta: t('tuttaAzienda') },
+                { valore: 'sede', etichetta: t('soloSede', { nome: sede.nome }) },
+              ]}
+              valore={ambito}
+              onCambia={setAmbito}
             />
-            <span>
-              {a === 'azienda' ? t('tuttaAzienda') : t('soloSede', { nome: sede?.nome ?? '' })}
-            </span>
-          </label>
-        ))}
-      </div>
+          ) : undefined
+        }
+        aiuto={
+          <Aiuto argomento={t('titolo')}>
+            <p>{t('spiegazione')}</p>
+          </Aiuto>
+        }
+      />
+      {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
       {regole.error ? <AvvisoErrore errore={regole.error} /> : null}
-      <ul className="flex flex-col gap-2">
-        {EVENTI_NOTIFICA.map((e) => {
-          const r = regole.data?.regole.find((x) => x.evento === e.evento && x.sedeId === sedeId);
-          return (
-            <li
-              key={e.evento}
-              className="flex flex-col gap-2 rounded-lg bg-superficie p-4 shadow-scheda"
-            >
-              <span className="font-medium">{t(`eventi.${e.evento}`)}</span>
-              {inModifica === e.evento ? (
-                <ModuloRegola
-                  tenantId={tenantId}
-                  evento={e.evento}
-                  sedeId={sedeId}
-                  regola={r}
-                  predefiniti={e.predefiniti}
-                  anticipo={e.anticipo}
-                  inMinuti={'anticipoInMinuti' in e}
-                  onFine={() => {
-                    setInModifica(null);
-                  }}
-                />
-              ) : (
-                <>
-                  <span className="text-sm text-neutro-600">
-                    {r ? t('regola') : t('predefinita')}:{' '}
-                    {!r && 'soloConRegola' in e ? t('soloConRegola') : descrivi(r, e.predefiniti)}
-                    {r?.anticipoMinuti
-                      ? ` · ${
-                          'anticipoInMinuti' in e
-                            ? t('anticipoMinutiN', { count: r.anticipoMinuti })
-                            : t('anticipoGiorni', { count: Math.floor(r.anticipoMinuti / 1440) })
-                        }`
-                      : ''}
-                  </span>
-                  <span className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      className="min-h-tocco font-medium text-accento underline"
-                      aria-label={t('modificaDi', { evento: t(`eventi.${e.evento}`) })}
-                      onClick={() => {
-                        setInModifica(e.evento);
-                      }}
-                    >
-                      {t('modifica')}
-                    </button>
-                    {r ? (
-                      <button
-                        type="button"
-                        className="min-h-tocco font-medium text-accento underline"
-                        onClick={() => {
-                          op.elimina.mutate(r.id);
-                        }}
-                      >
-                        {t('ripristina')}
-                      </button>
-                    ) : null}
-                  </span>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
       {op.elimina.error ? <AvvisoErrore errore={op.elimina.error} /> : null}
+      {voci.length === 0 ? (
+        <ElencoVuoto titolo={t('nessunEvento')} testo={t('cambiaRicerca')} />
+      ) : (
+        <TabellaElenco
+          etichetta={t('titolo')}
+          voci={voci}
+          chiave={({ e }) => e.evento}
+          colonne={[
+            {
+              id: 'evento',
+              titolo: t('colonne.evento'),
+              cella: ({ e }) => <CellaNome nome={nomeDi(e)} />,
+            },
+            { id: 'destinatari', titolo: t('colonne.destinatari'), cella: destinatari },
+            {
+              id: 'canali',
+              titolo: t('canali'),
+              className: 'w-40',
+              cella: (v) => canali(v) ?? <CellaVuota />,
+            },
+            {
+              id: 'anticipo',
+              titolo: t('colonne.anticipo'),
+              className: 'w-44',
+              cella: (v) => anticipo(v) ?? <CellaVuota />,
+            },
+            {
+              id: 'stato',
+              titolo: t('regola'),
+              className: 'w-48',
+              cella: ({ r }) => (
+                <Badge tono={r ? 'info' : 'neutro'}>{r ? t('propria') : t('predefinita')}</Badge>
+              ),
+            },
+          ]}
+          riga={(v) => (
+            <ContenutoRiga
+              nome={nomeDi(v.e)}
+              dati={[
+                `${v.r ? t('regola') : t('predefinita')}: ${destinatari(v)}`,
+                anticipo(v),
+                canali(v),
+              ]}
+            />
+          )}
+          apri={(v, proprieta) => (
+            <button
+              type="button"
+              aria-label={t('modificaDi', { evento: nomeDi(v.e) })}
+              onClick={() => {
+                apri(v);
+              }}
+              {...proprieta}
+            />
+          )}
+          onApri={apri}
+          azioni={(v, forma) => {
+            const r = v.r;
+            const azioni = [
+              ...(forma === 'tabella'
+                ? [
+                    {
+                      id: 'modifica',
+                      Icona: Pencil,
+                      etichetta: t('modifica'),
+                      nome: t('modificaDi', { evento: nomeDi(v.e) }),
+                      onScegli: () => {
+                        apri(v);
+                      },
+                    },
+                  ]
+                : []),
+              ...(r
+                ? [
+                    {
+                      id: 'ripristina',
+                      Icona: RotateCcw,
+                      etichetta: t('ripristina'),
+                      nome: t('ripristinaDi', { evento: nomeDi(v.e) }),
+                      disattivata: op.elimina.isPending,
+                      onScegli: () => {
+                        setEsito(null);
+                        op.elimina.mutate(r.id);
+                      },
+                    },
+                  ]
+                : []),
+            ];
+            return azioni.length > 0 ? <AzioniRiga nome={nomeDi(v.e)} principali={azioni} /> : null;
+          }}
+        />
+      )}
+      {inModifica ? (
+        <ModuloRegola
+          tenantId={tenantId}
+          evento={inModifica.e.evento}
+          sedeId={sedeId}
+          regola={inModifica.r}
+          predefiniti={inModifica.e.predefiniti}
+          anticipo={inModifica.e.anticipo}
+          inMinuti={'anticipoInMinuti' in inModifica.e}
+          ambito={nomeAmbito}
+          onChiudi={() => {
+            setInModifica(null);
+          }}
+          onSalvata={() => {
+            setInModifica(null);
+            setEsito(t('salvata', { evento: nomeDi(inModifica.e) }));
+          }}
+        />
+      ) : null}
     </ContenitorePagina>
   );
 }

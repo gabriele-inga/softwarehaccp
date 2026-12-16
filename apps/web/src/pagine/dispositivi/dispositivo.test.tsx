@@ -1,7 +1,7 @@
 /** Tablet condiviso (F-022): abbinamento, "Chi sei?", PIN. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -74,14 +74,42 @@ let abbinato = false;
 /** Il server rifiuta il codice di abbinamento (collaudo M-11). */
 let codiceRifiutato = false;
 let corpi: { k: string; corpo: unknown }[] = [];
+let livelloUtenti = 'scrittura';
+const D1 = 'd2000000-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+const tablet = {
+  id: D1,
+  sedeId: S,
+  nome: 'Tablet cucina',
+  stato: 'abbinato',
+  abbinatoIl: '2026-12-01T10:00:00.000Z',
+  ultimoAccessoIl: null,
+};
 function rispondi() {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     const corpo = init?.body ? (JSON.parse(String(init.body)) as { pin?: string }) : null;
-    if (corpo) corpi.push({ k, corpo });
+    if (corpo || k.endsWith('/revoca')) corpi.push({ k, corpo });
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
-      'GET /contesto': () => json(contesto),
+      'GET /contesto': () =>
+        json({
+          ...contesto,
+          permessi: {
+            ...contesto.permessi,
+            utenti: { livello: livelloUtenti, approvazione: false },
+          },
+        }),
+      'GET /dispositivi': () => json({ dispositivi: [tablet] }),
+      [`POST /sedi/${S}/dispositivi`]: () =>
+        json(
+          {
+            dispositivo: { ...tablet, id: OP, nome: 'Tablet sala', stato: 'da_abbinare' },
+            codice: 'WXYZ2345',
+            codiceScadeIl: '2026-12-16T10:00:00.000Z',
+          },
+          201,
+        ),
+      [`POST /dispositivi/${D1}/revoca`]: () => json({ ...tablet, stato: 'revocato' }),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /dispositivi/utenti': () =>
         abbinato
@@ -113,6 +141,7 @@ function rispondi() {
 beforeEach(() => {
   abbinato = false;
   codiceRifiutato = false;
+  livelloUtenti = 'scrittura';
   corpi = [];
 });
 
@@ -163,5 +192,43 @@ describe('tablet condiviso', () => {
     expect(await screen.findByText('Codice sbagliato, già usato o scaduto.')).toBeDefined();
     expect(screen.getByRole('alert').textContent).toMatch(/crea un nuovo codice in Altro/);
     expect(screen.queryByText('L’operazione non è consentita nello stato attuale.')).toBeNull();
+  });
+});
+
+describe('gestione dei dispositivi (F-270)', () => {
+  it('elenco, nuovo dispositivo nel pannello con il codice in pagina, revoca con conferma', async () => {
+    livelloUtenti = 'gestione';
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/dispositivi`);
+    expect(await screen.findByText('Tablet cucina')).toBeDefined();
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo dispositivo' }));
+    const modulo = await screen.findByRole('form', { name: 'Nuovo dispositivo' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea e mostra il codice' }));
+    expect(within(modulo).getByText('Scrivi il nome del dispositivo.')).toBeDefined();
+    fireEvent.change(within(modulo).getByLabelText('Nome del dispositivo'), {
+      target: { value: 'Tablet sala' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Crea e mostra il codice' }));
+    // Il pannello si chiude, il codice da digitare sul tablet resta in vista.
+    expect(await screen.findByText('WXYZ2345')).toBeDefined();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Revoca Tablet cucina' }));
+    const conferma = await screen.findByRole('dialog', { name: 'Revoca il dispositivo' });
+    expect(corpi.map((c) => c.k)).toEqual([`POST /sedi/${S}/dispositivi`]);
+    fireEvent.click(within(conferma).getByRole('button', { name: 'Revoca il dispositivo' }));
+    expect(await screen.findByText('Tablet cucina revocato.')).toBeDefined();
+    expect(corpi.at(-1)?.k).toBe(`POST /dispositivi/${D1}/revoca`);
+  });
+
+  it('senza gestione si legge soltanto', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/dispositivi`);
+    expect(await screen.findByText('Tablet cucina')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Nuovo dispositivo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Revoca Tablet cucina' })).toBeNull();
   });
 });

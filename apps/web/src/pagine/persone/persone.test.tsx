@@ -159,6 +159,8 @@ function rispondi(ruolo = 'admin', livello = 'gestione') {
           },
           201,
         ),
+      'POST /inviti/b10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/revoca': () => json({}),
+      [`PUT /membri/${M2}/pin`]: () => json({}),
       [`PATCH /membri/${M2}`]: () => json({ ...membri[1], sedi: [S2] }),
       [`GET /membri/${M2}/permessi`]: () => json(permessiAhmed),
       [`PUT /membri/${M2}/permessi`]: () =>
@@ -183,6 +185,16 @@ function traGiorni(giorni: number): string {
   return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** F-270: i moduli stanno nel pannello laterale aperto da un pulsante o dal menu della riga. */
+async function apriInvito() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Invita una persona' }));
+  return screen.findByRole('form', { name: 'Invita una persona' });
+}
+async function dalMenuDiAhmed(voce: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni per Ahmed' }));
+  fireEvent.click(await screen.findByRole('button', { name: voce }));
+}
+
 describe('persone', () => {
   it('elenco, inviti in attesa, nuovo invito con ruolo e sede, modifica delle sedi', async () => {
     rispondi();
@@ -201,7 +213,9 @@ describe('persone', () => {
       within(screen.getByRole('region', { name: 'Inviti in attesa' })).getByText('luca@esempio.it'),
     ).toBeDefined();
 
-    const modulo = screen.getByRole('form', { name: 'Invita una persona' });
+    // F-270: nessun modulo aperto in pagina.
+    expect(screen.queryByRole('form')).toBeNull();
+    const modulo = await apriInvito();
     fireEvent.change(within(modulo).getByLabelText('Email'), {
       target: { value: 'sara@esempio.it' },
     });
@@ -221,31 +235,83 @@ describe('persone', () => {
       },
     });
 
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Modifica Ahmed' }));
-    fireEvent.click(within(elenco).getByLabelText('Via Roma 1'));
-    fireEvent.click(within(elenco).getByLabelText('Corso Italia'));
-    fireEvent.click(within(elenco).getByRole('button', { name: 'Salva' }));
+    const modifica = await screen.findByRole('form', { name: 'Modifica Ahmed' });
+    fireEvent.click(within(modifica).getByLabelText('Via Roma 1'));
+    fireEvent.click(within(modifica).getByLabelText('Corso Italia'));
+    fireEvent.click(within(modifica).getByRole('button', { name: 'Salva' }));
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
         k: `PATCH /membri/${M2}`,
         corpo: { ruolo: 'dipendente', tutteLeSedi: false, sedi: [S2] },
       });
     });
+    expect(await screen.findByText('Ruolo e sedi di Ahmed salvati.')).toBeDefined();
+  });
+
+  it('F-270: ricerca, filtro per ruolo e conferme nel pannello', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    const elenco = await screen.findByRole('region', { name: 'Membri' });
+    expect(screen.getByText('2 persone')).toBeDefined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Cerca persona' }), {
+      target: { value: 'ahm' },
+    });
+    expect(within(elenco).queryByText('Marco (tu)')).toBeNull();
+    expect(screen.getByText('1 persona')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(
+      within(screen.getByRole('group', { name: 'Filtri' })).getByLabelText('Ruolo'),
+      { target: { value: 'admin' } },
+    );
+    expect(screen.getByText('Nessuna persona con questa ricerca.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
+
+    await dalMenuDiAhmed('Togli l’accesso a Ahmed');
+    const conferma = await screen.findByRole('dialog', { name: 'Togli l’accesso' });
+    expect(within(conferma).getByText('Togliere l’accesso all’azienda a Ahmed?')).toBeDefined();
+    fireEvent.click(within(conferma).getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(corpi).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla l’invito a luca@esempio.it' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Annulla l’invito' })).getByRole('button', {
+        name: 'Annulla l’invito',
+      }),
+    );
+    expect(await screen.findByText('Invito a luca@esempio.it annullato.')).toBeDefined();
+    expect(corpi[0]?.k).toBe('POST /inviti/b10c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f/revoca');
+  });
+
+  it('F-270: PIN del tablet dal menu della riga, con il controllo sul campo', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/persone`);
+    await dalMenuDiAhmed('PIN di Ahmed');
+    const modulo = await screen.findByRole('form', { name: 'PIN di Ahmed' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il PIN' }));
+    expect(within(modulo).getByText('Il PIN è fatto di 4, 5 o 6 cifre.')).toBeDefined();
+    fireEvent.change(within(modulo).getByLabelText('Nuovo PIN (4–6 cifre)'), {
+      target: { value: '4321' },
+    });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva il PIN' }));
+    expect(await screen.findByText('PIN salvato.')).toBeDefined();
+    expect(corpi).toEqual([{ k: `PUT /membri/${M2}/pin`, corpo: { pin: '4321' } }]);
   });
 
   it('senza ruolo Amministratore niente "Amministratore" tra i ruoli; senza gestione niente inviti', async () => {
     rispondi('responsabile_haccp');
     await apriPagina(`/t/${T}/impostazioni/persone`);
-    const ruolo = within(
-      await screen.findByRole('form', { name: 'Invita una persona' }),
-    ).getByLabelText('Ruolo');
+    const ruolo = within(await apriInvito()).getByLabelText('Ruolo');
     expect(within(ruolo).queryByText('Amministratore')).toBeNull();
     cleanup();
     rispondi('responsabile_haccp', 'lettura');
     await apriPagina(`/t/${T}/impostazioni/persone`);
     await screen.findByRole('region', { name: 'Membri' });
-    expect(screen.queryByRole('form', { name: 'Invita una persona' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Invita una persona' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica Ahmed' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Altre azioni per Ahmed' })).toBeNull();
   });
 
   it('link dell’invito: senza accesso propone account e accesso; con la stessa email accetta', async () => {
@@ -269,9 +335,9 @@ describe('persone', () => {
   it('permessi (F-021): matrice per tutte le sedi o per una, entro il tetto', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/persone`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Permessi di Ahmed' }));
+    await dalMenuDiAhmed('Permessi di Ahmed');
     const matrice = await screen.findByRole('form', { name: 'Permessi di Ahmed' });
-    const anagrafica = within(matrice).getByLabelText(
+    const anagrafica = await within(matrice).findByLabelText(
       'Permesso su Azienda, sedi, addetti, fornitori',
     );
     // Oltre il tetto (gestione) non si può scegliere.
@@ -282,7 +348,7 @@ describe('persone', () => {
       target: { value: 'nessuno' },
     });
     fireEvent.click(within(matrice).getByRole('button', { name: 'Salva i permessi' }));
-    expect(await within(matrice).findByText('Permessi salvati.')).toBeDefined();
+    expect(await screen.findByText('Permessi salvati.')).toBeDefined();
     expect(corpi.find((c) => c.k === `PUT /membri/${M2}/permessi`)?.corpo).toEqual({
       override: [
         { livello: 'lettura', approvazione: false, funzionalita: 'anagrafica', sedeId: null },
@@ -294,9 +360,9 @@ describe('persone', () => {
   it('profili (F-248): «Magazzino» compila le voci entro il tetto e si modifica prima di salvare', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/persone`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Permessi di Ahmed' }));
+    await dalMenuDiAhmed('Permessi di Ahmed');
     const matrice = await screen.findByRole('form', { name: 'Permessi di Ahmed' });
-    const applica = within(matrice).getByRole('button', { name: 'Applica il profilo' });
+    const applica = await within(matrice).findByRole('button', { name: 'Applica il profilo' });
     expect((applica as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(matrice).getByLabelText('Parti da un profilo'), {
       target: { value: 'magazzino' },
@@ -313,7 +379,7 @@ describe('persone', () => {
       target: { value: 'scrittura' },
     });
     fireEvent.click(within(matrice).getByRole('button', { name: 'Salva i permessi' }));
-    expect(await within(matrice).findByText('Permessi salvati.')).toBeDefined();
+    expect(await screen.findByText('Permessi salvati.')).toBeDefined();
     const corpo = corpi.find((c) => c.k === `PUT /membri/${M2}/permessi`)?.corpo as {
       override: { funzionalita: string; livello: string; sedeId: string | null }[];
     };
@@ -332,7 +398,7 @@ describe('persone', () => {
   it('invito di un Auditor (F-024) con la fine dell’accesso', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/persone`);
-    const modulo = await screen.findByRole('form', { name: 'Invita una persona' });
+    const modulo = await apriInvito();
     fireEvent.change(within(modulo).getByLabelText('Email'), {
       target: { value: 'ispettore@esempio.it' },
     });
@@ -357,7 +423,7 @@ describe('persone', () => {
     async function modulo() {
       rispondi();
       await apriPagina(`/t/${T}/impostazioni/persone`);
-      return screen.findByRole('form', { name: 'Invita una persona' });
+      return apriInvito();
     }
     const invia = (m: HTMLElement) => {
       fireEvent.click(within(m).getByRole('button', { name: 'Invia l’invito' }));
