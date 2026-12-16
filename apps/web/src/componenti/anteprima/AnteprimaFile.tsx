@@ -1,37 +1,46 @@
 /**
  * F-237: visualizzatore unico dei file, a schermo intero anche da smartphone. Legge il contenuto
  * con fetch (nessuno scaricamento automatico) e lo mostra secondo il tipo riconosciuto dai primi
- * byte: PDF con pdf.js, immagini con zoom, Word convertito e sanificato, testo/CSV come testo,
- * ZIP come elenco; il resto solo con i metadati. "Scarica" chiede l'URL di scaricamento solo al
+ * byte: PDF con pdf.js, immagini, Word convertito e sanificato, testo/CSV come testo, ZIP come
+ * elenco; il resto solo con i metadati. F-270: si apre alla dimensione reale, o più piccolo se non
+ * ci sta, e lo zoom va in tutte e due le direzioni (pulsanti, elenco, Ctrl e rotella). "Scarica" chiede l'URL di scaricamento solo al
  * clic. Finestra modale accessibile: titolo collegato, focus intrappolato, Esc chiude, il resto
  * della pagina è `inert` e il focus torna dove era.
  */
-import { Avviso } from '@haccp/ui';
+import { Avviso, classi } from '@haccp/ui';
+import { Download, FileQuestion, Folder, FileText, X, ZoomIn, ZoomOut } from 'lucide-react';
 import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileQuestion,
-  Folder,
-  FileText,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from 'lucide-react';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ErroreApi } from '../../api/errori.js';
 import { dimensione } from '../../pagine/PaginaAltro.js';
 import { AvvisoErrore } from '../AvvisoErrore.js';
-import type { DocumentoPdf } from './motore-pdf.js';
 import { sanificaHtml } from './sanifica.js';
 import { avviaScaricamento, leggiContenuto, type SorgenteFile } from './sorgenti.js';
 import { riconosciTipo } from './tipo.js';
+import { VistaPdf } from './VistaPdf.js';
 import { elencoZip, type VoceZip } from './zip.js';
+import {
+  passoZoom,
+  PERCENTO_MAX,
+  PERCENTO_MIN,
+  percentoZoom,
+  VOCI_ZOOM,
+  zoomRotella,
+  type Misura,
+  type Zoom,
+} from './zoom.js';
 
-/** Livelli di zoom di PDF e immagini (1 = adattato alla larghezza). */
-export const LIVELLI_ZOOM = [1, 1.5, 2, 3] as const;
+/** Larghezza di un foglio A4 in px CSS: il documento Word convertito si legge su un foglio. */
+const LARGHEZZA_FOGLIO = 794;
 /** Testo mostrato al massimo (oltre si scarica il file): parametro tecnico. */
 export const MAX_CARATTERI_TESTO = 200_000;
 /** Voci di uno ZIP elencate al massimo. */
@@ -124,6 +133,79 @@ function useFinestraModale(host: HTMLElement, primoFocus: () => HTMLElement | nu
   }, [host]);
 }
 
+/** Spazio visibile dentro il riquadro che scorre, senza i suoi margini interni. */
+function useSpazio(riquadro: RefObject<HTMLElement | null>): Misura {
+  const [spazio, setSpazio] = useState<Misura>({ larghezza: 0, altezza: 0 });
+  useLayoutEffect(() => {
+    const el = riquadro.current;
+    if (!el) return;
+    const misura = () => {
+      const stile = getComputedStyle(el);
+      const lati = (a: string, b: string) => (parseFloat(a) || 0) + (parseFloat(b) || 0);
+      setSpazio({
+        larghezza: Math.max(0, el.clientWidth - lati(stile.paddingLeft, stile.paddingRight)),
+        altezza: Math.max(0, el.clientHeight - lati(stile.paddingTop, stile.paddingBottom)),
+      });
+    };
+    misura();
+    if (typeof ResizeObserver === 'undefined') return;
+    const osservatore = new ResizeObserver(misura);
+    osservatore.observe(el);
+    return () => {
+      osservatore.disconnect();
+    };
+  }, [riquadro]);
+  return spazio;
+}
+
+/**
+ * Cambiando zoom resta fermo il punto sotto il puntatore o, con i pulsanti, l'inizio di ciò che si
+ * sta leggendo. Ctrl e rotella (e le due dita sul touchpad) ingrandiscono il documento, non la
+ * pagina del browser.
+ */
+function useZoomFermo(
+  riquadro: RefObject<HTMLElement | null>,
+  percento: number,
+  /** Larghezza reale del contenuto: più stretto del riquadro sta al centro. */
+  larghezza: number,
+  attivo: boolean,
+  onZoom: (percento: number) => void,
+) {
+  const precedente = useRef(percento);
+  const punto = useRef<{ x: number; y: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = riquadro.current;
+    const prima = precedente.current;
+    const rapporto = percento / prima;
+    precedente.current = percento;
+    if (!el || rapporto === 1) return;
+    const { x, y } = punto.current ?? { x: el.clientWidth / 2, y: 0 };
+    punto.current = null;
+    if (typeof el.scrollTo !== 'function') return;
+    const margine = (p: number) => Math.max(0, (el.clientWidth - (larghezza * p) / 100) / 2);
+    el.scrollTo({
+      top: (el.scrollTop + y) * rapporto - y,
+      left: (el.scrollLeft + x - margine(prima)) * rapporto + margine(percento) - x,
+      behavior: 'instant',
+    });
+  }, [riquadro, percento, larghezza]);
+  useEffect(() => {
+    const el = riquadro.current;
+    if (!el || !attivo) return;
+    const rotella = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      punto.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+      onZoom(zoomRotella(precedente.current, e.deltaY));
+    };
+    el.addEventListener('wheel', rotella, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', rotella);
+    };
+  }, [riquadro, attivo, onZoom]);
+}
+
 export function AnteprimaFile({
   sorgente,
   onChiudi,
@@ -137,7 +219,10 @@ export function AnteprimaFile({
   // La sorgente è quella dell'apertura: un nuovo render del chiamante non ricarica il file.
   const [origine] = useState(sorgente);
   const [stato, setStato] = useState<Stato>({ fase: 'caricamento' });
-  const [zoom, setZoom] = useState(0);
+  const [zoom, setZoom] = useState<Zoom>('iniziale');
+  // Dimensione reale del contenuto, nota solo dopo averlo aperto.
+  const [misura, setMisura] = useState<Misura | null>(null);
+  const riquadro = useRef<HTMLDivElement>(null);
   const [scarico, setScarico] = useState<
     { fase: 'pronto' | 'attesa' } | { fase: 'errore'; errore: unknown }
   >({ fase: 'pronto' });
@@ -208,10 +293,11 @@ export function AnteprimaFile({
     stato.fase === 'errore' &&
     stato.errore instanceof ErroreApi &&
     stato.errore.codice === 'FILE_INFETTO';
-  const zoomabile =
-    stato.fase === 'pronto' &&
-    (stato.contenuto.tipo === 'pdf' || stato.contenuto.tipo === 'immagine');
-  const fattore = LIVELLI_ZOOM[zoom] ?? 1;
+  const tipo = stato.fase === 'pronto' ? stato.contenuto.tipo : null;
+  const zoomabile = tipo === 'pdf' || tipo === 'immagine' || tipo === 'word' || tipo === 'testo';
+  const spazio = useSpazio(riquadro);
+  const percento = percentoZoom(zoom, misura, spazio, tipo === 'immagine');
+  useZoomFermo(riquadro, percento, misura?.larghezza ?? LARGHEZZA_FOGLIO, zoomabile, setZoom);
   const bottoneBarra =
     'inline-flex min-h-tocco min-w-tocco items-center justify-center gap-2 rounded-lg px-3 font-semibold hover:bg-barra-tenue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-barra-testo disabled:opacity-50 md:min-h-controllo md:min-w-controllo';
 
@@ -225,50 +311,73 @@ export function AnteprimaFile({
       className="fixed inset-0 z-50 flex flex-col bg-sfondo"
     >
       <div className="flex flex-wrap items-center gap-1 bg-barra px-2 py-1 text-barra-testo">
-        <h2 id={idTitolo} className="min-w-0 flex-1 truncate px-2 font-semibold">
+        <h2
+          id={idTitolo}
+          className="w-full min-w-0 truncate px-2 pt-1 font-semibold md:w-auto md:flex-1 md:pt-0"
+        >
           {origine.nome}
         </h2>
         {zoomabile ? (
-          <>
+          <div className="flex items-center gap-1">
             <button
               type="button"
               className={bottoneBarra}
               aria-label={t('riduci')}
-              disabled={zoom === 0}
+              disabled={percento <= PERCENTO_MIN}
               onClick={() => {
-                setZoom((z) => Math.max(0, z - 1));
+                setZoom(passoZoom(percento, -1));
               }}
             >
               <ZoomOut aria-hidden="true" className="size-5" />
             </button>
-            <span className="min-w-12 text-center text-sm tabular-nums" aria-live="polite">
-              {t('zoom', { percento: Math.round(fattore * 100) })}
-            </span>
+            <select
+              aria-label={t('livelloZoom')}
+              value={percento}
+              onChange={(e) => {
+                const scelta = e.target.value;
+                setZoom(scelta === 'larghezza' || scelta === 'pagina' ? scelta : Number(scelta));
+              }}
+              className="min-h-tocco w-22 rounded-lg border border-barra-testo/30 bg-transparent px-2 text-sm text-barra-testo tabular-nums hover:bg-barra-tenue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-barra-testo md:min-h-controllo"
+            >
+              {misura ? (
+                <>
+                  <option value="larghezza">{t('adattaLarghezza')}</option>
+                  <option value="pagina">{t('paginaIntera')}</option>
+                </>
+              ) : null}
+              {[...new Set([percento, ...VOCI_ZOOM])]
+                .sort((a, b) => a - b)
+                .map((p) => (
+                  <option key={p} value={p}>
+                    {t('zoom', { percento: p })}
+                  </option>
+                ))}
+            </select>
             <button
               type="button"
               className={bottoneBarra}
               aria-label={t('ingrandisci')}
-              disabled={zoom === LIVELLI_ZOOM.length - 1}
+              disabled={percento >= PERCENTO_MAX}
               onClick={() => {
-                setZoom((z) => Math.min(LIVELLI_ZOOM.length - 1, z + 1));
+                setZoom(passoZoom(percento, 1));
               }}
             >
               <ZoomIn aria-hidden="true" className="size-5" />
             </button>
-          </>
+          </div>
         ) : null}
         <button
           type="button"
-          className={bottoneBarra}
+          className={classi(bottoneBarra, 'ml-auto md:ml-0')}
           disabled={infetto || scarico.fase === 'attesa'}
           onClick={scarica}
         >
           <Download aria-hidden="true" className="size-5" />
-          {t('scarica')}
+          <span className="sr-only md:not-sr-only">{t('scarica')}</span>
         </button>
         <button ref={chiudi} type="button" className={bottoneBarra} onClick={onChiudi}>
           <X aria-hidden="true" className="size-5" />
-          {t('chiudi')}
+          <span className="sr-only md:not-sr-only">{t('chiudi')}</span>
         </button>
       </div>
       {scarico.fase === 'attesa' ? (
@@ -278,7 +387,8 @@ export function AnteprimaFile({
       ) : null}
       {scarico.fase === 'errore' ? <AvvisoErrore errore={scarico.errore} className="m-2" /> : null}
       <div
-        className="min-h-0 flex-1 overflow-auto p-2 md:p-4"
+        ref={riquadro}
+        className="min-h-0 flex-1 overflow-auto p-2 [scrollbar-gutter:stable] md:p-4"
         aria-busy={stato.fase === 'caricamento'}
       >
         {stato.fase === 'caricamento' ? (
@@ -292,7 +402,10 @@ export function AnteprimaFile({
             contenuto={stato.contenuto}
             byte={stato.byte}
             nome={origine.nome}
-            fattore={fattore}
+            scala={percento / 100}
+            riquadro={riquadro}
+            larghezza={spazio.larghezza}
+            onMisura={setMisura}
           />
         )}
       </div>
@@ -333,30 +446,67 @@ function Vista({
   contenuto,
   byte,
   nome,
-  fattore,
+  scala,
+  riquadro,
+  larghezza,
+  onMisura,
 }: {
   contenuto: Contenuto;
   byte: number;
   nome: string;
-  fattore: number;
+  /** 1 = dimensione reale. */
+  scala: number;
+  riquadro: RefObject<HTMLElement | null>;
+  /** Larghezza dello spazio visibile (0 se non ancora misurata). */
+  larghezza: number;
+  onMisura: (m: Misura) => void;
 }) {
   const { t } = useTranslation('anteprima');
+  const [illeggibile, setIlleggibile] = useState(false);
+  const [immagine, setImmagine] = useState<Misura | null>(null);
   switch (contenuto.tipo) {
     case 'pdf':
-      return <VistaPdf dati={contenuto.dati} nome={nome} fattore={fattore} byte={byte} />;
+      if (illeggibile) return <NonDisponibile byte={byte} messaggio={t('pdfNonLeggibile')} />;
+      return (
+        <VistaPdf
+          dati={contenuto.dati}
+          nome={nome}
+          scala={scala}
+          area={riquadro}
+          onMisura={onMisura}
+          onErrore={() => {
+            setIlleggibile(true);
+          }}
+        />
+      );
     case 'immagine':
       return (
-        <div className="flex min-h-full items-start justify-center">
+        <div className="flex min-h-full w-max min-w-full items-center justify-center">
           <img
             src={contenuto.url}
             alt={t('immagineAlt', { nome })}
-            className={fattore === 1 ? 'max-h-full max-w-full object-contain' : 'max-w-none'}
-            style={fattore === 1 ? undefined : { width: `${String(fattore * 100)}%` }}
+            // Finché non si conosce la misura vera l'immagine sta nel riquadro.
+            className={immagine ? 'max-w-none shrink-0' : 'max-h-full max-w-full object-contain'}
+            style={immagine ? { width: immagine.larghezza * scala } : undefined}
+            onLoad={(e) => {
+              const { naturalWidth, naturalHeight } = e.currentTarget;
+              if (naturalWidth === 0 || naturalHeight === 0) return;
+              const m = { larghezza: naturalWidth, altezza: naturalHeight };
+              setImmagine(m);
+              onMisura(m);
+            }}
           />
         </div>
       );
     case 'word':
-      return <VistaWord dati={contenuto.dati} byte={byte} />;
+      return (
+        <VistaWord
+          dati={contenuto.dati}
+          byte={byte}
+          scala={scala}
+          larghezza={larghezza > 0 ? Math.min(LARGHEZZA_FOGLIO, larghezza) : LARGHEZZA_FOGLIO}
+        />
+      );
     case 'testo':
       return (
         <div className="mx-auto flex max-w-5xl flex-col gap-2">
@@ -365,7 +515,10 @@ function Vista({
               <p>{t('troncato', { caratteri: MAX_CARATTERI_TESTO.toLocaleString('it-IT') })}</p>
             </Avviso>
           ) : null}
-          <pre className="overflow-auto rounded-lg bg-superficie p-4 text-sm whitespace-pre-wrap break-words shadow-scheda">
+          <pre
+            className="overflow-auto rounded-lg bg-superficie p-4 whitespace-pre-wrap break-words shadow-scheda"
+            style={{ fontSize: `${String(0.875 * scala)}rem` }}
+          >
             {contenuto.testo}
           </pre>
         </div>
@@ -411,7 +564,18 @@ function VistaZip({ voci, byte }: { voci: VoceZip[] | null; byte: number }) {
   );
 }
 
-function VistaWord({ dati, byte }: { dati: ArrayBuffer; byte: number }) {
+function VistaWord({
+  dati,
+  byte,
+  scala,
+  larghezza,
+}: {
+  dati: ArrayBuffer;
+  byte: number;
+  scala: number;
+  /** Larghezza del foglio al 100%. */
+  larghezza: number;
+}) {
   const { t } = useTranslation('anteprima');
   const contenitore = useRef<HTMLDivElement>(null);
   const [fase, setFase] = useState<'caricamento' | 'pronto' | 'errore'>('caricamento');
@@ -433,7 +597,7 @@ function VistaWord({ dati, byte }: { dati: ArrayBuffer; byte: number }) {
   }, [dati]);
   if (fase === 'errore') return <NonDisponibile byte={byte} messaggio={t('wordNonLeggibile')} />;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-2">
+    <div className="mx-auto flex w-max min-w-full flex-col items-center gap-3">
       {fase === 'caricamento' ? (
         <p role="status" className="p-4 text-neutro-700">
           {t('caricamento')}
@@ -446,147 +610,9 @@ function VistaWord({ dati, byte }: { dati: ArrayBuffer; byte: number }) {
       <div
         ref={contenitore}
         data-testid="anteprima-word"
-        className="anteprima-word rounded-lg bg-superficie p-4 shadow-scheda md:p-8"
+        className="anteprima-word bg-superficie p-5 shadow-scheda md:min-h-[70rem] md:p-18"
+        style={{ width: larghezza, zoom: scala }}
       />
-    </div>
-  );
-}
-
-function VistaPdf({
-  dati,
-  nome,
-  fattore,
-  byte,
-}: {
-  dati: Uint8Array;
-  nome: string;
-  fattore: number;
-  byte: number;
-}) {
-  const { t } = useTranslation('anteprima');
-  const [documento, setDocumento] = useState<DocumentoPdf | null>(null);
-  const [errore, setErrore] = useState(false);
-  const [pagina, setPagina] = useState(1);
-  const [larghezza, setLarghezza] = useState(0);
-  const area = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    let attivo = true;
-    let aperto: DocumentoPdf | null = null;
-    // pdf.js lavora su una copia: il trasferimento al worker svuota il buffer passato.
-    import('./motore-pdf.js')
-      .then(({ apriPdf }) => apriPdf(dati.slice()))
-      .then((doc) => {
-        aperto = doc;
-        if (attivo) setDocumento(doc);
-        else void doc.chiudi();
-      })
-      .catch(() => {
-        if (attivo) setErrore(true);
-      });
-    return () => {
-      attivo = false;
-      void aperto?.chiudi();
-    };
-  }, [dati]);
-
-  useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    const misura = () => {
-      setLarghezza(el.clientWidth);
-    };
-    if (typeof ResizeObserver === 'undefined') {
-      misura();
-      return;
-    }
-    const osservatore = new ResizeObserver(misura);
-    osservatore.observe(el);
-    return () => {
-      osservatore.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!documento || !canvas.current) return;
-    // Larghezza di riferimento: l'area visibile (minimo ragionevole se non ancora misurata).
-    const base = Math.max(larghezza, 280);
-    documento.disegna(pagina, canvas.current, Math.floor(base * fattore)).catch((e: unknown) => {
-      // Un disegno annullato da quello successivo non è un errore.
-      if (!(e instanceof Error && e.name === 'RenderingCancelledException')) setErrore(true);
-    });
-  }, [documento, pagina, larghezza, fattore]);
-
-  if (errore) return <NonDisponibile byte={byte} messaggio={t('pdfNonLeggibile')} />;
-  const totale = documento?.pagine ?? 0;
-  return (
-    <div className="flex flex-col items-center gap-2">
-      {totale > 1 ? (
-        <Navigazione
-          pagina={pagina}
-          totale={totale}
-          onPagina={(n) => {
-            setPagina(n);
-          }}
-        />
-      ) : null}
-      <div ref={area} className="w-full overflow-auto">
-        {documento ? null : (
-          <p role="status" className="p-4 text-neutro-700">
-            {t('caricamento')}
-          </p>
-        )}
-        <canvas
-          ref={canvas}
-          role="img"
-          aria-label={t('paginaAlt', { n: pagina, totale: Math.max(totale, 1), nome })}
-          className="mx-auto block bg-superficie shadow-scheda"
-        />
-      </div>
-    </div>
-  );
-}
-
-function Navigazione({
-  pagina,
-  totale,
-  onPagina,
-}: {
-  pagina: number;
-  totale: number;
-  onPagina: (n: number) => void;
-}): ReactNode {
-  const { t } = useTranslation('anteprima');
-  const bottone =
-    'inline-flex min-h-tocco min-w-tocco items-center justify-center rounded-lg bg-superficie shadow-pulsante hover:bg-superficie-tenue disabled:opacity-50 md:min-h-controllo md:min-w-controllo';
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        className={bottone}
-        aria-label={t('paginaPrecedente')}
-        disabled={pagina <= 1}
-        onClick={() => {
-          onPagina(pagina - 1);
-        }}
-      >
-        <ChevronLeft aria-hidden="true" className="size-5" />
-      </button>
-      <span aria-live="polite" className="min-w-28 text-center text-sm tabular-nums">
-        {t('pagina', { n: pagina, totale })}
-      </span>
-      <button
-        type="button"
-        className={bottone}
-        aria-label={t('paginaSuccessiva')}
-        disabled={pagina >= totale}
-        onClick={() => {
-          onPagina(pagina + 1);
-        }}
-      >
-        <ChevronRight aria-hidden="true" className="size-5" />
-      </button>
     </div>
   );
 }
