@@ -61,6 +61,13 @@ describe('AzioniPagina (F-270)', () => {
     expect(scegli).toHaveBeenCalledTimes(2);
     expect(screen.getByText('principale')).toBeDefined();
   });
+
+  it('da sole restano accanto al titolo anche sul telefono', () => {
+    const { container, rerender } = render(<AzioniPagina azioni={azioni} />);
+    expect(container.querySelector('[data-solo-icone]')).not.toBeNull();
+    rerender(<AzioniPagina azioni={azioni}>principale</AzioniPagina>);
+    expect(container.querySelector('[data-solo-icone]')).toBeNull();
+  });
 });
 
 describe('useEsportaPdf (F-270)', () => {

@@ -83,21 +83,26 @@ const SELETTORE_FOCUS =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
- * Rende `inert` tutto il resto della pagina finché la finestra è aperta. Se il file si apre da un
- * pannello o da una finestra (`<dialog>` modale, F-270) l'anteprima va dentro quella, perché il
- * resto della pagina lì è fermo, e sale sopra tutto come `popover`.
+ * Mette l'anteprima sopra tutto e restituisce chi la contiene. Se il file si apre da un pannello o
+ * da una finestra (`<dialog>` modale, F-270) va dentro quella, perché il resto della pagina lì è
+ * fermo, e sale in primo piano come `popover`.
  */
+function mettiSopra(host: HTMLElement): HTMLElement {
+  const sotto = [...document.querySelectorAll<HTMLElement>('dialog[open]:not([inert])')].at(-1);
+  (sotto ?? document.body).append(host);
+  if (sotto && typeof host.showPopover === 'function') {
+    host.className = 'fixed inset-0 size-full max-h-none max-w-none overflow-hidden';
+    host.popover = 'manual';
+    host.showPopover();
+  }
+  return sotto ?? document.body;
+}
+
+/** Rende `inert` tutto il resto della pagina finché la finestra è aperta. */
 function useFinestraModale(host: HTMLElement, primoFocus: () => HTMLElement | null) {
   useEffect(() => {
     const prima = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const sotto = [...document.querySelectorAll<HTMLElement>('dialog[open]:not([inert])')].at(-1);
-    const contenitore = sotto ?? document.body;
-    contenitore.append(host);
-    if (sotto && typeof host.showPopover === 'function') {
-      host.className = 'fixed inset-0 size-full max-h-none max-w-none overflow-hidden';
-      host.popover = 'manual';
-      host.showPopover();
-    }
+    const contenitore = mettiSopra(host);
     const resi: HTMLElement[] = [];
     for (const el of Array.from(contenitore.children)) {
       if (el !== host && el instanceof HTMLElement && !el.inert) {

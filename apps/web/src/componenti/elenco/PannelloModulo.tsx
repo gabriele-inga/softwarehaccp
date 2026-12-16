@@ -36,7 +36,8 @@ export interface ProprietaPannelloModulo {
 /**
  * F-270: modulo «Nuovo …» o «Modifica …» nel pannello laterale. Si monta quando serve e si smonta
  * alla chiusura, quindi ogni apertura parte da un modulo pulito. Se è stato scritto qualcosa, o si
- * è spostata, aggiunta o tolta una riga, la chiusura chiede conferma. Dopo un invio con errori il focus va al primo campo da correggere.
+ * è spostata, aggiunta o tolta una riga, la chiusura chiede conferma. Dopo un invio con errori il
+ * focus va al primo campo da correggere.
  */
 export function PannelloModulo({
   titolo,

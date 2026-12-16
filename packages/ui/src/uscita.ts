@@ -10,10 +10,10 @@ const puoAnimare = (d: HTMLElement) =>
 
 /**
  * F-270: chiusura animata del pannello laterale e della finestra grande. Le pagine li smontano (X,
- * Esc, «Annulla» e dopo il salvataggio), e un elemento smontato sparisce di colpo. Qui l'elemento che React ha appena
- * tolto torna per un momento nella pagina, solo da vedere (inerte, nascosto ai lettori di schermo
- * e trasparente ai clic), esce da dove era entrato e si toglie. Focus e pagina sono già liberi:
- * nessuno aspetta l'animazione.
+ * Esc, «Annulla» e dopo il salvataggio), e un elemento smontato sparisce di colpo. Qui l'elemento
+ * che React ha appena tolto torna per un momento nella pagina, solo da vedere (inerte, nascosto ai
+ * lettori di schermo e trasparente ai clic), esce da dove era entrato e si toglie. Focus e pagina
+ * sono già liberi: nessuno aspetta l'animazione.
  *
  * Va chiamata nella pulizia dell'effetto, con l'elemento ancora al suo posto.
  */

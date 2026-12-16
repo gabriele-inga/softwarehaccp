@@ -5,7 +5,7 @@
  * - in stampa la pagina resta chiara, come i PDF.
  */
 import type { Page } from '@playwright/test';
-import { datiDemo, expect, test } from './fixture.js';
+import { apriProfilo, datiDemo, expect, sezioneProfilo, test } from './fixture.js';
 
 const SFONDO_CHIARO = 'rgb(220, 237, 248)'; // --color-sfondo, tema chiaro
 const SFONDO_SCURO = 'rgb(11, 20, 34)'; // --color-sfondo, tema scuro
@@ -38,7 +38,7 @@ test.describe('sistema scuro', () => {
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
     expect(await sfondo(page)).toBe(SFONDO_SCURO);
 
-    await page.goto('/profilo');
+    await apriProfilo(page, 'Aspetto');
     const scelta = page.getByRole('group', { name: 'Aspetto' });
     await expect(scelta.getByRole('radio', { name: /Come il sistema/ })).toBeChecked();
     await scelta.getByText('Chiaro', { exact: true }).click();
@@ -48,6 +48,7 @@ test.describe('sistema scuro', () => {
 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'chiaro');
+    await sezioneProfilo(page, 'Aspetto');
     await expect(scelta.getByRole('radio', { name: 'Chiaro' })).toBeChecked();
 
     // Il sistema passa al chiaro e poi torna scuro: con "Come il sistema" l'app lo segue subito.
@@ -74,7 +75,7 @@ test.describe('sistema chiaro', () => {
   test('la scelta Scuro vale anche con il sistema chiaro', async ({ page }) => {
     await accedi(page, 'giulia@esempio.it');
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'chiaro');
-    await page.goto('/profilo');
+    await apriProfilo(page, 'Aspetto');
     await page.getByRole('group', { name: 'Aspetto' }).getByText('Scuro', { exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-tema', 'scuro');
     expect(await sfondo(page)).toBe(SFONDO_SCURO);

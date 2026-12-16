@@ -135,8 +135,10 @@ function segui({ router, queryClient, schermata }: Ambiente, motivo: 'apertura' 
     quieti = ferma ? quieti + 1 : 0;
     const pronta = quieti >= CONTROLLI_QUIETI && (motivo === 'apertura' || dentro());
 
-    // Aperto senza sessione: subito alla pagina di accesso, senza spuntare niente.
-    if ((pronta && !dentro()) || ora - inizio > ATTESA_MASSIMA_MS) {
+    // Aperto senza sessione: subito alla pagina di accesso, senza spuntare niente. Con una finestra
+    // nell'indirizzo (il profilo da un'email) ci si toglie: la finestra sta comunque sopra.
+    const conFinestra = router.state.location.search.finestra !== undefined;
+    if ((pronta && !dentro()) || conFinestra || ora - inizio > ATTESA_MASSIMA_MS) {
       termina();
       return;
     }

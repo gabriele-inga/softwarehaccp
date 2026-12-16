@@ -47,7 +47,7 @@ describe('pagine legali', () => {
     expect(localStorage.getItem('haccp.cookie.visto')).toBe('1');
   });
 
-  it('privacy senza sub-responsabili configurati; termini con il link alla privacy', async () => {
+  it('privacy senza sub-responsabili configurati; niente collegamenti legali in fondo alla pagina', async () => {
     rispondi([]);
     localStorage.setItem('haccp.cookie.visto', '1');
     await apriPagina('/privacy');
@@ -57,6 +57,7 @@ describe('pagine legali', () => {
     await apriPagina('/termini');
     expect(screen.getByRole('heading', { level: 1, name: 'Termini di servizio' })).toBeDefined();
     expect(screen.getByText(/restano responsabili dell’autocontrollo/)).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Informativa privacy' })).toBeDefined();
+    // F-270: stanno solo nelle Impostazioni (e accanto all'invio, dove si accettano).
+    expect(screen.queryByRole('link', { name: 'Informativa privacy' })).toBeNull();
   });
 });

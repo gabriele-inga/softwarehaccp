@@ -28,10 +28,14 @@ export function Indietro({
 }) {
   const router = useRouter();
   const { to, params, search } = collegamento.props;
-  const ricerca =
+  const elenco =
     search === undefined && typeof to === 'string'
-      ? ultimaRicerca(router, router.buildLocation({ to, params } as never).pathname)
+      ? router.buildLocation({ to, params } as never).pathname
       : undefined;
+  // Da una vista della stessa pagina («Torna a tutti i tipi» nei Documenti) si torna all'elenco
+  // intero: lì la ricerca ricordata è proprio quella che si vuole lasciare.
+  const ricerca =
+    elenco && elenco !== router.state.location.pathname ? ultimaRicerca(router, elenco) : undefined;
   return cloneElement(collegamento, {
     ...(ricerca ? { search: ricerca } : {}),
     'aria-label': nome,

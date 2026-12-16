@@ -36,9 +36,7 @@ export function IconaSfondo({ colore = 'azzurro', children, className }: Proprie
       data-colore={colore}
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
     >
-      <span
-        className={classi('absolute block', COLORI[colore], className)}
-      >
+      <span className={classi('absolute block', COLORI[colore], className)}>
         <span className={classi('absolute -inset-[70%]', LUCI[colore])} />
         <span className="relative block size-full opacity-55 [&>svg]:size-full [&>svg]:stroke-[1.4]">
           {children}
