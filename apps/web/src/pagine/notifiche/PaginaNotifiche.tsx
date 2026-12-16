@@ -43,7 +43,7 @@ export function PaginaNotifiche() {
         inizio={
           <Segmenti
             etichetta={t('filtro')}
-            className="w-full md:w-auto"
+            className="w-full md:w-auto [&>button]:flex-auto"
             opzioni={[
               { valore: 'nonLette', etichetta: t('nonLette', { count: d?.nonLette ?? 0 }) },
               { valore: 'tutte', etichetta: t('tutte') },
