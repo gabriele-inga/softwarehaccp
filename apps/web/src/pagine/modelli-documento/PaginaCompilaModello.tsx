@@ -4,10 +4,20 @@ import {
   type ModelloDocumento,
   type ValoriDocumento,
 } from '@haccp/shared';
-import { classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
+import {
+  AreaTesto,
+  CampoTesto,
+  classi,
+  ContenitorePagina,
+  IntestazionePagina,
+  IntestazioneScheda,
+  Pulsante,
+  Scheda,
+  Selezione,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryEsportazione, urlEsportazione } from '../../api/export.js';
@@ -22,10 +32,18 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Campo } from '../../componenti/Campo.js';
+import {
+  AttesaDettaglio,
+  Dato,
+  DueColonne,
+  Riepilogo,
+} from '../../componenti/dettaglio/Dettaglio.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { AvvisoOk, erroriServer, InviaModulo } from '../accesso/comune.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti/modelli/$modelloId/compila');
-const classeInput = classiControllo();
+/** Etichetta di un campo, come in `Campo`. */
+const classeEtichetta = 'font-medium md:text-sm';
 
 type Valore = string | boolean | string[][];
 type Valori = Record<string, Valore>;
@@ -73,13 +91,12 @@ function CampoModulo({
   switch (c.tipo) {
     case 'testo_lungo':
       return (
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{etichetta}</span>
-          <textarea
+        <label className="col-span-full flex flex-col gap-1">
+          <span className={classeEtichetta}>{etichetta}</span>
+          <AreaTesto
             rows={4}
-            className={`${classiControllo()} py-2`}
+            errore={Boolean(errore)}
             value={typeof valore === 'string' ? valore : ''}
-            aria-invalid={errore ? true : undefined}
             aria-describedby={descritto}
             onChange={(e) => {
               onValore(e.target.value);
@@ -91,10 +108,13 @@ function CampoModulo({
     case 'si_no':
       return (
         <fieldset className="flex flex-col gap-1" aria-describedby={descritto}>
-          <legend className="font-medium">{etichetta}</legend>
+          <legend className={classeEtichetta}>{etichetta}</legend>
           <span className="flex gap-6">
             {([true, false] as const).map((x) => (
-              <label key={String(x)} className="flex min-h-tocco items-center gap-2">
+              <label
+                key={String(x)}
+                className="flex min-h-tocco items-center gap-2 md:min-h-controllo md:text-sm"
+              >
                 <input
                   type="radio"
                   name={`${id}-sino`}
@@ -114,11 +134,10 @@ function CampoModulo({
     case 'scelta':
       return (
         <label className="flex flex-col gap-1">
-          <span className="font-medium">{etichetta}</span>
-          <select
-            className={classeInput}
+          <span className={classeEtichetta}>{etichetta}</span>
+          <Selezione
+            errore={Boolean(errore)}
             value={typeof valore === 'string' ? valore : ''}
-            aria-invalid={errore ? true : undefined}
             aria-describedby={descritto}
             onChange={(e) => {
               onValore(e.target.value);
@@ -130,46 +149,73 @@ function CampoModulo({
                 {o}
               </option>
             ))}
-          </select>
+          </Selezione>
           <Errore id={`${id}-errore`} messaggio={errore} />
         </label>
       );
     case 'tabella': {
       const colonne = c.colonne ?? [];
       const righe = Array.isArray(valore) ? valore : [colonne.map(() => '')];
+      // In riga (da 32rem) ogni colonna ha la stessa larghezza; con molte colonne si scorre di lato.
+      const griglia = {
+        gridTemplateColumns: `repeat(${String(Math.max(colonne.length, 1))}, minmax(8rem, 1fr))`,
+      };
       return (
-        <fieldset className="flex flex-col gap-2" aria-describedby={descritto}>
-          <legend className="font-medium">{etichetta}</legend>
-          {righe.map((r, i) => (
-            <div key={i} className="flex flex-col gap-2 rounded-md border border-bordo p-2">
+        <fieldset
+          className="col-span-full flex min-w-0 flex-col gap-2"
+          aria-describedby={descritto}
+        >
+          <legend className={classeEtichetta}>{etichetta}</legend>
+          <div className="flex flex-col gap-2 rounded-md bg-superficie-tenue/60 p-2 @lg:overflow-x-auto">
+            <div
+              aria-hidden="true"
+              className="hidden gap-2 px-1 text-xs font-medium text-neutro-600 @lg:grid"
+              style={griglia}
+            >
               {colonne.map((col, k) => (
-                <label key={k} className="flex flex-col gap-1">
-                  <span className="text-sm">{t('cella', { colonna: col, n: i + 1 })}</span>
-                  <input
-                    className={classeInput}
-                    value={r[k] ?? ''}
-                    maxLength={500}
-                    onChange={(e) => {
-                      const nuove = righe.map((x) => [...x]);
-                      const riga = nuove[i] ?? [];
-                      riga[k] = e.target.value;
-                      nuove[i] = riga;
-                      onValore(nuove);
-                    }}
-                  />
-                </label>
+                <span key={k}>{col}</span>
               ))}
             </div>
-          ))}
-          <button
-            type="button"
-            className="min-h-tocco self-start font-medium text-accento underline"
+            {righe.map((r, i) => (
+              <div
+                key={i}
+                className={classi(
+                  'flex flex-col gap-2 @lg:grid',
+                  i > 0 && 'border-t border-primario/10 pt-2 @lg:border-0 @lg:pt-0',
+                )}
+                style={griglia}
+              >
+                {colonne.map((col, k) => (
+                  <label key={k} className="flex flex-col gap-1">
+                    <span className="text-sm @lg:sr-only">
+                      {t('cella', { colonna: col, n: i + 1 })}
+                    </span>
+                    <CampoTesto
+                      value={r[k] ?? ''}
+                      maxLength={500}
+                      onChange={(e) => {
+                        const nuove = righe.map((x) => [...x]);
+                        const riga = nuove[i] ?? [];
+                        riga[k] = e.target.value;
+                        nuove[i] = riga;
+                        onValore(nuove);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+          <Pulsante
+            variante="fantasma"
+            className="self-start"
             onClick={() => {
               onValore([...righe, colonne.map(() => '')]);
             }}
           >
+            <Plus aria-hidden="true" className="size-4" />
             {t('aggiungiRiga')}
-          </button>
+          </Pulsante>
           <Errore id={`${id}-errore`} messaggio={errore} />
         </fieldset>
       );
@@ -208,6 +254,10 @@ interface Ricompila {
   valori: ValoriDocumento;
 }
 
+/**
+ * F-270: a sinistra ciò che si compila, a destra quanto manca, dove va il PDF e «Genera il PDF».
+ * Sul telefono il riepilogo è in fondo, dove si finisce di compilare.
+ */
 function Modulo({
   tenantId,
   m,
@@ -253,152 +303,190 @@ function Modulo({
     });
   }
   const e = pdf.data;
+  const obbligatori = m.sezioni.flatMap((s) => s.campi).filter((c) => c.obbligatorio);
+  const compilati = obbligatori.filter((c) => (valori[c.id] ?? '') !== '').length;
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-        <Campo
-          etichetta={t('titoloDocumento')}
-          value={titolo}
-          maxLength={200}
-          onChange={(ev) => {
-            setTitolo(ev.target.value);
-          }}
-        />
-        {ricompila ? (
-          <p className="text-sm text-neutro-600">
-            {t('nuovaVersioneDi', { titolo: ricompila.titoloDocumento })}
-          </p>
-        ) : null}
-        <fieldset className={ricompila ? 'hidden' : 'flex flex-wrap gap-x-6'}>
-          <legend className="font-medium">{t('riferito')}</legend>
-          {(['sede', 'azienda'] as const).map((a) => (
-            <label key={a} className="flex min-h-tocco items-center gap-2">
-              <input
-                type="radio"
-                name="ambito"
-                className="size-5"
-                checked={ambito === a}
-                disabled={a === 'sede' && !sede}
-                onChange={() => {
-                  setAmbito(a);
-                }}
-              />
-              <span>
-                {a === 'sede' ? t('allaSede', { nome: sede?.nome ?? '' }) : t('allAzienda')}
-              </span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
-      {m.sezioni.map((s, i) => (
-        <section
-          key={i}
-          className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
-          aria-labelledby={`sezione-${String(i)}`}
-        >
-          <h2 id={`sezione-${String(i)}`} className="text-titolo-sezione">
-            {s.titolo}
-          </h2>
-          {s.testo ? (
-            <p className="whitespace-pre-line text-sm text-neutro-600">{s.testo}</p>
-          ) : null}
-          {s.campi.map((c) => (
-            <CampoModulo
-              key={c.id}
-              c={c}
-              valore={valori[c.id]}
-              errore={errori[c.id] ?? server[c.id]?.[0]}
-              onValore={(v) => {
-                setValori((x) => ({ ...x, [c.id]: v }));
-              }}
-            />
-          ))}
-        </section>
-      ))}
-      {ricompila ? null : (
-        <div className="flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-          <label className="flex min-h-tocco items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={archivia}
-              onChange={(ev) => {
-                setArchivia(ev.target.checked);
-              }}
-            />
-            <span>{t('salvaArchivio')}</span>
-          </label>
-          {archivia ? (
-            <label className="flex flex-col gap-1">
-              <span className="font-medium">{t('categoria')}</span>
-              <select
-                className={classeInput}
-                value={categoriaId}
-                aria-invalid={errori['categoria'] ? true : undefined}
-                onChange={(ev) => {
-                  setCategoriaId(ev.target.value);
-                }}
-              >
-                <option value="">{t('scegli')}</option>
-                {categorie.data?.categorie
-                  .filter((c) => c.attiva)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-              </select>
-              {errori['categoria'] ? (
-                <span className="text-sm text-tono-critico">{errori['categoria']}</span>
-              ) : null}
-            </label>
-          ) : null}
-        </div>
-      )}
-      {Object.keys(errori).length > 0 ? (
-        <p className="text-tono-critico">{t('controllaCampi')}</p>
-      ) : null}
-      {compila.error ? <AvvisoErrore errore={compila.error} /> : null}
-      {compila.isSuccess ? (
-        <AvvisoOk>
-          {e?.stato === 'completato' && e.url ? (
-            <span className="flex flex-wrap gap-4">
-              <ApriFile
-                sorgente={sorgenteUrl(m.titolo, () => urlEsportazione(tenantId, e.id))}
-                className="text-left font-medium underline"
-              >
-                {t('apriPdf')}
-              </ApriFile>
-              {compila.data?.archivia ? (
-                <Link to="/t/$tenantId/documenti" params={{ tenantId }} className="underline">
-                  {t('vaiArchivio')}
-                </Link>
-              ) : null}
-            </span>
-          ) : e?.stato === 'errore' ? (
-            t('errorepdf')
-          ) : (
-            t('pdfInPreparazione')
+    <form noValidate onSubmit={invia}>
+      <DueColonne
+        latoInFondo
+        lato={
+          <Riepilogo
+            azioni={
+              <>
+                {ricompila ? (
+                  <p className="text-sm text-neutro-700">
+                    {t('nuovaVersioneDi', { titolo: ricompila.titoloDocumento })}
+                  </p>
+                ) : (
+                  <>
+                    <label className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-5"
+                        checked={archivia}
+                        onChange={(ev) => {
+                          setArchivia(ev.target.checked);
+                        }}
+                      />
+                      <span>{t('salvaArchivio')}</span>
+                    </label>
+                    {archivia ? (
+                      <label className="flex flex-col gap-1">
+                        <span className={classeEtichetta}>{t('categoria')}</span>
+                        <Selezione
+                          value={categoriaId}
+                          errore={Boolean(errori['categoria'])}
+                          onChange={(ev) => {
+                            setCategoriaId(ev.target.value);
+                          }}
+                        >
+                          <option value="">{t('scegli')}</option>
+                          {categorie.data?.categorie
+                            .filter((c) => c.attiva)
+                            .map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.nome}
+                              </option>
+                            ))}
+                        </Selezione>
+                        {errori['categoria'] ? (
+                          <span className="text-sm text-tono-critico">{errori['categoria']}</span>
+                        ) : null}
+                      </label>
+                    ) : null}
+                  </>
+                )}
+                {Object.keys(errori).length > 0 ? (
+                  <p role="alert" className="text-sm font-medium text-tono-critico">
+                    {t('controllaCampi')}
+                  </p>
+                ) : null}
+                {compila.error ? <AvvisoErrore errore={compila.error} /> : null}
+                {compila.isSuccess ? (
+                  <AvvisoOk>
+                    {e?.stato === 'completato' && e.url ? (
+                      <span className="flex flex-wrap gap-x-4">
+                        <ApriFile
+                          sorgente={sorgenteUrl(m.titolo, () => urlEsportazione(tenantId, e.id))}
+                          className="min-h-tocco text-left font-semibold underline underline-offset-2 md:min-h-0"
+                        >
+                          {t('apriPdf')}
+                        </ApriFile>
+                        {compila.data?.archivia ? (
+                          <Link
+                            to="/t/$tenantId/documenti"
+                            params={{ tenantId }}
+                            className="flex min-h-tocco items-center underline underline-offset-2 md:min-h-0"
+                          >
+                            {t('vaiArchivio')}
+                          </Link>
+                        ) : null}
+                      </span>
+                    ) : e?.stato === 'errore' ? (
+                      t('errorepdf')
+                    ) : (
+                      t('pdfInPreparazione')
+                    )}
+                  </AvvisoOk>
+                ) : null}
+                <InviaModulo
+                  inCorso={compila.isPending}
+                  testo={t('generaPdf')}
+                  testoInCorso={t('salvataggio')}
+                />
+                {compila.isSuccess ? (
+                  <Pulsante
+                    variante="secondario"
+                    className="w-full"
+                    onClick={() => {
+                      compila.reset();
+                    }}
+                  >
+                    {t('nuovaCompilazione')}
+                  </Pulsante>
+                ) : null}
+              </>
+            }
+          >
+            <Dato etichetta={t('numeroSezioni')}>{m.sezioni.length}</Dato>
+            {obbligatori.length > 0 ? (
+              <Dato etichetta={t('obbligatoriCompilati')}>
+                {t('avanzamento', { fatti: compilati, totale: obbligatori.length })}
+              </Dato>
+            ) : null}
+          </Riepilogo>
+        }
+      >
+        <Scheda>
+          <IntestazioneScheda
+            titolo={t('datiDocumento')}
+            descrizione={obbligatori.length > 0 ? t('campiObbligatoriNota') : undefined}
+          />
+          <Campo
+            etichetta={t('titoloDocumento')}
+            value={titolo}
+            maxLength={200}
+            onChange={(ev) => {
+              setTitolo(ev.target.value);
+            }}
+          />
+          {ricompila ? null : (
+            <fieldset className="flex flex-wrap gap-x-6">
+              <legend className={classeEtichetta}>{t('riferito')}</legend>
+              {(['sede', 'azienda'] as const).map((a) => (
+                <label
+                  key={a}
+                  className="flex min-h-tocco items-center gap-2 md:min-h-controllo md:text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="ambito"
+                    className="size-5"
+                    checked={ambito === a}
+                    disabled={a === 'sede' && !sede}
+                    onChange={() => {
+                      setAmbito(a);
+                    }}
+                  />
+                  <span>
+                    {a === 'sede' ? t('allaSede', { nome: sede?.nome ?? '' }) : t('allAzienda')}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
           )}
-        </AvvisoOk>
-      ) : null}
-      <InviaModulo
-        inCorso={compila.isPending}
-        testo={t('generaPdf')}
-        testoInCorso={t('salvataggio')}
-      />
-      {compila.isSuccess ? (
-        <Pulsante
-          type="button"
-          variante="secondario"
-          className="self-start"
-          onClick={() => {
-            compila.reset();
-          }}
-        >
-          {t('nuovaCompilazione')}
-        </Pulsante>
-      ) : null}
+        </Scheda>
+        {m.sezioni.map((s, i) => (
+          <section
+            key={i}
+            className="@container flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda"
+            aria-labelledby={`sezione-${String(i)}`}
+          >
+            <h2 id={`sezione-${String(i)}`} className="text-titolo-sezione">
+              {s.titolo}
+            </h2>
+            {s.testo ? (
+              <p className="text-sm whitespace-pre-line text-neutro-600">{s.testo}</p>
+            ) : null}
+            {s.campi.length > 0 ? (
+              // I campi brevi stanno a due a due dove c'è posto; testi lunghi e tabelle no.
+              <div className="grid items-start gap-x-4 gap-y-3 @lg:grid-cols-2">
+                {s.campi.map((c) => (
+                  <CampoModulo
+                    key={c.id}
+                    c={c}
+                    valore={valori[c.id]}
+                    errore={errori[c.id] ?? server[c.id]?.[0]}
+                    onValore={(v) => {
+                      setValori((x) => ({ ...x, [c.id]: v }));
+                    }}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </section>
+        ))}
+      </DueColonne>
     </form>
   );
 }
@@ -430,23 +518,27 @@ export function PaginaCompilaModello() {
         }
       : null;
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('compilaTitolo', { titolo: m?.titolo ?? '' })}
         indietro={
-          <Link
-            to="/t/$tenantId/documenti/modelli/$modelloId"
-            params={{ tenantId, modelloId }}
-            aria-label={t('tornaModello')}
-            className="flex size-12 shrink-0 items-center justify-center rounded-lg hover:bg-neutro-200 md:size-10"
-          >
-            <ArrowLeft aria-hidden="true" className="size-6 md:size-5" />
-          </Link>
+          <Indietro
+            nome={t('tornaModello')}
+            collegamento={
+              <Link
+                to="/t/$tenantId/documenti/modelli/$modelloId"
+                params={{ tenantId, modelloId }}
+              />
+            }
+          />
         }
       />
       {modello.error ? <AvvisoErrore errore={modello.error} /> : null}
       {ultima.error ? <AvvisoErrore errore={ultima.error} /> : null}
       {doc.error ? <AvvisoErrore errore={doc.error} /> : null}
+      {modello.isPending || (documento !== undefined && (ultima.isPending || doc.isPending)) ? (
+        <AttesaDettaglio />
+      ) : null}
       {m && pronta ? <Modulo key={m.id} tenantId={tenantId} m={m} ricompila={ricompila} /> : null}
     </ContenitorePagina>
   );

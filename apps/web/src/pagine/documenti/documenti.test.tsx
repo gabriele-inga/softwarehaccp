@@ -272,6 +272,8 @@ describe('documenti', () => {
     // Le scadenze stanno nella vista a card, non due volte.
     expect(screen.queryByRole('region', { name: 'In scadenza o scaduti' })).toBeNull();
 
+    // Nei test valgono le forme del telefono: i filtri stanno dietro «Filtri» (F-270).
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'scaduto' } });
     fireEvent.click(screen.getByLabelText('Solo documenti aziendali'));
     await waitFor(() => {
@@ -398,7 +400,7 @@ describe('documenti', () => {
     rispondi();
     await apriPagina(`/t/${T}/documenti/${D1}`);
     fireEvent.click(await screen.findByRole('button', { name: 'Carica una nuova versione' }));
-    const sezione = screen.getByRole('region', { name: 'Carica una nuova versione' });
+    const sezione = screen.getByRole('dialog', { name: 'Carica una nuova versione' });
     expect(within(sezione).getByText(/non vengono mai eliminate/)).toBeDefined();
     fireEvent.click(within(sezione).getByRole('button', { name: 'Salva la nuova versione' }));
     expect(await within(sezione).findByText('Campo obbligatorio')).toBeDefined();
@@ -596,19 +598,19 @@ describe('documenti a card per tipo (F-263)', () => {
     rispondi('gestione', { categorie, documenti });
     const { router } = await apriPagina(`/t/${T}/documenti?tipo=${C1}&scadenza=in_scadenza`);
     expect(await screen.findByRole('heading', { level: 1, name: 'Contratti' })).toBeDefined();
-    expect(await screen.findByText('2 documenti · 1 scaduto · 1 in scadenza')).toBeDefined();
+    expect(await screen.findByText('1 su 2 documenti')).toBeDefined();
     const percorso = screen.getByRole('navigation', { name: 'Percorso' });
     expect(within(percorso).getByRole('link', { name: 'Documenti' }).getAttribute('href')).toBe(
       `/t/${T}/documenti`,
     );
     expect(within(percorso).getByText('Contratti').getAttribute('aria-current')).toBe('page');
-    // I campi partono dall'URL e l'elenco è già filtrato.
+    // I campi partono dall'URL e l'elenco è già filtrato. Il tipo non conta tra i filtri attivi.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri, 1 attivo' }));
     expect((screen.getByLabelText('Scadenza') as HTMLSelectElement).value).toBe('in_scadenza');
     expect((screen.getByLabelText('Categoria') as HTMLSelectElement).value).toBe(C1);
     const elenco = () =>
       screen.queryAllByRole('link', { name: /^Apri / }).map((r) => r.getAttribute('aria-label'));
     expect(elenco()).toEqual(['Apri Contratto disinfestazione']);
-    expect(screen.getByText('1 su 2 documenti')).toBeDefined();
 
     // Ricerca per titolo, senza badare a maiuscole e accenti.
     fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: '' } });
@@ -620,17 +622,30 @@ describe('documenti a card per tipo (F-263)', () => {
       expect(elenco()).toEqual(['Apri Contratto analisi acqua']);
     });
 
-    // «Togli i filtri» svuota anche i campi.
+    // Nel campo il testo resta com'è scritto; svuotandolo torna l'elenco intero.
+    const cerca = screen.getByLabelText<HTMLInputElement>('Cerca per titolo');
+    expect(cerca.value).toBe(' ACQUA ');
+    fireEvent.change(cerca, { target: { value: '' } });
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ tipo: C1 });
+    });
+    await waitFor(() => {
+      expect(elenco()).toHaveLength(2);
+    });
+    expect(screen.getByText('2 documenti · 1 scaduto · 1 in scadenza')).toBeDefined();
+
+    // «Togli i filtri» toglie la scadenza e resta nel tipo aperto.
+    fireEvent.change(screen.getByLabelText('Scadenza'), { target: { value: 'scaduto' } });
+    await waitFor(() => {
+      expect(elenco()).toHaveLength(1);
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ tipo: C1 });
     });
-    expect((screen.getByLabelText('Cerca per titolo') as HTMLInputElement).value).toBe('');
-    await waitFor(() => {
-      expect(elenco()).toHaveLength(2);
-    });
 
-    // Cambio del tipo dall'elenco: cambiano titolo e documenti, i filtri restano.
+    // Cambio del tipo dall'elenco: cambiano titolo e documenti.
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: C2 } });
     expect(await screen.findByRole('heading', { level: 1, name: 'Procedure' })).toBeDefined();
     expect(router.state.location.search).toEqual({ tipo: C2 });
@@ -644,6 +659,23 @@ describe('documenti a card per tipo (F-263)', () => {
     expect(await screen.findByRole('region', { name: 'Per tipo' })).toBeDefined();
     expect(router.state.location.search).toEqual({});
     expect(document.activeElement).toBe(screen.getByRole('main'));
+  });
+
+  it('F-270: «Nuovo documento» è un pannello sopra il tipo aperto, già scelto come categoria', async () => {
+    rispondi('gestione', { categorie, documenti });
+    const { router } = await apriPagina(`/t/${T}/documenti?tipo=${C1}`);
+    await screen.findByRole('heading', { level: 1, name: 'Contratti' });
+    fireEvent.click(await screen.findByRole('link', { name: 'Nuovo documento' }));
+    const pannello = await screen.findByRole('dialog', { name: 'Nuovo documento' });
+    await waitFor(() => {
+      expect(within(pannello).getByLabelText<HTMLSelectElement>('Categoria').value).toBe(C1);
+    });
+    // Chiudendo si resta nel tipo da cui si era partiti.
+    fireEvent.click(within(pannello).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ tipo: C1 });
+    });
+    expect(screen.queryByRole('dialog', { name: 'Nuovo documento' })).toBeNull();
   });
 
   it('archivio vuoto: illustrazione e invito a chi scrive, solo testo a chi legge', async () => {

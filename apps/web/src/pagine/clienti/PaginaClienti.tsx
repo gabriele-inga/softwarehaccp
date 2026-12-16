@@ -1,20 +1,21 @@
 import { schemaClienti, type Cliente } from '@haccp/shared';
-import {
-  classiRigaElenco,
-  ContenitorePagina,
-  ElencoRighe,
-  IndicatoreStato,
-  IntestazionePagina,
-  Scheda,
-} from '@haccp/ui';
+import { ContenitorePagina, IndicatoreStato, IntestazionePagina, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { ChevronRight } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
+import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  CellaVuota,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { contiene } from '../lotti/ricerca.js';
 
 const queryClienti = {
   queryKey: ['consulente', 'clienti'] as const,
@@ -47,58 +48,100 @@ function Semaforo({ c }: { c: Cliente }) {
 
 /**
  * F-023 (docs/07 W-04): le aziende in cui si è Consulente, con il semaforo di sintesi; un tocco
- * apre l'azienda (stesso login, contesto dell'azienda scelta).
+ * apre l'azienda (stesso login, contesto dell'azienda scelta). F-270: elenco a tutta larghezza con
+ * la barra strumenti.
  */
 export function PaginaClienti() {
   const { t } = useTranslation('clienti');
+  const navigate = useNavigate();
   const clienti = useQuery(queryClienti);
   const [q, setQ] = useState('');
-  const elenco = (clienti.data?.clienti ?? []).filter((c) =>
-    c.ragioneSociale.toLowerCase().includes(q.trim().toLowerCase()),
-  );
+  const tutti = clienti.data?.clienti;
+  const elenco = tutti?.filter((c) => contiene(q, [c.ragioneSociale])) ?? [];
+  const azienda = (c: Cliente) => ({
+    to: '/t/$tenantId' as const,
+    params: { tenantId: c.tenantId },
+  });
+  const daConfigurare = (c: Cliente) =>
+    c.puntiDaConfigurare > 0 ? t('puntiDaConfigurare', { count: c.puntiDaConfigurare }) : undefined;
   return (
-    <ContenitorePagina larghezza="stretta">
-      <IntestazionePagina titolo={t('titolo', { count: clienti.data?.clienti.length ?? 0 })} />
-      <Campo
-        etichetta={t('cerca')}
-        type="search"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-        }}
-      />
+    <ContenitorePagina larghezza="piena">
+      <IntestazionePagina titolo={t('titolo', { count: tutti?.length ?? 0 })} />
+      <BarraStrumenti ricerca={{ etichetta: t('cerca'), valore: q, onCambia: setQ }} />
       {clienti.error ? <AvvisoErrore errore={clienti.error} /> : null}
-      {clienti.isSuccess && clienti.data.clienti.length === 0 ? (
-        <p className="text-neutro-600">{t('nessuno')}</p>
+      {clienti.isPending ? <AttesaElenco /> : null}
+      {tutti?.length === 0 ? (
+        <Scheda>
+          <p className="text-neutro-600">{t('nessuno')}</p>
+        </Scheda>
+      ) : null}
+      {tutti && tutti.length > 0 && elenco.length === 0 ? (
+        <ElencoVuoto titolo={t('nessunRisultato')} testo={t('cambiaRicerca')} />
       ) : null}
       {elenco.length > 0 ? (
-        <Scheda spaziatura="nessuno" className="overflow-hidden">
-          <ElencoRighe>
-            {elenco.map((c) => (
-              <li key={c.tenantId}>
+        <TabellaElenco
+          etichetta={t('elenco')}
+          voci={elenco}
+          chiave={(c) => c.tenantId}
+          colonne={[
+            {
+              id: 'azienda',
+              titolo: t('colonne.azienda'),
+              cella: (c) => (
                 <Link
-                  to="/t/$tenantId"
-                  params={{ tenantId: c.tenantId }}
+                  {...azienda(c)}
                   aria-label={t('apri', { nome: c.ragioneSociale })}
                   aria-describedby={`sintesi-${c.tenantId}`}
-                  className={classiRigaElenco}
+                  className={classeApriInTabella}
                 >
-                  <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
-                    <span className="font-medium">{c.ragioneSociale}</span>
-                    <span className="text-sm text-neutro-600">
-                      {t('sedi', { count: c.sedi })}
-                      {c.puntiDaConfigurare > 0
-                        ? ` · ${t('puntiDaConfigurare', { count: c.puntiDaConfigurare })}`
-                        : ''}
-                    </span>
-                    <Semaforo c={c} />
-                  </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                  {c.ragioneSociale}
                 </Link>
-              </li>
-            ))}
-          </ElencoRighe>
-        </Scheda>
+              ),
+            },
+            {
+              id: 'sedi',
+              titolo: t('colonne.sedi'),
+              className: 'w-28',
+              cella: (c) => t('sedi', { count: c.sedi }),
+            },
+            {
+              id: 'configurazione',
+              titolo: t('colonne.configurazione'),
+              className: 'w-64',
+              cella: (c) => daConfigurare(c) ?? <CellaVuota />,
+            },
+            {
+              id: 'situazione',
+              titolo: t('colonne.situazione'),
+              className: 'w-96',
+              cella: (c) => (
+                <span id={`sintesi-${c.tenantId}`}>
+                  <Semaforo c={c} />
+                </span>
+              ),
+            },
+          ]}
+          riga={(c) => (
+            <span id={`sintesi-${c.tenantId}`} className="flex min-w-0 flex-col gap-1">
+              <ContenutoRiga
+                nome={c.ragioneSociale}
+                stato={<Semaforo c={c} />}
+                dati={[t('sedi', { count: c.sedi }), daConfigurare(c)]}
+              />
+            </span>
+          )}
+          apri={(c, proprieta) => (
+            <Link
+              {...azienda(c)}
+              aria-label={t('apri', { nome: c.ragioneSociale })}
+              aria-describedby={`sintesi-${c.tenantId}`}
+              {...proprieta}
+            />
+          )}
+          onApri={(c) => {
+            void navigate(azienda(c));
+          }}
+        />
       ) : null}
       <p className="text-sm text-neutro-600">{t('nota')}</p>
     </ContenitorePagina>

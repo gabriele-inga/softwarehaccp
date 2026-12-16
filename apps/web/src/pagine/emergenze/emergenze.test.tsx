@@ -45,7 +45,7 @@ const me = {
     },
   ],
 };
-const contesto = (registri = 'scrittura', approvazione = false) => ({
+const contesto = (registri = 'scrittura', approvazione = false, configura = 'scrittura') => ({
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
   statoTenant: 'attivo',
   soloLettura: false,
@@ -56,6 +56,7 @@ const contesto = (registri = 'scrittura', approvazione = false) => ({
       FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
     ),
     registri: { livello: registri, approvazione },
+    config_registri: { livello: configura, approvazione: false },
   },
   capacita: [],
   piano: 'pro',
@@ -121,14 +122,14 @@ const dettaglio = (passiFatti: number[] = []) => ({
 });
 
 let corpi: { k: string; corpo: unknown }[] = [];
-function rispondi(registri = 'scrittura', approvazione = false) {
+function rispondi(registri = 'scrittura', approvazione = false, configura = 'scrittura') {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     if (init?.body && typeof init.body === 'string')
       corpi.push({ k, corpo: JSON.parse(init.body) as unknown });
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
-      'GET /contesto': () => json(contesto(registri, approvazione)),
+      'GET /contesto': () => json(contesto(registri, approvazione, configura)),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /emergenze/tipi': () => json({ tipi: [tipo] }),
@@ -137,6 +138,7 @@ function rispondi(registri = 'scrittura', approvazione = false) {
       [`POST /sedi/${S}/emergenze`]: () => json(dettaglio(), 201),
       [`GET /sedi/${S}/emergenze/${EM}`]: () => json(dettaglio()),
       [`POST /sedi/${S}/emergenze/${EM}/eventi`]: () => json(dettaglio([0]), 201),
+      [`POST /sedi/${S}/emergenze/${EM}/chiusura`]: () => json(dettaglio()),
       'POST /emergenze/tipi': () => json({ ...tipo, nome: 'Blackout' }, 201),
     };
     const g = mappa[k];
@@ -184,7 +186,7 @@ describe('emergenze', () => {
     expect(screen.getByRole('link', { name: 'Non conformità NC-2026-0001' })).toBeDefined();
     expect(within(screen.getByTestId('timeline')).getByText('Emergenza attivata')).toBeDefined();
     // Senza approvazione niente chiusura.
-    expect(screen.queryByRole('heading', { name: 'Chiudi l’emergenza' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chiudi l’emergenza' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Segna come fatto: Sposta gli alimenti' }));
     await waitFor(() => {
       expect(corpi.at(-1)).toEqual({
@@ -222,14 +224,64 @@ describe('emergenze', () => {
     expect(screen.getByLabelText('Tipo di emergenza')).toBeDefined();
   });
 
+  it('F-270: con l’approvazione si chiude dal pannello, con un esito', async () => {
+    rispondi('scrittura', true);
+    const { router } = await apriPagina(`/t/${T}/emergenze/${EM}`);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Guasto del freddo' }),
+    ).toBeDefined();
+    // Stato e contatti stanno nel riepilogo, prima dei passi nel documento.
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getByText('In corso')).toBeDefined();
+    expect(within(riepilogo).getByText('Tecnico 000 (demo)')).toBeDefined();
+    const passi = screen.getByRole('region', { name: 'Passi' });
+    expect(
+      riepilogo.compareDocumentPosition(passi) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(within(passi).getByText('0 di 2 passi fatti')).toBeDefined();
+
+    fireEvent.click(within(riepilogo).getByRole('button', { name: 'Chiudi l’emergenza' }));
+    const modulo = screen.getByRole('form', { name: 'Chiudi l’emergenza' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Chiudi l’emergenza' }));
+    expect(within(modulo).getByText('Scrivi com’è andata a finire')).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(within(modulo).getByLabelText('Esito'), {
+      target: { value: 'Cella riparata' },
+    });
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Chiudi l’emergenza' }));
+    expect(await screen.findByText('Emergenza chiusa.')).toBeDefined();
+    expect(corpi).toEqual([
+      { k: `POST /sedi/${S}/emergenze/${EM}/chiusura`, corpo: { esito: 'Cella riparata' } },
+    ]);
+    expect(screen.queryByRole('form', { name: 'Chiudi l’emergenza' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Torna alle emergenze' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(`/t/${T}/emergenze`);
+    });
+  });
+
   it('tipi: proposta, passi, ruoli da avvisare', async () => {
     rispondi('scrittura', true);
     await apriPagina(`/t/${T}/emergenze/tipi`);
     expect(await screen.findByTestId('tipo-emergenza')).toBeDefined();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Aggiungi «Guasto del freddo o blackout»' }),
-    );
+    expect(screen.getByText('1 tipo')).toBeDefined();
+    // Nessun modulo né proposta in pagina: si parte da «Nuovo tipo».
+    expect(screen.queryByRole('form')).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuovo tipo' }));
     const modulo = screen.getByRole('form', { name: 'Nuovo tipo' });
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Salva' }));
+    expect(within(modulo).getByText('Scrivi il nome del tipo')).toBeDefined();
+    expect(corpi).toEqual([]);
+    fireEvent.change(within(modulo).getByLabelText('Proposta di partenza'), {
+      target: { value: 'Guasto del freddo o blackout' },
+    });
     expect((within(modulo).getByLabelText('Nome') as HTMLInputElement).value).toBe(
       'Guasto del freddo o blackout',
     );
@@ -255,5 +307,32 @@ describe('emergenze', () => {
       });
     });
     expect(await screen.findByText('Tipo salvato.')).toBeDefined();
+  });
+
+  it('F-270: chiudere il modulo senza salvare non dice «Tipo salvato.»', async () => {
+    rispondi('scrittura', true);
+    await apriPagina(`/t/${T}/emergenze/tipi`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica Guasto del freddo' }));
+    const modulo = screen.getByRole('form', { name: 'Modifica Guasto del freddo' });
+    expect((within(modulo).getByLabelText('Passo 2') as HTMLInputElement).value).toBe(
+      'Chiama il tecnico',
+    );
+    // Le proposte servono solo a chi parte da zero.
+    expect(within(modulo).queryByLabelText('Proposta di partenza')).toBeNull();
+    fireEvent.click(within(modulo).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('form')).toBeNull();
+    });
+    expect(screen.queryByText('Tipo salvato.')).toBeNull();
+    expect(corpi).toEqual([]);
+  });
+
+  it('F-270: senza permesso di configurare i tipi si consultano soltanto', async () => {
+    rispondi('scrittura', false, 'lettura');
+    await apriPagina(`/t/${T}/emergenze/tipi`);
+    const tipoLetto = await screen.findByTestId('tipo-emergenza');
+    expect(tipoLetto.textContent).toContain('2 passi');
+    expect(screen.queryByRole('button', { name: 'Nuovo tipo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Modifica / })).toBeNull();
   });
 });

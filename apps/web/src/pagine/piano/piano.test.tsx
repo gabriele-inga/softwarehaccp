@@ -625,6 +625,19 @@ describe('piano HACCP', () => {
     ).toHaveLength(3);
   });
 
+  it('matrice del rischio (F-270): chi non la modifica la legge senza campi', async () => {
+    rispondi('lettura');
+    await apriPagina(`/t/${T}/matrice-rischio`);
+    const matrice = await screen.findByRole('region', { name: 'Prova' });
+    expect(within(matrice).getByRole('heading', { name: 'Probabilità' })).toBeDefined();
+    expect(within(matrice).getByText('3 Alta')).toBeDefined();
+    expect(within(matrice).getByRole('heading', { name: 'Soglie' })).toBeDefined();
+    // Chi definisce la matrice resta scritto in pagina, non dietro l'aiuto.
+    expect(screen.getByText(/li definisce il consulente HACCP/)).toBeDefined();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Salva la matrice' })).toBeNull();
+  });
+
   it('pericoli (F-160): modifica nel pannello con i valori attuali', async () => {
     rispondi();
     await apriPagina(`/t/${T}/piano/${P1}`);

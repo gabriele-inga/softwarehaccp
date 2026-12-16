@@ -1,0 +1,21 @@
+## 2026-12-16 — F-270 Le pagine mai convertite
+- Fatto:
+  - Aprendo tutte le rotte dell'app, e non solo quelle del menu, sono emerse 14 pagine ancora nella vecchia forma.
+  - **Documenti:** nell'elenco di un tipo il riquadro dei filtri è diventato la barra strumenti (ricerca e scadenza in vista, categoria e «Solo documenti aziendali» in «Filtri»). «Nuovo documento» si apre nel pannello sopra la pagina in cui si è, con la categoria già scelta; l'indirizzo `/documenti/nuovo` resta valido e porta lì. La scheda del documento è a due colonne, e «Carica una nuova versione» si apre nel pannello.
+  - **Clienti:** tabella a tutta larghezza con ricerca (azienda, sedi, configurazione, situazione); sul telefono restano le righe.
+  - **Notifiche:** «Non lette · Tutte» e «Segna tutte come lette» nella barra, righe a tutta larghezza.
+  - **Tipi di emergenza:** elenco con ricerca; «Nuovo tipo» e modifica nel pannello, con le proposte come scelta di partenza.
+  - **Emergenza:** due colonne; stato e contatti nel lato e per primi sul telefono, poi passi e cronologia. La chiusura è nel pannello.
+  - **Matrice del rischio, nuova non conformità, durata interna:** a tutta larghezza, con i riquadri affiancati da 1024 px.
+  - **Modello di documento e compilazione:** sezioni a sinistra, riepilogo e azioni a destra; «Salva il modello» in una barra che resta in vista, con «Modifiche non salvate» quando serve.
+  - **Scrittura di un documento:** i tipi di blocco in una striscia sottile come in un editor di testi, dati e anteprima fermi a destra. Il blocco nuovo si aggiunge dopo quello in cui si scrive e prende il focus.
+  - **Manuale di autocontrollo:** capitoli raccolti per parte, a destra quanto manca e l'indice. La frase «Ciò che manca non viene inventato» resta in vista.
+- Decisioni:
+  - Nell'elenco di un tipo il tipo non conta tra i filtri attivi: è la pagina in cui si è. «Togli i filtri» non svuota la ricerca, come nelle altre pagine.
+  - `DueColonne` ha `stampaLato`: il report di un'emergenza si stampa con stato e contatti.
+  - Compila, Avvio, Dispositivo, pagine legali, QR, Scansiona, Gravità, Menu e Profilo restano come sono: hanno uno scopo solo.
+  - Nessuna modifica a permessi lato api, query, schema o valori normativi.
+- Difetti corretti: disattivare un modello cancellava le modifiche non salvate; chiudere un tipo di emergenza senza salvare mostrava «Tipo salvato.»; «Emergenza chiusa.» non compariva mai; se segnare un passo falliva, l'errore non si vedeva; «Nuovo tipo» compariva anche a chi l'api avrebbe respinto.
+- Problemi / debito tecnico: sul telefono il pulsante di aiuto «?» va a capo sotto i titoli lunghi. Non provati Safari e Firefox.
+- Verifiche: tipi di web ed e2e, ESLint e Prettier puliti; suite web completa 657 test verdi. E2E locali delle pagine toccate su desktop e telefono: 47 verdi, 3 saltati per scelta del progetto. A schermo a 1440, 1024 e 360 px (scuro): nessuno scorrimento orizzontale, nessun bersaglio sotto 48 px, nessuna violazione axe seria. Stampa dell'emergenza e di un documento controllata generando i PDF. Nel Chromium senza finestra la sfocatura del vetro non si vede e il testo traspare sotto le barre: con Edge è a posto, non è un difetto.
+- Prossima feature suggerita: F-268 (dati demo che riempiono l'indice di completamento).

@@ -143,7 +143,9 @@ describe('notifiche', () => {
   it('segna tutte come lette; filtro "Tutte"', async () => {
     rispondi();
     await apriPagina(`/t/${T}/notifiche`);
-    fireEvent.click(await screen.findByRole('button', { name: 'Segna tutte come lette' }));
+    // Sul telefono (la forma dei test) le azioni della barra stanno nel menu (F-270).
+    fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Segna tutte come lette' }));
     expect(await screen.findByText('Nessuna notifica da leggere.')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Tutte' }));
     expect(await screen.findByText('Fuori limite: Frigo carni')).toBeDefined();

@@ -1,7 +1,7 @@
 /** Modelli di documento (F-164). */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -266,7 +266,15 @@ describe('modelli di documento', () => {
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    // F-270: una sola azione principale, «Salva» quando c'è qualcosa da salvare.
+    const primario = (nome: string, ruolo = 'link') =>
+      screen.getByRole(ruolo, { name: nome }).className.includes('bg-primario ');
+    expect(primario('Compila e genera il PDF')).toBe(true);
+    expect(primario('Salva il modello', 'button')).toBe(false);
     fireEvent.change(titolo, { target: { value: 'Scheda tecnica — Ragù' } });
+    expect(screen.getByText('Modifiche non salvate')).toBeDefined();
+    expect(primario('Compila e genera il PDF')).toBe(false);
+    expect(primario('Salva il modello', 'button')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi un campo' }));
     fireEvent.change(screen.getByLabelText('Etichetta del campo 1.2'), {
       target: { value: 'Lotto' },
@@ -279,6 +287,7 @@ describe('modelli di documento', () => {
     fireEvent.blur(opzioni);
     fireEvent.click(screen.getByRole('button', { name: 'Salva il modello' }));
     expect(await screen.findByText('Modello salvato.')).toBeDefined();
+    expect(screen.queryByText('Modifiche non salvate')).toBeNull();
     const corpo = corpi.find((c) => c.k === `PATCH /modelli-documento/${MOD}`)?.corpo as {
       titolo: string;
       categoriaId: string;
@@ -299,6 +308,23 @@ describe('modelli di documento', () => {
     await apriPagina(`/t/${T}/documenti/modelli/scheda-tecnica-prodotto`);
     expect(await screen.findByText('Denominazione · Testo breve · obbligatorio')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Usa come base' })).toBeNull();
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getByText('Modello di esempio')).toBeDefined();
+    expect(within(riepilogo).queryByRole('link')).toBeNull();
+  });
+
+  it('F-270: disattivare il modello non tocca le modifiche ancora da salvare', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/documenti/modelli/${MOD}`);
+    fireEvent.change(await screen.findByLabelText('Titolo'), { target: { value: 'In corso' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Disattiva il modello' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PATCH /modelli-documento/${MOD}`)?.corpo).toEqual({
+        attivo: false,
+      });
+    });
+    expect((screen.getByLabelText('Titolo') as HTMLInputElement).value).toBe('In corso');
+    expect(screen.getByText('Modifiche non salvate')).toBeDefined();
   });
 
   it('F-166: compila il modello, segnala gli obbligatori e apre il PDF generato', async () => {
@@ -307,6 +333,8 @@ describe('modelli di documento', () => {
     await apriPagina(`/t/${T}/documenti/modelli/${MOD}/compila`);
     fireEvent.click(await screen.findByRole('button', { name: 'Genera il PDF' }));
     expect(await screen.findByText('Campo obbligatorio')).toBeDefined();
+    const riepilogo = screen.getByRole('region', { name: 'Riepilogo' });
+    expect(within(riepilogo).getByText('0 di 1 compilati')).toBeDefined();
     expect(corpi.some((c) => c.k === 'POST /compilazioni')).toBe(false);
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
@@ -315,6 +343,7 @@ describe('modelli di documento', () => {
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
     fireEvent.change(screen.getByLabelText('Denominazione *'), { target: { value: 'Ragù' } });
+    expect(within(riepilogo).getByText('1 di 1 compilati')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Quantità'), { target: { value: '2,5' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Sì' }));
     fireEvent.change(screen.getByLabelText('Nome (riga 1)'), { target: { value: 'Latteria' } });

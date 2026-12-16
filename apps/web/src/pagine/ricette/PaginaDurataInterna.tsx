@@ -34,7 +34,7 @@ export function PaginaDurataInterna() {
   const errore = ricetta.error ?? durata.error;
   const collegamenti = useCollegamentiRicetta(tenantId);
   return (
-    <ContenitorePagina larghezza="stretta">
+    <ContenitorePagina larghezza="piena">
       <IntestazionePagina
         titolo={t('durata.titolo', { nome: ricetta.data?.nome ?? '' })}
         indietro={
@@ -99,10 +99,12 @@ function Modulo({
   }
   return (
     <form noValidate onSubmit={invia}>
-      <Scheda className="gap-4">
-        <fieldset disabled={!scrive} className="flex flex-col gap-4">
+      <Scheda className="gap-4 md:p-5">
+        <fieldset
+          disabled={!scrive}
+          className="grid min-w-0 items-start gap-4 sm:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6"
+        >
           <Campo
-            className="sm:max-w-sm"
             etichetta={t('durata.giorni')}
             type="number"
             inputMode="numeric"
