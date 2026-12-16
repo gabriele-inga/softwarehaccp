@@ -17,5 +17,5 @@
   - Nessuna modifica a permessi lato api, query, schema o valori normativi.
 - Difetti corretti: disattivare un modello cancellava le modifiche non salvate; chiudere un tipo di emergenza senza salvare mostrava «Tipo salvato.»; «Emergenza chiusa.» non compariva mai; se segnare un passo falliva, l'errore non si vedeva; «Nuovo tipo» compariva anche a chi l'api avrebbe respinto.
 - Problemi / debito tecnico: sul telefono il pulsante di aiuto «?» va a capo sotto i titoli lunghi. Non provati Safari e Firefox.
-- Verifiche: VERIFICHE
+- Verifiche: tipi di web ed e2e, ESLint e Prettier puliti; suite web completa 657 test verdi. E2E locali delle pagine toccate su desktop e telefono: 47 verdi, 3 saltati per scelta del progetto. A schermo a 1440, 1024 e 360 px (scuro): nessuno scorrimento orizzontale, nessun bersaglio sotto 48 px, nessuna violazione axe seria. Stampa dell'emergenza e di un documento controllata generando i PDF. Nel Chromium senza finestra la sfocatura del vetro non si vede e il testo traspare sotto le barre: con Edge è a posto, non è un difetto.
 - Prossima feature suggerita: F-268 (dati demo che riempiono l'indice di completamento).
