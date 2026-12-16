@@ -114,11 +114,11 @@ seguono lo stesso schema. Accanto alla barra laterale (288 px) il contenuto è l
 | Cosa | Come |
 |---|---|
 | Larghezza | `ContenitorePagina larghezza="piena"` (1320 px) |
-| Intestazione | Titolo; nel sottotitolo la sede e **quanti elementi si vedono**, in parole («3 registrazioni», «Le 30 più recenti» se ci sono altre pagine), dentro uno `span role="status"` sempre presente, così i lettori di schermo lo annunciano quando cambia. **Una** azione a destra: la primaria («Nuova non conformità», con icona) o, se la pagina non crea nulla, quella di contorno («Esporta in PDF», secondaria, che apre un pannello sotto l'intestazione con `aria-expanded`/`aria-controls` e `animate-comparsa`) |
+| Intestazione | Titolo; nel sottotitolo la sede e **quanti elementi si vedono**, in parole («3 registrazioni», «Le 30 più recenti» se ci sono altre pagine), dentro uno `span role="status"` sempre presente, così i lettori di schermo lo annunciano quando cambia. **Una** azione a destra: la primaria («Nuova non conformità», con icona). Esportazioni e stampe stanno nella barra strumenti, non qui |
 | Conteggio per stato | Se gli elementi hanno uno stato, accanto al titolo (`accessori`) un elenco con `aria-label` di etichette (`IndicatoreStato` con `px-2 text-xs`: «9 aperte», «1 in trattamento»), contate sull'elenco già caricato. Solo gli stati presenti; non sono pulsanti |
-| Filtri | Una `Scheda` (o un `fieldset` con la legenda nascosta): due colonne su telefono, **una riga da 1024 px** (`lg:grid-cols-[…]` con le date a 9,5rem). La scelta tra poche viste (Da gestire · Tutte) è un `Segmenti` nella stessa riga. Le caselle stanno in una seconda riga. «Togli i filtri» (`Pulsante` fantasma compatto, in fondo a destra) c'è solo con almeno un filtro; dopo il clic il focus torna a un campo |
-| Tabella | **Da 1280 px** (`hidden xl:block`): tabella vera con `classiTabella`, `th scope="col"` in maiuscolo piccolo (`tracking-wide uppercase whitespace-nowrap`) e larghezze dichiarate sulle colonne fisse, prima cella `th scope="row"` con il collegamento («Apri …» in `aria-label`), stato sempre come etichetta nella sua colonna, freccia in fondo. Al massimo cinque colonne: i dati secondari vanno sotto il principale nella stessa cella (data sotto il codice, punto sotto il titolo). Tutta la riga apre il dettaglio (`onClick` sulla riga che ignora collegamenti, pulsanti e testo selezionato); il collegamento vero resta uno, per tastiera e lettori di schermo |
-| Righe | **Sotto 1280 px** (`xl:hidden`): `ElencoRighe` con `classiRigaElenco`, come su telefono. Le due forme stanno nel documento insieme e il CSS ne mostra una (`display: none` toglie l'altra anche ai lettori di schermo); nei test di jsdom ci sono entrambe: cercare dentro `within(tabella)` |
+| Filtri | Nella `BarraStrumenti` (F-270), non in una scheda: al massimo due in vista, gli altri nel pannellino «Filtri». La scelta tra poche viste (Da gestire · Tutte) è un `Segmenti` in `inizio`. Dopo «Togli i filtri» il focus torna alla ricerca o al primo campo della barra |
+| Tabella | **Da 1280 px** (`hidden xl:block`, nelle pagine nuove `TabellaElenco`): tabella vera con `classiTabella`, `th scope="col"` in maiuscolo piccolo (`tracking-wide uppercase whitespace-nowrap`) e larghezze dichiarate sulle colonne fisse, prima cella `th scope="row"` con il collegamento («Apri …» in `aria-label`), stato sempre come etichetta nella sua colonna, freccia in fondo. Al massimo cinque colonne: i dati secondari vanno sotto il principale nella stessa cella (data sotto il codice, punto sotto il titolo). Tutta la riga apre il dettaglio (`onClick` sulla riga che ignora collegamenti, pulsanti e testo selezionato); il collegamento vero resta uno, per tastiera e lettori di schermo |
+| Righe | **Sotto 1280 px** (`xl:hidden`): `ElencoRighe` con `classiRigaElenco`, come su telefono. In Registri e Non conformità le due forme stanno nel documento insieme e il CSS ne mostra una: nei test cercare dentro `within(tabella)`. Nelle pagine con `TabellaElenco` la forma è una sola; in jsdom è quella del telefono |
 | Stati | Attesa: `Scheda aria-busy` con sagome di riga e «Caricamento…» `sr-only`. Errore: `AvvisoErrore`. **Nessun risultato** (ci sono filtri): una frase e l'invito a cambiarli. **Archivio vuoto** (nessun filtro): illustrazione, una frase, una riga che dice che cosa comparirà e, a chi può, l'azione per cominciare |
 | Stato nell'URL | `ricerca.ts` del modulo con `validateSearch` (solo valori riconosciuti, ordine fisso). La pagina parte dall'URL, tiene i filtri in uno stato locale (campi controllati, risposta immediata) e a ogni cambio riscrive l'URL con `navigate({ search, replace: true })` |
 
@@ -158,8 +158,9 @@ audit, piano, riesame, procedura e scheda del lotto:
 Schema delle pagine che elencano qualcosa e permettono di crearlo: prima l'elenco, il resto in una
 striscia sopra e in un pannello che si apre. Esempi: `pagine/lotti/PaginaPreparazioni.tsx` (il più
 semplice), `PaginaLottiProduzione.tsx` (filtri, CSV, dettaglio), `PaginaLotti.tsx` (menu di riga,
-riquadro di riepilogo, aiuto). Sostituisce, per queste pagine, la scheda dei filtri e la doppia
-forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL restano come lì.
+riquadro di riepilogo, aiuto). Ha sostituito la scheda dei filtri di F-266, anche in Registri e Non
+conformità, e nelle pagine nuove la doppia forma tabella/righe; titolo, conteggio, stati vuoti e
+stato nell'URL restano come lì.
 
 ### Struttura, dall'alto
 
