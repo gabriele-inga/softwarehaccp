@@ -10,6 +10,7 @@ export const testiNotifiche = {
     nonLette_other: 'Non lette ({{count}})',
     tutte: 'Tutte',
     segnaTutte: 'Segna tutte come lette',
+    spiegazioneSegnaTutte: 'I problemi aperti restano sul cruscotto finché non sono risolti.',
     nessunaNonLetta: 'Nessuna notifica da leggere.',
     nessuna: 'Nessuna notifica.',
     nuova: 'Non letta:',

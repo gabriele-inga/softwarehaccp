@@ -6,6 +6,16 @@ export const testiClienti = {
     cerca: 'Cerca un cliente',
     nessuno: 'Nessuna azienda in cui sei Consulente.',
     apri: 'Apri {{nome}}',
+    // F-270: elenco con la barra strumenti.
+    elenco: 'I miei clienti',
+    nessunRisultato: 'Nessun cliente con questo nome.',
+    cambiaRicerca: 'Cambia il testo cercato.',
+    colonne: {
+      azienda: 'Azienda',
+      sedi: 'Sedi',
+      configurazione: 'Configurazione',
+      situazione: 'Situazione',
+    },
     sedi_one: '{{count}} sede',
     sedi_other: '{{count}} sedi',
     puntiDaConfigurare_one: '{{count}} punto da configurare',

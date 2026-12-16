@@ -67,7 +67,7 @@ export const testiDocumenti = {
     tipoNonTrovato: 'Tipo non trovato',
     trovati_one: '{{trovati}} su {{count}} documento',
     trovati_other: '{{trovati}} su {{count}} documenti',
-    togliFiltri: 'Togli i filtri',
+    cambiaFiltri: 'Cambia il testo cercato o togli un filtro.',
     tipoVuoto: 'Ancora nessun documento di questo tipo.',
     tipoVuotoInvito: 'Per caricare il primo usa «Nuovo documento».',
     vuoto: {
@@ -127,6 +127,9 @@ export const testiDocumenti = {
     caricata: 'Caricata da {{nome}} il {{data}}',
     scarica: 'Scarica {{nome}}',
     archiviato: 'Documento archiviato.',
+    // F-270: riepilogo del documento.
+    statoArchiviato: 'Archiviato',
+    versioneInVigore: 'In vigore',
     archivia: 'Archivia',
     ripristina: 'Ripristina',
     titoloCategorie: 'Categorie dei documenti',

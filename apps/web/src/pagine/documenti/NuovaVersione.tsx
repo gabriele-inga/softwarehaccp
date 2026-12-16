@@ -1,13 +1,16 @@
-import { Avviso, Pulsante } from '@haccp/ui';
-import { useState, type FormEvent } from 'react';
+import { Avviso } from '@haccp/ui';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNuovaVersione } from '../../api/documenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { InviaModulo } from '../accesso/comune.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CampoFileDocumento, fileDocumentoValido } from './comune.js';
 
-/** F-056: carica una nuova versione dello stesso documento (file, note, nuova scadenza). */
+/**
+ * F-056: carica una nuova versione dello stesso documento (file, note, nuova scadenza). F-270: nel
+ * pannello laterale.
+ */
 export function NuovaVersione({
   tenantId,
   documentoId,
@@ -30,8 +33,7 @@ export function NuovaVersione({
   const [scadenza, setScadenza] = useState('');
   const [tentato, setTentato] = useState(false);
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
+  function invia() {
     setTentato(true);
     if (!fileDocumentoValido(file)) return;
     salva.mutate(
@@ -49,45 +51,38 @@ export function NuovaVersione({
   }
 
   return (
-    <section
-      className="flex flex-col gap-3 rounded-lg border-2 border-accento bg-superficie p-4 shadow-scheda"
-      aria-label={t('nuovaVersione')}
+    <PannelloModulo
+      titolo={t('nuovaVersione')}
+      descrizione={t('spiegazioneVersione')}
+      onChiudi={onAnnulla}
+      onInvia={invia}
+      azione={t('salvaVersione')}
+      azioneInCorso={t('caricamento')}
+      inCorso={salva.isPending}
+      avviso={salva.error ? <AvvisoErrore errore={salva.error} /> : null}
     >
-      <h2 className="text-titolo-sezione">{t('nuovaVersione')}</h2>
-      <p className="text-sm text-neutro-600">{t('spiegazioneVersione')}</p>
       {conApprovazione ? (
         <Avviso tono="attenzione">
           <p>{t('spiegazioneApprovazione')}</p>
         </Avviso>
       ) : null}
-      <form noValidate onSubmit={invia} className="flex flex-col gap-4">
-        <CampoFileDocumento file={file} tentato={tentato} onFile={setFile} />
-        <Campo
-          etichetta={t('nuovaScadenza')}
-          type="date"
-          value={scadenza}
-          onChange={(e) => {
-            setScadenza(e.target.value);
-          }}
-        />
-        <Campo
-          etichetta={t('note')}
-          value={note}
-          maxLength={1000}
-          onChange={(e) => {
-            setNote(e.target.value);
-          }}
-        />
-        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-        <InviaModulo
-          inCorso={salva.isPending}
-          testo={t('salvaVersione')}
-          testoInCorso={t('caricamento')}
-        />
-        <Pulsante type="button" variante="fantasma" onClick={onAnnulla}>
-          {t('annulla')}
-        </Pulsante>
-      </form>
-    </section>
+      <CampoFileDocumento file={file} tentato={tentato} onFile={setFile} />
+      <Campo
+        etichetta={t('nuovaScadenza')}
+        type="date"
+        value={scadenza}
+        onChange={(e) => {
+          setScadenza(e.target.value);
+        }}
+      />
+      <Campo
+        etichetta={t('note')}
+        value={note}
+        maxLength={1000}
+        onChange={(e) => {
+          setNote(e.target.value);
+        }}
+      />
+    </PannelloModulo>
   );
 }

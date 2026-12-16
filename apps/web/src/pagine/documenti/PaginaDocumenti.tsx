@@ -14,8 +14,10 @@ import { puoScrivere } from '../../menu.js';
 import { CardTipi } from './CardTipi.js';
 import { ElencoDocumenti } from './ElencoDocumenti.js';
 import { ElencoTipo } from './ElencoTipo.js';
+import { NuovoDocumento } from './NuovoDocumento.js';
 import { Rinnovi } from './Rinnovi.js';
 import { Strumenti } from './Strumenti.js';
+import { senzaNuovo, TIPO_TUTTI } from './ricerca.js';
 import { contaPerTipo, schedeTipi, ultimiCaricati } from './tipi.js';
 
 const rotta = getRouteApi('/t/$tenantId/documenti');
@@ -108,6 +110,7 @@ export function PaginaDocumenti() {
   const { t } = useTranslation('documenti');
   const { tenantId } = rotta.useParams();
   const ricerca = rotta.useSearch();
+  const navigate = rotta.useNavigate();
   const { sede, sedi, caricate } = useSedeCorrente(tenantId);
   const contesto = useQuery(queryContesto(tenantId));
   const categorie = useQuery(queryCategorie(tenantId));
@@ -137,18 +140,33 @@ export function PaginaDocumenti() {
   const schede = schedeTipi(categorie.data?.categorie ?? [], documenti ?? []);
   const nomeSede = (sedeId: string) => sedi.find((s) => s.id === sedeId)?.nome;
 
+  // F-270: «Nuovo documento» sopra la pagina in cui si è; chiudendo si resta lì.
+  const nuovo =
+    ricerca.nuovo && scrive ? (
+      <NuovoDocumento
+        tenantId={tenantId}
+        categoriaIniziale={ricerca.tipo && ricerca.tipo !== TIPO_TUTTI ? ricerca.tipo : ''}
+        onChiudi={() => {
+          void navigate({ search: senzaNuovo, replace: true });
+        }}
+      />
+    ) : null;
+
   if (aperto)
     return (
-      <ElencoTipo
-        tenantId={tenantId}
-        ricerca={ricerca}
-        documenti={documenti}
-        schede={schede}
-        inAttesa={inAttesa}
-        errore={elenco.error ?? categorie.error}
-        scrive={scrive}
-        nomeSede={nomeSede}
-      />
+      <>
+        <ElencoTipo
+          tenantId={tenantId}
+          ricerca={ricerca}
+          documenti={documenti}
+          schede={schede}
+          inAttesa={inAttesa}
+          errore={elenco.error ?? categorie.error}
+          scrive={scrive}
+          nomeSede={nomeSede}
+        />
+        {nuovo}
+      </>
     );
 
   const { tutti } = contaPerTipo(documenti ?? []);
@@ -202,6 +220,7 @@ export function PaginaDocumenti() {
       {documenti ? (
         <UltimiCaricati tenantId={tenantId} documenti={documenti} nomeSede={nomeSede} />
       ) : null}
+      {nuovo}
     </ContenitorePagina>
   );
 }

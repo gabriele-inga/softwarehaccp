@@ -1,7 +1,7 @@
 /** E2E (F-023): la consulente demo vede i suoi clienti e passa da un'azienda all'altra. */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('I miei clienti: semaforo e cambio di azienda', async ({ page }) => {
+test('I miei clienti: semaforo e cambio di azienda', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('rossi@esempio.it');
@@ -14,7 +14,12 @@ test('I miei clienti: semaforo e cambio di azienda', async ({ page }) => {
   await page.getByRole('link', { name: 'I miei clienti' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'I miei clienti (2)' })).toBeVisible();
   const zafferano = page.getByRole('link', { name: 'Apri Zafferano Bistrot (demo)' });
-  await expect(zafferano).toContainText('2 punti da configurare');
+  // Su desktop i dati stanno nelle altre celle della riga, sul telefono dentro il collegamento.
+  const riga =
+    info.project.name === 'mobile'
+      ? zafferano
+      : page.getByRole('row').filter({ has: page.getByText('Zafferano Bistrot (demo)') });
+  await expect(riga).toContainText('2 punti da configurare');
   await zafferano.click();
   await expect(page).not.toHaveURL(new RegExp(demo.tenantId));
   await expect(page.getByLabel('Azienda').locator('option:checked')).toHaveText(

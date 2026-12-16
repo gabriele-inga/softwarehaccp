@@ -21,6 +21,8 @@ export interface RicercaDocumenti {
   scadenza?: FiltroScadenza;
   /** Solo i documenti dell'azienda (non quelli della sede). */
   aziendali?: true;
+  /** F-270: il pannello «Nuovo documento» aperto sopra la pagina. Non è un filtro. */
+  nuovo?: true;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,9 +46,10 @@ export function ricercaDocumenti(search: Record<string, unknown>): RicercaDocume
     ...(scadenza ? { scadenza } : {}),
     ...(aziendali ? { aziendali: true as const } : {}),
   };
+  const nuovo = search['nuovo'] === true ? { nuovo: true as const } : {};
   if (typeof tipo === 'string' && (tipo === TIPO_TUTTI || UUID.test(tipo)))
-    return { tipo, ...filtri };
-  return Object.keys(filtri).length > 0 ? { tipo: TIPO_TUTTI, ...filtri } : {};
+    return { tipo, ...filtri, ...nuovo };
+  return Object.keys(filtri).length > 0 ? { tipo: TIPO_TUTTI, ...filtri, ...nuovo } : nuovo;
 }
 
 /**
@@ -67,3 +70,7 @@ export function conFiltri(
     ...(aziendali ? { aziendali: true as const } : {}),
   };
 }
+
+/** La stessa pagina senza il pannello «Nuovo documento». */
+export const senzaNuovo = (prima: RicercaDocumenti): RicercaDocumenti =>
+  ricercaDocumenti({ ...prima, nuovo: undefined });
