@@ -8,14 +8,14 @@ import {
   type MisureFormato,
   type TipoFormatoStampa,
 } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import { Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryFormatiStampa, useSalvaFormatoStampa } from '../../api/etichette-interne.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { AvvisoOk } from '../accesso/comune.js';
 
 /**
  * F-145: formati di stampa delle etichette (fogli a più etichette e rotoli). La stampa la fa il
@@ -23,8 +23,6 @@ import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
  * tablet e con le stampanti di etichette tramite il loro driver o la loro app di stampa.
  */
 
-const classeSelect =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
 const chiaveScelta = (tenantId: string) => `haccp:formato-etichette:${tenantId}`;
 
 /** Ultimo formato scelto su questo dispositivo ('' = A4 a due colonne). */
@@ -68,12 +66,11 @@ export function SceltaFormato({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-medium">
+      <label htmlFor={id} className="font-medium md:text-sm">
         {t('formato')}
       </label>
-      <select
+      <Selezione
         id={id}
-        className={classeSelect}
         value={formati.some((f) => f.id === valore) ? valore : ''}
         aria-describedby={`${id}-aiuto`}
         onChange={(e) => {
@@ -86,8 +83,8 @@ export function SceltaFormato({
             {t('voceFormato', { nome: f.nome })}
           </option>
         ))}
-      </select>
-      <p id={`${id}-aiuto`} className="text-sm text-neutro-700">
+      </Selezione>
+      <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
         {formati.length === 0 ? t('nessunFormato') : t('aiutoFormato')}
       </p>
     </div>
@@ -215,27 +212,31 @@ const VUOTO: Testi = {
 };
 
 /** F-145: formati dell'azienda, per chi configura i registri (`config_registri`). */
-export function GestioneFormati({ tenantId }: { tenantId: string }) {
+export function GestioneFormati({
+  tenantId,
+  onModificato,
+}: {
+  tenantId: string;
+  /** F-270: modulo con misure non salvate, per la conferma alla chiusura del pannello. */
+  onModificato: (modificato: boolean) => void;
+}) {
   const { t } = useTranslation('formatiStampa');
   const q = useQuery(queryFormatiStampa(tenantId, true));
   const salva = useSalvaFormatoStampa(tenantId);
   const [modifica, setModifica] = useState<FormatoStampa | 'nuovo' | null>(null);
   return (
-    <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
-      aria-labelledby="titolo-formati"
-    >
-      <h2 id="titolo-formati" className="text-lg font-semibold">
+    <section className="flex min-w-0 flex-col gap-3" aria-labelledby="titolo-formati">
+      <h3 id="titolo-formati" className="text-titolo-scheda">
         {t('gestione.titolo')}
-      </h2>
-      <p className="text-sm text-neutro-700">{t('gestione.spiegazione')}</p>
+      </h3>
+      <p className="text-sm text-neutro-600">{t('gestione.spiegazione')}</p>
       {q.error ? <AvvisoErrore errore={q.error} /> : null}
       {salva.error && modifica === null ? <AvvisoErrore errore={salva.error} /> : null}
       {q.data && q.data.formati.length === 0 ? <p>{t('gestione.nessuno')}</p> : null}
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col divide-y divide-primario/10 empty:hidden">
         {q.data?.formati.map((f) => (
-          <li key={f.id} className="flex flex-wrap items-center gap-2">
-            <span className="grow">
+          <li key={f.id} className="flex flex-wrap items-center gap-2 py-1.5">
+            <span className="min-w-48 flex-1 text-sm">
               {t('gestione.voce', {
                 nome: f.nome,
                 tipo: t(`gestione.tipi.${f.tipo}`),
@@ -247,6 +248,7 @@ export function GestioneFormati({ tenantId }: { tenantId: string }) {
             <Pulsante
               type="button"
               variante="secondario"
+              dimensione="compatto"
               aria-label={t('gestione.modificaDi', { nome: f.nome })}
               onClick={() => {
                 salva.reset();
@@ -257,7 +259,11 @@ export function GestioneFormati({ tenantId }: { tenantId: string }) {
             </Pulsante>
             <Pulsante
               type="button"
-              variante="secondario"
+              variante="fantasma"
+              dimensione="compatto"
+              aria-label={t(f.attivo ? 'gestione.disattivaDi' : 'gestione.riattivaDi', {
+                nome: f.nome,
+              })}
               disabled={salva.isPending}
               onClick={() => {
                 salva.mutate({ id: f.id, dati: { attivo: !f.attivo } });
@@ -271,6 +277,7 @@ export function GestioneFormati({ tenantId }: { tenantId: string }) {
       {modifica === null ? (
         <Pulsante
           type="button"
+          variante="secondario"
           className="self-start"
           onClick={() => {
             salva.reset();
@@ -288,11 +295,16 @@ export function GestioneFormati({ tenantId }: { tenantId: string }) {
           onSalva={(id, dati) => {
             salva.mutate(id === null ? { id: null, dati } : { id, dati }, {
               onSuccess: () => {
+                onModificato(false);
                 setModifica(null);
               },
             });
           }}
+          onModificato={() => {
+            onModificato(true);
+          }}
           onAnnulla={() => {
+            onModificato(false);
             setModifica(null);
           }}
         />
@@ -307,12 +319,14 @@ function ModuloFormato({
   inCorso,
   errore,
   onSalva,
+  onModificato,
   onAnnulla,
 }: {
   iniziale: FormatoStampa | null;
   inCorso: boolean;
   errore: Error | null;
   onSalva: (id: string | null, dati: MisureFormato & { nome: string }) => void;
+  onModificato: () => void;
   onAnnulla: () => void;
 }) {
   const { t } = useTranslation('formatiStampa');
@@ -379,15 +393,19 @@ function ModuloFormato({
     />
   );
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
+    <form
+      noValidate
+      onSubmit={invia}
+      onChange={onModificato}
+      className="flex flex-col gap-3 rounded-md bg-primario/5 p-3"
+    >
       {iniziale ? null : (
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-modello`} className="font-medium">
+          <label htmlFor={`${id}-modello`} className="font-medium md:text-sm">
             {t('gestione.modello')}
           </label>
-          <select
+          <Selezione
             id={`${id}-modello`}
-            className={classeSelect}
             defaultValue=""
             onChange={(e) => {
               const m = MODELLI_FORMATO_STAMPA.find((x) => x.codice === e.target.value);
@@ -403,7 +421,7 @@ function ModuloFormato({
                 {m.nome}
               </option>
             ))}
-          </select>
+          </Selezione>
         </div>
       )}
       <Campo
@@ -417,13 +435,15 @@ function ModuloFormato({
         }}
       />
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-medium">{t('gestione.tipo')}</legend>
+        <legend className="font-medium md:text-sm">{t('gestione.tipo')}</legend>
         {TIPI_FORMATO_STAMPA.map((x) => (
-          <label key={x} className="flex min-h-tocco items-center gap-2">
+          <label
+            key={x}
+            className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm"
+          >
             <input
               type="radio"
               name={`${id}-tipo`}
-              className="size-5"
               checked={tipo === x}
               onChange={() => {
                 setTipo(x);
@@ -433,24 +453,26 @@ function ModuloFormato({
           </label>
         ))}
       </fieldset>
-      {campo('etichettaLarghezzaMm', t('gestione.etichettaLarghezza'))}
-      {campo('etichettaAltezzaMm', t('gestione.etichettaAltezza'))}
-      {rotolo ? (
-        <p className="text-sm text-neutro-700">{t('gestione.aiutoRotolo')}</p>
-      ) : (
-        <>
-          {campo('paginaLarghezzaMm', t('gestione.paginaLarghezza'))}
-          {campo('paginaAltezzaMm', t('gestione.paginaAltezza'))}
-          {campo('colonne', t('gestione.colonne'), true)}
-          {campo('righe', t('gestione.righe'), true)}
-          {campo('spazioColonneMm', t('gestione.spazioColonne'))}
-          {campo('spazioRigheMm', t('gestione.spazioRighe'))}
-        </>
-      )}
-      {campo('margineAltoMm', t('gestione.margineAlto'))}
-      {campo('margineSinistroMm', t('gestione.margineSinistro'))}
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+        {campo('etichettaLarghezzaMm', t('gestione.etichettaLarghezza'))}
+        {campo('etichettaAltezzaMm', t('gestione.etichettaAltezza'))}
+        {rotolo ? (
+          <p className="text-sm text-neutro-600 sm:col-span-2">{t('gestione.aiutoRotolo')}</p>
+        ) : (
+          <>
+            {campo('paginaLarghezzaMm', t('gestione.paginaLarghezza'))}
+            {campo('paginaAltezzaMm', t('gestione.paginaAltezza'))}
+            {campo('colonne', t('gestione.colonne'), true)}
+            {campo('righe', t('gestione.righe'), true)}
+            {campo('spazioColonneMm', t('gestione.spazioColonne'))}
+            {campo('spazioRigheMm', t('gestione.spazioRighe'))}
+          </>
+        )}
+        {campo('margineAltoMm', t('gestione.margineAlto'))}
+        {campo('margineSinistroMm', t('gestione.margineSinistro'))}
+      </div>
       {problemi.length > 0 ? (
-        <ul role="alert" className="list-disc pl-5 text-stato-critico">
+        <ul role="alert" className="list-disc pl-5 text-sm text-tono-critico">
           {problemi.map((p) => (
             <li key={p.codice}>{t(`gestione.problemi.${p.codice}`)}</li>
           ))}
@@ -458,11 +480,9 @@ function ModuloFormato({
       ) : null}
       {errore ? <AvvisoErrore errore={errore} /> : null}
       <div className="flex flex-wrap gap-2">
-        <InviaModulo
-          inCorso={inCorso}
-          testo={t('gestione.salva')}
-          testoInCorso={t('gestione.salvataggio')}
-        />
+        <Pulsante type="submit" disabled={inCorso}>
+          {inCorso ? t('gestione.salvataggio') : t('gestione.salva')}
+        </Pulsante>
         <Pulsante type="button" variante="secondario" onClick={onAnnulla}>
           {t('gestione.annulla')}
         </Pulsante>

@@ -13,13 +13,13 @@ test('Contaminazione crociata: elenco demo, pulizia richiesta, nuova coppia', as
   await expect(
     page.getByRole('heading', { level: 1, name: 'Contaminazione crociata' }),
   ).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Farina → Piatti senza glutine' })).toBeVisible();
+  await expect(page.getByText('Farina → Piatti senza glutine', { exact: true })).toBeVisible();
   // F-323: prodotto di pulizia collegato nei dati demo, con dosaggio dalla sua scheda.
   await expect(page.getByText(/Prodotto: Sanificante \(demo\)/)).toBeVisible();
   await page.getByRole('button', { name: 'Nuova coppia' }).click();
   await page.getByLabel('Sorgente').fill('Frutta secca');
   await page.getByLabel('Destinazione').fill('Dolci senza frutta a guscio');
-  await page.getByLabel('Tipo').selectOption({ label: 'Allergene → altro' });
+  await page.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Allergene → altro' });
   await page.getByLabel('Frutta a guscio', { exact: true }).check();
   await page.getByLabel('Separazione spaziale').check();
   await page.getByRole('button', { name: 'Salva' }).click();
@@ -27,6 +27,6 @@ test('Contaminazione crociata: elenco demo, pulizia richiesta, nuova coppia', as
   await page.getByLabel('Contenitori dedicati').check();
   await page.getByRole('button', { name: 'Salva' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Frutta secca → Dolci senza frutta a guscio' }),
+    page.getByText('Frutta secca → Dolci senza frutta a guscio', { exact: true }),
   ).toBeVisible();
 });

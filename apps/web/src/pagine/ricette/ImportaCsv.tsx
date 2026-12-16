@@ -1,114 +1,200 @@
-import { Pulsante } from '@haccp/ui';
-import { useId, useState } from 'react';
+import { csvRicette, csvSchede } from '@haccp/shared';
+import { BarraPannello, CorpoPannello, PannelloLaterale, Pulsante } from '@haccp/ui';
+import { FileDown, Upload } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { urlEsportaCsv, useImportaCsv, type OggettoCsv } from '../../api/csv-ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
+import type { Azione } from '../../componenti/elenco/azioni.js';
+import { useTestiPannello } from '../../componenti/elenco/PannelloModulo.js';
+import { AvvisoOk } from '../accesso/comune.js';
 
 /**
- * F-312: export CSV e import in due passi (controllo del file, poi conferma). Le righe già
- * presenti si aggiornano solo con la casella «sovrascrivi»; una riga errata blocca tutto.
+ * F-312/F-270: «Scarica CSV» e «Importa da CSV» per la barra strumenti, con il pannello
+ * dell'importazione da montare nella pagina. Chi non può scrivere ha solo lo scaricamento.
  */
-export function ImportaCsv({
+export function useCsvRicette(
+  tenantId: string,
+  oggetto: OggettoCsv,
+  scrive: boolean,
+): {
+  azioni: Azione[];
+  /** Conferma dell'ultima importazione, da mettere sotto la barra. */
+  esito: ReactNode;
+  pannello: ReactNode;
+} {
+  const { t } = useTranslation('csvRicette');
+  const { t: tAnteprima } = useTranslation('anteprima');
+  const [aperto, setAperto] = useState(false);
+  const [fatto, setFatto] = useState<string | null>(null);
+  return {
+    azioni: [
+      {
+        id: 'csv',
+        Icona: FileDown,
+        etichetta: t('scarica'),
+        nome: t(oggetto === 'materie' ? 'esportaMaterie' : 'esportaRicette'),
+        spiegazione: t('spiegazioneScarica'),
+        // F-237: il CSV si apre nel visualizzatore, da cui si scarica per modificarlo.
+        file: sorgenteUrl(
+          tAnteprima(oggetto === 'materie' ? 'nomi.schedeMaterie' : 'nomi.ricette'),
+          urlEsportaCsv(tenantId, oggetto),
+        ),
+      },
+      ...(scrive
+        ? [
+            {
+              id: 'importa',
+              Icona: Upload,
+              etichetta: t('importaDa'),
+              spiegazione: t('spiegazioneImporta'),
+              onScegli: () => {
+                setFatto(null);
+                setAperto(true);
+              },
+            },
+          ]
+        : []),
+    ],
+    esito: fatto ? <AvvisoOk>{fatto}</AvvisoOk> : null,
+    pannello: aperto ? (
+      <ImportaCsv
+        tenantId={tenantId}
+        oggetto={oggetto}
+        onChiudi={() => {
+          setAperto(false);
+        }}
+        onImportato={(messaggio) => {
+          setAperto(false);
+          setFatto(messaggio);
+        }}
+      />
+    ) : null,
+  };
+}
+
+/**
+ * F-312: import in due passi (controllo del file, poi conferma). Le righe già presenti si
+ * aggiornano solo con la casella «sovrascrivi»; una riga errata blocca tutto. Dopo il controllo il
+ * pannello resta aperto con l'esito riga per riga; dopo la conferma si chiude.
+ */
+function ImportaCsv({
   tenantId,
   oggetto,
-  scrive,
+  onChiudi,
+  onImportato,
 }: {
   tenantId: string;
   oggetto: OggettoCsv;
-  scrive: boolean;
+  onChiudi: () => void;
+  onImportato: (messaggio: string) => void;
 }) {
   const { t } = useTranslation('csvRicette');
-  const { t: tAnteprima } = useTranslation('anteprima');
-  const id = useId();
+  const tBarra = useTranslation('barraStrumenti').t;
+  const testi = useTestiPannello();
   const [testo, setTesto] = useState<string | null>(null);
   const [sovrascrivi, setSovrascrivi] = useState(false);
   const importa = useImportaCsv(tenantId, oggetto);
   const esito = importa.data;
   const conErrori =
     !!esito && (esito.errori.length > 0 || esito.righe.some((r) => r.errori.length > 0));
+  const pronto = !!esito && !esito.applicato && !conErrori;
   const prova = (conferma: boolean) => {
-    if (testo !== null) importa.mutate({ csv: testo, conferma, sovrascrivi });
+    if (testo === null) return;
+    importa.mutate(
+      { csv: testo, conferma, sovrascrivi },
+      {
+        onSuccess: (e) => {
+          if (e.applicato)
+            onImportato(
+              t('fatto', { create: e.create, aggiornate: e.aggiornate, saltate: e.saltate }),
+            );
+        },
+      },
+    );
   };
+  const modello = oggetto === 'materie' ? csvSchede([]) : csvRicette([]);
   return (
-    <section
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
-      aria-labelledby={`${id}-titolo`}
+    <PannelloLaterale
+      aperto
+      onChiudi={onChiudi}
+      titolo={t(oggetto === 'materie' ? 'titoloMaterie' : 'titoloRicette')}
+      descrizione={t('spiegazioneImporta')}
+      testi={testi}
     >
-      <h2 id={`${id}-titolo`} className="text-lg font-semibold">
-        {t('titolo')}
-      </h2>
-      {/* F-237: il CSV si apre nel visualizzatore, da cui si scarica per modificarlo. */}
-      <ApriFile
-        sorgente={sorgenteUrl(
-          tAnteprima(oggetto === 'materie' ? 'nomi.schedeMaterie' : 'nomi.ricette'),
-          urlEsportaCsv(tenantId, oggetto),
-        )}
-        className="min-h-tocco content-center self-start text-left underline"
-      >
-        {oggetto === 'materie' ? t('esportaMaterie') : t('esportaRicette')}
-      </ApriFile>
-      {scrive ? (
-        <>
+      <CorpoPannello>
+        <label className="flex flex-col gap-1">
+          <span className="font-medium md:text-sm">{t('file')}</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="min-h-tocco md:min-h-controllo"
+            data-autofocus=""
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              importa.reset();
+              if (!f) {
+                setTesto(null);
+                return;
+              }
+              void f.text().then(setTesto);
+            }}
+          />
+        </label>
+        <label className="flex min-h-tocco items-center gap-2.5 md:min-h-controllo md:text-sm">
+          <input
+            type="checkbox"
+            checked={sovrascrivi}
+            onChange={(e) => {
+              setSovrascrivi(e.target.checked);
+              importa.reset();
+            }}
+          />
+          <span>{t('sovrascrivi')}</span>
+        </label>
+        {esito && !esito.applicato ? <Esito esito={esito} sovrascrivi={sovrascrivi} /> : null}
+        <section className="flex flex-col items-start gap-1 border-t border-primario/10 pt-4">
+          <h3 className="text-titolo-scheda">{t('colonne')}</h3>
           <p className="text-sm text-neutro-700">
             {oggetto === 'materie' ? t('spiegazioneMaterie') : t('spiegazioneRicette')}
           </p>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">{t('file')}</span>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              className="min-h-tocco"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                importa.reset();
-                if (!f) {
-                  setTesto(null);
-                  return;
-                }
-                void f.text().then(setTesto);
-              }}
-            />
-          </label>
-          <label className="flex min-h-tocco items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={sovrascrivi}
-              onChange={(e) => {
-                setSovrascrivi(e.target.checked);
-                importa.reset();
-              }}
-            />
-            <span>{t('sovrascrivi')}</span>
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <Pulsante
-              variante="secondario"
-              disabled={testo === null || importa.isPending}
-              onClick={() => {
-                prova(false);
-              }}
-            >
-              {importa.isPending ? t('inCorso') : t('anteprima')}
-            </Pulsante>
-            {esito && !esito.applicato && !conErrori ? (
-              <Pulsante
-                disabled={importa.isPending}
-                onClick={() => {
-                  prova(true);
-                }}
-              >
-                {t('conferma')}
-              </Pulsante>
-            ) : null}
-          </div>
-          {importa.error ? <AvvisoErrore errore={importa.error} /> : null}
-          {esito ? <Esito esito={esito} sovrascrivi={sovrascrivi} /> : null}
-        </>
-      ) : null}
-    </section>
+          {/* Solo l'intestazione: nasce nel browser, non c'è nulla da chiedere al server. */}
+          <a
+            href={`data:text/csv;charset=utf-8,${encodeURIComponent(modello)}`}
+            download={t(`fileModello.${oggetto}`)}
+            className="inline-flex min-h-tocco items-center gap-2 text-sm font-medium text-accento underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accento md:min-h-controllo"
+          >
+            <FileDown aria-hidden="true" className="size-4" />
+            {t('modello')}
+          </a>
+        </section>
+      </CorpoPannello>
+      <BarraPannello
+        annulla={tBarra('pannello.annulla')}
+        avviso={importa.error ? <AvvisoErrore errore={importa.error} /> : null}
+      >
+        {pronto ? (
+          <Pulsante
+            disabled={importa.isPending}
+            onClick={() => {
+              prova(true);
+            }}
+          >
+            {t('conferma')}
+          </Pulsante>
+        ) : (
+          <Pulsante
+            disabled={testo === null || importa.isPending}
+            onClick={() => {
+              prova(false);
+            }}
+          >
+            {importa.isPending ? t('inCorso') : t('anteprima')}
+          </Pulsante>
+        )}
+      </BarraPannello>
+    </PannelloLaterale>
   );
 }
 
@@ -122,29 +208,22 @@ function Esito({
   const { t } = useTranslation('csvRicette');
   if (esito.errori.length > 0)
     return (
-      <p role="alert" className="text-stato-critico">
+      <p role="alert" className="text-sm font-medium text-tono-critico">
         {t('erroriFile')} {esito.errori.join('; ')}
-      </p>
-    );
-  if (esito.applicato)
-    return (
-      <p role="status" className="rounded-md bg-stato-ok-sfondo px-3 py-2">
-        {t('fatto', {
-          create: esito.create,
-          aggiornate: esito.aggiornate,
-          saltate: esito.saltate,
-        })}
       </p>
     );
   const conErrori = esito.righe.some((r) => r.errori.length > 0);
   return (
-    <div className="flex flex-col gap-2">
-      <p role="status" className={conErrori ? 'font-medium text-stato-critico' : ''}>
+    <section className="flex flex-col gap-2" aria-label={t('righe')}>
+      <p
+        role="status"
+        className={conErrori ? 'text-sm font-medium text-tono-critico' : 'text-sm font-medium'}
+      >
         {conErrori ? t('conErrori') : t('pronto', { n: esito.righe.length })}
       </p>
-      <ul className="flex flex-col gap-1 text-sm">
+      <ul className="flex flex-col divide-y divide-primario/10 text-sm">
         {esito.righe.map((r) => (
-          <li key={r.riga} className={r.errori.length > 0 ? 'text-stato-critico' : ''}>
+          <li key={r.riga} className={r.errori.length > 0 ? 'py-1.5 text-tono-critico' : 'py-1.5'}>
             {t('riga', { riga: r.riga })}: <strong>{r.nome || '—'}</strong> (
             {r.stato === 'nuova'
               ? t('nuova')
@@ -155,6 +234,6 @@ function Esito({
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }

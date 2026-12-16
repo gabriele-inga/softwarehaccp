@@ -4,7 +4,7 @@
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Allergeni: matrice delle ricette e dati incompleti', async ({ page }) => {
+test('Allergeni: matrice delle ricette e dati incompleti', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -27,6 +27,8 @@ test('Allergeni: matrice delle ricette e dati incompleti', async ({ page }) => {
   const matrice = page.getByRole('table');
   await expect(matrice.getByText('Pizza margherita (demo) (dati incompleti)')).toBeVisible();
   await expect(page.getByLabel('Pizza margherita (demo), Latte: contiene')).toHaveText('X');
+  // F-270: sul telefono il filtro sta nel pannellino «Filtri» della barra.
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Filtri' }).click();
   await page.getByLabel('Mostra').selectOption({ label: 'Solo semilavorati' });
   await expect(matrice.getByText('Pizza margherita (demo) (dati incompleti)')).toHaveCount(0);
 });
@@ -39,14 +41,16 @@ test('Allergeni (F-320): cartello del menu demo con versione', async ({ page }) 
   await page.getByRole('button', { name: 'Accedi' }).click();
   await page.waitForURL(/\/t\//);
   await page.goto(`/t/${demo.tenantId}/allergeni`);
-  const carta = page.getByRole('listitem').filter({
-    has: page.getByRole('heading', { name: 'Carta della pizzeria (demo)' }),
-  });
+  // F-270: i menu sono la seconda vista della pagina; i piatti con gli allergeni nel pannello.
+  await page.getByRole('button', { name: 'Menu e cartelli' }).click();
+  await page.getByRole('button', { name: 'Apri il menu Carta della pizzeria (demo)' }).click();
+  const carta = page.getByRole('dialog', { name: 'Carta della pizzeria (demo)' });
   await expect(carta.getByText(/Mozzarella senza lattosio su richiesta/)).toBeVisible();
-  await carta
+  await carta.getByRole('button', { name: 'Chiudi' }).click();
+  await page
     .getByRole('button', { name: 'Cartello allergeni di Carta della pizzeria (demo) (PDF)' })
     .click();
   // Senza worker negli E2E: si verifica la richiesta, che fissa la versione stampata.
-  await expect(carta.getByRole('status')).toHaveText('PDF in preparazione…');
-  await expect(carta.getByText(/^Versione \d+ stampata il/)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'PDF in preparazione…' })).toBeVisible();
+  await expect(page.getByText(/^Versione \d+ stampata il/).first()).toBeVisible();
 });

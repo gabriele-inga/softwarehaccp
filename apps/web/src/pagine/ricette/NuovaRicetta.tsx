@@ -1,0 +1,68 @@
+import { TIPI_RICETTA, type Ricetta, type TipoRicetta } from '@haccp/shared';
+import { Selezione } from '@haccp/ui';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useRicette } from '../../api/ricette.js';
+import { Campo } from '../../componenti/Campo.js';
+import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { ErroreRicetta } from './ErroreRicetta.js';
+
+/** F-142/F-270: nome e tipo; poi si apre la ricetta per gli ingredienti. */
+export function NuovaRicetta({
+  tenantId,
+  nomi,
+  onChiudi,
+  onCreata,
+}: {
+  tenantId: string;
+  nomi: Map<string, string>;
+  onChiudi: () => void;
+  onCreata: (r: Ricetta) => void;
+}) {
+  const { t } = useTranslation('ricette');
+  const { crea } = useRicette(tenantId);
+  const [nome, setNome] = useState('');
+  const [tipo, setTipo] = useState<TipoRicetta>('prodotto');
+  const [tentato, setTentato] = useState(false);
+  return (
+    <PannelloModulo
+      titolo={t('nuova')}
+      descrizione={t('nuovaDescrizione')}
+      onChiudi={onChiudi}
+      onInvia={() => {
+        setTentato(true);
+        if (nome.trim()) crea.mutate({ nome: nome.trim(), tipo }, { onSuccess: onCreata });
+      }}
+      azione={t('crea')}
+      azioneInCorso={t('salvataggio')}
+      inCorso={crea.isPending}
+      avviso={crea.error ? <ErroreRicetta errore={crea.error} nomi={nomi} /> : null}
+    >
+      <Campo
+        data-autofocus=""
+        etichetta={t('nome')}
+        value={nome}
+        errori={tentato && !nome.trim() ? [t('erroreNome')] : undefined}
+        onChange={(e) => {
+          setNome(e.target.value);
+        }}
+      />
+      <label className="flex flex-col gap-1">
+        <span className="font-medium md:text-sm">{t('tipo')}</span>
+        <Selezione
+          value={tipo}
+          onChange={(e) => {
+            setTipo(e.target.value as TipoRicetta);
+          }}
+        >
+          {TIPI_RICETTA.map((x) => (
+            <option key={x} value={x}>
+              {t(`tipi.${x}`)}
+            </option>
+          ))}
+        </Selezione>
+      </label>
+      <p className="text-sm text-neutro-600">{t('aiutoTipo')}</p>
+    </PannelloModulo>
+  );
+}

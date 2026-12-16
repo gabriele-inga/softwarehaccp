@@ -61,6 +61,13 @@ import { PaginaContaminazione } from './pagine/contaminazione/PaginaContaminazio
 import { PaginaEtichetteInterne } from './pagine/etichette-interne/PaginaEtichetteInterne.js';
 import { PaginaDurataInterna } from './pagine/ricette/PaginaDurataInterna.js';
 import { PaginaGiacenze } from './pagine/giacenze/PaginaGiacenze.js';
+import {
+  ricercaAllergeni,
+  ricercaContaminazioni,
+  ricercaGiacenze,
+  ricercaRicette,
+  ricercaSchedeMaterie,
+} from './pagine/ricette/ricerca.js';
 import { PaginaSchedaProdotto } from './pagine/ricette/PaginaSchedaProdotto.js';
 import { PaginaEtichetta } from './pagine/etichette/PaginaEtichetta.js';
 import { PaginaImpaginazioneEtichetta } from './pagine/etichette/PaginaImpaginazioneEtichetta.js';
@@ -565,6 +572,7 @@ const ricette = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/ricette',
   component: PaginaRicette,
+  validateSearch: ricercaRicette, // F-270
 });
 const archivioDdt = createRoute({
   getParentRoute: () => tenant,
@@ -843,18 +851,21 @@ const schedeMaterie = createRoute({
   getParentRoute: () => tenant,
   path: '/impostazioni/schede-materie',
   component: PaginaSchedeMaterie,
+  validateSearch: ricercaSchedeMaterie, // F-270
 });
 // F-303: matrice degli allergeni delle ricette.
 const matriceAllergeni = createRoute({
   getParentRoute: () => tenant,
   path: '/allergeni',
   component: PaginaMatriceAllergeni,
+  validateSearch: ricercaAllergeni, // F-270
 });
 // F-321: matrice della contaminazione crociata della sede.
 const contaminazione = createRoute({
   getParentRoute: () => tenant,
   path: '/contaminazione',
   component: PaginaContaminazione,
+  validateSearch: ricercaContaminazioni, // F-270
 });
 // F-322: scheda del prodotto finito per il piano e il manuale.
 const schedaProdotto = createRoute({
@@ -906,6 +917,7 @@ const giacenze = createRoute({
   getParentRoute: () => tenant,
   path: '/giacenze',
   component: PaginaGiacenze,
+  validateSearch: ricercaGiacenze, // F-270
 });
 
 // F-224: contenitori dei rifiuti e registro degli svuotamenti.

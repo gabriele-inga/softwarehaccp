@@ -1,299 +1,257 @@
-import { ALLERGENI_UE, type MenuAllergeni as Menu } from '@haccp/shared';
-import { Pulsante } from '@haccp/ui';
+import type { MenuAllergeni as Menu } from '@haccp/shared';
+import { Avviso, Badge } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { FileText, Pencil, Power, PowerOff, ScrollText, TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryMenuAllergeni, useSalvaMenuAllergeni } from '../../api/allergeni.js';
-import { queryRicette } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { Campo } from '../../componenti/Campo.js';
-import { ScaricaPdf } from '../../componenti/ScaricaPdf.js';
-
-const classeSelect =
-  'min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3';
-const nomi = new Map<string, string>(ALLERGENI_UE.map((a) => [a.codice, a.nome]));
-const elenco = (c: readonly string[]) => c.map((x) => nomi.get(x) ?? x).join(', ');
-
-interface Voce {
-  ricettaId: string;
-  sostituzioni: string;
-}
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniRiga, type Azione } from '../../componenti/elenco/azioni.js';
+import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
+import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
+import {
+  AttesaElenco,
+  classeApriInTabella,
+  ElencoVuoto,
+  TabellaElenco,
+} from '../../componenti/elenco/TabellaElenco.js';
+import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
+import { IllustrazioneStampa } from '../../componenti/illustrazioni/index.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { contiene } from '../lotti/ricerca.js';
+import { DettaglioMenu } from './DettaglioMenu.js';
+import { EditorMenu } from './EditorMenu.js';
 
 /**
  * F-320: menu (carta, banco, vetrina) con il cartello e la scheda allergeni in PDF, con data e
- * versione. Gli allergeni vengono dalle ricette; quando cambiano il menu va ristampato.
+ * versione. Gli allergeni vengono dalle ricette; quando cambiano il menu va ristampato. F-270:
+ * elenco con i PDF nella riga; i piatti con i loro allergeni nel pannello.
  */
 export function MenuAllergeni({
   tenantId,
   scrive,
   esporta,
+  nuovo,
+  onNuovoChiuso,
 }: {
   tenantId: string;
   scrive: boolean;
   esporta: boolean;
+  /** «Nuovo menu» premuto nell'intestazione della pagina. */
+  nuovo: boolean;
+  onNuovoChiuso: () => void;
 }) {
   const { t } = useTranslation('allergeni');
   const menu = useQuery(queryMenuAllergeni(tenantId));
-  const [modifica, setModifica] = useState<Menu | 'nuovo' | null>(null);
   const salva = useSalvaMenuAllergeni(tenantId);
-  const elencoMenu = menu.data?.menu ?? [];
-  return (
-    <section className="flex flex-col gap-3" aria-labelledby="titolo-menu-allergeni">
-      <h2 id="titolo-menu-allergeni" className="text-xl font-bold">
-        {t('menu.titolo')}
-      </h2>
-      <p className="text-neutro-700">{t('menu.spiegazione')}</p>
-      {menu.error ? <AvvisoErrore errore={menu.error} /> : null}
-      {menu.data && elencoMenu.length === 0 ? <p>{t('menu.nessuno')}</p> : null}
-      {scrive && modifica === null ? (
-        <Pulsante
-          className="self-start"
-          onClick={() => {
-            setModifica('nuovo');
-          }}
-        >
-          {t('menu.nuovo')}
-        </Pulsante>
-      ) : null}
-      {modifica !== null ? (
-        <EditorMenu
-          tenantId={tenantId}
-          iniziale={modifica === 'nuovo' ? null : modifica}
-          chiudi={() => {
-            setModifica(null);
-          }}
-        />
-      ) : null}
-      <ul className="flex flex-col gap-3">
-        {elencoMenu.map((m) => (
-          <li key={m.id} className="flex flex-col gap-2 rounded-lg bg-superficie p-4">
-            <h3 className="text-lg font-semibold">
-              {m.attivo ? m.nome : t('menu.disattivato', { nome: m.nome })}
-            </h3>
-            <p className="text-sm text-neutro-700">
-              {m.stampatoIl
-                ? t('menu.versione', {
-                    n: m.versione,
-                    data: new Date(m.stampatoIl).toLocaleDateString('it-IT'),
-                  })
-                : t('menu.maiStampato')}
-            </p>
-            {m.daRistampare ? (
-              <p className="font-medium text-stato-critico" role="status">
-                {t('menu.daRistampare')}
-              </p>
-            ) : null}
-            {m.piatti.length === 0 ? <p className="text-sm">{t('menu.vuoto')}</p> : null}
-            <ul className="flex flex-col gap-1 text-sm">
-              {m.piatti.map((p) => (
-                <li key={p.ricettaId}>
-                  <strong>{p.completo ? p.nome : t('incompleta', { nome: p.nome })}</strong>
-                  {': '}
-                  {p.contiene.length > 0 ? elenco(p.contiene) : t('menu.nessunAllergene')}
-                  {p.tracce.length > 0
-                    ? ` · ${t('menu.tracce', { elenco: elenco(p.tracce) })}`
-                    : ''}
-                  {p.sostituzioni ? ` · ${t('menu.sostituzioni', { testo: p.sostituzioni })}` : ''}
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap gap-4">
-              {esporta ? (
-                <>
-                  <ScaricaPdf
-                    tenantId={tenantId}
-                    richiesta={{
-                      tipo: 'allergeni_menu',
-                      menuId: m.id,
-                      formatoAllergeni: 'cartello',
-                    }}
-                    etichetta={t('menu.cartello')}
-                    etichettaAccessibile={t('menu.cartelloDi', { nome: m.nome })}
-                  />
-                  <ScaricaPdf
-                    tenantId={tenantId}
-                    richiesta={{ tipo: 'allergeni_menu', menuId: m.id, formatoAllergeni: 'scheda' }}
-                    etichetta={t('menu.scheda')}
-                    etichettaAccessibile={t('menu.schedaDi', { nome: m.nome })}
-                  />
-                </>
-              ) : null}
-              {scrive ? (
-                <>
-                  <button
-                    type="button"
-                    className="min-h-tocco underline"
-                    aria-label={t('menu.modificaDi', { nome: m.nome })}
-                    onClick={() => {
-                      setModifica(m);
-                    }}
-                  >
-                    {t('menu.modifica')}
-                  </button>
-                  <button
-                    type="button"
-                    className="min-h-tocco underline"
-                    disabled={salva.isPending}
-                    onClick={() => {
-                      salva.mutate({ id: m.id, attivo: !m.attivo });
-                    }}
-                  >
-                    {m.attivo ? t('menu.disattiva') : t('menu.riattiva')}
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-    </section>
-  );
-}
+  const pdf = useEsportaPdf(tenantId);
+  const [cerca, setCerca] = useState('');
+  const [aperto, setAperto] = useState<string | null>(null);
+  const [modifica, setModifica] = useState<Menu | null>(null);
+  const [esito, setEsito] = useState<string | null>(null);
+  const tutti = menu.data?.menu;
+  const voci = tutti?.filter((m) => contiene(cerca, [m.nome, ...m.piatti.map((p) => p.nome)]));
+  const daRistampare = tutti?.filter((m) => m.attivo && m.daRistampare) ?? [];
+  const inVista = tutti?.find((m) => m.id === aperto);
 
-function EditorMenu({
-  tenantId,
-  iniziale,
-  chiudi,
-}: {
-  tenantId: string;
-  iniziale: Menu | null;
-  chiudi: () => void;
-}) {
-  const { t } = useTranslation('allergeni');
-  const ricette = useQuery(queryRicette(tenantId));
-  const salva = useSalvaMenuAllergeni(tenantId);
-  const [nome, setNome] = useState(iniziale?.nome ?? '');
-  const [note, setNote] = useState(iniziale?.note ?? '');
-  const [voci, setVoci] = useState<Voce[]>(
-    iniziale?.piatti.map((p) => ({ ricettaId: p.ricettaId, sostituzioni: p.sostituzioni ?? '' })) ??
-      [],
+  const versione = (m: Menu) =>
+    m.stampatoIl
+      ? t('menu.versione', {
+          n: m.versione,
+          data: new Date(m.stampatoIl).toLocaleDateString('it-IT'),
+        })
+      : t('menu.maiStampato');
+  const piatti = (m: Menu) => m.piatti.map((p) => p.nome).join(', ') || t('menu.vuoto');
+  const stato = (m: Menu) => (
+    <span className="flex flex-wrap gap-1 empty:hidden">
+      {m.daRistampare ? (
+        <Badge tono="attenzione" icona={<TriangleAlert className="size-3.5" />}>
+          {t('menu.ristampaBreve')}
+        </Badge>
+      ) : null}
+      {m.attivo ? null : <Badge>{t('menu.disattivatoBreve')}</Badge>}
+    </span>
   );
-  const [errore, setErrore] = useState<string | null>(null);
-  const disponibili = ricette.data?.ricette ?? [];
-  const cambia = (i: number, v: Partial<Voce>) => {
-    setVoci((x) => x.map((y, j) => (j === i ? { ...y, ...v } : y)));
+  const stampe = (m: Menu): Azione[] =>
+    esporta
+      ? (['cartello', 'scheda'] as const).map((formatoAllergeni) => {
+          const nome = t(`menu.${formatoAllergeni}Di`, { nome: m.nome });
+          return {
+            id: formatoAllergeni,
+            Icona: formatoAllergeni === 'cartello' ? FileText : ScrollText,
+            etichetta: t(`menu.${formatoAllergeni}`),
+            nome,
+            spiegazione: t(`menu.spiegazioni.${formatoAllergeni}`),
+            disattivata: pdf.inCorso,
+            onScegli: () => {
+              pdf.chiedi({ tipo: 'allergeni_menu', menuId: m.id, formatoAllergeni }, nome);
+            },
+          };
+        })
+      : [];
+  const gestione = (m: Menu): Azione[] =>
+    scrive
+      ? [
+          {
+            id: 'modifica',
+            Icona: Pencil,
+            etichetta: t('menu.modifica'),
+            nome: t('menu.modificaDi', { nome: m.nome }),
+            onScegli: () => {
+              setEsito(null);
+              setModifica(m);
+            },
+          },
+          {
+            id: 'stato',
+            Icona: m.attivo ? PowerOff : Power,
+            etichetta: m.attivo ? t('menu.disattiva') : t('menu.riattiva'),
+            nome: t(m.attivo ? 'menu.disattivaDi' : 'menu.riattivaDi', { nome: m.nome }),
+            disattivata: salva.isPending,
+            onScegli: () => {
+              setEsito(null);
+              salva.mutate({ id: m.id, attivo: !m.attivo });
+            },
+          },
+        ]
+      : [];
+  const azioni = (m: Menu) => {
+    const pdfDelMenu = stampe(m);
+    return (
+      <AzioniRiga
+        nome={m.nome}
+        principali={pdfDelMenu.slice(0, 1)}
+        altre={[...pdfDelMenu.slice(1), ...gestione(m)]}
+      />
+    );
+  };
+  const salvato = (nome: string) => {
+    setModifica(null);
+    onNuovoChiuso();
+    setEsito(t('menu.salvato', { nome }));
   };
 
-  function invia(e: FormEvent) {
-    e.preventDefault();
-    const scelte = voci.filter((v) => v.ricettaId !== '');
-    if (nome.trim() === '') {
-      setErrore(t('menu.nomeObbligatorio'));
-      return;
-    }
-    if (new Set(scelte.map((v) => v.ricettaId)).size !== scelte.length) {
-      setErrore(t('menu.doppio'));
-      return;
-    }
-    setErrore(null);
-    salva.mutate(
-      {
-        id: iniziale?.id ?? null,
-        nome: nome.trim(),
-        note: note.trim() || null,
-        voci: scelte.map((v) => ({
-          ricettaId: v.ricettaId,
-          sostituzioni: v.sostituzioni.trim() || null,
-        })),
-      },
-      { onSuccess: chiudi },
-    );
-  }
-
   return (
-    <form
-      noValidate
-      onSubmit={invia}
-      className="flex flex-col gap-3 rounded-lg bg-superficie p-4"
-      aria-label={iniziale ? t('menu.modificaDi', { nome: iniziale.nome }) : t('menu.nuovo')}
-    >
-      <Campo
-        etichetta={t('menu.nome')}
-        value={nome}
-        maxLength={120}
-        errori={errore === t('menu.nomeObbligatorio') ? [errore] : undefined}
-        onChange={(e) => {
-          setNome(e.target.value);
-        }}
+    <>
+      <BarraStrumenti
+        ricerca={{ etichetta: t('menu.cerca'), valore: cerca, onCambia: setCerca }}
+        aiuto={
+          <Aiuto argomento={t('menu.titolo')}>
+            <p>{t('menu.spiegazione')}</p>
+          </Aiuto>
+        }
       />
-      <Campo
-        etichetta={t('menu.note')}
-        aiuto={t('menu.aiutoNote')}
-        value={note}
-        maxLength={1000}
-        onChange={(e) => {
-          setNote(e.target.value);
-        }}
-      />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 font-medium">{t('menu.piatti')}</legend>
-        {voci.map((v, i) => {
-          const n = i + 1;
-          return (
-            <div key={i} className="flex flex-col gap-2 rounded-md bg-neutro-50 p-3">
-              <label className="flex flex-col gap-1">
-                <span className="text-sm font-medium">{t('menu.piatto', { n })}</span>
-                <select
-                  className={classeSelect}
-                  value={v.ricettaId}
-                  onChange={(e) => {
-                    cambia(i, { ricettaId: e.target.value });
-                  }}
-                >
-                  <option value="">{t('menu.scegli')}</option>
-                  {disponibili.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Campo
-                etichetta={t('menu.sostituzioniDi', { n })}
-                aiuto={t('menu.aiutoSostituzioni')}
-                value={v.sostituzioni}
-                maxLength={300}
-                onChange={(e) => {
-                  cambia(i, { sostituzioni: e.target.value });
-                }}
-              />
-              <button
-                type="button"
-                className="min-h-tocco self-start underline"
-                onClick={() => {
-                  setVoci((x) => x.filter((_, j) => j !== i));
-                }}
-              >
-                {t('menu.togli', { n })}
-              </button>
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          className="min-h-tocco self-start underline"
-          onClick={() => {
-            setVoci((x) => [...x, { ricettaId: '', sostituzioni: '' }]);
-          }}
-        >
-          {t('menu.aggiungi')}
-        </button>
-      </fieldset>
-      {errore && errore !== t('menu.nomeObbligatorio') ? (
-        <p className="text-stato-critico" role="alert">
-          {errore}
-        </p>
+      {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {pdf.esito}
+      {daRistampare.length > 0 ? (
+        <Avviso tono="attenzione">
+          <p>
+            {t('menu.daRistampareElenco', { elenco: daRistampare.map((m) => m.nome).join(', ') })}
+          </p>
+        </Avviso>
       ) : null}
       {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      <div className="flex flex-wrap gap-3">
-        <Pulsante type="submit" disabled={salva.isPending}>
-          {t('menu.salva')}
-        </Pulsante>
-        <button type="button" className="min-h-tocco underline" onClick={chiudi}>
-          {t('menu.annulla')}
-        </button>
-      </div>
-    </form>
+      {menu.error ? <AvvisoErrore errore={menu.error} /> : null}
+      {menu.isPending ? <AttesaElenco /> : null}
+      {tutti?.length === 0 ? (
+        <ElencoVuoto
+          illustrazione={<IllustrazioneStampa className="w-20 shrink-0 md:w-24" />}
+          titolo={t('menu.nessuno')}
+          testo={t('menu.vuotoElenco')}
+        />
+      ) : voci?.length === 0 ? (
+        <ElencoVuoto titolo={t('menu.nessunoConRicerca')} testo={t('menu.senzaRisultati')} />
+      ) : null}
+      {voci && voci.length > 0 ? (
+        <TabellaElenco
+          etichetta={t('menu.titolo')}
+          voci={voci}
+          chiave={(m) => m.id}
+          colonne={[
+            {
+              id: 'nome',
+              titolo: t('menu.colonne.nome'),
+              className: 'w-72',
+              cella: (m) => (
+                <button
+                  type="button"
+                  className={classeApriInTabella}
+                  aria-label={t('menu.apriDi', { nome: m.nome })}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    setAperto(m.id);
+                  }}
+                >
+                  {m.nome}
+                </button>
+              ),
+            },
+            { id: 'piatti', titolo: t('menu.colonne.piatti'), cella: piatti },
+            {
+              id: 'versione',
+              titolo: t('menu.colonne.versione'),
+              className: 'w-60 tabular-nums',
+              cella: versione,
+            },
+            { id: 'stato', titolo: t('menu.colonne.stato'), className: 'w-36', cella: stato },
+          ]}
+          riga={(m) => (
+            <ContenutoRiga
+              nome={m.nome}
+              stato={m.daRistampare || !m.attivo ? stato(m) : null}
+              dati={[versione(m)]}
+            >
+              <span className="text-sm text-neutro-700">{piatti(m)}</span>
+            </ContenutoRiga>
+          )}
+          apri={(m, proprieta) => (
+            <button
+              type="button"
+              aria-label={t('menu.apriDi', { nome: m.nome })}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setAperto(m.id);
+              }}
+              {...proprieta}
+            />
+          )}
+          onApri={(m) => {
+            setAperto(m.id);
+          }}
+          {...(scrive || esporta ? { azioni } : {})}
+        />
+      ) : null}
+      {inVista ? (
+        <DettaglioMenu
+          m={inVista}
+          versione={versione(inVista)}
+          onChiudi={() => {
+            setAperto(null);
+          }}
+          onModifica={
+            scrive
+              ? () => {
+                  setAperto(null);
+                  setEsito(null);
+                  setModifica(inVista);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {nuovo || modifica ? (
+        <EditorMenu
+          key={modifica?.id ?? 'nuovo'}
+          tenantId={tenantId}
+          iniziale={modifica}
+          onChiudi={() => {
+            setModifica(null);
+            onNuovoChiuso();
+          }}
+          onSalvato={salvato}
+        />
+      ) : null}
+    </>
   );
 }

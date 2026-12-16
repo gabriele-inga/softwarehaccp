@@ -10,16 +10,18 @@ export const testiFormatiStampa = {
     saltaPosti: 'Posti già usati sul primo foglio',
     aiutoSaltaPosti:
       'Per riusare un foglio di etichette già iniziato: si parte dal posto successivo.',
+    saltaNonValido: 'Da 0 a {{max}}.',
     pagina: 'Pagina {{n}} di etichette',
     ristampa: {
       apri: 'Ristampa',
+      titolo: 'Ristampa delle etichette',
+      breve: 'Ristampa',
+      spiegazione: 'Scegli quante e in quale formato: resta nel registro.',
       apriDi: 'Ristampa le etichette di {{nome}} del {{quando}}',
       copie: 'Etichette da ristampare',
       conferma: 'Registra la ristampa e stampa',
       inCorso: 'Registrazione…',
-      annulla: 'Annulla',
       fatta: 'Ristampa registrata (etichette: {{n}}).',
-      voce: '(ristampa)',
     },
     gestione: {
       titolo: 'Formati di stampa delle etichette',
@@ -33,6 +35,8 @@ export const testiFormatiStampa = {
       modificaDi: 'Modifica il formato {{nome}}',
       disattiva: 'Disattiva',
       riattiva: 'Riattiva',
+      disattivaDi: 'Disattiva il formato {{nome}}',
+      riattivaDi: 'Riattiva il formato {{nome}}',
       nuovo: 'Nuovo formato',
       modello: 'Parti da un modello (da adattare)',
       nessunModello: 'Nessun modello',
@@ -68,7 +72,7 @@ export const testiFormatiStampa = {
     prodotto: {
       titolo: 'Stampa su fogli di etichette o rotolo',
       spiegazione:
-        'Le etichette escono nel PDF con misure e caratteri del formato scelto sopra, una per posto: se l’etichetta non entra nel posto il formato di stampa non si può usare. Prova la stampa su un foglio normale e controlla che nessun testo sia tagliato.',
+        'Le etichette escono nel PDF con misure e caratteri del formato scelto in «Stampa», una per posto: se l’etichetta non entra nel posto il formato di stampa non si può usare. Prova la stampa su un foglio normale e controlla che nessun testo sia tagliato.',
       formato: 'Formato di stampa',
       scegli: 'Scegli il formato',
       nessunoAdatto:

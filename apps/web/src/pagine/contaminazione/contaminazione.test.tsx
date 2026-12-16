@@ -144,7 +144,7 @@ describe('contaminazione crociata (F-321)', () => {
     rispondi();
     await apriPagina(`/t/${T}/contaminazione`);
     expect(
-      await screen.findByRole('heading', { name: 'Carne cruda → Verdure cotte' }),
+      await screen.findByRole('button', { name: 'Modifica Carne cruda → Verdure cotte' }),
     ).toBeDefined();
     expect(screen.getByText('Piano pulizie: Taglieri')).toBeDefined();
     expect(
@@ -152,7 +152,9 @@ describe('contaminazione crociata (F-321)', () => {
         'Prodotto: Sanificante A — dosaggio 20 ml per litro, contatto 5 minuti, con risciacquo',
       ),
     ).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.getByRole('button', { name: 'Scarica la matrice in PDF' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });

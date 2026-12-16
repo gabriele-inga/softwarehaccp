@@ -24,7 +24,7 @@ import { useDesktop } from '../componenti/useDesktop.js';
 import { Benvenuto } from './cruscotto/Benvenuto.js';
 import { dataEstesa } from './cruscotto/saluto.js';
 // ── corsia B ──
-import { GiacenzeDaControllare } from './giacenze/PaginaGiacenze.js';
+import { GiacenzeDaControllare } from './giacenze/GiacenzeDaControllare.js';
 // ── fine corsia B ──
 
 const rottaOggi = getRouteApi('/t/$tenantId/oggi');

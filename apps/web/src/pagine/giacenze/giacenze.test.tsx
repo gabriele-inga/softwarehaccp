@@ -1,4 +1,4 @@
-/** Giacenze etichettate (F-146): elenco per data, un tocco per chiudere, anticipo, blocco in «Oggi». */
+/** Giacenze etichettate (F-146): elenco per data, conferma per chiudere, anticipo, blocco in «Oggi». */
 import { FUNZIONALITA } from '@haccp/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -138,7 +138,7 @@ function rispondi(ruolo: string, configura: boolean, corpi: { metodo: string; co
 }
 
 describe('giacenze etichettate (F-146)', () => {
-  it('il Dipendente vede le date e chiude con un tocco; niente anticipo da configurare', async () => {
+  it('il Dipendente vede le date e chiude dopo la conferma; niente anticipo da configurare', async () => {
     const corpi: { metodo: string; corpo: unknown }[] = [];
     rispondi('dipendente', false, corpi);
     await apriPagina(`/t/${T}/giacenze`);
@@ -153,11 +153,25 @@ describe('giacenze etichettate (F-146)', () => {
     expect(screen.getByText(/1 giorno prima della data/)).toBeTruthy();
     expect(screen.queryByText('Anticipo dell’avviso')).toBeNull();
 
+    // Issue #193, B-07: annullando la conferma non parte nessuna richiesta.
+    fireEvent.click(screen.getByRole('button', { name: 'Segna «Ragù» come consumato' }));
+    const prima = screen.getByRole('dialog', { name: 'Segnare l’alimento come consumato?' });
+    expect(within(prima).getByText(/«Ragù», lotto L-Ragù, esce dalle giacenze/)).toBeTruthy();
+    expect(within(prima).getByText('L’operazione non si può annullare.')).toBeTruthy();
+    fireEvent.click(within(prima).getByRole('button', { name: 'Annulla' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(corpi).toEqual([]);
+
     fireEvent.click(screen.getByRole('button', { name: 'Segna «Brodo» come eliminato' }));
+    const seconda = screen.getByRole('dialog', { name: 'Segnare l’alimento come eliminato?' });
+    expect(within(seconda).getByText(/«Brodo», lotto L-Brodo/)).toBeTruthy();
+    expect(corpi).toEqual([]);
+    fireEvent.click(within(seconda).getByRole('button', { name: 'Segna come eliminato' }));
     expect(await screen.findByText('«Brodo» segnato come eliminato.')).toBeTruthy();
     expect(corpi).toEqual([
       { metodo: `POST /sedi/${S}/giacenze/${G1}/esito`, corpo: { esito: 'eliminata' } },
     ]);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Consumate o eliminate' }));
     expect(await screen.findByText(/Eliminato il .* da Ahmed/)).toBeTruthy();
@@ -167,11 +181,20 @@ describe('giacenze etichettate (F-146)', () => {
     const corpi: { metodo: string; corpo: unknown }[] = [];
     rispondi('admin', true, corpi);
     await apriPagina(`/t/${T}/giacenze`);
-    const campo = await screen.findByLabelText('Giorni di anticipo');
-    expect((campo as HTMLInputElement).value).toBe('1');
+    // F-270: l'anticipo è nel pannello aperto dalla barra strumenti.
+    const apri = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Anticipo dell’avviso' }));
+      return screen.getByLabelText<HTMLInputElement>('Giorni di anticipo');
+    };
+    let campo = await apri();
+    expect(campo.value).toBe('1');
     fireEvent.change(campo, { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva l’anticipo' }));
     expect(await screen.findByText('Anticipo salvato.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    campo = await apri();
+    expect(campo.value).toBe('2');
     fireEvent.change(campo, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva l’anticipo' }));
     await waitFor(() => {

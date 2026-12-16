@@ -1,14 +1,20 @@
 import type { DurataInterna } from '@haccp/shared';
+import { ContenitorePagina, IntestazionePagina, Pulsante, Scheda } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { Printer } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryDurataInterna, useSalvaDurataInterna } from '../../api/etichette-interne.js';
 import { queryContesto } from '../../api/query.js';
 import { queryRicetta } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { Campo } from '../../componenti/Campo.js';
-import { AvvisoOk, InviaModulo } from '../accesso/comune.js';
+import { Aiuto } from '../../componenti/elenco/Aiuto.js';
+import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
+import { AvvisoOk } from '../accesso/comune.js';
+import { useCollegamentiRicetta } from './collegamenti.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta-interna');
 
@@ -26,24 +32,42 @@ export function PaginaDurataInterna() {
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
   const errore = ricetta.error ?? durata.error;
+  const collegamenti = useCollegamentiRicetta(tenantId);
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-bold">
-        {t('durata.titolo', { nome: ricetta.data?.nome ?? '' })}
-      </h1>
-      <Link
-        to="/t/$tenantId/impostazioni/ricette"
-        params={{ tenantId }}
-        className="min-h-tocco self-start underline"
-      >
-        {t('durata.torna')}
-      </Link>
-      <p className="text-neutro-700">{t('durata.spiegazione')}</p>
+    <ContenitorePagina larghezza="stretta">
+      <IntestazionePagina
+        titolo={t('durata.titolo', { nome: ricetta.data?.nome ?? '' })}
+        indietro={
+          <Indietro
+            nome={t('durata.torna')}
+            collegamento={<Link to="/t/$tenantId/impostazioni/ricette" params={{ tenantId }} />}
+          />
+        }
+        azioni={
+          <AzioniPagina
+            azioni={[
+              ...(ricetta.data ? collegamenti(ricetta.data).filter((a) => a.id !== 'interna') : []),
+              {
+                id: 'stampa',
+                Icona: Printer,
+                etichetta: t('titolo'),
+                spiegazione: t('durata.spiegazioneStampa'),
+                collegamento: <Link to="/t/$tenantId/etichette-interne" params={{ tenantId }} />,
+              },
+            ]}
+            aiuto={
+              <Aiuto argomento={t('titolo')}>
+                <p>{t('durata.spiegazione')}</p>
+              </Aiuto>
+            }
+          />
+        }
+      />
       {errore ? <AvvisoErrore errore={errore} /> : null}
       {durata.data ? (
         <Modulo tenantId={tenantId} ricettaId={ricettaId} d={durata.data} scrive={scrive} />
       ) : null}
-    </div>
+    </ContenitorePagina>
   );
 }
 
@@ -74,40 +98,46 @@ function Modulo({
     salva.mutate({ giorni: n, conservazione: conservazione.trim() || null });
   }
   return (
-    <form noValidate onSubmit={invia} className="flex flex-col gap-3">
-      <fieldset disabled={!scrive} className="flex flex-col gap-3">
-        <Campo
-          etichetta={t('durata.giorni')}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={3650}
-          value={giorni}
-          aiuto={t('durata.aiutoGiorni')}
-          errori={nonValidi ? [t('durata.giorniNonValidi')] : undefined}
-          onChange={(e) => {
-            setGiorni(e.target.value);
-          }}
-        />
-        <Campo
-          etichetta={t('durata.conservazione')}
-          maxLength={120}
-          value={conservazione}
-          aiuto={t('durata.aiutoConservazione')}
-          onChange={(e) => {
-            setConservazione(e.target.value);
-          }}
-        />
-      </fieldset>
-      {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
-      {salva.isSuccess ? <AvvisoOk>{t('durata.salvata')}</AvvisoOk> : null}
-      {scrive ? (
-        <InviaModulo
-          inCorso={salva.isPending}
-          testo={t('durata.salva')}
-          testoInCorso={t('durata.salvataggio')}
-        />
-      ) : null}
+    <form noValidate onSubmit={invia}>
+      <Scheda className="gap-4">
+        <fieldset disabled={!scrive} className="flex flex-col gap-4">
+          <Campo
+            className="sm:max-w-sm"
+            etichetta={t('durata.giorni')}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={3650}
+            value={giorni}
+            aiuto={t('durata.aiutoGiorni')}
+            errori={nonValidi ? [t('durata.giorniNonValidi')] : undefined}
+            onChange={(e) => {
+              setGiorni(e.target.value);
+            }}
+          />
+          <Campo
+            etichetta={t('durata.conservazione')}
+            maxLength={120}
+            value={conservazione}
+            aiuto={t('durata.aiutoConservazione')}
+            onChange={(e) => {
+              setConservazione(e.target.value);
+            }}
+          />
+        </fieldset>
+        {salva.error ? <AvvisoErrore errore={salva.error} /> : null}
+        {salva.isSuccess ? <AvvisoOk>{t('durata.salvata')}</AvvisoOk> : null}
+        {scrive ? (
+          <Pulsante
+            type="submit"
+            className="md:min-w-40 md:self-start"
+            disabled={salva.isPending}
+            aria-busy={salva.isPending}
+          >
+            {salva.isPending ? t('durata.salvataggio') : t('durata.salva')}
+          </Pulsante>
+        ) : null}
+      </Scheda>
     </form>
   );
 }

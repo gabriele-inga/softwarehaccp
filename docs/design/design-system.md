@@ -191,6 +191,9 @@ forma tabella/righe di F-266; titolo, conteggio, stati vuoti e stato nell'URL re
   con la sua barra. Esempio: `pagine/lotti/PaginaRichiamo.tsx`.
 - Operazione delicata nel pannello (ritiro, richiamo, blocco): avviso critico sopra i pulsanti, con
   una casella da spuntare prima di confermare.
+- Due viste della stessa pagina: `Segmenti` sopra la barra (Matrice e Menu, In giacenza e
+  Consumate). Se un nome è lungo, `[&>button]:flex-auto`.
+- Un dato calcolato su ciò che è salvato lo dice quando ci sono modifiche non salvate.
 - I riquadri con il numero sono `Indicatore` (`pagine/cruscotto/Indicatori.tsx`), lo stesso nei due
   cruscotti.
 

@@ -222,6 +222,12 @@ function rispondi(livello = 'scrittura') {
   });
 }
 
+/** F-270: campi e formati stanno nel pannello «Impostazioni dell'etichetta» della barra. */
+async function apriImpostazioni() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Impostazioni dell’etichetta' }));
+}
+
 describe('etichette interne (F-103)', () => {
   it('propone scadenza e conservazione, registra e stampa le copie', async () => {
     rispondi();
@@ -281,7 +287,7 @@ describe('etichette interne (F-103)', () => {
     await waitFor(() => {
       expect(stampa).toHaveBeenCalledTimes(2);
     });
-    expect(await screen.findByText(/20261211-1 Ragù · 3 etichette/)).toBeDefined();
+    expect(await screen.findByText('Lotto interno: 20261211-1 · 3 etichette')).toBeDefined();
   });
 
   it('F-145: stampa nel formato scelto, saltando i posti già usati', async () => {
@@ -315,8 +321,9 @@ describe('etichette interne (F-103)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Ristampa le etichette di Ragù/ }));
     fireEvent.change(screen.getByLabelText('Etichette da ristampare'), { target: { value: '2' } });
     await screen.findByRole('option', { name: 'Foglio prova' });
-    const scelte = screen.getAllByLabelText<HTMLSelectElement>('Formato di stampa');
-    fireEvent.change(scelte.at(-1) as HTMLSelectElement, { target: { value: formato.id } });
+    fireEvent.change(screen.getByLabelText('Formato di stampa'), {
+      target: { value: formato.id },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Registra la ristampa e stampa' }));
     await screen.findByText('Ristampa registrata (etichette: 2).');
     expect(corpi.at(-1)).toEqual({ copie: 2, formatoId: formato.id });
@@ -330,6 +337,7 @@ describe('etichette interne (F-103)', () => {
   it('F-145: nuovo formato da un modello, con il controllo delle misure', async () => {
     rispondi();
     await apriPagina(`/t/${T}/etichette-interne`);
+    await apriImpostazioni();
     await screen.findByRole('heading', { name: 'Formati di stampa delle etichette' });
     fireEvent.click(screen.getByRole('button', { name: 'Nuovo formato' }));
     fireEvent.change(screen.getByLabelText('Parti da un modello (da adattare)'), {
@@ -388,6 +396,7 @@ describe('etichette interne (F-103)', () => {
   it('F-144: campi dell’etichetta scelti dall’azienda', async () => {
     rispondi();
     await apriPagina(`/t/${T}/etichette-interne`);
+    await apriImpostazioni();
     const gruppo = await screen.findByRole('group', { name: 'Campi dell’etichetta' });
     expect(gruppo).toBeDefined();
     for (const nome of [

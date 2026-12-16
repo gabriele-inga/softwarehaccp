@@ -45,20 +45,18 @@ const me = {
   ],
   dueFattori: { richiesta: false, attiva: false },
 };
-const contesto = {
+const contestoDi = (livello: string) => ({
   membershipId: '1b6f1c2e-8a4b-4f1e-9c61-1f2b3c4d5e6f',
   statoTenant: 'attivo',
   soloLettura: false,
   ruolo: 'responsabile_haccp',
   sedi: '*',
-  permessi: Object.fromEntries(
-    FUNZIONALITA.map((f) => [f, { livello: 'scrittura', approvazione: false }]),
-  ),
+  permessi: Object.fromEntries(FUNZIONALITA.map((f) => [f, { livello, approvazione: false }])),
   capacita: [],
   piano: 'base',
   funzioni: [],
   limiti: { sedi: 1, storageGb: 5 },
-};
+});
 const sede = {
   id: S,
   nome: 'Laboratorio',
@@ -126,6 +124,7 @@ const allergeni = {
 let corpi: { k: string; corpo: unknown }[] = [];
 let ricette: ReturnType<typeof ricetta>[] = [];
 let erroreComposizione: object | null = null;
+let livello = 'scrittura';
 
 function rispondi() {
   fetchFinto.mockImplementation((url, init) => {
@@ -139,7 +138,18 @@ function rispondi() {
     });
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
-      'GET /contesto': () => json(contesto),
+      'GET /contesto': () => json(contestoDi(livello)),
+      'GET /allergeni/matrice': () =>
+        json({
+          righe: ricette.map((r) => ({
+            ricettaId: r.id,
+            nome: r.nome,
+            tipo: r.tipo,
+            contiene: ['latte'],
+            tracce: ['soia'],
+            completo: r.id !== TORTA,
+          })),
+        }),
       'GET /sedi': () => json({ sedi: [sede] }),
       'GET /notifiche?nonLette=true': () => json({ notifiche: [], nonLette: 0 }),
       'GET /materie-prime': () =>
@@ -161,7 +171,11 @@ function rispondi() {
       [`GET /ricette/${CREMA}/allergeni`]: () => json(allergeni),
       [`GET /ricette/${TORTA}/allergeni`]: () => json(allergeni),
       [`GET /ricette/${TORTA}/nutrizione`]: () => json(nutrizione),
-      [`PATCH /ricette/${CREMA}`]: () => json(ricette.find((r) => r.id === CREMA)),
+      [`PATCH /ricette/${CREMA}`]: () => {
+        const c = corpi.at(-1)?.corpo as { attiva?: boolean };
+        ricette = ricette.map((r) => (r.id === CREMA ? { ...r, ...c } : r));
+        return json(ricette.find((r) => r.id === CREMA));
+      },
       [`PUT /ricette/${CREMA}/composizione`]: () =>
         erroreComposizione ? json(erroreComposizione, 422) : json(dettaglio(CREMA)),
     };
@@ -174,6 +188,7 @@ beforeEach(() => {
   corpi = [];
   ricette = [];
   erroreComposizione = null;
+  livello = 'scrittura';
 });
 
 describe('ricette (F-300)', () => {
@@ -181,6 +196,11 @@ describe('ricette (F-300)', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/ricette`);
     expect(await screen.findByText('Nessuna ricetta.')).toBeDefined();
+    // F-270: nessun modulo aperto in pagina, si apre da «Nuova ricetta».
+    expect(screen.queryByLabelText('Nome della ricetta')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova ricetta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
+    expect(screen.getByText('Scrivi il nome della ricetta.')).toBeDefined();
     fireEvent.change(screen.getByLabelText('Nome della ricetta'), { target: { value: 'Crema' } });
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'semilavorato' } });
     fireEvent.click(screen.getByRole('button', { name: 'Aggiungi la ricetta' }));
@@ -214,6 +234,7 @@ describe('ricette (F-300)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Salva la ricetta' }));
     expect(await screen.findByText('Ricetta salvata.')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(corpi.find((c) => c.k === `PATCH /ricette/${CREMA}`)?.corpo).toEqual({
       resaPercentuale: 90,
       pesoPorzioneG: null,
@@ -255,6 +276,7 @@ describe('ricette (F-300)', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/ricette`);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifica Crema' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nutrizione' }));
     const tabella = await screen.findByRole('table');
     expect(within(tabella).getByRole('row', { name: /Proteine \(g\) 3,5$/ })).toBeDefined();
     expect(within(tabella).getByRole('row', { name: /Energia \(kJ\) 1128$/ })).toBeDefined();
@@ -268,6 +290,7 @@ describe('ricette (F-300)', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/ricette`);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifica Crema' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Allergeni' }));
     const pannello = await screen.findByRole('region', { name: 'Allergeni' });
     expect(within(pannello).getByText('Uova').tagName).toBe('STRONG');
     // «Latte» due volte: tra gli allergeni presenti e come ingrediente evidenziato.
@@ -283,5 +306,66 @@ describe('ricette (F-300)', () => {
       ),
     ).toBeDefined();
     expect(within(pannello).getByText(/nel semilavorato Crema base/)).toBeDefined();
+  });
+
+  it('F-270: elenco con allergeni in breve, filtri, pagine della ricetta e disattivazione', async () => {
+    ricette = [ricetta(CREMA, 'Crema', 'semilavorato'), ricetta(TORTA, 'Torta', 'prodotto')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    const elenco = await screen.findByRole('list', { name: 'Ricette e prodotti' });
+    await within(elenco).findAllByText('Tracce: Soia');
+    expect(within(elenco).getAllByText('Latte')).toHaveLength(2);
+    expect(within(elenco).getAllByText('Dati incompleti')).toHaveLength(1);
+    expect(screen.getByText('2 ricette')).toBeDefined();
+    // Un prodotto ha l'etichetta in vista; le altre pagine e «Disattiva» sono nel menu.
+    expect(
+      within(elenco)
+        .getByRole('link', { name: 'Etichetta del prodotto: Torta' })
+        .getAttribute('href'),
+    ).toBe(`/t/${T}/impostazioni/ricette/${TORTA}/etichetta`);
+    expect(screen.queryByRole('button', { name: 'Disattiva Crema' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni per Crema' }));
+    expect(
+      screen.getByRole('link', { name: /^Etichetta interna .*: Crema$/ }).getAttribute('href'),
+    ).toBe(`/t/${T}/impostazioni/ricette/${CREMA}/etichetta-interna`);
+    fireEvent.click(screen.getByRole('button', { name: 'Disattiva Crema' }));
+    expect(await screen.findByText('«Crema» disattivata.')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    fireEvent.change(screen.getByLabelText('Stato'), { target: { value: 'disattivate' } });
+    expect(await screen.findByText('1 ricetta')).toBeDefined();
+    expect(screen.queryByText('Torta')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Cerca una ricetta'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('Nessuna ricetta con questi filtri.')).toBeDefined();
+  });
+
+  it('F-270: chiudere con ingredienti non salvati chiede conferma nel pannello', async () => {
+    ricette = [ricetta(CREMA, 'Crema', 'semilavorato')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica Crema' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Aggiungi un ingrediente' }));
+    // Allergeni e nutrienti sono calcolati sulla ricetta salvata: con modifiche lo si dice.
+    fireEvent.click(screen.getByRole('button', { name: 'Allergeni' }));
+    expect(screen.getByText(/Calcolati sulla ricetta salvata/)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+    expect(screen.getByText('Chiudere senza salvare?')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Chiudi senza salvare' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(corpi).toEqual([]);
+  });
+
+  it('F-270: in sola lettura niente «Nuova ricetta», importazione o modifica', async () => {
+    livello = 'lettura';
+    ricette = [ricetta(TORTA, 'Torta', 'prodotto')];
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette`);
+    expect(await screen.findByText('Torta')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Nuova ricetta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifica Torta' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Scarica le ricette in CSV' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Schede di tutti i prodotti (PDF)' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Importa da CSV' })).toBeNull();
   });
 });

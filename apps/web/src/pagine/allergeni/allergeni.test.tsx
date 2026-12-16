@@ -1,7 +1,7 @@
 /** Matrice degli allergeni (F-303): tabella, filtro, celle accessibili, dati incompleti. */
 import { FUNZIONALITA } from '@haccp/shared';
 import axe from 'axe-core';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apriPagina } from '../../test/apri.js';
 
@@ -178,13 +178,16 @@ describe('matrice degli allergeni (F-303)', () => {
     expect(screen.getByLabelText('Crema, Latte: contiene').textContent).toBe('X');
     expect(screen.getByLabelText('Crema, Uova: può contenere tracce').textContent).toBe('T');
     expect(screen.getByLabelText('Crema, Sedano: non presente').textContent).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.getByRole('button', { name: 'Scarica la matrice in PDF' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
     expect(
       esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Mostra'), { target: { value: 'semilavorato' } });
     await waitFor(() => {
       expect(screen.queryByText('Biscotto (dati incompleti)')).toBeNull();
@@ -197,10 +200,18 @@ describe('menu, cartelli e schede allergeni (F-320)', () => {
   it('versione, da ristampare, PDF del cartello e nuovo menu con sostituzioni', async () => {
     rispondi();
     await apriPagina(`/t/${T}/allergeni`);
-    expect(await screen.findByRole('heading', { name: 'Vetrina' })).toBeDefined();
+    // F-270: i menu sono la seconda vista della pagina.
+    fireEvent.click(await screen.findByRole('button', { name: 'Menu e cartelli' }));
+    const apri = await screen.findByRole('button', { name: 'Apri il menu Vetrina' });
     expect(screen.getByText('Versione 2 stampata il 10/12/2026')).toBeDefined();
-    expect(screen.getByText(/Da ristampare/)).toBeDefined();
-    expect(screen.getByText(/sostituzioni: Senza glutine su richiesta/)).toBeDefined();
+    expect(screen.getByText('Da ristampare')).toBeDefined();
+    expect(
+      screen.getByText(/sono cambiati dall’ultima stampa di: Vetrina\. Ristampa/),
+    ).toBeDefined();
+    fireEvent.click(apri);
+    const dettaglio = screen.getByRole('dialog', { name: 'Vetrina' });
+    expect(within(dettaglio).getByText(/sostituzioni: Senza glutine su richiesta/)).toBeDefined();
+    fireEvent.click(within(dettaglio).getByRole('button', { name: 'Chiudi' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Cartello allergeni di Vetrina (PDF)' }));
     await waitFor(() => {

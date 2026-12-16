@@ -19,7 +19,9 @@ test('Etichette interne: formato rotolo e ristampa dal registro', async ({ page 
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
   await page.goto(`/t/${demo.tenantId}/etichette-interne`);
-  const scelta = page.getByLabel('Preparazione');
+  // F-270: la stampa si prepara nel pannello.
+  await page.getByRole('button', { name: 'Stampa etichette' }).click();
+  const scelta = page.getByRole('dialog').getByLabel('Preparazione');
   const valore = await scelta
     .locator('option', { hasText: 'Ravioli ricotta e mozzarella (demo)' })
     .getAttribute('value');
@@ -42,6 +44,13 @@ test('Etichette interne: formato rotolo e ristampa dal registro', async ({ page 
   await page.getByLabel('Etichette da ristampare').fill('1');
   await page.getByRole('button', { name: 'Registra la ristampa e stampa' }).click();
   await expect(page.getByText('Ristampa registrata (etichette: 1).')).toBeVisible();
-  await expect(page.getByText(/· 1 etichette .*\(ristampa\)/).first()).toBeVisible();
+  await expect(
+    page
+      .getByTestId('etichette-stampate')
+      // Senza `\b`: nella tabella il testo delle celle vicine è attaccato («…-21 etichetta»).
+      .filter({ hasText: /1 etichetta/ })
+      .filter({ hasText: 'Ristampa' })
+      .first(),
+  ).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { stampe: number }).stampe)).toBe(2);
 });
