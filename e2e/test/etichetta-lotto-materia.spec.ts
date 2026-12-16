@@ -51,6 +51,9 @@ test('Lotto di materia prima: etichetta con QR, stampa registrata e scheda dal l
   const foglio = page.locator('[data-foglio-etichette]');
   await expect(foglio.locator(':scope > div')).toHaveCount(2);
   await expect(foglio).toContainText(`Lotto: ${codice}`);
+  // F-270: sulla carta c'è solo il foglio delle etichette, senza pagine bianche dopo.
+  const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(1);
 
   // Scheda del lotto: dati, QR e stampe registrate.
   await page.getByRole('link', { name: `Scheda del lotto ${codice} di ${materia}` }).click();

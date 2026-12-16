@@ -40,6 +40,7 @@ import { caricaFile, queryUrlFile } from '../../api/file.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { stampaSola } from '../../componenti/stampa.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Indietro } from '../../componenti/elenco/Indietro.js';
 import { AvvisoOk } from '../accesso/comune.js';
@@ -50,8 +51,6 @@ const classeScheda = 'flex flex-col gap-3 rounded-lg bg-superficie p-4 shadow-sc
 /** Due colonne da 1024 px: il foglio ha bisogno di più spazio del riepilogo di un dettaglio. */
 const classeDueColonne =
   'grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_27rem]';
-/** Classe aggiunta al body durante la stampa: resta visibile solo il documento. */
-const CLASSE_BODY_STAMPA = 'print:invisible';
 const quando = (iso: string) => new Date(iso).toLocaleString('it-IT', { timeZone: 'Europe/Rome' });
 
 const eTipo = (v: string): v is TipoAvvisoRichiamo =>
@@ -178,12 +177,7 @@ function ModuloAvviso({
   async function stampaDocumento() {
     await salva.mutateAsync(stato);
     await stampa.mutateAsync();
-    document.body.classList.add(CLASSE_BODY_STAMPA);
-    try {
-      window.print();
-    } finally {
-      document.body.classList.remove(CLASSE_BODY_STAMPA);
-    }
+    stampaSola();
   }
 
   return (
@@ -538,7 +532,10 @@ function Documento({
     </div>
   );
   return (
-    <article className="flex flex-col gap-1.5 rounded-md border border-neutro-300 bg-superficie p-5 text-sm text-neutro-900 tema-chiaro print:visible print:absolute print:inset-x-0 print:top-0 print:gap-2 print:border-0 print:p-0 print:text-base">
+    <article
+      data-stampa
+      className="flex flex-col gap-1.5 rounded-md border border-neutro-300 bg-superficie p-5 text-sm text-neutro-900 tema-chiaro print:gap-2 print:border-0 print:p-0 print:text-base"
+    >
       <h1 className="text-center text-lg font-bold print:text-2xl">
         {t(`intestazioneStampa.${tipo}`)}
       </h1>

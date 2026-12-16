@@ -66,8 +66,9 @@ export function Report({
   const intera = affiancato && 'lg:col-span-2';
   return (
     <article
+      data-stampa
       className={classi(
-        'flex flex-col gap-4 print:visible print:absolute print:inset-x-0 print:top-0',
+        'flex flex-col gap-4',
         affiancato && 'lg:grid lg:grid-cols-2 lg:items-start print:flex print:items-stretch',
       )}
       aria-labelledby="titolo-report"

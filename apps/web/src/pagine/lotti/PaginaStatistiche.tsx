@@ -29,12 +29,12 @@ import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { queryStatistica, urlCsvStatistica } from '../../api/statistiche.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
+import { stampaSola } from '../../componenti/stampa.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { BarraStrumenti, FiltroBarra } from '../../componenti/elenco/BarraStrumenti.js';
 import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
 import { useSchermoTabella } from '../../componenti/useDesktop.js';
-import { stampaSoloContenuto } from './comune-elenco.js';
 import { ricercaStatistiche, type RicercaStatistiche } from './ricerca.js';
 
 const rotta = getRouteApi('/t/$tenantId/statistiche');
@@ -61,10 +61,7 @@ function Tabella({ s, intestazione }: { s: Statistica; intestazione: string }) {
   const allineaDestra = (formato: string) =>
     formato === 'numero' || formato === 'euro' ? 'text-right tabular-nums' : 'text-left';
   return (
-    <section
-      aria-label={intestazione}
-      className="flex flex-col gap-2 print:visible print:absolute print:inset-x-0 print:top-0"
-    >
+    <section aria-label={intestazione} data-stampa className="flex flex-col gap-2">
       <h2 className="hidden font-semibold print:block">{intestazione}</h2>
       {s.valoriIncompleti ? (
         <p
@@ -262,7 +259,7 @@ export function PaginaStatistiche() {
                   Icona: Printer,
                   etichetta: t('stampa'),
                   spiegazione: t('spiegazioneStampa'),
-                  onScegli: stampaSoloContenuto,
+                  onScegli: stampaSola,
                 },
               ]
             : [],

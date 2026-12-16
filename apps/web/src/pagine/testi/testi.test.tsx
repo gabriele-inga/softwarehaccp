@@ -273,21 +273,20 @@ describe('documenti scritti nel software', () => {
     ).toBe('Righe e colonne; la prima riga è l’intestazione.');
   });
 
-  it('F-270: in stampa nessun contenitore nasconde o taglia l’anteprima', async () => {
+  it('F-270: si stampa solo l’anteprima, e resta leggibile ciò che contiene', async () => {
     rispondi();
     await apriPagina(`/t/${T}/documenti/${D1}/testo`);
-    const foglio = (await screen.findByRole('region', { name: 'Anteprima' })).querySelector(
-      '.print\\:absolute',
-    );
-    if (!foglio) throw new Error('anteprima senza le classi di stampa');
-    expect(foglio.classList.contains('print:visible')).toBe(true);
-    for (let el = foglio.parentElement; el; el = el.parentElement) {
-      const classi = [...el.classList];
-      expect(classi).not.toContain('print:hidden');
-      // Un antenato fermo, che scorre o con lo sfondo sfocato sposterebbe il foglio.
-      if (classi.some((c) => /sticky|overflow-|^relative$|^vetro|@container/.test(c)))
-        expect(classi.some((c) => c === 'print:contents' || c === 'shadow-scheda')).toBe(true);
-    }
+    const anteprima = await screen.findByRole('region', { name: 'Anteprima' });
+    const fogli = document.querySelectorAll('[data-stampa]');
+    expect(fogli).toHaveLength(1);
+    expect(anteprima.contains(fogli[0] ?? null)).toBe(true);
+    const stampa = vi.fn(() => {
+      expect(document.body.classList.contains('stampa-sola')).toBe(true);
+    });
+    vi.stubGlobal('print', stampa);
+    fireEvent.click(within(anteprima).getByRole('button', { name: /Stampa/ }));
+    expect(stampa).toHaveBeenCalledTimes(1);
+    expect(document.body.classList.contains('stampa-sola')).toBe(false);
   });
 });
 
