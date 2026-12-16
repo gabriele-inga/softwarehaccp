@@ -24,14 +24,22 @@ test('Procedure operative: catalogo, procedura in vigore, manuale e adozione con
   await page.getByRole('link', { name: 'Procedure operative', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Procedure operative' })).toBeVisible();
 
-  // Catalogo: 26 modelli marcati "Esempio"; il filtro "Negozio" toglie la cottura.
-  const catalogo = page.getByRole('list', { name: 'Catalogo dei modelli' });
-  await expect(page.getByText('26 modelli')).toBeVisible();
+  // Catalogo (F-270, nel pannello): 26 modelli marcati "Esempio"; "Negozio" toglie la cottura.
+  const mobile = info.project.name === 'mobile';
+  const apriCatalogo = async () => {
+    if (mobile) await page.getByRole('button', { name: 'Altre azioni', exact: true }).click();
+    await page.getByRole('button', { name: 'Catalogo dei modelli', exact: true }).click();
+  };
+  await apriCatalogo();
+  const pannello = page.getByRole('dialog', { name: 'Catalogo dei modelli' });
+  const catalogo = pannello.getByRole('list', { name: 'Catalogo dei modelli' });
+  await expect(pannello.getByText('26 modelli')).toBeVisible();
   await expect(catalogo.getByText('Esempio', { exact: true })).toHaveCount(26);
-  await page.getByLabel('Tipologia di attività').selectOption('negozio');
+  await pannello.getByLabel('Tipologia di attività').selectOption('negozio');
   await expect(catalogo.getByText('10. Cottura')).toHaveCount(0);
   await expect(catalogo.getByText('1. Igiene personale')).toBeVisible();
-  await page.getByLabel('Tipologia di attività').selectOption('');
+  await page.keyboard.press('Escape');
+  await expect(pannello).toHaveCount(0);
 
   // Procedura demo approvata da Giulia, con la versione in vigore.
   await page
@@ -58,10 +66,11 @@ test('Procedure operative: catalogo, procedura in vigore, manuale e adozione con
     nelManuale.getByRole('link', { name: /Gestione dei frigoriferi della cucina/ }),
   ).toBeVisible();
 
-  if (info.project.name !== 'desktop') return;
+  if (mobile) return;
 
   // Adozione di un modello, modifica e approvazione con la firma.
   await page.goto(`/t/${demo.tenantId}/procedure`);
+  await apriCatalogo();
   await page.getByRole('button', { name: 'Adotta «Igiene personale»' }).click();
   await page.getByRole('button', { name: 'Adotta il modello' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Igiene personale' })).toBeVisible();

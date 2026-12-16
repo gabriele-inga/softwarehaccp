@@ -1,76 +1,51 @@
 import { ESITI } from '@haccp/shared';
-import { classi, classiControllo, Pulsante } from '@haccp/ui';
+import { CampoTesto, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useRef, type ReactNode } from 'react';
+import { FileDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto, queryPunti } from '../../api/query.js';
-import { conFiltri, filtriPuliti, type RicercaRegistri } from './ricerca.js';
-
-const classeCampo = classiControllo();
-
-function Filtro({
-  etichetta,
-  className,
-  children,
-}: {
-  etichetta: string;
-  className?: string;
-  children: (id: string) => ReactNode;
-}) {
-  const id = useId();
-  return (
-    <div className={classi('flex min-w-0 flex-col gap-1', className)}>
-      <label htmlFor={id} className="text-sm font-medium">
-        {etichetta}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
+import {
+  BarraStrumenti,
+  FiltroBarra,
+  FiltroCasella,
+} from '../../componenti/elenco/BarraStrumenti.js';
+import { filtriPuliti, type RicercaRegistri } from './ricerca.js';
 
 /**
- * F-266: filtri dello storico. Su telefono due colonne; da 1024 px punto, esito e periodo stanno
- * su una riga, e sotto le due caselle con, a destra, «Togli i filtri» quando ce n'è almeno uno.
+ * F-270: barra strumenti dello storico. Punto ed esito in vista, periodo e caselle nel pannellino
+ * «Filtri»; a destra l'esportazione in PDF, per chi può.
  */
 export function FiltriRegistri({
   tenantId,
   sedeId,
   filtri,
   onFiltri,
+  onEsporta,
 }: {
   tenantId: string;
   sedeId: string;
   filtri: RicercaRegistri;
   onFiltri: (f: RicercaRegistri) => void;
+  /** Assente per chi non può esportare. */
+  onEsporta?: (() => void) | undefined;
 }) {
   const { t } = useTranslation('registri');
   const contesto = useQuery(queryContesto(tenantId));
   // L'elenco dei punti richiede la lettura della configurazione (il Dipendente non ce l'ha).
   const vedePunti = (contesto.data?.permessi.config_registri.livello ?? 'nessuno') !== 'nessuno';
   const punti = useQuery({ ...queryPunti(tenantId, sedeId), enabled: vedePunti });
-  const campoEsito = useRef<HTMLSelectElement>(null);
   const imposta = (nuovi: Parameters<typeof filtriPuliti>[0]) => {
     onFiltri(filtriPuliti({ ...filtri, ...nuovi }));
   };
-  const attivi = conFiltri(filtri);
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3 rounded-lg bg-superficie p-4 shadow-scheda">
-      <legend className="sr-only">{t('filtri')}</legend>
-      <div
-        className={classi(
-          'grid grid-cols-2 gap-3',
-          vedePunti
-            ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_9.5rem_9.5rem]'
-            : 'lg:grid-cols-[minmax(0,16rem)_9.5rem_9.5rem]',
-        )}
-      >
-        {vedePunti ? (
-          <Filtro etichetta={t('punto')}>
-            {(id) => (
-              <select
-                id={id}
-                className={classeCampo}
+    <BarraStrumenti
+      filtri={
+        <>
+          {vedePunti ? (
+            <FiltroBarra etichetta={t('punto')}>
+              <Selezione
+                className="md:w-40 xl:w-56"
                 value={filtri.punto ?? ''}
                 onChange={(e) => {
                   imposta({ punto: e.target.value });
@@ -82,19 +57,12 @@ export function FiltriRegistri({
                     {p.nome}
                   </option>
                 ))}
-              </select>
-            )}
-          </Filtro>
-        ) : null}
-        <Filtro
-          etichetta={t('esito')}
-          className={vedePunti ? undefined : 'col-span-2 lg:col-span-1'}
-        >
-          {(id) => (
-            <select
-              id={id}
-              ref={campoEsito}
-              className={classeCampo}
+              </Selezione>
+            </FiltroBarra>
+          ) : null}
+          <FiltroBarra etichetta={t('esito')}>
+            <Selezione
+              className="md:w-36"
               value={filtri.esito ?? ''}
               onChange={(e) => {
                 imposta({ esito: ESITI.find((x) => x === e.target.value) });
@@ -106,68 +74,67 @@ export function FiltriRegistri({
                   {t(`esiti.${e}`)}
                 </option>
               ))}
-            </select>
-          )}
-        </Filtro>
-        <Filtro etichetta={t('dal')}>
-          {(id) => (
-            <input
-              id={id}
+            </Selezione>
+          </FiltroBarra>
+        </>
+      }
+      altriFiltri={
+        <>
+          <FiltroBarra etichetta={t('dal')}>
+            <CampoTesto
               type="date"
-              className={classeCampo}
               value={filtri.dal ?? ''}
+              max={filtri.al}
               onChange={(e) => {
                 imposta({ dal: e.target.value });
               }}
             />
-          )}
-        </Filtro>
-        <Filtro etichetta={t('al')}>
-          {(id) => (
-            <input
-              id={id}
+          </FiltroBarra>
+          <FiltroBarra etichetta={t('al')}>
+            <CampoTesto
               type="date"
-              className={classeCampo}
               value={filtri.al ?? ''}
+              min={filtri.dal}
               onChange={(e) => {
                 imposta({ al: e.target.value });
               }}
             />
-          )}
-        </Filtro>
-      </div>
-      <div className="grid grid-cols-2 items-center gap-x-3 gap-y-1 md:flex md:flex-wrap md:gap-x-5">
-        {(['tardive', 'offline'] as const).map((k) => (
-          <label
-            key={k}
-            className="flex min-h-tocco items-center gap-2 md:min-h-controllo md:text-sm"
-          >
-            <input
-              type="checkbox"
-              className="size-5 md:size-4"
-              checked={filtri[k] === true}
-              onChange={(e) => {
-                imposta({ [k]: e.target.checked });
-              }}
-            />
-            <span>{t(k === 'tardive' ? 'soloTardive' : 'soloOffline')}</span>
-          </label>
-        ))}
-        {attivi ? (
-          <Pulsante
-            variante="fantasma"
-            dimensione="compatto"
-            className="col-span-2 justify-self-end md:ml-auto"
-            onClick={() => {
-              onFiltri({});
-              // Il pulsante sparisce con i filtri: il focus torna al filtro dell'esito.
-              campoEsito.current?.focus();
+          </FiltroBarra>
+          <FiltroCasella
+            etichetta={t('soloTardive')}
+            attivo={filtri.tardive === true}
+            onCambia={(tardive) => {
+              imposta({ tardive });
             }}
-          >
-            {t('togliFiltri')}
-          </Pulsante>
-        ) : null}
-      </div>
-    </fieldset>
+          />
+          <FiltroCasella
+            etichetta={t('soloOffline')}
+            attivo={filtri.offline === true}
+            onCambia={(offline) => {
+              imposta({ offline });
+            }}
+          />
+        </>
+      }
+      filtriAttivi={Object.keys(filtri).length}
+      onTogliFiltri={() => {
+        onFiltri({});
+      }}
+      azioni={
+        onEsporta
+          ? [
+              [
+                {
+                  id: 'esporta',
+                  Icona: FileDown,
+                  etichetta: t('esporta.titolo'),
+                  spiegazione: t('esporta.descrizione'),
+                  onScegli: onEsporta,
+                },
+              ],
+            ]
+          : []
+      }
+    />
   );
 }

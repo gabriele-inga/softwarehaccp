@@ -1,5 +1,13 @@
 import type { Giacenza, StatoScadenza } from '@haccp/shared';
-import { IndicatoreStato, type Stato } from '@haccp/ui';
+import {
+  Badge,
+  classi,
+  classiRigaElenco,
+  ElencoRighe,
+  IndicatoreStato,
+  Scheda,
+  type Stato,
+} from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
@@ -46,28 +54,33 @@ export function GiacenzeDaControllare({ tenantId, sedeId }: { tenantId: string; 
     ) ?? [];
   if (daControllare.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2" aria-label={t('oggi.titolo')}>
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutro-700">
-        {t('oggi.titolo')} ({daControllare.length})
-      </h2>
-      <ul className="flex flex-col gap-2">
-        {daControllare.map((g) => (
-          <li key={g.id} className="flex flex-col gap-1 rounded-lg bg-superficie p-3">
-            <span className="font-medium">
-              {g.nome} · {t('lotto', { lotto: g.lottoInterno })}
-            </span>
-            <StatoData g={g} />
-          </li>
-        ))}
-      </ul>
-      <Link
-        to="/t/$tenantId/giacenze"
-        params={{ tenantId }}
-        className="flex min-h-tocco items-center justify-between gap-3 rounded-lg border border-bordo-controllo bg-superficie px-4 font-medium"
-      >
-        <span>{t('oggi.apri')}</span>
-        <ChevronRight aria-hidden="true" className="size-5" />
-      </Link>
-    </section>
+    <Scheda spaziatura="nessuno" className="gap-0 overflow-hidden">
+      <section aria-label={t('oggi.titolo')}>
+        <h2 className="flex items-center justify-between gap-2 border-b border-bordo px-4 py-3 text-titolo-sezione">
+          {t('oggi.titolo')}
+          <Badge tono="attenzione">{daControllare.length}</Badge>
+        </h2>
+        <ElencoRighe>
+          {daControllare.map((g) => (
+            <li key={g.id} className="flex flex-col gap-1 px-4 py-2.5">
+              <span className="font-medium">
+                {g.nome} · {t('lotto', { lotto: g.lottoInterno })}
+              </span>
+              <span className="text-sm">
+                <StatoData g={g} />
+              </span>
+            </li>
+          ))}
+        </ElencoRighe>
+        <Link
+          to="/t/$tenantId/giacenze"
+          params={{ tenantId }}
+          className={classi(classiRigaElenco, 'border-t border-bordo font-semibold text-accento')}
+        >
+          <span>{t('oggi.apri')}</span>
+          <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
+        </Link>
+      </section>
+    </Scheda>
   );
 }

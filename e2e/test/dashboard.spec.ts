@@ -4,7 +4,7 @@
  */
 import { datiDemo, expect, test } from './fixture.js';
 
-test('Cruscotto della Responsabile', async ({ page }) => {
+test('Cruscotto della Responsabile', async ({ page }, info) => {
   const demo = datiDemo();
   await page.goto('/accedi');
   await page.getByLabel('Email').fill('giulia@esempio.it');
@@ -20,6 +20,8 @@ test('Cruscotto della Responsabile', async ({ page }) => {
   ).toBeVisible();
   await page.getByRole('link', { name: 'Apri le registrazioni fuori limite' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Registri' })).toBeVisible();
+  // F-270: sul telefono i filtri stanno nel pannellino «Filtri» della barra.
+  if (info.project.name === 'mobile') await page.getByRole('button', { name: /^Filtri/ }).click();
   await expect(page.getByLabel('Esito')).toHaveValue('non_conforme');
   await page.goBack();
   // F-262: l'azione rapida è un pulsante del banner su desktop («Registra un controllo») e un

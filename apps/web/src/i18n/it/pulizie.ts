@@ -69,7 +69,6 @@ export const testiPulizie = {
     voce: 'Voce del piano',
     segnalazioni: 'Segnalazioni',
     tardiva: 'Inserita in ritardo',
-    tardivaMotivo: 'Inserita in ritardo: {{motivo}}',
     corretta: 'Corretta',
     totale_one: '{{count}} esecuzione',
     totale_other: '{{count}} esecuzioni',

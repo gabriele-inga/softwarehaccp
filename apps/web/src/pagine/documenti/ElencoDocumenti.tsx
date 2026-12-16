@@ -98,7 +98,7 @@ export function ElencoDocumenti({
                   <span className="block min-w-0 text-sm text-neutro-600 xl:contents">
                     {conTipo ? (
                       <>
-                        <span className="xl:truncate">{d.categoria.nome}</span>
+                        <span className="xl:[overflow-wrap:anywhere]">{d.categoria.nome}</span>
                         {punto}
                       </>
                     ) : null}

@@ -372,6 +372,8 @@ describe('non conformità', () => {
     const { router } = await apriPagina(`/t/${T}/nc`);
     await screen.findByRole('table');
     expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
+    // F-270: in questa larghezza i filtri stanno nel pannellino «Filtri» della barra.
+    fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
     fireEvent.change(await screen.findByLabelText('Gravità'), { target: { value: G1 } });
     fireEvent.change(screen.getByLabelText('Rilevate dal'), { target: { value: '2026-01-01' } });
     // F-266: nessun risultato con i filtri, detto in modo diverso dall'elenco vuoto.
@@ -384,6 +386,7 @@ describe('non conformità', () => {
     // «Togli i filtri» svuota gravità e periodo, lascia la vista e riporta l'elenco.
     fireEvent.click(screen.getByRole('button', { name: 'Togli i filtri' }));
     expect(await screen.findByRole('table')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     expect((screen.getByLabelText('Gravità') as HTMLSelectElement).value).toBe('');
     expect((screen.getByLabelText('Rilevate dal') as HTMLInputElement).value).toBe('');
     expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();

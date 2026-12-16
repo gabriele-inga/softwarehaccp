@@ -260,6 +260,8 @@ describe('storico dei registri', () => {
     expect(screen.queryByRole('button', { name: 'Carica altre' })).toBeNull();
     expect(screen.getByText('3 registrazioni')).toBeDefined();
 
+    // F-270: in questa larghezza i filtri stanno nel pannellino «Filtri» della barra.
+    fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
     fireEvent.change(screen.getByLabelText('Esito'), { target: { value: 'non_conforme' } });
     await waitFor(() => {
       expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
@@ -276,6 +278,7 @@ describe('storico dei registri', () => {
     await waitFor(() => {
       expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     expect((screen.getByLabelText('Esito') as HTMLSelectElement).value).toBe('');
     expect(screen.queryByRole('button', { name: 'Togli i filtri' })).toBeNull();
     await waitFor(() => {
@@ -287,6 +290,7 @@ describe('storico dei registri', () => {
     rispondi();
     await apriPagina(`/t/${T}/registri?esito=non_conforme&dal=2026-01-01&tardive=true&altro=x`);
     await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri, 3 attivi' }));
     expect((screen.getByLabelText('Esito') as HTMLSelectElement).value).toBe('non_conforme');
     expect((screen.getByLabelText('Dal') as HTMLInputElement).value).toBe('2026-01-01');
     expect((screen.getByLabelText('Solo inserimenti tardivi') as HTMLInputElement).checked).toBe(
@@ -361,7 +365,10 @@ describe('storico dei registri', () => {
     rispondi();
     await apriPagina(`/t/${T}/registri`);
     await screen.findByRole('table');
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
     fireEvent.change(screen.getByLabelText('Dal'), { target: { value: '2026-09-01' } });
+    // F-270: il periodo da esportare si sceglie nel pannello laterale.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     fireEvent.click(screen.getByText('Esporta in PDF'));
     expect((screen.getByLabelText('Dal giorno') as HTMLInputElement).value).toBe('2026-09-01');
     fireEvent.change(screen.getByLabelText('Al giorno (compreso)'), {

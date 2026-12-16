@@ -120,6 +120,8 @@ function Riga({
  * ieri (rosso, inserimento tardivo), fatti (verde o rosso se fuori limite), controlli a evento.
  * Si aggiorna dopo ogni registrazione e ogni minuto.
  * F-262: come pagina iniziale del Dipendente (`inizio`) apre con il saluto e le azioni rapide.
+ * F-270: da 1024 px due colonne, a sinistra ciò che resta da fare e a destra il fatto e i controlli
+ * a evento; sul telefono l'ordine non cambia.
  */
 export function PaginaOggi({
   tenantId,
@@ -143,7 +145,7 @@ export function PaginaOggi({
   const vuoto = d && d.daFare.length + d.mancati.length + d.fatti.length + d.aEvento.length === 0;
 
   return (
-    <ContenitorePagina larghezza="stretta" className="gap-5">
+    <ContenitorePagina larghezza="piena" className="gap-5">
       <IntestazionePagina
         titolo={t('titolo')}
         sottotitolo={
@@ -180,90 +182,100 @@ export function PaginaOggi({
           <p className="text-neutro-600">{t('nessunaConfigurazione')}</p>
         </Scheda>
       ) : null}
-      {/* ── corsia B ── F-146: alimenti etichettati scaduti o in scadenza. */}
-      <GiacenzeDaControllare tenantId={tenantId} sedeId={sedeId} />
-      {/* ── fine corsia B ── */}
-      {pulizieOra > 0 ? (
-        <Link
-          to="/t/$tenantId/pulizie"
-          params={{ tenantId }}
-          className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-superficie px-4 py-2 font-semibold shadow-scheda hover:bg-superficie-tenue"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <RiquadroIcona colore="acciaio" dimensione="piccolo">
-              <Sparkles />
-            </RiquadroIcona>
-            <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-5 text-accento" />
-        </Link>
-      ) : null}
-      {d ? (
-        <>
-          <Sezione titolo={t('daFare')} quanti={d.daFare.length} tono="attenzione">
-            {d.daFare.length === 0 ? (
-              <li className="px-4 py-3 text-sm text-neutro-600">{t('nessunoDaFare')}</li>
-            ) : null}
-            {d.daFare.map((c) => (
-              <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
-                <IndicatoreStato stato="attenzione">
-                  {c.inCorso ? t('oraDaFare') : t('piuTardi')}
-                </IndicatoreStato>
-                <span className="text-neutro-600">
-                  {t('finestra', { inizio: ora(c.finestraInizio), fine: ora(c.finestraFine) })}
-                </span>
-              </Riga>
-            ))}
-          </Sezione>
-          {d.mancati.length > 0 ? (
-            <Sezione titolo={t('mancati')} quanti={d.mancati.length} tono="critico">
-              {d.mancati.map((c) => (
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* ── corsia B ── F-146: alimenti etichettati scaduti o in scadenza. */}
+          <GiacenzeDaControllare tenantId={tenantId} sedeId={sedeId} />
+          {/* ── fine corsia B ── */}
+          {pulizieOra > 0 ? (
+            <Link
+              to="/t/$tenantId/pulizie"
+              params={{ tenantId }}
+              className="flex min-h-tocco items-center justify-between gap-3 rounded-lg bg-superficie px-4 py-2 font-semibold shadow-scheda hover:bg-superficie-tenue"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <RiquadroIcona colore="acciaio" dimensione="piccolo">
+                  <Sparkles />
+                </RiquadroIcona>
+                <span>{t('pulizieInsieme', { count: pulizieOra })}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="size-5 text-accento" />
+            </Link>
+          ) : null}
+          {d ? (
+            <>
+              <Sezione titolo={t('daFare')} quanti={d.daFare.length} tono="attenzione">
+                {d.daFare.length === 0 ? (
+                  <li className="px-4 py-3 text-sm text-neutro-600">{t('nessunoDaFare')}</li>
+                ) : null}
+                {d.daFare.map((c) => (
+                  <Riga key={c.controlloId} tenantId={tenantId} puntoId={c.puntoId} nome={c.nome}>
+                    <IndicatoreStato stato="attenzione">
+                      {c.inCorso ? t('oraDaFare') : t('piuTardi')}
+                    </IndicatoreStato>
+                    <span className="text-neutro-600">
+                      {t('finestra', { inizio: ora(c.finestraInizio), fine: ora(c.finestraFine) })}
+                    </span>
+                  </Riga>
+                ))}
+              </Sezione>
+              {d.mancati.length > 0 ? (
+                <Sezione titolo={t('mancati')} quanti={d.mancati.length} tono="critico">
+                  {d.mancati.map((c) => (
+                    <Riga
+                      key={c.controlloId}
+                      tenantId={tenantId}
+                      puntoId={c.puntoId}
+                      nome={c.nome}
+                      finestra={{ inizio: c.finestraInizio, fine: c.finestraFine }}
+                    >
+                      <IndicatoreStato stato="critico">
+                        {t('mancatoIl', {
+                          quando: `${formattaData(new Date(c.finestraInizio))} ${ora(c.finestraInizio)}`,
+                        })}
+                      </IndicatoreStato>
+                    </Riga>
+                  ))}
+                </Sezione>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+        {d ? (
+          <div className="flex min-w-0 flex-col gap-5">
+            <Sezione titolo={t('fatti')} quanti={d.fatti.length} tono="successo">
+              {d.fatti.map((f) => (
                 <Riga
-                  key={c.controlloId}
+                  key={f.registrazioneId}
                   tenantId={tenantId}
-                  puntoId={c.puntoId}
-                  nome={c.nome}
-                  finestra={{ inizio: c.finestraInizio, fine: c.finestraFine }}
+                  puntoId={f.puntoId}
+                  registrazioneId={f.registrazioneId}
+                  nome={f.nome}
                 >
-                  <IndicatoreStato stato="critico">
-                    {t('mancatoIl', {
-                      quando: `${formattaData(new Date(c.finestraInizio))} ${ora(c.finestraInizio)}`,
-                    })}
-                  </IndicatoreStato>
+                  {f.esito === 'non_conforme' ? (
+                    <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>
+                  ) : (
+                    <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
+                  )}
+                  <span className="text-neutro-600">
+                    {t('eseguito', { ora: ora(f.eseguitaIl) })}
+                  </span>
+                  {f.tardiva ? <Badge tono="info">{t('tardivo')}</Badge> : null}
                 </Riga>
               ))}
             </Sezione>
-          ) : null}
-          <Sezione titolo={t('fatti')} quanti={d.fatti.length} tono="successo">
-            {d.fatti.map((f) => (
-              <Riga
-                key={f.registrazioneId}
-                tenantId={tenantId}
-                puntoId={f.puntoId}
-                registrazioneId={f.registrazioneId}
-                nome={f.nome}
-              >
-                {f.esito === 'non_conforme' ? (
-                  <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>
-                ) : (
-                  <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
-                )}
-                <span className="text-neutro-600">{t('eseguito', { ora: ora(f.eseguitaIl) })}</span>
-                {f.tardiva ? <Badge tono="info">{t('tardivo')}</Badge> : null}
-              </Riga>
-            ))}
-          </Sezione>
-          {d.aEvento.length > 0 ? (
-            <Sezione titolo={t('aEvento')} quanti={d.aEvento.length} tono="neutro">
-              {d.aEvento.map((p) => (
-                <Riga key={p.puntoId} tenantId={tenantId} puntoId={p.puntoId} nome={p.nome}>
-                  {p.locale ? <span className="text-neutro-600">{p.locale}</span> : null}
-                </Riga>
-              ))}
-            </Sezione>
-          ) : null}
-        </>
-      ) : null}
+            {d.aEvento.length > 0 ? (
+              <Sezione titolo={t('aEvento')} quanti={d.aEvento.length} tono="neutro">
+                {d.aEvento.map((p) => (
+                  <Riga key={p.puntoId} tenantId={tenantId} puntoId={p.puntoId} nome={p.nome}>
+                    {p.locale ? <span className="text-neutro-600">{p.locale}</span> : null}
+                  </Riga>
+                ))}
+              </Sezione>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </ContenitorePagina>
   );
 }
