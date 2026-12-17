@@ -355,6 +355,7 @@ function Approvazione({ tenantId, p }: { tenantId: string; p: Procedura }) {
             titolo: p.contenuto.titolo,
             numero: (p.versioni[0]?.numero ?? 0) + 1,
           })}
+          occupato={op.approva.isPending}
           onFirmata={(f) => {
             op.approva.mutate(
               { id: p.id, firmaId: f.id },

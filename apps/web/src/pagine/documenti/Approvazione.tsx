@@ -90,6 +90,7 @@ export function Approvazione({
           entitaId={versione.id}
           azione={scelta === 'approvata' ? 'approva' : 'rifiuta'}
           riepilogo={riepilogo}
+          occupato={esito.isPending}
           onFirmata={(f) => {
             esito.mutate({
               versioneId: versione.id,
