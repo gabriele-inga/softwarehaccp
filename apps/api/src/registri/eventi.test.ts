@@ -194,7 +194,7 @@ describe('template a evento (F-223)', () => {
       arrivo: '2026-12-10T10:45',
       mezzo_pulito: true,
     });
-    expect(trasporto.json()).toMatchObject({ esito: 'conforme' });
+    expect(trasporto.json()).toMatchObject({ esito: 'senza_limite' });
 
     // Correzione: lo stesso lotto resta com'era anche se nel frattempo è esaurito.
     // ESEMPIO – valore dimostrativo: finestra di correzione usata solo per la prova.
