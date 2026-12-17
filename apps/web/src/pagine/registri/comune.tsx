@@ -18,6 +18,8 @@ export function StatoEsito({ esito }: { esito: Esito }) {
   if (esito === 'non_conforme')
     return <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>;
   if (esito === 'conforme') return <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>;
+  if (esito === 'senza_limite')
+    return <IndicatoreStato stato="neutro">{t('senzaLimite')}</IndicatoreStato>;
   return <IndicatoreStato stato="attenzione">{t('nonApplicabile')}</IndicatoreStato>;
 }
 

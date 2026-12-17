@@ -11,7 +11,8 @@ import { schemaStrumentoCompilazione } from './strumenti.js';
 /** Tolleranza sull'orologio del dispositivo: `eseguitaIl` non può essere più avanti di così. */
 export const TOLLERANZA_FUTURO_MINUTI = 5;
 
-export const ESITI = ['conforme', 'non_conforme', 'non_applicabile'] as const;
+/** F-274: `senza_limite` = nessun valore confrontato con un limite (solo registrazioni nuove). */
+export const ESITI = ['conforme', 'non_conforme', 'senza_limite', 'non_applicabile'] as const;
 export type Esito = (typeof ESITI)[number];
 
 export const schemaNuovaRegistrazione = z.object({

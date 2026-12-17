@@ -103,14 +103,15 @@ export function configurazioneCompleta(
 }
 
 export interface EsitoValutazione {
-  esito: 'conforme' | 'non_conforme';
+  esito: 'conforme' | 'non_conforme' | 'senza_limite';
   /** Chiavi dei campi fuori limite. */
   fuoriLimite: string[];
 }
 
 /**
  * Confronta i valori compilati con i limiti del punto di controllo. Estremi inclusi; valori
- * assenti non valutati; campi senza limite sempre nei limiti.
+ * assenti e campi senza limite non valutati. Se nessun valore è stato confrontato con un limite
+ * l'esito è `senza_limite` (F-274): dire «nei limiti» non sarebbe vero.
  */
 export function valutaLimiti(
   campi: readonly CampoModello[],
@@ -118,6 +119,7 @@ export function valutaLimiti(
   limiti: LimitiPunto,
 ): EsitoValutazione {
   const fuoriLimite: string[] = [];
+  let confrontati = 0;
   for (const campo of campi) {
     const limite = limiti[campo.chiave];
     const v = valori[campo.chiave];
@@ -134,9 +136,12 @@ export function valutaLimiti(
       const scelte = Array.isArray(v) ? v : [v];
       dentro = scelte.every((s) => typeof s === 'string' && limite.ammessi.includes(s));
     }
+    confrontati += 1;
     if (!dentro) fuoriLimite.push(campo.chiave);
   }
-  return { esito: fuoriLimite.length > 0 ? 'non_conforme' : 'conforme', fuoriLimite };
+  const esito =
+    fuoriLimite.length > 0 ? 'non_conforme' : confrontati > 0 ? 'conforme' : 'senza_limite';
+  return { esito, fuoriLimite };
 }
 
 const facoltativo = z.string().trim().max(40).nullable().optional();
