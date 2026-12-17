@@ -94,6 +94,18 @@ describe('registrazioni', () => {
     ).rejects.toThrow();
   });
 
+  it('F-274: «senza limite» è un esito ammesso, uno sconosciuto no', async () => {
+    const { riga: r } = await withTenant(conn.db, ctx(A), (tx) =>
+      inserisciRegistrazione(tx, { ...riga(), esito: 'senza_limite' }),
+    );
+    expect(r.esito).toBe('senza_limite');
+    await expect(
+      withTenant(conn.db, ctx(A), (tx) =>
+        inserisciRegistrazione(tx, { ...riga(), esito: 'inventato' }),
+      ),
+    ).rejects.toThrow();
+  });
+
   it('isolamento tenant e sede', async () => {
     const { riga: r } = await withTenant(conn.db, ctx(A), (tx) =>
       inserisciRegistrazione(tx, riga()),
