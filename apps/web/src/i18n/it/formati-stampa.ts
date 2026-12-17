@@ -99,6 +99,7 @@ export const testiFormatiStampa = {
       conferma: 'Registra la ristampa e prepara il PDF',
       annulla: 'Annulla',
       voceRistampa: '(ristampa)',
+      vocePaese: '· per: {{paese}}',
       senzaPermesso: 'Per stampare serve il permesso di esportare.',
     },
   },

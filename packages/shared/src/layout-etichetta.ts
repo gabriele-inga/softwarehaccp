@@ -4,6 +4,7 @@
  * formato (Reg. UE 1169/2011 art. 13 par. 1–3). Fonte: docs/ricerche/F-308-editor-etichette.md
  */
 import { z } from 'zod';
+import type { MercatoVendita } from './dati-normativi/mercati-etichetta.js';
 
 /** Blocchi dell'etichetta nell'ordine standard (quello dei PDF di F-304/F-305). */
 export const BLOCCHI_ETICHETTA = [
@@ -63,6 +64,21 @@ export function ordineCompleto(ordine: readonly string[] | null): BloccoEtichett
   for (const b of ordine ?? []) if (noti.has(b)) visti.add(b as BloccoEtichetta);
   for (const b of BLOCCHI_ETICHETTA) visti.add(b);
   return [...visti];
+}
+
+/**
+ * Ordine di stampa per il paese di vendita (F-337): in Svizzera «può contenere …» va subito dopo
+ * l'elenco degli ingredienti, qualunque sia l'impaginazione dell'azienda (OID art. 11 c. 8).
+ */
+export function ordineDiStampa(
+  ordine: readonly string[] | null,
+  mercato: MercatoVendita = 'ue',
+): BloccoEtichetta[] {
+  const o = ordineCompleto(ordine);
+  if (mercato !== 'ch') return o;
+  return o
+    .filter((b) => b !== 'contiene' && b !== 'tracce')
+    .flatMap((b) => (b === 'ingredienti' ? [b, 'contiene', 'tracce'] : [b]));
 }
 
 /** Corpo del carattere riportato nei limiti (mai sotto quello del formato). */

@@ -338,6 +338,13 @@ Lavoro 0 (solo sede dello stabilimento, marchio di identificazione e 100 ml), po
 
 - **Corpo minimo** (F-336): l'altezza della x di Arial è 1062/2048 del corpo, quindi 1,2 mm corrispondono a 6,6 pt e 0,9 mm a 5,0 pt, arrotondati per eccesso al decimo (Reg. 1169/2011 art. 13 par. 2 e 3, citati in `F-305-formati-etichetta.md`).
 - Ogni modello è un **dato**: codice, blocchi ammessi, campi richiesti, mancanze, misura minima, norma, `validoDal`, `validoFino`. Così una proroga o una scadenza si aggiorna senza toccare il codice.
+- **Regno Unito** (F-337, testi riletti il 17/12/2026): art. 8 par. 1 del Reg. 1169/2011 come vigente nel Regno Unito («the importer» se l'operatore non è stabilito nelle isole britanniche) e art. 15 (inglese). «Imported by:» è una formula d'uso comune, non fissata dal regolamento. In Irlanda del Nord valgono le regole dell'Unione (fonte 35): si usa l'etichetta UE.
+- **Svizzera** (F-337, OID versione del 01/07/2025, testi ufficiali [italiano](https://www.fedlex.admin.ch/eli/cc/2017/158/it), [tedesco](https://www.fedlex.admin.ch/eli/cc/2017/158/de) e [francese](https://www.fedlex.admin.ch/eli/cc/2017/158/fr), letti il 17/12/2026):
+  - art. 15: paese di produzione; per i prodotti trasformati basta una regione più ampia come «UE» (in tedesco «EU»); per la pesca in mare serve la zona. Le voci stampate vengono dai titoli: «Paese di produzione», «Produktionsland», «Pays de production»;
+  - art. 16: origine degli ingredienti se pesano almeno il 50 % (20 % se di origine animale) e la presentazione fa pensare a un'altra origine;
+  - art. 11 c. 5: contaminazioni involontarie da dichiarare sopra 10 mg di SO₂, 200 mg di glutine, 10 g di olio di arachidi raffinato negli oli vegetali, 1 g di lattosio, 1 g negli altri casi, per kg o litro di prodotto pronto al consumo; c. 7: sotto i limiti la dichiarazione è facoltativa; c. 8: va subito dopo l'elenco degli ingredienti;
+  - art. 3 c. 4: sotto 10 cm² restano denominazione, allergeni (contaminazioni comprese), data e indicazioni sugli OGM;
+  - allegato sulle date: le diciture sono le stesse dell'All. X del regolamento europeo nelle tre lingue; allegato 6: gli stessi 14 gruppi di allergeni.
 - Diciture in `packages/shared/src/dati-normativi/`, un file per tema, con `// ESEMPIO – fonte: docs/ricerche/F-335-modelli-etichetta.md`, articolo e data.
 - I controlli **segnalano**, non correggono e non bloccano la stampa, salvo quando il testo verrebbe tagliato.
 - I campi vuoti restano vuoti: nessun paese, numero o soglia proposti come predefiniti. Fanno eccezione indirizzo e numero già scritti dall'azienda nella propria anagrafica.
@@ -351,7 +358,7 @@ Lavoro 0 (solo sede dello stabilimento, marchio di identificazione e 100 ml), po
 - **Atti di esecuzione sull'etichetta degli imballaggi**: la mancata adozione viene da fonti secondarie e da una pagina del governo britannico, non da EUR-Lex.
 - **Regno Unito**: la guida sull'indirizzo è datata 20/09/2022; coincide con il testo vigente dell'art. 8, ma va riletta prima di usarla. L'accordo del 2028 non è in vigore.
 - **Francia**: testo della legge e del decreto sul Nutri-Score non letti (sito ufficiale non accessibile); esito della causa sul Triman sconosciuto.
-- **Svizzera**: allegati dell'ordinanza non letti per intero; i metodi di produzione da dichiarare (modifica del 2025) vanno approfonditi.
+- **Svizzera**: allegati dell'ordinanza non letti per intero; i metodi di produzione da dichiarare (modifica del 2025), la zona di pesca e le regole sugli OGM non sono nel programma e vanno approfonditi. Non esaminati i prodotti con ordinanza propria (carne, bevande alcoliche, alimenti speciali).
 - **USA**: stato della proposta sul fronte confezione fermo a luglio 2026. Non letti i requisiti di registrazione degli stabilimenti.
 - **Canada**: guida letta in parte; mancano misure e disegni del simbolo.
 - **Australia-NZ**: non letto lo standard su nome e indirizzo del fornitore locale.

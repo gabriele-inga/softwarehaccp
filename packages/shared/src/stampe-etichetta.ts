@@ -8,6 +8,7 @@ import { FORMATI_ETICHETTA, type EtichettaComposta, type FormatoEtichetta } from
 import { schemaExport, schemaParametriEtichetta } from './export.js';
 import { schemaFormatoStampa, type MisureFormato } from './formati-stampa.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
+import { MERCATI_VENDITA } from './dati-normativi/mercati-etichetta.js';
 import { LINGUE_ETICHETTA } from './traduzioni-etichetta.js';
 
 /**
@@ -86,6 +87,8 @@ export const schemaRichiestaStampaEtichette = z.object({
   prezzoKg: z.number().min(0).max(100_000).optional(),
   codice: z.enum(TIPI_CODICE_ETICHETTA).default('nessuno'),
   lingua: z.enum(LINGUE_ETICHETTA).default('it'),
+  /** F-337: paese di vendita. */
+  mercato: z.enum(MERCATI_VENDITA).default('ue'),
   /** F-336: superficie maggiore della confezione sotto 80 cm² (art. 13 par. 3). */
   confezionePiccola: z.boolean().default(false),
 });
@@ -121,6 +124,7 @@ export const schemaStampaEtichette = z
     salta: z.number().int(),
     lotto: z.string().nullable(),
     lingua: z.enum(LINGUE_ETICHETTA),
+    mercato: z.enum(MERCATI_VENDITA),
     ristampaDi: z.uuid().nullable(),
     exportId: z.uuid().nullable(),
     operatore: z.string(),

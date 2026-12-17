@@ -12,6 +12,7 @@ import { etichettaNelPosto } from './stampe-etichetta.js';
 
 const VUOTA: EtichettaComposta = {
   formato: 'su_misura',
+  mercato: 'ue',
   lingua: 'it',
   intestazioni: { ingredienti: 'Ingredienti:', nutrizione: 'Dichiarazione nutrizionale per 100 g' },
   denominazione: null,
@@ -28,6 +29,9 @@ const VUOTA: EtichettaComposta = {
   stabilimento: null,
   marchio: null,
   origine: null,
+  importatore: null,
+  produzione: null,
+  origineIngredienti: null,
   nutrizione: null,
   codice: null,
   mancanze: [],

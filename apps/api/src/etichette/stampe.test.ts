@@ -158,12 +158,23 @@ describe('stampa delle etichette di prodotto (F-307)', () => {
         dataProduzione: '2026-12-17',
         ...x,
       });
+    // F-337: il paese di vendita resta nel registro e nei parametri del PDF.
+    expect(codiceErrore(await stampa({ formato: 'lotto_data', mercato: 'uk' }))).toBe(
+      'LINGUA_NON_AMMESSA',
+    );
+    const inglese = await stampa({ formato: 'lotto_data', mercato: 'uk', lingua: 'en' });
+    expect(inglese.statusCode, inglese.body).toBe(202);
+    expect(inglese.json<{ stampa: object }>().stampa).toMatchObject({
+      mercato: 'uk',
+      lingua: 'en',
+    });
     const data = await stampa({ formato: 'lotto_data' });
     expect(data.statusCode, data.body).toBe(202);
     const [job] = await admin<{ parametri: Record<string, unknown> }[]>`
       select parametri from export_job where id = ${data.json<Esito>().export.id}`;
     expect(job?.parametri).toMatchObject({
       formato: 'lotto_data',
+      mercato: 'ue',
       confezionePiccola: false,
       foglio: { etichettaLarghezzaMm: 62, etichettaAltezzaMm: 29 },
     });

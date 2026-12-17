@@ -28,6 +28,7 @@ const testo = (t: string, evidenza = false) => ({ testo: t, evidenza });
 /** Etichetta piena, con parole lunghe, accenti, simboli e allergeni in grassetto. */
 const PIENA: EtichettaComposta = {
   formato: 'su_misura',
+  mercato: 'ue',
   lingua: 'it',
   intestazioni: {
     ingredienti: 'Ingredienti:',
@@ -59,6 +60,9 @@ const PIENA: EtichettaComposta = {
   stabilimento: 'Laboratorio di Esempio, via dell’Artigianato 4, Città di Esempio',
   marchio: { paese: 'IT', numero: 'X 0000' },
   origine: null,
+  importatore: null,
+  produzione: null,
+  origineIngredienti: null,
   nutrizione: {
     riferimento: '100 g',
     righe: [

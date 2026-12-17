@@ -46,7 +46,7 @@ import { versioneLeggibile } from '../piano/in-vigore.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
 import { versioneDaStampare } from '../allergeni/menu.js';
 import { prodottoDaEtichettare } from '../etichette/rotte.js';
-import { verificaMisure } from '../etichette/stampe.js';
+import { verificaStampaSingola } from '../etichette/stampe.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
@@ -234,12 +234,13 @@ export function rotteExport(
             prezzoKg: b.prezzoKg ?? null,
             codice: b.codice ?? 'nessuno',
             lingua: b.lingua ?? 'it',
+            mercato: b.mercato ?? 'ue',
             // F-336: misure dei formati che si adattano al supporto.
             ...(b.larghezzaMm ? { larghezzaMm: b.larghezzaMm } : {}),
             ...(b.altezzaMm ? { altezzaMm: b.altezzaMm } : {}),
             confezionePiccola: b.confezionePiccola ?? false,
           };
-          await verificaMisure(tx, etichetta);
+          await verificaStampaSingola(tx, etichetta);
           parametri = etichetta;
         }
         if (b.tipo === 'allergeni_menu') {

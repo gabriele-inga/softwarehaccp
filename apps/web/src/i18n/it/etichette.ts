@@ -160,6 +160,31 @@ export const testiEtichette = {
     basiNutrizione: { '100g': 'per 100 g', '100ml': 'per 100 ml' },
     densita: 'Densità (g/ml)',
     densitaAiuto: 'I grammi di un millilitro di prodotto, misurati dall’azienda.',
+    // F-337: Regno Unito e Svizzera. Fonte: docs/ricerche/F-335-modelli-etichetta.md
+    vendita: {
+      paese: 'Paese di vendita',
+      mercati: { ue: 'Unione europea', uk: 'Regno Unito', ch: 'Svizzera' },
+      note: {
+        uk: 'In Irlanda del Nord valgono le regole dell’Unione: scegli «Unione europea».',
+        ch: 'Basta una lingua ufficiale: italiano, tedesco o francese.',
+      },
+      titolo: 'Vendita nel Regno Unito e in Svizzera',
+      importatoreUk: 'Nome e indirizzo dell’importatore',
+      importatoreAiuto:
+        'Serve se l’operatore non è stabilito nel Regno Unito (Reg. UE 1169/2011 come vigente lì, art. 8).',
+      paeseProduzione: 'Paese di produzione',
+      paeseAiuto:
+        'Obbligatorio in Svizzera (ordinanza OID, art. 15). Per i prodotti trasformati si può indicare anche l’Unione europea.',
+      origineIngredienti: 'Origine degli ingredienti',
+      origineAiuto:
+        'Serve quando l’etichetta fa pensare a un’origine diversa da quella vera e l’ingrediente pesa almeno il {{generale}}% del prodotto, o il {{animale}}% se è di origine animale (ordinanza OID, art. 16). Per esempio: «latte: Germania».',
+      contaminazioni: 'Contaminazioni involontarie',
+      contaminazioniAiuto:
+        'Vanno dichiarate sopra questi limiti, per kg o litro di prodotto pronto: solfiti {{solfiti}} mg, glutine {{glutine}} mg, olio di arachidi raffinato negli altri oli {{olio}} g, lattosio e altri allergeni {{altri}} g (ordinanza OID, art. 11).',
+      valutate: 'Le ho valutate',
+      sopraLimite: 'Allergeni sopra il limite',
+      nessunaSopra: 'Nessuna casella: nessuna contaminazione sopra il limite.',
+    },
     gtin: 'GTIN (codice EAN) del prodotto',
     gtinAiuto:
       'Facoltativo: 8, 12, 13 o 14 cifre assegnate dall’azienda con il prefisso GS1. Il software non lo genera.',
@@ -240,6 +265,9 @@ export const testiEtichette = {
       conservazione: 'condizioni di conservazione (obbligatorie con la data di scadenza)',
       operatore: 'nome e indirizzo dell’operatore',
       stabilimento: 'sede dello stabilimento di produzione (o la casella «Non serve»)',
+      importatore_uk: 'importatore nel Regno Unito, se l’operatore non è stabilito lì',
+      paese_produzione: 'paese di produzione',
+      contaminazioni: 'valutazione delle contaminazioni involontarie (limiti svizzeri)',
       lotto: 'lotto',
       nutrizione: 'dichiarazione nutrizionale (dati delle materie prime incompleti)',
       densita: 'densità del prodotto, per i valori per 100 ml',

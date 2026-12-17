@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { LIMITI_MISURE_ETICHETTA } from './adatta-etichetta.js';
 import { FORMATI_ETICHETTA } from './etichetta.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
+import { MERCATI_VENDITA } from './dati-normativi/mercati-etichetta.js';
 import { LINGUE_ETICHETTA } from './traduzioni-etichetta.js';
 import { FORMATI_ALLERGENI_MENU } from './menu-allergeni.js';
 
@@ -89,6 +90,8 @@ export const schemaRichiestaExport = z
     codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
     /** F-311: lingua dell'etichetta (italiano se assente). */
     lingua: z.enum(LINGUE_ETICHETTA).optional(),
+    /** F-337: paese di vendita (Unione europea se assente). */
+    mercato: z.enum(MERCATI_VENDITA).optional(),
     /** F-336: misure dei formati che si adattano e confezione sotto 80 cm². */
     larghezzaMm: z
       .number()
@@ -165,6 +168,8 @@ export const schemaParametriEtichetta = z.object({
   codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
   /** F-311: lingua dell'etichetta. */
   lingua: z.enum(LINGUE_ETICHETTA).optional(),
+  /** F-337: paese di vendita. */
+  mercato: z.enum(MERCATI_VENDITA).optional(),
   /** F-336: misure del PDF singolo dei formati che si adattano; su fogli e rotoli conta il posto. */
   larghezzaMm: z.number().optional(),
   altezzaMm: z.number().optional(),

@@ -331,6 +331,91 @@ describe('etichetta di prodotto (F-304)', () => {
     expect(voci[0]?.dopo).toMatchObject({ marchioNumero: 'X 0000', nutrizionePer: '100ml' });
   });
 
+  it('Regno Unito e Svizzera (F-337): dati, anteprima, lingue ammesse e audit', async () => {
+    const a = await azienda();
+    const pane = (await chiama('POST', `${a.t}/ricette`, a.amministratore, { nome: 'Pane' })).json<{
+      id: string;
+    }>().id;
+    const url = `${a.t}/ricette/${pane}/etichetta`;
+    interface Vendita {
+      dati: Record<string, unknown>;
+      anteprima: Record<string, unknown> & { mancanze: string[] };
+    }
+    const anteprima = async (q: string) => {
+      const r = await chiama('GET', `${url}?${q}`, a.amministratore);
+      expect(r.statusCode, r.body).toBe(200);
+      return r.json<Vendita>().anteprima;
+    };
+    expect((await chiama('PUT', url, a.amministratore, DATI)).statusCode).toBe(200);
+    expect((await anteprima('mercato=uk&lingua=en')).mancanze).toContain('importatore_uk');
+    expect((await anteprima('mercato=ch')).mancanze).toEqual(
+      expect.arrayContaining(['paese_produzione', 'contaminazioni']),
+    );
+
+    const vendita = {
+      importatoreUk: 'Esempio Ltd, London',
+      paeseProduzione: 'IT',
+      origineIngredienti: 'latte: Italia',
+      contaminazioni: ['soia', 'sesamo'],
+    };
+    const salvata = await chiama('PUT', url, a.amministratore, { ...DATI, ...vendita });
+    expect(salvata.statusCode, salvata.body).toBe(200);
+    expect(salvata.json<Vendita>().dati).toMatchObject(vendita);
+    expect(await anteprima('mercato=uk&lingua=en')).toMatchObject({
+      mercato: 'uk',
+      importatore: { voce: 'Imported by:', testo: 'Esempio Ltd, London' },
+      produzione: null,
+    });
+    const ch = await anteprima('mercato=ch&lingua=de');
+    expect(ch).toMatchObject({
+      produzione: { voce: 'Produktionsland:', testo: 'Italien' },
+      importatore: null,
+    });
+    expect(ch.tracce).toMatch(/^Kann .*enthalten/);
+    expect(await anteprima('')).toMatchObject({
+      mercato: 'ue',
+      importatore: null,
+      produzione: null,
+      tracce: null,
+    });
+
+    // Un'app non aggiornata non manda i campi nuovi: restano quelli salvati.
+    expect((await chiama('PUT', url, a.amministratore, DATI)).json<Vendita>().dati).toMatchObject(
+      vendita,
+    );
+    for (const errato of [{ paeseProduzione: 'ZZ' }, { contaminazioni: ['acqua'] }])
+      expect(codiceErrore(await chiama('PUT', url, a.amministratore, { ...DATI, ...errato }))).toBe(
+        'VALIDAZIONE',
+      );
+
+    // Lingua e modello devono andare bene per il paese, anche chiedendo il PDF.
+    const pdf = (x: object) =>
+      chiama('POST', `${a.t}/export`, a.amministratore, {
+        tipo: 'etichetta_prodotto',
+        ricettaId: pane,
+        ...x,
+      });
+    expect(codiceErrore(await chiama('GET', `${url}?mercato=uk`, a.amministratore))).toBe(
+      'LINGUA_NON_AMMESSA',
+    );
+    expect(codiceErrore(await pdf({ mercato: 'ch', lingua: 'es' }))).toBe('LINGUA_NON_AMMESSA');
+    expect(codiceErrore(await pdf({ mercato: 'ch', formato: 'sfuso' }))).toBe(
+      'FORMATO_NON_AMMESSO',
+    );
+    expect((await chiama('GET', `${url}?mercato=us`, a.amministratore)).statusCode).toBe(400);
+    const richiesta = await pdf({ mercato: 'ch', lingua: 'fr' });
+    expect(richiesta.statusCode, richiesta.body).toBe(202);
+    const [job] = await admin<{ parametri: Record<string, unknown> }[]>`
+      select parametri from export_job where id = ${richiesta.json<{ id: string }>().id}`;
+    expect(job?.parametri).toMatchObject({ mercato: 'ch', lingua: 'fr' });
+
+    const voci = await admin<{ dopo: Record<string, unknown> }[]>`
+      select dopo from audit_log
+       where tenant_id = ${a.tenantId} and entita_tipo = 'etichetta_prodotto'
+       order by progressivo`;
+    expect(voci[1]?.dopo).toMatchObject(vendita);
+  });
+
   it('pagina pubblica (F-309): attivazione, campi pubblici, QR, rigenerazione, disattivazione', async () => {
     const { t, tenantId, amministratore } = await azienda();
     const farina = (

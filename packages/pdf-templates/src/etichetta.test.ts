@@ -83,6 +83,31 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
     expect(senza).not.toContain('Stabilimento:');
   });
 
+  it('F-337: importatore dopo l’operatore, paese di produzione con l’origine, note del paese', () => {
+    const html = (extra: object) =>
+      pdfEtichetta({ azienda: 'Forno' }, { ...base, ...extra }, new Date()).html;
+    const uk = html({
+      mercato: 'uk',
+      lingua: 'en',
+      importatore: { voce: 'Imported by:', testo: 'Esempio <Ltd>' },
+    });
+    expect(uk).toContain('<span class="voce">Imported by:</span> Esempio &lt;Ltd&gt;');
+    expect(uk.indexOf('Forno Esempio')).toBeLessThan(uk.indexOf('Imported by:'));
+    expect(uk).toContain('Irlanda del Nord');
+    const ch = html({
+      mercato: 'ch',
+      lingua: 'de',
+      produzione: { voce: 'Produktionsland:', testo: 'Italien' },
+      origineIngredienti: { voce: 'Herkunft der Zutaten:', testo: 'Milch: Italien' },
+    });
+    expect(ch).toContain('<span class="voce">Produktionsland:</span> Italien');
+    expect(ch).toContain('<span class="voce">Herkunft der Zutaten:</span> Milch: Italien');
+    expect(ch).toContain('RS 817.022.16');
+    const ue = html({ mercato: 'ue' });
+    expect(ue).not.toContain('Irlanda del Nord');
+    expect(ue).not.toContain('RS 817.022.16');
+  });
+
   it('F-311: intestazioni della lingua, attributo lang, origine senza prefisso italiano', () => {
     const d = pdfEtichetta(
       { azienda: 'Forno' },

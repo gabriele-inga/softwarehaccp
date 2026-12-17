@@ -1,7 +1,9 @@
 import {
+  erroreMercato,
   FORMATI_ETICHETTA,
-  LINGUE_ETICHETTA,
+  LINGUE_MERCATO,
   LAYOUT_STANDARD,
+  MERCATI_VENDITA,
   adattaEtichetta,
   etichettaVuota,
   FORMATI_SENZA_CODICE,
@@ -15,6 +17,8 @@ import {
   type DatiEtichetta,
   type FormatoEtichetta,
   type LinguaEtichetta,
+  type MercatoVendita,
+  type PaeseProduzione,
   type StampaEtichetta,
   type TipoCodiceEtichetta,
   type TipoDataEtichetta,
@@ -58,6 +62,7 @@ import { useCollegamentiRicetta } from '../ricette/collegamenti.js';
 import { Anteprima } from './Anteprima.js';
 import { CampiMisure } from './CampiMisure.js';
 import { CampiBaseNutrizione, CampiStabilimento } from './CampiStabilimento.js';
+import { CampiVendita } from './CampiVendita.js';
 import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
@@ -83,6 +88,12 @@ function misureValide(larghezza: string, altezza: string) {
     : null;
 }
 
+/** Modelli che si possono stampare per il paese di vendita (F-337). */
+const formatiPer = (mercato: MercatoVendita) =>
+  FORMATI_ETICHETTA.filter(
+    (formato) => !erroreMercato({ mercato, lingua: LINGUE_MERCATO[mercato][0], formato }),
+  );
+
 /**
  * F-304: etichetta UE del prodotto: dati compilati dall'operatore (nessuna durata predefinita),
  * anteprima con ingredienti in ordine di peso e allergeni in grassetto, PDF con lotto e data.
@@ -98,6 +109,7 @@ export function PaginaEtichetta() {
     prezzoKg: '',
     codice: 'nessuno' as TipoCodiceEtichetta,
     lingua: 'it' as LinguaEtichetta,
+    mercato: 'ue' as MercatoVendita,
     larghezza: '',
     altezza: '',
     confezionePiccola: false,
@@ -111,6 +123,7 @@ export function PaginaEtichetta() {
   const parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string } = {
     formato: stampa.formato,
     ...(stampa.lingua !== 'it' ? { lingua: stampa.lingua } : {}),
+    ...(stampa.mercato !== 'ue' ? { mercato: stampa.mercato } : {}),
     ...(conCodice && stampa.codice !== 'nessuno' ? { codice: stampa.codice } : {}),
     ...(stampa.lotto.trim() ? { lotto: stampa.lotto.trim() } : {}),
     ...(stampa.dataProduzione ? { dataProduzione: stampa.dataProduzione } : {}),
@@ -129,6 +142,15 @@ export function PaginaEtichetta() {
   const puoConfigurare = ['scrittura', 'gestione'].includes(
     contesto.data?.permessi.config_registri.livello ?? 'nessuno',
   );
+  // Cambiando paese restano la lingua e il modello scelti, se lì vanno bene.
+  const cambiaMercato = (mercato: MercatoVendita) => {
+    setStampa((s) => {
+      const lingue = LINGUE_MERCATO[mercato];
+      const lingua = lingue.includes(s.lingua) ? s.lingua : (lingue[0] ?? 'it');
+      const formato = formatiPer(mercato).includes(s.formato) ? s.formato : 'completo';
+      return { ...s, mercato, lingua, formato };
+    });
+  };
   const pdf = useEsportaPdf(tenantId);
   const collegamenti = useCollegamentiRicetta(tenantId);
   // F-336: i modelli che si adattano prendono le misure del supporto.
@@ -247,6 +269,42 @@ export function PaginaEtichetta() {
               {t('stampa')}
             </h2>
             <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium md:text-sm">{t('vendita.paese')}</span>
+                <Selezione
+                  value={stampa.mercato}
+                  onChange={(e) => {
+                    cambiaMercato(e.target.value as MercatoVendita);
+                  }}
+                >
+                  {MERCATI_VENDITA.map((m) => (
+                    <option key={m} value={m}>
+                      {t(`vendita.mercati.${m}`)}
+                    </option>
+                  ))}
+                </Selezione>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium md:text-sm">{t('traduzioni.lingua')}</span>
+                <Selezione
+                  value={stampa.lingua}
+                  onChange={(e) => {
+                    const lingua = e.target.value as LinguaEtichetta;
+                    setStampa((s) => ({ ...s, lingua }));
+                  }}
+                >
+                  {LINGUE_MERCATO[stampa.mercato].map((l) => (
+                    <option key={l} value={l}>
+                      {t(`traduzioni.lingue.${l}`)}
+                    </option>
+                  ))}
+                </Selezione>
+              </label>
+              {stampa.mercato !== 'ue' ? (
+                <p className="text-sm text-neutro-600 sm:col-span-2">
+                  {t(`vendita.note.${stampa.mercato}`)}
+                </p>
+              ) : null}
               <label className="flex flex-col gap-1 sm:col-span-2">
                 <span className="font-medium md:text-sm">{t('formato')}</span>
                 <Selezione
@@ -262,31 +320,15 @@ export function PaginaEtichetta() {
                     }));
                   }}
                 >
-                  {FORMATI_ETICHETTA.map((f) => (
+                  {formatiPer(stampa.mercato).map((f) => (
                     <option key={f} value={f}>
                       {t(`formati.${f}`)}
                     </option>
                   ))}
                 </Selezione>
               </label>
-              <label className="flex flex-col gap-1">
-                <span className="font-medium md:text-sm">{t('traduzioni.lingua')}</span>
-                <Selezione
-                  value={stampa.lingua}
-                  onChange={(e) => {
-                    const lingua = e.target.value as LinguaEtichetta;
-                    setStampa((s) => ({ ...s, lingua }));
-                  }}
-                >
-                  {LINGUE_ETICHETTA.map((l) => (
-                    <option key={l} value={l}>
-                      {t(`traduzioni.lingue.${l}`)}
-                    </option>
-                  ))}
-                </Selezione>
-              </label>
               {conCodice ? (
-                <label className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 sm:col-span-2">
                   <span className="font-medium md:text-sm">{t('codice')}</span>
                   <Selezione
                     value={stampa.codice}
@@ -370,6 +412,7 @@ export function PaginaEtichetta() {
               dati={etichetta.data.dati}
               righe={etichetta.data.righe}
               proposte={etichetta.data.proposte}
+              mercato={stampa.mercato}
               puoScrivere={['scrittura', 'gestione'].includes(
                 contesto.data?.permessi.config_registri.livello ?? 'nessuno',
               )}
@@ -498,6 +541,8 @@ function ModuloEtichetta(props: {
   dati: DatiEtichetta;
   righe: readonly { id: string; nome: string; tipo: string }[];
   proposte: { stabilimenti: string[]; riconoscimenti: string[] };
+  /** F-337: paese scelto per la stampa. */
+  mercato: MercatoVendita;
   puoScrivere: boolean;
 }) {
   const { t } = useTranslation('etichette');
@@ -524,6 +569,10 @@ function ModuloEtichetta(props: {
     marchioNumero: d.marchioNumero ?? '',
     nutrizionePer: d.nutrizionePer as string,
     densitaGMl: testoDi(d.densitaGMl),
+    importatoreUk: d.importatoreUk ?? '',
+    paeseProduzione: d.paeseProduzione ?? '',
+    origineIngredienti: d.origineIngredienti ?? '',
+    contaminazioni: d.contaminazioni,
   });
   const cambia = (nuovi: Partial<typeof f>) => {
     setF((x) => ({ ...x, ...nuovi }));
@@ -567,6 +616,10 @@ function ModuloEtichetta(props: {
       marchioNumero: f.marchioNumero,
       nutrizionePer: f.nutrizionePer as BaseNutrizione,
       densitaGMl: densita,
+      importatoreUk: f.importatoreUk,
+      paeseProduzione: f.paeseProduzione === '' ? null : (f.paeseProduzione as PaeseProduzione),
+      origineIngredienti: f.origineIngredienti,
+      contaminazioni: f.contaminazioni,
     });
   };
   const area = (k: 'conservazione' | 'istruzioniUso' | 'operatore', righe = 2) => (
@@ -696,6 +749,7 @@ function ModuloEtichetta(props: {
             </label>
           ))}
           {f.mostraNutrizione ? <CampiBaseNutrizione valori={f} onCambia={cambia} /> : null}
+          <CampiVendita valori={f} daAprire={props.mercato !== 'ue'} onCambia={cambia} />
         </fieldset>
         {erroreNumero ? (
           <p role="alert" className="text-sm font-medium text-tono-critico">

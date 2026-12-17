@@ -103,12 +103,16 @@ const vuoti = {
   marchioNumero: null,
   nutrizionePer: '100g',
   densitaGMl: null,
+  importatoreUk: null,
+  paeseProduzione: null,
+  origineIngredienti: null,
+  contaminazioni: null,
 };
 const TOKEN = 'ab'.repeat(32);
 let pubblicaFinta: { token: string; dal: string } | null = null;
 let salvataFinta = false;
 let vuotaFinta = false;
-const etichetta = (lotto: string | null, formato = 'completo') => ({
+const etichetta = (lotto: string | null, formato = 'completo', mercato = 'ue', lingua = 'it') => ({
   ricettaId: PANE,
   dati: vuoti,
   salvata: salvataFinta,
@@ -117,7 +121,8 @@ const etichetta = (lotto: string | null, formato = 'completo') => ({
   proposte: { stabilimenti: ['Via Roma 1, 37100 Verona (VR)'], riconoscimenti: ['X 0000'] },
   anteprima: {
     formato,
-    lingua: 'it',
+    mercato,
+    lingua,
     intestazioni: {
       ingredienti: 'Ingredienti:',
       nutrizione: 'Dichiarazione nutrizionale per 100 g',
@@ -141,6 +146,9 @@ const etichetta = (lotto: string | null, formato = 'completo') => ({
     stabilimento: 'Via Roma 1, Verona',
     marchio: { paese: 'IT', numero: 'X 0000' },
     origine: null,
+    importatore: mercato === 'uk' ? { voce: 'Imported by:', testo: 'Esempio Ltd' } : null,
+    produzione: mercato === 'ch' ? { voce: 'Paese di produzione:', testo: 'Italia' } : null,
+    origineIngredienti: null,
     nutrizione: null,
     ...(vuotaFinta
       ? { denominazione: null, ingredienti: [], stabilimento: null, marchio: null }
@@ -196,6 +204,7 @@ const stampaFinta = (id: string, copie: number, ristampaDi: string | null) => ({
   salta: 0,
   lotto: 'P1',
   lingua: 'it',
+  mercato: 'ue',
   ristampaDi,
   exportId: EXPORT,
   operatore: 'Giulia',
@@ -230,7 +239,14 @@ function rispondi() {
       const q = new URL(String(url), 'http://x').searchParams;
       const lotto = q.get('lotto');
       return Promise.resolve(
-        json(etichetta(lotto ? `L ${lotto}` : null, q.get('formato') ?? 'completo')),
+        json(
+          etichetta(
+            lotto ? `L ${lotto}` : null,
+            q.get('formato') ?? 'completo',
+            q.get('mercato') ?? 'ue',
+            q.get('lingua') ?? 'it',
+          ),
+        ),
       );
     }
     const mappa: Record<string, () => Response> = {
@@ -466,6 +482,60 @@ describe('etichetta del prodotto (F-304)', () => {
         .disabled,
     ).toBe(true);
     expect(screen.queryByLabelText('Formato di stampa')).toBeNull();
+  });
+
+  it('F-337: paese di vendita, lingue e modelli ammessi, dati per Regno Unito e Svizzera', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    await screen.findByRole('heading', { name: 'Etichetta di Pane' });
+    const paese = screen.getByLabelText<HTMLSelectElement>('Paese di vendita');
+    const opzioni = (nome: string) =>
+      [...screen.getByLabelText<HTMLSelectElement>(nome).options].map((o) => o.value);
+    expect(paese.value).toBe('ue');
+    expect(opzioni('Formato')).toContain('sfuso');
+    const importatore = 'Nome e indirizzo dell’importatore';
+    const sezione = screen.getByLabelText(importatore).closest('details');
+    expect(sezione?.open).toBe(false);
+
+    fireEvent.change(paese, { target: { value: 'uk' } });
+    expect(sezione?.open).toBe(true);
+    expect(opzioni('Lingua dell’etichetta')).toEqual(['en']);
+    expect(opzioni('Formato')).not.toContain('sfuso');
+    expect(await screen.findByText(/Imported by:/)).toBeDefined();
+    expect(richieste.some((k) => /mercato=uk/.test(k) && /lingua=en/.test(k))).toBe(true);
+
+    fireEvent.change(paese, { target: { value: 'ch' } });
+    expect(opzioni('Lingua dell’etichetta')).toEqual(['it', 'de', 'fr']);
+    expect(await screen.findByText(/Paese di produzione: Italia/)).toBeDefined();
+
+    fireEvent.change(screen.getByLabelText(importatore), { target: { value: 'Esempio Ltd' } });
+    fireEvent.change(screen.getByLabelText('Paese di produzione'), {
+      target: { value: 'IT' },
+    });
+    // Le caselle compaiono solo dopo aver detto che la valutazione è stata fatta.
+    expect(screen.queryByLabelText('Soia')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Le ho valutate'));
+    fireEvent.click(screen.getByLabelText('Soia'));
+    fireEvent.click(screen.getByLabelText('Senape'));
+    fireEvent.click(screen.getByLabelText('Senape'));
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Salva i dati dell’etichetta' }));
+    expect(await screen.findByText('Dati dell’etichetta salvati.')).toBeDefined();
+    expect(corpi.find((c) => c.k === `PUT /ricette/${PANE}/etichetta`)?.corpo).toMatchObject({
+      importatoreUk: 'Esempio Ltd',
+      paeseProduzione: 'IT',
+      origineIngredienti: '',
+      contaminazioni: ['soia'],
+    });
+
+    // Tornando all'Unione europea la lingua scelta resta.
+    fireEvent.change(paese, { target: { value: 'ue' } });
+    expect(screen.getByLabelText<HTMLSelectElement>('Lingua dell’etichetta').value).toBe('it');
   });
 
   it('F-307: stampa su fogli con il formato adatto, registro e ristampa', async () => {

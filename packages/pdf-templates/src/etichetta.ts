@@ -83,6 +83,12 @@ const NOTE_FORMATO: Partial<Record<FormatoEtichettaPdf, string>> = {
     'Riporta solo la data e il lotto: le altre indicazioni devono essere già sulla confezione.',
 };
 
+/** F-337: note di controllo del paese di vendita (fuori dall'etichetta). */
+const NOTE_MERCATO: Readonly<Record<'uk' | 'ch', string>> = {
+  uk: 'Regno Unito (Gran Bretagna): testi in inglese; se l’operatore non è stabilito lì serve nome e indirizzo dell’importatore (Reg. UE 1169/2011 come vigente nel Regno Unito, art. 8 par. 1 e art. 15). Per l’Irlanda del Nord valgono le regole dell’Unione: usa l’etichetta per l’Unione europea.',
+  ch: 'Svizzera (ordinanza del DFI sulle informazioni sulle derrate alimentari, RS 817.022.16, versione del 1° luglio 2025): paese di produzione (art. 15; per il pesce pescato in mare la zona di pesca), origine degli ingredienti quando richiesta (art. 16) e contaminazioni involontarie sopra i limiti dell’art. 11 vanno verificati dall’operatore.',
+};
+
 /** F-336: misure e caratteri scelti per il supporto (calcolo in `@haccp/shared`). */
 export interface AdattamentoPdf {
   larghezzaMm: number;
@@ -91,6 +97,12 @@ export interface AdattamentoPdf {
   pt: number;
   titoloPt: number;
   nutrizioneInRiga: boolean;
+}
+
+/** Indicazione con la sua voce in grassetto. */
+interface VocePdf {
+  voce: string;
+  testo: string;
 }
 
 export interface DatiEtichettaPdf {
@@ -114,6 +126,11 @@ export interface DatiEtichettaPdf {
   stabilimento?: string | null;
   marchio?: { paese: string; numero: string } | null;
   origine: string | null;
+  /** F-337: paese di vendita e indicazioni in più di Regno Unito e Svizzera. */
+  mercato?: 'ue' | 'uk' | 'ch';
+  importatore?: VocePdf | null;
+  produzione?: VocePdf | null;
+  origineIngredienti?: VocePdf | null;
   nutrizione: {
     riferimento: string;
     righe: { nome: string; valore: string; diCui: boolean }[];
@@ -156,6 +173,8 @@ const riga = (etichetta: string | null, valore: string | null | undefined) =>
   valore
     ? `<p>${etichetta ? `<span class="voce">${escapa(etichetta)}</span> ` : ''}${escapa(valore)}</p>`
     : '';
+
+const conVoce = (v: VocePdf | null | undefined) => (v ? riga(v.voce, v.testo) : '');
 
 const numeroIt = (n: number) => String(n).replace('.', ',');
 
@@ -243,8 +262,11 @@ function htmlEtichetta(d: DatiEtichettaPdf) {
     conservazione: riga(null, d.conservazione),
     istruzioniUso: riga(null, d.istruzioniUso),
     lotto: riga(null, d.lotto),
-    origine: riga(!d.lingua || d.lingua === 'it' ? 'Origine:' : null, d.origine),
-    operatore: riga(null, d.operatore),
+    origine:
+      conVoce(d.produzione) +
+      riga(!d.lingua || d.lingua === 'it' ? 'Origine:' : null, d.origine) +
+      conVoce(d.origineIngredienti),
+    operatore: riga(null, d.operatore) + conVoce(d.importatore),
     stabilimento: riga('Stabilimento:', d.stabilimento),
     marchio: d.marchio
       ? `<div class="marchio"><span>${escapa(d.marchio.paese)}</span><span>${escapa(d.marchio.numero)}</span><span>UE</span></div>`
@@ -277,6 +299,7 @@ ${ordine.map((b) => blocchi[b]).join('\n')}
 </div>`;
   const controllo = `<div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
+${d.mercato && d.mercato !== 'ue' ? `<p>${escapa(NOTE_MERCATO[d.mercato])}</p>` : ''}
 ${a?.nutrizioneInRiga ? '<p>Dichiarazione nutrizionale in riga perché la tabella non sta in queste misure (Reg. UE 1169/2011, art. 34 par. 2).</p>' : ''}
 ${d.codice ? '<p>Codice GS1: il GTIN è quello inserito dall’operatore; dimensioni e leggibilità del simbolo vanno provate con uno scanner sulla stampante in uso.</p>' : ''}
 ${d.marchio ? '<p>Marchio di identificazione (Reg. CE 853/2004, Allegato II, sezione I): paese e numero sono quelli inseriti dall’operatore; va apposto prima che il prodotto lasci lo stabilimento e deve restare leggibile.</p>' : ''}

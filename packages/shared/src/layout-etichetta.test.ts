@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BLOCCHI_ETICHETTA,
   ordineCompleto,
+  ordineDiStampa,
   scalaValida,
   schemaDatiLayoutEtichetta,
   spostaBlocco,
@@ -13,6 +14,15 @@ describe('impaginazione dell’etichetta (F-308)', () => {
     expect(o.slice(0, 3)).toEqual(['lotto', 'denominazione', 'ingredienti']);
     expect([...o].sort()).toEqual([...BLOCCHI_ETICHETTA].sort());
     expect(ordineCompleto(null)).toEqual([...BLOCCHI_ETICHETTA]);
+  });
+
+  it('in Svizzera «può contenere» segue sempre gli ingredienti (F-337)', () => {
+    const azienda = ['tracce', 'denominazione', 'lotto', 'ingredienti'];
+    expect(ordineDiStampa(azienda).slice(0, 4)).toEqual(azienda);
+    expect(ordineDiStampa(azienda, 'uk')).toEqual(ordineCompleto(azienda));
+    const ch = ordineDiStampa(azienda, 'ch');
+    expect(ch.slice(0, 5)).toEqual(['denominazione', 'lotto', 'ingredienti', 'contiene', 'tracce']);
+    expect([...ch].sort()).toEqual([...BLOCCHI_ETICHETTA].sort());
   });
 
   it('il carattere si può solo ingrandire, fino al 200%', () => {

@@ -56,7 +56,7 @@ import {
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
 import { formatoPerStampa } from './formati.js';
-import { etichettaDi, prodottoDaEtichettare } from './rotte.js';
+import { etichettaDi, prodottoDaEtichettare, richiediMercato } from './rotte.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -74,6 +74,7 @@ async function etichettaDaStampare(tx: Tx, p: ParametriEtichetta) {
     formato: p.formato ?? 'completo',
     codice: p.codice ?? 'nessuno',
     lingua: p.lingua ?? 'it',
+    mercato: p.mercato ?? 'ue',
     ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
     ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
   };
@@ -106,8 +107,12 @@ function richiediEntra(esito: EsitoAdattamento | null): void {
   );
 }
 
-/** F-336: PDF singolo di un formato che si adatta: il testo deve stare nelle misure scelte. */
-export async function verificaMisure(tx: Tx, p: ParametriEtichetta): Promise<void> {
+/**
+ * PDF singolo: lingua e modello ammessi nel paese di vendita (F-337) e, per i formati che si
+ * adattano, testo che sta nelle misure scelte (F-336).
+ */
+export async function verificaStampaSingola(tx: Tx, p: ParametriEtichetta): Promise<void> {
+  richiediMercato({ mercato: p.mercato, lingua: p.lingua, formato: p.formato });
   const formato = p.formato ?? 'completo';
   if (!formatoAdattabile(formato)) return;
   const base = MISURE_FORMATO_ETICHETTA[formato];
@@ -213,6 +218,7 @@ function stampaPubblica(r: RigaStampaEtichette, formatoNome: string, operatore: 
     salta: r.salta,
     lotto: r.lotto,
     lingua: p.success ? (p.data.lingua ?? 'it') : 'it',
+    mercato: p.success ? (p.data.mercato ?? 'ue') : 'ue',
     ristampaDi: r.ristampaDi,
     exportId: r.exportId,
     operatore,
@@ -287,6 +293,7 @@ export function rotteStampeEtichette(
           prezzoKg: b.prezzoKg ?? null,
           codice: b.codice,
           lingua: b.lingua,
+          mercato: b.mercato,
           confezionePiccola: b.confezionePiccola,
         };
         const f = foglio(formato, await etichettaDaStampare(tx, p), b.copie, b.salta);
