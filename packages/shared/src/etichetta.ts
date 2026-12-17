@@ -17,6 +17,7 @@ import Decimal from 'decimal.js';
 import { z } from 'zod';
 import { allergeniRicetta, type MateriaAllergeni, type RicettaAllergeni } from './allergeni.js';
 import type { CodiceAllergene } from './dati-normativi/allergeni-ue.js';
+import { PAESI_MARCHIO } from './dati-normativi/marchio-identificazione.js';
 import { NUTRIENTI_UE } from './dati-normativi/nutrienti-ue.js';
 import { DICITURE_ETICHETTA, type DicitureLingua } from './dati-normativi/diciture-etichetta.js';
 import { PAROLE_ALLERGENI, type ParoleAllergene } from './dati-normativi/parole-allergeni.js';
@@ -45,11 +46,17 @@ import {
 
 export * from './dati-normativi/parole-allergeni.js';
 export * from './dati-normativi/diciture-etichetta.js';
+export * from './dati-normativi/marchio-identificazione.js';
 
 /** Tipi di data dell'All. X: scadenza, TMC con il giorno, TMC «entro fine» mese. */
 export const TIPI_DATA_ETICHETTA = ['scadenza', 'tmc', 'tmc_mese'] as const;
 export type TipoDataEtichetta = (typeof TIPI_DATA_ETICHETTA)[number];
 export const UNITA_QUANTITA_NETTA = ['g', 'ml'] as const;
+/** F-335: base dei valori nutrizionali (art. 32 par. 2 Reg. UE 1169/2011). */
+export const BASI_NUTRIZIONE = ['100g', '100ml'] as const;
+export type BaseNutrizione = (typeof BASI_NUTRIZIONE)[number];
+/** Limite tecnico della densità, non un valore normativo. */
+export const DENSITA_MAX = 20;
 /** Limite tecnico della durata (dieci anni), non un valore normativo. */
 export const GIORNI_DURATA_MAX = 3650;
 
@@ -61,7 +68,7 @@ const testo = (max: number) =>
     .transform((s) => (s === '' ? null : s))
     .nullable();
 
-export const schemaDatiEtichetta = z.object({
+const schemaDatiCompleti = z.object({
   denominazione: testo(200),
   quantitaNetta: z.number().positive().max(1_000_000).nullable(),
   unitaQuantita: z.enum(UNITA_QUANTITA_NETTA).nullable(),
@@ -86,8 +93,42 @@ export const schemaDatiEtichetta = z.object({
     .refine((g) => g === null || g === undefined || gtinValido(g), {
       message: 'GTIN non valido (cifre o cifra di controllo)',
     }),
+  /** F-335: località e indirizzo dello stabilimento (D.Lgs. 145/2017 art. 3 e 4). */
+  stabilimento: testo(500),
+  /** L'operatore dichiara che non serve (art. 4 c. 3: coincide con l'operatore o è nel marchio). */
+  stabilimentoOmesso: z.boolean(),
+  /** F-335: marchio di identificazione, paese e numero insieme. */
+  marchioPaese: z.enum(PAESI_MARCHIO).nullable(),
+  marchioNumero: testo(30),
+  nutrizionePer: z.enum(BASI_NUTRIZIONE),
+  /** Grammi per millilitro: servono per i valori per 100 ml. */
+  densitaGMl: z.number().positive().max(DENSITA_MAX).nullable(),
 });
-export type DatiEtichetta = z.infer<typeof schemaDatiEtichetta>;
+export type DatiEtichetta = z.infer<typeof schemaDatiCompleti>;
+/**
+ * Corpo della richiesta: i campi di F-335 possono mancare (app non ancora aggiornata) e in quel
+ * caso restano quelli salvati, vedi `completaDatiEtichetta`.
+ */
+export const schemaDatiEtichetta = schemaDatiCompleti.partial({
+  stabilimento: true,
+  stabilimentoOmesso: true,
+  marchioPaese: true,
+  marchioNumero: true,
+  nutrizionePer: true,
+  densitaGMl: true,
+});
+export const completaDatiEtichetta = (
+  nuovi: z.infer<typeof schemaDatiEtichetta>,
+  salvati: DatiEtichetta,
+): DatiEtichetta => ({
+  ...nuovi,
+  stabilimento: nuovi.stabilimento === undefined ? salvati.stabilimento : nuovi.stabilimento,
+  stabilimentoOmesso: nuovi.stabilimentoOmesso ?? salvati.stabilimentoOmesso,
+  marchioPaese: nuovi.marchioPaese === undefined ? salvati.marchioPaese : nuovi.marchioPaese,
+  marchioNumero: nuovi.marchioNumero === undefined ? salvati.marchioNumero : nuovi.marchioNumero,
+  nutrizionePer: nuovi.nutrizionePer ?? salvati.nutrizionePer,
+  densitaGMl: nuovi.densitaGMl === undefined ? salvati.densitaGMl : nuovi.densitaGMl,
+});
 /** Forma in uscita (senza trasformazioni, per la serializzazione delle risposte). */
 const schemaValoriEtichetta = z.object({
   denominazione: z.string().nullable(),
@@ -103,6 +144,12 @@ const schemaValoriEtichetta = z.object({
   mostraNutrizione: z.boolean(),
   mostraTracce: z.boolean(),
   gtin: z.string().nullable().optional(),
+  stabilimento: z.string().nullable(),
+  stabilimentoOmesso: z.boolean(),
+  marchioPaese: z.enum(PAESI_MARCHIO).nullable(),
+  marchioNumero: z.string().nullable(),
+  nutrizionePer: z.enum(BASI_NUTRIZIONE),
+  densitaGMl: z.number().nullable(),
 });
 export type DatiEtichettaInput = z.input<typeof schemaDatiEtichetta>;
 
@@ -121,6 +168,12 @@ export const ETICHETTA_VUOTA: DatiEtichetta = {
   mostraNutrizione: true,
   mostraTracce: false,
   gtin: null,
+  stabilimento: null,
+  stabilimentoOmesso: false,
+  marchioPaese: null,
+  marchioNumero: null,
+  nutrizionePer: '100g',
+  densitaGMl: null,
 };
 
 /** Parametri della singola stampa. */
@@ -165,8 +218,10 @@ export const MANCANZE_ETICHETTA = [
   'data',
   'conservazione',
   'operatore',
+  'stabilimento',
   'lotto',
   'nutrizione',
+  'densita',
   'allergeni_non_indicati',
   'pesi_non_ricavabili',
   'gtin',
@@ -181,8 +236,11 @@ export const DESCRIZIONI_MANCANZE_ETICHETTA: Readonly<Record<MancanzaEtichetta, 
   data: 'tipo di data e giorni di durata',
   conservazione: 'condizioni di conservazione (obbligatorie con la data di scadenza)',
   operatore: 'nome e indirizzo dell’operatore',
+  stabilimento:
+    'sede dello stabilimento di produzione o confezionamento (D.Lgs. 145/2017), se non coincide con l’operatore',
   lotto: 'lotto',
   nutrizione: 'dichiarazione nutrizionale (dati delle materie prime incompleti)',
+  densita: 'densità del prodotto, per i valori nutrizionali per 100 ml',
   allergeni_non_indicati: 'allergeni non indicati in alcune materie prime',
   pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
   gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN-13)',
@@ -223,6 +281,10 @@ export const schemaEtichettaComposta = z
     conservazione: z.string().nullable(),
     istruzioniUso: z.string().nullable(),
     operatore: z.string().nullable(),
+    /** F-335: sede dello stabilimento, solo sull'etichetta in italiano. */
+    stabilimento: z.string().nullable(),
+    /** F-335: marchio di identificazione (ovale con paese, numero e sigla dell'Unione). */
+    marchio: z.object({ paese: z.string(), numero: z.string() }).nullable(),
     origine: z.string().nullable(),
     nutrizione: z
       .object({
@@ -248,6 +310,11 @@ export const schemaEtichettaProdotto = z
     salvata: z.boolean(),
     /** Righe dirette selezionabili per il QUID. */
     righe: z.array(schemaRigaQuid),
+    /** F-335: indirizzi e numeri di riconoscimento delle sedi, da proporre a chi compila. */
+    proposte: z.object({
+      stabilimenti: z.array(z.string()),
+      riconoscimenti: z.array(z.string()),
+    }),
     anteprima: schemaEtichettaComposta,
     /** F-309: pagina pubblica attiva (token del link e data di attivazione), `null` se spenta. */
     pubblica: z.object({ token: z.string(), dal: z.string() }).nullable(),
@@ -270,6 +337,7 @@ export const schemaEtichettaPubblica = z
     conservazione: z.string().nullable(),
     istruzioniUso: z.string().nullable(),
     operatore: z.string().nullable(),
+    stabilimento: z.string().nullable(),
     origine: z.string().nullable(),
     nutrizione: schemaEtichettaComposta.shape.nutrizione,
   })
@@ -290,6 +358,7 @@ export function etichettaPubblica(
     conservazione: completa.conservazione,
     istruzioniUso: completa.istruzioniUso,
     operatore: completa.operatore,
+    stabilimento: completa.stabilimento,
     origine: completa.origine,
     nutrizione: completa.nutrizione,
   };
@@ -522,12 +591,16 @@ export function dataEtichetta(
   return { dicitura: lingua.date.tmcMese, valore: `${m}/${a}` };
 }
 
-/** Righe della dichiarazione nutrizionale obbligatoria (per 100 g), `null` se incompleta. */
+/**
+ * Righe della dichiarazione nutrizionale obbligatoria, `null` se incompleta. Per 100 ml (F-335) i
+ * valori per 100 g si moltiplicano per la densità in g/ml, prima di arrotondare.
+ */
 function righeNutrizione(
   id: string,
   ricette: ReadonlyMap<string, Ricetta>,
   materie: ReadonlyMap<string, Materia>,
   lingua: DicitureLingua,
+  densita: number | null,
 ): NonNullable<EtichettaComposta['nutrizione']> | null {
   const n = calcolaNutrizione(id, ricette, materie);
   const v = n.per100g;
@@ -535,7 +608,10 @@ function righeNutrizione(
   const obbligatori = NUTRIENTI_UE.filter((x) => x.obbligatorio);
   if (obbligatori.some((x) => !v[x.codice].completo)) return null;
   const testoDi = (c: (typeof obbligatori)[number]['codice']) =>
-    arrotondaNutriente(c, v[c].valore).testo.replace(',', lingua.separatoreDecimale);
+    arrotondaNutriente(c, new D(v[c].valore).mul(densita ?? 1).toNumber()).testo.replace(
+      ',',
+      lingua.separatoreDecimale,
+    );
   const righe = [
     {
       nome: lingua.nutrienti.energia_kj,
@@ -551,7 +627,7 @@ function righeNutrizione(
         diCui: x.diCui,
       })),
   ];
-  return { riferimento: '100 g', righe };
+  return { riferimento: densita === null ? '100 g' : '100 ml', righe };
 }
 
 /**
@@ -631,19 +707,34 @@ export function componiEtichetta(
   // All. X p. 2 b): la data di scadenza è seguita dalle condizioni di conservazione.
   if (dati.tipoData === 'scadenza' && !dati.conservazione) mancanze.add('conservazione');
   if (!dati.operatore) mancanze.add('operatore');
+  // F-335: il D.Lgs. 145/2017 vale per i prodotti venduti in Italia, quindi per l'etichetta in
+  // italiano; con il marchio di identificazione la sede si può omettere (art. 4 c. 3).
+  const inItaliano = codiceLingua === 'it';
+  const marchio =
+    dati.marchioPaese && dati.marchioNumero
+      ? { paese: dati.marchioPaese, numero: dati.marchioNumero }
+      : null;
+  if (inItaliano && !dati.stabilimento && !dati.stabilimentoOmesso && !marchio)
+    mancanze.add('stabilimento');
   const lotto = stampa.lotto ? `L ${stampa.lotto}` : null;
   // Alla stampa: lotto non richiesto se la data riporta giorno e mese (art. 17 c. 7 a).
   if (stampa.dataProduzione && !lotto && (!data || dati.tipoData === 'tmc_mese'))
     mancanze.add('lotto');
-  const nutrizione = dati.mostraNutrizione ? righeNutrizione(id, ricette, materie, lingua) : null;
-  if (dati.mostraNutrizione && !nutrizione) mancanze.add('nutrizione');
+  const perMl = dati.nutrizionePer === '100ml';
+  const senzaDensita = perMl && dati.densitaGMl === null;
+  const nutrizione =
+    dati.mostraNutrizione && !senzaDensita
+      ? righeNutrizione(id, ricette, materie, lingua, perMl ? dati.densitaGMl : null)
+      : null;
+  if (dati.mostraNutrizione && senzaDensita) mancanze.add('densita');
+  else if (dati.mostraNutrizione && !nutrizione) mancanze.add('nutrizione');
 
   const completa: EtichettaComposta = {
     formato: 'completo',
     lingua: codiceLingua,
     intestazioni: {
       ingredienti: lingua.ingredienti,
-      nutrizione: `${lingua.nutrizione} ${lingua.per100g}`,
+      nutrizione: `${lingua.nutrizione} ${perMl ? lingua.per100ml : lingua.per100g}`,
     },
     denominazione,
     ingredienti: segmentiIngredienti(elenco.voci, quid, lingua),
@@ -657,6 +748,8 @@ export function componiEtichetta(
     conservazione: dati.conservazione,
     istruzioniUso: dati.istruzioniUso,
     operatore: dati.operatore,
+    stabilimento: inItaliano && !dati.stabilimentoOmesso ? dati.stabilimento : null,
+    marchio,
     origine: dati.origine,
     nutrizione,
     mancanze: MANCANZE_ETICHETTA.filter((m) => mancanze.has(m)),
@@ -765,6 +858,7 @@ function perFormato(
         conservazione: null,
         istruzioniUso: null,
         operatore: null,
+        stabilimento: null,
         origine: null,
         nutrizione: null,
         mancanze,
@@ -778,6 +872,8 @@ function perFormato(
         lotto: null,
         istruzioniUso: null,
         operatore: null,
+        stabilimento: null,
+        marchio: null,
         origine: null,
         nutrizione: null,
         // Codice del consumo art. 14 c. 3: per lo sfuso solo il prezzo per unità di misura.
@@ -821,6 +917,12 @@ export function datiEtichettaDaRiga(
     mostraNutrizione: boolean;
     mostraTracce: boolean;
     gtin?: string | null;
+    stabilimento: string | null;
+    stabilimentoOmesso: boolean;
+    marchioPaese: string | null;
+    marchioNumero: string | null;
+    nutrizionePer: string;
+    densitaGMl: number | null;
   } | null,
 ): DatiEtichetta {
   if (!r) return { ...ETICHETTA_VUOTA, quid: [] };
@@ -840,5 +942,11 @@ export function datiEtichettaDaRiga(
     mostraNutrizione: r.mostraNutrizione,
     mostraTracce: r.mostraTracce,
     gtin: r.gtin ?? null,
+    stabilimento: r.stabilimento,
+    stabilimentoOmesso: r.stabilimentoOmesso,
+    marchioPaese: PAESI_MARCHIO.find((p) => p === r.marchioPaese) ?? null,
+    marchioNumero: r.marchioNumero,
+    nutrizionePer: BASI_NUTRIZIONE.find((b) => b === r.nutrizionePer) ?? '100g',
+    densitaGMl: r.densitaGMl,
   };
 }

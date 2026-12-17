@@ -3,11 +3,13 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { CodiceAllergene } from './dati-normativi/allergeni-ue.js';
 import {
+  completaDatiEtichetta,
   componiEtichetta,
   dataEtichetta,
   elencoIngredienti,
   ETICHETTA_VUOTA,
   evidenziaAllergeni,
+  schemaDatiEtichetta,
   segmentiIngredienti,
   testoQuid,
   type DatiEtichetta,
@@ -207,6 +209,7 @@ describe('componiEtichetta', () => {
     giorniDurata: 3,
     conservazione: 'Conservare in luogo fresco e asciutto.',
     operatore: 'Forno Esempio, via Roma 1, Verona',
+    stabilimento: 'Via dei Mulini 2, Verona',
     quid: ['impasto'],
   };
 
@@ -249,6 +252,7 @@ describe('componiEtichetta', () => {
       'quantita_netta',
       'data',
       'operatore',
+      'stabilimento',
       'lotto',
       'nutrizione',
       'allergeni_non_indicati',
@@ -269,6 +273,80 @@ describe('componiEtichetta', () => {
   });
 });
 
+describe('dati comuni (F-335)', () => {
+  const ricette = new Map([['pane', ricetta('Pane', [riga(1000, 'g', 'farina')])]]);
+  const comp = (
+    d: Partial<DatiEtichetta>,
+    stampa: Parameters<typeof componiEtichetta>[4] = {},
+    traduzioni?: TraduzioniEtichetta,
+  ) => componiEtichetta('pane', ricette, materie, { ...ETICHETTA_VUOTA, ...d }, stampa, traduzioni);
+
+  it('stabilimento: si segnala finché manca, non con «non serve» o con il marchio', () => {
+    expect(comp({}).mancanze).toContain('stabilimento');
+    const compilato = comp({ stabilimento: 'Via dei Mulini 2, Verona' });
+    expect(compilato.stabilimento).toBe('Via dei Mulini 2, Verona');
+    expect(compilato.mancanze).not.toContain('stabilimento');
+    const omesso = comp({ stabilimento: 'Via dei Mulini 2, Verona', stabilimentoOmesso: true });
+    expect(omesso.stabilimento).toBeNull();
+    expect(omesso.mancanze).not.toContain('stabilimento');
+    const conMarchio = comp({ marchioPaese: 'IT', marchioNumero: 'X 0000' });
+    expect(conMarchio.marchio).toEqual({ paese: 'IT', numero: 'X 0000' });
+    expect(conMarchio.mancanze).not.toContain('stabilimento');
+  });
+
+  it('il decreto vale per la vendita in Italia: in un’altra lingua non si stampa né si chiede', () => {
+    const inglese: TraduzioniEtichetta = { lingua: 'en', ricette: new Map(), materie: new Map() };
+    expect(comp({}, {}, inglese).mancanze).not.toContain('stabilimento');
+    expect(comp({ stabilimento: 'Via dei Mulini 2, Verona' }, {}, inglese).stabilimento).toBeNull();
+  });
+
+  it('confezione minima: solo il marchio; cartello dello sfuso: né stabilimento né marchio', () => {
+    const d = { stabilimento: 'Verona', marchioPaese: 'IT', marchioNumero: 'X 0000' } as const;
+    expect(comp(d, { formato: 'minima' })).toMatchObject({
+      stabilimento: null,
+      marchio: { paese: 'IT', numero: 'X 0000' },
+    });
+    expect(comp(d, { formato: 'sfuso' })).toMatchObject({ stabilimento: null, marchio: null });
+    expect(comp({}, { formato: 'minima' }).mancanze).not.toContain('stabilimento');
+    expect(comp({}, { formato: 'sfuso' }).mancanze).not.toContain('stabilimento');
+  });
+
+  it('per 100 ml: valori per 100 g per la densità, poi arrotondati; senza densità si segnala', () => {
+    const grammi = comp({});
+    expect(grammi.nutrizione?.riferimento).toBe('100 g');
+    expect(grammi.intestazioni.nutrizione).toBe('Dichiarazione nutrizionale per 100 g');
+    // ESEMPIO – valore dimostrativo: densità usata solo per la prova.
+    const millilitri = comp({ nutrizionePer: '100ml', densitaGMl: 1.1 });
+    expect(millilitri.nutrizione?.riferimento).toBe('100 ml');
+    expect(millilitri.intestazioni.nutrizione).toBe('Dichiarazione nutrizionale per 100 ml');
+    const di = (e: typeof grammi, nome: string) =>
+      e.nutrizione?.righe.find((r) => r.nome === nome)?.valore;
+    expect(di(grammi, 'Carboidrati')).toBe('70 g');
+    expect(di(millilitri, 'Carboidrati')).toBe('77 g');
+    expect(di(millilitri, 'Proteine')).toBe('12 g');
+    const senza = comp({ nutrizionePer: '100ml' });
+    expect(senza.nutrizione).toBeNull();
+    expect(senza.mancanze).toContain('densita');
+    expect(senza.mancanze).not.toContain('nutrizione');
+  });
+
+  it('campi assenti nella richiesta: restano quelli salvati; vuoti: si svuotano', () => {
+    const salvati: DatiEtichetta = {
+      ...ETICHETTA_VUOTA,
+      stabilimento: 'Verona',
+      marchioPaese: 'IT',
+      marchioNumero: 'X 0000',
+    };
+    const { stabilimento, marchioPaese, marchioNumero, ...senza } = ETICHETTA_VUOTA;
+    expect([stabilimento, marchioPaese, marchioNumero]).toEqual([null, null, null]);
+    expect(completaDatiEtichetta(schemaDatiEtichetta.parse(senza), salvati)).toEqual(salvati);
+    expect(completaDatiEtichetta({ ...senza, stabilimento: null }, salvati)).toMatchObject({
+      stabilimento: null,
+      marchioPaese: 'IT',
+    });
+  });
+});
+
 describe('formati (F-305)', () => {
   const ricette = new Map([
     ['m', ricetta('Mozzarella fresca', [riga(980, 'g', 'mozzarella'), riga(20, 'g', 'sale')])],
@@ -282,6 +360,7 @@ describe('formati (F-305)', () => {
     giorniDurata: 5,
     conservazione: 'Conservare tra 0 e 4 °C.',
     operatore: 'Caseificio Esempio',
+    stabilimento: 'Via dei Mulini 2, Verona',
     mostraNutrizione: false,
     mostraTracce: true,
   };
@@ -350,6 +429,7 @@ describe('codici GS1 in etichetta (F-306)', () => {
     tipoData: 'tmc_mese' as const,
     giorniDurata: 40,
     operatore: 'Caseificio',
+    stabilimentoOmesso: true,
     mostraNutrizione: false,
     gtin: '9520123456788',
   };
@@ -401,6 +481,7 @@ describe('etichetta multilingua (F-311)', () => {
     giorniDurata: 3,
     conservazione: 'Conservare in luogo fresco e asciutto.',
     operatore: 'Forno Esempio, via Roma 1, Verona',
+    stabilimento: 'Via dei Mulini 2, Verona',
     quid: ['impasto'],
     mostraNutrizione: true,
   };

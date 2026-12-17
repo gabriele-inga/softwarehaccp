@@ -33,6 +33,7 @@ const DATI = {
   conservazione: 'Conservare tra 0 e 4 °C.',
   istruzioniUso: null,
   operatore: 'Pasticceria Esempio, via Roma 1',
+  stabilimentoOmesso: true,
   origine: null,
   quid: [] as string[],
   mostraNutrizione: false,
@@ -81,6 +82,7 @@ describe('etichetta di prodotto (F-304)', () => {
       'quantita_netta',
       'data',
       'operatore',
+      'stabilimento',
       'nutrizione',
     ]);
 
@@ -252,6 +254,83 @@ describe('etichetta di prodotto (F-304)', () => {
     ).toBe('NON_TROVATO');
   });
 
+  it('dati comuni (F-335): proposte dalle sedi, stabilimento, marchio, 100 ml e audit', async () => {
+    const a = await azienda();
+    const pane = (await chiama('POST', `${a.t}/ricette`, a.amministratore, { nome: 'Pane' })).json<{
+      id: string;
+    }>().id;
+    const url = `${a.t}/ricette/${pane}/etichetta`;
+    await admin`update sede set indirizzo = 'Via dei Mulini 2', cap = '37100', comune = 'Verona',
+      provincia = 'VR' where id = ${a.s1}`;
+    await admin`insert into scia_sede (tenant_id, sede_id, riconoscimento_numero, aggiornato_da)
+      values (${a.tenantId}, ${a.s1}, 'X 0000', (select id from utente limit 1))`;
+    interface Comuni {
+      proposte: { stabilimenti: string[]; riconoscimenti: string[] };
+      anteprima: { stabilimento: string | null; marchio: unknown; mancanze: string[] };
+      dati: Record<string, unknown>;
+    }
+    // Le proposte servono a chi compila: un dipendente vede l'etichetta ma non i dati delle sedi.
+    const proposte = {
+      stabilimenti: ['Via dei Mulini 2, 37100 Verona (VR)'],
+      riconoscimenti: ['X 0000'],
+    };
+    expect((await chiama('GET', url, a.amministratore)).json<Comuni>().proposte).toEqual(proposte);
+    const dipendente = await a.membro('dipendente', [a.s1]);
+    expect((await chiama('GET', url, dipendente)).json<Comuni>().proposte).toEqual({
+      stabilimenti: [],
+      riconoscimenti: [],
+    });
+
+    const dati = {
+      ...DATI,
+      stabilimentoOmesso: false,
+      stabilimento: proposte.stabilimenti[0],
+      marchioPaese: 'IT',
+      marchioNumero: ' X 0000 ',
+      mostraNutrizione: true,
+      nutrizionePer: '100ml',
+      densitaGMl: null,
+    };
+    const salvata = await chiama('PUT', url, a.amministratore, dati);
+    expect(salvata.statusCode, salvata.body).toBe(200);
+    expect(salvata.json<Comuni>()).toMatchObject({
+      proposte,
+      anteprima: {
+        stabilimento: 'Via dei Mulini 2, 37100 Verona (VR)',
+        marchio: { paese: 'IT', numero: 'X 0000' },
+      },
+    });
+    expect(salvata.json<Comuni>().anteprima.mancanze).toContain('densita');
+
+    // Un'app non aggiornata non manda i campi nuovi: restano quelli salvati.
+    const vecchia = await chiama('PUT', url, a.amministratore, {
+      ...DATI,
+      stabilimentoOmesso: undefined,
+    });
+    expect(vecchia.json<Comuni>().dati).toMatchObject({
+      stabilimento: 'Via dei Mulini 2, 37100 Verona (VR)',
+      marchioPaese: 'IT',
+      marchioNumero: 'X 0000',
+      nutrizionePer: '100ml',
+    });
+
+    for (const errato of [{ marchioNumero: '' }, { marchioPaese: null }])
+      expect(codiceErrore(await chiama('PUT', url, a.amministratore, { ...dati, ...errato }))).toBe(
+        'MARCHIO_INCOMPLETO',
+      );
+    for (const errato of [{ marchioPaese: 'XX' }, { densitaGMl: 0 }, { nutrizionePer: 'porzione' }])
+      expect(codiceErrore(await chiama('PUT', url, a.amministratore, { ...dati, ...errato }))).toBe(
+        'VALIDAZIONE',
+      );
+
+    const voci = await admin<{ azione: string; dopo: Record<string, unknown> }[]>`
+      select azione, dopo from audit_log
+       where tenant_id = ${a.tenantId} and entita_tipo = 'etichetta_prodotto'
+       order by progressivo`;
+    expect(voci.map((v) => v.azione)).toEqual(['crea', 'modifica']);
+    expect(voci[0]?.dopo).toMatchObject({ marchioNumero: 'X 0000', nutrizionePer: '100ml' });
+  });
+
   it('pagina pubblica (F-309): attivazione, campi pubblici, QR, rigenerazione, disattivazione', async () => {
     const { t, tenantId, amministratore } = await azienda();
     const farina = (
@@ -296,6 +375,7 @@ describe('etichetta di prodotto (F-304)', () => {
         'operatore',
         'origine',
         'quantitaNetta',
+        'stabilimento',
         'tracce',
       ].sort(),
     );

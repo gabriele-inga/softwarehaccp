@@ -16,6 +16,10 @@ import {
   type TipoCodiceEtichetta,
   type TipoDataEtichetta,
   dataLocale,
+  DENSITA_MAX,
+  SIGLA_UNIONE,
+  type BaseNutrizione,
+  type PaeseMarchio,
 } from '@haccp/shared';
 import {
   AreaTesto,
@@ -49,6 +53,7 @@ import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
 import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { useCollegamentiRicetta } from '../ricette/collegamenti.js';
+import { CampiBaseNutrizione, CampiStabilimento } from './CampiStabilimento.js';
 import { StampeEtichetta } from './StampeEtichetta.js';
 
 const rotta = getRouteApi('/t/$tenantId/impostazioni/ricette/$ricettaId/etichetta');
@@ -304,6 +309,7 @@ export function PaginaEtichetta() {
               ricettaId={ricettaId}
               dati={etichetta.data.dati}
               righe={etichetta.data.righe}
+              proposte={etichetta.data.proposte}
               puoScrivere={['scrittura', 'gestione'].includes(
                 contesto.data?.permessi.config_registri.livello ?? 'nessuno',
               )}
@@ -385,6 +391,16 @@ function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichett
     lotto: riga(e.lotto),
     origine: riga(e.origine),
     operatore: riga(e.operatore),
+    stabilimento: riga(
+      e.stabilimento ? t('stabilimentoInEtichetta', { testo: e.stabilimento }) : null,
+    ),
+    marchio: e.marchio ? (
+      <p className="my-1 flex min-w-20 flex-col items-center self-start rounded-[50%] border border-current px-4 py-1 text-[0.85em] leading-tight whitespace-nowrap">
+        <span>{e.marchio.paese}</span>
+        <span>{e.marchio.numero}</span>
+        <span>{SIGLA_UNIONE}</span>
+      </p>
+    ) : null,
     codice: e.codice ? (
       <p className="mt-1 break-all font-mono text-[0.85em]">
         <span className="font-sans font-medium">{t(`codici.${e.codice.tipo}`)}:</span>{' '}
@@ -495,7 +511,9 @@ function ErroreEtichetta({ errore }: { errore: unknown }) {
           ? t('errori.dataIncompleta')
           : errore.codice === 'QUID_NON_VALIDO'
             ? t('errori.quidNonValido')
-            : null;
+            : errore.codice === 'MARCHIO_INCOMPLETO'
+              ? t('errori.marchioIncompleto')
+              : null;
     if (testo)
       return (
         <Avviso tono="critico" role="alert">
@@ -511,6 +529,7 @@ function ModuloEtichetta(props: {
   ricettaId: string;
   dati: DatiEtichetta;
   righe: readonly { id: string; nome: string; tipo: string }[];
+  proposte: { stabilimenti: string[]; riconoscimenti: string[] };
   puoScrivere: boolean;
 }) {
   const { t } = useTranslation('etichette');
@@ -531,7 +550,16 @@ function ModuloEtichetta(props: {
     quid: d.quid,
     mostraNutrizione: d.mostraNutrizione,
     mostraTracce: d.mostraTracce,
+    stabilimento: d.stabilimento ?? '',
+    stabilimentoOmesso: d.stabilimentoOmesso,
+    marchioPaese: d.marchioPaese ?? '',
+    marchioNumero: d.marchioNumero ?? '',
+    nutrizionePer: d.nutrizionePer as string,
+    densitaGMl: testoDi(d.densitaGMl),
   });
+  const cambia = (nuovi: Partial<typeof f>) => {
+    setF((x) => ({ ...x, ...nuovi }));
+  };
   const [erroreNumero, setErroreNumero] = useState(false);
   const [erroreGtin, setErroreGtin] = useState(false);
   const imposta = (k: keyof typeof f) => (e: { target: { value: string } }) => {
@@ -541,9 +569,11 @@ function ModuloEtichetta(props: {
     e.preventDefault();
     const quantita = numero(f.quantitaNetta);
     const giorni = numero(f.giorniDurata);
+    const densita = numero(f.densitaGMl);
     const errato =
       (quantita !== null && !(Number.isFinite(quantita) && quantita > 0)) ||
-      (giorni !== null && !(Number.isInteger(giorni) && giorni >= 0));
+      (giorni !== null && !(Number.isInteger(giorni) && giorni >= 0)) ||
+      (densita !== null && !(Number.isFinite(densita) && densita > 0 && densita <= DENSITA_MAX));
     setErroreNumero(errato);
     const gtin = f.gtin.trim();
     const gtinErrato = gtin !== '' && !gtinValido(gtin);
@@ -563,6 +593,12 @@ function ModuloEtichetta(props: {
       quid: f.quid,
       mostraNutrizione: f.mostraNutrizione,
       mostraTracce: f.mostraTracce,
+      stabilimento: f.stabilimento,
+      stabilimentoOmesso: f.stabilimentoOmesso,
+      marchioPaese: f.marchioPaese === '' ? null : (f.marchioPaese as PaeseMarchio),
+      marchioNumero: f.marchioNumero,
+      nutrizionePer: f.nutrizionePer as BaseNutrizione,
+      densitaGMl: densita,
     });
   };
   const area = (k: 'conservazione' | 'istruzioniUso' | 'operatore', righe = 2) => (
@@ -640,6 +676,7 @@ function ModuloEtichetta(props: {
             value={f.origine}
             onChange={imposta('origine')}
           />
+          <CampiStabilimento valori={f} proposte={props.proposte} onCambia={cambia} />
           <Campo
             etichetta={t('gtin')}
             aiuto={t('gtinAiuto')}
@@ -690,6 +727,7 @@ function ModuloEtichetta(props: {
               {t(k)}
             </label>
           ))}
+          {f.mostraNutrizione ? <CampiBaseNutrizione valori={f} onCambia={cambia} /> : null}
         </fieldset>
         {erroreNumero ? (
           <p role="alert" className="text-sm font-medium text-tono-critico">

@@ -18,7 +18,7 @@ describe('impaginazione delle etichette (F-308)', () => {
       standard: boolean;
     }>();
     expect(standard).toMatchObject({ scala: 100, standard: true });
-    expect(standard.ordine).toHaveLength(14);
+    expect(standard.ordine).toHaveLength(16);
 
     const salvato = await chiama('PUT', url, amministratore, {
       ordine: ['lotto', 'denominazione'],
@@ -27,7 +27,7 @@ describe('impaginazione delle etichette (F-308)', () => {
     expect(salvato.statusCode, salvato.body).toBe(200);
     const corpo = salvato.json<{ ordine: string[]; scala: number; standard: boolean }>();
     expect(corpo.ordine.slice(0, 3)).toEqual(['lotto', 'denominazione', 'ingredienti']);
-    expect(corpo.ordine).toHaveLength(14);
+    expect(corpo.ordine).toHaveLength(16);
     expect(corpo).toMatchObject({ scala: 125, standard: false });
     // Il carattere non scende sotto quello del formato.
     expect((await chiama('PUT', url, amministratore, { ordine: [], scala: 90 })).statusCode).toBe(

@@ -32,6 +32,7 @@ export function PaginaEtichettaPubblica() {
     [null, e.istruzioniUso],
     [t('pubblica.origine'), e.origine],
     [t('pubblica.operatore'), e.operatore],
+    [t('pubblica.stabilimento'), e.stabilimento],
   ];
   return (
     <article className="mx-auto flex max-w-prose flex-col gap-3">

@@ -97,6 +97,12 @@ const vuoti = {
   quid: [],
   mostraNutrizione: true,
   mostraTracce: false,
+  stabilimento: null,
+  stabilimentoOmesso: false,
+  marchioPaese: null,
+  marchioNumero: null,
+  nutrizionePer: '100g',
+  densitaGMl: null,
 };
 const TOKEN = 'ab'.repeat(32);
 let pubblicaFinta: { token: string; dal: string } | null = null;
@@ -107,6 +113,7 @@ const etichetta = (lotto: string | null) => ({
   salvata: salvataFinta,
   pubblica: pubblicaFinta,
   righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
+  proposte: { stabilimenti: ['Via Roma 1, 37100 Verona (VR)'], riconoscimenti: ['X 0000'] },
   anteprima: {
     formato: 'completo',
     lingua: 'it',
@@ -130,6 +137,8 @@ const etichetta = (lotto: string | null) => ({
     conservazione: null,
     istruzioniUso: null,
     operatore: null,
+    stabilimento: 'Via Roma 1, Verona',
+    marchio: { paese: 'IT', numero: 'X 0000' },
     origine: null,
     nutrizione: null,
     mancanze: ['denominazione', 'quantita_netta', 'data', 'operatore'],
@@ -243,6 +252,7 @@ function rispondi() {
           conservazione: null,
           istruzioniUso: null,
           operatore: 'Forno Esempio',
+          stabilimento: 'Via Roma 1, Verona',
           origine: null,
           nutrizione: null,
         }),
@@ -286,6 +296,15 @@ describe('etichetta del prodotto (F-304)', () => {
       target: { value: '3' },
     });
     fireEvent.click(screen.getByLabelText('Farina di frumento'));
+    // F-335: stabilimento e marchio in anteprima; nel modulo l'indirizzo e il numero si propongono.
+    expect(screen.getByText('Stabilimento: Via Roma 1, Verona')).toBeDefined();
+    expect(screen.getByText('X 0000')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Usa «Via Roma 1, 37100 Verona (VR)»' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Usa «X 0000»' }));
+    expect(screen.queryByRole('button', { name: /^Usa «/ })).toBeNull();
+    expect(screen.queryByLabelText('Densità (g/ml)')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Valori nutrizionali'), { target: { value: '100ml' } });
+    fireEvent.change(screen.getByLabelText('Densità (g/ml)'), { target: { value: '1,03' } });
     fireEvent.click(screen.getByRole('button', { name: 'Salva i dati dell’etichetta' }));
     expect(await screen.findByText('Dati dell’etichetta salvati.')).toBeDefined();
     expect(corpi.find((c) => c.k === `PUT /ricette/${PANE}/etichetta`)?.corpo).toMatchObject({
@@ -295,6 +314,12 @@ describe('etichetta del prodotto (F-304)', () => {
       giorniDurata: 3,
       quid: [FARINA],
       denominazione: '',
+      stabilimento: 'Via Roma 1, 37100 Verona (VR)',
+      stabilimentoOmesso: false,
+      marchioPaese: 'IT',
+      marchioNumero: 'X 0000',
+      nutrizionePer: '100ml',
+      densitaGMl: 1.03,
     });
 
     fireEvent.change(screen.getByLabelText('Lotto'), { target: { value: 'P7' } });

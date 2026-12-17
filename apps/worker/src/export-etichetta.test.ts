@@ -56,7 +56,21 @@ describe('etichetta di prodotto', () => {
     });
     expect(d.lotto).toBe('L B1');
     expect(d.nutrizione).toBeNull();
-    expect(d.mancanze).toEqual(['quantità netta']);
+    expect(d.mancanze).toEqual([
+      'quantità netta',
+      'sede dello stabilimento di produzione o confezionamento (D.Lgs. 145/2017), se non coincide con l’operatore',
+    ]);
+    // F-335: stabilimento e marchio salvati arrivano al PDF.
+    await admin`update etichetta_prodotto set stabilimento = 'Via dei Mulini 2, Verona',
+      marchio_paese = 'IT', marchio_numero = 'X 0000' where ricetta_id = ${biscotti}`;
+    const conStabilimento = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+      datiEtichetta(tx, { ricettaId: biscotti }),
+    );
+    expect(conStabilimento).toMatchObject({
+      stabilimento: 'Via dei Mulini 2, Verona',
+      marchio: { paese: 'IT', numero: 'X 0000' },
+      mancanze: ['quantità netta'],
+    });
     // F-308: senza impaginazione salvata, quella standard.
     expect(d.layout).toMatchObject({ scala: 100 });
     expect(d.layout?.ordine[0]).toBe('denominazione');
@@ -67,7 +81,7 @@ describe('etichetta di prodotto', () => {
     );
     expect(conLayout.layout?.scala).toBe(125);
     expect(conLayout.layout?.ordine.slice(0, 3)).toEqual(['lotto', 'denominazione', 'ingredienti']);
-    expect(conLayout.layout?.ordine).toHaveLength(14);
+    expect(conLayout.layout?.ordine).toHaveLength(16);
 
     // F-305: peso variabile con peso e prezzo alla stampa.
     const pv = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>

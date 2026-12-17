@@ -20,9 +20,10 @@ export interface DicitureLingua {
   ingredienti: string;
   /** All. X p. 1 a) e 2 a). */
   date: { tmc: string; tmcMese: string; scadenza: string };
-  /** Titolo della dichiarazione (capo IV sez. 3) ed espressione per 100 g (art. 32). */
+  /** Titolo della dichiarazione (capo IV sez. 3) ed espressione per 100 g o 100 ml (art. 32). */
   nutrizione: string;
   per100g: string;
+  per100ml: string;
   /** Righe della tabella, con «di cui» dove l'All. XV lo prevede. */
   nutrienti: Readonly<Record<CodiceNutriente, string>>;
   separatoreDecimale: ',' | '.';
@@ -45,6 +46,7 @@ const IT: DicitureLingua = {
   },
   nutrizione: 'Dichiarazione nutrizionale',
   per100g: 'per 100 g',
+  per100ml: 'per 100 ml',
   nutrienti: {
     energia_kj: 'Energia',
     energia_kcal: 'Energia',
@@ -72,6 +74,7 @@ const EN: DicitureLingua = {
   date: { tmc: 'Best before', tmcMese: 'Best before end', scadenza: 'Use by' },
   nutrizione: 'Nutrition declaration',
   per100g: 'per 100 g',
+  per100ml: 'per 100 ml',
   nutrienti: {
     energia_kj: 'Energy',
     energia_kcal: 'Energy',
@@ -134,6 +137,7 @@ const DE: DicitureLingua = {
   },
   nutrizione: 'Nährwertdeklaration',
   per100g: 'je 100 g',
+  per100ml: 'je 100 ml',
   nutrienti: {
     energia_kj: 'Energie',
     energia_kcal: 'Energie',
@@ -200,6 +204,7 @@ const FR: DicitureLingua = {
   },
   nutrizione: 'Déclaration nutritionnelle',
   per100g: 'pour 100 g',
+  per100ml: 'pour 100 ml',
   nutrienti: {
     energia_kj: 'Énergie',
     energia_kcal: 'Énergie',
@@ -252,6 +257,7 @@ const ES: DicitureLingua = {
   },
   nutrizione: 'Información nutricional',
   per100g: 'por 100 g',
+  per100ml: 'por 100 ml',
   nutrienti: {
     energia_kj: 'Valor energético',
     energia_kcal: 'Valor energético',

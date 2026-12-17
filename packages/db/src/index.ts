@@ -547,6 +547,7 @@ export {
   etichettaPerToken,
   impostaEtichettaPubblica,
   leggiEtichettaProdotto,
+  proposteStabilimento,
   salvaEtichettaProdotto,
   type CampiEtichettaProdotto,
   type RigaEtichettaProdotto,
