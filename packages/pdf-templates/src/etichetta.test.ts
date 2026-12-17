@@ -62,6 +62,27 @@ describe('pdf dell’etichetta di prodotto (F-304)', () => {
     expect(piccolo.html).toContain('font-size: 8pt');
   });
 
+  it('F-335: stabilimento dopo l’operatore e marchio nell’ovale con paese, numero e sigla', () => {
+    const d = pdfEtichetta(
+      { azienda: 'Forno' },
+      {
+        ...base,
+        stabilimento: 'Via dei Mulini 2, Verona',
+        marchio: { paese: 'IT', numero: 'X <0>' },
+      },
+      new Date(),
+    );
+    expect(d.html).toContain('<span class="voce">Stabilimento:</span> Via dei Mulini 2, Verona');
+    expect(d.html).toContain(
+      '<div class="marchio"><span>IT</span><span>X &lt;0&gt;</span><span>UE</span></div>',
+    );
+    expect(d.html.indexOf('Forno Esempio')).toBeLessThan(d.html.indexOf('Stabilimento:'));
+    expect(d.html).toContain('Marchio di identificazione (Reg. CE 853/2004');
+    const senza = pdfEtichetta({ azienda: 'Forno' }, base, new Date()).html;
+    expect(senza).not.toContain('class="marchio"');
+    expect(senza).not.toContain('Stabilimento:');
+  });
+
   it('F-311: intestazioni della lingua, attributo lang, origine senza prefisso italiano', () => {
     const d = pdfEtichetta(
       { azienda: 'Forno' },

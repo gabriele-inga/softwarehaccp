@@ -27,6 +27,8 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, 
   // Mozzarella: il nome non richiama il latte, si aggiunge la denominazione in grassetto.
   await expect(anteprima.locator('strong', { hasText: 'latte' })).toBeVisible();
   await expect(anteprima.getByText(/Da consumare entro il \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+  // F-335: sede dello stabilimento dai dati salvati.
+  await expect(anteprima.getByText(/^Stabilimento: Laboratorio demo/)).toBeVisible();
   // Il sugo ha materie prime senza scheda: allergeni e nutrizione da completare.
   await expect(anteprima.getByText(/allergeni non indicati/)).toBeVisible();
   await page.getByLabel('Lotto', { exact: true }).fill('PZ-1');
@@ -55,6 +57,7 @@ test('Etichetta: anteprima del prodotto demo e lotto di stampa', async ({ page, 
   await pubblica.goto(link ?? '');
   await expect(pubblica.getByRole('heading', { level: 1, name: 'Pizza margherita' })).toBeVisible();
   await expect(pubblica.locator('strong', { hasText: 'latte' }).first()).toBeVisible();
+  await expect(pubblica.getByText(/Laboratorio demo, via dei Forni 2/)).toBeVisible();
   await expect(pubblica.getByText(/PZ-1/)).toHaveCount(0);
   expect(await ospite.cookies()).toEqual([]);
   await ospite.close();

@@ -20,6 +20,7 @@ import {
   impostaEtichettaPubblica,
   leggiEtichettaProdotto,
   leggiRicetta,
+  proposteStabilimento,
   salvaEtichettaProdotto,
   withTenant,
   UTENTE_SISTEMA,
@@ -27,6 +28,8 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  can,
+  completaDatiEtichetta,
   componiEtichetta,
   componiEtichettaExport,
   LINGUE_TRADUZIONE,
@@ -58,7 +61,13 @@ import { z } from 'zod';
 import { ErroreApi } from '../errori.js';
 import { Limitatore, type Limite } from '../sicurezza.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
-import { contesto, contestoAudit, contestoDb, richiedi } from '../tenant/ambito.js';
+import {
+  contesto,
+  contestoAudit,
+  contestoDb,
+  richiedi,
+  type ContestoRichiesta,
+} from '../tenant/ambito.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
@@ -134,11 +143,15 @@ async function traduzioniProdotto(
   };
 }
 
+const puoCompilare = (ctx: ContestoRichiesta) => can(ctx, 'config_registri', 'scrittura');
+
 /** Dati salvati, righe selezionabili per il QUID e anteprima composta. */
 export async function etichettaDi(
   tx: Tx,
   ricettaId: string,
   stampa: StampaEtichetta,
+  /** F-335: chi compila vede gli indirizzi delle sue sedi da proporre. */
+  conProposte: boolean,
   dati?: DatiEtichetta,
 ): Promise<EtichettaProdotto> {
   const riga = await leggiEtichettaProdotto(tx, ricettaId);
@@ -164,6 +177,9 @@ export async function etichettaDi(
     dati: d,
     salvata: riga !== null,
     righe,
+    proposte: conProposte
+      ? await proposteStabilimento(tx)
+      : { stabilimenti: [], riconoscimenti: [] },
     anteprima: componiEtichetta(
       ricettaId,
       g.ricette,
@@ -207,7 +223,7 @@ export function rotteEtichette(
       richiediLetturaRicette(ctx);
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
-        return etichettaDi(tx, r.id, req.query);
+        return etichettaDi(tx, r.id, req.query, puoCompilare(ctx));
       });
     },
   );
@@ -228,6 +244,12 @@ export function rotteEtichette(
       const ctx = contesto(req);
       richiedi(ctx, 'config_registri', 'scrittura');
       const b = req.body;
+      if ((b.marchioPaese ?? null) === null ? b.marchioNumero : !b.marchioNumero)
+        throw new ErroreApi(
+          422,
+          'MARCHIO_INCOMPLETO',
+          'Il marchio di identificazione vuole il paese e il numero',
+        );
       if ((b.quantitaNetta === null) !== (b.unitaQuantita === null))
         throw new ErroreApi(
           422,
@@ -243,7 +265,8 @@ export function rotteEtichette(
       return withTenant(db, contestoDb(ctx), async (tx) => {
         const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
         const prima = await leggiEtichettaProdotto(tx, r.id);
-        const attuale = await etichettaDi(tx, r.id, {}, b);
+        const completi = completaDatiEtichetta(b, datiEtichettaDaRiga(prima));
+        const attuale = await etichettaDi(tx, r.id, {}, true, completi);
         const ammessi = new Set(attuale.righe.map((x) => x.id));
         const quid = [...new Set(b.quid)];
         if (quid.some((id) => !ammessi.has(id)))
@@ -253,7 +276,7 @@ export function rotteEtichette(
             'L’indicazione quantitativa vale solo per gli ingredienti della ricetta',
           );
         const salvata = await salvaEtichettaProdotto(tx, ctx.tenantId, r.id, {
-          ...b,
+          ...completi,
           quid,
           aggiornatoDa: ctx.userId,
         });
@@ -308,7 +331,7 @@ export function rotteEtichette(
             ...(req.body.attiva && prima.tokenPubblico ? { linkRigenerato: true } : {}),
           },
         });
-        return etichettaDi(tx, r.id, {});
+        return etichettaDi(tx, r.id, {}, true);
       });
     },
   );

@@ -20,6 +20,8 @@ export const BLOCCHI_ETICHETTA = [
   'lotto',
   'origine',
   'operatore',
+  'stabilimento',
+  'marchio',
   'codice',
 ] as const;
 export type BloccoEtichetta = (typeof BLOCCHI_ETICHETTA)[number];

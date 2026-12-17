@@ -80,6 +80,9 @@ export interface DatiEtichettaPdf {
   conservazione: string | null;
   istruzioniUso: string | null;
   operatore: string | null;
+  /** F-335: sede dello stabilimento (D.Lgs. 145/2017) e marchio di identificazione. */
+  stabilimento?: string | null;
+  marchio?: { paese: string; numero: string } | null;
   origine: string | null;
   nutrizione: {
     riferimento: string;
@@ -111,6 +114,8 @@ const ORDINE_STANDARD = [
   'lotto',
   'origine',
   'operatore',
+  'stabilimento',
+  'marchio',
   'codice',
 ] as const;
 type Blocco = (typeof ORDINE_STANDARD)[number];
@@ -179,6 +184,10 @@ function htmlEtichetta(d: DatiEtichettaPdf) {
     lotto: riga(null, d.lotto),
     origine: riga(!d.lingua || d.lingua === 'it' ? 'Origine:' : null, d.origine),
     operatore: riga(null, d.operatore),
+    stabilimento: riga('Stabilimento:', d.stabilimento),
+    marchio: d.marchio
+      ? `<div class="marchio"><span>${escapa(d.marchio.paese)}</span><span>${escapa(d.marchio.numero)}</span><span>UE</span></div>`
+      : '',
     codice,
   };
   const noti = new Set<string>(ORDINE_STANDARD);
@@ -196,6 +205,7 @@ function htmlEtichetta(d: DatiEtichettaPdf) {
   .etichetta table.nutr { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: ${String(f.pt)}pt; }
   .etichetta table.nutr th, .etichetta table.nutr td { border: 0.2mm solid #000; padding: 0.4mm 0.8mm; text-align: left; }
   .etichetta table.nutr td.dicui { padding-left: 3mm; }
+  .etichetta .marchio { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; height: 11mm; min-width: 17mm; margin: 0 0 1mm; padding: 0 3mm; border: 0.3mm solid #000; border-radius: 50%; font-size: 7pt; line-height: 1.1; white-space: nowrap; }
   .etichetta .codice { margin-top: 1.5mm; }
   .etichetta .codice svg { display: block; width: 100%; max-width: 45mm; height: auto; }
   .etichetta .codice-digital_link svg { width: 18mm; }
@@ -207,6 +217,7 @@ ${ordine.map((b) => blocchi[b]).join('\n')}
   const controllo = `<div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
 ${d.codice ? '<p>Codice GS1: il GTIN è quello inserito dall’operatore; dimensioni e leggibilità del simbolo vanno provate con uno scanner sulla stampante in uso.</p>' : ''}
+${d.marchio ? '<p>Marchio di identificazione (Reg. CE 853/2004, Allegato II, sezione I): paese e numero sono quelli inseriti dall’operatore; va apposto prima che il prodotto lasci lo stabilimento e deve restare leggibile.</p>' : ''}
 <p>Calcolo automatico, da verificare: elenco degli ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati e arrotondati. La responsabilità delle informazioni resta dell’operatore del settore alimentare.</p>
 ${mancanze}
 </div>`;

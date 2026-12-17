@@ -2,9 +2,9 @@
  * Dati di etichetta dei prodotti (F-304, corsia B), dentro `withTenant`: dato aziendale, la RLS
  * limita al tenant. Una riga per ricetta (upsert), mai cancellata: la storia sta nell'audit.
  */
-import { eq, sql } from 'drizzle-orm';
+import { asc, eq, isNull, sql } from 'drizzle-orm';
 import type { Db, Tx } from './client.js';
-import { etichettaProdotto } from './schema.js';
+import { etichettaProdotto, sciaSede, sede } from './schema.js';
 
 export type RigaEtichettaProdotto = typeof etichettaProdotto.$inferSelect;
 export type CampiEtichettaProdotto = Omit<
@@ -39,6 +39,43 @@ export async function salvaEtichettaProdotto(
     .returning();
   if (!r) throw new Error('etichetta non salvata');
   return r;
+}
+
+/**
+ * F-335: indirizzi delle sedi attive e numeri di riconoscimento già scritti nella SCIA, da
+ * proporre a chi compila l'etichetta. La RLS limita alle sedi di chi chiede.
+ */
+export async function proposteStabilimento(
+  tx: Tx,
+): Promise<{ stabilimenti: string[]; riconoscimenti: string[] }> {
+  const sedi = await tx
+    .select({
+      indirizzo: sede.indirizzo,
+      cap: sede.cap,
+      comune: sede.comune,
+      provincia: sede.provincia,
+      riconoscimento: sciaSede.riconoscimentoNumero,
+    })
+    .from(sede)
+    .leftJoin(sciaSede, eq(sciaSede.sedeId, sede.id))
+    .where(isNull(sede.archiviataIl))
+    .orderBy(asc(sede.nome));
+  const pieni = (v: (string | null | undefined)[]) => [
+    ...new Set(v.map((x) => x?.trim() ?? '').filter((x) => x !== '')),
+  ];
+  return {
+    // La località è obbligatoria (D.Lgs. 145/2017 art. 4 c. 1): senza comune non si propone.
+    stabilimenti: pieni(
+      sedi
+        .filter((s) => s.comune?.trim())
+        .map((s) => {
+          const localita = pieni([s.cap, s.comune]).join(' ');
+          const provincia = s.provincia?.trim() ? ` (${s.provincia.trim()})` : '';
+          return pieni([s.indirizzo, `${localita}${provincia}`]).join(', ');
+        }),
+    ),
+    riconoscimenti: pieni(sedi.map((s) => s.riconoscimento)),
+  };
 }
 
 /**

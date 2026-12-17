@@ -108,6 +108,8 @@ export const testiEtichette = {
         lotto: 'Lotto',
         origine: 'Origine',
         operatore: 'Operatore responsabile',
+        stabilimento: 'Sede dello stabilimento',
+        marchio: 'Marchio di identificazione',
         codice: 'Codice a barre o QR',
       },
     },
@@ -141,6 +143,23 @@ export const testiEtichette = {
     istruzioniUso: 'Istruzioni per l’uso',
     operatore: 'Nome e indirizzo dell’operatore',
     origine: 'Paese d’origine o luogo di provenienza (se previsto)',
+    // F-335: stabilimento, marchio di identificazione e valori per 100 ml.
+    stabilimento: 'Sede dello stabilimento di produzione',
+    stabilimentoAiuto:
+      'Località e indirizzo di dove si produce o, se diverso, di dove si confeziona. Serve sui prodotti preimballati venduti in Italia (D.Lgs. 145/2017).',
+    stabilimentoOmesso:
+      'Non serve: è la stessa dell’operatore, già in etichetta, o la dice il marchio commerciale',
+    stabilimentoInEtichetta: 'Stabilimento: {{testo}}',
+    usaProposta: 'Usa «{{testo}}»',
+    marchio: 'Marchio di identificazione',
+    marchioAiuto:
+      'Per i prodotti di origine animale degli stabilimenti riconosciuti (Reg. CE 853/2004): in etichetta è l’ovale con paese, numero e sigla UE.',
+    marchioPaese: 'Paese dello stabilimento',
+    marchioNumero: 'Numero di riconoscimento',
+    nutrizionePer: 'Valori nutrizionali',
+    basiNutrizione: { '100g': 'per 100 g', '100ml': 'per 100 ml' },
+    densita: 'Densità (g/ml)',
+    densitaAiuto: 'I grammi di un millilitro di prodotto, misurati dall’azienda.',
     gtin: 'GTIN (codice EAN) del prodotto',
     gtinAiuto:
       'Facoltativo: 8, 12, 13 o 14 cifre assegnate dall’azienda con il prefisso GS1. Il software non lo genera.',
@@ -187,8 +206,10 @@ export const testiEtichette = {
       data: 'tipo di data e giorni di durata',
       conservazione: 'condizioni di conservazione (obbligatorie con la data di scadenza)',
       operatore: 'nome e indirizzo dell’operatore',
+      stabilimento: 'sede dello stabilimento di produzione (o la casella «Non serve»)',
       lotto: 'lotto',
       nutrizione: 'dichiarazione nutrizionale (dati delle materie prime incompleti)',
+      densita: 'densità del prodotto, per i valori per 100 ml',
       allergeni_non_indicati: 'allergeni non indicati in alcune materie prime',
       pesi_non_ricavabili: 'pesi non ricavabili: ordine degli ingredienti non affidabile',
       gtin: 'GTIN per il codice scelto (l’EAN-13 richiede un GTIN di 13 cifre)',
@@ -198,6 +219,7 @@ export const testiEtichette = {
     errori: {
       quantitaIncompleta: 'Indica la quantità netta insieme alla sua unità.',
       dataIncompleta: 'Indica il tipo di data insieme ai giorni di durata.',
+      marchioIncompleto: 'Indica insieme il paese e il numero del marchio di identificazione.',
       quidNonValido: 'La percentuale si indica solo per gli ingredienti della ricetta.',
       numero: 'Inserisci un numero valido.',
       gtin: 'GTIN non valido: servono 8, 12, 13 o 14 cifre con la cifra di controllo corretta.',
@@ -222,6 +244,7 @@ export const testiEtichette = {
       nonDisponibile: 'Il link non è valido oppure il produttore ha disattivato questa pagina.',
       origine: 'Origine:',
       operatore: 'Prodotto da:',
+      stabilimento: 'Stabilimento:',
       avviso:
         'Informazioni sul prodotto fornite dal produttore. In caso di differenze vale quanto riportato sulla confezione.',
     },

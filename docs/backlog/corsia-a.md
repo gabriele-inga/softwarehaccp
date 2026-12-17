@@ -146,3 +146,9 @@ Risposte al questionario dopo il collaudo: otto domande, sempre scelta la strada
 Si completano anche **F-264** (nome e password dal profilo, password attuale chiesta) e **F-268** (indice della demo).
 
 **Etichette** (area della corsia B, chieste da Gabriele; ricerca in `docs/ricerche/F-335-modelli-etichetta.md`): F-335 dati comuni (stabilimento, marchio di identificazione, 100 ml), F-336 quattro modelli (solo lotto e data; ingredienti e allergeni; solo valori nutrizionali; completa che si adatta al supporto), F-337 Regno Unito e Svizzera.
+
+| Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
+|---|---|---|---|---|---|---|
+| [x] | F-335 | **Etichette: dati comuni** (2026-12-17, branch `feat/F-335-dati-etichetta`, migrazione `0202_etichetta_dati_comuni` in PR a parte: `packages/shared/src/etichetta.ts`, `dati-normativi/marchio-identificazione.ts`, `layout-etichetta.ts`, `packages/db/src/etichette.ts`, `packages/pdf-templates/src/etichetta.ts`, `apps/api/src/etichette/rotte.ts`, `apps/web/src/pagine/etichette/{CampiStabilimento,PaginaEtichetta}.tsx`; diario in `docs/progress/2026-12-17-F-335.md`) | M | A | F-304 | Sede dello stabilimento con «non serve» e proposta dalle sedi, marchio di identificazione nell'ovale, valori per 100 ml con la densità; in anteprima, PDF, pagina pubblica e mancanze |
+| [ ] | F-336 | **Quattro modelli di etichetta** | M | A | F-335 | Solo lotto e data, ingredienti e allergeni, solo valori nutrizionali, completa che si adatta al supporto: il carattere non scende sotto il minimo dell'art. 13 e ciò che non entra si dice, non si taglia |
+| [ ] | F-337 | **Etichette per Regno Unito e Svizzera** | M | M | F-335, F-336 | Importatore per il Regno Unito; paese di produzione, origine degli ingredienti e contaminazioni per la Svizzera; mancanze del mercato scelto |
