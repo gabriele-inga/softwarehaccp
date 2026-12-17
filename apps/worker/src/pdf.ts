@@ -3,9 +3,33 @@
  * nessuna rete esterna (il documento è HTML autonomo, immagini come data URL).
  */
 import type { DocumentoPdf } from '@haccp/pdf-templates';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type Page } from 'playwright-core';
 
 export type StampaPdf = (d: DocumentoPdf) => Promise<Buffer>;
+
+/** Il testo di un riquadro a misure fisse (etichetta) non ci sta: il PDF non si produce (F-336). */
+export class TestoTagliato extends Error {
+  constructor() {
+    super('Il testo dell’etichetta non entra nelle misure scelte');
+    this.name = 'TestoTagliato';
+  }
+}
+
+/** Arrotondamenti del motore di impaginazione, in pixel CSS. */
+const TOLLERANZA_PX = 1;
+
+/** Esce testo dai riquadri di `selettore`? Le misure le legge Chromium, non gli script della pagina. */
+export async function testoTagliato(pagina: Page, selettore: string): Promise<boolean> {
+  return pagina
+    .locator(selettore)
+    .evaluateAll(
+      (elementi, t) =>
+        elementi.some(
+          (e) => e.scrollHeight > e.clientHeight + t || e.scrollWidth > e.clientWidth + t,
+        ),
+      TOLLERANZA_PX,
+    );
+}
 
 /**
  * Contesto di stampa (F-211, §12 bis.3 punto 4): niente JavaScript e niente rete, così l'HTML
@@ -35,6 +59,8 @@ export function stampanteChromium(eseguibile?: string): Stampante {
       try {
         const pagina = await contesto.newPage();
         await pagina.setContent(d.html, { waitUntil: 'load' });
+        if (d.nonTagliare && (await testoTagliato(pagina, d.nonTagliare)))
+          throw new TestoTagliato();
         return await pagina.pdf({
           format: 'A4',
           printBackground: true,

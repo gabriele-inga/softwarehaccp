@@ -336,6 +336,7 @@ Lavoro 0 (solo sede dello stabilimento, marchio di identificazione e 100 ml), po
 
 ## Scelte per il software (valori di esempio, campi, testi)
 
+- **Corpo minimo** (F-336): l'altezza della x di Arial è 1062/2048 del corpo, quindi 1,2 mm corrispondono a 6,6 pt e 0,9 mm a 5,0 pt, arrotondati per eccesso al decimo (Reg. 1169/2011 art. 13 par. 2 e 3, citati in `F-305-formati-etichetta.md`).
 - Ogni modello è un **dato**: codice, blocchi ammessi, campi richiesti, mancanze, misura minima, norma, `validoDal`, `validoFino`. Così una proroga o una scadenza si aggiorna senza toccare il codice.
 - Diciture in `packages/shared/src/dati-normativi/`, un file per tema, con `// ESEMPIO – fonte: docs/ricerche/F-335-modelli-etichetta.md`, articolo e data.
 - I controlli **segnalano**, non correggono e non bloccano la stampa, salvo quando il testo verrebbe tagliato.

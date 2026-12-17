@@ -72,11 +72,15 @@ export const testiFormatiStampa = {
     prodotto: {
       titolo: 'Stampa su fogli di etichette o rotolo',
       spiegazione:
-        'Le etichette escono nel PDF con misure e caratteri del formato scelto in «Stampa», una per posto: se l’etichetta non entra nel posto il formato di stampa non si può usare. Prova la stampa su un foglio normale e controlla che nessun testo sia tagliato.',
+        'Una etichetta per posto, nel modello scelto in «Stampa». I modelli che si adattano prendono la misura del posto, gli altri tengono la loro: se il testo non ci sta, quel formato di stampa non si può usare. Prova prima su un foglio normale.',
       formato: 'Formato di stampa',
       scegli: 'Scegli il formato',
       nessunoAdatto:
         'Nessun formato di stampa dell’azienda ha posti abbastanza grandi per questa etichetta ({{l}} × {{a}} mm).',
+      nessunoEntra:
+        'In nessun formato di stampa dell’azienda il testo ci sta con il carattere minimo: serve un posto più grande o un modello con meno indicazioni.',
+      nonEntra:
+        'Il testo non ci sta in questo formato di stampa. Scegli un posto più grande o un modello con meno indicazioni.',
       esclusi: 'Formati con posti troppo piccoli per questa etichetta: {{nomi}}.',
       copie: 'Numero di etichette',
       saltaPosti: 'Posti già usati sul primo foglio',
@@ -88,7 +92,7 @@ export const testiFormatiStampa = {
       registrata: 'Stampa registrata: {{n}} etichette.',
       registro: 'Registro delle stampe',
       nessunaStampa: 'Nessuna stampa registrata per questo prodotto.',
-      voce: '{{quando}} · {{copie}} etichette · {{formato}} · lotto {{lotto}} · {{operatore}}',
+      voce: '{{quando}} · {{copie}} etichette · {{formato}} · {{modello}} · lotto {{lotto}} · {{operatore}}',
       senzaLotto: 'non indicato',
       ristampa: 'Ristampa',
       ristampaDi: 'Ristampa le etichette del {{quando}}',

@@ -1,14 +1,16 @@
 /**
  * Stampa delle etichette di prodotto su fogli e rotoli (F-307, corsia B; docs/06): ogni stampa
  * e ristampa è una riga del registro con audit e un PDF generato dal worker nel formato scelto
- * (F-145). L'etichetta mantiene misure e caratteri del suo formato (F-305): se non entra nel
- * posto del formato di stampa la richiesta si rifiuta, non si rimpicciolisce.
+ * (F-145). L'etichetta mantiene misure e caratteri del suo formato (F-305), oppure prende quelli
+ * del posto senza scendere sotto il carattere minimo (F-336): se il testo non ci sta la richiesta
+ * si rifiuta, non si taglia.
  */
 import {
   audit,
   creaExport,
   creaStampaEtichette,
   elencoStampeEtichette,
+  leggiLayoutEtichetta,
   leggiStampaEtichette,
   nomiUtenti,
   withTenant,
@@ -17,8 +19,14 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
-  etichettaEntra,
+  adattaEtichetta,
+  etichettaNelPosto,
+  etichettaVuota,
+  formatoAdattabile,
+  MISURE_FORMATO_ETICHETTA,
+  ordineCompleto,
   postiPerPagina,
+  scalaValida,
   schemaElencoStampeEtichette,
   schemaErrore,
   schemaEsitoStampaEtichette,
@@ -27,8 +35,10 @@ import {
   schemaParametriTenant,
   schemaRichiestaRistampaEtichette,
   schemaRichiestaStampaEtichette,
-  type FormatoEtichetta,
+  type EsitoAdattamento,
+  type EtichettaComposta,
   type FormatoStampa,
+  type StampaEtichetta,
   type StampaEtichette,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
@@ -46,26 +56,85 @@ import {
   type ContestoRichiesta,
 } from '../tenant/ambito.js';
 import { formatoPerStampa } from './formati.js';
-import { prodottoDaEtichettare } from './rotte.js';
+import { etichettaDi, prodottoDaEtichettare } from './rotte.js';
 
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore, 422: schemaErrore };
 const nonTrovato = () => new ErroreApi(404, 'NON_TROVATO', 'Risorsa non trovata');
 
 type ParametriStampa = z.infer<typeof schemaParametriStampaEtichette>;
 
+/** Parametri di stampa salvati o richiesti, senza i valori assenti. */
+type ParametriEtichetta = Omit<ParametriStampa, 'foglio'>;
+
+/** L'etichetta composta come nel PDF, con l'impaginazione dell'azienda. */
+async function etichettaDaStampare(tx: Tx, p: ParametriEtichetta) {
+  const stampa: StampaEtichetta = {
+    lotto: p.lotto,
+    dataProduzione: p.dataProduzione,
+    formato: p.formato ?? 'completo',
+    codice: p.codice ?? 'nessuno',
+    lingua: p.lingua ?? 'it',
+    ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
+    ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
+  };
+  const { anteprima } = await etichettaDi(tx, p.ricettaId, stampa, false);
+  if (etichettaVuota(anteprima))
+    throw new ErroreApi(
+      422,
+      'ETICHETTA_VUOTA',
+      'Su questo modello non c’è ancora niente da stampare: completa i dati dell’etichetta o scrivi lotto e data di produzione',
+    );
+  const l = await leggiLayoutEtichetta(tx);
+  return {
+    e: anteprima,
+    opzioni: {
+      ordine: ordineCompleto(l?.ordine ?? null),
+      scala: scalaValida(l?.scala),
+      confezionePiccola: p.confezionePiccola ?? false,
+    },
+  };
+}
+
+/** 422 se il testo non sta nelle misure: `dettagli.blocchi` dice che cosa resterebbe fuori. */
+function richiediEntra(esito: EsitoAdattamento | null): void {
+  if (esito?.entra) return;
+  throw new ErroreApi(
+    422,
+    'ETICHETTA_NON_ENTRA',
+    'L’etichetta non entra in queste misure senza tagliare il testo o scendere sotto il carattere minimo: scegli un formato di stampa più grande o un modello di etichetta con meno indicazioni',
+    esito ? { blocchi: esito.blocchi } : undefined,
+  );
+}
+
+/** F-336: PDF singolo di un formato che si adatta: il testo deve stare nelle misure scelte. */
+export async function verificaMisure(tx: Tx, p: ParametriEtichetta): Promise<void> {
+  const formato = p.formato ?? 'completo';
+  if (!formatoAdattabile(formato)) return;
+  const base = MISURE_FORMATO_ETICHETTA[formato];
+  const { e, opzioni } = await etichettaDaStampare(tx, p);
+  richiediEntra(
+    adattaEtichetta(
+      e,
+      {
+        larghezzaMm: p.larghezzaMm ?? base.larghezzaMm,
+        altezzaMm: p.altezzaMm ?? base.altezzaMm,
+      },
+      opzioni,
+    ),
+  );
+}
+
 /** Il foglio con le misure del formato, dopo i controlli (etichetta che entra, posti saltati). */
 function foglio(
   formato: FormatoStampa,
-  etichetta: FormatoEtichetta,
+  {
+    e,
+    opzioni,
+  }: { e: EtichettaComposta; opzioni: NonNullable<Parameters<typeof adattaEtichetta>[2]> },
   copie: number,
   salta: number,
 ): ParametriStampa['foglio'] {
-  if (!etichettaEntra(etichetta, formato))
-    throw new ErroreApi(
-      422,
-      'ETICHETTA_NON_ENTRA',
-      'L’etichetta di questo formato non entra nel posto del formato di stampa: scegli un formato di stampa più grande o un formato di etichetta più piccolo',
-    );
+  richiediEntra(etichettaNelPosto(e, formato, opzioni));
   const posti = postiPerPagina(formato);
   const s = formato.tipo === 'rotolo' ? 0 : salta;
   if (s >= posti)
@@ -209,7 +278,7 @@ export function rotteStampeEtichette(
       const esito = await withTenant(db, contestoDb(ctx), async (tx) => {
         const r = await prodottoDaEtichettare(tx, req.params.ricettaId);
         const formato = await formatoPerStampa(tx, b.formatoStampaId);
-        const p: ParametriStampa = {
+        const p: ParametriEtichetta = {
           ricettaId: r.id,
           lotto: b.lotto ?? null,
           dataProduzione: b.dataProduzione ?? null,
@@ -218,9 +287,10 @@ export function rotteStampeEtichette(
           prezzoKg: b.prezzoKg ?? null,
           codice: b.codice,
           lingua: b.lingua,
-          foglio: foglio(formato, b.formato, b.copie, b.salta),
+          confezionePiccola: b.confezionePiccola,
         };
-        return registra(tx, ctx, archivio, p, null);
+        const f = foglio(formato, await etichettaDaStampare(tx, p), b.copie, b.salta);
+        return registra(tx, ctx, archivio, { ...p, foglio: f }, null);
       });
       await accodaExport({ tenantId: ctx.tenantId, exportId: esito.export.id });
       return reply.code(202).send(esito);
@@ -254,7 +324,7 @@ export function rotteStampeEtichette(
         const formato = await formatoPerStampa(tx, b.formatoStampaId ?? o.stampa.formatoId);
         const p: ParametriStampa = {
           ...prima,
-          foglio: foglio(formato, prima.formato ?? 'completo', b.copie, b.salta),
+          foglio: foglio(formato, await etichettaDaStampare(tx, prima), b.copie, b.salta),
         };
         return registra(tx, ctx, archivio, p, o.stampa.ristampaDi ?? o.stampa.id);
       });

@@ -46,6 +46,7 @@ import { versioneLeggibile } from '../piano/in-vigore.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
 import { versioneDaStampare } from '../allergeni/menu.js';
 import { prodottoDaEtichettare } from '../etichette/rotte.js';
+import { verificaMisure } from '../etichette/stampe.js';
 import { richiediLetturaRicette } from '../ricette/rotte.js';
 import type { ArchivioFile } from '../file/archivio.js';
 import {
@@ -224,7 +225,7 @@ export function rotteExport(
           if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'L’etichetta è dell’azienda');
           richiediLetturaRicette(ctx);
           const r = await prodottoDaEtichettare(tx, b.ricettaId ?? '');
-          parametri = {
+          const etichetta = {
             ricettaId: r.id,
             lotto: b.lotto ?? null,
             dataProduzione: b.dataProduzione ?? null,
@@ -233,7 +234,13 @@ export function rotteExport(
             prezzoKg: b.prezzoKg ?? null,
             codice: b.codice ?? 'nessuno',
             lingua: b.lingua ?? 'it',
+            // F-336: misure dei formati che si adattano al supporto.
+            ...(b.larghezzaMm ? { larghezzaMm: b.larghezzaMm } : {}),
+            ...(b.altezzaMm ? { altezzaMm: b.altezzaMm } : {}),
+            confezionePiccola: b.confezionePiccola ?? false,
           };
+          await verificaMisure(tx, etichetta);
+          parametri = etichetta;
         }
         if (b.tipo === 'allergeni_menu') {
           if (sedeId) throw new ErroreApi(400, 'VALIDAZIONE', 'Il menu è dell’azienda');

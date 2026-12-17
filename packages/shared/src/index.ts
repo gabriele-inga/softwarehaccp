@@ -96,6 +96,7 @@ export * from './etichetta.js';
 export * from './etichette-interne.js';
 export * from './gs1.js';
 export * from './layout-etichetta.js';
+export * from './adatta-etichetta.js';
 export * from './etichette-export.js';
 export * from './traduzioni-etichetta.js';
 export * from './banca-dati.js';

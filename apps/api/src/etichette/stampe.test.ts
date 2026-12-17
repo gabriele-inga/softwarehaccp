@@ -139,6 +139,64 @@ describe('stampa delle etichette di prodotto (F-307)', () => {
     expect(voci.map((v) => v.azione)).toEqual(['crea', 'ristampa', 'ristampa']);
   });
 
+  it('F-336: i modelli che si adattano prendono il posto del rotolo; se non basta si rifiuta', async () => {
+    const { t, tenantId, amministratore } = await azienda();
+    const pane = await prodotto(tenantId);
+    await admin`insert into etichetta_prodotto
+      (tenant_id, ricetta_id, denominazione, tipo_data, giorni_durata, operatore, conservazione, istruzioni_uso, mostra_nutrizione)
+      values (${tenantId}, ${pane}, 'Pane con semi', 'scadenza', 3, 'Forno Esempio, via dei Mulini 12, Città di Esempio',
+              ${'Conservare in luogo fresco e asciutto. '.repeat(6)}, ${'Scaldare in forno. '.repeat(10)}, false)`;
+    const formato = (await chiama('POST', `${t}/etichette/formati`, amministratore, rotolo)).json<{
+      id: string;
+    }>().id;
+    const url = `${t}/ricette/${pane}/etichetta/stampe`;
+    const stampa = (x: object) =>
+      chiama('POST', url, amministratore, {
+        formatoStampaId: formato,
+        copie: 2,
+        lotto: 'P1',
+        dataProduzione: '2026-12-17',
+        ...x,
+      });
+    const data = await stampa({ formato: 'lotto_data' });
+    expect(data.statusCode, data.body).toBe(202);
+    const [job] = await admin<{ parametri: Record<string, unknown> }[]>`
+      select parametri from export_job where id = ${data.json<Esito>().export.id}`;
+    expect(job?.parametri).toMatchObject({
+      formato: 'lotto_data',
+      confezionePiccola: false,
+      foglio: { etichettaLarghezzaMm: 62, etichettaAltezzaMm: 29 },
+    });
+    const completa = await stampa({ formato: 'su_misura' });
+    expect(completa.statusCode).toBe(422);
+    expect(codiceErrore(completa)).toBe('ETICHETTA_NON_ENTRA');
+    expect(
+      completa.json<{ errore: { dettagli: { blocchi: string[] } } }>().errore.dettagli.blocchi,
+    ).toContain('operatore');
+
+    // PDF singolo: misure scritte a mano, stesso controllo; gli altri formati si allungano.
+    const pdf = (x: object) =>
+      chiama('POST', `${t}/export`, amministratore, {
+        tipo: 'etichetta_prodotto',
+        ricettaId: pane,
+        lotto: 'P1',
+        ...x,
+      });
+    const grande = await pdf({ formato: 'su_misura', larghezzaMm: 100, altezzaMm: 150 });
+    expect(grande.statusCode, grande.body).toBe(202);
+    const [job2] = await admin<{ parametri: Record<string, unknown> }[]>`
+      select parametri from export_job where id = ${grande.json<{ id: string }>().id}`;
+    expect(job2?.parametri).toMatchObject({ larghezzaMm: 100, altezzaMm: 150 });
+    expect(codiceErrore(await pdf({ formato: 'su_misura', larghezzaMm: 40, altezzaMm: 25 }))).toBe(
+      'ETICHETTA_NON_ENTRA',
+    );
+    expect((await pdf({ formato: 'su_misura', larghezzaMm: 5 })).statusCode).toBe(400);
+    // Senza i valori delle materie prime il modello dei soli valori è un riquadro bianco.
+    expect(codiceErrore(await pdf({ formato: 'nutrizione' }))).toBe('ETICHETTA_VUOTA');
+    expect(codiceErrore(await stampa({ formato: 'nutrizione' }))).toBe('ETICHETTA_VUOTA');
+    expect((await pdf({ formato: 'piccola' })).statusCode).toBe(202);
+  });
+
   it('permessi e isolamento', async () => {
     const a = await azienda();
     const b = await azienda();

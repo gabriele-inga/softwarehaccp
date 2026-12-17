@@ -3,7 +3,8 @@
  * (formati F-145), con registro delle stampe e ristampe. Il PDF lo genera il worker.
  */
 import { z } from 'zod';
-import { FORMATI_ETICHETTA, type FormatoEtichetta } from './etichetta.js';
+import { adattaEtichetta, formatoAdattabile, type EsitoAdattamento } from './adatta-etichetta.js';
+import { FORMATI_ETICHETTA, type EtichettaComposta, type FormatoEtichetta } from './etichetta.js';
 import { schemaExport, schemaParametriEtichetta } from './export.js';
 import { schemaFormatoStampa, type MisureFormato } from './formati-stampa.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
@@ -13,7 +14,8 @@ import { LINGUE_ETICHETTA } from './traduzioni-etichetta.js';
  * Misure del riquadro di ogni formato F-305 in mm (le stesse dei modelli PDF in
  * `packages/pdf-templates/src/etichetta.ts`, controllate da un test del worker). Scelta di
  * impaginazione del software, non valori normativi: la norma fissa i contenuti e l'altezza minima
- * dei caratteri, che nella stampa su fogli e rotoli non si riduce mai.
+ * dei caratteri, che nella stampa su fogli e rotoli non si riduce mai. Per i formati adattabili
+ * (F-336) sono solo le misure di partenza: valgono quelle del supporto.
  */
 export const MISURE_FORMATO_ETICHETTA: Readonly<
   Record<FormatoEtichetta, { larghezzaMm: number; altezzaMm: number }>
@@ -24,6 +26,10 @@ export const MISURE_FORMATO_ETICHETTA: Readonly<
   minima: { larghezzaMm: 30, altezzaMm: 30 },
   sfuso: { larghezzaMm: 148, altezzaMm: 210 },
   peso_variabile: { larghezzaMm: 100, altezzaMm: 100 },
+  su_misura: { larghezzaMm: 100, altezzaMm: 100 },
+  ingredienti: { larghezzaMm: 70, altezzaMm: 50 },
+  nutrizione: { larghezzaMm: 60, altezzaMm: 50 },
+  lotto_data: { larghezzaMm: 50, altezzaMm: 25 },
 };
 
 /** Limiti tecnici della stampa (non normativi). */
@@ -31,18 +37,36 @@ export const LIMITI_STAMPA_ETICHETTE = { copieMax: 500, saltaMax: 799 } as const
 
 const TOLLERANZA_MM = 0.05;
 
+type Posto = Pick<MisureFormato, 'etichettaLarghezzaMm' | 'etichettaAltezzaMm'>;
+
 /**
- * L'etichetta del formato F-305 entra nel posto del formato di stampa? Se no il testo verrebbe
- * tagliato o rimpicciolito: la stampa si rifiuta.
+ * Il riquadro del formato F-305 entra nel posto del formato di stampa? Quelli adattabili (F-336)
+ * non hanno un riquadro proprio: decide il testo (`etichettaNelPosto`).
  */
-export function etichettaEntra(
-  formato: FormatoEtichetta,
-  f: Pick<MisureFormato, 'etichettaLarghezzaMm' | 'etichettaAltezzaMm'>,
-): boolean {
+export function etichettaEntra(formato: FormatoEtichetta, f: Posto): boolean {
+  if (formatoAdattabile(formato)) return true;
   const m = MISURE_FORMATO_ETICHETTA[formato];
   return (
     f.etichettaLarghezzaMm + TOLLERANZA_MM >= m.larghezzaMm &&
     f.etichettaAltezzaMm + TOLLERANZA_MM >= m.altezzaMm
+  );
+}
+
+/**
+ * F-336: l'etichetta, con il suo testo, sta nel posto del formato di stampa? `null` se il posto è
+ * più piccolo del riquadro del formato; altrimenti l'esito, con le indicazioni che resterebbero
+ * fuori: in quel caso la stampa si rifiuta, non si taglia e non si scende sotto il minimo.
+ */
+export function etichettaNelPosto(
+  e: EtichettaComposta,
+  f: Posto,
+  o: Parameters<typeof adattaEtichetta>[2] = {},
+): EsitoAdattamento | null {
+  if (!etichettaEntra(e.formato, f)) return null;
+  return adattaEtichetta(
+    e,
+    { larghezzaMm: f.etichettaLarghezzaMm, altezzaMm: f.etichettaAltezzaMm },
+    o,
   );
 }
 
@@ -62,6 +86,8 @@ export const schemaRichiestaStampaEtichette = z.object({
   prezzoKg: z.number().min(0).max(100_000).optional(),
   codice: z.enum(TIPI_CODICE_ETICHETTA).default('nessuno'),
   lingua: z.enum(LINGUE_ETICHETTA).default('it'),
+  /** F-336: superficie maggiore della confezione sotto 80 cm² (art. 13 par. 3). */
+  confezionePiccola: z.boolean().default(false),
 });
 export type RichiestaStampaEtichette = z.input<typeof schemaRichiestaStampaEtichette>;
 

@@ -2,16 +2,20 @@ import {
   LIMITI_STAMPA_ETICHETTE,
   MISURE_FORMATO_ETICHETTA,
   etichettaEntra,
+  etichettaNelPosto,
+  etichettaVuota,
+  formatoAdattabile,
   postiPerPagina,
   type Export,
-  type FormatoEtichetta,
+  type EtichettaComposta,
   type FormatoStampa,
   type StampaEtichetta,
 } from '@haccp/shared';
-import { Pulsante, Selezione } from '@haccp/ui';
+import { Avviso, Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErroreApi } from '../../api/errori.js';
 import { queryEsportazione, urlEsportazione } from '../../api/export.js';
 import {
   queryStampeEtichette,
@@ -35,26 +39,36 @@ export function StampeEtichetta({
   tenantId,
   ricettaId,
   parametri,
+  etichetta,
+  opzioni,
   puoStampare,
 }: {
   tenantId: string;
   ricettaId: string;
   parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string };
+  /** F-336: etichetta composta e impaginazione, per sapere in quali posti entra il testo. */
+  etichetta: EtichettaComposta;
+  opzioni: { ordine: readonly string[]; scala: number; confezionePiccola: boolean };
   puoStampare: boolean;
 }) {
   const { t } = useTranslation('formatiStampa');
+  const { t: tEtichetta } = useTranslation('etichette');
   const id = useId();
-  const formatoEtichetta: FormatoEtichetta = parametri.formato ?? 'completo';
   const { formati, errore } = useFormatiAttivi(tenantId);
-  const adatti = formati.filter((f) => etichettaEntra(formatoEtichetta, f));
-  const esclusi = formati.filter((f) => !etichettaEntra(formatoEtichetta, f));
+  // Un modello ancora senza dati non si stampa: si dice che cosa manca al posto del modulo.
+  const vuota = etichettaVuota(etichetta);
+  const entra = (f: FormatoStampa) => etichettaNelPosto(etichetta, f, opzioni)?.entra ?? false;
+  const adatti = formati.filter(entra);
+  const esclusi = formati.filter((f) => !entra(f));
   const [scelto, setScelto] = useState('');
   const formato = adatti.find((f) => f.id === scelto) ?? null;
   const [copie, setCopie] = useState('1');
   const [salta, setSalta] = useState('0');
   const stampa = useStampaEtichetteProdotto(tenantId, ricettaId);
   const [exportId, setExportId] = useState<string | null>(null);
-  const misure = MISURE_FORMATO_ETICHETTA[formatoEtichetta];
+  const adattabile = formatoAdattabile(etichetta.formato);
+  const misure = MISURE_FORMATO_ETICHETTA[etichetta.formato];
+  const nelPosto = adattabile && formato ? etichettaNelPosto(etichetta, formato, opzioni) : null;
   const posti = formato ? postiPerPagina(formato) : 1;
   const nCopie = Number(copie);
   const nSalta = formato?.tipo === 'foglio' ? Number(salta) : 0;
@@ -67,7 +81,13 @@ export function StampeEtichetta({
     setInviato(true);
     if (!formato || !copieValide || !saltaValido) return;
     stampa.mutate(
-      { ...parametri, formatoStampaId: formato.id, copie: nCopie, salta: nSalta },
+      {
+        ...parametri,
+        confezionePiccola: opzioni.confezionePiccola,
+        formatoStampaId: formato.id,
+        copie: nCopie,
+        salta: nSalta,
+      },
       {
         onSuccess: (e) => {
           setExportId(e.export.id);
@@ -85,19 +105,22 @@ export function StampeEtichetta({
       </h2>
       <p className="text-sm text-neutro-600">{t('prodotto.spiegazione')}</p>
       {errore ? <AvvisoErrore errore={errore} /> : null}
-      {formati.length > 0 && adatti.length === 0 ? (
+      {vuota ? <p role="status">{tEtichetta('misure.vuota')}</p> : null}
+      {!vuota && formati.length > 0 && adatti.length === 0 ? (
         <p role="status">
-          {t('prodotto.nessunoAdatto', { l: misure.larghezzaMm, a: misure.altezzaMm })}
+          {adattabile
+            ? t('prodotto.nessunoEntra')
+            : t('prodotto.nessunoAdatto', { l: misure.larghezzaMm, a: misure.altezzaMm })}
         </p>
       ) : null}
       {formati.length === 0 ? <p>{t('nessunFormato')}</p> : null}
-      {esclusi.length > 0 && adatti.length > 0 ? (
+      {!vuota && esclusi.length > 0 && adatti.length > 0 ? (
         <p className="text-sm text-neutro-600">
           {t('prodotto.esclusi', { nomi: esclusi.map((f) => f.nome).join(', ') })}
         </p>
       ) : null}
       {!puoStampare ? <p className="text-sm">{t('prodotto.senzaPermesso')}</p> : null}
-      {puoStampare && adatti.length > 0 ? (
+      {puoStampare && !vuota && adatti.length > 0 ? (
         <form noValidate onSubmit={invia} className="flex flex-col gap-3">
           <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_14rem]">
             <SceltaFormatoAdatto
@@ -142,7 +165,15 @@ export function StampeEtichetta({
               />
             ) : null}
           </div>
-          {stampa.error ? <AvvisoErrore errore={stampa.error} /> : null}
+          {nelPosto?.entra ? (
+            <p role="status" className="text-sm text-neutro-600">
+              {tEtichetta('misure.carattere', {
+                pt: String(nelPosto.adattamento.pt).replace('.', ','),
+              })}
+              {nelPosto.adattamento.nutrizioneInRiga ? ` ${tEtichetta('misure.inRiga')}` : null}
+            </p>
+          ) : null}
+          {stampa.error ? <ErroreStampa errore={stampa.error} /> : null}
           <Pulsante type="submit" className="self-start" disabled={stampa.isPending}>
             {stampa.isPending ? t('prodotto.inCorso') : t('prodotto.registra')}
           </Pulsante>
@@ -152,11 +183,23 @@ export function StampeEtichetta({
       <Registro
         tenantId={tenantId}
         ricettaId={ricettaId}
-        formati={adatti}
+        formati={formati}
         puoStampare={puoStampare}
         onPdf={setExportId}
       />
     </section>
+  );
+}
+
+/** F-336: se il testo non ci sta lo si dice, con che cosa resta da fare. */
+function ErroreStampa({ errore }: { errore: unknown }) {
+  const { t } = useTranslation('formatiStampa');
+  return errore instanceof ErroreApi && errore.codice === 'ETICHETTA_NON_ENTRA' ? (
+    <Avviso tono="critico" role="alert">
+      <p>{t('prodotto.nonEntra')}</p>
+    </Avviso>
+  ) : (
+    <AvvisoErrore errore={errore} />
   );
 }
 
@@ -239,6 +282,7 @@ function Registro({
   onPdf: (exportId: string) => void;
 }) {
   const { t } = useTranslation('formatiStampa');
+  const { t: tEtichetta } = useTranslation('etichette');
   const id = useId();
   const q = useQuery(queryStampeEtichette(tenantId, ricettaId));
   const [aperta, setAperta] = useState<string | null>(null);
@@ -260,6 +304,7 @@ function Registro({
                 quando: dataOra(s.stampataIl),
                 copie: s.copie,
                 formato: s.formatoStampa.nome,
+                modello: tEtichetta(`modelli.${s.formato}`),
                 lotto: s.lotto ?? t('prodotto.senzaLotto'),
                 operatore: s.operatore,
               })}
@@ -285,7 +330,8 @@ function Registro({
                 stampaId={s.id}
                 copieIniziali={s.copie}
                 formatoIniziale={s.formatoStampa.id}
-                formati={formati}
+                // Il testo lo controlla l'api: qui bastano i posti abbastanza grandi.
+                formati={formati.filter((f) => etichettaEntra(s.formato, f))}
                 onChiudi={() => {
                   setAperta(null);
                 }}
@@ -352,7 +398,7 @@ function ModuloRistampa(props: {
         }}
       />
       <SceltaFormatoAdatto formati={props.formati} valore={formatoId} onCambia={setScelto} />
-      {ristampa.error ? <AvvisoErrore errore={ristampa.error} /> : null}
+      {ristampa.error ? <ErroreStampa errore={ristampa.error} /> : null}
       <div className="flex flex-wrap gap-2">
         <Pulsante type="submit" disabled={ristampa.isPending || !valide || !formatoId}>
           {ristampa.isPending ? t('prodotto.inCorso') : t('prodotto.conferma')}

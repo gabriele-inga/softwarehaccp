@@ -149,7 +149,7 @@ export const testiEtichette = {
       'Località e indirizzo di dove si produce o, se diverso, di dove si confeziona. Serve sui prodotti preimballati venduti in Italia (D.Lgs. 145/2017).',
     stabilimentoOmesso:
       'Non serve: è la stessa dell’operatore, già in etichetta, o la dice il marchio commerciale',
-    stabilimentoInEtichetta: 'Stabilimento: {{testo}}',
+    stabilimentoInEtichetta: 'Stabilimento:',
     usaProposta: 'Usa «{{testo}}»',
     marchio: 'Marchio di identificazione',
     marchioAiuto:
@@ -184,11 +184,44 @@ export const testiEtichette = {
     formato: 'Formato',
     formati: {
       completo: 'Completo (105 × 148 mm)',
+      su_misura: 'Completo su misura (si adatta al supporto)',
       retro: 'Retro (denominazione e quantità sul fronte)',
       piccola: 'Confezione piccola, sotto 80 cm²',
       minima: 'Confezione minima, sotto 10 cm²',
+      ingredienti: 'Solo ingredienti e allergeni',
+      nutrizione: 'Solo valori nutrizionali',
+      lotto_data: 'Solo lotto e data',
       sfuso: 'Cartello per prodotto sfuso',
       peso_variabile: 'Peso variabile (peso e prezzo alla stampa)',
+    },
+    // Nomi brevi per il registro delle stampe.
+    modelli: {
+      completo: 'completa',
+      su_misura: 'completa su misura',
+      retro: 'retro',
+      piccola: 'confezione piccola',
+      minima: 'confezione minima',
+      ingredienti: 'solo ingredienti',
+      nutrizione: 'solo valori nutrizionali',
+      lotto_data: 'solo lotto e data',
+      sfuso: 'cartello sfuso',
+      peso_variabile: 'peso variabile',
+    },
+    // F-336: modelli che prendono le misure del supporto.
+    misure: {
+      larghezza: 'Larghezza (mm)',
+      altezza: 'Altezza (mm)',
+      confezionePiccola: 'Confezione con la faccia più grande sotto 80 cm²',
+      soloUnaParte:
+        'Riporta solo questa parte: le altre indicazioni devono essere già sulla confezione.',
+      carattere: 'Carattere: {{pt}} pt.',
+      inRiga: 'Valori nutrizionali in riga, perché la tabella non ci sta.',
+      nonEntra:
+        'Non ci sta nemmeno con il carattere minimo ({{pt}} pt, Reg. UE 1169/2011 art. 13). Resterebbero fuori: {{blocchi}}. Scegli misure più grandi o un modello con meno indicazioni.',
+      nonValide: 'Da {{min}} a {{l}} mm di larghezza e da {{min}} a {{a}} mm di altezza.',
+      vuota:
+        'Su questo modello non c’è ancora niente da stampare. Completa i dati dell’etichetta o scrivi lotto e data di produzione.',
+      vera: 'Etichetta a misura vera',
     },
     pesoNetto: 'Peso netto della confezione (g)',
     prezzoKg: 'Prezzo al kg (€)',

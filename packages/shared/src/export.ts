@@ -1,5 +1,6 @@
 /** Esportazioni PDF (F-076): richiesta, stato e collegamento di scaricamento a scadenza. */
 import { z } from 'zod';
+import { LIMITI_MISURE_ETICHETTA } from './adatta-etichetta.js';
 import { FORMATI_ETICHETTA } from './etichetta.js';
 import { TIPI_CODICE_ETICHETTA } from './gs1.js';
 import { LINGUE_ETICHETTA } from './traduzioni-etichetta.js';
@@ -88,6 +89,18 @@ export const schemaRichiestaExport = z
     codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
     /** F-311: lingua dell'etichetta (italiano se assente). */
     lingua: z.enum(LINGUE_ETICHETTA).optional(),
+    /** F-336: misure dei formati che si adattano e confezione sotto 80 cm². */
+    larghezzaMm: z
+      .number()
+      .min(LIMITI_MISURE_ETICHETTA.minMm)
+      .max(LIMITI_MISURE_ETICHETTA.larghezzaMaxMm)
+      .optional(),
+    altezzaMm: z
+      .number()
+      .min(LIMITI_MISURE_ETICHETTA.minMm)
+      .max(LIMITI_MISURE_ETICHETTA.altezzaMaxMm)
+      .optional(),
+    confezionePiccola: z.boolean().optional(),
     /** F-320: menu e formato (cartello o scheda) degli allergeni. */
     menuId: z.uuid().optional(),
     formatoAllergeni: z.enum(FORMATI_ALLERGENI_MENU).optional(),
@@ -152,6 +165,10 @@ export const schemaParametriEtichetta = z.object({
   codice: z.enum(TIPI_CODICE_ETICHETTA).optional(),
   /** F-311: lingua dell'etichetta. */
   lingua: z.enum(LINGUE_ETICHETTA).optional(),
+  /** F-336: misure del PDF singolo dei formati che si adattano; su fogli e rotoli conta il posto. */
+  larghezzaMm: z.number().optional(),
+  altezzaMm: z.number().optional(),
+  confezionePiccola: z.boolean().optional(),
 });
 
 /** F-320: parametri del cartello o della scheda allergeni (versione decisa alla richiesta). */
