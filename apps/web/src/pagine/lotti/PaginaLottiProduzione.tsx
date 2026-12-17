@@ -135,7 +135,7 @@ export function PaginaLottiProduzione() {
         filtri={
           <FiltroBarra etichetta={t('filtroStato')}>
             <Selezione
-              className="md:w-36"
+              className="md:w-44"
               value={filtri.stato ?? ''}
               onChange={(e) => {
                 cambia({ stato: e.target.value });
