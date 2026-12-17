@@ -27,8 +27,10 @@ export function ricordaRicerche(router: RouterConEventi): void {
   router.subscribe('onBeforeNavigate', ({ fromLocation, toLocation }) => {
     if (PERCORSI_ACCESSO.includes(toLocation.pathname)) ricerche.clear();
     else if (fromLocation) {
-      // La finestra aperta sopra l'elenco (profilo, termini) non è un filtro.
-      const filtri = Object.entries(fromLocation.search).filter(([nome]) => nome !== 'finestra');
+      // La finestra aperta sopra l'elenco (profilo, guida, termini) non è un filtro.
+      const filtri = Object.entries(fromLocation.search).filter(
+        ([nome]) => nome !== 'finestra' && nome !== 'argomento',
+      );
       ricerche.set(fromLocation.pathname, Object.fromEntries(filtri));
     }
   });

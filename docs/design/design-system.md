@@ -309,6 +309,9 @@ stato nell'URL restano come lì.
   non ha ancora un'azienda vede la pagina semplice.
 - **Una nuova finestra:** un nome in `FINESTRE`, una riga in `CONTENUTI` (`FinestraProgramma.tsx`).
   La pagina usa `useInFinestra()` per non disegnare la sua scheda né «Torna all'app».
+- **Guida (F-276):** `?finestra=guida&argomento=oggi-registri`. Una pagina nuova del menu va spiegata
+  in `apps/web/src/i18n/it/guida/<area>.ts` (lo chiede `guida.test.ts`). I nomi di pagine, pulsanti e
+  stati si scrivono `[[namespace:chiave]]`, mai a mano: così seguono l'interfaccia se cambia.
 - **Termini e privacy** stanno solo nella pagina Impostazioni. Restano accanto all'invio dove si
   accettano (registrazione e nuova azienda, in un'altra scheda) e nell'avviso dei cookie.
 

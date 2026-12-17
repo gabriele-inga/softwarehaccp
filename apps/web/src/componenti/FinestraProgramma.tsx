@@ -21,17 +21,17 @@ import { ErrorePagina } from './ErrorePagina.js';
 import { PaginaInArrivo } from './PaginaInArrivo.js';
 
 /**
- * Termini e privacy stanno nell'area «Pubbliche» (F-267), che qui non è il router a scaricare: il
- * blocco arriva la prima volta che si apre la finestra, e senza rete si può riprovare.
+ * Guida (F-276), termini e privacy stanno in un'area (F-267), che qui non è il router a scaricare:
+ * il blocco arriva la prima volta che si apre la finestra, e senza rete si può riprovare.
  */
-function daPubbliche(pagina: 'PaginaPrivacy' | 'PaginaTermini') {
+function daScaricare(carica: () => Promise<ComponentType>) {
   return function PaginaScaricata() {
     const [esito, setEsito] = useState<{ Pagina: ComponentType } | { errore: Error }>();
     useEffect(() => {
       if (esito) return;
       let attuale = true;
-      caricaArea('pubbliche').then(
-        (modulo) => attuale && setEsito({ Pagina: modulo[pagina] }),
+      carica().then(
+        (Pagina) => attuale && setEsito({ Pagina }),
         (errore: unknown) => attuale && setEsito({ errore: errore as Error }),
       );
       return () => {
@@ -53,6 +53,10 @@ function daPubbliche(pagina: 'PaginaPrivacy' | 'PaginaTermini') {
   };
 }
 
+export const Guida = daScaricare(async () => (await caricaArea('guida')).PaginaGuida);
+const Termini = daScaricare(async () => (await caricaArea('pubbliche')).PaginaTermini);
+const Privacy = daScaricare(async () => (await caricaArea('pubbliche')).PaginaPrivacy);
+
 /** Collegamento che apre una finestra sopra la pagina in cui si è, senza spostarla. */
 export function LinkFinestra({
   finestra,
@@ -72,16 +76,17 @@ export function LinkFinestra({
   );
 }
 
-/** Misura e contenuto di ogni finestra. Il profilo ha due colonne e si impagina da sé. */
+/** Misura e contenuto di ogni finestra. Profilo e guida si impaginano da sé in due colonne. */
 const CONTENUTI: Record<
   NomeFinestra,
   { misura: ProprietaFinestra['misura']; Contenuto: ComponentType }
 > = {
   profilo: { misura: 'ampia', Contenuto: Profilo },
+  guida: { misura: 'ampia', Contenuto: Guida },
   clienti: { misura: 'ampia', Contenuto: PaginaClienti },
   'crea-azienda': { misura: 'stretta', Contenuto: PaginaCreaAzienda },
-  termini: { misura: 'media', Contenuto: daPubbliche('PaginaTermini') },
-  privacy: { misura: 'media', Contenuto: daPubbliche('PaginaPrivacy') },
+  termini: { misura: 'media', Contenuto: Termini },
+  privacy: { misura: 'media', Contenuto: Privacy },
 };
 
 /** La finestra chiesta dall'indirizzo, sopra la pagina dell'azienda (la monta `Shell`). */
@@ -102,6 +107,7 @@ function FinestraAperta({ finestra }: { finestra: NomeFinestra }) {
   const { misura, Contenuto } = CONTENUTI[finestra];
   const titoli: Record<NomeFinestra, string> = {
     profilo: t('profilo:titolo'),
+    guida: t('menu:profilo.guida'),
     clienti: t('menu:profilo.clienti'),
     'crea-azienda': t('azienda:titoloCrea'),
     termini: t('legale:termini'),
@@ -115,7 +121,7 @@ function FinestraAperta({ finestra }: { finestra: NomeFinestra }) {
     }
     void navigate({
       to: '.',
-      search: (attuale) => ({ ...attuale, finestra: undefined }),
+      search: (attuale) => ({ ...attuale, finestra: undefined, argomento: undefined }),
       replace: true,
       resetScroll: false,
     });
@@ -129,7 +135,7 @@ function FinestraAperta({ finestra }: { finestra: NomeFinestra }) {
       nonSalvato={scritto}
       onChiudi={chiudi}
     >
-      {finestra === 'profilo' ? (
+      {finestra === 'profilo' || finestra === 'guida' ? (
         <Contenuto />
       ) : (
         <CorpoFinestra>
@@ -158,6 +164,7 @@ function FinestraAperta({ finestra }: { finestra: NomeFinestra }) {
 export function conFinestra(finestra: NomeFinestra, Pagina: ComponentType) {
   return function PaginaConFinestra() {
     const sessione = useQuery(querySessione);
+    const argomento = useSearch({ strict: false, select: (s) => s.argomento });
     const [azienda, setAzienda] = useState<string | null>();
     if (azienda === undefined) {
       if (sessione.isPending) return null;
@@ -166,7 +173,12 @@ export function conFinestra(finestra: NomeFinestra, Pagina: ComponentType) {
     }
     if (azienda === null) return <Pagina />;
     return (
-      <Navigate to="/t/$tenantId" params={{ tenantId: azienda }} search={{ finestra }} replace />
+      <Navigate
+        to="/t/$tenantId"
+        params={{ tenantId: azienda }}
+        search={{ finestra, argomento }}
+        replace
+      />
     );
   };
 }

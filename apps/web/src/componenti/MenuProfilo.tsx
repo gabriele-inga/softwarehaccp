@@ -4,6 +4,7 @@ import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import {
   Building2,
   ChevronDown,
+  CircleHelp,
   House,
   LogOut,
   RefreshCw,
@@ -35,6 +36,7 @@ const classeVoce =
 
 const FINESTRE_MENU = [
   { finestra: 'profilo', percorso: '/profilo', voce: 'profilo', Icona: UserRound },
+  { finestra: 'guida', percorso: '/guida', voce: 'guida', Icona: CircleHelp },
   { finestra: 'clienti', percorso: '/clienti', voce: 'clienti', Icona: Users },
   {
     finestra: 'crea-azienda',
