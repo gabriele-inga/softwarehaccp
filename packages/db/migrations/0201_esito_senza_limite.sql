@@ -1,0 +1,2 @@
+ALTER TABLE "registrazione" DROP CONSTRAINT "registrazione_esito";--> statement-breakpoint
+ALTER TABLE "registrazione" ADD CONSTRAINT "registrazione_esito" CHECK ("registrazione"."esito" IN ('conforme', 'non_conforme', 'non_applicabile', 'senza_limite'));

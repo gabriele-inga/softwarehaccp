@@ -472,7 +472,7 @@ export const registrazione = pgTable(
     ),
     check(
       'registrazione_esito',
-      sql`${t.esito} IN ('conforme', 'non_conforme', 'non_applicabile')`,
+      sql`${t.esito} IN ('conforme', 'non_conforme', 'non_applicabile', 'senza_limite')`,
     ),
     check(
       'registrazione_azione_se_fuori',
