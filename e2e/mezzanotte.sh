@@ -11,4 +11,5 @@ ORA="$(date -u +%Y-%m-%d) 23:30:00"
 echo "Orologio fissato a $ORA UTC"
 TZ=UTC exec faketime -f "@$ORA" playwright test \
   test/giacenze.spec.ts test/lotti-produzione.spec.ts test/qr-fotocamera.spec.ts \
-  test/oggi.spec.ts test/igiene.spec.ts test/spedizioni.spec.ts "$@"
+  test/oggi.spec.ts test/igiene.spec.ts test/spedizioni.spec.ts \
+  test/tardivo.spec.ts test/demo.spec.ts "$@"

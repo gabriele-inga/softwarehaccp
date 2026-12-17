@@ -83,6 +83,8 @@ export interface DatiDemo {
   sedeId: string;
   password: string;
   utenti: UtenteDemo[];
+  /** Inizio del caricamento: il giorno a cui si riferisce lo storico (manca nei file più vecchi). */
+  caricatiIl?: string;
 }
 
 export const UTENTI: UtenteDemo[] = [
@@ -258,6 +260,8 @@ export function planimetriaDemo(): Buffer {
 export interface ContestoDemo {
   sql: postgres.Sql;
   api: Api;
+  /** Inizio del caricamento: «oggi» per lo storico, anche se intanto passa la mezzanotte. */
+  adesso: Date;
   /** Cookie di sessione per email (marco@, giulia@, rossi@, ahmed@esempio.it). */
   cookie: Map<string, string>;
   /** Id utente per email. */
