@@ -101,7 +101,7 @@ const compilazione = {
 };
 
 let inviate: Record<string, unknown>[] = [];
-function rispondi(dati: { limiti: object } = compilazione) {
+function rispondi(dati: Record<string, unknown> & { limiti: object } = compilazione) {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     const mappa: Record<string, () => Response> = {
