@@ -8,7 +8,7 @@ import {
   useInFinestra,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams, useSearch } from '@tanstack/react-router';
+import { Link, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import {
   ArrowRight,
   ChevronLeft,
@@ -26,6 +26,10 @@ import {
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
+import { testoSemplice, useTraduci } from '../../componenti/nomi-interfaccia.js';
+import { TestoConNomi } from '../../componenti/TestoConNomi.js';
+import { RigheGiri } from '../../giro/RigheGiri.js';
+import { avviaGiro } from '../../giro/stato.js';
 import { GUIDA } from '../../i18n/it/guida/indice.js';
 import type { AreaGuida, ArticoloGuida } from '../../i18n/it/guida/tipi.js';
 import {
@@ -35,7 +39,7 @@ import {
   type ContestoMenu,
   type PaginaMenu,
 } from '../../menu.js';
-import { cercaNellaGuida, indiceRicerca, pezzi, testoSemplice, type Traduci } from './testo.js';
+import { cercaNellaGuida, indiceRicerca } from './testo.js';
 
 const ICONE: Record<AreaGuida['id'], LucideIcon> = {
   'primi-passi': Compass,
@@ -58,25 +62,6 @@ const ETICHETTE = new Map<string, PaginaMenu['etichetta']>(
   ].map((p) => [p.to, p.etichetta]),
 );
 const ARTICOLI = GUIDA.flatMap((area) => area.articoli.map((articolo) => ({ area, articolo })));
-
-function useTraduci(): Traduci {
-  const { t } = useTranslation();
-  // Le chiavi arrivano dai contenuti: che esistano tutte lo controlla `guida.test.ts`.
-  return t as unknown as Traduci;
-}
-
-function Testo({ children }: { children: string }) {
-  const traduci = useTraduci();
-  return pezzi(children, traduci).map((p, i) =>
-    p.nome ? (
-      <strong key={i} className="font-semibold text-neutro-900">
-        {p.testo}
-      </strong>
-    ) : (
-      p.testo
-    ),
-  );
-}
 
 /**
  * Cambia argomento senza allungare la cronologia: così il tasto indietro del telefono e la X
@@ -166,11 +151,13 @@ function Titolo({ children }: { children: ReactNode }) {
   );
 }
 
-function Inizio() {
-  const { t } = useTranslation('guida');
+function Inizio({ tenantId }: { tenantId: string | undefined }) {
+  const { t } = useTranslation(['guida', 'giro']);
+  const router = useRouter();
+  const idGiri = useId();
   return (
     <>
-      <Titolo>{t('inizio')}</Titolo>
+      <Titolo>{t('guida:inizio')}</Titolo>
       <ul className="grid gap-3 lg:grid-cols-2">
         {GUIDA.map((area) => {
           const Icona = ICONE[area.id];
@@ -186,7 +173,7 @@ function Inizio() {
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-titolo-scheda">{area.titolo}</span>
                   <span className="text-sm text-neutro-600">
-                    <Testo>{area.intro}</Testo>
+                    <TestoConNomi>{area.intro}</TestoConNomi>
                   </span>
                 </span>
               </LinkArgomento>
@@ -194,7 +181,26 @@ function Inizio() {
           );
         })}
       </ul>
-      <p className="max-w-prose text-sm text-neutro-600">{t('nota')}</p>
+      {tenantId ? (
+        <section aria-labelledby={idGiri} className="flex flex-col gap-2">
+          <h3 id={idGiri} className="text-titolo-sezione">
+            {t('giro:scegli')}
+          </h3>
+          <p className="text-sm text-neutro-600">{t('giro:scegliTesto')}</p>
+          <ElencoRighe className={classeElenco}>
+            <RigheGiri
+              tenantId={tenantId}
+              onScegli={(giro) => {
+                // La guida si chiude: il giro mostra le pagine che ci sono sotto.
+                const { pathname } = router.state.location;
+                router.history.replace(pathname);
+                avviaGiro(giro, pathname);
+              }}
+            />
+          </ElencoRighe>
+        </section>
+      ) : null}
+      <p className="max-w-prose text-sm text-neutro-600">{t('guida:nota')}</p>
     </>
   );
 }
@@ -210,7 +216,7 @@ function Area({ area, contesto }: { area: AreaGuida; contesto: ContestoMenu | un
       <div className="flex flex-col gap-1">
         <Titolo>{area.titolo}</Titolo>
         <p className="text-neutro-700">
-          <Testo>{area.intro}</Testo>
+          <TestoConNomi>{area.intro}</TestoConNomi>
         </p>
       </div>
       <ElencoRighe className={classeElenco}>
@@ -234,7 +240,7 @@ function Passi({ passi }: { passi: readonly string[] }) {
             {i + 1}
           </span>
           <span className="min-w-0 text-neutro-700">
-            <Testo>{passo}</Testo>
+            <TestoConNomi>{passo}</TestoConNomi>
           </span>
         </li>
       ))}
@@ -302,7 +308,7 @@ function Articolo({
       <div className="flex flex-col gap-2">
         <Titolo>{testoSemplice(articolo.titolo, traduci)}</Titolo>
         <p className="max-w-prose text-neutro-700">
-          <Testo>{articolo.intro}</Testo>
+          <TestoConNomi>{articolo.intro}</TestoConNomi>
         </p>
       </div>
       {tenantId ? <ApriPagine articolo={articolo} contesto={contesto} tenantId={tenantId} /> : null}
@@ -328,7 +334,7 @@ function Articolo({
           <ul className="flex max-w-prose list-disc flex-col gap-1.5 pl-5 text-neutro-700 marker:text-neutro-500">
             {articolo.daSapere.map((testo) => (
               <li key={testo}>
-                <Testo>{testo}</Testo>
+                <TestoConNomi>{testo}</TestoConNomi>
               </li>
             ))}
           </ul>
@@ -553,7 +559,7 @@ export function PaginaGuida() {
         ) : areaAperta ? (
           <Area area={areaAperta} contesto={contesto} />
         ) : (
-          <Inizio />
+          <Inizio tenantId={tenantId} />
         )}
       </div>
     </div>

@@ -47,7 +47,11 @@ class Dati {
     this.sql = postgres(stato.urlAdmin, { max: 1, onnotice: () => undefined });
   }
 
-  async utente(nome = 'Anna'): Promise<UtenteE2E> {
+  /**
+   * Utente registrato con l'api reale. F-277: il giro guidato iniziale risulta già visto, come per
+   * chi usa il programma da tempo; `giroDaFare` lascia l'utente com'è appena registrato.
+   */
+  async utente(nome = 'Anna', { giroDaFare = false } = {}): Promise<UtenteE2E> {
     const email = `e2e-${randomUUID().slice(0, 8)}@esempio.it`;
     const res = await this.request.post('/api/v1/auth/registrazione', {
       headers: CSRF,
@@ -55,6 +59,8 @@ class Dati {
     });
     expect(res.status()).toBe(201);
     const { utente } = (await res.json()) as { utente: { id: string } };
+    if (!giroDaFare)
+      await this.sql`update utente set giro_iniziale_il = now() where id = ${utente.id}`;
     return { id: utente.id, email, password: PASSWORD, cookie: cookieDi(res.headersArray()) };
   }
 

@@ -1,34 +1,6 @@
+import { testoSemplice, type Traduci } from '../../componenti/nomi-interfaccia.js';
 import { normalizza } from '../../componenti/ricerca-pagine.js';
 import type { AreaGuida, ArticoloGuida } from '../../i18n/it/guida/tipi.js';
-
-/** Traduce `ns:chiave` con i suoi segnaposto (la `t` di i18next, senza i tipi delle chiavi). */
-export type Traduci = (chiave: string, parametri: Record<string, string>) => string;
-
-export interface PezzoTesto {
-  testo: string;
-  /** Nome di una pagina, di un pulsante o di uno stato: si vede in grassetto. */
-  nome: boolean;
-}
-
-/** Divide un testo della guida nei pezzi da scrivere, con i nomi presi dall'interfaccia. */
-export function pezzi(testo: string, t: Traduci): PezzoTesto[] {
-  return testo
-    .split(/\[\[([^\]]+)\]\]/)
-    .map((pezzo, i) => {
-      if (i % 2 === 0) return { testo: pezzo, nome: false };
-      const [chiave = '', ...parametri] = pezzo.split('|');
-      const valori = Object.fromEntries(
-        parametri.map((p) => [p.slice(0, p.indexOf('=')), p.slice(p.indexOf('=') + 1)]),
-      );
-      return { testo: t(chiave, valori), nome: true };
-    })
-    .filter((p) => p.testo !== '');
-}
-
-export const testoSemplice = (testo: string, t: Traduci): string =>
-  pezzi(testo, t)
-    .map((p) => p.testo)
-    .join('');
 
 export interface Risultato {
   area: AreaGuida;

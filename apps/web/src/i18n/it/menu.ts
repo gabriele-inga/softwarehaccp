@@ -25,7 +25,7 @@ export const testiMenu = {
       documentiLotti: 'Categorie dell’archivio e formato dei codici lotto.',
     },
     aiutoTitolo: 'Aiuto',
-    aiutoTesto: 'Come si usa il programma, pagina per pagina.',
+    aiutoTesto: 'La guida e i giri che ti accompagnano pagina per pagina.',
     legaliTitolo: 'Termini e privacy',
     legaliTesto: 'Le condizioni del servizio e come sono trattati i dati.',
     spazioTitolo: 'Spazio per i file',

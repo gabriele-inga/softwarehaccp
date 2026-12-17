@@ -3,10 +3,11 @@ import { FUNZIONALITA } from '@haccp/shared';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pezzi } from '../../componenti/nomi-interfaccia.js';
 import { GUIDA } from '../../i18n/it/guida/indice.js';
 import { apriPagina } from '../../test/apri.js';
 import { ultimaRicerca } from '../../ultima-ricerca.js';
-import { cercaNellaGuida, indiceRicerca, pezzi } from './testo.js';
+import { cercaNellaGuida, indiceRicerca } from './testo.js';
 
 const fetchFinto = vi.fn<typeof fetch>();
 beforeEach(() => {

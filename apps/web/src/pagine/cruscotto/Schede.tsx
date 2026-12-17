@@ -116,6 +116,7 @@ export function DaFareOggi({
   return (
     <SchedaElenco
       titolo={t('daFareOggi.titolo')}
+      giro="da-fare"
       Icona={ClipboardList}
       conteggio={daFare.length}
       inAttesa={oggi.isPending}

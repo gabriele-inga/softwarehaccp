@@ -139,6 +139,7 @@ export function MenuProfilo({
         aria-expanded={aperto}
         aria-controls={id}
         data-testid="menu-profilo"
+        data-giro="profilo"
         onClick={() => {
           if (aperto) {
             setApertoSu(null);

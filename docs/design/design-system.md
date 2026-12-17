@@ -312,6 +312,12 @@ stato nell'URL restano come lì.
 - **Guida (F-276):** `?finestra=guida&argomento=oggi-registri`. Una pagina nuova del menu va spiegata
   in `apps/web/src/i18n/it/guida/<area>.ts` (lo chiede `guida.test.ts`). I nomi di pagine, pulsanti e
   stati si scrivono `[[namespace:chiave]]`, mai a mano: così seguono l'interfaccia se cambia.
+- **Giro guidato (F-277):** `apps/web/src/giro/`. Un `<dialog>` trasparente sopra la pagina vera: un
+  riquadro chiaro intorno all'elemento, il resto al buio (`--color-velo-giro`), la spiegazione
+  accanto. Gli elementi si riconoscono da `data-giro="…"`, non dai testi né dai `data-testid`. Un
+  passo è una riga in `giri.ts` e un testo in `i18n/it/giro.ts`; la visibilità segue `menu.ts`. Se
+  l'elemento manca la scheda sta al centro e si va avanti; `e2e/test/giro.spec.ts` percorre tutti i
+  giri e controlla che nessun elemento manchi.
 - **Termini e privacy** stanno solo nella pagina Impostazioni. Restano accanto all'invio dove si
   accettano (registrazione e nuova azienda, in un'altra scheda) e nell'avviso dei cookie.
 

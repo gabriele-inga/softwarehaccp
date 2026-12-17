@@ -37,6 +37,8 @@
 
   /* Velo dietro i dialoghi modali: scuro in entrambi i temi (F-247). */
   --color-velo: rgb(16 41 74 / 0.45);
+  /* F-277: buio intorno a ciò che il giro guidato evidenzia. Più scuro: il resto non si guarda. */
+  --color-velo-giro: rgb(8 20 38 / 0.72);
 
   /* Barra superiore: Dusk Blue e Baltic Blue */
   --color-barra: #275186;

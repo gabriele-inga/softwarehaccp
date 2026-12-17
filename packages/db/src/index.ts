@@ -532,7 +532,12 @@ export * from './cruscotto-produzione.js';
 export * from './testi-documento.js';
 // F-249: avviso al consumatore e di revoca dei richiami.
 export * from './avvisi-richiamo.js';
-export { modificaNomeUtente, type NomeUtente } from './profilo.js';
+export {
+  giroInizialeDaFare,
+  modificaNomeUtente,
+  segnaGiroIniziale,
+  type NomeUtente,
+} from './profilo.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {

@@ -75,6 +75,11 @@ export type MembershipAttivaApi = z.infer<typeof schemaMembershipAttiva>;
 export const schemaRispostaMe = z.object({
   utente: schemaUtentePubblico,
   membership: z.array(schemaMembershipAttiva),
+  /**
+   * F-277: il giro guidato iniziale non è ancora stato finito né saltato. Facoltativo: le copie
+   * salvate sul dispositivo prima di questa versione non ce l'hanno, e allora il giro non parte.
+   */
+  giroDaFare: z.boolean().optional(),
 });
 export type RispostaMe = z.infer<typeof schemaRispostaMe>;
 

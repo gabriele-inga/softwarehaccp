@@ -13,6 +13,7 @@ export function Campanella({ tenantId }: { tenantId: string }) {
     <Link
       to="/t/$tenantId/notifiche"
       params={{ tenantId }}
+      data-giro="notifiche"
       aria-label={n > 0 ? t('campanellaNonLette', { count: n }) : t('campanella')}
       className="relative flex size-12 shrink-0 items-center justify-center rounded-lg text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo md:size-10"
     >

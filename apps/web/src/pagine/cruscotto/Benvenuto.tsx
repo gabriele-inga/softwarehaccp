@@ -51,7 +51,7 @@ function GrigliaAzioni({
   const { t } = useTranslation('dashboard');
   const idTitolo = useId();
   return (
-    <section aria-labelledby={idTitolo} className="flex flex-col gap-2">
+    <section aria-labelledby={idTitolo} data-giro="azioni" className="flex flex-col gap-2">
       <h2
         id={idTitolo}
         className="px-0.5 text-xs font-bold tracking-[0.08em] text-neutro-600 uppercase"
@@ -115,6 +115,7 @@ export function Benvenuto({
       <section
         aria-labelledby={idSaluto}
         data-testid="benvenuto"
+        data-giro="benvenuto"
         // F-270: qui si richiude la schermata di caricamento.
         data-arrivo-avvio=""
         className="banner px-4 pt-4 pb-4 md:px-7 md:pt-6 md:pb-7"

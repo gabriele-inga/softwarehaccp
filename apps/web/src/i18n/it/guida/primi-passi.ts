@@ -40,6 +40,30 @@ export const guidaPrimiPassi: AreaGuida = {
       parole: 'registrazione iscrizione nuovo account iniziare avvio guidato invito configurazione',
     },
     {
+      id: 'primi-passi-giri',
+      titolo: '[[giro:scegli]]',
+      pagine: [],
+      intro:
+        'Un giro guidato ti mostra il programma una cosa alla volta, nelle pagine vere, e oscura il resto. Il primo parte da solo quando entri la prima volta.',
+      procedure: [
+        {
+          titolo: 'Rifare un giro',
+          passi: [
+            'Apri [[menu:impostazioni]], in fondo alla colonna a sinistra. Dal telefono tocca [[nav:altro]], in basso.',
+            'Scorri fino a [[menu:aiutoTitolo]].',
+            'Scegli [[giro:rifai]] o il giro di una parte del programma.',
+          ],
+        },
+      ],
+      daSapere: [
+        'Puoi fermarti quando vuoi con [[giro:interrompi]] o con il tasto Esc: torni dove eri.',
+        'Il giro passa solo dalle pagine che il tuo ruolo può aprire.',
+        'Mentre il giro è aperto la pagina sotto non si tocca: non puoi registrare o cancellare nulla per sbaglio.',
+        'I giri si possono far partire anche dalla prima pagina di questa guida.',
+      ],
+      parole: 'onboarding tutorial tour giro percorso guidato presentazione demo ricominciare',
+    },
+    {
       id: 'primi-passi-muoversi',
       titolo: 'Muoversi nel programma',
       pagine: [],
