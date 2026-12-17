@@ -21,6 +21,7 @@ interface Lotto {
   scadenza: string | null;
   tipoScadenza: string | null;
   riusi: number;
+  daCompletare: boolean;
   consumi: { codice: string; nome: string; quantita: number; fornitore: string | null }[];
 }
 
@@ -311,6 +312,147 @@ describe('lotti di produzione', () => {
       'cambia_stato',
       'elimina',
     ]);
+  });
+
+  it('F-273: si registra senza lotti, resta da completare e i lotti si aggiungono dopo', async () => {
+    const {
+      t,
+      s1,
+      s2,
+      membro,
+      amministratore,
+      sugo,
+      base,
+      lotto1,
+      lottoSenzaQuantita,
+      lottoS2,
+      lotto,
+    } = await preparaAzienda();
+    const dipendente = await membro('dipendente', [s1]);
+    const radice = `${t}/sedi/${s1}/lotti-produzione`;
+    const crea = async (ricettaId: string, codice: string, consumi: object[] = []) => {
+      const r = await chiama('POST', radice, dipendente, {
+        ricettaId,
+        codice,
+        consumi,
+        prodottoIl: '2026-12-12',
+        quantita: 4,
+        unita: 'kg',
+      });
+      expect(r.statusCode).toBe(201);
+      return r.json<Lotto>();
+    };
+    const completa = (id: string, consumi: object[], u = dipendente, sede = s1) =>
+      chiama('POST', `${t}/sedi/${sede}/lotti-produzione/${id}/consumi`, u, { consumi });
+    const daCompletare = async () =>
+      (await chiama('GET', `${radice}?stato=da_completare`, dipendente))
+        .json<{ lotti: { codice: string }[] }>()
+        .lotti.map((l) => l.codice);
+    const utilizzabili = async (per: string) =>
+      (await chiama('GET', `${radice}/utilizzabili?per=${per}`, dipendente)).json<{
+        materiePrime: { codice: string; residuo: number | null }[];
+        produzioni: { codice: string }[];
+      }>();
+
+    const b = await crea(base, 'B-1');
+    expect(b.daCompletare).toBe(true);
+    expect(await daCompletare()).toEqual(['B-1']);
+    const csv = await chiama('GET', `${t}/sedi/${s1}/lotti-produzione.csv`, dipendente);
+    expect(csv.body).toContain('da completare');
+
+    // Segnato esaurito o scaduto dopo la produzione: quel giorno c'era, quindi si può indicare.
+    const finito = await lotto(s1, 'POM-FINITO', 3);
+    await admin`update lotto set esaurito_il = now(), scadenza = '2026-12-13' where id = ${finito}`;
+    const gia = await lotto(s1, 'POM-PRIMA', 3);
+    await admin`update lotto set esaurito_il = '2026-12-01T10:00:00Z' where id = ${gia}`;
+    const prima = await utilizzabili(b.id);
+    expect(prima.materiePrime.map((l) => l.codice).sort()).toEqual([
+      'POM-1',
+      'POM-2',
+      'POM-FINITO',
+    ]);
+
+    // Stesse regole della registrazione, più quelle del completamento.
+    const errore = async (consumi: object[]) => codiceErrore(await completa(b.id, consumi));
+    expect((await completa(b.id, [])).statusCode).toBe(400);
+    expect(await errore([{ lottoId: lottoS2, quantita: 1 }])).toBe('LOTTO_NON_VALIDO');
+    expect(await errore([{ lottoId: gia, quantita: 1 }])).toBe('LOTTO_NON_VALIDO');
+    expect(await errore([{ lottoId: lotto1, quantita: 11 }])).toBe('GIACENZA_INSUFFICIENTE');
+    expect(await errore([{ lottoProduzioneId: b.id, quantita: 1 }])).toBe('LOTTO_CIRCOLARE');
+    expect(await daCompletare()).toEqual(['B-1']);
+
+    const r = await completa(b.id, [
+      { lottoId: lotto1, quantita: 6 },
+      { lottoId: finito, quantita: 1 },
+    ]);
+    expect(r.statusCode).toBe(201);
+    expect(r.json<Lotto>().daCompletare).toBe(false);
+    expect(r.json<Lotto>().consumi.map((c) => `${c.codice}:${String(c.quantita)}`)).toEqual([
+      'POM-1:6',
+      'POM-FINITO:1',
+    ]);
+    expect(await daCompletare()).toEqual([]);
+    // Si può aggiungere altro, non due volte lo stesso lotto; la giacenza è scesa.
+    expect(await errore([{ lottoId: lotto1, quantita: 1 }])).toBe('CONSUMO_GIA_INDICATO');
+    expect((await completa(b.id, [{ lottoId: lottoSenzaQuantita, quantita: 2 }])).statusCode).toBe(
+      201,
+    );
+    expect((await utilizzabili(b.id)).materiePrime).toEqual([]);
+    const s = await crea(sugo, 'S-1');
+    expect((await utilizzabili(s.id)).materiePrime).toContainEqual(
+      expect.objectContaining({ codice: 'POM-1', residuo: 4 }),
+    );
+
+    // Un lotto fatto con questo non ne può essere un ingrediente, nemmeno a più livelli.
+    const finale = await crea(sugo, 'S-2', [{ lottoProduzioneId: s.id, quantita: 1 }]);
+    expect((await completa(s.id, [{ lottoProduzioneId: b.id, quantita: 1 }])).statusCode).toBe(201);
+    expect(await errore([{ lottoProduzioneId: finale.id, quantita: 1 }])).toBe('LOTTO_CIRCOLARE');
+    expect((await utilizzabili(b.id)).produzioni).toEqual([]);
+
+    // Permessi, sedi e aziende.
+    const auditor = await membro('auditor', '*');
+    const consumo = [{ lottoId: lotto1, quantita: 1 }];
+    expect((await completa(s.id, consumo, auditor)).statusCode).toBe(403);
+    expect((await completa(s.id, consumo, amministratore, s2)).statusCode).toBe(404);
+    const altra = await azienda();
+    expect((await completa(s.id, consumo, altra.amministratore)).statusCode).toBe(404);
+
+    const voci = await admin<{ dopo: { codice: string; consumi: unknown[] } }[]>`
+      select dopo from audit_log where entita_id = ${b.id} and azione = 'aggiungi_consumi'
+       order by id`;
+    expect(voci.map((v) => v.dopo.consumi.length)).toEqual([2, 1]);
+  });
+
+  it('F-273: completamenti in parallelo non superano la giacenza né si consumano a vicenda', async () => {
+    const { t, s1, amministratore, base, lotto1 } = await preparaAzienda();
+    const radice = `${t}/sedi/${s1}/lotti-produzione`;
+    const crea = async (codice: string) =>
+      (
+        await chiama('POST', radice, amministratore, {
+          ricettaId: base,
+          codice,
+          prodottoIl: '2026-12-12',
+          quantita: 4,
+          unita: 'kg',
+        })
+      ).json<Lotto>().id;
+    const [a = '', b = ''] = [await crea('A'), await crea('B')];
+    const completa = (id: string, consumo: object) =>
+      chiama('POST', `${radice}/${id}/consumi`, amministratore, { consumi: [consumo] });
+    const esiti = async (richieste: ReturnType<typeof completa>[]) =>
+      (await Promise.all(richieste)).map((r) => r.statusCode).sort();
+    expect(
+      await esiti([
+        completa(a, { lottoId: lotto1, quantita: 6 }),
+        completa(b, { lottoId: lotto1, quantita: 6 }),
+      ]),
+    ).toEqual([201, 422]);
+    expect(
+      await esiti([
+        completa(a, { lottoProduzioneId: b, quantita: 1 }),
+        completa(b, { lottoProduzioneId: a, quantita: 1 }),
+      ]),
+    ).toEqual([201, 422]);
   });
 
   it('il codice lotto è unico nell’azienda, anche tra sedi, ma ripetibile in altre aziende', async () => {

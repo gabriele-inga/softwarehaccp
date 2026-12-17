@@ -72,8 +72,24 @@ export const testiLottiProduzione = {
     erroreProdotto: 'Indica che prodotto hai fatto.',
     erroreQuantita: 'Indica quanto ne hai prodotto.',
     senzaConsumi:
-      'Non hai indicato nessun lotto consumato: la tracciabilità a monte di questo lotto resterà vuota (non si saprà da quali lotti ricevuti o prodotti viene).',
-    confermaSenzaConsumi: 'Registra comunque senza lotti consumati',
+      'Non hai indicato nessun lotto consumato: finché mancano non si sa da quali lotti ricevuti o prodotti viene. Puoi registrarlo adesso e aggiungerli dopo: resta segnato «Da completare».',
+    confermaSenzaConsumi: 'Registra adesso e completa dopo',
+    // F-273: lotti consumati aggiunti dopo.
+    daCompletare: 'Da completare',
+    salvatoDaCompletare:
+      'Lotto registrato: {{codice}}. Resta da completare: aggiungi i lotti consumati quando vuoi, dal suo dettaglio.',
+    completa: {
+      avviso:
+        'Mancano i lotti consumati: finché non li indichi non si sa da quali lotti ricevuti o prodotti viene.',
+      apri: 'Aggiungi i lotti consumati',
+      apriAltri: 'Aggiungi altri lotti',
+      titolo: 'Lotti consumati per {{codice}}',
+      spiegazione:
+        '{{prodotto}}, prodotto il {{data}}. Scegli i lotti usati quel giorno e quanto ne hai prelevato: la giacenza scende di conseguenza. Se te ne manca qualcuno salva quelli che hai e torna più tardi.',
+      nessuno: 'Scegli almeno un lotto con la sua quantità.',
+      salva: 'Salva i lotti consumati',
+      salvato: 'Lotti consumati aggiunti a {{codice}}.',
+    },
     salva: 'Registra il lotto',
     salvataggio: 'Salvataggio…',
     salvato: 'Lotto registrato: {{codice}}.',
@@ -134,7 +150,6 @@ export const testiLottiProduzione = {
     rigaConfezioni_one: '{{count}} confezione',
     rigaConfezioni_other: '{{count}} confezioni',
     consumiDi: 'Lotti consumati (a monte)',
-    nessunConsumo: 'Nessun lotto consumato registrato.',
     consumo: '{{nome}} · {{codice}} · {{quantita}} {{unita}}',
     fornitore: 'Fornitore {{nome}}',
     cambiaStato: 'Cambia stato',
@@ -163,6 +178,9 @@ export const testiLottiProduzione = {
       LOTTO_NON_UTILIZZABILE:
         'Un lotto di produzione scelto è bloccato, richiamato o esaurito: non si può usare.',
       CONSUMO_RIPETUTO: 'Lo stesso lotto è indicato due volte: unisci le quantità.',
+      CONSUMO_GIA_INDICATO: 'Un lotto scelto è già tra quelli consumati: togli la riga.',
+      LOTTO_CIRCOLARE:
+        'Un lotto scelto è stato fatto con questo: non può essere uno dei suoi ingredienti.',
       RICETTA_NON_VALIDA: 'Il prodotto non esiste più o è stato disattivato.',
       LOTTO_RIUSATO: 'Il lotto è stato usato in un’altra produzione: non si può eliminare.',
       LOTTO_SPEDITO: 'Il lotto è stato spedito a un cliente: non si può eliminare.',

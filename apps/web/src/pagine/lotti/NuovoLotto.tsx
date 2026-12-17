@@ -1,16 +1,13 @@
 import {
   dataLocale,
-  lottoScaduto,
   STATI_INIZIALI_LOTTO,
   UNITA_LOTTO_PRODUZIONE,
-  type DatiLottoProduzione,
   type Fabbisogno,
-  type LottiUtilizzabili,
+  type LottoProduzione,
   type UnitaLottoProduzione,
 } from '@haccp/shared';
 import { Avviso, Badge, Pulsante } from '@haccp/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,23 +21,20 @@ import { queryRicetta } from '../../api/ricette.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
-import { PulsanteAzione } from '../../componenti/elenco/azioni.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
 import { CampoSelezione, num } from './comune-produzione.js';
+import {
+  consumiDaRighe,
+  nessunaRiga,
+  numero,
+  righeAMeta,
+  righeDaComposizione,
+  rigaVuota,
+  type RigaConsumo,
+} from './consumi.js';
 import { ErroreLottoProduzione } from './ErroreLottoProduzione.js';
+import { RigheConsumo } from './RigheConsumo.js';
 
-const numero = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
-
-/** Riga di consumo: `l:<id>` lotto ricevuto, `p:<id>` lotto di produzione. */
-interface RigaConsumo {
-  scelta: string;
-  quantita: string;
-  /** Dalla composizione della ricetta: limita le scelte all'ingrediente. */
-  materiaPrimaId?: string | undefined;
-  sottoRicettaId?: string | undefined;
-  nome?: string | undefined;
-}
-const rigaVuota = (): RigaConsumo => ({ scelta: '', quantita: '' });
 /** Numero da rimettere in un campo (virgola decimale, senza separatore delle migliaia). */
 const numCampo = (n: number) =>
   n.toLocaleString('it-IT', { maximumFractionDigits: 3, useGrouping: false });
@@ -188,64 +182,6 @@ function ProposteFefo({
   );
 }
 
-function OpzioniLotti({
-  disponibili,
-  riga,
-}: {
-  disponibili: LottiUtilizzabili | undefined;
-  riga: RigaConsumo;
-}) {
-  const { t } = useTranslation('lottiProduzione');
-  const residuo = (r: number | null, u: string | null) =>
-    r === null ? t('residuoNonIndicato') : `${num(r)} ${u ?? ''}`.trim();
-  // Collaudo M-04: l'api non propone più i lotti scaduti; il filtro resta anche qui per i dati
-  // già in memoria quando cambia il giorno.
-  const oggi = dataLocale(new Date());
-  const mp = (disponibili?.materiePrime ?? []).filter(
-    (l) =>
-      !riga.sottoRicettaId &&
-      (!riga.materiaPrimaId || l.materiaPrimaId === riga.materiaPrimaId) &&
-      !lottoScaduto(l.scadenza, oggi),
-  );
-  const prod = (disponibili?.produzioni ?? []).filter(
-    (l) =>
-      !riga.materiaPrimaId &&
-      (!riga.sottoRicettaId || l.ricettaId === riga.sottoRicettaId) &&
-      !lottoScaduto(l.scadenza, oggi),
-  );
-  return (
-    <>
-      <option value="">{t('scegliLotto')}</option>
-      {mp.length > 0 ? (
-        <optgroup label={t('lottiRicevuti')}>
-          {mp.map((l) => (
-            <option key={l.id} value={`l:${l.id}`}>
-              {t('opzioneLottoMp', {
-                materia: l.materia,
-                codice: l.codice,
-                residuo: residuo(l.residuo, l.unita),
-              })}
-            </option>
-          ))}
-        </optgroup>
-      ) : null}
-      {prod.length > 0 ? (
-        <optgroup label={t('lottiProdotti')}>
-          {prod.map((l) => (
-            <option key={l.id} value={`p:${l.id}`}>
-              {t('opzioneLottoProdotto', {
-                prodotto: l.prodotto,
-                codice: l.codice,
-                residuo: residuo(l.residuo, l.unita),
-              })}
-            </option>
-          ))}
-        </optgroup>
-      ) : null}
-    </>
-  );
-}
-
 /**
  * F-204: nuovo lotto di produzione con i lotti consumati; F-270: nel pannello laterale largo, i
  * dati del lotto a sinistra e i lotti consumati a destra.
@@ -262,8 +198,8 @@ export function NuovoLotto({
   /** Senza approvazione un lotto non nasce «rilasciato» (F-211, verificato dall'api). */
   approva: boolean;
   onChiudi: () => void;
-  /** Codice assegnato al lotto appena registrato. */
-  onSalvato: (codice: string) => void;
+  /** Il lotto appena registrato, con il codice assegnato. */
+  onSalvato: (lotto: LottoProduzione) => void;
 }) {
   const { t } = useTranslation('lottiProduzione');
   const idConsumi = useId();
@@ -288,15 +224,7 @@ export function NuovoLotto({
   // conferma esplicita (la casella), perché la tracciabilità a monte resterebbe vuota.
   const [tentato, setTentato] = useState(false);
   const [senzaConsumiConfermato, setSenzaConsumiConfermato] = useState(false);
-  const erroreRiga = (r: RigaConsumo) =>
-    !tentato
-      ? {}
-      : !r.scelta && numero(r.quantita)
-        ? { lotto: t('erroreLottoMancante') }
-        : r.scelta && !numero(r.quantita)
-          ? { quantita: t('erroreQuantitaMancante') }
-          : {};
-  const nessunConsumo = !righe.some((r) => r.scelta && numero(r.quantita));
+  const nessunConsumo = nessunaRiga(righe);
 
   function scegliProdotto(id: string) {
     setRicettaId(id);
@@ -307,37 +235,19 @@ export function NuovoLotto({
       (d) => {
         // Una risposta arrivata dopo il cambio di prodotto non vale più.
         if (ultimaRicetta.current !== id || d.composizione.length === 0) return;
-        setRighe(
-          d.composizione.map((c) => ({
-            ...rigaVuota(),
-            materiaPrimaId: c.materiaPrimaId ?? undefined,
-            sottoRicettaId: c.sottoRicettaId ?? undefined,
-            nome: c.nome,
-          })),
-        );
+        setRighe(righeDaComposizione(d.composizione));
       },
       () => undefined,
     );
   }
-  const cambiaRiga = (i: number, v: Partial<RigaConsumo>) => {
-    setRighe((r) => r.map((x, j) => (j === i ? { ...x, ...v } : x)));
-  };
 
   function invia() {
     setTentato(true);
     const q = numero(quantita);
     if (!ricettaId || !q) return;
     // Collaudo M-08: niente quantità senza lotto (o lotto senza quantità) ignorata in silenzio.
-    if (righe.some((r) => Boolean(r.scelta) !== Boolean(numero(r.quantita)))) return;
+    if (righeAMeta(righe)) return;
     if (nessunConsumo && !senzaConsumiConfermato) return;
-    const consumi: DatiLottoProduzione['consumi'] = righe
-      .filter((r) => r.scelta && numero(r.quantita))
-      .map((r) => {
-        const qt = numero(r.quantita) ?? 0;
-        return r.scelta.startsWith('l:')
-          ? { lottoId: r.scelta.slice(2), quantita: qt }
-          : { lottoProduzioneId: r.scelta.slice(2), quantita: qt };
-      });
     crea.mutate(
       {
         ricettaId,
@@ -351,11 +261,11 @@ export function NuovoLotto({
         linea: linea.trim() || null,
         stato,
         note: note.trim() || null,
-        consumi,
+        consumi: consumiDaRighe(righe),
       },
       {
         onSuccess: (l) => {
-          onSalvato(l.codice);
+          onSalvato(l);
         },
       },
     );
@@ -549,65 +459,12 @@ export function NuovoLotto({
               onProposta={setRighe}
             />
           ) : null}
-          <div className="flex flex-col divide-y divide-primario/10 border-y border-primario/10">
-            {righe.map((r, i) => {
-              const errori = erroreRiga(r);
-              return (
-                <div
-                  key={i}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_auto]"
-                  data-testid="riga-consumo"
-                >
-                  <div className="col-span-2 min-w-0 sm:col-span-1">
-                    <CampoSelezione
-                      etichetta={r.nome ?? t('ingrediente', { n: i + 1 })}
-                      value={r.scelta}
-                      errore={errori.lotto}
-                      onChange={(v) => {
-                        cambiaRiga(i, { scelta: v });
-                      }}
-                    >
-                      <OpzioniLotti disponibili={disponibili.data} riga={r} />
-                    </CampoSelezione>
-                  </div>
-                  <Campo
-                    etichetta={t('quantitaPrelevata')}
-                    inputMode="decimal"
-                    errori={errori.quantita ? [errori.quantita] : undefined}
-                    value={r.quantita}
-                    onChange={(e) => {
-                      cambiaRiga(i, { quantita: e.target.value.replace(/[^\d,.]/g, '') });
-                    }}
-                  />
-                  {righe.length > 1 ? (
-                    // All'altezza del campo, sotto la riga dell'etichetta.
-                    <span className="pt-7 md:pt-6">
-                      <PulsanteAzione
-                        azione={{
-                          id: 'togli',
-                          Icona: X,
-                          etichetta: t('togli'),
-                          onScegli: () => {
-                            setRighe((x) => x.filter((_, j) => j !== i));
-                          },
-                        }}
-                      />
-                    </span>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-          <Pulsante
-            variante="secondario"
-            className="self-start"
-            onClick={() => {
-              setRighe((x) => [...x, rigaVuota()]);
-            }}
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            {t('altroLotto')}
-          </Pulsante>
+          <RigheConsumo
+            righe={righe}
+            onRighe={setRighe}
+            disponibili={disponibili.data}
+            tentato={tentato}
+          />
         </div>
       </div>
     </PannelloModulo>

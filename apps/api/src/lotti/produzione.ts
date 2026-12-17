@@ -8,12 +8,14 @@
 import {
   arrotonda,
   audit,
+  bloccaCompletamenti,
   bloccaLottiDaConsumare,
   cambiaStatoLottoProduzione,
   composizioneDi,
   consumiDi,
   costiDeiLotti,
   creaLottoProduzione,
+  discendentiLotto,
   durataProdotto,
   elencoCodiciMateria,
   elencoCodiciProdotto,
@@ -51,11 +53,13 @@ import {
   euroAiCentesimi,
   formatoUsaProdotto,
   LUNGHEZZA_MASSIMA_CODICE_LOTTO,
+  lottoConsumabileDopo,
   lottoScaduto,
   lottoUtilizzabile,
   millesimi,
   proponiFefo,
   quantitaIngrediente,
+  schemaAggiuntaConsumi,
   schemaCambioStatoLotto,
   schemaConfigCodiceLotto,
   schemaConfigCodiceLottoMateria,
@@ -67,12 +71,14 @@ import {
   schemaFabbisogno,
   schemaFiltriFabbisogno,
   schemaFiltriLottiProduzione,
+  schemaFiltriLottiUtilizzabili,
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
   schemaLottoProduzione,
   schemaParametriSede,
   statoEffettivoLotto,
   type AzzeramentoProgressivo,
+  type ConsumoLotto,
   type FormatoCodiceLotto,
   type LottoProduzione,
   type StatoLottoProduzione,
@@ -145,6 +151,7 @@ function voceLotto(r: RigaElencoLottiProduzione, nomi: Map<string, string>): Voc
     statoEffettivo: statoEffettivoLotto(stato, residuo),
     note: l.note,
     operatore: nomi.get(l.creatoDa) ?? '',
+    daCompletare: r.numeroConsumi === 0,
     riusi: r.riusi,
     numeroSpedizioni: r.numeroSpedizioni,
   };
@@ -211,6 +218,83 @@ async function calcolaCostoEffettivo(
   }
   return costoEffettivoLotto(righe, l.lotto.quantita);
 }
+
+/**
+ * Lotti consumati: ognuno una volta sola, della sede, con giacenza, bloccati fino alla fine della
+ * transazione. F-273: con `dopo` la produzione è già registrata e si completa più tardi; valgono
+ * anche i lotti segnati esauriti dal giorno della produzione in poi, perché quel giorno c'erano.
+ */
+async function controllaConsumi(
+  tx: Tx,
+  sedeId: string,
+  consumi: readonly ConsumoLotto[],
+  dopo?: { prodottoIl: string },
+): Promise<void> {
+  const idLotti = consumi.flatMap((c) => ('lottoId' in c ? [c.lottoId] : []));
+  const idProduzioni = consumi.flatMap((c) =>
+    'lottoProduzioneId' in c ? [c.lottoProduzioneId] : [],
+  );
+  if (
+    new Set(idLotti).size !== idLotti.length ||
+    new Set(idProduzioni).size !== idProduzioni.length
+  )
+    throw new ErroreApi(422, 'CONSUMO_RIPETUTO', 'Ogni lotto si indica una volta sola');
+  const bloccati = await bloccaLottiDaConsumare(tx, {
+    lotti: idLotti,
+    produzioni: idProduzioni,
+  });
+  for (const c of consumi) {
+    if ('lottoId' in c) {
+      const l = bloccati.lotti.find((x) => x.id === c.lottoId);
+      const esaurito = l?.esauritoIl && !(dopo && dataLocale(l.esauritoIl) >= dopo.prodottoIl);
+      if (l?.sedeId !== sedeId || esaurito)
+        throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
+      if (l.bloccato)
+        throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
+          lottoId: l.id,
+        });
+      if (l.quantita !== null && arrotonda(l.quantita - l.consumato) < c.quantita)
+        throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
+          lottoId: l.id,
+          residuo: arrotonda(l.quantita - l.consumato),
+        });
+    } else {
+      const p = bloccati.produzioni.find((x) => x.id === c.lottoProduzioneId);
+      if (
+        p?.sedeId !== sedeId ||
+        !(dopo ? lottoConsumabileDopo : lottoUtilizzabile)(
+          p.stato as StatoLottoProduzione,
+          p.residuo,
+        )
+      )
+        throw new ErroreApi(
+          422,
+          'LOTTO_NON_UTILIZZABILE',
+          'Lotto di produzione bloccato, richiamato, esaurito o di un’altra sede',
+        );
+      if (arrotonda(p.residuo) < c.quantita)
+        throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
+          lottoProduzioneId: p.id,
+          residuo: arrotonda(p.residuo),
+        });
+    }
+  }
+}
+
+const righeConsumo = (
+  ctx: ContestoRichiesta,
+  sedeId: string,
+  lottoProduzioneId: string,
+  consumi: readonly ConsumoLotto[],
+) =>
+  consumi.map((c) => ({
+    tenantId: ctx.tenantId,
+    sedeId,
+    lottoProduzioneId,
+    lottoId: 'lottoId' in c ? c.lottoId : null,
+    daLottoProduzioneId: 'lottoProduzioneId' in c ? c.lottoProduzioneId : null,
+    quantita: c.quantita,
+  }));
 
 const dataIt = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '');
 
@@ -467,7 +551,11 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
         const lotti = righe.map((r) => voceLotto(r, nomi));
         return {
           lotti: req.query.stato
-            ? lotti.filter((l) => l.statoEffettivo === req.query.stato)
+            ? lotti.filter((l) =>
+                req.query.stato === 'da_completare'
+                  ? l.daCompletare
+                  : l.statoEffettivo === req.query.stato,
+              )
             : lotti,
         };
       });
@@ -520,6 +608,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
               'Confezioni',
               'Linea',
               'Stato',
+              'Lotti consumati',
             ],
             lotti.map((l) => [
               l.codice,
@@ -533,6 +622,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
               l.confezioni ?? '',
               l.linea ?? '',
               l.statoEffettivo,
+              l.daCompletare ? 'da completare' : 'indicati',
             ]),
           ),
         );
@@ -656,6 +746,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
         summary: 'Lotti ricevuti e lotti di produzione che si possono consumare nella sede',
         security: [{ sessione: [] }],
         params: schemaParametriSede,
+        querystring: schemaFiltriLottiUtilizzabili,
         response: { 200: schemaLottiUtilizzabili, ...errori },
       },
     },
@@ -667,11 +758,24 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
       // FEFO) non si propongono tra quelli da consumare.
       const oggi = dataLocale(new Date());
       return withTenant(db, contestoDb(ctx), async (tx) => {
-        const materie = await lottiMateriaPrimaConResiduo(tx, sedeId);
+        // F-273: per completare un lotto già registrato conta il giorno in cui è stato prodotto.
+        const per = req.query.per ? await leggiLottoProduzione(tx, req.query.per) : null;
+        if (req.query.per && per?.sedeId !== sedeId) throw nonTrovato();
+        const giorno = per && per.prodottoIl < oggi ? per.prodottoIl : oggi;
+        const esclusi = per ? await discendentiLotto(tx, per.id) : new Set<string>();
+        for (const c of per ? await consumiDi(tx, per.id) : [])
+          esclusi.add(c.lottoId ?? c.lottoProduzioneId ?? '');
+        const usabile = per ? lottoConsumabileDopo : lottoUtilizzabile;
+        const materie = await lottiMateriaPrimaConResiduo(tx, sedeId, per?.prodottoIl);
         const produzioni = await elencoLottiProduzione(tx, sedeId);
         return {
           materiePrime: materie
-            .filter((l) => (l.residuo === null || l.residuo > 0) && !lottoScaduto(l.scadenza, oggi))
+            .filter(
+              (l) =>
+                !esclusi.has(l.id) &&
+                (l.residuo === null || l.residuo > 0) &&
+                !lottoScaduto(l.scadenza, giorno),
+            )
             .map((l) => ({
               id: l.id,
               materiaPrimaId: l.materiaPrimaId,
@@ -684,8 +788,9 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
           produzioni: produzioni
             .filter(
               (p) =>
-                lottoUtilizzabile(p.lotto.stato as StatoLottoProduzione, p.residuo) &&
-                !lottoScaduto(p.lotto.scadenza, oggi),
+                !esclusi.has(p.lotto.id) &&
+                usabile(p.lotto.stato as StatoLottoProduzione, p.residuo) &&
+                !lottoScaduto(p.lotto.scadenza, giorno),
             )
             .map((p) => ({
               id: p.lotto.id,
@@ -751,52 +856,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
         if (!ricetta?.attiva)
           throw new ErroreApi(422, 'RICETTA_NON_VALIDA', 'Prodotto inesistente o disattivato');
 
-        // Consumi: ogni lotto una volta sola, bloccato fino alla fine della transazione.
-        const idLotti = b.consumi.flatMap((c) => ('lottoId' in c ? [c.lottoId] : []));
-        const idProduzioni = b.consumi.flatMap((c) =>
-          'lottoProduzioneId' in c ? [c.lottoProduzioneId] : [],
-        );
-        if (
-          new Set(idLotti).size !== idLotti.length ||
-          new Set(idProduzioni).size !== idProduzioni.length
-        )
-          throw new ErroreApi(422, 'CONSUMO_RIPETUTO', 'Ogni lotto si indica una volta sola');
-        const bloccati = await bloccaLottiDaConsumare(tx, {
-          lotti: idLotti,
-          produzioni: idProduzioni,
-        });
-        for (const c of b.consumi) {
-          if ('lottoId' in c) {
-            const l = bloccati.lotti.find((x) => x.id === c.lottoId);
-            if (l?.sedeId !== sedeId || l.esauritoIl !== null)
-              throw new ErroreApi(422, 'LOTTO_NON_VALIDO', 'Lotto non in giacenza in questa sede');
-            if (l.bloccato)
-              throw new ErroreApi(422, 'LOTTO_BLOCCATO', 'Lotto bloccato: non si può usare', {
-                lottoId: l.id,
-              });
-            if (l.quantita !== null && arrotonda(l.quantita - l.consumato) < c.quantita)
-              throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
-                lottoId: l.id,
-                residuo: arrotonda(l.quantita - l.consumato),
-              });
-          } else {
-            const p = bloccati.produzioni.find((x) => x.id === c.lottoProduzioneId);
-            if (
-              p?.sedeId !== sedeId ||
-              !lottoUtilizzabile(p.stato as StatoLottoProduzione, p.residuo)
-            )
-              throw new ErroreApi(
-                422,
-                'LOTTO_NON_UTILIZZABILE',
-                'Lotto di produzione bloccato, richiamato, esaurito o di un’altra sede',
-              );
-            if (arrotonda(p.residuo) < c.quantita)
-              throw new ErroreApi(422, 'GIACENZA_INSUFFICIENTE', 'Quantità oltre la giacenza', {
-                lottoProduzioneId: p.id,
-                residuo: arrotonda(p.residuo),
-              });
-          }
-        }
+        await controllaConsumi(tx, sedeId, b.consumi);
 
         // Scadenza: indicata, oppure dalla durata del prodotto (dati di etichetta), se c'è.
         const durata = b.scadenza ? null : await durataProdotto(tx, ricetta.id);
@@ -859,17 +919,7 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
           if (!riga)
             throw new ErroreApi(409, 'CODICE_LOTTO_OCCUPATO', 'Riprova: codici lotto già usati');
         }
-        await registraConsumi(
-          tx,
-          b.consumi.map((c) => ({
-            tenantId: ctx.tenantId,
-            sedeId,
-            lottoProduzioneId: riga.id,
-            lottoId: 'lottoId' in c ? c.lottoId : null,
-            daLottoProduzioneId: 'lottoProduzioneId' in c ? c.lottoProduzioneId : null,
-            quantita: c.quantita,
-          })),
-        );
+        await registraConsumi(tx, righeConsumo(ctx, sedeId, riga.id, b.consumi));
         await audit(tx, contestoAudit(ctx), {
           azione: 'crea',
           entitaTipo: 'lotto_produzione',
@@ -890,6 +940,55 @@ export function rotteLottiProduzione(istanza: FastifyInstance, { db }: { db: Db 
       });
       if (!creato) throw nonTrovato();
       return reply.code(201).send(creato);
+    },
+  );
+
+  // F-273: la produzione si registra subito e i lotti consumati si aggiungono più tardi.
+  app.post(
+    '/sedi/:sedeId/lotti-produzione/:lottoId/consumi',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Aggiunge i lotti consumati a un lotto di produzione già registrato',
+        security: [{ sessione: [] }],
+        params: parametriLotto,
+        body: schemaAggiuntaConsumi,
+        response: { 201: schemaLottoProduzione, ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      const { sedeId, lottoId } = req.params;
+      richiedi(ctx, 'produzione', 'scrittura', sedeId);
+      const { consumi } = req.body;
+      const l = await withTenant(db, contestoDb(ctx), async (tx) => {
+        await bloccaCompletamenti(tx, sedeId);
+        const lotto = await leggiLottoProduzione(tx, lottoId);
+        if (lotto?.sedeId !== sedeId) throw nonTrovato();
+        const id = consumi.map((c) => ('lottoId' in c ? c.lottoId : c.lottoProduzioneId));
+        const presenti = await consumiDi(tx, lottoId);
+        if (presenti.some((c) => id.includes(c.lottoId ?? c.lottoProduzioneId ?? '')))
+          throw new ErroreApi(422, 'CONSUMO_GIA_INDICATO', 'Un lotto è già tra quelli consumati');
+        const ottenuti = await discendentiLotto(tx, lottoId);
+        if (id.some((x) => ottenuti.has(x)))
+          throw new ErroreApi(
+            422,
+            'LOTTO_CIRCOLARE',
+            'Un lotto scelto è stato fatto con questo: non può esserne un ingrediente',
+          );
+        await controllaConsumi(tx, sedeId, consumi, lotto);
+        await registraConsumi(tx, righeConsumo(ctx, sedeId, lottoId, consumi));
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'aggiungi_consumi',
+          entitaTipo: 'lotto_produzione',
+          entitaId: lottoId,
+          sedeId,
+          dopo: { codice: lotto.codice, consumi },
+        });
+        return dettaglio(tx, sedeId, lottoId);
+      });
+      if (!l) throw nonTrovato();
+      return reply.code(201).send(l);
     },
   );
 

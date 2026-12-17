@@ -100,6 +100,7 @@ const voce = {
   statoEffettivo: 'aperto',
   note: null,
   operatore: 'Ahmed',
+  daCompletare: false,
   riusi: 0,
   numeroSpedizioni: 1,
 };
@@ -284,6 +285,26 @@ function rispondi(
             },
           ],
         }),
+      // F-273: lotti che c'erano il giorno della produzione, e loro aggiunta al lotto.
+      [`GET /sedi/${S}/lotti-produzione/utilizzabili?per=${LP}`]: () =>
+        json({
+          materiePrime: [
+            {
+              id: L1,
+              materiaPrimaId: MP,
+              materia: 'Pomodoro',
+              codice: 'POM-1',
+              scadenza: '2026-12-13',
+              residuo: 10,
+              unita: 'kg',
+            },
+          ],
+          produzioni: [],
+        }),
+      [`POST /sedi/${S}/lotti-produzione/${LP}/consumi`]: () => {
+        lotti = [{ ...voce, daCompletare: false }];
+        return json({ ...lotti[0], consumi: [], spedizioni: [] }, 201);
+      },
       [`DELETE /sedi/${S}/lotti-produzione/${LP}`]: () => {
         lotti = [];
         return new Response(null, { status: 204 });
@@ -420,11 +441,9 @@ describe('lotti di produzione', () => {
     // Nessun consumo: avviso e casella; senza la casella non parte nulla.
     fireEvent.change(prelevata, { target: { value: '' } });
     registra();
-    expect(
-      await screen.findByText(/la tracciabilità a monte di questo lotto resterà vuota/),
-    ).toBeDefined();
+    expect(await screen.findByText(/Puoi registrarlo adesso e aggiungerli dopo/)).toBeDefined();
     expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)).toBeUndefined();
-    fireEvent.click(screen.getByLabelText('Registra comunque senza lotti consumati'));
+    fireEvent.click(screen.getByLabelText('Registra adesso e completa dopo'));
     registra();
     expect(await screen.findByText(/^Lotto registrato:/)).toBeDefined();
     expect(corpi.find((c) => c.k === `POST /sedi/${S}/lotti-produzione`)?.corpo).toMatchObject({
@@ -478,6 +497,56 @@ describe('lotti di produzione', () => {
       within(screen.getByRole('dialog', { name: 'Lotto SUGO26346-01' })).getAllByText('Bloccato')
         .length,
     ).toBeGreaterThan(0);
+  });
+
+  it('F-273: un lotto registrato senza consumi resta «Da completare» e si completa dopo', async () => {
+    lotti = [{ ...voce, daCompletare: true }];
+    rispondi();
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    const dettagli = await screen.findByRole('button', {
+      name: 'Dettagli del lotto SUGO26346-01 di Sugo',
+    });
+    expect(
+      [...document.querySelectorAll('[data-testid="lotto-produzione"] [data-tono]')].map(
+        (b) => b.textContent,
+      ),
+    ).toContain('Da completare');
+    fireEvent.click(dettagli);
+    fireEvent.click(await screen.findByRole('button', { name: 'Aggiungi i lotti consumati' }));
+    const pannello = await screen.findByRole('dialog', {
+      name: 'Lotti consumati per SUGO26346-01',
+    });
+    const salva = () => {
+      fireEvent.click(within(pannello).getByRole('button', { name: 'Salva i lotti consumati' }));
+    };
+    // Una riga per ingrediente; il lotto scaduto dopo la produzione si può scegliere.
+    const ingrediente = await within(pannello).findByLabelText('Pomodoro');
+    salva();
+    expect(
+      await within(pannello).findByText('Scegli almeno un lotto con la sua quantità.'),
+    ).toBeDefined();
+    fireEvent.change(ingrediente, { target: { value: `l:${L1}` } });
+    fireEvent.change(within(pannello).getByLabelText('Quantità prelevata'), {
+      target: { value: '2,5' },
+    });
+    salva();
+    expect(await screen.findByText('Lotti consumati aggiunti a SUGO26346-01.')).toBeDefined();
+    expect(corpi.at(-1)).toEqual({
+      k: `POST /sedi/${S}/lotti-produzione/${LP}/consumi`,
+      corpo: { consumi: [{ lottoId: L1, quantita: 2.5 }] },
+    });
+    expect(await screen.findByRole('button', { name: 'Aggiungi altri lotti' })).toBeDefined();
+  });
+
+  it('F-273: senza il permesso di scrivere non si aggiungono lotti', async () => {
+    lotti = [{ ...voce, daCompletare: true }];
+    rispondi(false, 'scrittura', 'lettura');
+    await apriPagina(`/t/${T}/lotti-produzione`);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Dettagli del lotto SUGO26346-01 di Sugo' }),
+    );
+    expect(await screen.findByText(/Mancano i lotti consumati/)).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Aggiungi i lotti consumati' })).toBeNull();
   });
 
   it('senza approvazione: niente cambio di stato né eliminazione', async () => {

@@ -28,6 +28,7 @@ describe('parametri di ricerca', () => {
       cerca: 'rav',
       stato: 'bloccato',
     });
+    expect(ricercaLottiProduzione({ stato: 'da_completare' })).toEqual({ stato: 'da_completare' });
     expect(ricercaLottiProduzione({ stato: 'inventato' })).toEqual({});
   });
 
