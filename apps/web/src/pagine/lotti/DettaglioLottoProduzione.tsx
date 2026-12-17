@@ -6,7 +6,7 @@ import {
 import { Avviso, Badge, CorpoPannello, PannelloLaterale, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, GitBranch } from 'lucide-react';
+import { ChevronRight, GitBranch, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryLottoProduzione, useLottiProduzione } from '../../api/lotti-produzione.js';
@@ -25,6 +25,7 @@ export function DettaglioLottoProduzione({
   sedeId,
   lotto,
   approva,
+  onCompleta,
   onChiudi,
   onEliminato,
 }: {
@@ -32,6 +33,8 @@ export function DettaglioLottoProduzione({
   sedeId: string;
   lotto: VoceLottoProduzione;
   approva: boolean;
+  /** F-273: apre l'aggiunta dei lotti consumati; assente senza il permesso di scrivere. */
+  onCompleta: (() => void) | undefined;
   onChiudi: () => void;
   onEliminato: () => void;
 }) {
@@ -80,8 +83,10 @@ export function DettaglioLottoProduzione({
         <section className="flex flex-col gap-1.5 border-t border-primario/10 pt-4">
           <h3 className="text-titolo-scheda">{t('consumiDi')}</h3>
           {dettaglio.error ? <AvvisoErrore errore={dettaglio.error} /> : null}
-          {dettaglio.data?.consumi.length === 0 ? (
-            <p className="text-sm text-neutro-600">{t('nessunConsumo')}</p>
+          {lotto.daCompletare ? (
+            <Avviso tono="attenzione">
+              <p>{t('completa.avviso')}</p>
+            </Avviso>
           ) : null}
           <ul className="flex flex-col gap-1 text-sm empty:hidden">
             {dettaglio.data?.consumi.map((c) => (
@@ -96,8 +101,14 @@ export function DettaglioLottoProduzione({
               </li>
             ))}
           </ul>
+          {onCompleta ? (
+            <Pulsante variante="secondario" className="my-1 self-start" onClick={onCompleta}>
+              <Plus aria-hidden="true" className="size-4" />
+              {lotto.daCompletare ? t('completa.apri') : t('completa.apriAltri')}
+            </Pulsante>
+          ) : null}
           {/* F-207: costo effettivo dai lotti consumati (solo a chi vede i costi). */}
-          {dettaglio.data?.costoEffettivo !== undefined ? (
+          {dettaglio.data?.costoEffettivo !== undefined && !lotto.daCompletare ? (
             <p className="text-sm text-neutro-600">
               {dettaglio.data.costoEffettivo === null
                 ? t('costoEffettivoIncompleto')

@@ -7,9 +7,11 @@ import {
   schemaFormatoCodiceLotto,
   schemaLottiUtilizzabili,
   schemaLottoProduzione,
+  type ConsumoLotto,
   type DatiFormatoCodiceLotto,
   type DatiLottoProduzione,
   type FiltriFabbisogno,
+  type FiltroStatoLotto,
   type StatoLottoProduzione,
 } from '@haccp/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -83,7 +85,7 @@ export function useConfigCodiceLottoMaterie(tenantId: string) {
 export function queryLottiProduzione(
   tenantId: string,
   sedeId: string,
-  f: { stato?: StatoLottoProduzione | undefined; cerca?: string | undefined } = {},
+  f: { stato?: FiltroStatoLotto | undefined; cerca?: string | undefined } = {},
 ) {
   const q = new URLSearchParams();
   if (f.stato) q.set('stato', f.stato);
@@ -104,11 +106,16 @@ export function queryLottoProduzione(tenantId: string, sedeId: string, id: strin
   });
 }
 
-export function queryLottiUtilizzabili(tenantId: string, sedeId: string) {
+/** Lotti da consumare adesso o, con `per` (F-273), quelli che c'erano per un lotto già fatto. */
+export function queryLottiUtilizzabili(tenantId: string, sedeId: string, per?: string) {
   return queryOptions({
-    queryKey: [...chiaveLotti(tenantId, sedeId), 'utilizzabili'] as const,
+    queryKey: [...chiaveLotti(tenantId, sedeId), 'utilizzabili', per ?? null] as const,
     queryFn: ({ signal }) =>
-      api.get(`${base(tenantId, sedeId)}/utilizzabili`, schemaLottiUtilizzabili, signal),
+      api.get(
+        `${base(tenantId, sedeId)}/utilizzabili${per ? `?per=${encodeURIComponent(per)}` : ''}`,
+        schemaLottiUtilizzabili,
+        signal,
+      ),
   });
 }
 
@@ -142,6 +149,15 @@ export function useLottiProduzione(tenantId: string, sedeId: string) {
     crea: useMutation({
       mutationFn: (d: DatiLottoProduzione) =>
         api.post(base(tenantId, sedeId), d, schemaLottoProduzione),
+      onSuccess: aggiorna,
+    }),
+    completa: useMutation({
+      mutationFn: ({ id, consumi }: { id: string; consumi: ConsumoLotto[] }) =>
+        api.post(
+          `${base(tenantId, sedeId)}/${encodeURIComponent(id)}/consumi`,
+          { consumi },
+          schemaLottoProduzione,
+        ),
       onSuccess: aggiorna,
     }),
     stato: useMutation({

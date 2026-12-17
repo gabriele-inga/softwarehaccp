@@ -3,12 +3,12 @@
  * conformità (F-266): tornando indietro da una scheda si ritrova lo stesso elenco.
  */
 import {
+  FILTRI_STATO_LOTTO,
   PERIODI_RAPIDI_STATISTICHE,
-  STATI_LOTTO_PRODUZIONE,
   TIPI_RICHIAMO,
   TIPI_STATISTICHE,
+  type FiltroStatoLotto,
   type PeriodoRapidoStatistiche,
-  type StatoLottoProduzione,
   type TipoRichiamo,
   type TipoStatistica,
 } from '@haccp/shared';
@@ -25,7 +25,7 @@ export interface RicercaLotti {
 
 export interface RicercaLottiProduzione {
   cerca?: string;
-  stato?: StatoLottoProduzione;
+  stato?: FiltroStatoLotto;
 }
 
 export interface RicercaSpedizioni {
@@ -118,7 +118,7 @@ export function ricercaLotti(r: Record<string, unknown>): RicercaLotti {
 }
 
 export function ricercaLottiProduzione(r: Record<string, unknown>): RicercaLottiProduzione {
-  const stato = STATI_LOTTO_PRODUZIONE.find((s) => s === r['stato']);
+  const stato = FILTRI_STATO_LOTTO.find((s) => s === r['stato']);
   return { ...conCerca(r['cerca']), ...(stato ? { stato } : {}) };
 }
 

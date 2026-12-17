@@ -109,3 +109,67 @@ test('Lotti di produzione: formato, nuovo lotto con consumo, dettaglio e blocco'
   await dettaglio.getByRole('button', { name: 'Applica' }).click();
   await expect(elenco.filter({ hasText: codice })).toContainText('Bloccato');
 });
+
+test('F-273: un lotto registrato senza lotti consumati si completa dopo', async ({
+  page,
+}, info) => {
+  const demo = datiDemo();
+  const codice = `DOPO-${info.project.name}-${String(info.retry)}`;
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('ahmed@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
+  await page.goto(`/t/${demo.tenantId}/lotti-produzione`);
+
+  await page.getByRole('button', { name: 'Nuovo lotto', exact: true }).click();
+  const modulo = page.getByRole('form', { name: 'Nuovo lotto di produzione' });
+  await modulo
+    .getByLabel('Prodotto', { exact: true })
+    .selectOption({ label: 'Ravioli ricotta e mozzarella (demo) (RAV)' });
+  await modulo.getByLabel('Codice lotto').fill(codice);
+  await modulo.getByLabel('Quantità prodotta').fill('1');
+  const registra = modulo.getByRole('button', { name: 'Registra il lotto' });
+  await registra.click();
+  await modulo.getByLabel('Registra adesso e completa dopo').check();
+  await registra.click();
+  await expect(
+    page.getByText(new RegExp(`^Lotto registrato: ${codice}\\. Resta da completare`)),
+  ).toBeVisible();
+
+  // Solo i lotti da completare; poi il lotto di mozzarella usato, dal dettaglio.
+  await page.goto(`/t/${demo.tenantId}/lotti-produzione?stato=da_completare`);
+  const riga = page.getByTestId('lotto-produzione').filter({ hasText: codice });
+  await expect(riga).toContainText('Da completare');
+  await riga.getByRole('button', { name: 'Dettagli' }).click();
+  await page.getByRole('button', { name: 'Aggiungi i lotti consumati' }).click();
+  const pannello = page.getByRole('form', { name: `Lotti consumati per ${codice}` });
+  const consumo = pannello
+    .getByTestId('riga-consumo')
+    .filter({ has: page.locator('option', { hasText: 'MZ-0915' }) })
+    .first();
+  const scelta = consumo.getByRole('combobox');
+  const opzione = await scelta
+    .locator('option', { hasText: 'MZ-0915' })
+    .first()
+    .getAttribute('value');
+  await scelta.selectOption(opzione ?? '');
+  await consumo.getByLabel('Quantità prelevata').fill('0,1');
+  const larghezze = await page.evaluate(() => ({
+    documento: document.documentElement.scrollWidth,
+    finestra: window.innerWidth,
+  }));
+  expect(larghezze.documento).toBeLessThanOrEqual(larghezze.finestra);
+  await pannello.getByRole('button', { name: 'Salva i lotti consumati' }).click();
+  await expect(page.getByText(`Lotti consumati aggiunti a ${codice}.`)).toBeVisible();
+
+  await page.goto(`/t/${demo.tenantId}/lotti-produzione?cerca=${codice}`);
+  await expect(riga).toBeVisible();
+  await expect(riga).not.toContainText('Da completare');
+  await riga.getByRole('button', { name: 'Dettagli' }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: `Lotto ${codice}` })
+      .getByText(/Mozzarella \(demo\) · MZ-0915 · 0,1 kg/),
+  ).toBeVisible();
+});

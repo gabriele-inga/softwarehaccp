@@ -173,6 +173,7 @@ const consumatoDaLotto = sql<number>`coalesce((select sum(c.quantita) from lotto
 // F-205: anche le quantità spedite scalano il residuo.
 const residuoProduzione = sql<number>`("lotto_produzione"."quantita" - coalesce((select sum(c.quantita) from lotto_produzione_consumo c where c.da_lotto_produzione_id = "lotto_produzione"."id"), 0) - coalesce((select sum(r.quantita) from spedizione_riga r where r.lotto_produzione_id = "lotto_produzione"."id"), 0))::float8`;
 const riusi = sql<number>`(select count(*)::int from lotto_produzione_consumo c where c.da_lotto_produzione_id = "lotto_produzione"."id")`;
+const numeroConsumi = sql<number>`(select count(*)::int from lotto_produzione_consumo c where c.lotto_produzione_id = "lotto_produzione"."id")`;
 const numeroSpedizioni = sql<number>`(select count(*)::int from spedizione_riga r where r.lotto_produzione_id = "lotto_produzione"."id")`;
 
 /**
@@ -254,6 +255,7 @@ export function elencoLottiProduzione(
       codiceProdotto: codiceProdotto.codice,
       residuo: residuoProduzione,
       riusi,
+      numeroConsumi,
       numeroSpedizioni,
     })
     .from(lottoProduzione)
@@ -317,6 +319,33 @@ export async function consumiDi(tx: Tx, lottoProduzioneId: string) {
   }));
 }
 
+/**
+ * F-273: mette in fila, fino a fine transazione, i completamenti dei lotti della sede: due fatti
+ * insieme non possono consumarsi a vicenda.
+ */
+export async function bloccaCompletamenti(tx: Tx, sedeId: string): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended('lotti_consumati:' || ${sedeId}::text, 0))`,
+  );
+}
+
+/**
+ * F-273: lotti di produzione ottenuti, anche a più livelli, da quello indicato (compreso). Un lotto
+ * completato dopo non può consumarne uno che discende da lui.
+ */
+export async function discendentiLotto(tx: Tx, lottoProduzioneId: string): Promise<Set<string>> {
+  const righe = await tx.execute<{ id: string }>(sql`
+    with recursive valle(id) as (
+      select ${lottoProduzioneId}::uuid
+      union
+      select c.lotto_produzione_id
+        from lotto_produzione_consumo c
+        join valle v on c.da_lotto_produzione_id = v.id
+    )
+    select id from valle`);
+  return new Set([...righe].map((r) => r.id));
+}
+
 /** F-205: spedizioni di un lotto di produzione (a valle), dalla più recente. */
 export async function spedizioniDiLotto(tx: Tx, lottoProduzioneId: string) {
   const righe = await tx.execute<{
@@ -376,16 +405,24 @@ export async function eliminaLottoProduzione(tx: Tx, id: string): Promise<boolea
   return r.length > 0;
 }
 
-/** Lotti ricevuti disponibili nella sede: non esauriti e non bloccati (F-206). */
-const lottoDisponibile = (sedeId: string) =>
+/**
+ * Lotti ricevuti disponibili nella sede: non esauriti e non bloccati (F-206). Con `dal` (F-273)
+ * anche quelli segnati esauriti da quel giorno in poi: il giorno della produzione c'erano ancora.
+ */
+const lottoDisponibile = (sedeId: string, dal?: string) =>
   and(
     eq(lotto.sedeId, sedeId),
-    isNull(lotto.esauritoIl),
+    dal
+      ? or(
+          isNull(lotto.esauritoIl),
+          sql`(${lotto.esauritoIl} at time zone 'Europe/Rome')::date >= ${dal}::date`,
+        )
+      : isNull(lotto.esauritoIl),
     sql`not exists (select 1 from lotto_blocco b where b.lotto_id = "lotto"."id")`,
   );
 
 /** Lotti ricevuti in giacenza (non bloccati, F-206) nella sede, con il residuo (null se la quantità manca). */
-export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
+export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string, dal?: string) {
   const righe = await tx
     .select({
       id: lotto.id,
@@ -403,7 +440,7 @@ export async function lottiMateriaPrimaConResiduo(tx: Tx, sedeId: string) {
     .from(lotto)
     .innerJoin(materiaPrima, eq(materiaPrima.id, lotto.materiaPrimaId))
     .leftJoin(fornitore, eq(fornitore.id, lotto.fornitoreId))
-    .where(lottoDisponibile(sedeId))
+    .where(lottoDisponibile(sedeId, dal))
     .orderBy(asc(materiaPrima.nome), sql`${lotto.scadenza} asc nulls last`, asc(lotto.ricevutoIl))
     .limit(2000);
   return righe.map((r) => ({

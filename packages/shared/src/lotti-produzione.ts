@@ -235,6 +235,13 @@ export const lottoUtilizzabile = (stato: StatoLottoProduzione, residuo: number) 
   statoEffettivoLotto(stato, residuo) === 'aperto' ||
   statoEffettivoLotto(stato, residuo) === 'rilasciato';
 
+/**
+ * F-273: lotto da indicare in una produzione già registrata: anche uno segnato «esaurito» dopo,
+ * se ha ancora un residuo. Bloccati e richiamati no.
+ */
+export const lottoConsumabileDopo = (stato: StatoLottoProduzione, residuo: number) =>
+  residuo > 0 && stato !== 'bloccato' && stato !== 'richiamato';
+
 const quantita = z.number().positive().max(1_000_000);
 
 export const schemaConsumoLotto = z.union([
@@ -242,6 +249,11 @@ export const schemaConsumoLotto = z.union([
   z.object({ lottoProduzioneId: z.uuid(), quantita }),
 ]);
 export type ConsumoLotto = z.input<typeof schemaConsumoLotto>;
+
+/** F-273: lotti consumati aggiunti dopo a un lotto di produzione già registrato. */
+export const schemaAggiuntaConsumi = z.object({
+  consumi: z.array(schemaConsumoLotto).min(1).max(100),
+});
 
 export const schemaDatiLottoProduzione = z.object({
   ricettaId: z.uuid(),
@@ -296,6 +308,8 @@ export const schemaVoceLottoProduzione = z.object({
   statoEffettivo: z.enum(STATI_LOTTO_PRODUZIONE),
   note: z.string().nullable(),
   operatore: z.string(),
+  /** F-273: registrato senza lotti consumati, la tracciabilità a monte è da completare. */
+  daCompletare: z.boolean(),
   /** Altri lotti di produzione che lo hanno consumato (impedisce l'eliminazione). */
   riusi: z.number(),
   /** F-205: spedizioni che contengono il lotto (impediscono l'eliminazione). */
@@ -332,10 +346,17 @@ export const schemaElencoLottiProduzione = z.object({
   lotti: z.array(schemaVoceLottoProduzione),
 });
 
+/** F-273: oltre agli stati, l'elenco si restringe ai lotti senza lotti consumati. */
+export const FILTRI_STATO_LOTTO = [...STATI_LOTTO_PRODUZIONE, 'da_completare'] as const;
+export type FiltroStatoLotto = (typeof FILTRI_STATO_LOTTO)[number];
+
 export const schemaFiltriLottiProduzione = z.object({
-  stato: z.enum(STATI_LOTTO_PRODUZIONE).optional(),
+  stato: z.enum(FILTRI_STATO_LOTTO).optional(),
   cerca: z.string().trim().min(1).max(80).optional(),
 });
+
+/** F-273: `per` = lotto di produzione da completare; valgono i lotti che c'erano quel giorno. */
+export const schemaFiltriLottiUtilizzabili = z.object({ per: z.uuid().optional() });
 
 export const schemaLottiUtilizzabili = z.object({
   materiePrime: z.array(

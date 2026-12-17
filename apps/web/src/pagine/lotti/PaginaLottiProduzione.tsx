@@ -1,13 +1,13 @@
 import {
   dataLocale,
+  FILTRI_STATO_LOTTO,
   lottoScaduto,
-  STATI_LOTTO_PRODUZIONE,
   type VoceLottoProduzione,
 } from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Pulsante, Selezione } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { CalendarX, FileDown, Plus, Settings2 } from 'lucide-react';
+import { CalendarX, FileDown, GitBranch, Plus, Settings2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryLottiProduzione, urlCsvLottiProduzione } from '../../api/lotti-produzione.js';
@@ -25,6 +25,7 @@ import {
 } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazioneEtichetta } from '../../componenti/illustrazioni/index.js';
 import { AvvisoOk } from '../accesso/comune.js';
+import { CompletaLotto } from './CompletaLotto.js';
 import { dataIt, num, TONI_LOTTO } from './comune-produzione.js';
 import { DettaglioLottoProduzione } from './DettaglioLottoProduzione.js';
 import { NuovoLotto } from './NuovoLotto.js';
@@ -68,6 +69,7 @@ export function PaginaLottiProduzione() {
   const [scelto, setScelto] = useState<VoceLottoProduzione | null>(null);
 
   const lotti = elenco.data?.lotti;
+  const [completa, setCompleta] = useState(false);
   const aperto = scelto ? (lotti?.find((l) => l.id === scelto.id) ?? scelto) : null;
   const oggi = dataLocale(new Date());
   const prodottoDi = (l: VoceLottoProduzione) =>
@@ -79,7 +81,14 @@ export function PaginaLottiProduzione() {
       </Badge>
     ) : null;
   const etichettaStato = (l: VoceLottoProduzione) => (
-    <Badge tono={TONI_LOTTO[l.statoEffettivo]}>{t(`stati.${l.statoEffettivo}`)}</Badge>
+    <>
+      <Badge tono={TONI_LOTTO[l.statoEffettivo]}>{t(`stati.${l.statoEffettivo}`)}</Badge>
+      {l.daCompletare ? (
+        <Badge tono="attenzione" icona={<GitBranch className="size-3.5" />}>
+          {t('daCompletare')}
+        </Badge>
+      ) : null}
+    </>
   );
   const linea = (l: VoceLottoProduzione) => (l.linea ? t('rigaLinea', { linea: l.linea }) : null);
   const confezioni = (l: VoceLottoProduzione) =>
@@ -133,9 +142,9 @@ export function PaginaLottiProduzione() {
               }}
             >
               <option value="">{t('tuttiStati')}</option>
-              {STATI_LOTTO_PRODUZIONE.map((s) => (
+              {FILTRI_STATO_LOTTO.map((s) => (
                 <option key={s} value={s}>
-                  {t(`stati.${s}`)}
+                  {s === 'da_completare' ? t('daCompletare') : t(`stati.${s}`)}
                 </option>
               ))}
             </Selezione>
@@ -236,8 +245,10 @@ export function PaginaLottiProduzione() {
             {
               id: 'stato',
               titolo: t('colonne.stato'),
-              className: 'w-28',
-              cella: etichettaStato,
+              className: 'w-36',
+              cella: (l) => (
+                <span className="flex flex-col items-start gap-1">{etichettaStato(l)}</span>
+              ),
             },
             {
               id: 'prodottoIl',
@@ -313,19 +324,41 @@ export function PaginaLottiProduzione() {
           onChiudi={() => {
             setNuovo(false);
           }}
-          onSalvato={(codice) => {
+          onSalvato={({ codice, daCompletare }) => {
             setNuovo(false);
-            setEsito(t('salvato', { codice }));
+            setEsito(t(daCompletare ? 'salvatoDaCompletare' : 'salvato', { codice }));
           }}
         />
       ) : null}
-      {aperto && sede ? (
+      {aperto && sede && completa ? (
+        <CompletaLotto
+          tenantId={tenantId}
+          sedeId={sede.id}
+          lotto={aperto}
+          onChiudi={() => {
+            setCompleta(false);
+          }}
+          onSalvato={() => {
+            setCompleta(false);
+            setEsito(t('completa.salvato', { codice: aperto.codice }));
+          }}
+        />
+      ) : null}
+      {aperto && sede && !completa ? (
         <DettaglioLottoProduzione
           key={aperto.id}
           tenantId={tenantId}
           sedeId={sede.id}
           lotto={aperto}
           approva={approva}
+          onCompleta={
+            scrive
+              ? () => {
+                  setEsito(null);
+                  setCompleta(true);
+                }
+              : undefined
+          }
           onChiudi={() => {
             setScelto(null);
           }}
