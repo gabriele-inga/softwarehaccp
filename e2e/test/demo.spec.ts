@@ -39,17 +39,20 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
       "select count(*)::int as n from registrazione where esito = 'non_conforme' and eseguita_il < now() - interval '10 days'",
     ),
   ).toBe(2);
-  // Le altre prove girano sugli stessi dati e aggiungono una finestra registrata in ritardo
-  // (`tardivo.spec.ts`): si contano solo quelle della demo, che non ha inserimenti tardivi.
-  const inizioOggi = mezzanotteDemo().toISOString();
+  // I 30 giorni dello storico finiscono il giorno prima del caricamento, non di questa prova: se
+  // intanto è passata la mezzanotte, i turni del giorno del caricamento non c'entrano. Le altre
+  // prove aggiungono finestre ai punti della demo (`tardivo.spec.ts`, `qr-fotocamera.spec.ts`):
+  // si contano solo quelle dei due turni, che iniziano alle 8 e alle 16 in punto.
+  const { caricatiIl } = datiDemo();
+  if (!caricatiIl) throw new Error('istante di caricamento dei dati demo mancante');
+  const storico = `c.finestra_fine < '${mezzanotteDemo(0, new Date(caricatiIl)).toISOString()}'
+    and to_char(c.finestra_inizio at time zone 'Europe/Rome', 'HH24:MI') in ('08:00', '16:00')`;
   expect(
-    await dati.conta(
-      `select count(*)::int as n from controllo_atteso c left join registrazione r on r.id = c.registrazione_id where c.finestra_fine < '${inizioOggi}' and r.tardiva is not true`,
-    ),
+    await dati.conta(`select count(*)::int as n from controllo_atteso c where ${storico}`),
   ).toBe(240); // F-268: 4 punti, 2 turni, 30 giorni.
   expect(
     await dati.conta(
-      `select count(*)::int as n from controllo_atteso c join registrazione r on r.id = c.registrazione_id where c.stato = 'eseguito' and not r.tardiva and r.eseguita_il >= c.finestra_inizio and r.eseguita_il < c.finestra_fine and c.finestra_fine < '${inizioOggi}'`,
+      `select count(*)::int as n from controllo_atteso c join registrazione r on r.id = c.registrazione_id where c.stato = 'eseguito' and not r.tardiva and r.eseguita_il >= c.finestra_inizio and r.eseguita_il < c.finestra_fine and ${storico}`,
     ),
   ).toBe(232); // 8 saltati: indice intorno al 97%.
   expect(

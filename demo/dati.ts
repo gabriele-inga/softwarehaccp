@@ -52,6 +52,7 @@ export async function caricaDatiDemo(o: OpzioniDatiDemo): Promise<DatiDemo> {
       sedeId,
       password: PASSWORD_DEMO,
       utenti: UTENTI,
+      caricatiIl: ctx.adesso.toISOString(),
     };
     mkdirSync(dirname(o.file), { recursive: true });
     writeFileSync(o.file, JSON.stringify(dati, null, 2));

@@ -8,7 +8,11 @@ test('Controllo mancato: inserimento tardivo con motivo', async ({ page, dati },
   const demo = datiDemo();
   // Un punto per progetto: i due progetti girano sugli stessi dati demo.
   const punto = info.project.name === 'mobile' ? 'Cella verdure' : 'Frigo latticini';
-  const inizio = new Date(Math.floor((Date.now() - 26 * 3_600_000) / 60_000) * 60_000);
+  // Da 5 a 3 ore fa: oltre la soglia della sede demo (2 ore) e, a qualunque ora giri la prova e
+  // anche se intanto passa la mezzanotte, mai prima di ieri: «Oggi» mostra i mancati fino a lì.
+  const inizio = new Date(Math.floor((Date.now() - 5 * 3_600_000) / 60_000) * 60_000);
+  // Mai all'ora in punto: potrebbe coincidere con l'inizio di un turno dei dati demo.
+  if (inizio.getUTCMinutes() === 0) inizio.setUTCMinutes(1);
   const fine = new Date(inizio.getTime() + 2 * 3_600_000);
   const controlloId = await dati.controlloMancato(punto, demo.tenantId, inizio, fine);
 

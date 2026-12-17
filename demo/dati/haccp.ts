@@ -21,6 +21,7 @@ import {
 } from './base.js';
 
 export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promise<ContestoDemo> {
+  const adesso = new Date();
   const api = new Api(o);
   const cookie = new Map<string, string>();
   const id = new Map<string, string>();
@@ -878,7 +879,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
   for (let giorno = 30; giorno >= 0; giorno--) {
     for (const [turno, ora] of [8, 16].entries()) {
       const chiave = `${String(giorno)}-${String(turno)}`;
-      const inizio = orarioDemo(-giorno, ora);
+      const inizio = orarioDemo(-giorno, ora, 0, adesso);
       const fine = new Date(inizio.getTime() + finestraMinuti * 60_000);
       if (fine.getTime() > Date.now()) continue;
       for (const [k, p] of guidata.corpo.punti.entries()) {
@@ -1202,6 +1203,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
   return {
     sql,
     api,
+    adesso,
     cookie,
     id,
     tenantId,

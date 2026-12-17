@@ -13,8 +13,11 @@ test('Giacenze etichettate: evidenza in Oggi e chiusura con conferma', async ({ 
   await page.getByRole('button', { name: 'Accedi' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
   const daControllare = page.getByRole('region', { name: 'Alimenti etichettati da controllare' });
-  await expect(daControllare.getByText(/Ragù di carne \(demo\)/)).toBeVisible();
-  await expect(daControllare.getByText('In scadenza')).toBeVisible();
+  // Si guarda la riga del ragù: se tra il caricamento dei dati e la prova passa la mezzanotte, nel
+  // riquadro entrano «in scadenza» anche i ravioli, che durano un giorno di più.
+  const ragu = daControllare.getByRole('listitem').filter({ hasText: 'Ragù di carne (demo)' });
+  await expect(ragu).toHaveCount(1);
+  await expect(ragu.getByText('In scadenza')).toBeVisible();
   await expect(daControllare.getByText(/Salsa di pomodoro/)).toHaveCount(0);
 
   await page.goto(`/t/${demo.tenantId}/altro`);
