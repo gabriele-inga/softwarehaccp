@@ -148,3 +148,42 @@ test('Etichetta: traduzione in inglese e anteprima con le diciture ufficiali (F-
   // Ingredienti non tradotti: restano in italiano e si segnala.
   await expect(anteprima.getByText(/traduzioni mancanti/)).toBeVisible();
 });
+
+test('Etichetta: Regno Unito e Svizzera con i loro dati (F-337)', async ({ page }) => {
+  const demo = datiDemo();
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('giulia@esempio.it');
+  await page.getByLabel('Password').fill(demo.password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+  await page.goto(`/t/${demo.tenantId}/impostazioni/ricette`);
+  await page.getByRole('button', { name: 'Modifica Pizza margherita (demo)' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Etichetta del prodotto' }).click();
+  const anteprima = page.getByRole('region', { name: 'Anteprima' });
+  const paese = page.getByLabel('Paese di vendita');
+  await expect(anteprima.getByText(/^Stabilimento: /)).toBeVisible();
+
+  // Regno Unito: in inglese, con l'importatore; lo stabilimento serve solo in Italia.
+  await paese.selectOption({ label: 'Regno Unito' });
+  await expect(anteprima.getByText(/^Imported by: Demo Foods Ltd/)).toBeVisible();
+  await expect(anteprima.getByText('Ingredients:')).toBeVisible();
+  await expect(anteprima.getByText(/^Stabilimento: /)).toHaveCount(0);
+
+  // Svizzera: paese di produzione e «Può contenere» subito dopo gli ingredienti.
+  await paese.selectOption({ label: 'Svizzera' });
+  await expect(anteprima.getByText('Paese di produzione: Italia')).toBeVisible();
+  await expect(anteprima.locator('p', { hasText: 'Ingredienti:' }).locator('+ p')).toContainText(
+    /^Può contenere.*soia/,
+  );
+  await page.getByLabel('Lingua dell’etichetta').selectOption('de');
+  await expect(anteprima.getByText('Produktionsland: Italien')).toBeVisible();
+  // Negli E2E il worker non gira: si controlla che il PDF sia chiesto per il paese e la lingua scelti
+  // (il documento è provato in `apps/worker/src/export-etichetta.test.ts`).
+  const richiesta = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith(`/t/${demo.tenantId}/export`),
+  );
+  await page.getByRole('button', { name: 'Scarica l’etichetta in PDF' }).click();
+  const risposta = await richiesta;
+  expect(risposta.ok()).toBe(true);
+  expect(risposta.request().postDataJSON()).toMatchObject({ mercato: 'ch', lingua: 'de' });
+});

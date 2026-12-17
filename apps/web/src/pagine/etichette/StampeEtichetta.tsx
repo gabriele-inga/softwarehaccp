@@ -308,6 +308,9 @@ function Registro({
                 lotto: s.lotto ?? t('prodotto.senzaLotto'),
                 operatore: s.operatore,
               })}
+              {s.mercato !== 'ue'
+                ? ` ${t('prodotto.vocePaese', { paese: tEtichetta(`vendita.mercati.${s.mercato}`) })}`
+                : null}
               {s.ristampaDi ? ` ${t('prodotto.voceRistampa')}` : null}
             </span>
             {puoStampare && aperta !== s.id ? (

@@ -3,6 +3,7 @@ import { AreaTesto, Pulsante, Selezione } from '@haccp/ui';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Campo } from '../../componenti/Campo.js';
+import { nomePaese } from './paesi.js';
 
 /** Valori del modulo, come testo. */
 export interface ValoriStabilimento {
@@ -17,8 +18,6 @@ interface Proprieta {
   valori: ValoriStabilimento;
   onCambia: (nuovi: Partial<ValoriStabilimento>) => void;
 }
-
-const nomiPaesi = new Intl.DisplayNames('it', { type: 'region' });
 
 /**
  * F-335: sede dello stabilimento (D.Lgs. 145/2017) e marchio di identificazione (Reg. CE
@@ -92,7 +91,7 @@ export function CampiStabilimento({
               <option value="">{t('nessuna')}</option>
               {PAESI_MARCHIO.map((p) => (
                 <option key={p} value={p}>
-                  {`${p} – ${nomiPaesi.of(p) ?? p}`}
+                  {`${p} – ${nomePaese(p)}`}
                 </option>
               ))}
             </Selezione>

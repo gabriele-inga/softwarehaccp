@@ -7,6 +7,7 @@ import {
   componiEtichetta,
   dataEtichetta,
   elencoIngredienti,
+  erroreMercato,
   ETICHETTA_VUOTA,
   etichettaVuota,
   evidenziaAllergeni,
@@ -383,7 +384,7 @@ describe('formati (F-305)', () => {
     });
     const piene = (e: ReturnType<typeof comp>) =>
       Object.entries(e)
-        .filter(([k]) => !['formato', 'lingua', 'intestazioni', 'mancanze'].includes(k))
+        .filter(([k]) => !['formato', 'mercato', 'lingua', 'intestazioni', 'mancanze'].includes(k))
         .filter(([, v]) => v !== null && !(Array.isArray(v) && v.length === 0))
         .map(([k]) => k);
     const ingredienti = comp({ formato: 'ingredienti', lotto: 'M1' });
@@ -613,5 +614,175 @@ describe('etichetta multilingua (F-311)', () => {
     expect(comeTesto(e.ingredienti)).toContain('Weichweizenmehl Type 00 (*Gluten*)');
     expect(e.data?.dicitura).toBe('Zu verbrauchen bis');
     expect(e.intestazioni.ingredienti).toBe('Zutaten:');
+  });
+});
+
+describe('Regno Unito e Svizzera (F-337)', () => {
+  const ricette = new Map([
+    ['m', ricetta('Mozzarella', [riga(980, 'g', 'mozzarella'), riga(20, 'g', 'sale')])],
+  ]);
+  const dati: DatiEtichetta = {
+    ...ETICHETTA_VUOTA,
+    denominazione: 'Mozzarella',
+    quantitaNetta: 250,
+    unitaQuantita: 'g',
+    tipoData: 'scadenza',
+    giorniDurata: 5,
+    conservazione: 'Conservare tra 0 e 4 °C.',
+    operatore: 'Caseificio Esempio, Verona',
+    mostraNutrizione: false,
+  };
+  const traduzione = (lingua: 'en' | 'de' | 'fr'): TraduzioniEtichetta => ({
+    lingua,
+    ricette: new Map([['m', { nome: 'Mozzarella', conservazione: '0–4 °C', istruzioniUso: null }]]),
+    materie: new Map([
+      ['mozzarella', 'Mozzarella'],
+      ['sale', 'X'],
+    ]),
+  });
+  const comp = (
+    d: Partial<DatiEtichetta>,
+    stampa: Parameters<typeof componiEtichetta>[4],
+    t?: TraduzioniEtichetta,
+  ) =>
+    componiEtichetta(
+      'm',
+      ricette,
+      materie,
+      { ...dati, ...d },
+      { lotto: 'A1', dataProduzione: '2026-12-10', ...stampa },
+      t,
+    );
+
+  it('Unione europea: i dati degli altri paesi non compaiono e non si chiedono', () => {
+    const e = comp(
+      {
+        stabilimento: 'Verona',
+        importatoreUk: 'Esempio Ltd',
+        paeseProduzione: 'IT',
+        origineIngredienti: 'latte: Italia',
+        contaminazioni: ['soia'],
+      },
+      {},
+    );
+    expect(e).toMatchObject({
+      mercato: 'ue',
+      importatore: null,
+      produzione: null,
+      origineIngredienti: null,
+      tracce: null,
+      mancanze: [],
+    });
+  });
+
+  it('Regno Unito: importatore accanto all’operatore, stabilimento italiano no', () => {
+    const uk = { mercato: 'uk', lingua: 'en' } as const;
+    expect(comp({}, uk, traduzione('en')).mancanze).toEqual(['importatore_uk']);
+    const e = comp(
+      { importatoreUk: 'Esempio Ltd, London', stabilimento: 'Verona', paeseProduzione: 'IT' },
+      uk,
+      traduzione('en'),
+    );
+    expect(e).toMatchObject({
+      mancanze: [],
+      stabilimento: null,
+      produzione: null,
+      importatore: { voce: 'Imported by:', testo: 'Esempio Ltd, London' },
+    });
+  });
+
+  it('Svizzera: paese di produzione nella lingua, per i trasformati anche «UE»', () => {
+    const voce = (lingua: 'it' | 'de' | 'fr', paeseProduzione: 'IT' | 'EU') =>
+      comp(
+        { paeseProduzione, contaminazioni: [] },
+        { mercato: 'ch', lingua },
+        lingua === 'it' ? undefined : traduzione(lingua),
+      ).produzione;
+    expect(voce('it', 'IT')).toEqual({ voce: 'Paese di produzione:', testo: 'Italia' });
+    expect(voce('de', 'IT')).toEqual({ voce: 'Produktionsland:', testo: 'Italien' });
+    expect(voce('fr', 'IT')).toEqual({ voce: 'Pays de production :', testo: 'Italie' });
+    expect(voce('it', 'EU')?.testo).toBe('UE');
+    expect(voce('de', 'EU')?.testo).toBe('EU');
+  });
+
+  it('Svizzera: segnala paese e contaminazioni da valutare, non lo stabilimento', () => {
+    expect(comp({}, { mercato: 'ch' }).mancanze).toEqual(['paese_produzione', 'contaminazioni']);
+    const e = comp({ paeseProduzione: 'IT', contaminazioni: [] }, { mercato: 'ch' });
+    expect(e.mancanze).toEqual([]);
+    expect(e.tracce).toBeNull();
+  });
+
+  it('Svizzera: «Può contenere» con le contaminazioni sopra soglia, mai gli ingredienti', () => {
+    const base = { paeseProduzione: 'IT' } as const;
+    const sopra = comp({ ...base, contaminazioni: ['soia', 'latte'] }, { mercato: 'ch' });
+    expect(sopra.tracce).toMatch(/^Può contenere/);
+    expect(sopra.tracce).toContain('soia');
+    expect(sopra.tracce).not.toContain('latte');
+    // Le tracce delle schede sotto soglia sono facoltative: si aggiungono solo se richieste.
+    expect(sopra.tracce).not.toContain('guscio');
+    const tutte = comp(
+      { ...base, contaminazioni: ['soia'], mostraTracce: true },
+      { mercato: 'ch' },
+    );
+    expect(tutte.tracce).toContain('soia');
+    expect(tutte.tracce).toContain('guscio');
+    expect(
+      comp({ ...base, contaminazioni: ['soia'] }, { mercato: 'ch', formato: 'minima' }).tracce,
+    ).toBe(sopra.tracce);
+  });
+
+  it('Svizzera: l’origine degli ingredienti non è tradotta, in tedesco e francese si segnala', () => {
+    const d = {
+      paeseProduzione: 'IT',
+      contaminazioni: [],
+      origineIngredienti: 'latte: Italia',
+    } as const;
+    const it_ = comp({ ...d, contaminazioni: [] }, { mercato: 'ch' });
+    expect(it_.origineIngredienti).toEqual({
+      voce: 'Origine degli ingredienti:',
+      testo: 'latte: Italia',
+    });
+    expect(it_.mancanze).toEqual([]);
+    const de = comp(
+      { ...d, contaminazioni: [] },
+      { mercato: 'ch', lingua: 'de' },
+      traduzione('de'),
+    );
+    expect(de.origineIngredienti?.voce).toBe('Herkunft der Zutaten:');
+    expect(de.mancanze).toEqual(['traduzione']);
+  });
+
+  it('lingue e formati ammessi per paese', () => {
+    expect(erroreMercato({})).toBeNull();
+    expect(erroreMercato({ lingua: 'es' })).toBeNull();
+    expect(erroreMercato({ mercato: 'uk' })).toBe('lingua');
+    expect(erroreMercato({ mercato: 'uk', lingua: 'en' })).toBeNull();
+    expect(erroreMercato({ mercato: 'ch' })).toBeNull();
+    expect(erroreMercato({ mercato: 'ch', lingua: 'en' })).toBe('lingua');
+    expect(erroreMercato({ mercato: 'ch', formato: 'sfuso' })).toBe('formato');
+    expect(erroreMercato({ mercato: 'ue', formato: 'sfuso' })).toBeNull();
+  });
+
+  it('campi assenti nella richiesta: restano quelli salvati, la lista vuota vale come valutata', () => {
+    const salvati: DatiEtichetta = {
+      ...ETICHETTA_VUOTA,
+      importatoreUk: 'Esempio Ltd',
+      paeseProduzione: 'IT',
+      contaminazioni: ['soia'],
+    };
+    const vecchia = {
+      ...ETICHETTA_VUOTA,
+      importatoreUk: undefined,
+      paeseProduzione: undefined,
+      origineIngredienti: undefined,
+      contaminazioni: undefined,
+    };
+    expect(completaDatiEtichetta(schemaDatiEtichetta.parse(vecchia), salvati)).toEqual(salvati);
+    expect(
+      completaDatiEtichetta({ ...vecchia, contaminazioni: [] }, salvati).contaminazioni,
+    ).toEqual([]);
+    expect(
+      schemaDatiEtichetta.safeParse({ ...ETICHETTA_VUOTA, paeseProduzione: 'ZZ' }).success,
+    ).toBe(false);
   });
 });

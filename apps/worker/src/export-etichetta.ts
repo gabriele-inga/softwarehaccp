@@ -25,7 +25,7 @@ import {
   formatoAdattabile,
   impaginaEtichette,
   MISURE_FORMATO_ETICHETTA,
-  ordineCompleto,
+  ordineDiStampa,
   scalaValida,
   schemaParametriEtichetta,
   schemaParametriStampaEtichette,
@@ -55,6 +55,7 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
       dataProduzione: p.dataProduzione,
       formato: p.formato ?? 'completo',
       codice: p.codice ?? 'nessuno',
+      mercato: p.mercato ?? 'ue',
       ...(p.pesoNettoG ? { pesoNettoG: p.pesoNettoG } : {}),
       ...(p.prezzoKg !== null && p.prezzoKg !== undefined ? { prezzoKg: p.prezzoKg } : {}),
     },
@@ -62,7 +63,10 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
   );
   // F-308: impaginazione dell'azienda (standard se non salvata).
   const l = await leggiLayoutEtichetta(tx);
-  const layout = { ordine: ordineCompleto(l?.ordine ?? null), scala: scalaValida(l?.scala) };
+  const layout = {
+    ordine: ordineDiStampa(l?.ordine ?? null, e.mercato),
+    scala: scalaValida(l?.scala),
+  };
   return {
     ...e,
     mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]),

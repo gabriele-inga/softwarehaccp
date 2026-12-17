@@ -139,6 +139,53 @@ describe('etichetta di prodotto', () => {
     );
   });
 
+  it('F-337: per la Svizzera paese, contaminazioni dopo gli ingredienti; per il Regno Unito importatore', async () => {
+    const tenantId = randomUUID();
+    const pane = randomUUID();
+    const farina = randomUUID();
+    await admin`insert into tenant (id, ragione_sociale) values (${tenantId}, 'Forno')`;
+    await admin`insert into materia_prima (id, tenant_id, nome) values (${farina}, ${tenantId}, 'Farina di frumento')`;
+    await admin`insert into materia_prima_scheda (tenant_id, materia_prima_id, allergeni, tracce)
+      values (${tenantId}, ${farina}, ${['glutine']}, ${[]})`;
+    await admin`insert into ricetta (id, tenant_id, nome, tipo) values (${pane}, ${tenantId}, 'Pane', 'prodotto')`;
+    await admin`insert into ricetta_ingrediente (tenant_id, ricetta_id, posizione, materia_prima_id, quantita, unita)
+      values (${tenantId}, ${pane}, 0, ${farina}, 500, 'g')`;
+    await admin`insert into etichetta_prodotto (tenant_id, ricetta_id, denominazione, operatore, mostra_nutrizione,
+        importatore_uk, paese_produzione, origine_ingredienti, contaminazioni)
+      values (${tenantId}, ${pane}, 'Pane', 'Forno Esempio', false,
+        'Esempio Ltd, London', 'IT', 'farina: Germania', ${['soia']})`;
+    await admin`insert into layout_etichetta (tenant_id, ordine, scala)
+      values (${tenantId}, ${['tracce', 'lotto', 'denominazione', 'ingredienti']}, 100)`;
+    const per = (mercato: 'ue' | 'uk' | 'ch', lingua: 'it' | 'en') =>
+      withTenant(conn.db, contestoSistema(tenantId), (tx) =>
+        datiEtichetta(tx, { ricettaId: pane, lotto: 'P1', dataProduzione: null, mercato, lingua }),
+      );
+    const ch = await per('ch', 'it');
+    expect(ch).toMatchObject({
+      mercato: 'ch',
+      produzione: { voce: 'Paese di produzione:', testo: 'Italia' },
+      origineIngredienti: { voce: 'Origine degli ingredienti:', testo: 'farina: Germania' },
+      importatore: null,
+    });
+    expect(ch.tracce).toContain('soia');
+    expect(ch.layout?.ordine.slice(0, 5)).toEqual([
+      'lotto',
+      'denominazione',
+      'ingredienti',
+      'contiene',
+      'tracce',
+    ]);
+    const uk = await per('uk', 'en');
+    expect(uk).toMatchObject({
+      importatore: { voce: 'Imported by:', testo: 'Esempio Ltd, London' },
+      produzione: null,
+      tracce: null,
+    });
+    const ue = await per('ue', 'it');
+    expect(ue).toMatchObject({ importatore: null, produzione: null, tracce: null });
+    expect(ue.layout?.ordine[0]).toBe('tracce');
+  });
+
   it('F-307: copie sul foglio del registro; misure dei formati uguali nei modelli PDF', async () => {
     for (const [formato, m] of Object.entries(MISURE_FORMATO_ETICHETTA)) {
       const pdf = FORMATI_ETICHETTA_PDF[formato as keyof typeof FORMATI_ETICHETTA_PDF];

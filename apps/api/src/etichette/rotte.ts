@@ -41,6 +41,7 @@ import {
   type LinguaTraduzione,
   type TraduzioniProdotto,
   costruisciGrafo,
+  erroreMercato,
   MERCATI_EXPORT,
   datiEtichettaDaRiga,
   etichettaPubblica,
@@ -143,6 +144,25 @@ async function traduzioniProdotto(
   };
 }
 
+/** F-337: 422 se la lingua o il modello non vanno bene per il paese di vendita. */
+export function richiediMercato(
+  stampa: Pick<StampaEtichetta, 'mercato' | 'lingua' | 'formato'>,
+): void {
+  const errore = erroreMercato(stampa);
+  if (errore === 'lingua')
+    throw new ErroreApi(
+      422,
+      'LINGUA_NON_AMMESSA',
+      'Per il Regno Unito l’etichetta è in inglese, per la Svizzera in italiano, tedesco o francese',
+    );
+  if (errore === 'formato')
+    throw new ErroreApi(
+      422,
+      'FORMATO_NON_AMMESSO',
+      'Il cartello dello sfuso e il peso variabile in euro valgono solo per l’Unione europea',
+    );
+}
+
 const puoCompilare = (ctx: ContestoRichiesta) => can(ctx, 'config_registri', 'scrittura');
 
 /** Dati salvati, righe selezionabili per il QUID e anteprima composta. */
@@ -154,6 +174,7 @@ export async function etichettaDi(
   conProposte: boolean,
   dati?: DatiEtichetta,
 ): Promise<EtichettaProdotto> {
+  richiediMercato(stampa);
   const riga = await leggiEtichettaProdotto(tx, ricettaId);
   const d = dati ?? datiEtichettaDaRiga(riga);
   const grafo = await datiGrafoRicette(tx);
