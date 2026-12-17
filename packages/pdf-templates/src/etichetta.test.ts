@@ -142,6 +142,13 @@ describe('formati dell’etichetta (F-305)', () => {
       new Date(),
     );
     expect(retro.html).not.toContain('<h1>');
+    expect(retro.intestazione).toContain('Etichetta – retro');
+    const lotto = pdfEtichetta(
+      { azienda: 'C' },
+      { ...base, formato: 'lotto_data', denominazione: null },
+      new Date(),
+    );
+    expect(lotto.intestazione).toContain('Etichetta – solo lotto e data');
     expect(retro.html).toContain('nello stesso campo visivo');
   });
 
@@ -187,6 +194,48 @@ describe('formati dell’etichetta (F-305)', () => {
       '<strong>Codice non generato:</strong> 9520123456789',
     );
     expect(pdfEtichetta({ azienda: 'C' }, base, new Date()).html).not.toContain('<svg');
+  });
+
+  it('F-336: misure del supporto, carattere adattato, nutrizione in riga e note', () => {
+    const adattamento = {
+      larghezzaMm: 58,
+      altezzaMm: 40,
+      margineMm: 1.5,
+      pt: 6.8,
+      titoloPt: 8.5,
+      nutrizioneInRiga: true,
+    };
+    const dati = {
+      ...base,
+      formato: 'su_misura' as const,
+      nutrizione: {
+        riferimento: '100 g',
+        righe: [
+          { nome: 'Grassi', valore: '2 g', diCui: false },
+          { nome: 'di cui acidi grassi saturi', valore: '0,2 g', diCui: true },
+        ],
+      },
+      adattamento,
+    };
+    const d = pdfEtichetta({ azienda: 'Forno' }, dati, new Date());
+    expect(d.html).toContain('width: 58mm');
+    expect(d.html).toContain('height: 40mm');
+    expect(d.html).toContain('font-size: 6.8pt');
+    expect(d.html).toContain(
+      'Dichiarazione nutrizionale per 100 g:</span> Grassi 2 g; di cui acidi grassi saturi 0,2 g.</p>',
+    );
+    expect(d.html).not.toContain('<table class="nutr">');
+    expect(d.html).toContain('completa su misura, 58 × 40 mm, carattere 6,8 pt');
+    expect(d.html).toContain('art. 34 par. 2');
+    // Il worker controlla che nulla esca dal riquadro; gli altri formati si allungano.
+    expect(d.nonTagliare).toBe('.etichetta');
+    expect(pdfEtichetta({ azienda: 'Forno' }, base, new Date()).nonTagliare).toBeUndefined();
+    const solo = pdfEtichetta(
+      { azienda: 'Forno' },
+      { ...base, formato: 'lotto_data', denominazione: null },
+      new Date(),
+    );
+    expect(solo.html).toContain('Riporta solo la data e il lotto');
   });
 
   it('F-307: copie sul foglio nella misura del formato, senza intestazione', () => {

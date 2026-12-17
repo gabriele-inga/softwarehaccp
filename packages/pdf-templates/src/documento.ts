@@ -59,6 +59,11 @@ export interface DocumentoPdf {
   anteprima: () => string;
   /** F-307: fogli di etichette, senza intestazione né piè di pagina (pagina tutta utile). */
   senzaIntestazione?: boolean;
+  /**
+   * F-336: selettore degli elementi con misure fisse il cui testo deve starci per intero: se
+   * qualcosa uscirebbe dal riquadro il worker non produce il PDF.
+   */
+  nonTagliare?: string;
 }
 
 const STILE = `

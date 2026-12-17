@@ -107,7 +107,8 @@ const vuoti = {
 const TOKEN = 'ab'.repeat(32);
 let pubblicaFinta: { token: string; dal: string } | null = null;
 let salvataFinta = false;
-const etichetta = (lotto: string | null) => ({
+let vuotaFinta = false;
+const etichetta = (lotto: string | null, formato = 'completo') => ({
   ricettaId: PANE,
   dati: vuoti,
   salvata: salvataFinta,
@@ -115,7 +116,7 @@ const etichetta = (lotto: string | null) => ({
   righe: [{ id: FARINA, nome: 'Farina di frumento', tipo: 'materia' }],
   proposte: { stabilimenti: ['Via Roma 1, 37100 Verona (VR)'], riconoscimenti: ['X 0000'] },
   anteprima: {
-    formato: 'completo',
+    formato,
     lingua: 'it',
     intestazioni: {
       ingredienti: 'Ingredienti:',
@@ -141,6 +142,9 @@ const etichetta = (lotto: string | null) => ({
     marchio: { paese: 'IT', numero: 'X 0000' },
     origine: null,
     nutrizione: null,
+    ...(vuotaFinta
+      ? { denominazione: null, ingredienti: [], stabilimento: null, marchio: null }
+      : {}),
     mancanze: ['denominazione', 'quantita_netta', 'data', 'operatore'],
   },
 });
@@ -223,8 +227,11 @@ function rispondi() {
       return Promise.resolve(json({ stampa: stampeFinte[0], export: esportazione }, 202));
     }
     if (k.startsWith(`GET /ricette/${PANE}/etichetta`)) {
-      const lotto = new URL(String(url), 'http://x').searchParams.get('lotto');
-      return Promise.resolve(json(etichetta(lotto ? `L ${lotto}` : null)));
+      const q = new URL(String(url), 'http://x').searchParams;
+      const lotto = q.get('lotto');
+      return Promise.resolve(
+        json(etichetta(lotto ? `L ${lotto}` : null, q.get('formato') ?? 'completo')),
+      );
     }
     const mappa: Record<string, () => Response> = {
       'GET /me': () => json(me),
@@ -267,6 +274,7 @@ beforeEach(() => {
   richieste = [];
   pubblicaFinta = null;
   salvataFinta = false;
+  vuotaFinta = false;
   stampeFinte = [];
 });
 
@@ -393,6 +401,73 @@ describe('etichetta del prodotto (F-304)', () => {
     expect(screen.getByRole('button', { name: 'Disattiva la pagina pubblica' })).toBeDefined();
   });
 
+  it('F-336: il modello su misura si adatta, dice che cosa resta fuori e chiede il PDF', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    await screen.findByRole('heading', { name: 'Etichetta di Pane' });
+    expect(screen.queryByLabelText('Larghezza (mm)')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'su_misura' } });
+    const larghezza = await screen.findByLabelText<HTMLInputElement>('Larghezza (mm)');
+    const altezza = screen.getByLabelText<HTMLInputElement>('Altezza (mm)');
+    expect([larghezza.value, altezza.value]).toEqual(['100', '100']);
+    expect(await screen.findByText(/^Carattere: 9 pt\./)).toBeDefined();
+    // L'anteprima ha le misure vere.
+    const vera = screen.getByRole('group', { name: 'Etichetta a misura vera' });
+    expect(vera.querySelector<HTMLElement>('[lang=it]')?.style.width).toBe('100mm');
+    // Anche le etichette piccole (70 × 37 mm) ora bastano.
+    expect(
+      Array.from(screen.getByLabelText<HTMLSelectElement>('Formato di stampa').options).map(
+        (o) => o.text,
+      ),
+    ).toContain('A4 piccole');
+
+    const pdf = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Scarica l’etichetta in PDF' });
+    fireEvent.change(larghezza, { target: { value: '30' } });
+    fireEvent.change(altezza, { target: { value: '15' } });
+    const avviso = await screen.findByText(/Non ci sta nemmeno con il carattere minimo \(6,6 pt/);
+    expect(avviso.textContent).toContain('Sede dello stabilimento, Marchio di identificazione');
+    expect(pdf().disabled).toBe(true);
+    fireEvent.change(larghezza, { target: { value: '5' } });
+    expect(await screen.findByText(/Da 15 a 180 mm di larghezza/)).toBeDefined();
+    expect(pdf().disabled).toBe(true);
+
+    fireEvent.change(larghezza, { target: { value: '62,5' } });
+    fireEvent.change(altezza, { target: { value: '50' } });
+    fireEvent.click(screen.getByLabelText('Confezione con la faccia più grande sotto 80 cm²'));
+    fireEvent.click(pdf());
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === 'POST /export')?.corpo).toMatchObject({
+        tipo: 'etichetta_prodotto',
+        formato: 'su_misura',
+        larghezzaMm: 62.5,
+        altezzaMm: 50,
+        confezionePiccola: true,
+      });
+    });
+    // I modelli parziali ricordano che il resto deve stare sulla confezione.
+    fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'ingredienti' } });
+    expect(await screen.findByText(/Riporta solo questa parte/)).toBeDefined();
+    expect(screen.queryByLabelText('Codice da stampare')).toBeNull();
+  });
+
+  it('F-336: un modello ancora senza dati non si stampa', async () => {
+    vuotaFinta = true;
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
+    await screen.findByRole('heading', { name: 'Etichetta di Pane' });
+    fireEvent.change(screen.getByLabelText('Formato'), { target: { value: 'nutrizione' } });
+    // Accanto alle misure e al posto del modulo per fogli e rotoli.
+    await waitFor(() => {
+      expect(screen.getAllByText(/non c’è ancora niente da stampare/)).toHaveLength(2);
+    });
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Scarica l’etichetta in PDF' })
+        .disabled,
+    ).toBe(true);
+    expect(screen.queryByLabelText('Formato di stampa')).toBeNull();
+  });
+
   it('F-307: stampa su fogli con il formato adatto, registro e ristampa', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/ricette/${PANE}/etichetta`);
@@ -430,7 +505,7 @@ describe('etichetta del prodotto (F-304)', () => {
     });
     expect(await screen.findByRole('button', { name: 'Apri il PDF' })).toBeDefined();
     expect(
-      await screen.findByText(/6 etichette · A4 4 etichette · lotto P1 · Giulia/),
+      await screen.findByText(/6 etichette · A4 4 etichette · completa · lotto P1 · Giulia/),
     ).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: /^Ristampa le etichette del/ }));

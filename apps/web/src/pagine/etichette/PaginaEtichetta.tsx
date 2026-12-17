@@ -2,14 +2,17 @@ import {
   FORMATI_ETICHETTA,
   LINGUE_ETICHETTA,
   LAYOUT_STANDARD,
-  type BloccoEtichetta,
-  type LayoutEtichetta,
+  adattaEtichetta,
+  etichettaVuota,
+  FORMATI_SENZA_CODICE,
+  formatoAdattabile,
+  LIMITI_MISURE_ETICHETTA,
+  MISURE_FORMATO_ETICHETTA,
   gtinValido,
   TIPI_CODICE_ETICHETTA,
   TIPI_DATA_ETICHETTA,
   UNITA_QUANTITA_NETTA,
   type DatiEtichetta,
-  type EtichettaComposta,
   type FormatoEtichetta,
   type LinguaEtichetta,
   type StampaEtichetta,
@@ -17,7 +20,6 @@ import {
   type TipoDataEtichetta,
   dataLocale,
   DENSITA_MAX,
-  SIGLA_UNIONE,
   type BaseNutrizione,
   type PaeseMarchio,
 } from '@haccp/shared';
@@ -34,7 +36,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { FileText, Globe, Languages, ListOrdered } from 'lucide-react';
-import { Fragment, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   queryEtichetta,
@@ -53,6 +55,8 @@ import { AzioniPagina } from '../../componenti/elenco/AzioniPagina.js';
 import { useEsportaPdf } from '../../componenti/elenco/useEsportaPdf.js';
 import { AvvisoOk } from '../accesso/comune.js';
 import { useCollegamentiRicetta } from '../ricette/collegamenti.js';
+import { Anteprima } from './Anteprima.js';
+import { CampiMisure } from './CampiMisure.js';
 import { CampiBaseNutrizione, CampiStabilimento } from './CampiStabilimento.js';
 import { StampeEtichetta } from './StampeEtichetta.js';
 
@@ -66,6 +70,18 @@ function numero(testo: string): number | null {
 const testoDi = (n: number | null) => (n === null ? '' : String(n).replace('.', ','));
 // F-334: il giorno di oggi in Italia, non in UTC (tra mezzanotte e l'una/le due cambia).
 const oggi = () => dataLocale(new Date());
+
+/** Misure scritte a mano, `null` se fuori dai limiti del foglio. */
+function misureValide(larghezza: string, altezza: string) {
+  const l = numero(larghezza);
+  const a = numero(altezza);
+  const L = LIMITI_MISURE_ETICHETTA;
+  const dentro = (n: number | null, max: number): n is number =>
+    n !== null && Number.isFinite(n) && n >= L.minMm && n <= max;
+  return dentro(l, L.larghezzaMaxMm) && dentro(a, L.altezzaMaxMm)
+    ? { larghezzaMm: l, altezzaMm: a }
+    : null;
+}
 
 /**
  * F-304: etichetta UE del prodotto: dati compilati dall'operatore (nessuna durata predefinita),
@@ -82,14 +98,16 @@ export function PaginaEtichetta() {
     prezzoKg: '',
     codice: 'nessuno' as TipoCodiceEtichetta,
     lingua: 'it' as LinguaEtichetta,
+    larghezza: '',
+    altezza: '',
+    confezionePiccola: false,
   });
   // Parametri validi della stampa: i numeri errati non si inviano.
   const peso = numero(stampa.pesoNetto);
   const prezzo = numero(stampa.prezzoKg);
   const conPeso = stampa.formato === 'peso_variabile';
   const conPrezzo = conPeso || stampa.formato === 'sfuso';
-  // Il cartello dello sfuso non porta codici (F-306).
-  const conCodice = stampa.formato !== 'sfuso';
+  const conCodice = !FORMATI_SENZA_CODICE.includes(stampa.formato);
   const parametri: StampaEtichetta & { lotto?: string; dataProduzione?: string } = {
     formato: stampa.formato,
     ...(stampa.lingua !== 'it' ? { lingua: stampa.lingua } : {}),
@@ -113,6 +131,22 @@ export function PaginaEtichetta() {
   );
   const pdf = useEsportaPdf(tenantId);
   const collegamenti = useCollegamentiRicetta(tenantId);
+  // F-336: i modelli che si adattano prendono le misure del supporto.
+  const opzioni = {
+    ordine: (layout.data ?? LAYOUT_STANDARD).ordine,
+    scala: (layout.data ?? LAYOUT_STANDARD).scala,
+    confezionePiccola: stampa.confezionePiccola,
+  };
+  const adattabile = formatoAdattabile(stampa.formato);
+  const misure = adattabile ? misureValide(stampa.larghezza, stampa.altezza) : null;
+  // Cambiando formato resta per un attimo l'anteprima precedente: si aspetta quella nuova.
+  const anteprima = etichetta.data?.anteprima;
+  const esito = !misure
+    ? null
+    : anteprima?.formato === stampa.formato
+      ? adattaEtichetta(anteprima, misure, opzioni)
+      : undefined;
+  const vuota = anteprima ? etichettaVuota(anteprima) : false;
   const nonProdotto =
     etichetta.error instanceof ErroreApi && etichetta.error.codice === 'NON_PRODOTTO';
   return (
@@ -175,10 +209,15 @@ export function PaginaEtichetta() {
               ]}
             >
               <Pulsante
-                disabled={pdf.inCorso}
+                disabled={pdf.inCorso || (adattabile && (vuota || !esito?.entra))}
                 onClick={() => {
                   pdf.chiedi(
-                    { tipo: 'etichetta_prodotto', ricettaId, ...parametri },
+                    {
+                      tipo: 'etichetta_prodotto',
+                      ricettaId,
+                      ...parametri,
+                      ...(misure ? { ...misure, confezionePiccola: stampa.confezionePiccola } : {}),
+                    },
                     t('titolo', { nome: ricetta.data?.nome ?? '' }),
                   );
                 }}
@@ -208,13 +247,19 @@ export function PaginaEtichetta() {
               {t('stampa')}
             </h2>
             <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1 sm:col-span-2">
                 <span className="font-medium md:text-sm">{t('formato')}</span>
                 <Selezione
                   value={stampa.formato}
                   onChange={(e) => {
                     const formato = e.target.value as FormatoEtichetta;
-                    setStampa((s) => ({ ...s, formato }));
+                    const base = MISURE_FORMATO_ETICHETTA[formato];
+                    setStampa((s) => ({
+                      ...s,
+                      formato,
+                      larghezza: testoDi(base.larghezzaMm),
+                      altezza: testoDi(base.altezzaMm),
+                    }));
                   }}
                 >
                   {FORMATI_ETICHETTA.map((f) => (
@@ -300,7 +345,22 @@ export function PaginaEtichetta() {
                 {t('errori.numero')}
               </p>
             ) : null}
-            <Anteprima e={etichetta.data.anteprima} layout={layout.data ?? LAYOUT_STANDARD} />
+            {adattabile ? (
+              <CampiMisure
+                formato={stampa.formato}
+                valori={stampa}
+                esito={esito}
+                vuota={vuota}
+                onCambia={(nuovi) => {
+                  setStampa((s) => ({ ...s, ...nuovi }));
+                }}
+              />
+            ) : null}
+            <Anteprima
+              e={etichetta.data.anteprima}
+              layout={layout.data ?? LAYOUT_STANDARD}
+              adattamento={esito?.entra ? esito.adattamento : undefined}
+            />
           </section>
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1">
             <ModuloEtichetta
@@ -318,6 +378,8 @@ export function PaginaEtichetta() {
               tenantId={tenantId}
               ricettaId={ricettaId}
               parametri={parametri}
+              etichetta={etichetta.data.anteprima}
+              opzioni={opzioni}
               puoStampare={['scrittura', 'gestione'].includes(
                 contesto.data?.permessi.export.livello ?? 'nessuno',
               )}
@@ -335,100 +397,6 @@ export function PaginaEtichetta() {
         </div>
       ) : null}
     </ContenitorePagina>
-  );
-}
-
-function Anteprima({ e, layout }: { e: EtichettaComposta; layout: LayoutEtichetta }) {
-  const { t } = useTranslation('etichette');
-  const riga = (x: string | null) => (x ? <p>{x}</p> : null);
-  // F-308: stessi blocchi del PDF, nell'ordine dell'azienda.
-  const blocchi: Record<BloccoEtichetta, ReactNode> = {
-    denominazione: e.denominazione ? (
-      <p className="text-[1.15em] font-semibold">{e.denominazione}</p>
-    ) : null,
-    ingredienti:
-      e.ingredienti.length > 0 ? (
-        <p>
-          <strong>{e.intestazioni.ingredienti}</strong>{' '}
-          {e.ingredienti.map((s, k) => (s.evidenza ? <strong key={k}>{s.testo}</strong> : s.testo))}
-        </p>
-      ) : null,
-    contiene: e.contiene ? (
-      <p>
-        <strong>{e.contiene}</strong>
-      </p>
-    ) : null,
-    tracce: riga(e.tracce),
-    nutrizione: e.nutrizione ? (
-      <table className="my-1 border-collapse text-left">
-        <caption className="text-left font-medium">{e.intestazioni.nutrizione}</caption>
-        <tbody>
-          {e.nutrizione.righe.map((r) => (
-            <tr key={r.nome}>
-              <th scope="row" className={`border px-1 font-normal ${r.diCui ? 'pl-4' : ''}`}>
-                {r.nome}
-              </th>
-              <td className="border px-1">{r.valore}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    ) : null,
-    quantitaNetta: riga(e.quantitaNetta),
-    prezzo: riga(
-      e.prezzo
-        ? [
-            t('prezzoAlKg', { prezzo: e.prezzo.perKg }),
-            e.prezzo.totale ? t('prezzoTotale', { prezzo: e.prezzo.totale }) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        : null,
-    ),
-    data: riga(e.data ? `${e.data.dicitura} ${e.data.valore}` : null),
-    conservazione: riga(e.conservazione),
-    istruzioniUso: riga(e.istruzioniUso),
-    lotto: riga(e.lotto),
-    origine: riga(e.origine),
-    operatore: riga(e.operatore),
-    stabilimento: riga(
-      e.stabilimento ? t('stabilimentoInEtichetta', { testo: e.stabilimento }) : null,
-    ),
-    marchio: e.marchio ? (
-      <p className="my-1 flex min-w-20 flex-col items-center self-start rounded-[50%] border border-current px-4 py-1 text-[0.85em] leading-tight whitespace-nowrap">
-        <span>{e.marchio.paese}</span>
-        <span>{e.marchio.numero}</span>
-        <span>{SIGLA_UNIONE}</span>
-      </p>
-    ) : null,
-    codice: e.codice ? (
-      <p className="mt-1 break-all font-mono text-[0.85em]">
-        <span className="font-sans font-medium">{t(`codici.${e.codice.tipo}`)}:</span>{' '}
-        {e.codice.testo}
-        <span className="block font-sans text-neutro-700">{t('codiceNelPdf')}</span>
-      </p>
-    ) : null,
-  };
-  return (
-    <section
-      className="flex max-w-md flex-col gap-1 rounded-md border border-dashed border-neutro-700 bg-superficie p-3 tema-chiaro"
-      style={{ fontSize: `${String((0.875 * layout.scala) / 100)}rem` }}
-      aria-labelledby="anteprima-etichetta"
-    >
-      <h3 id="anteprima-etichetta" className="sr-only">
-        {t('anteprima')}
-      </h3>
-      <div lang={e.lingua} className="flex flex-col gap-1">
-        {layout.ordine.map((b) => (
-          <Fragment key={b}>{blocchi[b]}</Fragment>
-        ))}
-      </div>
-      {e.mancanze.length > 0 ? (
-        <p className="mt-2 font-medium text-stato-attenzione">
-          {t('mancano')} {e.mancanze.map((m) => t(`mancanze.${m}`)).join('; ')}
-        </p>
-      ) : null}
-    </section>
   );
 }
 

@@ -184,13 +184,26 @@ export const ETICHETTA_VUOTA: DatiEtichetta = {
  */
 export const FORMATI_ETICHETTA = [
   'completo',
+  // F-336: completa, ma con le misure del supporto e il carattere che si adatta.
+  'su_misura',
   'retro',
   'piccola',
   'minima',
+  // F-336: solo una parte, per le confezioni che hanno già il resto stampato.
+  'ingredienti',
+  'nutrizione',
+  'lotto_data',
   'sfuso',
   'peso_variabile',
 ] as const;
 export type FormatoEtichetta = (typeof FORMATI_ETICHETTA)[number];
+
+/** Formati che non portano il codice GS1 (F-306, F-336). */
+export const FORMATI_SENZA_CODICE: readonly FormatoEtichetta[] = [
+  'sfuso',
+  'ingredienti',
+  'nutrizione',
+];
 
 /** Limite tecnico del peso alla stampa (100 kg) e del prezzo al kg, non valori normativi. */
 const PESO_MAX_G = 100_000;
@@ -722,12 +735,14 @@ export function componiEtichetta(
     mancanze.add('lotto');
   const perMl = dati.nutrizionePer === '100ml';
   const senzaDensita = perMl && dati.densitaGMl === null;
+  // F-336: chi sceglie il modello dei soli valori li vuole anche se l'etichetta completa non li ha.
+  const vuoleNutrizione = dati.mostraNutrizione || stampa.formato === 'nutrizione';
   const nutrizione =
-    dati.mostraNutrizione && !senzaDensita
+    vuoleNutrizione && !senzaDensita
       ? righeNutrizione(id, ricette, materie, lingua, perMl ? dati.densitaGMl : null)
       : null;
-  if (dati.mostraNutrizione && senzaDensita) mancanze.add('densita');
-  else if (dati.mostraNutrizione && !nutrizione) mancanze.add('nutrizione');
+  if (vuoleNutrizione && senzaDensita) mancanze.add('densita');
+  else if (vuoleNutrizione && !nutrizione) mancanze.add('nutrizione');
 
   const completa: EtichettaComposta = {
     formato: 'completo',
@@ -768,14 +783,14 @@ function giornoData(dati: DatiEtichetta, stampa: StampaEtichetta): string | null
   return d.toISOString().slice(0, 10);
 }
 
-/** F-306: aggiunge il codice GS1 scelto alla stampa (mai sul cartello dello sfuso). */
+/** F-306: aggiunge il codice GS1 scelto alla stampa (mai sui formati che non lo portano). */
 function conCodice(
   e: EtichettaComposta,
   dati: DatiEtichetta,
   stampa: StampaEtichetta,
 ): EtichettaComposta {
   const tipo = stampa.codice ?? 'nessuno';
-  if (tipo === 'nessuno' || e.formato === 'sfuso') return e;
+  if (tipo === 'nessuno' || FORMATI_SENZA_CODICE.includes(e.formato)) return e;
   const gtin = dati.gtin && gtinValido(dati.gtin) ? dati.gtin : null;
   const ean = gtin ? gtinEan13(gtin) : null;
   if (!gtin || (tipo === 'ean13' && !ean))
@@ -815,6 +830,7 @@ const euro = (d: InstanceType<typeof D>) => {
 /** Indicazioni richieste da ciascun formato (le altre mancanze non si segnalano). */
 const MANCANZE_FORMATO: Readonly<Record<FormatoEtichetta, readonly MancanzaEtichetta[]>> = {
   completo: MANCANZE_ETICHETTA,
+  su_misura: MANCANZE_ETICHETTA,
   piccola: MANCANZE_ETICHETTA,
   peso_variabile: MANCANZE_ETICHETTA,
   // Denominazione e quantità netta stanno sul fronte, nello stesso campo visivo.
@@ -830,7 +846,38 @@ const MANCANZE_FORMATO: Readonly<Record<FormatoEtichetta, readonly MancanzaEtich
   ],
   // Art. 19 c. 2 D.Lgs. 231/2017: denominazione, ingredienti con allergeni.
   sfuso: ['denominazione', 'allergeni_non_indicati', 'pesi_non_ricavabili', 'traduzione'],
+  // F-336: il resto è già sulla confezione, si segnala solo ciò che questa etichetta riporta.
+  ingredienti: ['allergeni_non_indicati', 'pesi_non_ricavabili', 'traduzione'],
+  nutrizione: ['nutrizione', 'densita'],
+  lotto_data: ['data', 'lotto', 'gtin', 'lotto_codice'],
 };
+
+/** Etichetta senza indicazioni, da cui partono i formati che ne riportano solo una parte. */
+const SENZA_INDICAZIONI = {
+  denominazione: null,
+  ingredienti: [],
+  contiene: null,
+  tracce: null,
+  quantitaNetta: null,
+  data: null,
+  lotto: null,
+  conservazione: null,
+  istruzioniUso: null,
+  operatore: null,
+  stabilimento: null,
+  marchio: null,
+  origine: null,
+  nutrizione: null,
+  prezzo: null,
+} satisfies Partial<EtichettaComposta>;
+
+/** F-336: un modello parziale senza i suoi dati: non c'è niente da stampare. */
+export const etichettaVuota = (e: EtichettaComposta): boolean =>
+  e.codice === null &&
+  (Object.keys(SENZA_INDICAZIONI) as (keyof typeof SENZA_INDICAZIONI)[]).every((k) => {
+    const v = e[k];
+    return v === null || (Array.isArray(v) && v.length === 0);
+  });
 
 /** Adatta l'etichetta completa al formato scelto (F-305). */
 function perFormato(
@@ -843,8 +890,22 @@ function perFormato(
   let mancanze = e.mancanze.filter((m) => MANCANZE_FORMATO[formato].includes(m));
   switch (formato) {
     case 'completo':
+    case 'su_misura':
     case 'piccola':
       return { ...e, formato, mancanze };
+    case 'ingredienti':
+      return {
+        ...e,
+        ...SENZA_INDICAZIONI,
+        formato,
+        ingredienti: e.ingredienti,
+        tracce: e.tracce,
+        mancanze,
+      };
+    case 'nutrizione':
+      return { ...e, ...SENZA_INDICAZIONI, formato, nutrizione: e.nutrizione, mancanze };
+    case 'lotto_data':
+      return { ...e, ...SENZA_INDICAZIONI, formato, data: e.data, lotto: e.lotto, mancanze };
     case 'retro':
       return { ...e, formato, denominazione: null, quantitaNetta: null, mancanze };
     case 'minima':

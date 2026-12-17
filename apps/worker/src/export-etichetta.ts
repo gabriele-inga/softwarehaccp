@@ -17,17 +17,24 @@ import {
   type Intestazione,
 } from '@haccp/pdf-templates';
 import {
+  adattaEtichetta,
   componiEtichetta,
   costruisciGrafo,
   datiEtichettaDaRiga,
   DESCRIZIONI_MANCANZE_ETICHETTA,
+  formatoAdattabile,
   impaginaEtichette,
+  MISURE_FORMATO_ETICHETTA,
   ordineCompleto,
   scalaValida,
   schemaParametriEtichetta,
   schemaParametriStampaEtichette,
   traduzioniDaRighe,
+  type Adattamento,
+  type BloccoEtichetta,
+  type EtichettaComposta,
 } from '@haccp/shared';
+import { TestoTagliato } from './pdf.js';
 
 export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEtichettaPdf> {
   const p = schemaParametriEtichetta.parse(parametri);
@@ -55,11 +62,49 @@ export async function datiEtichetta(tx: Tx, parametri: unknown): Promise<DatiEti
   );
   // F-308: impaginazione dell'azienda (standard se non salvata).
   const l = await leggiLayoutEtichetta(tx);
+  const layout = { ordine: ordineCompleto(l?.ordine ?? null), scala: scalaValida(l?.scala) };
   return {
     ...e,
     mancanze: e.mancanze.map((m) => DESCRIZIONI_MANCANZE_ETICHETTA[m]),
-    layout: { ordine: ordineCompleto(l?.ordine ?? null), scala: scalaValida(l?.scala) },
+    layout,
+    ...(formatoAdattabile(e.formato)
+      ? { adattamento: adattamentoDi(e, parametri, { ...layout, ...piccola(p) }) }
+      : {}),
   };
+}
+
+const piccola = (p: { confezionePiccola?: boolean | undefined }) => ({
+  confezionePiccola: p.confezionePiccola ?? false,
+});
+
+/**
+ * F-336: misure del supporto (il posto del foglio o del rotolo, quelle scritte a mano o quelle di
+ * partenza del formato) e carattere che ci sta. L'api ha già rifiutato le richieste che non
+ * entrano: qui si arriva solo se i dati sono cambiati dopo.
+ */
+function adattamentoDi(
+  e: EtichettaComposta,
+  parametri: unknown,
+  o: { ordine: BloccoEtichetta[]; scala: number; confezionePiccola: boolean },
+): Adattamento {
+  const p = schemaParametriEtichetta.parse(parametri);
+  const s = schemaParametriStampaEtichette.safeParse(parametri);
+  const base = MISURE_FORMATO_ETICHETTA[e.formato];
+  const esito = adattaEtichetta(
+    e,
+    s.success
+      ? {
+          larghezzaMm: s.data.foglio.etichettaLarghezzaMm,
+          altezzaMm: s.data.foglio.etichettaAltezzaMm,
+        }
+      : {
+          larghezzaMm: p.larghezzaMm ?? base.larghezzaMm,
+          altezzaMm: p.altezzaMm ?? base.altezzaMm,
+        },
+    o,
+  );
+  if (!esito.entra) throw new TestoTagliato();
+  return esito.adattamento;
 }
 
 /**

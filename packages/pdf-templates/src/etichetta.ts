@@ -38,7 +38,16 @@ export function svgCodice(c: CodiceEtichettaPdf): string | null {
 }
 
 export type FormatoEtichettaPdf =
-  'completo' | 'retro' | 'piccola' | 'minima' | 'sfuso' | 'peso_variabile';
+  | 'completo'
+  | 'su_misura'
+  | 'retro'
+  | 'piccola'
+  | 'minima'
+  | 'ingredienti'
+  | 'nutrizione'
+  | 'lotto_data'
+  | 'sfuso'
+  | 'peso_variabile';
 
 /** Larghezza e altezza minima in mm, corpo del carattere in pt, nome del formato. */
 export const FORMATI: Readonly<
@@ -50,6 +59,11 @@ export const FORMATI: Readonly<
   minima: { larghezza: 30, altezza: 30, pt: 6.5, nome: 'confezione sotto 10 cm², 30 × 30 mm' },
   sfuso: { larghezza: 148, altezza: 210, pt: 14, nome: 'cartello per prodotto sfuso, A5' },
   peso_variabile: { larghezza: 100, altezza: 100, pt: 8, nome: 'peso variabile, 100 × 100 mm' },
+  // F-336: misure di partenza; valgono quelle dell'adattamento, se c'è.
+  su_misura: { larghezza: 100, altezza: 100, pt: 9, nome: 'completa su misura' },
+  ingredienti: { larghezza: 70, altezza: 50, pt: 8, nome: 'solo ingredienti e allergeni' },
+  nutrizione: { larghezza: 60, altezza: 50, pt: 8, nome: 'solo valori nutrizionali' },
+  lotto_data: { larghezza: 50, altezza: 25, pt: 10, nome: 'solo lotto e data' },
 };
 
 /** Avvertenze di controllo specifiche del formato (fuori dall'etichetta). */
@@ -61,7 +75,23 @@ const NOTE_FORMATO: Partial<Record<FormatoEtichettaPdf, string>> = {
   piccola: 'Solo per confezioni con superficie maggiore sotto 80 cm² (art. 13 par. 3).',
   sfuso:
     'Cartello per prodotti non preimballati (D.Lgs. 231/2017, art. 19): da tenere in vista vicino al prodotto.',
+  ingredienti:
+    'Riporta solo ingredienti e allergeni: le altre indicazioni devono essere già sulla confezione, con denominazione e quantità netta nello stesso campo visivo (Reg. UE 1169/2011, art. 13 par. 5).',
+  nutrizione:
+    'Riporta solo la dichiarazione nutrizionale: le altre indicazioni devono essere già sulla confezione.',
+  lotto_data:
+    'Riporta solo la data e il lotto: le altre indicazioni devono essere già sulla confezione.',
 };
+
+/** F-336: misure e caratteri scelti per il supporto (calcolo in `@haccp/shared`). */
+export interface AdattamentoPdf {
+  larghezzaMm: number;
+  altezzaMm: number;
+  margineMm: number;
+  pt: number;
+  titoloPt: number;
+  nutrizioneInRiga: boolean;
+}
 
 export interface DatiEtichettaPdf {
   formato?: FormatoEtichettaPdf;
@@ -97,6 +127,8 @@ export interface DatiEtichettaPdf {
    * nell'ordine standard) e corpo del carattere in % di quello del formato (mai sotto 100).
    */
   layout?: { ordine: readonly string[]; scala: number } | null;
+  /** F-336: presente nei formati che prendono le misure del supporto. */
+  adattamento?: AdattamentoPdf | null;
 }
 
 /** Ordine standard dei blocchi (lo stesso di `BLOCCHI_ETICHETTA` in `@haccp/shared`). */
@@ -125,27 +157,56 @@ const riga = (etichetta: string | null, valore: string | null | undefined) =>
     ? `<p>${etichetta ? `<span class="voce">${escapa(etichetta)}</span> ` : ''}${escapa(valore)}</p>`
     : '';
 
+const numeroIt = (n: number) => String(n).replace('.', ',');
+
+/**
+ * F-336: misure esatte del supporto. Il bordo da ritagliare sta fuori dal riquadro e la tabella ha
+ * colonne fisse, così lo spazio per il testo è quello usato nel calcolo.
+ */
+const stileAdattato = (a: AdattamentoPdf) => `
+  .etichetta { height: ${String(a.altezzaMm)}mm; min-height: 0; padding: ${String(a.margineMm)}mm; border: none; outline: 0.3mm dashed #5c574f; }
+  .etichetta h1 { font-size: ${String(a.titoloPt)}pt; }
+  .etichetta table.nutr { table-layout: fixed; }
+  .etichetta table.nutr td:first-child { width: 60%; }`;
+
 /** HTML dell'etichetta (riquadro e stili) e delle note di controllo, per il PDF singolo e il foglio. */
 function htmlEtichetta(d: DatiEtichettaPdf) {
   const formato = d.formato ?? 'completo';
   const base = FORMATI[formato];
   // F-308: si può solo ingrandire (art. 13 par. 2–3 Reg. UE 1169/2011).
   const scala = Math.min(200, Math.max(100, d.layout?.scala ?? 100));
-  const f = { ...base, pt: Math.round(base.pt * scala) / 100 };
+  const a = d.adattamento ?? null;
+  const f = a
+    ? {
+        larghezza: a.larghezzaMm,
+        altezza: a.altezzaMm,
+        pt: a.pt,
+        nome: `${base.nome}, ${numeroIt(a.larghezzaMm)} × ${numeroIt(a.altezzaMm)} mm, carattere ${numeroIt(a.pt)} pt`,
+      }
+    : { ...base, pt: Math.round(base.pt * scala) / 100 };
   const ingredienti =
     d.ingredienti.length > 0
       ? `<p><span class="voce">${escapa(d.intestazioni?.ingredienti ?? 'Ingredienti:')}</span> ${d.ingredienti
           .map((s) => (s.evidenza ? `<strong>${escapa(s.testo)}</strong>` : escapa(s.testo)))
           .join('')}.</p>`
       : '';
-  const nutrizione = d.nutrizione
-    ? `<table class="nutr"><thead><tr><th colspan="2">${escapa(d.intestazioni?.nutrizione ?? `Dichiarazione nutrizionale per ${d.nutrizione.riferimento}`)}</th></tr></thead><tbody>${d.nutrizione.righe
-        .map(
-          (r) =>
-            `<tr><td${r.diCui ? ' class="dicui"' : ''}>${escapa(r.nome)}</td><td>${escapa(r.valore)}</td></tr>`,
-        )
-        .join('')}</tbody></table>`
+  const titoloNutrizione = d.nutrizione
+    ? escapa(
+        d.intestazioni?.nutrizione ?? `Dichiarazione nutrizionale per ${d.nutrizione.riferimento}`,
+      )
     : '';
+  const nutrizione = !d.nutrizione
+    ? ''
+    : a?.nutrizioneInRiga
+      ? `<p><span class="voce">${titoloNutrizione}:</span> ${d.nutrizione.righe
+          .map((r) => escapa(`${r.nome} ${r.valore}`))
+          .join('; ')}.</p>`
+      : `<table class="nutr"><thead><tr><th colspan="2">${titoloNutrizione}</th></tr></thead><tbody>${d.nutrizione.righe
+          .map(
+            (r) =>
+              `<tr><td${r.diCui ? ' class="dicui"' : ''}>${escapa(r.nome)}</td><td>${escapa(r.valore)}</td></tr>`,
+          )
+          .join('')}</tbody></table>`;
   const data = d.data
     ? `<p><span class="voce">${escapa(d.data.dicitura)}</span> ${escapa(d.data.valore)}</p>`
     : '';
@@ -199,23 +260,24 @@ function htmlEtichetta(d: DatiEtichettaPdf) {
   ];
   const stile = `
   .etichetta { width: ${String(f.larghezza)}mm; min-height: ${String(f.altezza)}mm; box-sizing: border-box; border: 0.3mm dashed #5c574f; padding: ${formato === 'minima' ? '1.5' : '3'}mm; font-family: Arial, sans-serif; font-size: ${String(f.pt)}pt; line-height: 1.25; color: #000; overflow-wrap: anywhere; }
-  .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; }
-  .etichetta p { margin: 0 0 1mm; }
+  .etichetta h1 { font-size: ${String(Math.round(f.pt * 1.5))}pt; margin: 0 0 1.5mm; line-height: 1.25; }
+  .etichetta p { margin: 0 0 1mm; line-height: 1.25; }
   .etichetta .voce { font-weight: bold; }
   .etichetta table.nutr { width: 100%; border-collapse: collapse; margin: 1mm 0; font-size: ${String(f.pt)}pt; }
   .etichetta table.nutr th, .etichetta table.nutr td { border: 0.2mm solid #000; padding: 0.4mm 0.8mm; text-align: left; }
   .etichetta table.nutr td.dicui { padding-left: 3mm; }
-  .etichetta .marchio { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; height: 11mm; min-width: 17mm; margin: 0 0 1mm; padding: 0 3mm; border: 0.3mm solid #000; border-radius: 50%; font-size: 7pt; line-height: 1.1; white-space: nowrap; }
+  .etichetta .marchio { display: flex; width: max-content; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; height: 11mm; min-width: 17mm; margin: 0 0 1mm; padding: 0 3mm; border: 0.3mm solid #000; border-radius: 50%; font-size: 7pt; line-height: 1.1; white-space: nowrap; }
   .etichetta .codice { margin-top: 1.5mm; }
   .etichetta .codice svg { display: block; width: 100%; max-width: 45mm; height: auto; }
   .etichetta .codice-digital_link svg { width: 18mm; }
   .etichetta .codice .uri { font-size: 6pt; overflow-wrap: anywhere; }
-  .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }`;
+  .controllo { margin-top: 6mm; font-size: 8pt; color: #5c574f; }${a ? stileAdattato(a) : ''}`;
   const etichetta = `<div class="etichetta formato-${formato}" lang="${escapa(d.lingua ?? 'it')}">
 ${ordine.map((b) => blocchi[b]).join('\n')}
 </div>`;
   const controllo = `<div class="controllo">
 <p>Formato: ${escapa(f.nome)}.${nota ? ` ${escapa(nota)}` : ''}</p>
+${a?.nutrizioneInRiga ? '<p>Dichiarazione nutrizionale in riga perché la tabella non sta in queste misure (Reg. UE 1169/2011, art. 34 par. 2).</p>' : ''}
 ${d.codice ? '<p>Codice GS1: il GTIN è quello inserito dall’operatore; dimensioni e leggibilità del simbolo vanno provate con uno scanner sulla stampante in uso.</p>' : ''}
 ${d.marchio ? '<p>Marchio di identificazione (Reg. CE 853/2004, Allegato II, sezione I): paese e numero sono quelli inseriti dall’operatore; va apposto prima che il prodotto lasci lo stabilimento e deve restare leggibile.</p>' : ''}
 <p>Calcolo automatico, da verificare: elenco degli ingredienti in ordine di peso dalla ricetta, allergeni dalle schede delle materie prime, valori nutrizionali calcolati e arrotondati. La responsabilità delle informazioni resta dell’operatore del settore alimentare.</p>
@@ -224,15 +286,23 @@ ${mancanze}
   return { stile, etichetta, controllo };
 }
 
+/** Nome nell'intestazione: senza denominazione (retro, modelli parziali) quello del formato. */
+const nomeInTesta = (d: DatiEtichettaPdf): string =>
+  d.denominazione ?? FORMATI[d.formato ?? 'completo'].nome.replace(/,.*$/, '');
+
 export function pdfEtichetta(
   intestazione: Omit<Intestazione, 'titolo'>,
   d: DatiEtichettaPdf,
   generatoIl: Date,
 ) {
-  const titolo = `Etichetta – ${d.denominazione ?? 'retro'}`;
+  const titolo = `Etichetta – ${nomeInTesta(d)}`;
   const h = htmlEtichetta(d);
   const corpo = `<style>${h.stile}\n</style>\n${h.etichetta}\n${h.controllo}`;
-  return documentoPdf({ intestazione: { ...intestazione, titolo }, corpo, dati: d, generatoIl });
+  return {
+    ...documentoPdf({ intestazione: { ...intestazione, titolo }, corpo, dati: d, generatoIl }),
+    // F-336: con misure fisse il testo deve starci; gli altri formati si allungano.
+    ...(d.adattamento ? { nonTagliare: '.etichetta' } : {}),
+  };
 }
 
 /** F-307: foglio o rotolo su cui ripetere l'etichetta (misure in mm, posizioni già calcolate). */
@@ -248,8 +318,8 @@ export interface FoglioEtichettePdf {
 /**
  * F-307: le copie dell'etichetta sui posti del foglio o del rotolo, pagina grande quanto il
  * formato e senza intestazione né piè di pagina (stamperebbero sopra le etichette). Le misure e i
- * caratteri dell'etichetta sono quelli del suo formato: il riquadro riempie il posto, il testo non
- * si rimpicciolisce (l'api rifiuta i posti più piccoli del formato). Le note di controllo restano
+ * caratteri dell'etichetta sono quelli del suo formato o dell'adattamento (F-336): il riquadro
+ * riempie il posto e l'api rifiuta la stampa se il testo non ci sta. Le note di controllo restano
  * nel PDF della singola etichetta.
  */
 export function pdfFoglioEtichette(
@@ -258,7 +328,7 @@ export function pdfFoglioEtichette(
   foglio: FoglioEtichettePdf,
   generatoIl: Date,
 ) {
-  const titolo = `Etichette – ${d.denominazione ?? 'retro'}`;
+  const titolo = `Etichette – ${nomeInTesta(d)}`;
   const h = htmlEtichetta(d);
   const mm = (v: number) => `${String(v)}mm`;
   const pagine = foglio.pagine
@@ -277,7 +347,7 @@ export function pdfFoglioEtichette(
   .pagina { position: relative; width: ${mm(foglio.paginaLarghezzaMm)}; height: ${mm(foglio.paginaAltezzaMm)}; overflow: hidden; break-after: page; }
   .pagina:last-child { break-after: auto; }
   .posto { position: absolute; width: ${mm(foglio.etichettaLarghezzaMm)}; height: ${mm(foglio.etichettaAltezzaMm)}; overflow: hidden; }
-  .posto .etichetta { width: 100%; min-height: 0; height: 100%; border: none; }
+  .posto .etichetta { width: 100%; min-height: 0; height: 100%; border: none; outline: none; }
 </style>
 ${pagine}`;
   return {
@@ -288,5 +358,7 @@ ${pagine}`;
       generatoIl,
     }),
     senzaIntestazione: true,
+    // Le copie sono uguali: basta la prima.
+    nonTagliare: '.pagina:first-of-type .posto:first-child .etichetta',
   };
 }

@@ -8,6 +8,7 @@ import {
   dataEtichetta,
   elencoIngredienti,
   ETICHETTA_VUOTA,
+  etichettaVuota,
   evidenziaAllergeni,
   schemaDatiEtichetta,
   segmentiIngredienti,
@@ -372,6 +373,49 @@ describe('formati (F-305)', () => {
     expect(e).toMatchObject({ formato: 'retro', denominazione: null, quantitaNetta: null });
     expect(e.ingredienti.length).toBeGreaterThan(0);
     expect(e.mancanze).toEqual([]);
+  });
+
+  it('F-336: su misura è completa; gli altri modelli riportano solo la loro parte', () => {
+    const completa = comp({ formato: 'completo', lotto: 'M1' });
+    expect(comp({ formato: 'su_misura', lotto: 'M1' })).toEqual({
+      ...completa,
+      formato: 'su_misura',
+    });
+    const piene = (e: ReturnType<typeof comp>) =>
+      Object.entries(e)
+        .filter(([k]) => !['formato', 'lingua', 'intestazioni', 'mancanze'].includes(k))
+        .filter(([, v]) => v !== null && !(Array.isArray(v) && v.length === 0))
+        .map(([k]) => k);
+    const ingredienti = comp({ formato: 'ingredienti', lotto: 'M1' });
+    expect(piene(ingredienti).filter((k) => k !== 'tracce')).toEqual(['ingredienti']);
+    expect(ingredienti.ingredienti).toEqual(completa.ingredienti);
+    expect(piene(comp({ formato: 'lotto_data', lotto: 'M1' })).sort()).toEqual(['data', 'lotto']);
+    expect(comp({ formato: 'nutrizione' }).nutrizione).toEqual(completa.nutrizione);
+    // Si segnala solo ciò che manca a questo modello; il codice solo con lotto e data.
+    const vuota = (formato: 'ingredienti' | 'nutrizione' | 'lotto_data') =>
+      componiEtichetta('m', ricette, materie, ETICHETTA_VUOTA, {
+        formato,
+        codice: 'ean13',
+        dataProduzione: '2026-12-10',
+      });
+    expect(vuota('lotto_data').mancanze).toEqual(['data', 'lotto', 'gtin']);
+    expect(vuota('ingredienti').mancanze).toEqual([]);
+    expect(vuota('nutrizione').mancanze).not.toContain('gtin');
+    expect(vuota('nutrizione').codice).toBeNull();
+    // Senza i suoi dati un modello parziale è un riquadro bianco: non si stampa.
+    expect(etichettaVuota(vuota('lotto_data'))).toBe(true);
+    expect(etichettaVuota(vuota('ingredienti'))).toBe(false);
+    expect(etichettaVuota(completa)).toBe(false);
+    // I soli valori nutrizionali ci sono anche se l'etichetta completa non li riporta.
+    const spenta = componiEtichetta(
+      'm',
+      ricette,
+      materie,
+      { ...ETICHETTA_VUOTA, mostraNutrizione: false },
+      { formato: 'nutrizione' },
+    );
+    expect(spenta.nutrizione).toEqual(vuota('nutrizione').nutrizione);
+    expect(spenta.mancanze).toEqual(vuota('nutrizione').mancanze);
   });
 
   it('minima (< 10 cm²): «Contiene», niente elenco né lotto', () => {
