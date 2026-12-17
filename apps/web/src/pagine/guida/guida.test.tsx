@@ -179,6 +179,9 @@ describe('guida', () => {
     await apriPagina('/guida');
     expect(await screen.findByRole('heading', { name: 'Da dove vuoi cominciare?' })).toBeDefined();
     expect(screen.queryByTestId('finestra')).toBeNull();
+    const [area] = screen.getAllByRole('link', { name: /^Primi passi/ });
+    if (area) fireEvent.click(area);
+    expect(await screen.findByRole('heading', { name: 'Primi passi' })).toBeDefined();
   });
 });
 

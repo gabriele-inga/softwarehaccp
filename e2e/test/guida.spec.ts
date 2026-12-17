@@ -20,12 +20,12 @@ test('La guida si apre dal profilo, si cerca un argomento e si apre la pagina di
   // Due argomenti di fila, poi il tasto indietro: si chiude la guida, non si torna al primo.
   const cerca = guida.getByLabel('Cerca nella guida');
   await cerca.fill('password dimenticata');
-  await guida.getByRole('link', { name: /Cambiare il nome o la password/ }).click();
+  await guida.getByRole('link', { name: /Cambiare il nome o la password Il tuo account/ }).click();
   await expect(
     guida.getByRole('heading', { name: 'Cambiare il nome o la password' }),
   ).toBeFocused();
   await cerca.fill('tema scuro');
-  await guida.getByRole('link', { name: /Aspetto chiaro o scuro/ }).click();
+  await guida.getByRole('link', { name: /Aspetto chiaro o scuro Il tuo account/ }).click();
   await expect(guida.getByRole('heading', { name: 'Aspetto chiaro o scuro' })).toBeVisible();
   await page.goBack();
   await expect(guida).toBeHidden();

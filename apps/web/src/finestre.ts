@@ -22,10 +22,9 @@ export interface RicercaFinestra {
 /** Parametro della rotta radice, quindi di ogni pagina. I nomi sconosciuti si ignorano. */
 export function ricercaFinestra(search: Record<string, unknown>): RicercaFinestra {
   const finestra = FINESTRE.find((f) => f === search['finestra']);
+  // Vale anche senza finestra: chi non ha un'azienda legge la guida come pagina (`/guida`).
   const argomento =
-    finestra === 'guida' &&
-    typeof search['argomento'] === 'string' &&
-    /^[a-z0-9-]{1,80}$/.test(search['argomento'])
+    typeof search['argomento'] === 'string' && /^[a-z0-9-]{1,80}$/.test(search['argomento'])
       ? search['argomento']
       : undefined;
   return {
