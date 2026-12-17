@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { dataDemo, giornoDemo, mezzanotteDemo, oreFaOggi } from './base.js';
+import { dataDemo, giornoDemo, mezzanotteDemo, orarioDemo, oreFaOggi } from './base.js';
 
 const INVERNO = new Date('2026-12-13T23:30:00Z'); // 00:30 del 14 a Roma (UTC+1)
 const ESTATE = new Date('2026-07-13T22:30:00Z'); // 00:30 del 14 a Roma (UTC+2)
@@ -22,6 +22,16 @@ test('oggi, ieri e tra n giorni sono giorni di Roma', () => {
   assert.equal(giornoDemo(0, POMERIGGIO), '2026-12-13');
   assert.equal(giornoDemo(19, INVERNO), '2027-01-02');
   assert.equal(giornoDemo(-14, new Date('2026-03-01T10:00:00Z')), '2026-02-15');
+});
+
+test('F-268: un orario di Roma resta quello a cavallo del cambio dell’ora', () => {
+  // L'ora solare torna il 25/10/2026, l'ora legale il 28/03/2027.
+  const ottobre = new Date('2026-10-26T12:00:00Z');
+  assert.equal(orarioDemo(-2, 8, 0, ottobre).toISOString(), '2026-10-24T06:00:00.000Z');
+  assert.equal(orarioDemo(-1, 8, 0, ottobre).toISOString(), '2026-10-25T07:00:00.000Z');
+  const marzo = new Date('2027-03-29T12:00:00Z');
+  assert.equal(orarioDemo(-2, 16, 30, marzo).toISOString(), '2027-03-27T15:30:00.000Z');
+  assert.equal(orarioDemo(-1, 8, 0, marzo).toISOString(), '2027-03-28T06:00:00.000Z');
 });
 
 test('la mezzanotte di Roma tiene conto dell’ora legale', () => {

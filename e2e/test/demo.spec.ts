@@ -1,4 +1,5 @@
 /** E2E (F-136): dati demo caricati una sola volta e accesso con ciascun utente demo. */
+import { mezzanotteDemo } from '@haccp/demo/dati/base';
 import { datiDemo, expect, test } from './fixture.js';
 
 test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
@@ -38,6 +39,19 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
       "select count(*)::int as n from registrazione where esito = 'non_conforme' and eseguita_il < now() - interval '10 days'",
     ),
   ).toBe(2);
+  // Le altre prove girano sugli stessi dati e aggiungono una finestra registrata in ritardo
+  // (`tardivo.spec.ts`): si contano solo quelle della demo, che non ha inserimenti tardivi.
+  const inizioOggi = mezzanotteDemo().toISOString();
+  expect(
+    await dati.conta(
+      `select count(*)::int as n from controllo_atteso c left join registrazione r on r.id = c.registrazione_id where c.finestra_fine < '${inizioOggi}' and r.tardiva is not true`,
+    ),
+  ).toBe(240); // F-268: 4 punti, 2 turni, 30 giorni.
+  expect(
+    await dati.conta(
+      `select count(*)::int as n from controllo_atteso c join registrazione r on r.id = c.registrazione_id where c.stato = 'eseguito' and not r.tardiva and r.eseguita_il >= c.finestra_inizio and r.eseguita_il < c.finestra_fine and c.finestra_fine < '${inizioOggi}'`,
+    ),
+  ).toBe(232); // 8 saltati: indice intorno al 97%.
   expect(
     await dati.conta("select count(*)::int as n from non_conformita where stato = 'chiusa'"),
   ).toBeGreaterThanOrEqual(1);
