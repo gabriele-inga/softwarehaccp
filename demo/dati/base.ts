@@ -46,17 +46,21 @@ function scartoMinuti(istante: Date): number {
   return Math.round((locale - Math.floor(istante.getTime() / 60_000) * 60_000) / 60_000);
 }
 
-/** Mezzanotte nel fuso della demo del giorno `delta` rispetto a oggi, come istante. */
-export function mezzanotteDemo(delta = 0, adesso: Date = new Date()): Date {
+/** Un'ora di orologio (`ora:minuto`, di giorno) del giorno `delta` rispetto a oggi, come istante. */
+export function orarioDemo(delta: number, ora: number, minuto = 0, adesso = new Date()): Date {
   const [anno, mese, giorno] = giornoDemo(delta, adesso).split('-').map(Number) as [
     number,
     number,
     number,
   ];
-  const utc = Date.UTC(anno, mese - 1, giorno);
-  // Il cambio d'ora a Roma avviene alle 2–3: a mezzanotte lo scarto è quello del giorno.
+  const utc = Date.UTC(anno, mese - 1, giorno, ora, minuto);
+  // Il cambio d'ora a Roma avviene alle 2–3: a mezzanotte e di giorno lo scarto è questo.
   return new Date(utc - scartoMinuti(new Date(utc)) * 60_000);
 }
+
+/** Mezzanotte nel fuso della demo del giorno `delta` rispetto a oggi, come istante. */
+export const mezzanotteDemo = (delta = 0, adesso: Date = new Date()): Date =>
+  orarioDemo(delta, 0, 0, adesso);
 
 /**
  * Istante `ore` ore fa, ma non prima della mezzanotte di oggi nel fuso della demo: per i dati

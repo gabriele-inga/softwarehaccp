@@ -10,6 +10,7 @@ import {
   Api,
   dataDemo,
   giornoDemo,
+  orarioDemo,
   oreFaOggi,
   PASSWORD_DEMO,
   pdfDemo,
@@ -826,6 +827,8 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
     'Congelatore 1': { max: -18 },
     'Cella verdure': { max: 8 },
   };
+  // ESEMPIO – valore dimostrativo: due ore per fare il controllo.
+  const finestraMinuti = 120;
   for (const p of guidata.corpo.punti) {
     await api.chiama(
       'PATCH',
@@ -837,7 +840,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
           tipo: 'ricorrente',
           periodo: 'giornaliera',
           orari: ['08:00', '16:00'],
-          finestraMinuti: 120,
+          finestraMinuti,
         },
         apreNcAuto: true,
         gravitaNcId: gravitaMaggiore,
@@ -848,64 +851,65 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
     );
   }
 
-  // F-049: storico di esempio, controlli degli ultimi tre giorni registrati da Ahmed (uno
-  // fuori limite, con l'azione correttiva). Valori inventati per la demo, non indicazioni.
+  // F-049, F-086, F-268: storico di esempio degli ultimi 30 giorni e dei turni di oggi già finiti,
+  // registrato da Ahmed dentro la finestra di ogni controllo. Le finestre passate esistono solo
+  // qui: il programma pianifica da quando un punto è configurato in avanti, quindi nella demo si
+  // scrivono nel DB. Si inseriscono già «mancate» e la registrazione le segna eseguite, così il worker non manda
+  // avvisi per i giorni passati. Valori di fantasia nei limiti di esempio, non indicazioni.
   const ahmed = cookie.get('ahmed@esempio.it') ?? '';
   const valoriStorico: Record<string, number[]> = {
-    'Frigo carni': [3.1, 2.8, 3.4, 6.5, 2.9, 3.0],
+    'Frigo carni': [3.1, 2.8, 3.4, 3.6, 2.9, 3.0],
     'Frigo latticini': [2.5, 3.0, 2.7, 3.2, 2.9, 2.6],
     'Congelatore 1': [-19.5, -20.1, -19.8, -20.4, -19.9, -20.2],
     'Cella verdure': [5.5, 6.1, 5.8, 6.4, 5.9, 6.0],
   };
-  const oreFa = [72, 64, 48, 40, 24, 16];
-  for (const [i, ore] of oreFa.entries()) {
-    for (const p of guidata.corpo.punti) {
-      const temperatura = valoriStorico[p.nome]?.[i] ?? 0;
-      const massimo = limitiEsempio[p.nome]?.max ?? Infinity;
-      await api.chiama(
-        'POST',
-        `${t}/sedi/${sedeId}/registrazioni`,
-        {
-          id: randomUUID(),
-          puntoId: p.id,
-          eseguitaIl: new Date(Date.now() - ore * 3_600_000).toISOString(),
-          valori: { temperatura },
-          ...(temperatura > massimo
-            ? { azioneCorrettiva: 'Prodotto spostato in altro frigorifero' }
-            : {}),
-        },
-        ahmed,
-      );
-    }
-  }
-
-  // F-086: un mese di storico (dal 4° al 30° giorno fa, un controllo al giorno per punto, alle
-  // 8 circa) con due fuori limite sul frigo carni che aprono la NC in automatico. Valori di
-  // fantasia nei limiti di esempio, non indicazioni.
+  // Tre fuori limite del frigo carni in un mese: ognuno apre la sua NC.
+  const fuoriLimite = new Set(['23-0', '12-0', '2-1']);
+  // Controlli saltati, come capita davvero: giorno, turno (0 mattina, 1 pomeriggio), punti.
+  const saltati = new Map<string, readonly string[]>([
+    ['27-1', ['Congelatore 1', 'Cella verdure']],
+    ['19-0', ['Cella verdure']],
+    ['16-1', ['Frigo latticini', 'Cella verdure']],
+    ['9-1', ['Congelatore 1']],
+    ['5-0', ['Cella verdure']],
+    ['3-1', ['Frigo latticini']],
+  ]);
   const ncStorico: string[] = [];
-  for (let giorno = 30; giorno >= 4; giorno--) {
-    for (const [k, p] of guidata.corpo.punti.entries()) {
-      const limiti = limitiEsempio[p.nome] ?? {};
-      const serie = (valoriStorico[p.nome] ?? [0]).filter(
-        (v) => v <= (limiti.max ?? Infinity) && v >= (limiti.min ?? -Infinity),
-      );
-      const fuori = p.nome === 'Frigo carni' && (giorno === 23 || giorno === 12);
-      const temperatura = fuori
-        ? (limiti.max ?? 0) + 2.5
-        : (serie[(giorno + k) % serie.length] ?? 0);
-      const esito = await api.chiama<{ ncId: string | null }>(
-        'POST',
-        `${t}/sedi/${sedeId}/registrazioni`,
-        {
-          id: randomUUID(),
-          puntoId: p.id,
-          eseguitaIl: new Date(Date.now() - (giorno * 24 + 2) * 3_600_000).toISOString(),
-          valori: { temperatura },
-          ...(fuori ? { azioneCorrettiva: 'Prodotto spostato in altro frigorifero' } : {}),
-        },
-        ahmed,
-      );
-      if (esito.corpo.ncId) ncStorico.push(esito.corpo.ncId);
+  for (let giorno = 30; giorno >= 0; giorno--) {
+    for (const [turno, ora] of [8, 16].entries()) {
+      const chiave = `${String(giorno)}-${String(turno)}`;
+      const inizio = orarioDemo(-giorno, ora);
+      const fine = new Date(inizio.getTime() + finestraMinuti * 60_000);
+      if (fine.getTime() > Date.now()) continue;
+      for (const [k, p] of guidata.corpo.punti.entries()) {
+        await sql`insert into controllo_atteso
+            (tenant_id, sede_id, punto_controllo_id, finestra_inizio, finestra_fine, stato)
+          values (${tenantId}, ${sedeId}, ${p.id}, ${inizio}, ${fine}, 'mancato')
+          on conflict (punto_controllo_id, finestra_inizio) do nothing`;
+        if (saltati.get(chiave)?.includes(p.nome)) continue;
+        const fuori = p.nome === 'Frigo carni' && fuoriLimite.has(chiave);
+        const serie = valoriStorico[p.nome] ?? [0];
+        const esito = await api.chiama<{ ncId: string | null }>(
+          'POST',
+          `${t}/sedi/${sedeId}/registrazioni`,
+          {
+            id: randomUUID(),
+            puntoId: p.id,
+            // Giro dei frigoriferi: qualche minuto tra l'uno e l'altro, mai alla stessa ora.
+            eseguitaIl: new Date(
+              inizio.getTime() + (10 + ((giorno * 7 + turno * 11) % 45) + k * 3) * 60_000,
+            ).toISOString(),
+            valori: {
+              temperatura: fuori
+                ? (limitiEsempio[p.nome]?.max ?? 0) + 2.5
+                : (serie[(giorno * 2 + turno + k) % serie.length] ?? 0),
+            },
+            ...(fuori ? { azioneCorrettiva: 'Prodotto spostato in altro frigorifero' } : {}),
+          },
+          ahmed,
+        );
+        if (esito.corpo.ncId) ncStorico.push(esito.corpo.ncId);
+      }
     }
   }
 
