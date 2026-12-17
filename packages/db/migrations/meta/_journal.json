@@ -1422,6 +1422,13 @@
       "when": 1797506280355,
       "tag": "0202_etichetta_dati_comuni",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1797542195369,
+      "tag": "0203_giro_iniziale",
+      "breakpoints": true
     }
   ]
 }
