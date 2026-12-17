@@ -4574,6 +4574,26 @@ export const etichettaProdotto = pgTable(
     /** F-306: GTIN assegnato dall'operatore (8, 12, 13 o 14 cifre; cifra di controllo nell'api). */
     gtin: text('gtin'),
     /**
+     * F-335: sede dello stabilimento di produzione o confezionamento (D.Lgs. 145/2017 art. 3–4).
+     * `stabilimento_omesso`: l'azienda dichiara che non serve (coincide con l'operatore, o la
+     * riporta già il marchio commerciale).
+     */
+    stabilimento: text('stabilimento'),
+    stabilimentoOmesso: boolean('stabilimento_omesso').notNull().default(false),
+    /** F-335: marchio di identificazione (Reg. CE 853/2004 All. II sez. I): paese e numero. */
+    marchioPaese: text('marchio_paese'),
+    marchioNumero: text('marchio_numero'),
+    /** F-335: valori nutrizionali per 100 g o 100 ml (art. 32); per i ml serve la densità. */
+    nutrizionePer: text('nutrizione_per').notNull().default('100g'),
+    densitaGMl: numeric('densita_g_ml', { precision: 8, scale: 4, mode: 'number' }),
+    /** F-337, Regno Unito: nome e indirizzo dell'importatore. */
+    importatoreUk: text('importatore_uk'),
+    /** F-337, Svizzera: paese di produzione (codice a due lettere) e origine degli ingredienti. */
+    paeseProduzione: text('paese_produzione'),
+    origineIngredienti: text('origine_ingredienti'),
+    /** F-337, Svizzera: allergeni oltre soglia per contaminazione; `null` = non ancora valutate. */
+    contaminazioni: text('contaminazioni').array(),
+    /**
      * F-309: token opaco della pagina pubblica (e-label); `null` = pagina disattivata. La
      * funzione SECURITY DEFINER `etichetta_per_token` lo risolve senza contesto aziendale.
      */
@@ -4601,6 +4621,18 @@ export const etichettaProdotto = pgTable(
     check(
       'etichetta_prodotto_gtin',
       sql`${t.gtin} IS NULL OR ${t.gtin} ~ '^([0-9]{8}|[0-9]{12,14})$'`,
+    ),
+    check(
+      'etichetta_prodotto_marchio',
+      sql`(${t.marchioPaese} IS NULL) = (${t.marchioNumero} IS NULL) AND (${t.marchioPaese} IS NULL OR ${t.marchioPaese} ~ '^[A-Z]{2}$')`,
+    ),
+    check(
+      'etichetta_prodotto_paese_produzione',
+      sql`${t.paeseProduzione} IS NULL OR ${t.paeseProduzione} ~ '^[A-Z]{2}$'`,
+    ),
+    check(
+      'etichetta_prodotto_nutrizione_per',
+      sql`${t.nutrizionePer} IN ('100g', '100ml') AND (${t.densitaGMl} IS NULL OR ${t.densitaGMl} > 0)`,
     ),
     check(
       'etichetta_prodotto_valori',
