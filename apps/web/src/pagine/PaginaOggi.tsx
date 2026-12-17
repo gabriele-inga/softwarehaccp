@@ -254,6 +254,8 @@ export function PaginaOggi({
                 >
                   {f.esito === 'non_conforme' ? (
                     <IndicatoreStato stato="critico">{t('fuoriLimite')}</IndicatoreStato>
+                  ) : f.esito === 'senza_limite' ? (
+                    <IndicatoreStato stato="neutro">{t('senzaLimite')}</IndicatoreStato>
                   ) : (
                     <IndicatoreStato stato="ok">{t('nelLimiti')}</IndicatoreStato>
                   )}

@@ -35,15 +35,33 @@ describe('oli di frittura', () => {
         ...(azioneCorrettiva ? { azioneCorrettiva } : {}),
       });
     const misura = { tipo_controllo: 'Tester elettronico', valore: 30.5, cambio_olio: false };
-    expect((await registra(misura)).json()).toMatchObject({ esito: 'conforme', fuoriLimite: [] });
+    expect((await registra(misura)).json()).toMatchObject({
+      esito: 'senza_limite',
+      fuoriLimite: [],
+    });
     expect((await registra({ tipo_controllo: 'Visivo', cambio_olio: true })).json()).toMatchObject({
-      esito: 'conforme',
+      esito: 'senza_limite',
     });
 
     // ESEMPIO – da definire dal consulente HACCP: soglia usata solo per la prova.
     await chiama('PATCH', url, amministratore, { limiti: { valore: { max: 25 } } });
     const r = await registra(misura, 'Olio sostituito');
     expect(r.json()).toMatchObject({ esito: 'non_conforme', fuoriLimite: ['valore'] });
+    // F-274: un controllo solo visivo non ha nulla da confrontare anche se il punto ha la soglia;
+    // le registrazioni fatte prima restano «senza limite» e lo storico si filtra per quell'esito.
+    expect((await registra({ tipo_controllo: 'Visivo', cambio_olio: false })).json()).toMatchObject(
+      { esito: 'senza_limite' },
+    );
+    const storico = await chiama(
+      'GET',
+      `${t}/sedi/${s1}/registrazioni?esito=senza_limite`,
+      dipendente,
+    );
+    expect(storico.json<{ voci: { esito: string }[] }>().voci.map((v) => v.esito)).toEqual([
+      'senza_limite',
+      'senza_limite',
+      'senza_limite',
+    ]);
     expect((await registra({ tipo_controllo: 'Visivo' })).statusCode).toBe(400);
   });
 });

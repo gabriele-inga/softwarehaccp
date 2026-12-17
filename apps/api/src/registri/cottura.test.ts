@@ -43,7 +43,7 @@ describe('cottura e raffreddamento', () => {
       temperatura_fine: 8,
       durata: 5,
     });
-    expect(r.json()).toMatchObject({ esito: 'conforme', fuoriLimite: [] });
+    expect(r.json()).toMatchObject({ esito: 'senza_limite', fuoriLimite: [] });
     const salvata = await admin<{ valori: Record<string, unknown> }[]>`
       select valori from registrazione where id = ${r.json<{ id: string }>().id}`;
     expect(salvata[0]?.valori).toMatchObject({ durata: 150 });

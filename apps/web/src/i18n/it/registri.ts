@@ -19,7 +19,7 @@ export const testiRegistri = {
     eseguito: 'eseguito alle {{ora}}',
     nelLimiti: 'nei limiti',
     fuoriLimite: 'fuori limite',
-    senzaLimiti: 'registrato',
+    senzaLimite: 'senza limite',
     tardivo: 'inserimento tardivo',
     registra: 'Registra {{nome}}',
     registraMancato: 'Registra in ritardo {{nome}}',
@@ -87,7 +87,7 @@ export const testiRegistri = {
     salvataNelLimiti: 'Registrazione salvata: nei limiti.',
     salvataFuoriLimite: 'Registrazione salvata: fuori limite, azione correttiva registrata.',
     salvataSenzaLimiti:
-      'Registrazione salvata. Questo controllo non ha limiti impostati: l’esito non è valutato.',
+      'Registrazione salvata, senza limite: per i valori inseriti non c’è un limite con cui confrontarli.',
     ncAperta: 'È stata aperta una non conformità.',
     vediNc: 'Vedi la non conformità',
     nuova: 'Nuova registrazione',
@@ -126,6 +126,7 @@ export const testiRegistri = {
     esiti: {
       conforme: 'Nei limiti',
       non_conforme: 'Fuori limite',
+      senza_limite: 'Senza limite',
       non_applicabile: 'Non applicabile',
     },
     dal: 'Dal',
@@ -156,6 +157,7 @@ export const testiRegistri = {
     apri: 'Apri {{nome}} del {{quando}}',
     nelLimiti: 'nei limiti',
     fuoriLimite: 'fuori limite',
+    senzaLimite: 'senza limite',
     nonApplicabile: 'non applicabile',
     corretta: 'corretta',
     tardiva: 'Inserimento tardivo',

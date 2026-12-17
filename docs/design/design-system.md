@@ -347,7 +347,7 @@ Regole: colori solo dai token, segni SVG senza colori propri (`controlli.test.ts
 | Componente | Quando usarlo |
 |---|---|
 | `Pulsante` (`variante`: primario · secondario · fantasma · critico; `dimensione`: normale · grande · compatto; `asChild` per i link) | Ogni azione. Un solo primario per blocco |
-| `IndicatoreStato` (`stato`: ok · attenzione · critico) | Stati HACCP: **sempre simbolo + testo** |
+| `IndicatoreStato` (`stato`: ok · attenzione · critico · neutro) | Stati HACCP: **sempre simbolo + testo**. `neutro` (grigio, trattino) quando non c'è nulla da valutare, come l'esito «senza limite» (F-274): mai il verde |
 | `Badge` (`tono`, `icona` facoltativa) | Categorie e conteggi (bozza, in scadenza…), non gli stati HACCP |
 | `Scheda` (`spaziatura`: normale · nessuno), `IntestazioneScheda` (titolo h2/h3, descrizione, azioni) | Ogni blocco di contenuto |
 | `ContenitorePagina` (`larghezza`: stretta 672 · normale 896 · larga 1152 · piena 1320 px, F-266), `IntestazionePagina` (h1, sottotitolo, azioni, indietro, accessori) | Struttura di ogni pagina. `piena` per elenchi, dettagli e moduli con le sezioni affiancate; `stretta` per le pagine con uno scopo solo (un campo non si allarga a 1320 px) |

@@ -11,7 +11,7 @@ export interface VersioneRegistro {
   eseguitaIl: string;
   ricevutaIl: string;
   autore: string;
-  esito: 'conforme' | 'non_conforme' | 'non_applicabile';
+  esito: 'conforme' | 'non_conforme' | 'senza_limite' | 'non_applicabile';
   valori: { etichetta: string; valore: string; fuoriLimite: boolean }[];
   azioneCorrettiva: string | null;
   note: string | null;
@@ -49,6 +49,7 @@ const ATTIVITA = { pulizia: 'Pulizia', sanificazione: 'Sanificazione' };
 const ESITI = {
   conforme: 'Nei limiti',
   non_conforme: 'Fuori limite',
+  senza_limite: 'Senza limite',
   non_applicabile: 'Non applicabile',
 };
 

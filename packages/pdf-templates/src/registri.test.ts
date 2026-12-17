@@ -46,6 +46,7 @@ describe('pdf dei registri', () => {
                     }),
                   ],
                   [versione({ tardiva: true, motivoRitardo: 'Rete assente', offline: true })],
+                  [versione({ esito: 'senza_limite' })],
                 ],
               },
             ],
@@ -65,6 +66,7 @@ describe('pdf dei registri', () => {
     // Stesse diciture dell'app per l'esito (#193): mai «Conforme».
     expect(d.html).toContain('Nei limiti');
     expect(d.html).toContain('Fuori limite');
+    expect(d.html).toContain('<td>Senza limite</td>');
     expect(d.html).not.toMatch(/conforme/i);
     expect(d.html).toContain('ricevuta 01/10/26, 11:00');
     expect(d.html).toContain('Inserita in ritardo: Rete assente');

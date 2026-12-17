@@ -209,6 +209,24 @@ describe('controlli di oggi', () => {
     expect(screen.queryByText(/Ciao Ahmed/)).toBeNull();
   });
 
+  it('F-274: tra i fatti, un controllo senza limite non risulta «nei limiti»', async () => {
+    const fatto = {
+      registrazioneId: 'ca0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+      puntoId: P1,
+      nome: 'Pulizia banco',
+      eseguitaIl: '2026-01-15T07:05:00.000Z',
+      esito: 'senza_limite',
+      valori: {},
+      tardiva: false,
+    };
+    oggi = { ...oggi, fatti: [fatto] };
+    rispondi();
+    await apriPagina(`/t/${T}/oggi`);
+    const fatti = within(await screen.findByRole('region', { name: 'Fatti oggi' }));
+    expect(fatti.getByText('senza limite')).toBeDefined();
+    expect(fatti.queryByText('nei limiti')).toBeNull();
+  });
+
   it('F-262: azioni rapide del Dipendente, senza ripetere la pagina in cui è già', async () => {
     rispondi();
     await apriPagina(`/t/${T}`);

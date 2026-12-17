@@ -44,5 +44,18 @@ test('Registri a evento: scongelamento collegato a una preparazione, durata calc
   // Solo sul desktop si registra (i due progetti girano in parallelo sugli stessi dati).
   if (info.project.name !== 'desktop') return;
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText(/Registrazione salvata/)).toBeVisible();
+  // F-274: questo punto non ha limiti, quindi l'esito è neutro anche tra i «Fatti oggi».
+  await expect(page.getByText(/^Registrazione salvata, senza limite:/)).toBeVisible();
+  // La demo ha già uno scongelamento di oggi: si cerca proprio quello appena registrato.
+  const nuova = await page
+    .getByRole('link', { name: 'Vedi la registrazione' })
+    .getAttribute('href');
+  expect(nuova).toMatch(/\/registri\/[0-9a-f-]{36}$/);
+  await page.goto(`/t/${demo.tenantId}/oggi`);
+  const voce = page
+    .getByRole('region', { name: 'Fatti oggi' })
+    .getByRole('listitem')
+    .filter({ has: page.locator(`a[href="${nuova ?? ''}"]`) });
+  await expect(voce).toContainText('Scongelamento in cella');
+  await expect(voce.getByText('senza limite')).toBeVisible();
 });
