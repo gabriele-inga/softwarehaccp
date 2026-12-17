@@ -167,7 +167,7 @@ describe('login con codice via email', () => {
       [...document.querySelectorAll<HTMLElement>('[data-sezione]')].map(
         (s) => s.dataset['sezione'],
       ),
-    ).toEqual(['accesso', 'aspetto', 'notifiche', 'accessi', 'dati']);
+    ).toEqual(['nome', 'accesso', 'aspetto', 'notifiche', 'accessi', 'dati']);
 
     // M-07: il collegamento per cambiare la password parte con l'email della sessione.
     const accesso = screen.getByRole('region', { name: 'Password e accesso' });
@@ -188,6 +188,67 @@ describe('login con codice via email', () => {
     expect(await within(accesso).findByRole('alert')).toBeDefined();
     expect(within(accesso).getByRole('button', { name: 'Mandami il collegamento' })).toBeDefined();
     expect(within(accesso).queryByText(/^Email inviata\./)).toBeNull();
+  });
+
+  it('F-264: la password si cambia scrivendo quella attuale', async () => {
+    let esito = () => errore(403, 'PASSWORD_ATTUALE_ERRATA');
+    rispondi({ 'GET /me': () => json(ME), 'POST /auth/password/cambia': () => esito() });
+    await apriPagina('/profilo');
+    const accesso = await screen.findByRole('region', { name: 'Password e accesso' });
+    const salva = () =>
+      fireEvent.click(within(accesso).getByRole('button', { name: 'Cambia la password' }));
+    const inviate = () => corpi('POST', '/auth/password/cambia');
+
+    compila('Password attuale', 'una-password-lunga-1');
+    compila('Nuova password', 'corta');
+    salva();
+    expect(await within(accesso).findByText(/almeno 12 caratteri$/)).toBeDefined();
+    compila('Nuova password', 'una-nuova-password-2');
+    compila('Ripeti la nuova password', 'una-nuova-password-3');
+    salva();
+    expect(await within(accesso).findByText('Le due password non coincidono.')).toBeDefined();
+    expect(inviate()).toEqual([]);
+
+    compila('Ripeti la nuova password', 'una-nuova-password-2');
+    salva();
+    expect((await within(accesso).findByRole('alert')).textContent).toMatch(
+      /La password attuale non è corretta/,
+    );
+    esito = () => new Response(null, { status: 204 });
+    salva();
+    expect(await within(accesso).findByText(/^Password cambiata\./)).toBeDefined();
+    expect(inviate().at(-1)).toEqual({
+      attuale: 'una-password-lunga-1',
+      nuova: 'una-nuova-password-2',
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Password attuale').value).toBe('');
+  });
+
+  it('F-264: il nome si cambia dal profilo e si aggiorna subito', async () => {
+    let utente = UTENTE as Omit<typeof UTENTE, 'cognome'> & { cognome: string | null };
+    rispondi({
+      'GET /me': () => json({ ...ME, utente }),
+      'PATCH /me': () => {
+        utente = { ...UTENTE, nome: 'Anna Maria', cognome: 'Verdi' };
+        return json({ utente });
+      },
+    });
+    await apriPagina('/profilo');
+    const sezione = await screen.findByRole('region', { name: 'Nome e cognome' });
+    const salva = () =>
+      fireEvent.click(within(sezione).getByRole('button', { name: 'Salva il nome' }));
+    compila('Nome', ' ');
+    salva();
+    expect(await within(sezione).findByText('Campo obbligatorio')).toBeDefined();
+    expect(corpi('PATCH', '/me')).toEqual([]);
+
+    compila('Nome', 'Anna Maria');
+    compila('Cognome (facoltativo)', 'Verdi');
+    salva();
+    expect(await within(sezione).findByText('Nome salvato.')).toBeDefined();
+    expect(corpi('PATCH', '/me')).toEqual([{ nome: 'Anna Maria', cognome: 'Verdi' }]);
+    const account = screen.getByRole('region', { name: 'Il tuo account' });
+    expect(await within(account).findByText('Anna Maria Verdi')).toBeDefined();
   });
 
   it('nel profilo non c’è più nulla della TOTP', async () => {

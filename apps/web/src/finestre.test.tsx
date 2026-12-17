@@ -116,10 +116,10 @@ describe('finestre sopra il programma', () => {
     rispondi();
     await apriPagina(`/t/${A}?finestra=profilo`);
     const dialogo = await screen.findByTestId('finestra');
-    expect(within(dialogo).getByRole('region', { name: 'Password e accesso' })).toBeDefined();
+    expect(within(dialogo).getByRole('region', { name: 'Nome e cognome' })).toBeDefined();
     const indice = within(dialogo).getByRole('navigation', { name: 'Sezioni del profilo' });
     fireEvent.click(within(indice).getByRole('button', { name: 'I tuoi dati' }));
-    expect(within(dialogo).queryByRole('region', { name: 'Password e accesso' })).toBeNull();
+    expect(within(dialogo).queryByRole('region', { name: 'Nome e cognome' })).toBeNull();
     expect(within(dialogo).getByRole('region', { name: 'I tuoi dati' })).toBeDefined();
     expect(
       within(indice).getByRole('button', { name: 'I tuoi dati' }).getAttribute('aria-current'),

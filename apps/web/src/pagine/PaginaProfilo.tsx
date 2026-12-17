@@ -1,5 +1,5 @@
-import { Avviso, classi, Pulsante } from '@haccp/ui';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { classi } from '@haccp/ui';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   Bell,
@@ -8,13 +8,12 @@ import {
   History,
   KeyRound,
   Palette,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client.js';
 import { querySessione } from '../api/query.js';
-import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { SceltaTema } from '../componenti/SceltaTema.js';
 import { ApriFile } from '../componenti/anteprima/ApriFile.js';
 import { sorgenteUrl, urlApi } from '../componenti/anteprima/sorgenti.js';
@@ -22,12 +21,15 @@ import { useDesktop } from '../componenti/useDesktop.js';
 import { RiquadroAccesso } from './accesso/comune.js';
 import { MieiAccessi } from './notifiche/MieiAccessi.js';
 import { PreferenzeNotifiche } from './notifiche/PreferenzeNotifiche.js';
+import { CambioNome } from './profilo/CambioNome.js';
+import { CambioPassword } from './profilo/CambioPassword.js';
 // ── corsia B ──
 import { NotifichePush } from './push/NotifichePush.js';
 // ── fine corsia B ──
 
 /** Sezioni del profilo, nell'ordine dell'indice. */
 const SEZIONI = [
+  { id: 'nome', Icona: UserRound },
   { id: 'accesso', Icona: KeyRound },
   { id: 'aspetto', Icona: Palette },
   { id: 'notifiche', Icona: Bell },
@@ -35,45 +37,6 @@ const SEZIONI = [
   { id: 'dati', Icona: Download },
 ] as const satisfies readonly { id: string; Icona: LucideIcon }[];
 type IdSezione = (typeof SEZIONI)[number]['id'];
-
-/**
- * Cambio della password (collaudo M-07) con il collegamento monouso via email, lo stesso di
- * «Password dimenticata» (F-010): la rotta esiste già e chiude tutte le sessioni dopo il cambio.
- */
-function CambioPassword({ email }: { email: string }) {
-  const { t } = useTranslation('profilo');
-  const richiedi = useMutation({
-    mutationFn: () => api.post('/auth/password/recupero', { email }),
-  });
-  return (
-    <section className="flex flex-col gap-2" aria-labelledby="titolo-accesso">
-      <h2 id="titolo-accesso" className="text-titolo-sezione">
-        {t('accesso.titolo')}
-      </h2>
-      <p className="text-sm text-neutro-600">{t('accesso.spiegazione')}</p>
-      <h3 className="mt-2 text-titolo-scheda">{t('accesso.cambia')}</h3>
-      <p className="text-sm text-neutro-600">{t('accesso.cambiaSpiegazione')}</p>
-      {richiedi.error ? <AvvisoErrore errore={richiedi.error} /> : null}
-      {richiedi.isSuccess ? (
-        <Avviso tono="successo" role="status">
-          <p>{t('accesso.inviata')}</p>
-        </Avviso>
-      ) : (
-        <Pulsante
-          type="button"
-          variante="secondario"
-          className="self-start"
-          disabled={richiedi.isPending}
-          onClick={() => {
-            richiedi.mutate();
-          }}
-        >
-          {richiedi.isPending ? t('accesso.invio') : t('accesso.invia')}
-        </Pulsante>
-      )}
-    </section>
-  );
-}
 
 /** Dati personali da scaricare (F-124). */
 function DatiPersonali() {
@@ -106,7 +69,7 @@ function DatiPersonali() {
 export function Profilo() {
   const { t } = useTranslation(['profilo', 'menu']);
   const desktop = useDesktop();
-  const [scelta, setScelta] = useState<IdSezione>('accesso');
+  const [scelta, setScelta] = useState<IdSezione>('nome');
   const sessione = useQuery(querySessione);
   if (!sessione.data) return null;
   const { utente, membership } = sessione.data;
@@ -114,6 +77,7 @@ export function Profilo() {
   const sigla = `${utente.nome.charAt(0)}${utente.cognome?.charAt(0) ?? ''}`.toUpperCase();
 
   const contenuti: Record<IdSezione, ReactNode> = {
+    nome: <CambioNome nome={utente.nome} cognome={utente.cognome} />,
     accesso: <CambioPassword email={utente.email} />,
     aspetto: <SceltaTema />,
     notifiche: (

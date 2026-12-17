@@ -41,7 +41,8 @@ export function membershipAttive(db: Db, utenteId: string): Promise<MembershipAt
   );
 }
 
-function attivaOra() {
+/** Membership attiva e dentro il suo periodo di validità. */
+export function attivaOra() {
   return and(
     eq(membership.stato, 'attivo'),
     lte(membership.validoDal, sql`now()`),

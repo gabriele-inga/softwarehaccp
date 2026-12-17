@@ -1,8 +1,17 @@
-import { auditAccesso, membershipAttive, verificaEmailRichiesta, type Db } from '@haccp/db';
+import {
+  auditAccesso,
+  leggiSessioneDispositivo,
+  membershipAttive,
+  modificaNomeUtente,
+  verificaEmailRichiesta,
+  type Db,
+} from '@haccp/db';
 import {
   ATTESA_REINVIO_VERIFICA_SECONDI,
+  schemaCambioPassword,
   schemaErrore,
   schemaLogin,
+  schemaNomeUtente,
   schemaNuovaPassword,
   schemaRecuperoPassword,
   schemaRegistrazione,
@@ -16,7 +25,7 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { inviaErrore } from '../errori.js';
+import { ErroreApi, inviaErrore } from '../errori.js';
 import { metadatiRichiesta } from '../richiesta.js';
 import { CODICE_UTENTE_NON_ATTIVO, type AccodaEmail, type Auth } from './auth.js';
 import { avviaSfidaCodiceEmail, rotteCodiceEmail } from './codice-email/rotte.js';
@@ -156,6 +165,23 @@ export function rotteAuth(
 
   rotteCodiceEmail(istanza, dipendenze, completaAccesso);
 
+  /**
+   * F-264: sessione di chi cambia il proprio account. Sul tablet condiviso (accesso con il PIN,
+   * F-022) non si può: il cambio della password aprirebbe lì una sessione personale completa.
+   */
+  async function sessionePersonale(req: FastifyRequest) {
+    const s = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+    if (!s) throw new ErroreApi(401, 'NON_AUTENTICATO', 'Accesso richiesto');
+    if ((await leggiSessioneDispositivo(db, s.session.id))?.dispositivoId) {
+      throw new ErroreApi(
+        403,
+        'DISPOSITIVO_CONDIVISO',
+        'Dal dispositivo condiviso il profilo non si modifica: accedi con email e password',
+      );
+    }
+    return s;
+  }
+
   app.post(
     '/auth/registrazione',
     {
@@ -286,6 +312,60 @@ export function rotteAuth(
       } catch (e) {
         return erroreAuth(reply, e);
       }
+      return reply.code(204).send(null);
+    },
+  );
+
+  app.post(
+    '/auth/password/cambia',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Cambia la password con quella attuale (chiude le altre sessioni)',
+        security: [{ sessione: [] }],
+        body: schemaCambioPassword,
+        response: {
+          204: z.null().describe('Password cambiata'),
+          400: schemaErrore,
+          401: schemaErrore,
+          403: schemaErrore,
+          429: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const { user } = await sessionePersonale(req);
+      let risultato;
+      try {
+        risultato = await auth.api.changePassword({
+          body: {
+            currentPassword: req.body.attuale,
+            newPassword: req.body.nuova,
+            revokeOtherSessions: true,
+          },
+          headers: fromNodeHeaders(req.headers),
+          returnHeaders: true,
+        });
+      } catch (e) {
+        if (codiceAuth(e) === 'INVALID_PASSWORD') {
+          return inviaErrore(
+            reply,
+            403,
+            'PASSWORD_ATTUALE_ERRATA',
+            'La password attuale non è corretta',
+          );
+        }
+        return erroreAuth(reply, e);
+      }
+      const { headers, response } = risultato;
+      await auditNuovaSessione(auth, response.token, () =>
+        auditAccesso(db, {
+          azione: 'reset_password',
+          utenteId: user.id,
+          ...metadatiRichiesta(req),
+        }),
+      );
+      copiaCookie(reply, headers);
       return reply.code(204).send(null);
     },
   );
@@ -422,6 +502,30 @@ export function rotteAuth(
         utente: utentePubblico(response.user),
         membership: membership.map((m) => ({ ...m, validoAl: m.validoAl?.toISOString() ?? null })),
       });
+    },
+  );
+
+  app.patch(
+    '/me',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: "Cambia nome e cognome dell'account (uguali in tutte le aziende)",
+        security: [{ sessione: [] }],
+        body: schemaNomeUtente,
+        response: {
+          200: schemaRispostaUtente,
+          400: schemaErrore,
+          401: schemaErrore,
+          403: schemaErrore,
+        },
+      },
+    },
+    async (req, reply) => {
+      const { user } = await sessionePersonale(req);
+      const r = await modificaNomeUtente(db, user.id, req.body, metadatiRichiesta(req));
+      if (!r) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      return reply.send({ utente: { ...utentePubblico(user), ...r } });
     },
   );
 }

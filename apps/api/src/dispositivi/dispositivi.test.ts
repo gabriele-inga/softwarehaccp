@@ -95,6 +95,16 @@ describe('dispositivo condiviso', () => {
     expect((await chiama('GET', `${t}/sedi/${s2}/oggi`, sessione)).statusCode).toBe(404);
     expect((await chiama('GET', `${t}/sedi/${s1}/oggi`, sessione)).statusCode).toBe(200);
 
+    // F-264: dal tablet non si cambiano nome e password dell'account.
+    const password = { attuale: 'una-password-lunga-1', nuova: 'una-nuova-password-2' };
+    for (const r of [
+      await chiama('PATCH', '/me', sessione, { nome: 'Altro', cognome: '' }),
+      await chiama('POST', '/auth/password/cambia', sessione, password),
+    ]) {
+      expect(r.statusCode).toBe(403);
+      expect(codiceErrore(r)).toBe('DISPOSITIVO_CONDIVISO');
+    }
+
     // Inattività oltre il timeout del dispositivo: sessione chiusa.
     await admin`update sessione set ultima_attivita_il = now() - interval '1 hour'
       where dispositivo_id = ${dispositivo.id}`;
