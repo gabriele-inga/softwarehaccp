@@ -39,10 +39,12 @@ test('i dati demo non si duplicano caricandoli due volte', async ({ dati }) => {
       "select count(*)::int as n from registrazione where esito = 'non_conforme' and eseguita_il < now() - interval '10 days'",
     ),
   ).toBe(2);
+  // Le altre prove girano sugli stessi dati e aggiungono una finestra registrata in ritardo
+  // (`tardivo.spec.ts`): si contano solo quelle della demo, che non ha inserimenti tardivi.
   const inizioOggi = mezzanotteDemo().toISOString();
   expect(
     await dati.conta(
-      `select count(*)::int as n from controllo_atteso where finestra_fine < '${inizioOggi}'`,
+      `select count(*)::int as n from controllo_atteso c left join registrazione r on r.id = c.registrazione_id where c.finestra_fine < '${inizioOggi}' and r.tardiva is not true`,
     ),
   ).toBe(240); // F-268: 4 punti, 2 turni, 30 giorni.
   expect(
