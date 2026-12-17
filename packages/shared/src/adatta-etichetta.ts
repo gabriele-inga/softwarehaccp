@@ -10,7 +10,7 @@
  * Fonte: docs/ricerche/F-335-modelli-etichetta.md
  */
 import type { EtichettaComposta, FormatoEtichetta } from './etichetta.js';
-import { ordineCompleto, scalaValida, type BloccoEtichetta } from './layout-etichetta.js';
+import { ordineDiStampa, scalaValida, type BloccoEtichetta } from './layout-etichetta.js';
 
 /** Larghezze di Arial in millesimi di corpo (metriche pubbliche del carattere), dal codice 32. */
 const NORMALE = [
@@ -208,6 +208,14 @@ function altezze(
   const riga = (corpo: number) => corpo * INTERLINEA * MM_PER_PT;
   const paragrafo = (tratti: Tratto[], spazio: number = M.spazio, corpo = pt) =>
     tratti.length === 0 ? 0 : righeDiTesto(tratti, largaMm, corpo) * riga(corpo) + spazio;
+  /** F-337: indicazione con la voce in grassetto. */
+  const conVoce = (v: { voce: string; testo: string } | null) =>
+    v
+      ? paragrafo([
+          { testo: `${v.voce} `, grassetto: true },
+          { testo: v.testo, grassetto: false },
+        ])
+      : 0;
   const tabella = (n: NonNullable<EtichettaComposta['nutrizione']>) => {
     const cella = (testo: string, quota: number, rientro: number, grassetto = false) =>
       righeDiTesto(
@@ -271,15 +279,18 @@ function altezze(
     conservazione: paragrafo(solo(e.conservazione)),
     istruzioniUso: paragrafo(solo(e.istruzioniUso)),
     lotto: paragrafo(solo(e.lotto)),
-    origine: paragrafo(
-      !e.origine
-        ? []
-        : [
-            { testo: e.lingua === 'it' ? 'Origine: ' : '', grassetto: true },
-            { testo: e.origine, grassetto: false },
-          ],
-    ),
-    operatore: paragrafo(solo(e.operatore)),
+    origine:
+      conVoce(e.produzione) +
+      paragrafo(
+        !e.origine
+          ? []
+          : [
+              { testo: e.lingua === 'it' ? 'Origine: ' : '', grassetto: true },
+              { testo: e.origine, grassetto: false },
+            ],
+      ) +
+      conVoce(e.origineIngredienti),
+    operatore: paragrafo(solo(e.operatore)) + conVoce(e.importatore),
     stabilimento: paragrafo(
       !e.stabilimento
         ? []
@@ -313,7 +324,7 @@ export function adattaEtichetta(
   } = {},
 ): EsitoAdattamento {
   const adattabile = formatoAdattabile(e.formato);
-  const ordine = ordineCompleto(o.ordine ?? null);
+  const ordine = ordineDiStampa(o.ordine ?? null, e.mercato);
   const massimo = perEccesso((CORPO_FORMATO_ETICHETTA[e.formato] * scalaValida(o.scala)) / 100);
   const minimo = adattabile ? corpoMinimoPt(o.confezionePiccola ?? false) : massimo;
   const margineMm = adattabile

@@ -1,7 +1,8 @@
 /**
  * Dati demo dell'etichetta di prodotto (F-304, corsia B): la pizza margherita della demo.
  * Durata, conservazione e operatore sono valori di fantasia per mostrare la funzione: la durata
- * di un prodotto la stabilisce l'operatore, il programma non ne propone.
+ * di un prodotto la stabilisce l'operatore, il programma non ne propone. Anche l'importatore e le
+ * contaminazioni (F-337) sono inventati.
  */
 import type { ContestoDemo } from './base.js';
 
@@ -37,6 +38,11 @@ export async function seminaEtichette(ctx: ContestoDemo): Promise<void> {
       quid: [],
       mostraNutrizione: true,
       mostraTracce: true,
+      // F-337: vendita nel Regno Unito e in Svizzera.
+      importatoreUk: 'Demo Foods Ltd, 1 Example Street, London',
+      paeseProduzione: 'IT',
+      origineIngredienti: null,
+      contaminazioni: ['soia'],
     },
     marco,
   );

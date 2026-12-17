@@ -1,5 +1,6 @@
 import {
   nutrizioneInRiga,
+  ordineDiStampa,
   SIGLA_UNIONE,
   type Adattamento,
   type BloccoEtichetta,
@@ -90,8 +91,23 @@ export function Anteprima({
     conservazione: riga(e.conservazione),
     istruzioniUso: riga(e.istruzioniUso),
     lotto: riga(e.lotto),
-    origine: riga(e.origine),
-    operatore: riga(e.operatore),
+    origine: (
+      <>
+        {e.produzione ? conVoce(e.produzione.voce, e.produzione.testo) : null}
+        {e.origine && e.lingua === 'it'
+          ? conVoce(t('pubblica.origine'), e.origine)
+          : riga(e.origine)}
+        {e.origineIngredienti
+          ? conVoce(e.origineIngredienti.voce, e.origineIngredienti.testo)
+          : null}
+      </>
+    ),
+    operatore: (
+      <>
+        {riga(e.operatore)}
+        {e.importatore ? conVoce(e.importatore.voce, e.importatore.testo) : null}
+      </>
+    ),
     stabilimento: e.stabilimento ? conVoce(t('stabilimentoInEtichetta'), e.stabilimento) : null,
     marchio: e.marchio ? (
       <p
@@ -123,7 +139,9 @@ export function Anteprima({
       </p>
     ) : null,
   };
-  const indicazioni = layout.ordine.map((b) => <Fragment key={b}>{blocchi[b]}</Fragment>);
+  const indicazioni = ordineDiStampa(layout.ordine, e.mercato).map((b) => (
+    <Fragment key={b}>{blocchi[b]}</Fragment>
+  ));
   return (
     <section
       className={`flex flex-col gap-1 rounded-md bg-superficie tema-chiaro ${
