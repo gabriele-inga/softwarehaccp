@@ -183,6 +183,12 @@ function rispondi() {
           return json({ voci: [], campi: {}, cursore: null });
         if (parametri.get('cursore') === 'pag2')
           return json({ voci: [voce(R3, 1)], campi: { [MOD]: campi }, cursore: null });
+        if (parametri.get('esito') === 'senza_limite')
+          return json({
+            voci: [voce(R3, 3, { esito: 'senza_limite' })],
+            campi: { [MOD]: campi },
+            cursore: null,
+          });
         const voci =
           parametri.get('esito') === 'non_conforme'
             ? [voce(R2, 9)]
@@ -284,6 +290,17 @@ describe('storico dei registri', () => {
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});
     });
+  });
+
+  it('F-274: le registrazioni senza limite hanno un esito neutro e un filtro proprio', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/registri?esito=senza_limite`);
+    const tabella = await screen.findByRole('table');
+    expect(richieste).toContain(`GET /sedi/${S}/registrazioni?esito=senza_limite`);
+    expect(within(tabella).getByText('senza limite')).toBeDefined();
+    expect(within(tabella).queryByText('nei limiti')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Filtri/ }));
+    expect(screen.getByRole('option', { name: 'Senza limite' })).toBeDefined();
   });
 
   it('F-266: i filtri partono dall’URL; «nessun risultato» è diverso da «archivio vuoto»', async () => {

@@ -118,7 +118,7 @@ describe('template a evento (F-223)', () => {
     ]);
 
     // Scongelamento collegato al lotto: codice e nome dall'anagrafica, durata dagli orari,
-    // temperature facoltative; nessun limite ⇒ conforme.
+    // temperature facoltative; nessun limite ⇒ esito «senza limite» (F-274).
     const scongelamento = await registra(punti['scongelamento'] ?? '', {
       prodotto: 'Salmone',
       lotto_origine: { id: lotto, origine: 'lotto', codice: 'falso', nome: 'falso' },
@@ -127,7 +127,7 @@ describe('template a evento (F-223)', () => {
       fine: '2026-12-10T08:30',
     });
     expect(scongelamento.statusCode).toBe(201);
-    expect(scongelamento.json()).toMatchObject({ esito: 'conforme', fuoriLimite: [] });
+    expect(scongelamento.json()).toMatchObject({ esito: 'senza_limite', fuoriLimite: [] });
     const idScongelamento = scongelamento.json<{ id: string }>().id;
     const [riga] = await admin<{ valori: Record<string, unknown> }[]>`
       select valori from registrazione where id = ${idScongelamento}`;

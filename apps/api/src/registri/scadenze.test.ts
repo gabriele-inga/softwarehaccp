@@ -46,7 +46,7 @@ describe('controllo scadenze prodotti', () => {
     const eliminati = { esito: SCADUTI, prodotti_eliminati: 'Yogurt bianco ×2' };
     // Dispensa senza limite configurato: nessuna valutazione automatica.
     expect((await registra(dispensa.id, eliminati)).json()).toMatchObject({
-      esito: 'conforme',
+      esito: 'senza_limite',
       ncId: null,
     });
     expect((await registra(frigo.id, { esito: 'Nessun prodotto scaduto' })).json()).toMatchObject({

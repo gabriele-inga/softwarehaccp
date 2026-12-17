@@ -101,7 +101,7 @@ const compilazione = {
 };
 
 let inviate: Record<string, unknown>[] = [];
-function rispondi(dati: object = compilazione) {
+function rispondi(dati: { limiti: object } = compilazione) {
   fetchFinto.mockImplementation((url, init) => {
     const k = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '').replace(`/t/${T}`, '')}`;
     const mappa: Record<string, () => Response> = {
@@ -146,7 +146,12 @@ function rispondi(dati: object = compilazione) {
         return json(
           {
             id: corpo.id,
-            esito: fuori ? 'non_conforme' : 'conforme',
+            // Come il server (F-274): senza limiti sul punto nessuna valutazione.
+            esito: fuori
+              ? 'non_conforme'
+              : Object.keys(dati.limiti).length === 0
+                ? 'senza_limite'
+                : 'conforme',
             fuoriLimite: fuori ? ['temperatura'] : [],
             tardiva: false,
             controlloAttesoId: C1,
@@ -529,8 +534,8 @@ describe('compilazione rapida', () => {
         expect.objectContaining({ valori: { data_prelievo: '2026-09-28', referto: [FOTO] } }),
       ]);
     });
-    // Collaudo M-02: punto senza limiti ⇒ esito neutro, mai «nei limiti» con la spunta verde.
-    expect(await screen.findByText(/l’esito non è valutato/)).toBeDefined();
+    // F-274 (collaudo M-02): senza limiti l’esito è neutro, mai «nei limiti» con la spunta verde.
+    expect(await screen.findByText(/^Registrazione salvata, senza limite:/)).toBeDefined();
     expect(screen.queryByText('Registrazione salvata: nei limiti.')).toBeNull();
   });
 

@@ -40,7 +40,7 @@ describe('abbattimento e bonifica dei prodotti ittici', () => {
       fine: '2026-09-30T12:00',
       temperatura_finale: -20,
     });
-    expect(r.json()).toMatchObject({ esito: 'conforme' });
+    expect(r.json()).toMatchObject({ esito: 'senza_limite' });
     const [riga] = await admin<{ valori: Record<string, unknown> }[]>`
       select valori from registrazione where id = ${r.json<{ id: string }>().id}`;
     expect(riga?.valori).toMatchObject({ durata: 26 * 60 });

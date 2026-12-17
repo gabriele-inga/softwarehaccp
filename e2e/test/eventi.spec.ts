@@ -44,5 +44,14 @@ test('Registri a evento: scongelamento collegato a una preparazione, durata calc
   // Solo sul desktop si registra (i due progetti girano in parallelo sugli stessi dati).
   if (info.project.name !== 'desktop') return;
   await page.getByRole('button', { name: 'Conferma' }).click();
-  await expect(page.getByText(/Registrazione salvata/)).toBeVisible();
+  // F-274: questo punto non ha limiti, quindi l'esito è neutro anche tra i «Fatti oggi».
+  await expect(page.getByText(/^Registrazione salvata, senza limite:/)).toBeVisible();
+  await page.goto(`/t/${demo.tenantId}/oggi`);
+  await expect(
+    page
+      .getByRole('region', { name: 'Fatti oggi' })
+      .getByRole('listitem')
+      .filter({ hasText: 'Scongelamento in cella' })
+      .getByText('senza limite'),
+  ).toBeVisible();
 });

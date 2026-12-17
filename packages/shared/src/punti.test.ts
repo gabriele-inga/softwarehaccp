@@ -62,11 +62,13 @@ describe('valutaLimiti (F-028)', () => {
     expect(valutaLimiti(campi, { t: -17 }, { t: { max: -18 } }).fuoriLimite).toEqual(['t']);
   });
 
-  it('senza limiti tutto conforme', () => {
-    expect(valutaLimiti(campi, { t: 1000, integro: false }, {})).toEqual({
-      esito: 'conforme',
-      fuoriLimite: [],
-    });
+  it('F-274: senza valori confrontati con un limite l’esito è «senza limite»', () => {
+    const senza = { esito: 'senza_limite', fuoriLimite: [] };
+    expect(valutaLimiti(campi, { t: 1000, integro: false }, {})).toEqual(senza);
+    // Il limite c'è ma su un campo facoltativo lasciato vuoto.
+    expect(valutaLimiti(campi, { integro: true, t: null }, { t: { max: 4 } })).toEqual(senza);
+    // Basta un valore confrontato.
+    expect(valutaLimiti(campi, { integro: true, t: 3 }, { t: { max: 4 } }).esito).toBe('conforme');
   });
 });
 
