@@ -1,0 +1,1 @@
+ALTER TABLE "utente" ADD COLUMN "giro_iniziale_il" timestamp with time zone;

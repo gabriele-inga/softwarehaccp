@@ -491,6 +491,8 @@ export const utente = pgTable('utente', {
   immagine: text('immagine'),
   emailVerificata: boolean('email_verificata').notNull().default(false),
   stato: statoUtente('stato').notNull().default('attivo'),
+  /** F-277: quando ha finito o saltato il giro guidato iniziale; `null` = deve ancora partire. */
+  giroInizialeIl: timestamp('giro_iniziale_il', { withTimezone: true }),
   creatoIl: creatoIl(),
   aggiornatoIl: aggiornatoIl(),
 });
