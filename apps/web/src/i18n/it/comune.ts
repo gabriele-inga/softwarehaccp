@@ -176,6 +176,9 @@ export const testiComune = {
     ultimoAdmin: 'Serve almeno un Amministratore attivo.',
     invitoNonValido: 'L’invito è scaduto o è già stato usato.',
     passwordFirma: 'Password non corretta: la firma non è stata apposta.',
+    passwordAttuale: 'La password attuale non è corretta.',
+    dispositivoCondiviso:
+      'Dal tablet condiviso il profilo non si modifica: accedi con email e password.',
     giaCorretta: 'La registrazione è già stata corretta: ricarica per vedere l’ultima versione.',
     server: 'Si è verificato un errore imprevisto. Riprova tra poco.',
     generico: 'Operazione non riuscita. Riprova.',

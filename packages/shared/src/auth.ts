@@ -51,6 +51,29 @@ export type DatiRecuperoPassword = z.infer<typeof schemaRecuperoPassword>;
 export const schemaNuovaPassword = z.object({ token, password: nuovaPassword });
 export type DatiNuovaPassword = z.infer<typeof schemaNuovaPassword>;
 
+/** F-264: nuova password dal profilo, con quella attuale. */
+export const schemaCambioPassword = z
+  .object({
+    attuale: z.string().min(1, { error: 'Campo obbligatorio' }).max(PASSWORD_MAX),
+    nuova: nuovaPassword,
+  })
+  .refine((d) => d.attuale !== d.nuova, {
+    path: ['nuova'],
+    error: 'La nuova password è uguale a quella attuale',
+  });
+export type DatiCambioPassword = z.infer<typeof schemaCambioPassword>;
+
+/** F-264: nome dell'account, uguale in tutte le aziende. Cognome vuoto = nessuno. */
+export const schemaNomeUtente = z.object({
+  nome,
+  cognome: z
+    .string()
+    .trim()
+    .max(100)
+    .transform((v) => v || null),
+});
+export type DatiNomeUtente = z.input<typeof schemaNomeUtente>;
+
 /** F-010: conferma dell'indirizzo email con il token del link. */
 export const schemaVerificaEmail = z.object({ token });
 export type DatiVerificaEmail = z.infer<typeof schemaVerificaEmail>;

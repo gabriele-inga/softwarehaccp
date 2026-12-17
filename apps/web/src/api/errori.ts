@@ -61,6 +61,8 @@ export function mappaErrore(errore: unknown): EsitoErrore {
     if (codice === 'FUORI_FINESTRA_CORREZIONE') return messaggio('fuoriFinestra');
     if (codice === 'NON_PROPRIA') return messaggio('nonPropria');
     if (codice === 'RIAUTENTICAZIONE_FALLITA') return messaggio('passwordFirma');
+    if (codice === 'PASSWORD_ATTUALE_ERRATA') return messaggio('passwordAttuale');
+    if (codice === 'DISPOSITIVO_CONDIVISO') return messaggio('dispositivoCondiviso');
     if (codice === 'AUTO_MODIFICA') return messaggio('autoModifica');
     if (codice === 'EMAIL_DIVERSA') return messaggio('emailDiversa');
     return messaggio('permessoNegato');

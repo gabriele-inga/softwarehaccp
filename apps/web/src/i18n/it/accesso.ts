@@ -104,11 +104,22 @@ export const testiAccesso = {
     aziende: 'Le tue aziende',
     indice: {
       titolo: 'Sezioni del profilo',
+      nome: 'Nome e cognome',
       accesso: 'Password e accesso',
       aspetto: 'Aspetto',
       notifiche: 'Notifiche',
       accessi: 'I miei accessi',
       dati: 'I tuoi dati',
+    },
+    nomeCognome: {
+      titolo: 'Nome e cognome',
+      spiegazione:
+        'È lo stesso in tutte le aziende in cui lavori. Il nome nuovo compare anche accanto alle registrazioni che hai già fatto; il cambio resta scritto nel registro delle modifiche.',
+      nome: 'Nome',
+      cognome: 'Cognome (facoltativo)',
+      salva: 'Salva il nome',
+      inCorso: 'Salvataggio in corso…',
+      salvato: 'Nome salvato.',
     },
     accesso: {
       titolo: 'Password e accesso',
@@ -116,7 +127,18 @@ export const testiAccesso = {
         'Accedi con email e password. Se l’azienda lo prevede per il tuo ruolo, all’accesso ti chiediamo anche un codice che ti arriva via email: qui non c’è nulla da attivare.',
       cambia: 'Cambia la password',
       cambiaSpiegazione:
-        'Ti mandiamo via email un collegamento che vale una volta sola: da lì scegli la nuova password. Dopo il cambio dovrai accedere di nuovo su tutti i dispositivi.',
+        'Scrivi quella che usi adesso e poi quella nuova. Qui resti collegato; sugli altri dispositivi dovrai accedere di nuovo.',
+      attuale: 'Password attuale',
+      nuova: 'Nuova password',
+      conferma: 'Ripeti la nuova password',
+      aiutoNuova: 'Almeno {{min}} caratteri.',
+      diverse: 'Le due password non coincidono.',
+      salva: 'Cambia la password',
+      inCorso: 'Salvataggio in corso…',
+      cambiata: 'Password cambiata. Le altre sessioni aperte sono state chiuse.',
+      dimenticata: 'Non ricordi quella attuale?',
+      dimenticataSpiegazione:
+        'Ti mandiamo via email un collegamento che vale una volta sola: da lì scegli la nuova password. Dopo dovrai accedere di nuovo su tutti i dispositivi, anche qui.',
       invia: 'Mandami il collegamento',
       invio: 'Invio in corso…',
       inviata:
@@ -130,7 +152,7 @@ export const testiAccesso = {
         registrazione: 'Account creato',
         login: 'Accesso',
         logout: 'Uscita',
-        reset_password: 'Password reimpostata',
+        reset_password: 'Password cambiata',
         due_fattori_attivata: 'Verifica in due passaggi attivata',
         due_fattori_disattivata: 'Verifica in due passaggi disattivata',
         due_fattori_codici_rigenerati: 'Nuovi codici di backup',

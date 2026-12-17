@@ -68,6 +68,8 @@ export const LIMITI_PER_IP: Record<string, Limite> = {
   '/api/v1/auth/registrazione': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/auth/password/recupero': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/auth/password/reimposta': { massimo: 10, finestraSecondi: UN_ORA },
+  // F-264: password attuale richiesta per cambiarla dal profilo.
+  '/api/v1/auth/password/cambia': { massimo: 10, finestraSecondi: QUINDICI_MINUTI },
   '/api/v1/auth/email/reinvia': { massimo: 10, finestraSecondi: UN_ORA },
   '/api/v1/dispositivi/login-pin': { massimo: 60, finestraSecondi: QUINDICI_MINUTI },
 };
