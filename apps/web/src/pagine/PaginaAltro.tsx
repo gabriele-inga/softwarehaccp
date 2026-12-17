@@ -10,7 +10,7 @@ import {
   type ColoreRiquadro,
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { ChevronRight, CircleHelp, HardDrive, Scale, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,8 @@ import { api } from '../api/client.js';
 import { queryContesto } from '../api/query.js';
 import { AvvisoErrore } from '../componenti/AvvisoErrore.js';
 import { LinkFinestra } from '../componenti/FinestraProgramma.js';
+import { RigheGiri } from '../giro/RigheGiri.js';
+import { avviaGiro } from '../giro/stato.js';
 import { gruppiVisibili, sezioniVisibili, type IdGruppo, type PaginaMenu } from '../menu.js';
 
 const rotta = getRouteApi('/t/$tenantId/altro');
@@ -149,8 +151,9 @@ function CardInAttesa() {
  * argomento con le sue pagine. Le cose personali (profilo, uscita) sono nel menu del profilo.
  */
 export function PaginaAltro() {
-  const { t } = useTranslation(['altro', 'menu', 'legale']);
+  const { t } = useTranslation(['altro', 'menu', 'legale', 'giro']);
   const { tenantId } = rotta.useParams();
+  const router = useRouter();
   const idCerca = useId();
   const idPagine = useId();
   const idImpostazioni = useId();
@@ -217,7 +220,9 @@ export function PaginaAltro() {
     (p) => corrisponde(t('menu:legaliTitolo')) || corrisponde(t(`legale:${p}`)),
   );
 
-  const conAiuto = corrisponde(t('menu:aiutoTitolo')) || corrisponde(t('menu:profilo.guida'));
+  const conAiuto = [t('menu:aiutoTitolo'), t('menu:profilo.guida'), t('giro:scegli')].some(
+    corrisponde,
+  );
 
   // Su desktop le sezioni fatte solo di voci della barra laterale non si ripetono.
   const soloBarraLaterale = sezioni.every((s) => s.righe.every((r) => r.inBarraLaterale));
@@ -375,6 +380,13 @@ export function PaginaAltro() {
                   <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
                 </LinkFinestra>
               </li>
+              {/* F-277: i giri guidati, da rifare quando si vuole (anche per mostrare la demo). */}
+              <RigheGiri
+                tenantId={tenantId}
+                onScegli={(giro) => {
+                  avviaGiro(giro, router.state.location.href);
+                }}
+              />
             </ElencoRighe>
           </section>
         ) : null}

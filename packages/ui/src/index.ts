@@ -24,6 +24,7 @@ export {
   useInFinestra,
   type ProprietaFinestra,
 } from './FinestraGrande.js';
+export { useFinestraModale } from './finestra.js';
 export { IconaSfondo, type ProprietaIconaSfondo } from './IconaSfondo.js';
 export { IndicatoreStato, type ProprietaIndicatoreStato, type Stato } from './IndicatoreStato.js';
 export {

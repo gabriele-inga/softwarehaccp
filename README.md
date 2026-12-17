@@ -47,6 +47,8 @@ usando una copia vecchia: fai `git pull` e riavvia `pnpm demo` (non `pnpm dev`).
   aprire nel browser.
 - I dati restano in `.demo/` tra un avvio e l'altro. `Ctrl+C` ferma tutto;
   `pnpm demo:reset` (a demo ferma) cancella i dati e fa ripartire da zero.
+- Al primo ingresso di ogni utente parte il giro guidato (F-277). Si rifà quando si vuole da
+  Impostazioni (sul telefono Menu), sotto «Aiuto», senza creare un altro account.
 - Se avevi già avviato una versione precedente della demo, esegui `pnpm demo:reset` per avere i
   dati nuovi (storico, gravità, non conformità).
 - PDF (Altro → "Le mie esportazioni"): il worker li stampa con Chromium. Se non è già

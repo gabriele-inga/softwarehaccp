@@ -53,6 +53,8 @@ export function IntestazionePagina({
 }: ProprietaIntestazionePagina) {
   return (
     <div
+      // Il giro guidato (F-277) evidenzia l'intestazione di ogni pagina che apre.
+      data-giro="intestazione"
       className={classi(
         'flex flex-wrap items-start justify-between gap-3 has-data-solo-icone:flex-nowrap',
         className,

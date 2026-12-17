@@ -22,6 +22,7 @@ import { RicercaGlobale } from './RicercaGlobale.js';
 import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
 import { useDesktop } from './useDesktop.js';
+import { GiroGuidato } from '../giro/GiroGuidato.js';
 
 const ID_CONTENUTO = 'contenuto';
 
@@ -51,6 +52,7 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
     <nav
       aria-label={t('comune:navigazionePrincipale')}
       data-testid="sidebar"
+      data-giro="menu"
       className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-72 md:shrink-0 md:flex-col md:py-3 md:pl-3"
     >
       <div className="vetro-menu flex min-h-0 flex-1 flex-col rounded-xl text-barra-testo shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_0_0_1px_rgb(255_255_255/0.13),0_22px_44px_-20px_var(--ombra-scheda)]">
@@ -146,6 +148,7 @@ function BarraInferiore({ tenantId }: { tenantId: string }) {
     <nav
       aria-label={t('comune:navigazioneRapida')}
       data-testid="barra-inferiore"
+      data-giro="menu"
       className="vetro-forte fixed inset-x-0 bottom-0 z-10 pb-[env(safe-area-inset-bottom)] shadow-[inset_0_1px_0_var(--vetro-bordo),0_-8px_20px_-14px_var(--ombra-scheda)] md:hidden"
     >
       <ul className="flex">
@@ -323,6 +326,8 @@ export function Shell() {
       {tenantId ? <BarraInferiore tenantId={tenantId} /> : null}
       {/* F-270: profilo, clienti, nuova azienda e testi legali, sopra la pagina in cui si è. */}
       {tenantId ? <FinestraProgramma /> : null}
+      {/* F-277: percorso guidato, sopra a tutto. */}
+      {tenantId ? <GiroGuidato tenantId={tenantId} /> : null}
     </div>
   );
 }

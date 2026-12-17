@@ -56,6 +56,7 @@ import { testiBarraStrumenti } from './it/barra-strumenti.js';
 import { testiDettaglio } from './it/dettaglio.js';
 import { testiSchermataAvvio } from './it/schermata-avvio.js';
 import { testiGuida } from './it/guida.js';
+import { testiGiro } from './it/giro.js';
 
 // ── fine corsia A ──
 // ── corsia B ──
@@ -129,6 +130,7 @@ export const it = {
   ...testiDettaglio,
   ...testiSchermataAvvio,
   ...testiGuida,
+  ...testiGiro,
 
   // ── fine corsia A ──
   // ── corsia B ──

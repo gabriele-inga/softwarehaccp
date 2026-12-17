@@ -41,15 +41,18 @@ function Sezione({
   titolo,
   quanti,
   tono,
+  giro,
   children,
 }: {
   titolo: string;
   quanti: number;
   tono: 'attenzione' | 'critico' | 'successo' | 'neutro';
+  /** Nome con cui il giro guidato (F-277) trova la sezione. */
+  giro?: string;
   children: ReactNode;
 }) {
   return (
-    <Scheda spaziatura="nessuno" className="gap-0 overflow-hidden">
+    <Scheda spaziatura="nessuno" className="gap-0 overflow-hidden" data-giro={giro}>
       <section aria-label={titolo}>
         <h2 className="flex items-center justify-between gap-2 border-b border-bordo px-4 py-3 text-titolo-sezione">
           {titolo}
@@ -204,7 +207,12 @@ export function PaginaOggi({
           ) : null}
           {d ? (
             <>
-              <Sezione titolo={t('daFare')} quanti={d.daFare.length} tono="attenzione">
+              <Sezione
+                titolo={t('daFare')}
+                quanti={d.daFare.length}
+                tono="attenzione"
+                giro="da-fare"
+              >
                 {d.daFare.length === 0 ? (
                   <li className="px-4 py-3 text-sm text-neutro-600">{t('nessunoDaFare')}</li>
                 ) : null}

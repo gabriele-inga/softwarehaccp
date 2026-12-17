@@ -21,6 +21,7 @@ export function SchedaElenco({
   errore,
   inAttesa,
   className,
+  giro,
   children,
 }: {
   titolo: string;
@@ -31,6 +32,8 @@ export function SchedaElenco({
   errore?: unknown;
   inAttesa: boolean;
   className?: string | undefined;
+  /** Nome con cui il giro guidato (F-277) trova la scheda. */
+  giro?: string | undefined;
   children: ReactNode;
 }) {
   const { t } = useTranslation('comune');
@@ -39,6 +42,7 @@ export function SchedaElenco({
     <section
       aria-labelledby={idTitolo}
       aria-busy={inAttesa}
+      data-giro={giro}
       className={classi(
         'flex min-w-0 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda',
         className,

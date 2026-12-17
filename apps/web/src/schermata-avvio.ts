@@ -61,6 +61,11 @@ export function preparaSchermataAvvio(router: Ambiente['router'], queryClient: Q
   else schermata.remove();
 }
 
+/** Vero finché la schermata di caricamento copre la pagina (il giro guidato F-277 aspetta). */
+export function schermataAvvioAperta(): boolean {
+  return document.documentElement.hasAttribute(ATTRIBUTO);
+}
+
 /**
  * Dopo un accesso riuscito: la schermata si apre dal pulsante premuto e resta finché la pagina
  * che arriva non ha i suoi dati. La promessa si risolve quando ha coperto tutto: solo allora si

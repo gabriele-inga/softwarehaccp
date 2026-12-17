@@ -1,5 +1,5 @@
 /** Profilo dell'utente (F-264): dati dell'account modificabili da chi li possiede. */
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { attivaOra } from './accessi.js';
 import { audit, type MetadatiAudit } from './audit.js';
 import type { Db } from './client.js';
@@ -59,4 +59,28 @@ export async function modificaNomeUtente(
     }
     return nuovo;
   });
+}
+
+/** F-277: vero finché l'utente non ha finito o saltato il giro guidato iniziale. */
+export async function giroInizialeDaFare(db: Db, utenteId: string): Promise<boolean> {
+  return withUtente(db, utenteId, async (tx) => {
+    const [r] = await tx
+      .select({ il: utente.giroInizialeIl })
+      .from(utente)
+      .where(eq(utente.id, utenteId));
+    return r?.il === null;
+  });
+}
+
+/**
+ * F-277: il giro iniziale è finito o saltato. Vale in tutte le aziende e su tutti i dispositivi;
+ * resta la prima data. Preferenza personale dell'interfaccia: non va nell'audit delle aziende.
+ */
+export async function segnaGiroIniziale(db: Db, utenteId: string): Promise<void> {
+  await withUtente(db, utenteId, (tx) =>
+    tx
+      .update(utente)
+      .set({ giroInizialeIl: sql`now()` })
+      .where(and(eq(utente.id, utenteId), isNull(utente.giroInizialeIl))),
+  );
 }

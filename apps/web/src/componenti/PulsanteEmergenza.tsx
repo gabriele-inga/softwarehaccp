@@ -13,6 +13,7 @@ export function PulsanteEmergenza({ tenantId }: { tenantId: string }) {
     <Link
       to="/t/$tenantId/emergenze"
       params={{ tenantId }}
+      data-giro="emergenza"
       aria-label={t('pulsante')}
       title={t('pulsante')}
       className="group flex size-12 shrink-0 items-center justify-center md:size-10"

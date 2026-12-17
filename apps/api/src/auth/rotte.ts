@@ -2,7 +2,9 @@ import {
   auditAccesso,
   leggiSessioneDispositivo,
   membershipAttive,
+  giroInizialeDaFare,
   modificaNomeUtente,
+  segnaGiroIniziale,
   verificaEmailRichiesta,
   type Db,
 } from '@haccp/db';
@@ -500,6 +502,7 @@ export function rotteAuth(
       const membership = await membershipAttive(db, response.user.id);
       return reply.send({
         utente: utentePubblico(response.user),
+        giroDaFare: await giroInizialeDaFare(db, response.user.id),
         membership: membership.map((m) => ({ ...m, validoAl: m.validoAl?.toISOString() ?? null })),
       });
     },
@@ -526,6 +529,24 @@ export function rotteAuth(
       const r = await modificaNomeUtente(db, user.id, req.body, metadatiRichiesta(req));
       if (!r) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
       return reply.send({ utente: { ...utentePubblico(user), ...r } });
+    },
+  );
+  // F-277: anche dal tablet condiviso (accesso con il PIN): riguarda solo il proprio giro guidato.
+  app.post(
+    '/me/giro-iniziale',
+    {
+      schema: {
+        tags: ['auth'],
+        summary: 'Segna finito (o saltato) il giro guidato iniziale',
+        security: [{ sessione: [] }],
+        response: { 204: z.null().describe('Segnato'), 401: schemaErrore },
+      },
+    },
+    async (req, reply) => {
+      const s = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+      if (!s) return inviaErrore(reply, 401, 'NON_AUTENTICATO', 'Accesso richiesto');
+      await segnaGiroIniziale(db, s.user.id);
+      return reply.code(204).send(null);
     },
   );
 }

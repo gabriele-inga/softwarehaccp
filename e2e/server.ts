@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { dirname } from 'node:path';
 import { avviaAmbiente } from '@haccp/demo/ambiente';
 import { caricaDatiDemo } from '@haccp/demo/dati';
+import postgres from 'postgres';
 import {
   FILE_DEMO,
   FILE_STATO,
@@ -41,6 +42,13 @@ const opzioniDemo = {
 };
 await caricaDatiDemo(opzioniDemo);
 await caricaDatiDemo(opzioniDemo);
+
+// F-277: nella demo vera il giro guidato parte al primo ingresso di ogni utente. Qui gli utenti
+// demo li usano tutte le prove, in parallelo: risultano averlo già visto. Le prove del giro
+// (giro.spec.ts) creano i propri utenti.
+const sql = postgres(ambiente.urlAdminDb, { max: 1, onnotice: () => undefined });
+await sql`update utente set giro_iniziale_il = now()`;
+await sql.end();
 
 // Tutto pronto: Playwright può iniziare.
 const pronto = createServer((_req, res) => {

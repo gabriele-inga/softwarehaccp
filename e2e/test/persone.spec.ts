@@ -45,5 +45,7 @@ test('Persone: accettazione di un invito con un account nuovo', async ({ page, d
   await page.getByRole('button', { name: 'Crea account' }).click();
   await page.getByRole('button', { name: 'Accetta l’invito' }).click();
   await expect(page).toHaveURL(`/t/${demo.tenantId}`);
+  // F-277: chi ha appena creato l'account trova il giro guidato, e può saltarlo.
+  await page.getByRole('button', { name: 'Salta il giro' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
 });

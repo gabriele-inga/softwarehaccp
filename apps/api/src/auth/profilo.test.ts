@@ -115,3 +115,34 @@ describe('cambio del nome', () => {
     expect(r.json()).toMatchObject({ utente: { email: u.email } });
   });
 });
+
+describe('giro guidato iniziale (F-277)', () => {
+  const segna = (cookie: string) => post('/me/giro-iniziale', {}, cookie);
+  const daFare = async (cookie: string) => (await me(cookie)).json<{ giroDaFare: boolean }>();
+
+  it('da fare per chi è appena registrato; una volta segnato vale su ogni sessione', async () => {
+    const u = await registrato();
+    const altri = await registrato();
+    expect(await daFare(u.cookie)).toMatchObject({ giroDaFare: true });
+
+    expect((await segna(u.cookie)).statusCode).toBe(204);
+    const quando = async () => {
+      const [r] = await admin<{ il: Date }[]>`
+        select giro_iniziale_il as il from utente where id = ${u.id}`;
+      return r?.il.getTime();
+    };
+    const prima = await quando();
+    expect(await daFare(u.cookie)).toMatchObject({ giroDaFare: false });
+    const altrove = cookieDi(await post('/auth/login', { email: u.email, password: PASSWORD }));
+    expect(await daFare(altrove)).toMatchObject({ giroDaFare: false });
+
+    // Rifarlo non sposta la data, e gli altri utenti non cambiano.
+    expect((await segna(altrove)).statusCode).toBe(204);
+    expect(await quando()).toBe(prima);
+    expect(await daFare(altri.cookie)).toMatchObject({ giroDaFare: true });
+  });
+
+  it('senza sessione 401', async () => {
+    expect((await segna('')).statusCode).toBe(401);
+  });
+});

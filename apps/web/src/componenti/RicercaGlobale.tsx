@@ -144,6 +144,7 @@ export function RicercaGlobale({
         aria-label={t('apri')}
         title={t('apriConScorciatoia')}
         data-testid="apri-ricerca"
+        data-giro="ricerca"
         className={classi(
           'flex size-12 shrink-0 items-center justify-center rounded-md text-barra-testo-tenue hover:bg-barra-tenue hover:text-barra-testo',
           estesa
