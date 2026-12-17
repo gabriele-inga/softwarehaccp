@@ -64,7 +64,7 @@ describe('etichetta di prodotto', () => {
     await admin`update etichetta_prodotto set stabilimento = 'Via dei Mulini 2, Verona',
       marchio_paese = 'IT', marchio_numero = 'X 0000' where ricetta_id = ${biscotti}`;
     const conStabilimento = await withTenant(conn.db, contestoSistema(tenantId), (tx) =>
-      datiEtichetta(tx, { ricettaId: biscotti }),
+      datiEtichetta(tx, { ricettaId: biscotti, lotto: null, dataProduzione: null }),
     );
     expect(conStabilimento).toMatchObject({
       stabilimento: 'Via dei Mulini 2, Verona',
