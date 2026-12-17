@@ -20,7 +20,7 @@ import { PaginaNuovaPassword } from './pagine/accesso/PaginaNuovaPassword.js';
 import { PaginaRecuperoPassword } from './pagine/accesso/PaginaRecuperoPassword.js';
 import { PaginaRegistrati } from './pagine/accesso/PaginaRegistrati.js';
 import { PaginaVerificaEmail } from './pagine/accesso/PaginaVerificaEmail.js';
-import { conFinestra } from './componenti/FinestraProgramma.js';
+import { conFinestra, Guida } from './componenti/FinestraProgramma.js';
 import { ricercaFinestra } from './finestre.js';
 import { PaginaCreaAzienda } from './pagine/azienda/PaginaCreaAzienda.js';
 import { PaginaClienti } from './pagine/clienti/PaginaClienti.js';
@@ -299,6 +299,12 @@ const profilo = createRoute({
   getParentRoute: () => radice,
   path: '/profilo',
   component: conFinestra('profilo', PaginaProfilo),
+});
+// F-276: la guida; chi non ha ancora un'azienda la legge come pagina.
+const guida = createRoute({
+  getParentRoute: () => radice,
+  path: '/guida',
+  component: conFinestra('guida', Guida),
 });
 // F-071: disiscrizione dal digest dal link dell'email (senza accesso).
 const disiscrizioneDigest = createRoute({
@@ -1057,6 +1063,7 @@ const alberoRotte = radice.addChildren([
   qr,
   qrEtichetteVecchie,
   profilo,
+  guida,
   disiscrizioneDigest,
   clienti,
   dispositivo,

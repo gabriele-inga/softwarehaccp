@@ -11,7 +11,7 @@ import {
 } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { ChevronRight, HardDrive, Scale, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CircleHelp, HardDrive, Scale, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { schemaSpazioFile } from '@haccp/shared';
@@ -156,6 +156,7 @@ export function PaginaAltro() {
   const idImpostazioni = useId();
   const idSpazio = useId();
   const idLegali = useId();
+  const idAiuto = useId();
   const [filtro, setFiltro] = useState('');
   const contesto = useQuery(queryContesto(tenantId));
   // F-132: spazio dei file dell'azienda rispetto al limite del piano.
@@ -215,6 +216,8 @@ export function PaginaAltro() {
   const legali = (['termini', 'privacy'] as const).filter(
     (p) => corrisponde(t('menu:legaliTitolo')) || corrisponde(t(`legale:${p}`)),
   );
+
+  const conAiuto = corrisponde(t('menu:aiutoTitolo')) || corrisponde(t('menu:profilo.guida'));
 
   // Su desktop le sezioni fatte solo di voci della barra laterale non si ripetono.
   const soloBarraLaterale = sezioni.every((s) => s.righe.every((r) => r.inBarraLaterale));
@@ -344,6 +347,35 @@ export function PaginaAltro() {
                 </>
               ) : null}
             </div>
+          </section>
+        ) : null}
+        {conAiuto ? (
+          <section
+            aria-labelledby={idAiuto}
+            className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-superficie shadow-scheda"
+          >
+            <header className="flex items-start gap-3 px-4 pt-4 pb-3">
+              <RiquadroIcona dimensione="grande">
+                <CircleHelp />
+              </RiquadroIcona>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h2 id={idAiuto} className="text-titolo-scheda">
+                  {t('menu:aiutoTitolo')}
+                </h2>
+                <p className="text-sm text-neutro-600">{t('menu:aiutoTesto')}</p>
+              </div>
+            </header>
+            <ElencoRighe className="border-t border-primario/10">
+              <li>
+                <LinkFinestra
+                  finestra="guida"
+                  className={classi(classiRigaElenco, 'font-medium md:min-h-11')}
+                >
+                  {t('menu:profilo.guida')}
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-neutro-500" />
+                </LinkFinestra>
+              </li>
+            </ElencoRighe>
           </section>
         ) : null}
         {legali.length > 0 ? (

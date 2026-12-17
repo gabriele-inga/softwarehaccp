@@ -20,6 +20,7 @@ export const AREE = {
   verifiche: () => import('./verifiche.js'),
   impostazioni: () => import('./impostazioni.js'),
   pubbliche: () => import('./pubbliche.js'),
+  guida: () => import('./guida.js'),
 } as const;
 
 export type NomeArea = keyof typeof AREE;
