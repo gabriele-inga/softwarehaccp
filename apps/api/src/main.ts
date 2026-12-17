@@ -26,8 +26,15 @@ if (process.env.HACCP_ENV_FILE !== '0' && existsSync(fileEnv)) process.loadEnvFi
 
 const config = leggiConfigApi();
 const { db, chiudi: chiudiDb } = creaDb(config.dbUrl);
-const coda = await creaProduttoreCoda(config.dbUrl);
+// F-271: se il database si ferma l'api resta accesa e lo scrive nei log; poi riprende da sola.
+let erroreCoda: (e: unknown) => void = (e) => {
+  console.error(e);
+};
+const coda = await creaProduttoreCoda(config.dbUrl, (e) => {
+  erroreCoda(e);
+});
 const chiudi = () => coda.ferma().then(chiudiDb);
+let inChiusura = false;
 
 // Un'email non accodata non deve far fallire registrazione o recupero password: si registra
 // l'errore (l'utente può ripetere la richiesta).
@@ -100,6 +107,10 @@ const app = buildApp({
 registraErrore = (e) => {
   app.log.error(e, 'email non accodata');
 };
+erroreCoda = (e) => {
+  // Durante l'arresto il database può chiudersi per primo: niente allarmi.
+  if (!inChiusura) app.log.error(e, 'connessione alla coda dei job caduta');
+};
 
 try {
   await app.listen({ host: config.host, port: config.porta });
@@ -110,7 +121,6 @@ try {
 }
 
 // Ctrl+C in un terminale può arrivare insieme a SIGTERM (es. da `pnpm demo`): si chiude una volta.
-let inChiusura = false;
 for (const segnale of ['SIGINT', 'SIGTERM'] as const) {
   process.once(segnale, () => {
     if (inChiusura) return;
