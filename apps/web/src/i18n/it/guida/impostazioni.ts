@@ -768,6 +768,7 @@ export const guidaImpostazioni: AreaGuida = {
       ],
       daSapere: [
         'Un fornitore non si elimina: si disattiva. Per vedere anche i disattivati accendi [[fornitori:ancheDisattivati]].',
+        'Con [[csv:esporta]] scarichi tutti i fornitori in un file CSV; con [[csv:importa]] ne carichi uno con le stesse colonne: prima vedi il controllo riga per riga, poi confermi. Un import non cancella fornitori.',
         'La partita IVA si controlla solo nel formato: 11 cifre.',
         'Per aggiungere o cambiare fornitori serve il permesso di scrittura sull’anagrafica.',
         'La qualifica dei fornitori è facoltativa: se ti serve, leggi l’articolo [[qualificaFornitori:titoloImpostazioni]].',

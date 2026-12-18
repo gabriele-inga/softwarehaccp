@@ -19,6 +19,10 @@ const base = (tenantId: string, sedeId: string) =>
 const chiave = (tenantId: string, sedeId: string) =>
   ['t', tenantId, 'sedi', sedeId, 'attrezzature'] as const;
 
+/** F-281: indirizzo del CSV delle attrezzature della sede (si apre nel visualizzatore). */
+export const urlCsvAttrezzature = (tenantId: string, sedeId: string) =>
+  `/api/v1${base(tenantId, sedeId)}/attrezzature.csv`;
+
 export const urlEtichettaAttrezzatura = (tenantId: string, sedeId: string, id: string) =>
   `${base(tenantId, sedeId)}/attrezzature/${encodeURIComponent(id)}/etichetta.pdf`;
 

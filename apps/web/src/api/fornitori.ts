@@ -23,6 +23,9 @@ export function queryFornitori(tenantId: string, filtri: { q?: string; tutti?: b
   });
 }
 
+/** F-280: indirizzo del CSV dei fornitori (si apre nel visualizzatore). */
+export const urlCsvFornitori = (tenantId: string) => `/api/v1${t(tenantId)}/fornitori.csv`;
+
 export function useSalvaFornitore(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({

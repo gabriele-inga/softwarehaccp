@@ -1,15 +1,16 @@
-import type { Fornitore } from '@haccp/shared';
+import { COLONNE_CSV_FORNITORI, modelloCsv, type Fornitore } from '@haccp/shared';
 import { ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { BadgeCheck, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryFornitori } from '../../api/fornitori.js';
+import { queryFornitori, urlCsvFornitori } from '../../api/fornitori.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { useImportaEsporta } from '../../componenti/csv/ImportaEsporta.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
 import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import {
@@ -48,6 +49,27 @@ export function PaginaFornitori() {
   const scrive = livello === 'scrittura' || livello === 'gestione';
   const [aperto, setAperto] = useState<Fornitore | 'nuovo' | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
+  // F-280: «Importa» (solo chi può creare fornitori) ed «Esporta», affiancati nella barra.
+  const csv = useImportaEsporta({
+    tenantId,
+    esporta:
+      livello === undefined || livello === 'nessuno'
+        ? null
+        : {
+            nome: t('nomeCsv'),
+            url: urlCsvFornitori(tenantId),
+            spiegazione: t('spiegazioneCsv'),
+          },
+    importa: scrive
+      ? {
+          percorso: '/fornitori/importa',
+          titolo: t('importa.titolo'),
+          colonne: t('importa.colonne'),
+          modello: modelloCsv(COLONNE_CSV_FORNITORI),
+          fileModello: t('importa.fileModello'),
+        }
+      : null,
+  });
   const voci = fornitori.data?.fornitori;
   const apri = (f: Fornitore | 'nuovo') => {
     setEsito(null);
@@ -101,6 +123,7 @@ export function PaginaFornitori() {
         }
         filtriAttivi={tutti ? 1 : 0}
         azioni={[
+          csv.azioni,
           [
             {
               // F-232: impostazioni della qualifica (facoltativa).
@@ -121,6 +144,7 @@ export function PaginaFornitori() {
         }
       />
       {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {csv.esito}
       {fornitori.error ? <AvvisoErrore errore={fornitori.error} /> : null}
       {fornitori.isPending ? <AttesaElenco /> : null}
       {voci?.length === 0 ? (
@@ -257,6 +281,7 @@ export function PaginaFornitori() {
           }}
         />
       ) : null}
+      {csv.pannello}
     </ContenitorePagina>
   );
 }
