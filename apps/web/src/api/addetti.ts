@@ -20,6 +20,9 @@ export function queryAddetti(tenantId: string, tutti: boolean) {
   });
 }
 
+/** F-282: indirizzo del CSV degli addetti (si apre nel visualizzatore). */
+export const urlCsvAddetti = (tenantId: string) => `/api/v1${t(tenantId)}/addetti.csv`;
+
 export function useSalvaAddetto(tenantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
