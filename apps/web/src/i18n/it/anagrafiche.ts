@@ -41,6 +41,16 @@ export const testiAnagrafiche = {
     obbligatorio: 'Campo obbligatorio',
     salva: 'Salva il fornitore',
     salvataggio: 'Salvataggio…',
+    // F-280: esporta e importa da CSV.
+    nomeCsv: 'Fornitori (CSV)',
+    spiegazioneCsv:
+      'Tutti i fornitori, anche i disattivati, in un file CSV per Excel, da correggere e ricaricare.',
+    importa: {
+      titolo: 'Importa i fornitori',
+      colonne:
+        'Una riga per fornitore, con le stesse colonne del file esportato; serve almeno «Ragione sociale». Un fornitore già presente si riconosce dalla partita IVA o, se manca, dalla ragione sociale. Più categorie si separano con la virgola; le date sono gg/mm/aaaa; nelle colonne sì/no scrivi «sì» oppure «no»; «Trasporto» è «proprio» oppure «vettore». La colonna «Attivo» e la qualifica non si importano; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-fornitori.csv',
+    },
   },
   addetti: {
     titolo: 'Addetti',
@@ -52,6 +62,16 @@ export const testiAnagrafiche = {
     conteggio_one: '{{count}} addetto',
     conteggio_other: '{{count}} addetti',
     cerca: 'Cerca addetto',
+    // F-282: esporta e importa da CSV.
+    nomeCsv: 'Addetti (CSV)',
+    spiegazioneCsv:
+      'Tutti gli addetti, anche i cessati, in un file CSV per Excel, da correggere e ricaricare.',
+    importa: {
+      titolo: 'Importa gli addetti',
+      colonne:
+        'Una riga per addetto, con le stesse colonne del file esportato; servono «Nome» e «Cognome». Un addetto già presente si riconosce da nome e cognome insieme. «Sedi» sono i nomi delle sedi, separati da virgola; la data di cessazione è gg/mm/aaaa e rende l’addetto non attivo. Le colonne «Attivo» e «Utente collegato» non si importano; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-addetti.csv',
+    },
     vuoto: 'Aggiungi chi lavora nell’azienda, anche senza account.',
     nessunoConRicerca: 'Nessun addetto con questa ricerca.',
     cambiaRicerca: 'Cambia il testo cercato o mostra anche i cessati.',

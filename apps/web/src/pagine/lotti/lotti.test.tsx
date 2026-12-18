@@ -426,6 +426,22 @@ describe('lotti e materie prime', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/materie-prime`);
     expect(await screen.findByText('Nessuna materia prima.')).toBeDefined();
+    // F-283: «Importa» ed «Esporta» nel menu della barra (sul telefono), con il pannello.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    const importa = await screen.findByRole('dialog', { name: 'Importa le materie prime' });
+    expect(
+      decodeURIComponent(
+        within(importa)
+          .getByRole('link', { name: 'Scarica il modello vuoto' })
+          .getAttribute('href') ?? '',
+      ),
+    ).toContain('Nome;Categoria;Unità;Fornitori;Durata in giorni');
+    fireEvent.click(within(importa).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     // F-270: il modulo si apre dal pulsante, nel pannello laterale.
     expect(screen.queryByRole('form')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Nuova materia prima' }));

@@ -30,6 +30,10 @@ const chiaveLotti = (tenantId: string, sedeId: string) =>
 const chiaveScorte = (tenantId: string, sedeId: string) =>
   ['t', tenantId, 'sedi', sedeId, 'scorte-minime'] as const;
 
+/** F-283: indirizzo del CSV dell'anagrafica delle materie prime. */
+export const urlCsvMateriePrime = (tenantId: string) =>
+  `/api/v1/t/${encodeURIComponent(tenantId)}/materie-prime/anagrafica.csv`;
+
 export function queryMateriePrime(tenantId: string, tutte = false) {
   return queryOptions({
     queryKey: [...chiaveMaterie(tenantId), tutte] as const,

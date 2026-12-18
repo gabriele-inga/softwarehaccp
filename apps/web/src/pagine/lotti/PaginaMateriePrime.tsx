@@ -1,4 +1,9 @@
-import { schemaElencoFornitori, type MateriaPrima } from '@haccp/shared';
+import {
+  COLONNE_CSV_MATERIE_PRIME,
+  modelloCsv,
+  schemaElencoFornitori,
+  type MateriaPrima,
+} from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -6,11 +11,12 @@ import { Pencil, Plus, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
-import { queryMateriePrime, useMateriePrime } from '../../api/lotti.js';
+import { queryMateriePrime, urlCsvMateriePrime, useMateriePrime } from '../../api/lotti.js';
 import { queryContesto } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga, type Azione } from '../../componenti/elenco/azioni.js';
+import { useImportaEsporta } from '../../componenti/csv/ImportaEsporta.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import {
@@ -56,6 +62,28 @@ export function PaginaMateriePrime() {
     enabled: scrive,
   });
   const { modifica } = useMateriePrime(tenantId);
+  // F-283: «Importa» (solo chi può creare materie prime) ed «Esporta», affiancati nella barra.
+  // L'export contiene i nomi dei fornitori: serve almeno la lettura dell'anagrafica.
+  const csv = useImportaEsporta({
+    tenantId,
+    esporta:
+      (contesto.data?.permessi.anagrafica.livello ?? 'nessuno') === 'nessuno'
+        ? null
+        : {
+            nome: t('materie.nomeCsv'),
+            url: urlCsvMateriePrime(tenantId),
+            spiegazione: t('materie.spiegazioneCsv'),
+          },
+    importa: scrive
+      ? {
+          percorso: '/materie-prime/anagrafica/importa',
+          titolo: t('materie.importa.titolo'),
+          colonne: t('materie.importa.colonne'),
+          modello: modelloCsv(COLONNE_CSV_MATERIE_PRIME),
+          fileModello: t('materie.importa.fileModello'),
+        }
+      : null,
+  });
   /** `nuova`, la materia di cui si cambia la durata o nessun pannello. */
   const [aperta, setAperta] = useState<'nuova' | MateriaPrima | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
@@ -145,7 +173,9 @@ export function PaginaMateriePrime() {
         }
       />
       {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {csv.esito}
       <BarraStrumenti
+        azioni={[csv.azioni]}
         ricerca={{
           etichetta: t('materie.cerca'),
           valore: filtri.cerca ?? '',
@@ -273,6 +303,7 @@ export function PaginaMateriePrime() {
           }}
         />
       ) : null}
+      {csv.pannello}
     </ContenitorePagina>
   );
 }

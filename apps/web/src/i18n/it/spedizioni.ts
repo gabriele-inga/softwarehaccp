@@ -101,9 +101,16 @@ export const testiSpedizioni = {
     nessunoFiltro: 'Nessun cliente con questi filtri.',
     spedizioni_one: '{{count}} spedizione',
     spedizioni_other: '{{count}} spedizioni',
-    scaricaCsv: 'Scarica CSV',
-    spiegazioneCsv: 'Tutti i clienti, anche i disattivati, per il foglio di calcolo.',
+    spiegazioneCsv:
+      'Tutti i clienti, anche i disattivati, in un file CSV per Excel, da correggere e ricaricare.',
     nomeCsv: 'Clienti delle spedizioni (CSV)',
+    // F-279: import da CSV.
+    importa: {
+      titolo: 'Importa i clienti',
+      colonne:
+        'Una riga per cliente, con le stesse colonne del file esportato; serve almeno «Ragione sociale». Un cliente già presente si riconosce dalla partita IVA o, se manca, dalla ragione sociale. Le colonne «Spedizioni» e «Attivo» non si importano; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-clienti-spedizioni.csv',
+    },
     // F-270: elenco con barra strumenti e modulo nel pannello.
     conteggio_one: '{{count}} cliente',
     conteggio_other: '{{count}} clienti',

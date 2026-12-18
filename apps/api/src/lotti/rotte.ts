@@ -14,6 +14,7 @@ import {
   creaMateriaPrima,
   elencoLotti,
   elencoMateriePrime,
+  tuttiIFornitori,
   leggiCodiceMateria,
   leggiFormatoCodiceLotto,
   leggiFornitore,
@@ -53,13 +54,22 @@ import {
   schemaNuoviLotti,
   schemaParametriSede,
   schemaParametriTenant,
+  analizzaCsvTabella,
+  COLONNE_CSV_MATERIE_PRIME,
+  preparaMateriaPrimaCsv,
+  schemaEsitoImportCsv,
+  schemaMateriaPrimaCsv,
+  schemaRichiestaImportCsv,
+  siNoTesto,
   type Lotto,
   type MateriaPrima,
 } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { csv } from '../csv.js';
 import { ErroreApi } from '../errori.js';
+import { applicaImportCsv, LIMITE_CORPO_IMPORT } from '../importa-csv.js';
 import {
   contesto,
   contestoAudit,
@@ -238,6 +248,141 @@ export function rotteLotti(istanza: FastifyInstance, { db }: { db: Db }): void {
         elencoMateriePrime(tx, req.query.tutte === true),
       );
       return { materie: righe.map(materiaPubblica) };
+    },
+  );
+
+  app.get(
+    '/materie-prime/anagrafica.csv',
+    {
+      schema: {
+        tags: ['lotti'],
+        summary: 'Elenco CSV delle materie prime (anche le disattivate), reimportabile',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        response: { 200: z.string(), ...errori },
+      },
+    },
+    async (req, reply) => {
+      const ctx = contesto(req);
+      // I nomi dei fornitori sono nel file: serve la lettura dell'anagrafica.
+      richiedi(ctx, 'anagrafica', 'lettura');
+      const righe = await withTenant(db, contestoDb(ctx), async (tx) => {
+        const fornitori = new Map((await tuttiIFornitori(tx)).map((f) => [f.id, f.ragioneSociale]));
+        const materie = await elencoMateriePrime(tx, true);
+        await audit(tx, contestoAudit(ctx), {
+          azione: 'export',
+          entitaTipo: 'materia_prima',
+          dopo: { formato: 'csv', righe: materie.length },
+        });
+        return materie.map((m) => [
+          m.nome,
+          m.categoria ?? '',
+          m.unita ?? '',
+          m.fornitori
+            .map((f) => fornitori.get(f))
+            .filter(Boolean)
+            .join(' | '),
+          m.durataGiorni ?? '',
+          siNoTesto(m.attiva),
+        ]);
+      });
+      return reply
+        .header('content-type', 'text/csv; charset=utf-8')
+        .header('content-disposition', 'attachment; filename="materie-prime.csv"')
+        .send(
+          csv(
+            COLONNE_CSV_MATERIE_PRIME.map((c) => c.intestazione),
+            righe,
+          ),
+        );
+    },
+  );
+
+  app.post(
+    '/materie-prime/anagrafica/importa',
+    {
+      bodyLimit: LIMITE_CORPO_IMPORT,
+      schema: {
+        tags: ['lotti'],
+        summary: 'Import CSV delle materie prime: anteprima, poi conferma (tutto o niente)',
+        security: [{ sessione: [] }],
+        params: schemaParametriTenant,
+        body: schemaRichiestaImportCsv,
+        response: { 200: schemaEsitoImportCsv, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      // Come la creazione singola: importa solo chi può già aggiungere una materia prima a mano.
+      richiedi(ctx, 'anagrafica', 'scrittura');
+      const b = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const chiave = (n: string) => n.trim().replace(/\s+/g, ' ').toLocaleLowerCase('it');
+        const fornitori = new Map<string, string>();
+        for (const f of await tuttiIFornitori(tx))
+          if (!fornitori.has(chiave(f.ragioneSociale)))
+            fornitori.set(chiave(f.ragioneSociale), f.id);
+        // Già presente: stesso nome (senza badare a maiuscole e spazi).
+        const esistenti = new Map(
+          (await elencoMateriePrime(tx, true)).map((m) => [chiave(m.nome), m]),
+        );
+        const analisi = analizzaCsvTabella(b.csv, {
+          colonne: COLONNE_CSV_MATERIE_PRIME,
+          obbligatori: ['nome'],
+          schema: schemaMateriaPrimaCsv,
+          campoNome: 'nome',
+          prepara: preparaMateriaPrimaCsv,
+          chiavi: (d) => [chiave(d.nome)],
+          esistente: (d) => esistenti.has(chiave(d.nome)),
+        });
+        for (const r of analisi.righe) {
+          const ignoti = (r.dati?.fornitori ?? []).filter((n) => !fornitori.has(chiave(n)));
+          if (ignoti.length > 0)
+            r.errori.push(`Fornitori: «${ignoti.join('», «')}» non è tra i fornitori`);
+        }
+        const fornitoriDi = (d: { fornitori?: string[] | undefined }) => [
+          ...new Set((d.fornitori ?? []).flatMap((n) => fornitori.get(chiave(n)) ?? [])),
+        ];
+        return applicaImportCsv(analisi, b, {
+          trova: (d) => esistenti.get(chiave(d.nome)),
+          crea: async (d) => {
+            const riga = await creaMateriaPrima(tx, {
+              tenantId: ctx.tenantId,
+              nome: d.nome,
+              categoria: d.categoria ?? null,
+              unita: d.unita ?? null,
+              fornitori: fornitoriDi(d),
+              durataGiorni: d.durataGiorni ?? null,
+            });
+            if (!riga) throw new ErroreApi(409, 'NOME_DUPLICATO', `Nome già presente: ${d.nome}`);
+            await audit(tx, contestoAudit(ctx), {
+              azione: 'crea',
+              entitaTipo: 'materia_prima',
+              entitaId: riga.id,
+              dopo: { ...materiaPubblica(riga), origine: 'import CSV' },
+            });
+          },
+          aggiorna: async (prima, d, presenti) => {
+            // Solo le colonne del file: le altre restano com'erano. «Attiva» non cambia.
+            const c = (k: string) => presenti.includes(k);
+            const dopo = await modificaMateriaPrima(tx, prima.id, {
+              ...(c('nome') ? { nome: d.nome } : {}),
+              ...(c('categoria') ? { categoria: d.categoria ?? null } : {}),
+              ...(c('unita') ? { unita: d.unita ?? null } : {}),
+              ...(c('fornitori') ? { fornitori: fornitoriDi(d) } : {}),
+              ...(c('durataGiorni') ? { durataGiorni: d.durataGiorni ?? null } : {}),
+            });
+            if (!dopo) throw nonTrovato();
+            await audit(tx, contestoAudit(ctx), {
+              azione: 'modifica',
+              entitaTipo: 'materia_prima',
+              entitaId: prima.id,
+              prima: { ...materiaPubblica(prima) },
+              dopo: { ...materiaPubblica(dopo), origine: 'import CSV' },
+            });
+          },
+        });
+      });
     },
   );
 

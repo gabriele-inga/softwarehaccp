@@ -538,6 +538,8 @@ export {
   segnaGiroIniziale,
   type NomeUtente,
 } from './profilo.js';
+// F-280: CSV e import dei fornitori.
+export { tuttiIFornitori } from './fornitori.js';
 // ── fine corsia A ──
 // ── corsia B ──
 export {
