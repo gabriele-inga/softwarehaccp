@@ -18,6 +18,7 @@ import {
   modificaCliente,
   nomiUtenti,
   righeDi,
+  tuttiIClienti,
   withTenant,
   type RigaCliente,
   type RigaElencoClienti,
@@ -26,7 +27,11 @@ import {
   type Tx,
 } from '@haccp/db';
 import {
+  analizzaCsvTabella,
   can,
+  chiaviClienteCsv,
+  COLONNE_CSV_CLIENTI_SPEDIZIONI,
+  indiceClientiCsv,
   lottoUtilizzabile,
   schemaClienteSpedizioni,
   schemaDatiClienteSpedizioni,
@@ -34,10 +39,12 @@ import {
   schemaElencoClientiSpedizioni,
   schemaElencoSpedizioni,
   schemaErrore,
+  schemaEsitoImportCsv,
   schemaFiltriClientiSpedizioni,
   schemaFiltriSpedizioni,
   schemaModificaClienteSpedizioni,
   schemaParametriSede,
+  schemaRichiestaImportCsv,
   schemaSpedizione,
   type ClienteSpedizioni,
   type FiltriSpedizioni,
@@ -50,6 +57,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { csv } from '../csv.js';
 import { ErroreApi } from '../errori.js';
+import { applicaImportCsv, LIMITE_CORPO_IMPORT } from '../importa-csv.js';
 import {
   contesto,
   contestoAudit,
@@ -202,20 +210,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
         .header('content-disposition', 'attachment; filename="clienti-spedizioni.csv"')
         .send(
           csv(
-            [
-              'Ragione sociale',
-              'Partita IVA / codice fiscale',
-              'Indirizzo',
-              'CAP',
-              'Città',
-              'Provincia',
-              'Nazione',
-              'Email',
-              'Telefono',
-              'Referente',
-              'Spedizioni',
-              'Attivo',
-            ],
+            COLONNE_CSV_CLIENTI_SPEDIZIONI.map((c) => c.intestazione),
             clienti.map((c) => [
               c.ragioneSociale,
               c.partitaIva ?? '',
@@ -227,6 +222,7 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
               c.email ?? '',
               c.telefono ?? '',
               c.referente ?? '',
+              c.note ?? '',
               c.spedizioni,
               c.attivo ? 'sì' : 'no',
             ]),
@@ -275,6 +271,78 @@ export function rotteSpedizioni(istanza: FastifyInstance, { db }: { db: Db }): v
         return voceCliente({ cliente: r, spedizioni: 0 });
       });
       return reply.code(201).send(c);
+    },
+  );
+
+  app.post(
+    '/clienti-spedizioni/importa',
+    {
+      bodyLimit: LIMITE_CORPO_IMPORT,
+      schema: {
+        tags: ['spedizioni'],
+        summary: 'Import CSV dei clienti: anteprima, poi conferma (tutto o niente)',
+        security: [{ sessione: [] }],
+        body: schemaRichiestaImportCsv,
+        response: { 200: schemaEsitoImportCsv, ...errori },
+      },
+    },
+    async (req) => {
+      const ctx = contesto(req);
+      // Come la creazione singola: importa solo chi può già aggiungere un cliente a mano.
+      richiedi(ctx, 'anagrafica', 'scrittura');
+      const b = req.body;
+      return withTenant(db, contestoDb(ctx), async (tx) => {
+        const trova = indiceClientiCsv(await tuttiIClienti(tx));
+        const analisi = analizzaCsvTabella(b.csv, {
+          colonne: COLONNE_CSV_CLIENTI_SPEDIZIONI,
+          obbligatori: ['ragioneSociale'],
+          schema: schemaDatiClienteSpedizioni,
+          campoNome: 'ragioneSociale',
+          chiavi: chiaviClienteCsv,
+          esistente: (d) => trova(d) !== undefined,
+        });
+        return applicaImportCsv(analisi, b, {
+          trova,
+          crea: async (d) => {
+            const r = await creaCliente(tx, {
+              tenantId: ctx.tenantId,
+              ragioneSociale: d.ragioneSociale,
+              partitaIva: d.partitaIva ?? null,
+              indirizzo: d.indirizzo ?? null,
+              cap: d.cap ?? null,
+              citta: d.citta ?? null,
+              provincia: d.provincia ?? null,
+              nazione: d.nazione ?? null,
+              email: d.email ?? null,
+              telefono: d.telefono ?? null,
+              referente: d.referente ?? null,
+              note: d.note ?? null,
+              creatoDa: ctx.userId,
+            });
+            await audit(tx, contestoAudit(ctx), {
+              azione: 'crea',
+              entitaTipo: 'cliente',
+              entitaId: r.id,
+              dopo: { ...datiAudit(r), origine: 'import CSV' },
+            });
+          },
+          aggiorna: async (prima, d, presenti) => {
+            // Solo le colonne del file: le altre restano com'erano. Lo stato attivo non cambia.
+            const campi = Object.fromEntries(
+              Object.entries(d).filter(([k, v]) => presenti.includes(k) && v !== undefined),
+            );
+            const dopo = await modificaCliente(tx, prima.id, campi);
+            if (!dopo) throw nonTrovato();
+            await audit(tx, contestoAudit(ctx), {
+              azione: 'modifica',
+              entitaTipo: 'cliente',
+              entitaId: dopo.id,
+              prima: datiAudit(prima),
+              dopo: { ...datiAudit(dopo), origine: 'import CSV' },
+            });
+          },
+        });
+      });
     },
   );
 

@@ -351,8 +351,9 @@ Clienti (anagrafica aziendale, destinatari dei lotti; non i clienti del consulen
 | Metodo | Percorso | Descrizione | Permesso | Audit |
 |---|---|---|---|---|
 | GET | `/t/:t/clienti-spedizioni` | `?cerca&tutti` → `{clienti: [ClienteSpedizioni]}` (solo attivi se `tutti` manca) con `spedizioni` (numero) | vedi sopra | — |
-| GET | `/t/:t/clienti-spedizioni.csv` | Elenco CSV (anche i disattivati) | anagrafica:lettura | ✓ export |
+| GET | `/t/:t/clienti-spedizioni.csv` | Elenco CSV (anche i disattivati), reimportabile: stesse colonne dell'import più «Spedizioni» e «Attivo» | anagrafica:lettura | ✓ export |
 | POST | `/t/:t/clienti-spedizioni` | `{ragioneSociale, partitaIva?, indirizzo?, cap?, citta?, provincia?, nazione?, email?, telefono?, referente?, note?}` → 201 | anagrafica:scrittura | ✓ `cliente` crea |
+| POST | `/t/:t/clienti-spedizioni/importa` | F-279: `{csv, conferma?, sovrascrivi?}` → `EsitoImportCsv` (come F-312). Senza `conferma` solo anteprima con errori per riga; con `conferma` tutto o niente. Cliente già presente = stessa partita IVA o, se manca, stessa ragione sociale: saltato, aggiornato solo con `sovrascrivi` (solo le colonne del file; lo stato attivo non cambia). Mai cancellazioni. Limiti tecnici: 1.000.000 di caratteri, 5.000 righe | anagrafica:scrittura | ✓ `cliente` crea / modifica (`origine: import CSV`) |
 | PATCH | `/t/:t/clienti-spedizioni/:id` | Stessi campi facoltativi + `attivo` | anagrafica:scrittura | ✓ `modifica` / `disattiva` / `riattiva` (prima → dopo) |
 | GET | `/t/:t/sedi/:s/spedizioni` | `?cerca&clienteId&lottoProduzioneId&dal&al` → `{spedizioni: [Spedizione]}` con cliente, città, documento e righe (lotto, prodotto, scadenza, quantità, unità) | spedizioni:lettura | — |
 | GET | `/t/:t/sedi/:s/spedizioni.csv` | Stessi filtri, una riga per lotto spedito | spedizioni:lettura | ✓ export |
