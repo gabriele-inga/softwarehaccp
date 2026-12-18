@@ -14,6 +14,7 @@ import {
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client.js';
 import { caricaFile } from './file.js';
+import { riduciFoto } from './foto.js';
 
 const t = (tenantId: string) => `/t/${encodeURIComponent(tenantId)}`;
 export const chiaviNc = {
@@ -122,7 +123,10 @@ export function useAllegatoNc(tenantId: string, ncId: string, sedeId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (file: File) => {
-      const caricato = await caricaFile(tenantId, file, { funzionalita: 'nc', sedeId });
+      const caricato = await caricaFile(tenantId, await riduciFoto(file), {
+        funzionalita: 'nc',
+        sedeId,
+      });
       return api.post(
         `${t(tenantId)}/nc/${encodeURIComponent(ncId)}/allegati`,
         { fileId: caricato.id },

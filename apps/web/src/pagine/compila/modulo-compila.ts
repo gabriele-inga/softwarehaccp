@@ -55,16 +55,10 @@ export type StatoCompilazione = Record<string, ValoreStato>;
 /** I tipi che il form sa compilare (la firma arriva con F-035). */
 export const campoSupportato = (c: CampoModello) => c.tipo !== 'firma';
 
-/** Parametro tecnico (non HACCP): lato massimo delle foto dopo la compressione, in pixel. */
-export const LATO_MAX_FOTO = 1600;
+/** Lato massimo e riduzione delle foto: in `api/foto.ts`, comuni a tutti i caricamenti (F-278). */
+export { dimensioniRidotte, LATO_MAX_FOTO } from '../../api/foto.js';
 /** Numero massimo di foto per campo (come lo schema dei valori). */
 export const MAX_FOTO = 10;
-
-/** Dimensioni ridotte per stare entro `lato` mantenendo le proporzioni (mai ingrandite). */
-export function dimensioniRidotte(larghezza: number, altezza: number, lato = LATO_MAX_FOTO) {
-  const fattore = Math.min(1, lato / Math.max(larghezza, altezza));
-  return { larghezza: Math.round(larghezza * fattore), altezza: Math.round(altezza * fattore) };
-}
 
 /** F-223: nello stato del form un campo `lotto` è "origine:id" (es. "lotto:…uuid"). */
 export const statoLotto = (origine: OrigineLotto, id: string) => `${origine}:${id}`;

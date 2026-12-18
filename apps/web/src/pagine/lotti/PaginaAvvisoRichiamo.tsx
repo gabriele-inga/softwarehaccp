@@ -37,6 +37,7 @@ import { useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryAvvisiRichiamo, useAvvisoRichiamo } from '../../api/avvisi-richiamo.js';
 import { caricaFile, queryUrlFile } from '../../api/file.js';
+import { riduciFoto } from '../../api/foto.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
@@ -440,7 +441,10 @@ function Foto({
     setCaricando(posto);
     setErrore(null);
     try {
-      const f = await caricaFile(tenantId, file, { funzionalita: 'richiami', sedeId });
+      const f = await caricaFile(tenantId, await riduciFoto(file), {
+        funzionalita: 'richiami',
+        sedeId,
+      });
       onCambia(posto === 1 ? { foto1FileId: f.id } : { foto2FileId: f.id });
     } catch (err) {
       setErrore(err);
