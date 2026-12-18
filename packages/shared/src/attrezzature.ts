@@ -56,3 +56,20 @@ export const schemaParametriAttrezzatura = z.object({
   sedeId: z.uuid(),
   attrezzaturaId: z.uuid(),
 });
+
+// ── F-281: CSV delle attrezzature (stesse colonne in export e in import) ──
+
+/** «Locale» è il nome del locale della sede; «Attiva» esce nell'export ma non si importa. */
+export const COLONNE_CSV_ATTREZZATURE = [
+  { intestazione: 'Nome', campo: 'nome' },
+  { intestazione: 'Locale', campo: 'locale' },
+  { intestazione: 'Tipo', campo: 'tipo' },
+  { intestazione: 'Marca e modello', campo: 'marcaModello' },
+  { intestazione: 'Matricola', campo: 'matricola' },
+  { intestazione: 'Attiva', campo: null },
+] as const;
+
+/** Riga del file: i dati dell'attrezzatura con il locale per nome (risolto dall'api). */
+export const schemaAttrezzaturaCsv = schemaDatiAttrezzatura.omit({ localeId: true }).extend({
+  locale: facoltativo(120),
+});
