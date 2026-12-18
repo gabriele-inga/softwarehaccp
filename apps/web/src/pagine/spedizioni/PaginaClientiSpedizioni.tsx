@@ -1,8 +1,8 @@
-import type { ClienteSpedizioni } from '@haccp/shared';
+import { COLONNE_CSV_CLIENTI_SPEDIZIONI, modelloCsv, type ClienteSpedizioni } from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import { FileDown, Pencil, Plus, Power, PowerOff } from 'lucide-react';
+import { Pencil, Plus, Power, PowerOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryContesto } from '../../api/query.js';
@@ -11,8 +11,8 @@ import {
   urlCsvClientiSpedizioni,
   useClientiSpedizioni,
 } from '../../api/spedizioni.js';
-import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+import { useImportaEsporta } from '../../componenti/csv/ImportaEsporta.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga, type Azione } from '../../componenti/elenco/azioni.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
@@ -59,6 +59,27 @@ export function PaginaClientiSpedizioni() {
   /** `nuovo`, il cliente aperto o nessun pannello. */
   const [aperto, setAperto] = useState<'nuovo' | ClienteSpedizioni | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
+  // F-279: «Importa» (solo chi può creare clienti) ed «Esporta», affiancati nella barra.
+  const csv = useImportaEsporta({
+    tenantId,
+    esporta:
+      livello === 'nessuno'
+        ? null
+        : {
+            nome: t('nomeCsv'),
+            url: urlCsvClientiSpedizioni(tenantId),
+            spiegazione: t('spiegazioneCsv'),
+          },
+    importa: scrive
+      ? {
+          percorso: '/clienti-spedizioni/importa',
+          titolo: t('importa.titolo'),
+          colonne: t('importa.colonne'),
+          modello: modelloCsv(COLONNE_CSV_CLIENTI_SPEDIZIONI),
+          fileModello: t('importa.fileModello'),
+        }
+      : null,
+  });
 
   const clienti = elenco.data?.clienti;
   const apri = (c: 'nuovo' | ClienteSpedizioni) => {
@@ -121,6 +142,7 @@ export function PaginaClientiSpedizioni() {
         }
       />
       {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {csv.esito}
       <BarraStrumenti
         ricerca={{
           etichetta: t('cerca'),
@@ -139,19 +161,7 @@ export function PaginaClientiSpedizioni() {
           />
         }
         filtriAttivi={tutti ? 1 : 0}
-        azioni={[
-          livello === 'nessuno'
-            ? []
-            : [
-                {
-                  id: 'csv',
-                  Icona: FileDown,
-                  etichetta: t('scaricaCsv'),
-                  spiegazione: t('spiegazioneCsv'),
-                  file: sorgenteUrl(t('nomeCsv'), urlCsvClientiSpedizioni(tenantId)),
-                },
-              ],
-        ]}
+        azioni={[csv.azioni]}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('spiegazione')}</p>
@@ -294,6 +304,7 @@ export function PaginaClientiSpedizioni() {
       ) : aperto ? (
         <SchedaCliente cliente={aperto} onChiudi={chiudi} />
       ) : null}
+      {csv.pannello}
     </ContenitorePagina>
   );
 }

@@ -130,6 +130,22 @@ describe('fornitori', () => {
     fireEvent.click(await screen.findByRole('link', { name: 'Fornitori' }));
     expect(await screen.findByText('Latteria Rossi')).toBeDefined();
     expect(screen.getByText('P.IVA 12345678903')).toBeDefined();
+    // F-280: «Importa» ed «Esporta» nel menu della barra (sul telefono), con il pannello.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    const importa = await screen.findByRole('dialog', { name: 'Importa i fornitori' });
+    expect(
+      decodeURIComponent(
+        within(importa)
+          .getByRole('link', { name: 'Scarica il modello vuoto' })
+          .getAttribute('href') ?? '',
+      ),
+    ).toContain('Ragione sociale;Partita IVA;Categorie;Referente;Telefono;Email;');
+    fireEvent.click(within(importa).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     fireEvent.change(screen.getByLabelText('Cerca per nome'), { target: { value: 'orto' } });
     await waitFor(() => {
       expect(richieste).toContain('GET /fornitori?q=orto');
@@ -181,5 +197,9 @@ describe('fornitori', () => {
     await screen.findByText('Latteria Rossi');
     expect(screen.queryByRole('button', { name: 'Nuovo fornitore' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica Latteria Rossi' })).toBeNull();
+    // F-280: chi legge soltanto esporta ma non importa.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Importa' })).toBeNull();
   });
 });

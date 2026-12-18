@@ -86,6 +86,9 @@ export * from './qualifica-fornitori.js';
 export * from './qualifica-fornitori-esempi.js';
 export * from './cultura-sicurezza.js';
 export * from './conservazione.js';
+export * from './csv-tabella.js'; // F-279
+export * from './csv-fornitori.js'; // F-280
+export * from './csv-addetti.js'; // F-282
 
 // ── fine corsia A ──
 // ── corsia B ──
