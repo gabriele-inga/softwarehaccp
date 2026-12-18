@@ -102,7 +102,9 @@ export function analizzaCsvTabella<S extends z.ZodType>(
     const nome = (celle[d.campoNome] ?? '').replace(/\s+/g, ' ');
     if (!esito.success) {
       for (const issue of esito.error.issues) {
-        const campo = String(issue.path[0] ?? '');
+        // Il campo può stare dentro un oggetto (es. contatti.email): vale il nome più interno.
+        const percorso = issue.path.map(String);
+        const campo = percorso.findLast((c) => titoloDi.has(c)) ?? percorso[0] ?? '';
         errori.push(`${titoloDi.get(campo) ?? campo}: ${messaggio(issue)}`);
       }
       return { riga: k + 2, nome, stato: 'nuova', errori, dati: null, presenti };
@@ -121,3 +123,38 @@ export function analizzaCsvTabella<S extends z.ZodType>(
   });
   return { errori: [], righe };
 }
+
+// ── Celle di testo → valori (per `prepara`) ──
+
+/** «sì»/«no» (anche si, s, n, vero, falso, 1, 0); vuoto ⇒ `null`; altro ⇒ `undefined`. */
+export function siNoCsv(testo: string): boolean | null | undefined {
+  const t = norm(testo);
+  if (t === '') return null;
+  if (['sì', 'si', 's', 'vero', 'true', '1', 'x'].includes(t)) return true;
+  if (['no', 'n', 'falso', 'false', '0'].includes(t)) return false;
+  return undefined;
+}
+export const siNoTesto = (v: boolean | null | undefined) =>
+  v === null || v === undefined ? '' : v ? 'sì' : 'no';
+
+/** Data «gg/mm/aaaa» o «aaaa-mm-gg» in ISO; vuoto ⇒ `null`; non riconosciuta ⇒ `undefined`. */
+export function dataCsv(testo: string): string | null | undefined {
+  const t = testo.trim();
+  if (t === '') return null;
+  const it = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
+  const iso = it
+    ? `${it[3] ?? ''}-${(it[2] ?? '').padStart(2, '0')}-${(it[1] ?? '').padStart(2, '0')}`
+    : t;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return undefined;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : undefined;
+}
+export const dataTesto = (iso: string | null | undefined) =>
+  iso ? iso.slice(0, 10).split('-').reverse().join('/') : '';
+
+/** Elenco in una cella («Latticini, Surgelati»; anche `|` o `;`), senza vuoti. */
+export const elencoCsv = (testo: string) =>
+  testo
+    .split(/[,|;]/)
+    .map((x) => x.trim())
+    .filter((x) => x !== '');

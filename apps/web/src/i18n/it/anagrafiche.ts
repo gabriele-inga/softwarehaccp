@@ -41,6 +41,16 @@ export const testiAnagrafiche = {
     obbligatorio: 'Campo obbligatorio',
     salva: 'Salva il fornitore',
     salvataggio: 'Salvataggio…',
+    // F-280: esporta e importa da CSV.
+    nomeCsv: 'Fornitori (CSV)',
+    spiegazioneCsv:
+      'Tutti i fornitori, anche i disattivati, in un file CSV per Excel, da correggere e ricaricare.',
+    importa: {
+      titolo: 'Importa i fornitori',
+      colonne:
+        'Una riga per fornitore, con le stesse colonne del file esportato; serve almeno «Ragione sociale». Un fornitore già presente si riconosce dalla partita IVA o, se manca, dalla ragione sociale. Più categorie si separano con la virgola; le date sono gg/mm/aaaa; nelle colonne sì/no scrivi «sì» oppure «no»; «Trasporto» è «proprio» oppure «vettore». La colonna «Attivo» e la qualifica non si importano; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-fornitori.csv',
+    },
   },
   addetti: {
     titolo: 'Addetti',
