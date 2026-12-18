@@ -50,3 +50,8 @@ export async function modificaFornitore(
     .returning();
   return r ?? null;
 }
+
+/** F-280: tutti i fornitori dell'azienda (anche disattivati, senza tetto) per CSV e import. */
+export function tuttiIFornitori(tx: Tx): Promise<RigaFornitore[]> {
+  return tx.select().from(fornitore).orderBy(asc(fornitore.ragioneSociale), asc(fornitore.id));
+}

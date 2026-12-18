@@ -5,6 +5,7 @@
  * residuo del lotto di produzione; un lotto bloccato, richiamato o esaurito non si spedisce.
  */
 import { z } from 'zod';
+import type { ColonnaCsv } from './csv-tabella.js';
 import { UNITA_LOTTO_PRODUZIONE } from './lotti-produzione.js';
 
 const testo = (max: number) => z.string().trim().max(max);
@@ -122,3 +123,59 @@ export const schemaFiltriSpedizioni = z.object({
   al: z.iso.date().optional(),
 });
 export type FiltriSpedizioni = z.infer<typeof schemaFiltriSpedizioni>;
+
+// ── F-279: CSV dei clienti (stesse colonne in export e in import) ──
+
+/** «Spedizioni» e «Attivo» escono nell'export ma l'import le ignora (dati del programma). */
+export const COLONNE_CSV_CLIENTI_SPEDIZIONI = [
+  { intestazione: 'Ragione sociale', campo: 'ragioneSociale' },
+  { intestazione: 'Partita IVA / codice fiscale', campo: 'partitaIva' },
+  { intestazione: 'Indirizzo', campo: 'indirizzo' },
+  { intestazione: 'CAP', campo: 'cap' },
+  { intestazione: 'Città', campo: 'citta' },
+  { intestazione: 'Provincia', campo: 'provincia' },
+  { intestazione: 'Nazione', campo: 'nazione' },
+  { intestazione: 'Email', campo: 'email' },
+  { intestazione: 'Telefono', campo: 'telefono' },
+  { intestazione: 'Referente', campo: 'referente' },
+  { intestazione: 'Note', campo: 'note' },
+  { intestazione: 'Spedizioni', campo: null },
+  { intestazione: 'Attivo', campo: null },
+] as const satisfies readonly ColonnaCsv[];
+
+interface IdentitaCliente {
+  ragioneSociale: string;
+  partitaIva?: string | null | undefined;
+}
+const chiaveIva = (p: string) => p.replace(/[\s.-]/g, '').toUpperCase();
+const chiaveRagione = (n: string) => n.trim().replace(/\s+/g, ' ').toLocaleLowerCase('it');
+
+/** Chiave di una riga del file: la partita IVA se c'è, altrimenti la ragione sociale. */
+export const chiaviClienteCsv = (c: IdentitaCliente): string[] => [
+  c.partitaIva ? `iva:${chiaveIva(c.partitaIva)}` : `nome:${chiaveRagione(c.ragioneSociale)}`,
+];
+
+/**
+ * Riconosce un cliente già in anagrafica: per partita IVA; se la riga non ce l'ha, per ragione
+ * sociale; se ce l'ha ma nessuno la usa, per ragione sociale tra i clienti senza partita IVA
+ * (così il file la completa). Stessa ragione sociale con partite IVA diverse = clienti diversi.
+ */
+export function indiceClientiCsv<T extends IdentitaCliente>(
+  esistenti: readonly T[],
+): (c: IdentitaCliente) => T | undefined {
+  const perIva = new Map<string, T>();
+  const perNome = new Map<string, T>();
+  const senzaIva = new Map<string, T>();
+  for (const e of esistenti) {
+    const nome = chiaveRagione(e.ragioneSociale);
+    if (e.partitaIva) {
+      if (!perIva.has(chiaveIva(e.partitaIva))) perIva.set(chiaveIva(e.partitaIva), e);
+    } else if (!senzaIva.has(nome)) senzaIva.set(nome, e);
+    if (!perNome.has(nome)) perNome.set(nome, e);
+  }
+  return (c) => {
+    const nome = chiaveRagione(c.ragioneSociale);
+    if (!c.partitaIva) return perNome.get(nome);
+    return perIva.get(chiaveIva(c.partitaIva)) ?? senzaIva.get(nome);
+  };
+}
