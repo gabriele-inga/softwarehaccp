@@ -154,3 +154,8 @@ export function righeDi(tx: Tx, spedizioni: readonly string[]) {
     .where(inArray(spedizioneRiga.spedizioneId, [...spedizioni]))
     .orderBy(asc(ricetta.nome), asc(lottoProduzione.codice));
 }
+
+/** F-279: tutti i clienti dell'azienda (anche disattivati, senza tetto) per l'import da CSV. */
+export function tuttiIClienti(tx: Tx): Promise<RigaCliente[]> {
+  return tx.select().from(cliente).orderBy(asc(cliente.creatoIl), asc(cliente.id));
+}

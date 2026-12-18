@@ -326,7 +326,7 @@ export const guidaProduzione: AreaGuida = {
         'Un cliente disattivato non si sceglie più nelle nuove spedizioni. Le spedizioni già registrate restano.',
         'Aggiungere, modificare e disattivare è per chi gestisce l’anagrafica, per esempio l’amministratore o il consulente. Gli altri possono solo leggere i dati.',
         'Sono clienti a cui spedisci i tuoi prodotti: non sono i clienti del consulente.',
-        'Il pulsante [[clientiSpedizioni:scaricaCsv]] scarica tutti i clienti, anche i disattivati.',
+        'Il pulsante [[csv:esporta]] scarica tutti i clienti, anche i disattivati, in un file CSV. Con [[csv:importa]] carichi un file con le stesse colonne: prima vedi il controllo riga per riga, poi confermi. I clienti già presenti si saltano, a meno che tu scelga di aggiornarli; nessun cliente viene cancellato.',
         'Questa pagina non si vede a chi non ha accesso all’anagrafica, per esempio il dipendente.',
       ],
       parole:

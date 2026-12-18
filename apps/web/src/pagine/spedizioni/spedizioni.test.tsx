@@ -151,6 +151,20 @@ function rispondi(approvazione = true, anagrafica = 'scrittura') {
         clienti = [...clienti, c];
         return json(c, 201);
       },
+      'POST /clienti-spedizioni/importa': () => {
+        const r = corpi.at(-1)?.corpo as { conferma: boolean };
+        return json({
+          righe: [
+            { riga: 2, nome: 'Caffè Perù', stato: 'nuova', errori: [] },
+            { riga: 3, nome: 'Bar Centrale', stato: 'esistente', errori: [] },
+          ],
+          errori: [],
+          applicato: r.conferma,
+          create: r.conferma ? 1 : 0,
+          aggiornate: 0,
+          saltate: r.conferma ? 1 : 0,
+        });
+      },
       [`PATCH /clienti-spedizioni/${CL}`]: () => {
         clienti = [{ ...cliente, ...(corpi.at(-1)?.corpo as object) }];
         return json(clienti[0]);
@@ -417,10 +431,72 @@ describe('clienti delle spedizioni', () => {
     expect(screen.queryByRole('button', { name: 'Nuovo cliente' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Modifica/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Disattiva/ })).toBeNull();
+    // F-279: chi legge soltanto esporta ma non importa.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Importa' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     // F-270: la riga apre i dati del cliente, senza campi.
     fireEvent.click(screen.getByRole('button', { name: 'Dettagli di Bar Centrale' }));
     const scheda = await screen.findByRole('dialog', { name: 'Bar Centrale' });
     expect(within(scheda).getByText('ordini@bar.example')).toBeDefined();
     expect(within(scheda).queryByRole('textbox')).toBeNull();
+  });
+
+  it('F-279: importa i clienti da CSV con anteprima e conferma', async () => {
+    schermoLargo();
+    rispondi();
+    await apriPagina(`/t/${T}/spedizioni/clienti`);
+    await screen.findByTestId('cliente-spedizioni');
+    // I due pulsanti sono affiancati nella barra strumenti, «Importa» prima di «Esporta».
+    const barra = screen.getByRole('group', { name: 'Strumenti dell’elenco' });
+    expect(
+      within(barra)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'))
+        .filter((n) => n === 'Importa' || n === 'Esporta'),
+    ).toEqual(['Importa', 'Esporta']);
+    fireEvent.click(within(barra).getByRole('button', { name: 'Importa' }));
+    const pannello = await screen.findByRole('dialog', { name: 'Importa i clienti' });
+    const controlla = within(pannello).getByRole('button', { name: 'Controlla il file' });
+    expect((controlla as HTMLButtonElement).disabled).toBe(true);
+    const modello = within(pannello).getByRole('link', { name: 'Scarica il modello vuoto' });
+    expect(decodeURIComponent(modello.getAttribute('href') ?? '')).toContain(
+      'Ragione sociale;Partita IVA / codice fiscale;',
+    );
+    // File salvato da Excel in Windows-1252 («Caffè Perù»): si legge lo stesso.
+    const byte = new Uint8Array([
+      ...new TextEncoder().encode('Ragione sociale\nCaff'),
+      0xe8,
+      ...new TextEncoder().encode(' Per'),
+      0xf9,
+      ...new TextEncoder().encode('\nBar Centrale\n'),
+    ]);
+    fireEvent.change(within(pannello).getByLabelText('File CSV'), {
+      target: { files: [new File([byte], 'clienti.csv', { type: 'text/csv' })] },
+    });
+    await waitFor(() => {
+      expect((controlla as HTMLButtonElement).disabled).toBe(false);
+    });
+    fireEvent.click(controlla);
+    expect(
+      await within(pannello).findByText('Nessun errore: 1 nuove, 0 da aggiornare, 1 da saltare.'),
+    ).toBeDefined();
+    expect(corpi.at(-1)).toEqual({
+      k: 'POST /clienti-spedizioni/importa',
+      corpo: {
+        csv: 'Ragione sociale\nCaffè Perù\nBar Centrale\n',
+        conferma: false,
+        sovrascrivi: false,
+      },
+    });
+    expect(within(pannello).getByText(/già presente: sarà saltata/)).toBeDefined();
+    // Solo dopo l'anteprima senza errori compare la conferma.
+    fireEvent.click(within(pannello).getByRole('button', { name: 'Importa' }));
+    expect(
+      await screen.findByText('Import completato: 1 nuove, 0 aggiornate, 1 saltate.'),
+    ).toBeDefined();
+    expect(corpi.at(-1)?.corpo).toMatchObject({ conferma: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
