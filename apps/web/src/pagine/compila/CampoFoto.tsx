@@ -4,33 +4,11 @@ import { Camera, ImagePlus, X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { caricaFile, queryUrlFile } from '../../api/file.js';
+import { riduciFoto } from '../../api/foto.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
 import { sorgenteFile } from '../../componenti/anteprima/sorgenti.js';
-import { dimensioniRidotte, MAX_FOTO } from './modulo-compila.js';
-
-/**
- * Compressione lato client (F-034): JPEG entro `LATO_MAX_FOTO`. Se il browser non sa decodificare
- * l'immagine si carica l'originale.
- */
-async function comprimi(file: File): Promise<File> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const { larghezza, altezza } = dimensioniRidotte(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = larghezza;
-    canvas.height = altezza;
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, larghezza, altezza);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((ok) => {
-      canvas.toBlob(ok, 'image/jpeg', 0.85);
-    });
-    if (!blob) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-  } catch {
-    return file;
-  }
-}
+import { MAX_FOTO } from './modulo-compila.js';
 
 /** Miniatura di una foto caricata (URL firmato a scadenza breve); si apre nel visualizzatore. */
 export function Miniatura({
@@ -85,7 +63,7 @@ export function CampoFoto({
     const caricati: string[] = [];
     for (const f of file) {
       try {
-        const esito = await caricaFile(tenantId, await comprimi(f), {
+        const esito = await caricaFile(tenantId, await riduciFoto(f), {
           funzionalita: 'registri',
           sedeId,
         });

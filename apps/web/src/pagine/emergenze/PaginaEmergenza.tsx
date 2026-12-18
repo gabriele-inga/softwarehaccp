@@ -14,6 +14,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryEmergenza, useEmergenze } from '../../api/emergenze.js';
 import { caricaFile } from '../../api/file.js';
+import { riduciFoto } from '../../api/foto.js';
 import { queryContesto } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { ApriFile } from '../../componenti/anteprima/ApriFile.js';
@@ -219,7 +220,10 @@ function NuovaNota({ e, tenantId, sedeId }: ProprietaEmergenza) {
     setCaricando(true);
     setErroreFoto(null);
     try {
-      const f = await caricaFile(tenantId, file, { funzionalita: 'registri', sedeId });
+      const f = await caricaFile(tenantId, await riduciFoto(file), {
+        funzionalita: 'registri',
+        sedeId,
+      });
       await evento.mutateAsync({ id: e.id, d: { tipo: 'foto', fileId: f.id, testo: null } });
     } catch (err) {
       setErroreFoto(err);
