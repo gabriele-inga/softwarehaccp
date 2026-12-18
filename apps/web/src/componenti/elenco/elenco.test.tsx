@@ -109,6 +109,18 @@ describe('BarraStrumenti', () => {
     expect(screen.getByRole('button', { name: 'Scarica CSV' }).textContent).toBe('Scarica CSV');
   });
 
+  it('F-283: un’azione che compare dopo non rimonta i pulsanti già presenti', () => {
+    schermo(1280);
+    // Come «Importa» quando arrivano i permessi: entra per prima nello stesso gruppo.
+    const importa: Azione = { ...scaricaCsv, id: 'importa', etichetta: 'Importa' };
+    const { rerender } = render(<BarraStrumenti azioni={[[scaricaCsv]]} />);
+    const prima = screen.getByRole('button', { name: 'Scarica CSV' });
+    rerender(<BarraStrumenti azioni={[[importa, scaricaCsv]]} />);
+    expect(screen.getByRole('button', { name: 'Importa' })).toBeDefined();
+    // Stesso nodo: lo stato del pulsante (un file aperto nel visualizzatore) non si perde.
+    expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBe(prima);
+  });
+
   it('`inizio` resta in vista anche sul telefono, fuori dal pannellino dei filtri', () => {
     const prova = (px: number) => {
       schermo(px);

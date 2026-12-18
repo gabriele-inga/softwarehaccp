@@ -1,6 +1,6 @@
 import { classi, classiControllo, Comparsa, Pulsante, Suggerimento } from '@haccp/ui';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDesktop } from '../useDesktop.js';
 import { classePulsanteIcona, MenuAzioni, PulsanteAzione, type Azione } from './azioni.js';
@@ -125,14 +125,13 @@ export function BarraStrumenti({
       {tutte.length > 0 || aiuto ? (
         <div className="ml-auto flex shrink-0 items-center">
           {desktop
-            ? gruppi.map((gruppo, i) => (
-                <Fragment key={gruppo[0]?.id}>
-                  {i > 0 ? <Divisore /> : null}
-                  {gruppo.map((a) => (
-                    <PulsanteAzione key={a.id} azione={a} />
-                  ))}
-                </Fragment>
-              ))
+            ? // Un solo elenco con chiave l'azione: se in un gruppo ne compare un'altra (per
+              // esempio «Importa» quando arrivano i permessi) i pulsanti non si rimontano e un
+              // file aperto dal pulsante resta aperto.
+              gruppi.flatMap((gruppo, i) => [
+                ...(i > 0 ? [<Divisore key={`divisore-${String(i)}`} />] : []),
+                ...gruppo.map((a) => <PulsanteAzione key={a.id} azione={a} />),
+              ])
             : null}
           {desktop && tutte.length > 0 && aiuto ? <Divisore /> : null}
           {aiuto}
