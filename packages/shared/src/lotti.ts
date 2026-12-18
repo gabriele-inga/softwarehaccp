@@ -348,3 +348,45 @@ export const schemaEtichettaLotto = z
   })
   .meta({ id: 'EtichettaLotto' });
 export type EtichettaLotto = z.infer<typeof schemaEtichettaLotto>;
+
+// ── F-283: CSV dell'anagrafica delle materie prime (stesse colonne in export e in import) ──
+
+/** I fornitori si scrivono per ragione sociale, separati da `|`; «Attiva» non si importa. */
+export const COLONNE_CSV_MATERIE_PRIME = [
+  { intestazione: 'Nome', campo: 'nome' },
+  { intestazione: 'Categoria', campo: 'categoria' },
+  { intestazione: 'Unità', campo: 'unita' },
+  { intestazione: 'Fornitori', campo: 'fornitori' },
+  { intestazione: 'Durata in giorni', campo: 'durataGiorni' },
+  { intestazione: 'Attiva', campo: null },
+] as const;
+
+/** Riga del file: i dati della materia prima con i fornitori per nome (risolti dall'api). */
+export const schemaMateriaPrimaCsv = schemaDatiMateriaPrima.omit({ fornitori: true }).extend({
+  fornitori: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+});
+
+/** Celle del file → valori per `schemaMateriaPrimaCsv` (solo le colonne presenti). */
+export function preparaMateriaPrimaCsv(
+  celle: Record<string, string>,
+  errori: string[],
+): Record<string, unknown> {
+  const v: Record<string, unknown> = { ...celle };
+  for (const c of ['categoria', 'unita'] as const)
+    if (celle[c] !== undefined) v[c] = celle[c].trim() || null;
+  if (celle['fornitori'] !== undefined)
+    v['fornitori'] = celle['fornitori']
+      .split('|')
+      .map((x) => x.trim())
+      .filter((x) => x !== '');
+  if (celle['durataGiorni'] !== undefined) {
+    const t = celle['durataGiorni'].trim();
+    if (t === '') v['durataGiorni'] = null;
+    else if (/^\d+$/.test(t)) v['durataGiorni'] = Number(t);
+    else {
+      errori.push('Durata in giorni: scrivi un numero intero di giorni');
+      v['durataGiorni'] = null;
+    }
+  }
+  return v;
+}

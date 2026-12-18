@@ -1,4 +1,4 @@
-import type { Addetto } from '@haccp/shared';
+import { COLONNE_CSV_ADDETTI, modelloCsv, type Addetto } from '@haccp/shared';
 import {
   Badge,
   ContenitorePagina,
@@ -12,11 +12,12 @@ import { getRouteApi } from '@tanstack/react-router';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryAddetti } from '../../api/addetti.js';
+import { queryAddetti, urlCsvAddetti } from '../../api/addetti.js';
 import { queryContesto, querySedi } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
 import { AzioniRiga } from '../../componenti/elenco/azioni.js';
+import { useImportaEsporta } from '../../componenti/csv/ImportaEsporta.js';
 import { BarraStrumenti, FiltroCasella } from '../../componenti/elenco/BarraStrumenti.js';
 import { CellaNome, ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import {
@@ -54,6 +55,23 @@ export function PaginaAddetti() {
   const sedi = useQuery(querySedi(tenantId));
   const [aperto, setAperto] = useState<Addetto | 'nuovo' | 'responsabile' | null>(null);
   const [esito, setEsito] = useState<string | null>(null);
+  // F-282: «Importa» (solo chi può creare addetti) ed «Esporta», affiancati nella barra.
+  const csv = useImportaEsporta({
+    tenantId,
+    esporta:
+      livello === undefined || livello === 'nessuno'
+        ? null
+        : { nome: t('nomeCsv'), url: urlCsvAddetti(tenantId), spiegazione: t('spiegazioneCsv') },
+    importa: scrive
+      ? {
+          percorso: '/addetti/importa',
+          titolo: t('importa.titolo'),
+          colonne: t('importa.colonne'),
+          modello: modelloCsv(COLONNE_CSV_ADDETTI),
+          fileModello: t('importa.fileModello'),
+        }
+      : null,
+  });
   const nomeSede = (id: string) => sedi.data?.sedi.find((s) => s.id === id)?.nome ?? '';
   const nomiSedi = (a: Addetto) => a.sedi.map(nomeSede).filter(Boolean).join(', ');
   const nomeDi = (a: Addetto) => `${a.nome} ${a.cognome}`;
@@ -109,6 +127,7 @@ export function PaginaAddetti() {
           />
         }
         filtriAttivi={tutti ? 1 : 0}
+        azioni={[csv.azioni]}
         aiuto={
           <Aiuto argomento={t('titolo')}>
             <p>{t('spiegazione')}</p>
@@ -117,6 +136,7 @@ export function PaginaAddetti() {
         }
       />
       {esito ? <AvvisoOk>{esito}</AvvisoOk> : null}
+      {csv.esito}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -263,6 +283,7 @@ export function PaginaAddetti() {
           }}
         />
       ) : null}
+      {csv.pannello}
     </ContenitorePagina>
   );
 }
