@@ -1,15 +1,20 @@
-import type { Attrezzatura } from '@haccp/shared';
+import { COLONNE_CSV_ATTREZZATURE, modelloCsv, type Attrezzatura } from '@haccp/shared';
 import { Badge, classiControllo, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { Plus } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { queryAttrezzature, useNuovaAttrezzatura } from '../../api/attrezzature.js';
+import {
+  queryAttrezzature,
+  urlCsvAttrezzature,
+  useNuovaAttrezzatura,
+} from '../../api/attrezzature.js';
 import { queryContesto, queryLocali } from '../../api/query.js';
 import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
+import { useImportaEsporta } from '../../componenti/csv/ImportaEsporta.js';
 import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
 import { ContenutoRiga } from '../../componenti/elenco/ContenutoRiga.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
@@ -125,6 +130,27 @@ export function PaginaAttrezzature() {
   const gestione = contesto.data?.permessi.config_registri.livello === 'gestione';
   const [nuova, setNuova] = useState(false);
   const [salvata, setSalvata] = useState(false);
+  // F-281: «Importa» (solo chi può creare attrezzature) ed «Esporta», affiancati nella barra.
+  const csv = useImportaEsporta({
+    tenantId,
+    esporta: sede
+      ? {
+          nome: t('nomeCsv'),
+          url: urlCsvAttrezzature(tenantId, sede.id),
+          spiegazione: t('spiegazioneCsv'),
+        }
+      : null,
+    importa:
+      gestione && sede
+        ? {
+            percorso: `/sedi/${encodeURIComponent(sede.id)}/attrezzature/importa`,
+            titolo: t('importa.titolo'),
+            colonne: t('importa.colonne'),
+            modello: modelloCsv(COLONNE_CSV_ATTREZZATURE),
+            fileModello: t('importa.fileModello'),
+          }
+        : null,
+  });
 
   const tutte = elenco.data?.attrezzature;
   const voci = tutte?.filter((a) =>
@@ -164,8 +190,10 @@ export function PaginaAttrezzature() {
         }
       />
       {caricate && !sede ? <p className="text-neutro-600">{t('nessunaSede')}</p> : null}
-      {tutte && tutte.length > 0 ? (
+      {/* Con l'elenco vuoto la barra resta per chi può importare. */}
+      {tutte && (tutte.length > 0 || gestione) ? (
         <BarraStrumenti
+          azioni={[csv.azioni]}
           ricerca={{
             etichetta: t('cerca'),
             valore: filtri.cerca,
@@ -176,6 +204,7 @@ export function PaginaAttrezzature() {
         />
       ) : null}
       {salvata ? <AvvisoOk>{t('aggiunta')}</AvvisoOk> : null}
+      {csv.esito}
       {elenco.error ? <AvvisoErrore errore={elenco.error} /> : null}
       {sede && elenco.isPending ? <AttesaElenco /> : null}
       {tutte?.length === 0 ? (
@@ -258,6 +287,7 @@ export function PaginaAttrezzature() {
           }}
         />
       ) : null}
+      {csv.pannello}
     </ContenitorePagina>
   );
 }

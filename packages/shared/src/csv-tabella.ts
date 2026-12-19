@@ -158,3 +158,43 @@ export const elencoCsv = (testo: string) =>
     .split(/[,|;]/)
     .map((x) => x.trim())
     .filter((x) => x !== '');
+
+// ── Riconoscere una voce già presente: un codice (se c'è), altrimenti il nome ──
+
+interface CodiceNome {
+  codice?: string | null | undefined;
+  nome: string;
+}
+const chiaveCodice = (c: string) => c.replace(/[\s.-]/g, '').toUpperCase();
+
+/** Chiave di una riga del file: il codice se c'è, altrimenti il nome. */
+export const chiaviCodiceNomeCsv = (c: CodiceNome): string[] => [
+  c.codice ? `codice:${chiaveCodice(c.codice)}` : `nome:${norm(c.nome)}`,
+];
+
+/**
+ * Trova la voce già presente: per codice; se la riga non ce l'ha, per nome; se ce l'ha ma
+ * nessuno lo usa, per nome tra le voci senza codice (così il file lo completa). Stesso nome con
+ * codici diversi = voci diverse.
+ */
+export function indiceCodiceNomeCsv<T>(
+  esistenti: readonly T[],
+  di: (voce: T) => CodiceNome,
+): (c: CodiceNome) => T | undefined {
+  const perCodice = new Map<string, T>();
+  const perNome = new Map<string, T>();
+  const senzaCodice = new Map<string, T>();
+  for (const e of esistenti) {
+    const { codice, nome } = di(e);
+    const n = norm(nome);
+    if (codice) {
+      if (!perCodice.has(chiaveCodice(codice))) perCodice.set(chiaveCodice(codice), e);
+    } else if (!senzaCodice.has(n)) senzaCodice.set(n, e);
+    if (!perNome.has(n)) perNome.set(n, e);
+  }
+  return (c) => {
+    const n = norm(c.nome);
+    if (!c.codice) return perNome.get(n);
+    return perCodice.get(chiaveCodice(c.codice)) ?? senzaCodice.get(n);
+  };
+}

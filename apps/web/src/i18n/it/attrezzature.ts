@@ -9,6 +9,16 @@ export const testiAttrezzature = {
     conteggio_one: '{{count}} attrezzatura',
     conteggio_other: '{{count}} attrezzature',
     cerca: 'Cerca un’attrezzatura',
+    // F-281: esporta e importa da CSV.
+    nomeCsv: 'Attrezzature (CSV)',
+    spiegazioneCsv:
+      'Le attrezzature di questa sede in un file CSV per Excel, da correggere e ricaricare.',
+    importa: {
+      titolo: 'Importa le attrezzature',
+      colonne:
+        'Una riga per attrezzatura di questa sede, con le stesse colonne del file esportato; serve almeno «Nome». «Locale» è il nome di un locale della sede, già creato. Un’attrezzatura già presente si riconosce dalla matricola o, se manca, dal nome. La colonna «Attiva» non si importa; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-attrezzature.csv',
+    },
     colonne: { tipo: 'Tipo' },
     aggiunta: 'Attrezzatura aggiunta.',
     vuoto: 'Qui compaiono frigoriferi, forni e macchinari, ognuno con la sua scheda e il suo QR.',

@@ -192,6 +192,22 @@ describe('attrezzature', () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/attrezzature`);
     expect(await screen.findByText('Frigo carni')).toBeDefined();
+    // F-281: «Importa» ed «Esporta» nel menu della barra (sul telefono), con il pannello.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    const importa = await screen.findByRole('dialog', { name: 'Importa le attrezzature' });
+    expect(
+      decodeURIComponent(
+        within(importa)
+          .getByRole('link', { name: 'Scarica il modello vuoto' })
+          .getAttribute('href') ?? '',
+      ),
+    ).toContain('Nome;Locale;Tipo;Marca e modello;Matricola');
+    fireEvent.click(within(importa).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });
