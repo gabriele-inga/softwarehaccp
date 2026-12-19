@@ -140,6 +140,22 @@ describe('addetti', () => {
     await apriPagina(`/t/${T}/altro`);
     fireEvent.click(await screen.findByRole('link', { name: 'Addetti e Responsabile HACCP' }));
     expect((await screen.findAllByText('Ahmed Benali')).length).toBeGreaterThan(0);
+    // F-282: «Importa» ed «Esporta» nel menu della barra (sul telefono), con il pannello.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
+    const importa = await screen.findByRole('dialog', { name: 'Importa gli addetti' });
+    expect(
+      decodeURIComponent(
+        within(importa)
+          .getByRole('link', { name: 'Scarica il modello vuoto' })
+          .getAttribute('href') ?? '',
+      ),
+    ).toContain('Nome;Cognome;Mansione;Sedi;Data di cessazione');
+    fireEvent.click(within(importa).getByRole('button', { name: 'Annulla' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     expect(screen.getByText('in carica dal 01/01/2026')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Nuovo addetto' }));
     const nuovo = await screen.findByRole('form', { name: 'Nuovo addetto' });
@@ -191,6 +207,11 @@ describe('addetti', () => {
     await apriPagina(`/t/${T}/impostazioni/addetti`);
     await screen.findAllByText('Ahmed Benali');
     expect(screen.queryByRole('button', { name: 'Nuovo addetto' })).toBeNull();
+    // F-282: chi legge soltanto esporta ma non importa.
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Importa' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     expect(screen.queryByRole('button', { name: 'Indica un nuovo Responsabile HACCP' })).toBeNull();
   });
 });

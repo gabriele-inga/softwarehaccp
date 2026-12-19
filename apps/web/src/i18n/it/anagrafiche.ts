@@ -62,6 +62,16 @@ export const testiAnagrafiche = {
     conteggio_one: '{{count}} addetto',
     conteggio_other: '{{count}} addetti',
     cerca: 'Cerca addetto',
+    // F-282: esporta e importa da CSV.
+    nomeCsv: 'Addetti (CSV)',
+    spiegazioneCsv:
+      'Tutti gli addetti, anche i cessati, in un file CSV per Excel, da correggere e ricaricare.',
+    importa: {
+      titolo: 'Importa gli addetti',
+      colonne:
+        'Una riga per addetto, con le stesse colonne del file esportato; servono «Nome» e «Cognome». Un addetto già presente si riconosce da nome e cognome insieme. «Sedi» sono i nomi delle sedi, separati da virgola; la data di cessazione è gg/mm/aaaa e rende l’addetto non attivo. Le colonne «Attivo» e «Utente collegato» non si importano; le colonne assenti non cambiano i dati già salvati.',
+      fileModello: 'modello-addetti.csv',
+    },
     vuoto: 'Aggiungi chi lavora nell’azienda, anche senza account.',
     nessunoConRicerca: 'Nessun addetto con questa ricerca.',
     cambiaRicerca: 'Cambia il testo cercato o mostra anche i cessati.',
