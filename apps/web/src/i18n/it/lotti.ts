@@ -195,6 +195,16 @@ export const testiLotti = {
       spiegazione:
         'L’elenco delle materie prime dell’azienda, da scegliere al ricevimento merci per registrare i lotti.',
       nuova: 'Nuova materia prima',
+      // F-283: esporta e importa da CSV.
+      nomeCsv: 'Materie prime (CSV)',
+      spiegazioneCsv:
+        'Tutte le materie prime, anche le disattivate, in un file CSV per Excel, da correggere e ricaricare.',
+      importa: {
+        titolo: 'Importa le materie prime',
+        colonne:
+          'Una riga per materia prima, con le stesse colonne del file esportato; serve almeno «Nome». Una materia prima già presente si riconosce dal nome. «Fornitori» sono le ragioni sociali di fornitori già in anagrafica, separate da «|»; «Durata in giorni» è un numero intero deciso dall’azienda, anche vuoto. La colonna «Attiva» non si importa; le colonne assenti non cambiano i dati già salvati.',
+        fileModello: 'modello-materie-prime.csv',
+      },
       nome: 'Nome',
       categoria: 'Categoria (facoltativa)',
       unita: 'Unità di misura (facoltativa, es. kg)',
