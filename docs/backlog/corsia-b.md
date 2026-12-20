@@ -86,3 +86,28 @@ Pubblicazione su un VPS in UE **senza container** (opzione A, decisa da Robert e
 | [x] | F-093 | Esposizione pubblica e TLS (rifatta su F-333) | S | M | F-333 | Fatto 2026-12-14: `installa.sh` configura `ufw` (in ingresso solo SSH, 80/tcp, 443/tcp e 443/udp; `--senza-firewall` se lo fa il fornitore), SSH solo con chiave (`infra/vps/sshd-haccp.conf`, applicato solo se esiste già una chiave in `authorized_keys`), `unattended-upgrades`; TLS automatico di Caddy con Let's Encrypt e HSTS (già in Caddyfile e api). `prova.sh` verifica le regole del firewall nella CI. Guida «Esposizione e TLS» in infra/README.md con la tabella delle porte; docs/04 e docs/10. Niente tunnel né UPS (Q-113) |
 | [x] | F-334 | «Oggi» nel fuso di Europe/Rome anche nel codice dell'app | S | S | — | Fatto 2026-12-14: `dataLocale` al posto della data UTC in api (nomi dei file di dati personali, audit e CSV delle ricette), web (data di oggi nelle pagine etichetta, analisi, riesame, manutenzioni, strumento) e worker (nome dei PDF, data di verifica nell'export delle NC); helper dei test api (analisi, riesame, strumenti, manutenzioni, preparazione, formazione, regionale, igiene). Test `packages/shared/src/oggi-locale.test.ts`: `dataLocale` dopo la mezzanotte italiana (inverno ed estate) e controllo su tutto il codice che nessun «oggi» usi la data UTC dell'istante corrente. File della corsia A (pagine analisi, riesame, strumenti) concordati |
 
+
+## 6. CRM interno: console dell'operatore piattaforma (`docs/12-crm.md`)
+
+Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `apps/crm`; requisiti di sicurezza in `docs/security/threat-crm.md`.
+
+| Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
+|---|---|---|---|---|---|---|
+| [x] | F-338 | CRM: documenti di progetto | S | M | — | `docs/12-crm.md` (progetto), `docs/security/threat-crm.md` (requisiti S-01…S-74 con la prova di ciascuno), questa sezione. Fatto 2026-12-20 |
+| [ ] | F-339 | CRM: pacchetto `apps/crm` e dipendenze nuove | S | M | F-338 | `apps/crm/package.json` con `otpauth`, `@fastify/cookie`, `@fastify/static`, ciascuna motivata; `pnpm audit` pulito; vettori RFC 6238 |
+| [ ] | F-340 | CRM: ruoli e migrazione `crm_accesso` | M | M | F-338 | Ruoli `crm_app`, `crm_ops`, `crm_lettore`, `crm_scrittore`; schemi; tabelle di accesso; registro con catena di hash; `app_user` e `PUBLIC` non leggono `crm` né eseguono le sue funzioni, e una prova lo dimostra nei due sensi |
+| [ ] | F-341 | CRM: migrazione `crm_lavoro` | S | M | F-340 | Scheda commerciale, referenti, note, promemoria, etichette, riepiloghi; colonne `azienda_id`; permessi in `GRANT_ATTESI_CRM` |
+| [ ] | F-342 | CRM: migrazione `crm_lettura` | M | M | F-340 | Permessi di colonna, policy di sola lettura riservate a `crm_lettore`, funzioni `SECURITY DEFINER` con `search_path` fisso; prove dei numeri su dati noti e dei dati sentinella |
+| [ ] | F-343 | CRM: servizio, accesso e comandi sul server | L | M | F-339, F-340 | Attivazione, password ≥ 15 con argon2id, TOTP, codici di recupero, sessioni `__Host-`, limiti e blocco, registro, email di avviso, intestazioni, comandi `crm:*`; ogni rotta fuori dall'elenco pubblico risponde 401 |
+| [ ] | F-344 | CRM: demo `pnpm crm:demo` e aziende di esempio | S | M | F-343 | Porte da `demo/porte.ts`; operatore di prova creato dallo script; dati con date nel passato solo nel database della demo |
+| [ ] | F-345 | CRM: pagine di accesso, attivazione e impostazioni | M | M | F-343, F-344 | Struttura, testi in `apps/crm/src/web/i18n/it.ts`, regole dei testi e dei hooks estese ad `apps/crm`; usabile da 360 px |
+| [ ] | F-346 | CRM: elenco delle aziende (servizio) | M | M | F-341, F-342, F-343 | Riepiloghi a intervalli, indicatore a tre livelli con motivo, filtri, viste, esportazione CSV registrata; 2.000 aziende in meno di un secondo |
+| [ ] | F-347 | CRM: elenco delle aziende (pagine) | M | M | F-345, F-346 | Tabella, viste, ricerca, ordinamento, «calcolato alle…», CSV; prove end-to-end |
+| [ ] | F-348 | CRM: scheda dell'azienda (servizio) | M | M | F-346 | Dati, sedi, utilizzo nel tempo, attività per giorno e modulo, consultazione del registro; ogni apertura registrata |
+| [ ] | F-349 | CRM: scheda dell'azienda e registro (pagine) | M | M | F-347, F-348 | Scheda, grafico dell'utilizzo, passi di avvio, registro in Impostazioni; prove end-to-end |
+| [ ] | F-350 | CRM: lavoro commerciale (servizio) | M | S | F-341, F-343 | Dati commerciali, referenti, note, promemoria con scadenza e assegnatario, etichette |
+| [ ] | F-351 | CRM: lavoro commerciale (pagine) | M | S | F-349, F-350 | Note, promemoria, etichette, pagina Promemoria; prove end-to-end |
+| [ ] | F-352 | CRM: migrazione `crm_azioni` e attore `piattaforma` | M | M | F-340 | Vincolo `audit_log_attore`, trigger `audit_log_catena`, funzioni di cambio stato e piano; `docs/09` e `docs/08` aggiornati; il registro del cliente mostra l'attore con il suo nome |
+| [ ] | F-353 | CRM: stato, piano ed eccezioni | M | M | F-349, F-352 | Attivare, sospendere, disdire, cambiare piano e `feature_flags` con conferma, causale da elenco chiuso e doppio registro |
+| [ ] | F-354 | CRM: installazione sul VPS | M | M | F-343 | Servizio `haccp-crm` solo su indirizzo locale, `installa.sh --crm`, `prova.sh`, backup, `infra/README.md` |
+| [ ] | F-355 | CRM: collaudo finale | M | M | F-353, F-354 | Prove end-to-end complete, numeri verificati con calcolo indipendente, attacco da fuori senza problemi bloccanti o gravi |
