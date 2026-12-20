@@ -1,0 +1,214 @@
+---
+// Una sequenza della presentazione: i fotogrammi uno sopra l'altro e il cursore che li attraversa.
+import { Picture } from 'astro:assets';
+import { scene } from '@/schermate/servizi/scene.ts';
+
+interface Props {
+  sequenza: (typeof scene)[string]['telefono'];
+  tipo: 'computer' | 'telefono';
+  prima: boolean;
+}
+const { sequenza, tipo, prima } = Astro.props;
+const { larghezza, altezza, fotogrammi } = sequenza;
+const tempi = fotogrammi.map(({ cursore, clic, durata }) => ({ ...cursore, clic: !!clic, durata }));
+// Anche su computer alcune scene mostrano il programma sul telefono: la cornice segue la forma della schermata.
+const verticale = altezza > larghezza;
+const misure =
+  !verticale
+    ? { widths: [640, 820, 1200, 1640], sizes: '(min-width: 1264px) 780px, 62vw' }
+    : { widths: [300, 450, 600, 900], sizes: '(min-width: 64em) 380px, min(100vw - 48px, 420px)' };
+---
+
+<div class:list={['cornice', tipo, { verticale }]} aria-hidden="true" data-tipo={tipo} data-larghezza={larghezza} data-altezza={altezza} data-tempi={JSON.stringify(tempi)}>
+  <div class="finestra"><div class="schermo">
+    {fotogrammi.map((f, i) => (
+      <Picture
+        src={f.immagine}
+        formats={['avif', 'webp']}
+        fallbackFormat="webp"
+        widths={misure.widths}
+        sizes={misure.sizes}
+        quality={72}
+        loading={prima && i === 0 ? 'eager' : 'lazy'}
+        alt=""
+        pictureAttributes={{ class: 'fotogramma' }}
+      />
+    ))}
+    <span class="cursore">
+      <span class="onda"></span>
+      {tipo === 'computer' && (
+        <svg width="26" height="26" viewBox="0 0 26 26"><path d="M3 2.2 21.4 12.6l-8.1 1.7-4.4 7.2z" /></svg>
+      )}
+    </span>
+  </div></div>
+</div>
+
+<style>
+  /* Di base (senza JavaScript o con «meno movimento») si vede solo l'ultimo fotogramma, il risultato. */
+  .cornice {
+    padding: 8px;
+    border-radius: var(--raggio-pannello);
+    background: var(--vetro-scheda);
+    box-shadow: var(--filo-vetro), var(--ombra-pannello);
+  }
+
+  /* Forma della schermata finché lo script non mette quella esatta. */
+  .cornice {
+    --proporzione: 1.6;
+  }
+
+  .cornice.verticale {
+    --proporzione: 0.6964;
+  }
+
+  .cornice.computer.verticale {
+    --proporzione: 0.5;
+  }
+
+  .verticale {
+    max-width: 396px;
+    background: var(--blu-notte);
+    box-shadow: var(--ombra-pannello);
+  }
+
+  .finestra {
+    overflow: hidden;
+    border-radius: var(--raggio-controllo);
+  }
+
+  .schermo {
+    position: relative;
+  }
+
+  .verticale .finestra {
+    border-radius: var(--raggio-scheda);
+  }
+
+  .schermo :global(.fotogramma:not(:last-of-type)),
+  .cursore {
+    display: none;
+  }
+
+  .schermo :global(.fotogramma img) {
+    width: 100%;
+    height: auto;
+  }
+
+  @media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    /* Astro non limita al componente le regole annidate: le tiene dentro «presentazione» il selettore. */
+    :global(:root:not([data-scene-ferme]) .presentazione) {
+      .cornice {
+        --cornice: 16px;
+        --alta: calc(100cqh - var(--cornice));
+        flex: none;
+        width: min(100cqw, var(--alta) * var(--proporzione, 1.5) + var(--cornice));
+        max-width: none;
+      }
+
+      /* Sui telefoni bassi la schermata intera sarebbe illeggibile: resta larga circa 300 px
+         e la finestra ne mostra una parte, seguendo il cursore. */
+      .verticale {
+        width: min(100cqw, 420px, max(var(--alta) * var(--proporzione, 0.7), min(284px, var(--alta) * var(--proporzione, 0.7) * 1.35)) + var(--cornice));
+      }
+
+      .finestra {
+        max-height: var(--alta);
+      }
+
+      .schermo {
+        overflow: hidden;
+        container-type: size;
+        aspect-ratio: var(--proporzione, 1.5);
+        transform: translateY(clamp(min(0px, var(--alta) - 100%), var(--alta) / 2 - var(--y, 0) * 1%, 0px));
+      }
+
+      .schermo :global(.fotogramma) {
+        position: absolute;
+        inset: 0;
+        display: block;
+        opacity: 0;
+        transition: opacity 180ms linear;
+      }
+
+      .schermo :global(.fotogramma:first-child),
+      .schermo :global(.fotogramma[data-visto]) {
+        opacity: 1;
+      }
+
+      .schermo :global(.fotogramma img) {
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+      }
+
+      .cursore {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: block;
+        transform: translate(calc(var(--x, 60) * 1cqw), calc(var(--y, 80) * 1cqh));
+      }
+    }
+  }
+
+  .cursore svg {
+    max-width: none;
+    position: absolute;
+    top: -2px;
+    left: -3px;
+    fill: var(--testo);
+    stroke: var(--superficie);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    filter: drop-shadow(var(--ombra-cursore));
+    transform-origin: 3px 2px;
+    transition: transform 120ms var(--andamento);
+  }
+
+  /* sul telefono al posto della freccia c'è il segno del dito */
+  .telefono .cursore::after {
+    content: '';
+    position: absolute;
+    top: -18px;
+    left: -18px;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--raggio-tondo);
+    background: var(--segno-dito);
+    box-shadow: inset 0 0 0 2px var(--superficie), var(--ombra-cursore);
+    transition: transform 120ms var(--andamento);
+  }
+
+  .onda {
+    position: absolute;
+    top: -24px;
+    left: -24px;
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--primario);
+    border-radius: var(--raggio-tondo);
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  .cursore[data-premuto] svg,
+  .telefono .cursore[data-premuto]::after {
+    transform: scale(0.78);
+  }
+
+  .cursore[data-premuto] .onda {
+    animation: onda 420ms var(--andamento);
+  }
+
+  @keyframes onda {
+    from {
+      opacity: 0.9;
+      transform: scale(0.3);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+</style>

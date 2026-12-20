@@ -1,0 +1,98 @@
+---
+// Privacy e cookie: testo lungo da Markdown.
+import type { MetaPagina } from '@/content/meta.ts';
+import Interna from './Interna.astro';
+
+interface Props {
+  meta: MetaPagina;
+  titolo: string;
+}
+const { meta, titolo } = Astro.props;
+---
+
+<Interna meta={meta}>
+  <div class="foglio">
+    <h1>{titolo}</h1>
+    <div class="documento"><slot /></div>
+  </div>
+</Interna>
+
+<style>
+  .documento {
+    margin-top: 28px;
+    padding: 24px 20px;
+    border-radius: var(--raggio-pannello);
+    background: var(--superficie);
+    overflow-wrap: anywhere;
+  }
+
+  .documento :global(> * + *) {
+    margin-top: 16px;
+  }
+
+  .documento :global(h2) {
+    margin-top: 40px;
+    font: var(--titolo-card);
+  }
+
+  .documento :global(ul) {
+    padding-left: 20px;
+    list-style: disc;
+  }
+
+  .documento :global(li + li) {
+    margin-top: 8px;
+  }
+
+  .documento :global(blockquote) {
+    padding: 16px;
+    border-radius: var(--raggio-controllo);
+    color: var(--attenzione);
+    background: var(--attenzione-fondo);
+  }
+
+  .documento :global(code) {
+    font: inherit;
+  }
+
+  .documento :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--testo-nota);
+    hyphens: auto;
+  }
+
+  .documento :global(:is(th, td)) {
+    padding: 12px 12px 12px 0;
+    border-bottom: 1px solid var(--bordo);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  @media (min-width: 768px) {
+    .documento {
+      padding: 40px;
+    }
+  }
+
+  /* su computer il titolo resta accanto al testo, come nella pagina delle domande */
+  @media (min-width: 64em) {
+    .foglio {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 64px;
+    }
+
+    .documento {
+      margin: 0;
+    }
+  }
+
+  @media (min-width: 64em) and (min-height: 36em) {
+    h1 {
+      position: sticky;
+      top: calc(var(--altezza-barra) + 64px);
+    }
+  }
+</style>

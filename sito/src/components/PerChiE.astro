@@ -1,0 +1,317 @@
+---
+// Ogni ruolo ha la sua lastra, con la parte di programma che usa lui. Le lastre non sono gemelle:
+// cambiano larghezza, fondo e schermata.
+import { Check } from '@lucide/astro';
+import { Picture } from 'astro:assets';
+import { perChiE } from '@/content/per-chi-e.ts';
+import neiLimiti from '@/ritagli/nei-limiti.webp';
+import clienti from '@/schermate/vere/clienti.webp';
+import daGestire from '@/schermate/vere/da-gestire.webp';
+import inScadenza from '@/schermate/vere/in-scadenza.webp';
+import telefono from '@/schermate/vere/telefono.webp';
+import Pulsante from './Pulsante.astro';
+import Ritaglio from './Ritaglio.astro';
+
+const { consulente } = perChiE;
+const [titolare, responsabile, dipendente] = perChiE.ruoli;
+---
+
+<section class="testa lastra cielo prima" id="per-chi-e" aria-labelledby="titolo-per-chi-e">
+  <div class="contenitore">
+    <h1 class="gigante" id="titolo-per-chi-e">{perChiE.titolo}</h1>
+    <p class="testo">{perChiE.testo}</p>
+  </div>
+</section>
+
+<div class="coppia">
+  <section class="titolare lastra blu" aria-labelledby="ruolo-titolare">
+    <div class="contenitore">
+      <h2 class="grande" id="ruolo-titolare">{titolare.ruolo}</h2>
+      <p class="frase">{titolare.titolo}</p>
+      <p class="testo">{titolare.testo}</p>
+      <div class="telefono">
+        <Picture src={telefono} formats={['avif', 'webp']} fallbackFormat="webp" widths={[300, 600, 900]} sizes="340px" quality={74} alt={titolare.alt} />
+      </div>
+    </div>
+  </section>
+
+  <section class="responsabile lastra" aria-labelledby="ruolo-responsabile">
+    <div class="contenitore">
+      <h2 class="grande" id="ruolo-responsabile">{responsabile.ruolo}</h2>
+      <p class="frase">{responsabile.titolo}</p>
+      <p class="testo">{responsabile.testo}</p>
+      <div class="pezzi">
+        <Ritaglio src={inScadenza} alt={responsabile.alt} largo={430} class="scadenza" />
+        <Ritaglio src={daGestire} largo={430} class="gestire" />
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="nota">{perChiE.nota}</p>
+
+<section class="dipendente lastra ghiaccio" aria-labelledby="ruolo-dipendente">
+  <div class="contenitore">
+    <div>
+      <h2 class="grande" id="ruolo-dipendente">{dipendente.ruolo}</h2>
+      <p class="frase">{dipendente.titolo}</p>
+      <p class="testo">{dipendente.testo}</p>
+    </div>
+    <Ritaglio src={neiLimiti} alt={dipendente.alt} largo={440} class="tastierino" />
+  </div>
+</section>
+
+<section class="consulente" aria-labelledby="ruolo-consulente">
+  <div class="menu lastra blu">
+    <Ritaglio src={clienti} alt={consulente.altMenu} largo={420} />
+  </div>
+  <div class="lastra">
+    <div class="contenitore">
+      <div>
+        <h2 class="grande" id="ruolo-consulente">{consulente.ruolo}</h2>
+        <p class="frase">{consulente.titolo}</p>
+        <p class="testo">{consulente.testo}</p>
+        <ul>
+          {consulente.punti.map((p) => <li><Check size={24} stroke-width={2.4} aria-hidden="true" />{p}</li>)}
+        </ul>
+      </div>
+      <div>
+        <Pulsante tipo="secondario" href={consulente.pulsante.href}>{consulente.pulsante.testo}</Pulsante>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .testa {
+    padding-bottom: calc(var(--aria-lastra) * 0.7);
+  }
+
+  h1 {
+    max-width: 12em;
+  }
+
+  .testo {
+    max-width: 34rem;
+    margin-top: 10px;
+    font: var(--testo-introduttivo);
+    color: var(--testo-secondario);
+  }
+
+  .blu .testo {
+    color: inherit;
+  }
+
+  .ghiaccio .testo {
+    color: var(--testo);
+  }
+
+  /* chi legge cerca il suo ruolo: è quello il titolo */
+  .frase {
+    max-width: 24em;
+    margin-top: 14px;
+    font: var(--titolo-riga);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .testa .testo {
+    margin-top: 20px;
+  }
+
+  .coppia {
+    display: grid;
+    gap: var(--tra-lastre);
+  }
+
+  .titolare,
+  .responsabile,
+  .dipendente {
+    padding-bottom: 0;
+  }
+
+  .nota {
+    padding: 8px var(--margine) 12px;
+    font: var(--testo-nota);
+    color: var(--testo-secondario);
+    text-align: center;
+  }
+
+  .telefono {
+    width: min(100%, 340px);
+    height: clamp(280px, 100svh - 29rem, 460px);
+    margin: 28px auto 0;
+    padding: 8px 8px 0;
+    border-radius: var(--raggio-pannello) var(--raggio-pannello) 0 0;
+    background: var(--blu-notte);
+    overflow: hidden;
+  }
+
+  .telefono :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0;
+  }
+
+  .pezzi {
+    display: grid;
+    margin-top: 28px;
+    padding-bottom: 28px;
+  }
+
+  /* tagliati sul filo tra due righe: le prime voci bastano, il totale è nell'intestazione */
+  .pezzi :global(.scadenza) {
+    aspect-ratio: 1227 / 722;
+  }
+
+  .pezzi :global(.gestire) {
+    aspect-ratio: 1608 / 495;
+    margin-top: 12px;
+  }
+
+  /* su telefono si ingrandisce la parte sinistra, con i nomi: intero sarebbe illeggibile */
+  @media (width < 37.5em) {
+    .pezzi :global(.gestire) {
+      aspect-ratio: 1109 / 495;
+    }
+
+    .pezzi :global(.gestire img) {
+      width: 145%;
+      max-width: none;
+    }
+  }
+
+  .dipendente :global(.tastierino) {
+    max-width: 440px;
+    margin: 28px auto -60px;
+  }
+
+  .consulente {
+    display: grid;
+    gap: var(--tra-lastre);
+  }
+
+  /* su telefono prima chi è, poi la schermata */
+  .menu {
+    order: 1;
+    padding: 14px 24px 0;
+  }
+
+  .consulente > .lastra:not(.menu) {
+    padding-block: 32px;
+  }
+
+  .menu :global(.ritaglio) {
+    aspect-ratio: 1170 / 750;
+    max-width: 420px;
+    border-radius: var(--raggio-ritaglio) var(--raggio-ritaglio) 0 0;
+    margin-inline: auto;
+  }
+
+  ul {
+    display: grid;
+    gap: 8px;
+    margin-block: 18px 22px;
+    font-weight: 550;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+  }
+
+  li :global(svg) {
+    flex: none;
+    margin-top: 3px;
+    color: var(--primario);
+  }
+
+  @media (min-width: 64em) {
+    .coppia {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .coppia .lastra {
+      padding-top: 44px;
+    }
+
+    .titolare .contenitore,
+    .responsabile .contenitore {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* sfalsati, uno sotto l'altro: ogni riquadro resta leggibile per intero */
+    .pezzi {
+      flex: 1;
+      align-content: space-between;
+      gap: 14px;
+      padding-bottom: 28px;
+    }
+
+    .pezzi :global(.scadenza) {
+      width: min(60%, 420px);
+    }
+
+    .pezzi :global(.gestire) {
+      width: min(80%, 540px);
+      margin: 0 0 0 auto;
+    }
+
+    .telefono {
+      flex: 1 0 clamp(280px, 100svh - 30rem, 460px);
+      height: 0;
+      margin-top: 32px;
+    }
+
+    .dipendente .contenitore {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 64px;
+    }
+
+    .dipendente .contenitore > div:first-child {
+      padding-bottom: 40px;
+    }
+
+    .dipendente :global(.tastierino) {
+      align-self: end;
+      width: 100%;
+      margin: 0 0 -72px auto;
+    }
+
+    .consulente {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    }
+
+    .consulente .contenitore {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .consulente > .lastra:is(.menu, :not(.menu)) {
+      padding-block: 56px;
+    }
+
+    .menu {
+      display: grid;
+      order: 0;
+      align-items: center;
+    }
+
+    .menu :global(.ritaglio) {
+      aspect-ratio: auto;
+      border-radius: var(--raggio-ritaglio);
+    }
+
+    ul {
+      margin-block: 24px 28px;
+      gap: 14px;
+      font: var(--testo-introduttivo);
+      font-weight: 550;
+    }
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+// La chiusura della Home: il cruscotto di sbieco, tagliato dal bordo. Le altre pagine usano Invito.astro.
+import { Picture } from 'astro:assets';
+import { invito } from '@/content/invito.ts';
+import cruscotto from '@/schermate/vere/cruscotto.webp';
+import Pulsante from './Pulsante.astro';
+---
+
+<section class="invito lastra inclinata cielo" aria-labelledby="titolo-invito">
+  <div class="contenitore">
+    <div class="parole">
+      <h2 class="gigante" id="titolo-invito">{invito.titolo}</h2>
+      <p>{invito.testo}</p>
+      <Pulsante href={invito.pulsante.href} data-primario>{invito.pulsante.testo}</Pulsante>
+    </div>
+  </div>
+  {/* Ornamento: le stesse schermate sono già descritte altrove. */}
+  <div class="foto" aria-hidden="true">
+    <Picture src={cruscotto} formats={['avif', 'webp']} fallbackFormat="webp" widths={[640, 960, 1440, 1920]} sizes="(min-width: 64em) 960px, 150vw" quality={70} alt="" />
+  </div>
+</section>
+
+<style>
+  .parole {
+    position: relative;
+    z-index: 1;
+  }
+
+  h2 {
+    max-width: 12em;
+  }
+
+  p {
+    max-width: 32rem;
+    margin-top: 20px;
+    font: var(--testo-introduttivo);
+  }
+
+  .parole :global(.pulsante) {
+    margin-top: 28px;
+  }
+
+  .foto :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .inclinata {
+    padding-bottom: 0;
+  }
+
+  .inclinata .foto {
+    width: 150%;
+    height: 304px;
+    margin: 40px 0 0 12%;
+    perspective: 1400px;
+  }
+
+  .inclinata .foto :global(img) {
+    border-radius: var(--raggio-ritaglio);
+    box-shadow: var(--ombra-pannello);
+    transform: rotateY(-16deg) rotateX(10deg) rotateZ(4deg);
+    transform-origin: 0 0;
+  }
+
+  @media (min-width: 64em) {
+    .inclinata {
+      min-height: 40rem;
+      padding-bottom: var(--aria-lastra);
+    }
+
+    .inclinata .parole {
+      max-width: 45%;
+    }
+
+    .inclinata .foto {
+      position: absolute;
+      top: 72px;
+      left: 57%;
+      width: 1000px;
+      height: auto;
+      margin: 0;
+    }
+  }
+</style>

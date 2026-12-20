@@ -1,0 +1,38 @@
+---
+import { domande } from '@/content/domande.ts';
+import Risposte from './Risposte.astro';
+---
+
+<section class="domande lastra cielo prima" id="domande" aria-labelledby="titolo-domande">
+  <div class="contenitore">
+    <h1 class="grande" id="titolo-domande">{domande.titolo}</h1>
+    <Risposte voci={domande.voci} />
+  </div>
+</section>
+
+<style>
+  .domande :global(.risposte) {
+    margin-top: 32px;
+  }
+
+  @media (min-width: 64em) {
+    .contenitore {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 64px;
+    }
+
+    .domande :global(.risposte) {
+      margin: 0;
+    }
+  }
+
+  /* il titolo resta accanto alle domande, se ci sta tutto */
+  @media (min-width: 64em) and (min-height: 36em) {
+    h1 {
+      position: sticky;
+      top: calc(var(--altezza-barra) + 64px);
+    }
+  }
+</style>

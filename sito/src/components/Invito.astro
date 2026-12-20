@@ -1,0 +1,93 @@
+---
+// La chiusura delle pagine interne. Quella della Home è in InvitoHome.astro.
+import { Picture } from 'astro:assets';
+import { invito } from '@/content/invito.ts';
+import menu from '@/schermate/vere/menu-telefono.webp';
+import Pulsante from './Pulsante.astro';
+
+interface Props {
+  /** `telefono`: campo blu con il menu. `sola`: solo parole. */
+  forma: 'telefono' | 'sola';
+  testi?: { titolo: string; testo: string };
+}
+const { forma, testi = invito } = Astro.props;
+const suBlu = forma === 'telefono';
+---
+
+<section class:list={['invito lastra', forma, suBlu ? 'blu' : 'ghiaccio']} aria-labelledby="titolo-invito">
+  <div class="contenitore">
+    <div class="parole">
+      <h2 class="gigante" id="titolo-invito">{testi.titolo}</h2>
+      <p>{testi.testo}</p>
+      <Pulsante tipo={suBlu ? 'su-banner' : 'primario'} href={invito.pulsante.href} data-primario>{invito.pulsante.testo}</Pulsante>
+    </div>
+  </div>
+  {/* Ornamento: il menu è già descritto altrove. */}
+  {suBlu && (
+    <div class="foto" aria-hidden="true">
+      <Picture src={menu} formats={['avif', 'webp']} fallbackFormat="webp" widths={[320, 480, 720, 960]} sizes="(min-width: 64em) 400px, min(100vw - 72px, 340px)" quality={74} alt="" />
+    </div>
+  )}
+</section>
+
+<style>
+  .parole {
+    position: relative;
+    z-index: 1;
+  }
+
+  h2 {
+    max-width: 12em;
+  }
+
+  p {
+    max-width: 32rem;
+    margin-top: 20px;
+    font: var(--testo-introduttivo);
+  }
+
+  .parole :global(.pulsante) {
+    margin-top: 28px;
+  }
+
+  .foto {
+    width: min(100% - 2 * var(--margine), 356px);
+    height: clamp(260px, 100svh - 28rem, 460px);
+    margin: 32px auto 0;
+    padding: 8px 8px 0;
+    overflow: hidden;
+    border-radius: var(--raggio-pannello) var(--raggio-pannello) 0 0;
+    background: var(--blu-notte);
+    box-shadow: var(--ombra-pannello);
+  }
+
+  .foto :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0;
+  }
+
+  .telefono .foto {
+    display: none;
+  }
+
+  @media (min-width: 64em) {
+    .telefono .parole {
+      max-width: 62%;
+    }
+
+    .foto,
+    .telefono .foto {
+      position: absolute;
+      right: max(var(--margine), (100% - 1288px) / 2);
+      display: block;
+      height: auto;
+      margin: 0;
+    }
+
+    .telefono .foto {
+      top: 72px;
+      width: 340px;
+    }
+  }
+</style>
