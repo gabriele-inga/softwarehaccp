@@ -92,7 +92,75 @@ async function riallineaRuoli(sql: postgres.TransactionSql, passwordApp: string)
     select format(${`${verbo} ROLE ${RUOLO_APP} WITH LOGIN ${attributi} PASSWORD %L`}, ${passwordApp}::text) as q`;
   if (!cmd) throw new Error('Impossibile preparare il comando per il ruolo applicativo');
   await sql.unsafe(cmd.q);
+
+  // ── corsia B ──
+  // F-340: ruoli del CRM interno (docs/12-crm.md §3.1). Nascono SENZA accesso e senza
+  // credenziali: quelle di `crm_app` e `crm_ops` le imposta l'installazione (o la demo), mai
+  // questo passo, che gira anche dal servizio delle migrazioni. Su un ruolo già esistente si
+  // riallineano i divieti e i limiti, senza toccare LOGIN né la credenziale.
+  for (const ruolo of Object.values(RUOLI_CRM)) {
+    const limite = LIMITE_CONNESSIONI_CRM[ruolo];
+    const opzioni = `${attributi} NOINHERIT${limite ? ` CONNECTION LIMIT ${String(limite)}` : ''}`;
+    await sql.unsafe(
+      (await esiste(ruolo))
+        ? `ALTER ROLE ${ruolo} WITH ${opzioni}`
+        : `CREATE ROLE ${ruolo} WITH NOLOGIN ${opzioni}`,
+    );
+    if (!limite) continue;
+    // Un calcolo pesante del CRM non deve fermare il programma (S-38).
+    await sql.unsafe(`ALTER ROLE ${ruolo} SET statement_timeout = '15s'`);
+    await sql.unsafe(`ALTER ROLE ${ruolo} SET idle_in_transaction_session_timeout = '30s'`);
+  }
+  // ── fine corsia B ──
 }
+
+// ── corsia B ──
+/** Ruoli del CRM interno: due con accesso (servizio e comandi), due proprietari di funzioni. */
+export const RUOLI_CRM = {
+  app: 'crm_app',
+  ops: 'crm_ops',
+  lettore: 'crm_lettore',
+  scrittore: 'crm_scrittore',
+} as const;
+
+const LIMITE_CONNESSIONI_CRM: Record<string, number | undefined> = {
+  [RUOLI_CRM.app]: 10,
+  [RUOLI_CRM.ops]: 2,
+};
+
+/** Schema delle funzioni del CRM che toccano dati del programma → ruolo che le possiede. */
+const PROPRIETARI_FUNZIONI_CRM: Record<string, string> = {
+  crm_lettura: RUOLI_CRM.lettore,
+  crm_azioni: RUOLI_CRM.scrittore,
+};
+
+/**
+ * F-340: le migrazioni creano le funzioni di `crm_lettura` e `crm_azioni` come `app_owner`, senza
+ * `EXECUTE` per nessuno. Qui, con il superutente e in una sola transazione, ogni funzione passa
+ * al ruolo senza accesso che deve possederla e solo dopo diventa eseguibile da `crm_app`.
+ * Ripetibile: gira a ogni migrazione. `app_owner` non è membro di quei ruoli, quindi non può
+ * farlo da sé (ed è voluto: nessuna appartenenza tra ruoli).
+ */
+export async function assegnaFunzioniCrm(urlAdmin: string, nomeDb: string): Promise<void> {
+  await conAdmin(urlAdminPer(urlAdmin, nomeDb), (conn) =>
+    conn.begin(async (sql) => {
+      const funzioni = await sql<{ firma: string; schema: string }[]>`
+        select p.oid::regprocedure::text as firma, n.nspname as schema
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ${sql(Object.keys(PROPRIETARI_FUNZIONI_CRM))}
+        order by 1`;
+      for (const f of funzioni) {
+        const proprietario = PROPRIETARI_FUNZIONI_CRM[f.schema];
+        if (!proprietario) continue;
+        // `firma` viene da regprocedure: è già quotata dal server.
+        await sql.unsafe(`ALTER FUNCTION ${f.firma} OWNER TO ${proprietario}`);
+        await sql.unsafe(`REVOKE ALL ON FUNCTION ${f.firma} FROM PUBLIC`);
+        await sql.unsafe(`GRANT EXECUTE ON FUNCTION ${f.firma} TO ${RUOLI_CRM.app}`);
+      }
+    }),
+  );
+}
+// ── fine corsia B ──
 
 /** Elimina e ricrea il database, di proprietà di `app_owner`, accessibile solo ad `app_user`. */
 export function ricreaDatabase(urlAdmin: string, nomeDb: string): Promise<void> {
@@ -135,6 +203,7 @@ export async function applicaMigrazioni(urlAdmin: string, nomeDb: string): Promi
     await migrate(drizzle(sql), { migrationsFolder: CARTELLA_MIGRAZIONI });
   });
   await installaCodaJob(urlAdmin, nomeDb);
+  await assegnaFunzioniCrm(urlAdmin, nomeDb);
 }
 
 /**

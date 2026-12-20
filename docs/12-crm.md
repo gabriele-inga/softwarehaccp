@@ -254,7 +254,7 @@ Il CRM **non** usa mai `DATABASE_ADMIN_URL`, `DATABASE_URL`, `withTenant`, `with
 | `crm_lettura` | Funzioni di sola lettura sui dati del programma | `crm_app` |
 | `crm_azioni` | Funzioni che cambiano stato, piano ed eccezioni | `crm_app` |
 
-Per tutti e tre: `REVOKE ALL ON SCHEMA … FROM PUBLIC`; `REVOKE ALL` su tabelle e funzioni da `PUBLIC`; `ALTER DEFAULT PRIVILEGES FOR ROLE app_owner IN SCHEMA … REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`. `CONNECT` sul database a `crm_app` e `crm_ops` lo dà la migrazione (non `TEMPORARY`).
+Per tutti e tre: `REVOKE ALL ON SCHEMA … FROM PUBLIC`; `REVOKE ALL` su tabelle e funzioni da `PUBLIC`; `REVOKE EXECUTE … FROM PUBLIC` su **ogni** funzione, ripetuto dal passo che assegna la proprietà (in PostgreSQL il privilegio predefinito di `PUBLIC` sulle funzioni non si toglie per schema: provato). `CONNECT` sul database a `crm_app` e `crm_ops` lo dà la migrazione (non `TEMPORARY`).
 
 Le tabelle `crm` **non usano niente di `public`**: l'email dell'operatore è `text` con `CHECK (email = lower(email))` e indice unico, non `citext`. Non hanno RLS: lo schema non contiene dati divisi per cliente e i permessi bastano. Non hanno chiavi esterne verso `utente`, `membership`, `sessione` (S-03).
 

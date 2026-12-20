@@ -678,4 +678,6 @@ export {
   type RigaNonDisponibilita,
 } from './igiene-personale.js';
 export * from './prodotti-pulizia.js';
+// F-340: CRM interno (schema `crm`): sotto un nome solo, per non mescolarsi con il programma.
+export * as crm from './crm/index.js';
 // ── fine corsia B ──
