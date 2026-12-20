@@ -19,7 +19,8 @@ for (const [width, height, computer, telefono] of [
   [1440, 900, 780, 200],
   [1024, 768, 560, 160],
   [768, 1024, 440, 150],
-  [360, 740, 280, 200],
+  // sugli schermi stretti c’è solo il telefono: il computer non si vede
+  [360, 740, 0, 220],
 ]) {
   test(`a ${width} px le due schermate si vedono, nitide e abbastanza grandi, senza scorrimento orizzontale`, async ({ page }) => {
     const guai = osserva(page);
@@ -37,6 +38,12 @@ for (const [width, height, computer, telefono] of [
     ] as const) {
       const immagine = page.locator(selettore);
       await expect(immagine).toHaveCount(1);
+      if (!minimo) {
+        await expect(immagine).toBeHidden();
+        // nascosta e «lazy»: il browser non la scarica nemmeno
+        expect(await immagine.evaluate((i: HTMLImageElement) => i.currentSrc)).toBe('');
+        continue;
+      }
       await expect(immagine).toBeVisible();
       await expect.poll(() => immagine.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
       const misure = await immagine.evaluate((i: HTMLImageElement) => ({ schermo: i.getBoundingClientRect().width, file: i.naturalWidth }));
