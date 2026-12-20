@@ -1,6 +1,7 @@
 import {
   ALLERGENI_UE,
   BASI_DATO_NUTRIZIONALE,
+  fonteConValoriModificati,
   fonteNutrientiBancaDati,
   NUTRIENTI_UE,
   nutrientiDaBancaDati,
@@ -279,6 +280,8 @@ export function ModuloScheda({
                   onChange={(e) => {
                     const v = e.target.value;
                     setValori((x) => ({ ...x, [n.codice]: v }));
+                    // F-296: un valore ripreso dalla banca dati e poi cambiato resta segnato.
+                    setFonteNutrienti(fonteConValoriModificati);
                   }}
                 />
               ))}

@@ -82,6 +82,21 @@ export const fonteNutrientiUsav = (codice: string) =>
 export const fonteNutrientiBancaDati = (a: Pick<AlimentoBancaDati, 'fonte' | 'codice'>) =>
   a.fonte === 'usav' ? fonteNutrientiUsav(a.codice) : fonteNutrientiCiqual(a.codice);
 
+/** Aggiunta alla «fonte dei valori» quando l'utente cambia un valore ripreso dalla banca dati. */
+export const MARCA_VALORI_MODIFICATI = ' — valori modificati';
+
+/**
+ * F-296: se la fonte è una citazione scritta dalla banca dati, la stessa fonte con l'indicazione
+ * che i valori sono stati modificati (una volta sola); ogni altra fonte resta com'è.
+ */
+export function fonteConValoriModificati(fonte: string): string {
+  const daBancaDati =
+    fonte.startsWith(FONTE_USAV.autore) || fonte.startsWith(FONTE_CIQUAL.citazione);
+  return daBancaDati && !fonte.includes(MARCA_VALORI_MODIFICATI.trim())
+    ? fonte.trimEnd() + MARCA_VALORI_MODIFICATI
+    : fonte;
+}
+
 /**
  * Valori per la scheda: «traces» → 0 e «< x» → x (limite superiore, scelta prudente); i
  * nutrienti non pubblicati restano non indicati. `convertiti` elenca i valori così trattati,

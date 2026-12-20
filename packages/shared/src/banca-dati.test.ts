@@ -1,6 +1,7 @@
 /** Banca dati degli ingredienti (F-313, F-293): conversione dei valori, fonti e testo di ricerca. */
 import { describe, expect, it } from 'vitest';
 import {
+  fonteConValoriModificati,
   fonteNutrientiBancaDati,
   fonteNutrientiCiqual,
   nutrientiDaBancaDati,
@@ -45,6 +46,20 @@ describe('banca dati Ciqual', () => {
     expect(fonteNutrientiBancaDati({ fonte: 'ciqual', codice: '9410' })).toBe(
       fonteNutrientiCiqual('9410'),
     );
+  });
+
+  it('valori modificati: segnati una volta sola e solo sulle fonti della banca dati', () => {
+    for (const fonte of ['usav', 'ciqual'] as const) {
+      const f = fonteNutrientiBancaDati({ fonte, codice: '14297' });
+      const m = fonteConValoriModificati(f);
+      expect(m).toBe(`${f} — valori modificati`);
+      expect(m.length).toBeLessThanOrEqual(200);
+      expect(fonteConValoriModificati(m)).toBe(m);
+    }
+    expect(fonteConValoriModificati('Scheda tecnica del fornitore')).toBe(
+      'Scheda tecnica del fornitore',
+    );
+    expect(fonteConValoriModificati('')).toBe('');
   });
 
   it('testo di ricerca senza accenti e punteggiatura', () => {
