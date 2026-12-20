@@ -34,12 +34,11 @@ export interface VoceRegistroCrm {
 export async function scriviRegistroCrm(sql: SqlCrm, voce: VoceRegistroCrm): Promise<number> {
   const [riga] = await sql<{ progressivo: string }[]>`
     insert into crm.registro
-      (progressivo, hash, attore, operatore_id, azione, esito, azienda_id, dettagli, ip,
-       user_agent, request_id)
+      (attore, operatore_id, azione, esito, azienda_id, dettagli, ip, user_agent, request_id)
     values
-      (0, '', ${voce.attore}, ${voce.operatoreId ?? null}, ${voce.azione},
-       ${voce.esito ?? 'ok'}, ${voce.aziendaId ?? null}, ${sql.json(voce.dettagli ?? {})},
-       ${voce.ip ?? null}, ${voce.userAgent?.slice(0, 200) ?? null}, ${voce.requestId ?? null})
+      (${voce.attore}, ${voce.operatoreId ?? null}, ${voce.azione}, ${voce.esito ?? 'ok'},
+       ${voce.aziendaId ?? null}, ${sql.json(voce.dettagli ?? {})}, ${voce.ip ?? null},
+       ${voce.userAgent?.slice(0, 200) ?? null}, ${voce.requestId ?? null})
     returning progressivo`;
   if (!riga) throw new Error('crm.registro: riga non scritta');
   return Number(riga.progressivo);

@@ -66,7 +66,10 @@ async function nuovoOperatore(tx: Tx): Promise<string> {
   return o.id;
 }
 
-const tra24Ore = () => new Date(Date.now() + 24 * 3600 * 1000);
+const tra = (minuti: number) => new Date(Date.now() + minuti * 60_000);
+const tra24Ore = () => tra(24 * 60);
+const traUnOra = () => tra(60);
+const traUnMinuto = () => tra(1);
 
 describe('crm.operatore', () => {
   it('accetta un operatore senza credenziali e poi con hash e segreto cifrato', async () => {
@@ -222,16 +225,17 @@ describe('crm: sessioni, sfide, codici e blocchi tengono solo impronte', () => {
         await vincoloDi(
           tx,
           (s) => s`insert into crm.sessione (token_hash, operatore_id, scade_il, user_agent_hash)
-                   values (${chiaro}, ${op}, ${tra24Ore()}, ${impronta()})`,
+                   values (${chiaro}, ${op}, ${traUnOra()}, ${impronta()})`,
         ),
         await vincoloDi(
           tx,
           (s) => s`insert into crm.sessione (token_hash, operatore_id, scade_il, user_agent_hash)
-                   values (${impronta()}, ${op}, ${tra24Ore()}, 'Mozilla/5.0')`,
+                   values (${impronta()}, ${op}, ${traUnOra()}, 'Mozilla/5.0')`,
         ),
         await vincoloDi(
           tx,
-          (s) => s`insert into crm.sfida (token_hash, scade_il) values (${chiaro}, ${tra24Ore()})`,
+          (s) =>
+            s`insert into crm.sfida (token_hash, scade_il) values (${chiaro}, ${traUnMinuto()})`,
         ),
         await vincoloDi(
           tx,
@@ -258,7 +262,7 @@ describe('crm: sessioni, sfide, codici e blocchi tengono solo impronte', () => {
       const op = await nuovoOperatore(tx);
       const [s0] = await tx<{ id: string }[]>`
         insert into crm.sessione (token_hash, operatore_id, scade_il, user_agent_hash)
-        values (${impronta()}, ${op}, ${tra24Ore()}, ${impronta()}) returning id`;
+        values (${impronta()}, ${op}, ${traUnOra()}, ${impronta()}) returning id`;
       const id = s0?.id ?? '';
       return [
         await vincoloDi(tx, (s) => s`update crm.sessione set chiusa_il = now() where id = ${id}`),
@@ -282,9 +286,39 @@ describe('crm: sessioni, sfide, codici e blocchi tengono solo impronte', () => {
       vincoloDi(
         tx,
         (s) =>
-          s`insert into crm.sfida (token_hash, scade_il) values (${impronta()}, ${tra24Ore()})`,
+          s`insert into crm.sfida (token_hash, scade_il) values (${impronta()}, ${traUnMinuto()})`,
       ),
     );
     expect(r).toBe('ACCETTATO');
+  });
+
+  it('rete di sicurezza sulle durate: 24 ore il collegamento, 5 minuti la sfida, 12 ore la sessione', async () => {
+    const r = await inProva(async (tx) => {
+      const op = await nuovoOperatore(tx);
+      const sessione = (s: Tx, scade: Date) => s`
+        insert into crm.sessione (token_hash, operatore_id, scade_il, user_agent_hash)
+        values (${impronta()}, ${op}, ${scade}, ${impronta()})`;
+      const sfida = (s: Tx, scade: Date) =>
+        s`insert into crm.sfida (token_hash, scade_il) values (${impronta()}, ${scade})`;
+      const attivazione = (s: Tx, scade: Date) => s`
+        insert into crm.attivazione (operatore_id, scopo, token_hash, scade_il)
+        values (${op}, 'attivazione', ${impronta()}, ${scade})`;
+      return [
+        await vincoloDi(tx, (s) => sessione(s, tra(12 * 60 - 1))),
+        await vincoloDi(tx, (s) => sessione(s, tra(12 * 60 + 5))),
+        await vincoloDi(tx, (s) => sfida(s, tra(4))),
+        await vincoloDi(tx, (s) => sfida(s, tra(10))),
+        await vincoloDi(tx, (s) => attivazione(s, tra(24 * 60 + 5))),
+        await vincoloDi(tx, (s) => attivazione(s, tra(24 * 60 - 1))),
+      ];
+    });
+    expect(r).toEqual([
+      'ACCETTATO',
+      'sessione_durata',
+      'ACCETTATO',
+      'sfida_durata',
+      'attivazione_durata',
+      'ACCETTATO',
+    ]);
   });
 });

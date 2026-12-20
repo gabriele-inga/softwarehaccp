@@ -18,8 +18,8 @@ export const SCHEMI_CRM: Record<string, readonly string[]> = {
 
 /**
  * Permessi sulle tabelle di `crm`. Lettere = permesso sull'intera tabella (S = SELECT,
- * I = INSERT, U = UPDATE, D = DELETE); `U(…)` = UPDATE sulle sole colonne elencate, in ordine
- * alfabetico. Stringa vuota = nessun permesso.
+ * I = INSERT, U = UPDATE, D = DELETE); `I(…)` e `U(…)` = INSERT o UPDATE sulle sole colonne
+ * elencate, in ordine alfabetico. Stringa vuota = nessun permesso.
  */
 export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>> = {
   // Lavoro commerciale e riepiloghi: solo il servizio. I comandi sul server non li vedono.
@@ -44,7 +44,10 @@ export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>
       'S U(aggiornato_il,password_cambiata_il,password_hash,totp_attivato_il,totp_segreto,totp_ultimo_passo)',
     crm_ops: 'SIU',
   },
-  registro: { crm_app: 'SI', crm_ops: 'SI' },
+  registro: {
+    crm_app: 'S I(attore,azienda_id,azione,dettagli,esito,ip,operatore_id,request_id,user_agent)',
+    crm_ops: 'S I(attore,azienda_id,azione,dettagli,esito,ip,operatore_id,request_id,user_agent)',
+  },
   registro_testa: { crm_app: '', crm_ops: '' },
   sessione: {
     crm_app: 'SI U(chiusa_il,conferme_fallite,motivo_chiusura,ultima_attivita_il)',

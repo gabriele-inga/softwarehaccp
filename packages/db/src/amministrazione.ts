@@ -106,7 +106,12 @@ async function riallineaRuoli(sql: postgres.TransactionSql, passwordApp: string)
         ? `ALTER ROLE ${ruolo} WITH ${opzioni}`
         : `CREATE ROLE ${ruolo} WITH NOLOGIN ${opzioni}`,
     );
-    if (!limite) continue;
+    if (!limite) {
+      // I proprietari delle funzioni non devono mai poter aprire una connessione: se per errore
+      // uno dei due ricevesse l'accesso o una credenziale, questa passata li toglie.
+      await sql.unsafe(`ALTER ROLE ${ruolo} WITH NOLOGIN PASSWORD NULL`);
+      continue;
+    }
     // Un calcolo pesante del CRM non deve fermare il programma (S-38).
     await sql.unsafe(`ALTER ROLE ${ruolo} SET statement_timeout = '15s'`);
     await sql.unsafe(`ALTER ROLE ${ruolo} SET idle_in_transaction_session_timeout = '30s'`);

@@ -81,6 +81,8 @@ CREATE TABLE crm.attivazione (
     scopo IN ('attivazione', 'nuova_password', 'nuovo_secondo_fattore')),
   CONSTRAINT attivazione_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$'),
   CONSTRAINT attivazione_tentativi CHECK (tentativi >= 0),
+  -- Rete di sicurezza: un collegamento non può valere più di 24 ore (un minuto di margine).
+  CONSTRAINT attivazione_durata CHECK (scade_il <= creato_il + interval '24 hours 1 minute'),
   CONSTRAINT attivazione_password_hash CHECK (
     password_hash_provvisorio IS NULL OR password_hash_provvisorio LIKE '$argon2id$%'),
   CONSTRAINT attivazione_totp_cifrato CHECK (
@@ -120,7 +122,9 @@ CREATE TABLE crm.sfida (
   creato_il timestamptz NOT NULL DEFAULT pg_catalog.now(),
   CONSTRAINT sfida_token_unico UNIQUE (token_hash),
   CONSTRAINT sfida_token_hash CHECK (token_hash ~ '^[0-9a-f]{64}$'),
-  CONSTRAINT sfida_tentativi CHECK (tentativi >= 0)
+  CONSTRAINT sfida_tentativi CHECK (tentativi >= 0),
+  -- Rete di sicurezza: una sfida non può valere più di 5 minuti (un minuto di margine).
+  CONSTRAINT sfida_durata CHECK (scade_il <= creato_il + interval '6 minutes')
 );
 --> statement-breakpoint
 CREATE INDEX sfida_scade_idx ON crm.sfida (scade_il);
@@ -146,6 +150,8 @@ CREATE TABLE crm.sessione (
   CONSTRAINT sessione_user_agent CHECK (user_agent IS NULL OR pg_catalog.length(user_agent) <= 200),
   CONSTRAINT sessione_ip CHECK (ip IS NULL OR pg_catalog.length(ip) <= 64),
   CONSTRAINT sessione_conferme CHECK (conferme_fallite >= 0),
+  -- Rete di sicurezza: una sessione non può durare più di 12 ore (un minuto di margine).
+  CONSTRAINT sessione_durata CHECK (scade_il <= creato_il + interval '12 hours 1 minute'),
   CONSTRAINT sessione_chiusura CHECK ((chiusa_il IS NULL) = (motivo_chiusura IS NULL)),
   CONSTRAINT sessione_motivo_chiusura CHECK (motivo_chiusura IS NULL OR motivo_chiusura IN (
     'uscita', 'uscita_ovunque', 'chiusa_da_operatore', 'inattivita', 'scadenza', 'user_agent',
@@ -173,7 +179,7 @@ CREATE TABLE crm.blocco_accesso (
 -- l'azienda viene cancellata.
 CREATE TABLE crm.registro (
   id bigserial PRIMARY KEY,
-  progressivo bigint NOT NULL,
+  progressivo bigint NOT NULL DEFAULT 0,
   il timestamptz NOT NULL DEFAULT pg_catalog.now(),
   attore text NOT NULL,
   operatore_id uuid REFERENCES crm.operatore (id),
@@ -185,7 +191,7 @@ CREATE TABLE crm.registro (
   user_agent text,
   request_id text,
   hash_prec text,
-  hash text NOT NULL,
+  hash text NOT NULL DEFAULT '',
   CONSTRAINT registro_progressivo_unico UNIQUE (progressivo),
   CONSTRAINT registro_attore CHECK (attore IN ('operatore', 'comando', 'sistema')),
   CONSTRAINT registro_sistema_senza_operatore CHECK (attore <> 'sistema' OR operatore_id IS NULL),
@@ -383,7 +389,12 @@ GRANT UPDATE (ultima_attivita_il, chiusa_il, motivo_chiusura, conferme_fallite)
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE, DELETE ON crm.blocco_accesso TO crm_app;
 --> statement-breakpoint
-GRANT SELECT, INSERT ON crm.registro TO crm_app;
+-- Nel registro chi scrive dà solo il contenuto: numero, ora, progressivo e hash li mette il
+-- database (predefiniti e trigger), quindi non sono tra le colonne inseribili.
+GRANT SELECT ON crm.registro TO crm_app;
+--> statement-breakpoint
+GRANT INSERT (attore, operatore_id, azione, esito, azienda_id, dettagli, ip, user_agent, request_id)
+  ON crm.registro TO crm_app;
 --> statement-breakpoint
 GRANT USAGE ON SEQUENCE crm.registro_id_seq TO crm_app;
 --> statement-breakpoint
@@ -401,6 +412,9 @@ GRANT UPDATE (chiusa_il, motivo_chiusura) ON crm.sessione TO crm_ops;
 --> statement-breakpoint
 GRANT SELECT, DELETE ON crm.blocco_accesso TO crm_ops;
 --> statement-breakpoint
-GRANT SELECT, INSERT ON crm.registro TO crm_ops;
+GRANT SELECT ON crm.registro TO crm_ops;
+--> statement-breakpoint
+GRANT INSERT (attore, operatore_id, azione, esito, azienda_id, dettagli, ip, user_agent, request_id)
+  ON crm.registro TO crm_ops;
 --> statement-breakpoint
 GRANT USAGE ON SEQUENCE crm.registro_id_seq TO crm_ops;

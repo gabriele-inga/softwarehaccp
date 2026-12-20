@@ -128,21 +128,33 @@ describe('crm.registro: catena', () => {
     expect(r.dopo).toMatchObject({ integra: true, righe: r.prima.righe + 3, motivo: null });
   });
 
-  it('chi scrive non sceglie progressivo, ora e hash', async () => {
-    const r = await inProva(async (tx) => {
-      const base = await testa(tx);
-      await come(tx, 'crm_app');
-      await tx`insert into crm.registro (progressivo, il, hash, hash_prec, attore, azione)
-               values (999999, '2001-01-01T00:00:00Z', 'falso', 'falso', 'operatore', 'prova.scritta')`;
-      await comeAdmin(tx);
-      const [riga] = await tx<{ progressivo: string; il: Date; hash: string }[]>`
-        select progressivo, il, hash from crm.registro where azione = 'prova.scritta'`;
-      return { base, riga, verifica: await verificaRegistroCrm(tx) };
+  it('chi scrive non sceglie numero, progressivo, ora e hash: non sono colonne inseribili', async () => {
+    const msg = await inProva(async (tx) => {
+      const esiti: string[] = [];
+      for (const ruolo of ['crm_app', 'crm_ops']) {
+        await come(tx, ruolo);
+        const attore = ruolo === 'crm_app' ? 'operatore' : 'comando';
+        for (const [colonna, valore] of [
+          ['id', '999999'],
+          ['progressivo', '999999'],
+          ['il', '2001-01-01T00:00:00Z'],
+          ['hash', 'falso'],
+          ['hash_prec', 'falso'],
+        ] as const) {
+          esiti.push(
+            await erroreDi(tx, (s) =>
+              s.unsafe(
+                `insert into crm.registro (attore, azione, ${colonna}) values ($1, 'prova.scritta', $2)`,
+                [attore, valore],
+              ),
+            ),
+          );
+        }
+      }
+      return esiti;
     });
-    expect(Number(r.riga?.progressivo)).toBe(r.base + 1);
-    expect(r.riga?.il.getUTCFullYear()).toBeGreaterThan(2001);
-    expect(r.riga?.hash).toMatch(/^[0-9a-f]{64}$/);
-    expect(r.verifica.integra).toBe(true);
+    expect(msg).toHaveLength(10);
+    for (const m of msg) expect(m).toContain('permission denied for table registro');
   });
 });
 
