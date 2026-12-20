@@ -1,0 +1,153 @@
+---
+// Domande e risposte che si aprono, una alla volta. Le usano le pagine Domande e Prezzi.
+import { ChevronDown } from '@lucide/astro';
+
+interface Props {
+  voci: readonly { id: string; domanda: string; risposta: string }[];
+}
+const { voci } = Astro.props;
+---
+
+<div class="risposte">
+  {voci.map((v) => (
+    <details name="domande" id={`domanda-${v.id}`}>
+      <summary><span>{v.domanda}</span><ChevronDown size={24} stroke-width={2} aria-hidden="true" /></summary>
+      <p>{v.risposta}</p>
+    </details>
+  ))}
+</div>
+
+<script>
+  // Senza JavaScript le domande si aprono di colpo, una alla volta grazie a `name`.
+  // Qui l'esclusiva passa allo script: il browser chiuderebbe l'altra risposta senza animarla.
+  const elenco = [...document.querySelectorAll<HTMLDetailsElement>('.risposte details')];
+  const menoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+  const corse = new Map<HTMLDetailsElement, Animation>();
+
+  const muovi = (d: HTMLDetailsElement, apri: boolean) => {
+    if (apri === (d.open && !d.hasAttribute('data-chiude'))) return;
+    const da = d.offsetHeight;
+    corse.get(d)?.cancel();
+    corse.delete(d);
+    d.open = true;
+    d.toggleAttribute('data-chiude', !apri);
+    const fine = () => {
+      corse.delete(d);
+      d.removeAttribute('data-chiude');
+      if (!apri) d.open = false;
+    };
+    if (menoMovimento.matches) return fine();
+    const a = apri ? d.offsetHeight : d.querySelector('summary')!.offsetHeight;
+    const corsa = d.animate({ height: [`${da}px`, `${a}px`] }, { duration: 300, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' });
+    corse.set(d, corsa);
+    corsa.onfinish = fine;
+  };
+
+  for (const d of elenco) {
+    d.removeAttribute('name');
+    d.querySelector('summary')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      const apri = !d.open || d.hasAttribute('data-chiude');
+      for (const altra of elenco) muovi(altra, altra === d && apri);
+    });
+  }
+</script>
+
+<style>
+  .risposte {
+    display: grid;
+    gap: 6px;
+  }
+
+  details {
+    overflow: clip;
+    min-width: 0;
+    border-radius: var(--raggio-scheda);
+    background: var(--superficie);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 18px 20px;
+    border-radius: var(--raggio-scheda);
+    font: var(--titolo-card);
+    letter-spacing: -0.015em;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary span {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  /* il contorno resta dentro: la scheda taglia ciò che esce */
+  summary:focus-visible {
+    outline-offset: -3px;
+  }
+
+  summary:hover {
+    background: var(--passaggio);
+  }
+
+  summary :global(svg) {
+    flex: none;
+    color: var(--primario);
+    transition: transform var(--durata) var(--andamento);
+  }
+
+  [open]:not([data-chiude]) summary :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  details p {
+    max-width: 42rem;
+    padding: 0 20px 24px;
+    color: var(--testo-secondario);
+    transition: opacity 180ms linear;
+  }
+
+  [open] p {
+    animation: compare 300ms var(--andamento);
+  }
+
+  [data-chiude] p {
+    opacity: 0;
+  }
+
+  @keyframes compare {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @media (min-width: 64em) {
+    summary {
+      padding: 22px 28px;
+    }
+
+    details p {
+      padding-inline: 28px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    summary :global(svg),
+    details p {
+      transition: none;
+    }
+
+    [open] p {
+      animation: none;
+    }
+  }
+</style>

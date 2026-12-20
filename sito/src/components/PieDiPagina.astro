@@ -1,0 +1,139 @@
+---
+import { pieDiPagina } from '@/content/pie-di-pagina.ts';
+import Logo from './Logo.astro';
+
+const { azienda } = pieDiPagina;
+---
+
+<footer class="pie">
+  <div class="contenitore">
+    <div class="alto">
+      <div class="chi">
+        <Logo versione="bianco" altezza={44} />
+        <p>{pieDiPagina.descrizione}</p>
+      </div>
+      {pieDiPagina.gruppi.map((g, i) => (
+        <nav aria-labelledby={`pie-${i}`}>
+          <p class="nome" id={`pie-${i}`}>{g.titolo}</p>
+          <ul>{g.voci.map((v) => <li><a href={v.href}><span>{v.testo}</span></a></li>)}</ul>
+        </nav>
+      ))}
+    </div>
+    <div class="basso">
+      <p class="avvertenza">{pieDiPagina.avvertenza}</p>
+      <address>
+        {azienda.ragioneSociale}, {azienda.sede}<br />
+        {azienda.partitaIva}<br />
+        {azienda.email.includes('@') ? <a href={`mailto:${azienda.email}`}>{azienda.email}</a> : azienda.email}
+      </address>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .pie {
+    container: pie / inline-size;
+    overflow: clip;
+    margin: var(--tra-lastre);
+    padding-block: calc(var(--aria-lastra) * 0.75) 40px;
+    border-radius: var(--raggio-lastra);
+    color: var(--testo-notte);
+    background: var(--campo-notte);
+    overflow-wrap: break-word;
+  }
+
+  .alto,
+  .basso {
+    display: grid;
+    gap: 32px;
+  }
+
+  .alto {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+
+  .chi {
+    grid-column: 1 / -1;
+  }
+
+  .chi p {
+    max-width: 24rem;
+    margin-top: 20px;
+  }
+
+  .nome {
+    font-weight: 650;
+  }
+
+  a {
+    color: var(--su-primario);
+  }
+
+  a:focus-visible {
+    outline-color: var(--blu-cielo);
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    text-decoration: none;
+  }
+
+  /* la voce si schiarisce e una riga la sottolinea da sinistra, come la giornata in apertura */
+  nav span {
+    padding-bottom: 3px;
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 2px no-repeat;
+    transition:
+      color var(--durata) var(--andamento),
+      background-size 320ms var(--andamento);
+  }
+
+  nav a:is(:hover, :focus-visible) span {
+    color: var(--blu-ghiaccio);
+    background-size: 100% 2px;
+  }
+
+  address a:hover {
+    color: var(--blu-ghiaccio);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    nav span {
+      transition: none;
+    }
+  }
+
+  .basso {
+    margin-top: calc(var(--aria-lastra) * 0.6);
+    padding-top: 28px;
+    border-top: 1px solid var(--bordo-notte);
+    font: var(--testo-nota);
+  }
+
+  .avvertenza {
+    max-width: 40rem;
+  }
+
+  address {
+    font-style: normal;
+  }
+
+  @container pie (width >= 40em) {
+    .alto {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+
+    .chi {
+      grid-column: auto;
+    }
+
+    .basso {
+      grid-template-columns: 2fr 1fr;
+    }
+
+    nav a {
+      min-height: 36px;
+    }
+  }
+</style>

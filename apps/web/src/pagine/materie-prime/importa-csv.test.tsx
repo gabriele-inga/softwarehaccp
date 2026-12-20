@@ -111,7 +111,7 @@ function rispondi(errori: boolean) {
 async function scegliFile(testo: string) {
   // F-270: importazione in un pannello, aperto dalle azioni della barra strumenti.
   fireEvent.click(await screen.findByRole('button', { name: 'Altre azioni' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Importa da CSV' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Importa' }));
   const file = new File([testo], 'schede.csv', { type: 'text/csv' });
   fireEvent.change(await screen.findByLabelText('File CSV'), { target: { files: [file] } });
   await waitFor(() => {
@@ -128,7 +128,7 @@ describe('import/export CSV delle schede (F-312)', () => {
     // F-237: il CSV si apre nel visualizzatore (da cui si scarica).
     const altre = await screen.findByRole('button', { name: 'Altre azioni' });
     fireEvent.click(altre);
-    expect(screen.getByRole('button', { name: 'Scarica le schede in CSV' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
     fireEvent.click(altre);
     await scegliFile('nome\nFarina\nBurro\n');
     fireEvent.click(screen.getByRole('button', { name: 'Controlla il file' }));

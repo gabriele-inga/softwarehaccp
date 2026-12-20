@@ -1,0 +1,35 @@
+---
+// Pagine secondarie: fondo con le luci che parte dietro la barra, come nell'apertura.
+import type { MetaPagina } from '@/content/meta.ts';
+import Pagina from './Pagina.astro';
+
+interface Props {
+  meta: MetaPagina;
+  primarioInVista?: boolean;
+  /** Larghezza di lettura: privacy, cookie, messaggi brevi. */
+  stretta?: boolean;
+}
+const { meta, primarioInVista, stretta = false } = Astro.props;
+---
+
+<Pagina meta={meta} primarioInVista={primarioInVista}>
+  <div class="interna lastra cielo prima">
+    <div class:list={['contenitore', { stretta }]}><slot /></div>
+  </div>
+</Pagina>
+
+<style>
+  .interna {
+    min-height: 70svh;
+  }
+
+  .stretta > :global(*) {
+    max-width: 46rem;
+  }
+
+  .interna :global(h1:not(.titolone)) {
+    max-width: 14em;
+    font: var(--titolo-grande);
+    letter-spacing: -0.035em;
+  }
+</style>

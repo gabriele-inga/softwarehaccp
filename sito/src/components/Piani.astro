@@ -1,0 +1,446 @@
+---
+// Le tre schede dei piani e la scelta tra mensile e annuale. La scelta è solo CSS: i due prezzi occupano
+// lo stesso posto, così cambiando periodo non si sposta niente. Senza JavaScript si leggono tutti e due.
+import { Check, Gift } from '@lucide/astro';
+import { prezzi } from '@/content/prezzi.ts';
+import Pulsante from './Pulsante.astro';
+
+const { periodo, prova, pulsante } = prezzi;
+const periodi = ['mensile', 'annuale'] as const;
+---
+
+<div class="piani">
+  <div class="sopra">
+    <div class="prova">
+      <span class="dono"><Gift size={22} stroke-width={2} aria-hidden="true" /></span>
+      <p><strong>{prova.titolo}</strong> <span>{prova.testo}</span></p>
+    </div>
+    <fieldset>
+      <legend class="solo-lettori">{periodo.legenda}</legend>
+      {periodi.map((p) => (
+        <label>
+          <input type="radio" name="periodo" value={p} checked={p === 'mensile'} />
+          <span>{periodo[p]}</span>
+          {p === 'annuale' && <span class="vantaggio">{periodo.vantaggio}</span>}
+        </label>
+      ))}
+    </fieldset>
+  </div>
+
+  <div class="schede">
+    {prezzi.piani.map((p) => (
+      <article class:list={['piano', { consigliato: p.consigliato }]} data-piano={p.id} aria-labelledby={`piano-${p.id}`}>
+        <div class="nome">
+          <h2 id={`piano-${p.id}`}>{p.nome}</h2>
+          {p.consigliato && <p class="segnale">{prezzi.consigliato}</p>}
+        </div>
+        <div class="prezzi">
+          {periodi.map((q) => (
+            <div class={q} data-prezzo={q}>
+              <p class="quanto"><strong>{p.prezzo[q].importo}</strong> <span>{p.prezzo[q].unita}</span></p>
+              <p class="nota">{p.prezzo[q].nota}</p>
+            </div>
+          ))}
+        </div>
+        <p class="per-chi">{p.perChi}</p>
+        <Pulsante
+          tipo={p.consigliato ? 'su-banner' : 'secondario'}
+          href={pulsante.href}
+          aria-label={`${pulsante.etichetta} ${p.nome}`}
+          data-primario={p.consigliato ? '' : undefined}>{pulsante.testo}</Pulsante>
+        <div class="comprende">
+          <p class="divisore">{p.introVoci}</p>
+          <ul>
+            {p.voci.map((v) => <li><span class="spunta"><Check size={13} stroke-width={3} aria-hidden="true" /></span>{v}</li>)}
+          </ul>
+        </div>
+      </article>
+    ))}
+  </div>
+</div>
+
+<script>
+  // Safari, quando si cambia opzione con le frecce, smette di considerare visibile il focus: glielo ricordiamo noi.
+  const scelta = document.querySelector<HTMLElement>('.piani fieldset')!;
+  scelta.addEventListener('keydown', () => scelta.toggleAttribute('data-tastiera', true));
+  scelta.addEventListener('pointerdown', () => scelta.removeAttribute('data-tastiera'));
+</script>
+
+<style>
+  .piani {
+    margin-top: 20px;
+  }
+
+  .sopra {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  /* ---- prova gratuita ---- */
+  .prova {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    max-width: 34rem;
+  }
+
+  .dono {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--raggio-controllo);
+    color: var(--primario);
+    background: var(--superficie);
+    box-shadow: var(--ombra-voce);
+  }
+
+  .prova strong {
+    display: block;
+    font: var(--testo-pulsante);
+  }
+
+  .prova p span {
+    display: block;
+    margin-top: 2px;
+    font: var(--testo-nota);
+    line-height: 1.45;
+    color: var(--testo-secondario);
+  }
+
+  /* ---- mensile o annuale ---- */
+  fieldset {
+    display: none;
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: var(--raggio-scheda);
+    background: var(--passaggio);
+  }
+
+  label {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 8px;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: var(--raggio-controllo);
+    font: var(--testo-pulsante);
+    cursor: pointer;
+    transition:
+      background-color var(--durata) var(--andamento),
+      box-shadow var(--durata) var(--andamento);
+  }
+
+  label:hover {
+    background: var(--passaggio);
+  }
+
+  label:has(:checked) {
+    background: var(--superficie);
+    box-shadow: var(--ombra-voce);
+  }
+
+  label:has(:focus-visible),
+  [data-tastiera] label:has(:focus) {
+    outline: 2px solid var(--primario);
+    outline-offset: 2px;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .vantaggio {
+    padding: 2px 8px;
+    border-radius: var(--raggio-tondo);
+    font: var(--testo-etichetta);
+    font-size: 0.8125rem;
+    color: var(--primario-premuto);
+    background: var(--selezione);
+  }
+
+  /* ---- schede ---- */
+  .schede {
+    display: grid;
+    gap: 14px;
+  }
+
+  .piano {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    padding: 22px 22px 24px;
+    border-radius: var(--raggio-pannello);
+    background: var(--vetro-scheda);
+    box-shadow: var(--filo-vetro), var(--ombra-scheda);
+  }
+
+  .consigliato {
+    color: var(--su-primario);
+    background: var(--campo-consigliato);
+    box-shadow: var(--ombra-consigliato);
+  }
+
+  .consigliato :focus-visible {
+    outline-color: var(--su-primario);
+  }
+
+  .nome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+
+  h2 {
+    font: var(--titolo-card);
+    letter-spacing: -0.015em;
+  }
+
+  .segnale {
+    padding: 3px 12px;
+    border-radius: var(--raggio-tondo);
+    font: var(--testo-etichetta);
+    background: var(--pastiglia-blu);
+  }
+
+  .prezzi {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .quanto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+
+  .quanto strong {
+    font: var(--titolo-prezzo);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .quanto span,
+  .nota {
+    font: var(--testo-nota);
+    color: var(--testo-secondario);
+  }
+
+  .consigliato .quanto span,
+  .consigliato .nota {
+    color: inherit;
+  }
+
+  .per-chi {
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  .piano :global(.pulsante) {
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .piano :global(.secondario) {
+    background: var(--fondo-pieno);
+  }
+
+  .piano :global(.secondario:hover) {
+    background: var(--blu-ghiaccio);
+  }
+
+  .piano :global(.su-banner:hover) {
+    background: var(--fondo-pieno);
+  }
+
+  .divisore {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    font: var(--testo-etichetta);
+    text-align: center;
+    color: var(--testo-secondario);
+  }
+
+  .divisore::before,
+  .divisore::after {
+    content: '';
+    flex: 1 0 12px;
+    height: 1px;
+    background: var(--bordo-secondario);
+  }
+
+  .consigliato .divisore {
+    color: inherit;
+  }
+
+  .consigliato .divisore::before,
+  .consigliato .divisore::after {
+    background: var(--divisore-blu);
+  }
+
+  ul {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+
+  li {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .spunta {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    border-radius: var(--raggio-tondo);
+    color: var(--primario);
+    background: var(--selezione);
+  }
+
+  .consigliato .spunta {
+    color: var(--blu-notte);
+    background: var(--blu-ghiaccio);
+  }
+
+  /* ---- scelta attiva: un prezzo per volta, tutti e due nello stesso posto ---- */
+  @media (scripting: enabled) {
+    fieldset {
+      display: flex;
+    }
+
+    .prezzi > div {
+      grid-area: 1 / 1;
+    }
+
+    .piani:has([value='mensile']:checked) .annuale,
+    .piani:has([value='annuale']:checked) .mensile {
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: none;
+    }
+
+    .prezzi > div {
+      transition:
+        opacity 260ms var(--andamento),
+        transform 260ms var(--andamento);
+    }
+  }
+
+  @container lastra (width >= 30em) {
+    label {
+      padding-inline: 18px;
+    }
+  }
+
+  /* tablet: una scheda per riga, prezzo a sinistra ed elenco a destra */
+  @container lastra (36em <= width < 58em) {
+    .piano {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-rows: repeat(3, auto) 1fr;
+      column-gap: 32px;
+    }
+
+    .piano > * {
+      grid-column: 1;
+    }
+
+    .piano :global(.pulsante) {
+      align-self: start;
+    }
+
+    .piano > .comprende {
+      grid-area: 1 / 2 / -1 / 3;
+    }
+
+    .divisore {
+      margin-top: 4px;
+    }
+  }
+
+  /* tre schede alte uguali: ogni parte parte alla stessa altezza nelle tre */
+  @container lastra (width >= 58em) {
+    .sopra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .prova {
+      max-width: none;
+    }
+
+    fieldset {
+      flex: none;
+    }
+
+    .schede {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, auto) 1fr;
+      gap: 0 16px;
+    }
+
+    .piano {
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      padding-inline: 18px;
+    }
+
+    .divisore {
+      gap: 6px;
+    }
+
+    .divisore::before,
+    .divisore::after {
+      flex-basis: 6px;
+    }
+  }
+
+  @container lastra (width >= 72em) {
+    .piano {
+      padding-inline: 28px;
+    }
+
+    .divisore {
+      gap: 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    label,
+    .prezzi > div {
+      transition: none;
+    }
+  }
+</style>

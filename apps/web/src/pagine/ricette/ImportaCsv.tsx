@@ -1,6 +1,6 @@
 import { csvRicette, csvSchede } from '@haccp/shared';
 import { BarraPannello, CorpoPannello, PannelloLaterale, Pulsante } from '@haccp/ui';
-import { FileDown, Upload } from 'lucide-react';
+import { FileDown, FileUp } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { urlEsportaCsv, useImportaCsv, type OggettoCsv } from '../../api/csv-ricette.js';
@@ -11,7 +11,7 @@ import { useTestiPannello } from '../../componenti/elenco/PannelloModulo.js';
 import { AvvisoOk } from '../accesso/comune.js';
 
 /**
- * F-312/F-270: «Scarica CSV» e «Importa da CSV» per la barra strumenti, con il pannello
+ * F-312/F-270: «Importa» ed «Esporta» per la barra strumenti (F-284: stessi nomi di F-279), con il pannello
  * dell'importazione da montare nella pagina. Chi non può scrivere ha solo lo scaricamento.
  */
 export function useCsvRicette(
@@ -29,24 +29,13 @@ export function useCsvRicette(
   const [aperto, setAperto] = useState(false);
   const [fatto, setFatto] = useState<string | null>(null);
   return {
+    // F-284: «Importa» prima di «Esporta», come nelle altre anagrafiche (F-279).
     azioni: [
-      {
-        id: 'csv',
-        Icona: FileDown,
-        etichetta: t('scarica'),
-        nome: t(oggetto === 'materie' ? 'esportaMaterie' : 'esportaRicette'),
-        spiegazione: t('spiegazioneScarica'),
-        // F-237: il CSV si apre nel visualizzatore, da cui si scarica per modificarlo.
-        file: sorgenteUrl(
-          tAnteprima(oggetto === 'materie' ? 'nomi.schedeMaterie' : 'nomi.ricette'),
-          urlEsportaCsv(tenantId, oggetto),
-        ),
-      },
       ...(scrive
         ? [
             {
               id: 'importa',
-              Icona: Upload,
+              Icona: FileUp,
               etichetta: t('importaDa'),
               spiegazione: t('spiegazioneImporta'),
               onScegli: () => {
@@ -56,6 +45,17 @@ export function useCsvRicette(
             },
           ]
         : []),
+      {
+        id: 'csv',
+        Icona: FileDown,
+        etichetta: t('scarica'),
+        spiegazione: t('spiegazioneScarica'),
+        // F-237: il CSV si apre nel visualizzatore, da cui si scarica per modificarlo.
+        file: sorgenteUrl(
+          tAnteprima(oggetto === 'materie' ? 'nomi.schedeMaterie' : 'nomi.ricette'),
+          urlEsportaCsv(tenantId, oggetto),
+        ),
+      },
     ],
     esito: fatto ? <AvvisoOk>{fatto}</AvvisoOk> : null,
     pannello: aperto ? (

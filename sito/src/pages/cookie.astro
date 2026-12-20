@@ -1,0 +1,7 @@
+---
+import { Content, frontmatter } from '@/content/cookie.md';
+import { meta } from '@/content/meta.ts';
+import Documento from '@/layouts/Documento.astro';
+---
+
+<Documento meta={meta.cookie} titolo={frontmatter.titolo}><Content /></Documento>
