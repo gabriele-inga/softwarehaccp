@@ -1,7 +1,7 @@
 import {
   ALLERGENI_UE,
   BASI_DATO_NUTRIZIONALE,
-  fonteNutrientiCiqual,
+  fonteNutrientiBancaDati,
   NUTRIENTI_UE,
   nutrientiDaBancaDati,
   RIFERIMENTI_NUTRIENTI,
@@ -117,9 +117,9 @@ export function ModuloScheda({
     setValori(
       Object.fromEntries(NUTRIENTI_UE.map((n) => [n.codice, testoDi(nutrienti[n.codice])])),
     );
-    setRiferimento('100g');
+    setRiferimento(a.riferimento);
     setBase('dati_generali');
-    setFonteNutrienti(fonteNutrientiCiqual(a.codice));
+    setFonteNutrienti(fonteNutrientiBancaDati(a));
   }
 
   function invia() {

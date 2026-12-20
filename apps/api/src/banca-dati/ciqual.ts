@@ -1,10 +1,12 @@
 /**
- * Banca dati degli ingredienti (F-313, corsia B; docs/06): ricerca negli alimenti di Ciqual 2025
- * (ANSES, Licence Ouverte 2.0) per proporre i valori nutrizionali nella scheda di una materia
- * prima. Dati di riferimento uguali per tutte le aziende (nessuna tabella, nessun dato
- * aziendale), letti dal file generato da `scripts/genera-ciqual.py` senza modificarne i valori.
- * Lettura come le schede delle materie prime.
- * Fonte: docs/ricerche/F-313-banca-dati-ingredienti.md
+ * Banca dati degli ingredienti (F-313, corsia B; F-293; docs/06): ricerca negli alimenti della
+ * Banca dati svizzera dei valori nutritivi V 7.1 (USAV, nomi in italiano) e di Ciqual 2025
+ * (ANSES, Licence Ouverte 2.0, nomi in francese e inglese) per proporre i valori nutrizionali
+ * nella scheda di una materia prima. Dati di riferimento uguali per tutte le aziende (nessuna
+ * tabella, nessun dato aziendale), letti dai file generati da `scripts/genera-usav.py` e
+ * `scripts/genera-ciqual.py` senza modificarne i valori. Lettura come le schede delle materie
+ * prime.
+ * Fonti: docs/ricerche/F-313-banca-dati-ingredienti.md, docs/ricerche/F-293-banche-dati-nutrizionali.md
  */
 import { readFileSync } from 'node:fs';
 import {
@@ -13,7 +15,6 @@ import {
   schemaErrore,
   schemaParametriTenant,
   schemaRicercaBancaDati,
-  testoRicerca,
   type AlimentoBancaDati,
   type CodiceNutriente,
   type ValoreCiqual,
@@ -23,19 +24,16 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { richiediLetturaSchede } from '../materie-prime/rotte.js';
 import { contesto } from '../tenant/ambito.js';
+import { cercaVoci, voce, type Voce } from './ricerca.js';
+import { leggiUsav } from './usav.js';
 
-interface Voce {
-  alimento: AlimentoBancaDati;
-  testo: string;
-}
-
-/** Valore del file: vuoto = non noto, `t` = tracce, `<x` = minore di x. */
+/** Valore dei file (Ciqual e USAV): vuoto = non noto, `t` = tracce, `<x` = minore di x. */
 export function valoreCiqual(s: string): ValoreCiqual | null {
   if (s === '') return null;
   if (s === 't') return { valore: 0, nota: 'tracce' };
   const minore = s.startsWith('<');
   const n = Number(minore ? s.slice(1) : s);
-  if (!Number.isFinite(n) || n < 0) throw new Error(`Valore Ciqual non valido: ${s}`);
+  if (!Number.isFinite(n) || n < 0) throw new Error(`Valore della banca dati non valido: ${s}`);
   return { valore: n, nota: minore ? 'minore' : null };
 }
 
@@ -56,30 +54,36 @@ export function leggiTsvCiqual(testo: string): AlimentoBancaDati[] {
       const v = valoreCiqual(c[i + 3] ?? '');
       if (v) valori[n] = v;
     });
-    return { codice: c[0] ?? '', nomeFr: c[1] ?? '', nomeEn: c[2] ?? '', valori };
+    return {
+      fonte: 'ciqual',
+      codice: c[0] ?? '',
+      nome: c[1] ?? '',
+      altroNome: c[2] || null,
+      categoria: null,
+      riferimento: '100g',
+      valori,
+    };
   });
 }
 
 let voci: Voce[] | null = null;
-/** Caricamento alla prima ricerca (circa 3500 alimenti, mezzo MB). */
+/** Caricamento alla prima ricerca (circa 4700 alimenti, meno di 1 MB). */
 function bancaDati(): Voce[] {
-  voci ??= leggiTsvCiqual(readFileSync(new URL('./ciqual-2025.tsv', import.meta.url), 'utf8')).map(
-    (a) => ({ alimento: a, testo: testoRicerca(`${a.nomeFr} ${a.nomeEn}`) }),
-  );
+  voci ??= [
+    ...leggiUsav(valoreCiqual),
+    ...leggiTsvCiqual(readFileSync(new URL('./ciqual-2025.tsv', import.meta.url), 'utf8')),
+  ].map(voce);
   return voci;
 }
 
-/** Alimenti che contengono tutte le parole cercate (in francese o in inglese). */
-export function cercaCiqual(q: string): { alimenti: AlimentoBancaDati[]; altri: boolean } {
-  const parole = testoRicerca(q).split(' ').filter(Boolean);
-  if (parole.length === 0) return { alimenti: [], altri: false };
-  const trovati = bancaDati().filter((v) =>
-    parole.every((p) => v.testo.split(' ').some((w) => w.startsWith(p))),
-  );
-  // Prima i nomi più corti (di solito l'alimento base, non le preparazioni).
-  trovati.sort((a, b) => a.alimento.nomeFr.length - b.alimento.nomeFr.length);
+/**
+ * Alimenti il cui nome contiene tutte le parole cercate, anche con errori di battitura: prima i
+ * più simili, a parità quelli con il nome in italiano.
+ */
+export function cercaAlimenti(q: string): { alimenti: AlimentoBancaDati[]; altri: boolean } {
+  const trovati = cercaVoci(q, bancaDati());
   return {
-    alimenti: trovati.slice(0, RICERCA_BANCA_DATI.risultati).map((v) => v.alimento),
+    alimenti: trovati.slice(0, RICERCA_BANCA_DATI.risultati),
     altri: trovati.length > RICERCA_BANCA_DATI.risultati,
   };
 }
@@ -91,7 +95,8 @@ export function rotteBancaDati(istanza: FastifyInstance): void {
     {
       schema: {
         tags: ['materie-prime'],
-        summary: 'Ricerca negli alimenti di Ciqual 2025 (ANSES, Licence Ouverte 2.0)',
+        summary:
+          'Ricerca per nome negli alimenti di riferimento (USAV V 7.1 in italiano, Ciqual 2025 in francese o inglese)',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
         querystring: z.object({
@@ -102,7 +107,7 @@ export function rotteBancaDati(istanza: FastifyInstance): void {
     },
     (req) => {
       richiediLetturaSchede(contesto(req));
-      return Promise.resolve(cercaCiqual(req.query.q));
+      return Promise.resolve(cercaAlimenti(req.query.q));
     },
   );
 }

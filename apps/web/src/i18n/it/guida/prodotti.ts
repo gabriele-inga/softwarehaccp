@@ -235,7 +235,7 @@ export const guidaProdotti: AreaGuida = {
         'Il file CSV della barra sopra l’elenco funziona come quello delle ricette: [[csvRicette:scarica]] e [[csvRicette:importaDa]].',
       ],
       parole:
-        'allergeni nutrienti costi scheda tecnica ciqual banca dati tracce costo materia prima',
+        'allergeni nutrienti costi scheda tecnica cerca ingrediente valori nutrizionali ciqual banca dati svizzera tracce costo materia prima',
     },
     {
       id: 'prodotti-matrice-allergeni',

@@ -1,5 +1,6 @@
 import {
   FONTE_CIQUAL,
+  FONTE_USAV,
   NUTRIENTI_UE,
   RICERCA_BANCA_DATI,
   nutrientiDaBancaDati,
@@ -15,8 +16,9 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 const nomeNutriente = new Map(NUTRIENTI_UE.map((n) => [n.codice, `${n.nome} (${n.unita})`]));
 
 /**
- * F-313: ricerca in Ciqual 2025 (ANSES, Licence Ouverte 2.0) dentro la scheda della materia
- * prima: «Usa questi valori» compila i nutrienti, la base e la fonte; l'utente controlla e salva.
+ * F-313, F-293: «Cerca ingrediente» dentro la scheda della materia prima, nella Banca dati
+ * svizzera dei valori nutritivi (USAV, nomi in italiano) e in Ciqual 2025 (ANSES): la scelta
+ * compila i nutrienti, la base e la fonte; l'utente controlla e salva.
  * Sta dentro il modulo della scheda: niente `<form>` annidato, Invio non salva la scheda.
  */
 export function CercaBancaDati({
@@ -64,10 +66,10 @@ export function CercaBancaDati({
         </Pulsante>
       </div>
       <p id={`${id}-a`} className="text-sm text-neutro-600">
-        {t('bancaDati.aiuto', {
-          citazione: FONTE_CIQUAL.citazione,
-          versione: FONTE_CIQUAL.versione,
-          licenza: FONTE_CIQUAL.licenza,
+        {t('bancaDati.aiuto')}{' '}
+        {t('bancaDati.fonti', {
+          usav: `${FONTE_USAV.autore}, ${FONTE_USAV.titolo} ${FONTE_USAV.versione}, ${FONTE_USAV.link}`,
+          ciqual: `${FONTE_CIQUAL.citazione}, ${FONTE_CIQUAL.versione}, ${FONTE_CIQUAL.licenza}`,
         })}
       </p>
       {ricerca.error ? <AvvisoErrore errore={ricerca.error} /> : null}
@@ -77,21 +79,29 @@ export function CercaBancaDati({
         ) : (
           <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto" aria-live="polite">
             {ricerca.data.alimenti.map((a) => (
-              <li key={a.codice}>
+              <li key={`${a.fonte}-${a.codice}`}>
                 <button
                   type="button"
                   className="min-h-tocco w-full rounded-md border border-bordo-controllo bg-superficie px-3 py-1 text-left text-sm hover:bg-superficie-tenue aria-pressed:border-primario aria-pressed:bg-primario-tenue"
-                  aria-pressed={scelto?.codice === a.codice}
+                  aria-pressed={scelto?.fonte === a.fonte && scelto.codice === a.codice}
                   onClick={() => {
                     setScelto(a);
                     onScegli(a);
                   }}
                 >
-                  <span lang="fr" className="block">
-                    {a.nomeFr}
+                  <span lang={a.fonte === 'usav' ? undefined : 'fr'} className="block">
+                    {a.nome}
                   </span>
-                  <span lang="en" className="block text-neutro-600">
-                    {a.nomeEn}
+                  {a.altroNome ? (
+                    <span
+                      lang={a.fonte === 'usav' ? undefined : 'en'}
+                      className="block text-neutro-600"
+                    >
+                      {a.altroNome}
+                    </span>
+                  ) : null}
+                  <span className="block text-neutro-600">
+                    {[t(`bancaDati.fonte.${a.fonte}`), a.categoria].filter(Boolean).join(' · ')}
                   </span>
                 </button>
               </li>
@@ -102,7 +112,11 @@ export function CercaBancaDati({
       {ricerca.data?.altri ? <p className="text-sm">{t('bancaDati.altri')}</p> : null}
       {scelto ? (
         <p role="status" className="text-sm">
-          {t('bancaDati.usati', { nome: scelto.nomeFr, codice: scelto.codice })}
+          {t('bancaDati.usati', {
+            nome: scelto.nome,
+            fonte: t(`bancaDati.fonte.${scelto.fonte}`),
+            codice: scelto.codice,
+          })}
           {convertiti.length > 0
             ? ` ${t('bancaDati.convertiti', {
                 nutrienti: convertiti.map((c) => nomeNutriente.get(c) ?? c).join(', '),
