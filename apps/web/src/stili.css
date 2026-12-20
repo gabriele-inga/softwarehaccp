@@ -6,6 +6,35 @@
 @source '../../../packages/ui/src';
 
 /*
+ * F-292: con la guida accanto al programma (pannello di 24rem a destra, `data-guida-accanto` su
+ * <html>) la pagina ha meno posto. Il formato «schermo largo» (`xl:`, da 80rem: elenchi a tabella,
+ * griglie a più colonne) vale allora solo da 104rem; sotto la pagina si dispone come su uno
+ * schermo medio, invece di stringere e tagliare le tabelle. `useSchermoTabella` fa lo stesso.
+ */
+@custom-variant xl {
+  @media (min-width: 80rem) {
+    &:where(html:not([data-guida-accanto]) *) {
+      @slot;
+    }
+  }
+  @media (min-width: 104rem) {
+    &:where(html[data-guida-accanto] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-xl {
+  @media (max-width: 79.99rem) {
+    @slot;
+  }
+  @media (max-width: 103.99rem) {
+    &:where(html[data-guida-accanto] *) {
+      @slot;
+    }
+  }
+}
+
+/*
  * F-200: stili di base del design system. Stanno nel layer `base`, quindi le classi delle
  * pagine (layer `utilities`) li sovrascrivono: le pagine non ancora ridisegnate restano uguali
  * nella forma e prendono solo sfondo, font, controlli e focus coerenti.
