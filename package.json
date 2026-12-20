@@ -7,6 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "crm:demo": "pnpm --filter @haccp/demo crm",
+    "crm:demo:codice": "pnpm --filter @haccp/demo crm:codice",
     "dev": "pnpm -r --parallel --filter \"./apps/*\" dev",
     "build": "pnpm -r build",
     "lint": "eslint . && prettier --check .",

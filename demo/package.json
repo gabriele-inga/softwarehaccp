@@ -7,7 +7,9 @@
     "./ambiente": "./ambiente.ts",
     "./dati": "./dati.ts",
     "./dati/base": "./dati/base.ts",
-    "./porte": "./porte.ts"
+    "./porte": "./porte.ts",
+    "./crm": "./crm.ts",
+    "./dati/crm": "./dati/crm.ts"
   },
   "scripts": {
     "demo": "tsx avvia.ts",
@@ -15,7 +17,9 @@
     "typecheck": "tsc --noEmit -p .",
     "dati": "tsx dati-cli.ts",
     "seed": "tsx seed-dev.ts",
-    "test": "tsx --test porte.test.ts dati/base.test.ts"
+    "test": "tsx --test porte.test.ts dati/base.test.ts",
+    "crm": "tsx crm.ts",
+    "crm:codice": "tsx crm.ts codice"
   },
   "dependencies": {
     "@haccp/db": "workspace:^",

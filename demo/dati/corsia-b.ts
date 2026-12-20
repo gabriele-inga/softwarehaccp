@@ -5,6 +5,7 @@
  */
 import type { ContestoDemo } from './base.js';
 import { seminaContaminazione } from './contaminazione.js';
+import { seminaCrm } from './crm.js';
 import { seminaEtichette } from './etichette.js';
 import { seminaEtichetteInterne } from './etichette-interne.js';
 import { seminaGiacenze } from './giacenze.js';
@@ -33,4 +34,7 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   await seminaIgiene(ctx);
   // F-225: prodotti di pulizia con dosaggi, collegati al piano pulizie.
   await seminaProdottiPulizia(ctx);
+  // CRM interno (docs/12-crm.md): aziende di esempio con una storia nota, per ultime perché non
+  // toccano la «Trattoria da Esempio».
+  await seminaCrm(ctx);
 }
