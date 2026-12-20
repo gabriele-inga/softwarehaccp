@@ -34,6 +34,14 @@
   --testo-notte: #c7d5e6;
   --bordo-notte: rgb(199 213 230 / 0.2);
 
+  /* computer e telefono dell'apertura: metallo freddo, della stessa famiglia dei blu */
+  --metallo-chiaro: #f1f6fa;
+  --metallo: #cfdbe7;
+  --metallo-scuro: #a9bacb;
+  --metallo-ombra: #8195ac;
+  --campo-metallo: linear-gradient(180deg, #c3d1df, #e4ecf3 30%, #f1f6fa);
+  --ombra-appoggio: rgb(13 26 46 / 0.5);
+
   /* stati: sempre con icona e parola */
   --ok: #0c5132;
   --ok-fondo: #b4f3c8;

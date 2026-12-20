@@ -37,11 +37,12 @@ import {
   RIGHE_REGISTRO_VUOTO,
   schemaFiltriConfronto,
 } from '@haccp/shared';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { trovaModelloDocumento } from '../documenti/modelli.js';
-import { ErroreApi } from '../errori.js';
+import { ErroreApi, inviaErrore } from '../errori.js';
+import { Limitatore, type Limite } from '../sicurezza.js';
 import { versioneLeggibile } from '../piano/in-vigore.js';
 import { periodiConfronto, sediDelReport } from '../report/rotte.js';
 import { versioneDaStampare } from '../allergeni/menu.js';
@@ -60,6 +61,15 @@ import {
 const errori = { 400: schemaErrore, 403: schemaErrore, 404: schemaErrore };
 /** Durata dell'URL di scaricamento (tecnica). */
 const SCADENZA_URL_SECONDI = 300;
+
+/**
+ * Parametro tecnico di sicurezza (non HACCP), verifica del 2026-12-20: freno sulle richieste di
+ * esportazione/PDF per utente autenticato. Generare un PDF impegna Chromium nel worker, quindi
+ * tante richieste ravvicinate di un utente già entrato potrebbero affaticare il server. La soglia è
+ * ampia: un uso normale, anche a blocchi, non la tocca. Contatori in memoria come gli altri limiti.
+ */
+const CINQUE_MINUTI = 5 * 60;
+export const LIMITE_EXPORT: Limite = { massimo: 40, finestraSecondi: CINQUE_MINUTI };
 
 /** Funzionalità da poter leggere sulla sede per ogni tipo (il piano si verifica sul piano). */
 const LETTURE_NECESSARIE: Record<TipoExport, readonly Funzionalita[]> = {
@@ -146,20 +156,51 @@ export async function pubblico(
 
 export function rotteExport(
   istanza: FastifyInstance,
-  { db, archivio, accodaExport }: { db: Db; archivio: ArchivioFile; accodaExport: AccodaExport },
+  {
+    db,
+    archivio,
+    accodaExport,
+    limiti = true,
+    limitatore = new Limitatore(),
+  }: {
+    db: Db;
+    archivio: ArchivioFile;
+    accodaExport: AccodaExport;
+    /** Freno per utente sulle richieste di esportazione (verifica 2026-12-20); spento nei test. */
+    limiti?: boolean;
+    limitatore?: Limitatore;
+  },
 ): void {
   const app = istanza.withTypeProvider<ZodTypeProvider>();
+
+  /** Conta la richiesta per utente; oltre la soglia risponde 429 e ferma la rotta. */
+  const frenoExport = async (req: FastifyRequest, reply: FastifyReply) => {
+    const ctx = contesto(req);
+    const attesa = limitatore.consuma(`export:${ctx.tenantId}:${ctx.userId}`, LIMITE_EXPORT);
+    if (attesa !== null) {
+      req.log.warn('limite di frequenza superato (esportazioni)');
+      reply.header('retry-after', String(attesa));
+      return inviaErrore(
+        reply,
+        429,
+        'TROPPI_TENTATIVI',
+        'Troppe esportazioni: riprova tra qualche minuto',
+        { riprovaTraSecondi: attesa },
+      );
+    }
+  };
 
   app.post(
     '/export',
     {
+      ...(limiti ? { preHandler: frenoExport } : {}),
       schema: {
         tags: ['export'],
         summary: 'Richiede un’esportazione in PDF (generata dal worker)',
         security: [{ sessione: [] }],
         params: schemaParametriTenant,
         body: schemaRichiestaExport,
-        response: { 202: schemaExport, ...errori },
+        response: { 202: schemaExport, 429: schemaErrore, ...errori },
       },
     },
     async (req, reply) => {

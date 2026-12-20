@@ -9,7 +9,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { rotteAuth, type DipendenzeAuth } from './auth/rotte.js';
 import { rotteAzienda, rotteCreazioneAzienda } from './azienda/rotte.js';
-import { creaGestoreErrori, inviaErrore } from './errori.js';
+import { creaGestoreErrori, gestoreNonTrovato, inviaErrore } from './errori.js';
 import { registraRequestId, rotteSalute } from './osservabilita.js';
 import { registraIntestazioni, registraLimitiAccesso } from './sicurezza.js';
 import { rotteAudit } from './audit/rotte.js';
@@ -189,6 +189,9 @@ export function buildApp({
         }),
     ),
   );
+  // Verifica di sicurezza 2026-12-20: un indirizzo inesistente risponde nello stesso formato di
+  // errore del resto dell'app, senza ripetere il percorso richiesto (al posto del 404 di Fastify).
+  app.setNotFoundHandler(gestoreNonTrovato);
   registraRequestId(app);
   registraIntestazioni(app, { hsts });
   if (limitiAccesso) registraLimitiAccesso(app);
@@ -271,7 +274,9 @@ export function buildApp({
         rotteDashboard(t, dipendenze);
         rottePersone(t, { db: dipendenze.db, accodaEmail });
         rotteFile(t, { db: dipendenze.db, archivio, dimensioneMaxFile, accodaScansione });
-        rotteExport(t, { db: dipendenze.db, archivio, accodaExport });
+        // `limiti` (verifica 2026-12-20): freno per utente autenticato sulle esportazioni/PDF,
+        // attivo con gli altri limiti di frequenza (spento nei test, come i limiti di accesso).
+        rotteExport(t, { db: dipendenze.db, archivio, accodaExport, limiti: limitiAccesso });
         rotteAudit(t, dipendenze);
         rotteLotti(t, dipendenze);
         rottePreparazioni(t, dipendenze);
