@@ -3,8 +3,11 @@ export * as tabelle from './schema.js';
 export {
   CHIAVI_ESTERNE_VERSO_PROGRAMMA_CRM,
   COLONNE_IMPRONTA_CRM,
+  COLONNE_LETTE_CRM,
   FUNZIONI_CRM,
+  FUNZIONI_LETTURA_CRM,
   GRANT_ATTESI_CRM,
+  POLICY_LETTURA_CRM,
   RUOLI_CRM,
   SCHEMI_CRM,
   SEQUENZE_CRM,
@@ -23,3 +26,15 @@ export {
   type SqlCrm,
   type VoceRegistroCrm,
 } from './registro.js';
+export {
+  aziendaCrm,
+  aziendeCrm,
+  operazioniGiornaliereCrm,
+  sediCrm,
+  utentiAttiviSettimanaliCrm,
+  utilizzoAziendeCrm,
+  type AziendaCrm,
+  type OperazioniGiornoCrm,
+  type SedeCrm,
+  type UtilizzoAziendaCrm,
+} from './lettura.js';

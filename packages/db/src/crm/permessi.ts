@@ -56,6 +56,84 @@ export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>
   sfida: { crm_app: 'SID U(tentativi)', crm_ops: '' },
 };
 
+/**
+ * F-342: le sole colonne del programma che `crm_lettore` (proprietario delle funzioni di
+ * `crm_lettura`) può leggere. Nessun permesso di tabella intera, nessun altro permesso.
+ * `utente_id` serve a contare persone diverse e non esce da nessuna funzione.
+ */
+export const COLONNE_LETTE_CRM: Record<string, readonly string[]> = {
+  audit_accessi: ['azione', 'il', 'utente_id'],
+  audit_log: ['attore', 'azione', 'entita_tipo', 'il', 'tenant_id', 'utente_id'],
+  file: ['dimensione', 'tenant_id'],
+  invito: ['accettato_il', 'tenant_id'],
+  membership: ['ruolo', 'stato', 'tenant_id', 'utente_id', 'valido_al', 'valido_dal'],
+  sede: ['archiviata_il', 'comune', 'creato_il', 'id', 'nome', 'provincia', 'tenant_id'],
+  tenant: [
+    'creato_il',
+    'feature_flags',
+    'id',
+    'piano',
+    'piva',
+    'ragione_sociale',
+    'stato',
+    'tipologia_attivita',
+  ],
+  utente: ['giro_iniziale_il', 'id', 'stato'],
+};
+
+/** Tabelle del programma con la policy `crm_lettura` (sola lettura, solo `crm_lettore`). */
+export const POLICY_LETTURA_CRM = [
+  'audit_log',
+  'file',
+  'invito',
+  'membership',
+  'sede',
+  'tenant',
+] as const;
+
+/**
+ * Funzioni di `crm_lettura` (proprietario `crm_lettore`, eseguibili solo da `crm_app`) e nomi
+ * delle colonne che restituiscono. Nessuna colonna identifica una persona.
+ */
+export const FUNZIONI_LETTURA_CRM: Record<string, readonly string[]> = {
+  'crm_lettura.aziende(uuid)': [
+    'azienda_id',
+    'ragione_sociale',
+    'piva',
+    'tipologia_attivita',
+    'piano',
+    'feature_flags',
+    'stato',
+    'iscritta_il',
+    'sedi_attive',
+    'comuni',
+  ],
+  'crm_lettura.operazioni_giornaliere(date,date,uuid)': [
+    'azienda_id',
+    'giorno',
+    'entita_tipo',
+    'azione',
+    'operazioni',
+  ],
+  'crm_lettura.sedi(uuid)': ['nome', 'comune', 'provincia', 'archiviata'],
+  'crm_lettura.utenti_attivi_settimanali(uuid,integer)': ['settimana', 'utenti_attivi'],
+  'crm_lettura.utilizzo_aziende()': [
+    'azienda_id',
+    'adesso',
+    'ultimo_accesso',
+    'ultima_operazione',
+    'utenti_attivi_7',
+    'utenti_attivi_30',
+    'utenti_totali',
+    'primo_invito_accettato',
+    'giro_finito',
+    'prima_registrazione',
+    'sedi_attive',
+    'prima_sede',
+    'spazio_byte',
+  ],
+};
+
 /** Sequenze di `crm` e ruoli che vi hanno `USAGE` (nessun altro permesso). */
 export const SEQUENZE_CRM: Record<string, readonly string[]> = {
   registro_id_seq: [RUOLI_CRM.app, RUOLI_CRM.ops],

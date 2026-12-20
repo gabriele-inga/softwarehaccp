@@ -98,6 +98,10 @@ async function riallineaRuoli(sql: postgres.TransactionSql, passwordApp: string)
   // credenziali: quelle di `crm_app` e `crm_ops` le imposta l'installazione (o la demo), mai
   // questo passo, che gira anche dal servizio delle migrazioni. Su un ruolo già esistente si
   // riallineano i divieti e i limiti, senza toccare LOGIN né la credenziale.
+  // F-342: le funzioni di lettura del CRM dichiarano `SET app.sedi = '*'` come attributo. Per un
+  // parametro personalizzato PostgreSQL lo permette solo a chi ha questo permesso (del cluster):
+  // va ad `app_owner`, che crea le funzioni nelle migrazioni e non ha accesso.
+  await sql.unsafe(`GRANT SET ON PARAMETER app.sedi TO ${RUOLO_OWNER}`);
   for (const ruolo of Object.values(RUOLI_CRM)) {
     const limite = LIMITE_CONNESSIONI_CRM[ruolo];
     const opzioni = `${attributi} NOINHERIT${limite ? ` CONNECTION LIMIT ${String(limite)}` : ''}`;

@@ -1443,6 +1443,13 @@
       "when": 1797793248815,
       "tag": "0205_crm_lavoro",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1797793892614,
+      "tag": "0206_crm_lettura",
+      "breakpoints": true
     }
   ]
 }

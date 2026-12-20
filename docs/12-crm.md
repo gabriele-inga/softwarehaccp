@@ -77,7 +77,7 @@ Senza `BYPASSRLS`, senza superutente, senza l'utente di sistema `0000…`, senza
 | `FORCE ROW LEVEL SECURITY`: nemmeno il proprietario legge senza una policy | Una policy di sola lettura, **solo per `crm_lettore`**, su ognuna delle sei tabelle con RLS: `CREATE POLICY crm_lettura ON <tabella> FOR SELECT TO crm_lettore USING (true)` per `tenant`, `sede`, `membership`, `invito`, `audit_log`, `file`. `utente` e `audit_accessi` non hanno RLS: bastano i permessi di colonna |
 | `sede_scope` restrittiva su `sede` e `audit_log`, che vale per tutti i ruoli | Le funzioni dichiarano `SET app.sedi = '*'` **come attributo della funzione**: vale solo dentro la funzione e torna com'era all'uscita. Le policy esistenti **non si modificano** |
 | `sede_scope` su `file` | Già limitata ad `app_user` (migrazione `0053`): non riguarda `crm_lettore` |
-| `invito` | Da verificare nella PR quali policy ha oltre a `tenant_isolation`; se ne ha una restrittiva sulle sedi, vale la stessa clausola |
+| `invito` | Ha solo `tenant_isolation` e una policy di lettura per `app_owner`: nessuna restrittiva, basta la policy `crm_lettura` |
 
 `crm_lettore` è `NOLOGIN` e nessuno ne è membro: le policy `USING (true)` si raggiungono solo attraverso le funzioni. Nessuna policy nuova nomina `PUBLIC` o `app_user` (S-45).
 
@@ -266,14 +266,15 @@ Tutte: `SECURITY DEFINER`, proprietario `crm_lettore`, `STABLE`, `SET search_pat
 
 | Funzione | Colonne lette | Colonne in uscita |
 |---|---|---|
-| `aziende()` | `tenant`: tutte quelle di 1.1 · `sede (tenant_id, comune, archiviata_il)` | `azienda_id`, `ragione_sociale`, `piva`, `tipologia_attivita`, `piano`, `feature_flags`, `stato`, `iscritta_il`, `sedi_attive`, `comuni` |
-| `azienda(p_azienda uuid)` | Come sopra | Come sopra, una riga |
+| `aziende(p_azienda uuid DEFAULT NULL)`: tutte le aziende, oppure una | `tenant`: tutte quelle di 1.1 · `sede (tenant_id, comune, archiviata_il)` | `azienda_id`, `ragione_sociale`, `piva`, `tipologia_attivita`, `piano`, `feature_flags`, `stato`, `iscritta_il`, `sedi_attive`, `comuni` |
 | `sedi(p_azienda uuid)` | `sede (tenant_id, nome, comune, provincia, archiviata_il)` | `nome`, `comune`, `provincia`, `archiviata` |
 | `utilizzo_aziende()` | `tenant (id, stato)` · `membership (tenant_id, utente_id, ruolo, stato, valido_dal, valido_al)` · `utente (id, stato, giro_iniziale_il)` · `invito (tenant_id, accettato_il)` · `audit_accessi (il, utente_id, azione)` · `audit_log (tenant_id, il, attore, utente_id, azione, entita_tipo)` · `sede (tenant_id, archiviata_il, creato_il)` · `file (tenant_id, dimensione)` | `azienda_id`, `adesso`, `ultimo_accesso` (giorno), `ultima_operazione` (giorno), `utenti_attivi_7`, `utenti_attivi_30`, `utenti_totali`, `primo_invito_accettato` (giorno), `giro_finito` (giorno), `prima_registrazione` (giorno), `sedi_attive`, `prima_sede` (giorno), `spazio_byte` |
 | `operazioni_giornaliere(p_dal date, p_al date, p_azienda uuid)` | `tenant (id)` · `audit_log (tenant_id, il, attore, azione, entita_tipo)` | `azienda_id`, `giorno`, `entita_tipo`, `azione`, `operazioni` |
 | `utenti_attivi_settimanali(p_azienda uuid, p_settimane int)` | Come `utilizzo_aziende()`, senza `invito`, `sede`, `file` | `settimana`, `utenti_attivi` |
 
 Nessuna funzione restituisce colonne chiamate o derivate da `utente_id`, email, nomi, `ip`, `prima`, `dopo`, `motivo`.
+
+**Precisazioni nate con la migrazione `crm_lettura`.** Per scrivere l'attributo `SET app.sedi = '*'` in una funzione, `app_owner` ha bisogno del permesso `SET` su quel solo parametro: lo concede `assicuraRuoli()` (`GRANT SET ON PARAMETER app.sedi TO app_owner`). È un permesso del cluster: va ricreato prima di un ripristino, come i ruoli. `utilizzo_aziende()` restituisce già `ultimo_accesso` combinato (il più recente tra ultima operazione e ultimo accesso attribuito), in giorni di Roma. `operazioni_giornaliere` ha `p_dal` e `p_al` compresi e rifiuta un intervallo rovesciato o più lungo di 400 giorni. `utenti_attivi_settimanali` accetta da 1 a 53 settimane compresa quella in corso, restituisce anche le settimane a zero, e `settimana` è il lunedì. In `aziende()` lo `stato` esce come testo e `iscritta_il` come giorno.
 
 ### 3.4 Tabelle di `crm`
 
@@ -901,7 +902,7 @@ Regole che valgono per chi scrive il codice, oltre ai requisiti `S-…`.
 
 Il progetto poggia su alcuni comportamenti di PostgreSQL e dei browser che vanno provati prima di scrivere il resto. Se uno dei primi due fallisce ci si ferma: **non** si modificano policy esistenti e **non** si toglie `Secure` dai cookie.
 
-1. `SET app.sedi = '*'` come attributo di funzione basta a superare le policy `sede_scope` restrittive per un ruolo che non è proprietario delle tabelle.
+1. `SET app.sedi = '*'` come attributo di funzione basta a superare le policy `sede_scope` restrittive per un ruolo che non è proprietario delle tabelle, purché chi crea la funzione abbia il permesso `SET` sul parametro. **Provato: funziona.**
 2. I cookie `__Host-` con `Secure` funzionano sul nome locale dedicato in Chrome, Edge e Firefox.
 3. Le sei policy nuove riservate a `crm_lettore` non fanno fallire le prove esistenti che elencano le policy.
 4. `azione` ed `entita_tipo` di `audit_log` non contengono mai testo scritto dagli utenti.
