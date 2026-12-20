@@ -1,4 +1,4 @@
-/** E2E (F-301, F-313): allergeni, tracce e valori nutrizionali di una materia prima, anche dalla banca dati Ciqual. */
+/** E2E (F-301, F-313): allergeni, tracce e valori nutrizionali di una materia prima, anche da «Cerca ingrediente» (banche dati USAV e Ciqual). */
 import { datiDemo, expect, test } from './fixture.js';
 
 test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ page }, info) => {
@@ -48,13 +48,22 @@ test('Materie prime: allergeni e nutrienti, dati mancanti segnalati', async ({ p
   await expect(riga(materia).getByText(/[Tt]racce(?: di)?: Sedano$/)).toBeVisible();
   await expect(riga(materia).getByText(/Mancano: valori nutrizionali obbligatori/)).toBeVisible();
 
-  // F-313: i valori nutrizionali ripresi da Ciqual 2025 riempiono i campi, da controllare e salvare.
+  // F-313, F-293: i valori nutrizionali ripresi dalla banca dati riempiono i campi, da controllare
+  // e salvare. In italiano con un errore di battitura si trova l'alimento della banca dati svizzera.
   await page.getByRole('button', { name: `Modifica la scheda di ${materia}` }).click();
-  const cerca = page.getByLabel(/Cerca i valori nella banca dati Ciqual/);
+  const cerca = page.getByLabel('Cerca ingrediente');
+  await cerca.fill('mozarella');
+  await cerca.press('Enter');
+  await page.getByRole('button', { name: /^Mozzarella\s*Banca dati svizzera/ }).click();
+  await expect(page.getByText(/Banca dati svizzera, codice 82/)).toBeVisible();
+  await expect(page.getByLabel('Proteine (g)')).toHaveValue('19,5');
+  await expect(page.getByLabel('Fonte dei valori (es. scheda tecnica, banca dati)')).toHaveValue(
+    /Banca dati svizzera dei valori nutritivi V 7\.1/,
+  );
   await cerca.fill('farine T65');
   await cerca.press('Enter');
   await page.getByRole('button', { name: /Wheat flour, type 65/ }).click();
-  await expect(page.getByText(/codice Ciqual 9435/)).toBeVisible();
+  await expect(page.getByText(/Ciqual, codice 9435/)).toBeVisible();
   await expect(page.getByLabel('Proteine (g)')).toHaveValue('11');
   await expect(page.getByLabel('Fonte dei valori (es. scheda tecnica, banca dati)')).toHaveValue(
     /Ciqual/,

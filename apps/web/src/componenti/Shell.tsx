@@ -15,6 +15,7 @@ import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { FinestraProgramma } from './FinestraProgramma.js';
+import { GuidaAccanto } from './GuidaAccanto.js';
 import { Marchio } from './Marchio.js';
 import { AziendaCompressa, ConNome, NomeVoce, PulsanteMenu } from './MenuCompresso.js';
 import { MenuProfilo } from './MenuProfilo.js';
@@ -26,6 +27,7 @@ import { SelettoreAzienda } from './SelettoreAzienda.js';
 import { SelettoreSede } from './SelettoreSede.js';
 import { useDesktop } from './useDesktop.js';
 import { GiroGuidato } from '../giro/GiroGuidato.js';
+import { tieniGuidaAccantoDi, useGuidaAccanto } from '../guida/accanto.js';
 
 const ID_CONTENUTO = 'contenuto';
 
@@ -292,6 +294,7 @@ export function Shell() {
 
   useEffect(() => {
     if (tenantId) ricordaAzienda(tenantId);
+    if (tenantId) tieniGuidaAccantoDi(tenantId);
   }, [tenantId]);
 
   // F-088: a ogni cambio di pagina (non al primo caricamento) il focus va al contenuto, così
@@ -310,6 +313,8 @@ export function Shell() {
 
   const paginaLibera = PERCORSI_ACCESSO.includes(percorso) || percorso === PERCORSO_CREA_AZIENDA;
   const desktop = useDesktop();
+  // F-292: la barra «Torna alla guida» sta sopra la barra inferiore: la pagina le lascia il posto.
+  const guidaAccanto = useGuidaAccanto(tenantId) !== null;
 
   return (
     <div className="sfondo-pagina flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
@@ -358,7 +363,10 @@ export function Shell() {
           <main
             id={ID_CONTENUTO}
             tabIndex={-1}
-            className={classi('flex-1 p-4 md:p-8 md:pb-8', tenantId && 'pb-24')}
+            className={classi(
+              'flex-1 p-4 md:p-8 md:pb-8',
+              tenantId && (guidaAccanto ? 'pb-40 md:pb-24 xl:pb-8' : 'pb-24'),
+            )}
           >
             {paginaLibera ? null : (
               <>
@@ -371,6 +379,9 @@ export function Shell() {
           </main>
           <BannerCookie />
         </div>
+
+        {/* F-292: la guida accanto al programma (colonna a destra, o barra «Torna alla guida»). */}
+        {tenantId ? <GuidaAccanto tenantId={tenantId} /> : null}
       </div>
 
       {tenantId ? <BarraInferiore tenantId={tenantId} /> : null}

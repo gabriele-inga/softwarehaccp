@@ -1,14 +1,22 @@
-/** Banca dati degli ingredienti (F-313): conversione dei valori e testo di ricerca. */
+/** Banca dati degli ingredienti (F-313, F-293): conversione dei valori, fonti e testo di ricerca. */
 import { describe, expect, it } from 'vitest';
-import { fonteNutrientiCiqual, nutrientiDaBancaDati, testoRicerca } from './banca-dati.js';
+import {
+  fonteNutrientiBancaDati,
+  fonteNutrientiCiqual,
+  nutrientiDaBancaDati,
+  testoRicerca,
+} from './banca-dati.js';
 
 describe('banca dati Ciqual', () => {
   it('tracce → 0, «<» → limite, non pubblicati assenti; conversioni elencate', () => {
     expect(
       nutrientiDaBancaDati({
+        fonte: 'ciqual',
         codice: '9410',
-        nomeFr: 'Farine',
-        nomeEn: 'Flour',
+        nome: 'Farine',
+        altroNome: 'Flour',
+        categoria: null,
+        riferimento: '100g',
         valori: {
           proteine: { valore: 10.3, nota: null },
           sale: { valore: 0.13, nota: 'minore' },
@@ -26,6 +34,17 @@ describe('banca dati Ciqual', () => {
     expect(f).toContain('Anses. 2025. Table de composition nutritionnelle des aliments Ciqual');
     expect(f).toContain('codice 9410');
     expect(f.length).toBeLessThanOrEqual(200);
+  });
+
+  it('fonte svizzera con autore, titolo, versione, codice e collegamento entro 200 caratteri', () => {
+    const f = fonteNutrientiBancaDati({ fonte: 'usav', codice: '14297' });
+    expect(f).toBe(
+      'Ufficio federale della sicurezza alimentare e di veterinaria (USAV), Banca dati svizzera dei valori nutritivi V 7.1 (01.07.2026), ID 14297, https://naehrwertdaten.ch/it/',
+    );
+    expect(f.length).toBeLessThanOrEqual(200);
+    expect(fonteNutrientiBancaDati({ fonte: 'ciqual', codice: '9410' })).toBe(
+      fonteNutrientiCiqual('9410'),
+    );
   });
 
   it('testo di ricerca senza accenti e punteggiatura', () => {

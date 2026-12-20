@@ -119,13 +119,35 @@ function rispondi() {
         json({
           alimenti: [
             {
+              fonte: 'ciqual',
               codice: '9410',
-              nomeFr: 'Farine de blé tendre ou froment T110',
-              nomeEn: 'Wheat flour, type 110',
+              nome: 'Farine de blé tendre ou froment T110',
+              altroNome: 'Wheat flour, type 110',
+              categoria: null,
+              riferimento: '100g',
               valori: {
                 energia_kj: { valore: 1450, nota: null },
                 proteine: { valore: 10.3, nota: null },
                 sale: { valore: 0.13, nota: 'minore' },
+              },
+            },
+          ],
+          altri: false,
+        }),
+      'GET /banca-dati/alimenti?q=mozarella': () =>
+        json({
+          alimenti: [
+            {
+              fonte: 'usav',
+              codice: '82',
+              nome: 'Mozzarella',
+              altroNome: null,
+              categoria: 'Latte e prodotti di latte/Formaggio fresco e quark',
+              riferimento: '100g',
+              valori: {
+                energia_kj: { valore: 1060, nota: null },
+                grassi: { valore: 19.5, nota: null },
+                sale: { valore: 0.4, nota: null },
               },
             },
           ],
@@ -220,18 +242,18 @@ describe('schede delle materie prime (F-301)', () => {
   });
 });
 
-describe('banca dati Ciqual nella scheda (F-313)', () => {
+describe('«Cerca ingrediente» nella scheda (F-313, F-293)', () => {
   it('cerca, usa i valori (con le conversioni dichiarate) e salva con fonte e base', async () => {
     rispondi();
     await apriPagina(`/t/${T}/impostazioni/schede-materie`);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifica la scheda di Farina' }));
-    const cerca = screen.getByLabelText(/Cerca i valori nella banca dati Ciqual/);
+    const cerca = screen.getByLabelText('Cerca ingrediente');
     fireEvent.change(cerca, { target: { value: 'farine' } });
     // Invio cerca senza salvare la scheda.
     fireEvent.keyDown(cerca, { key: 'Enter' });
     fireEvent.click(await screen.findByRole('button', { name: /Wheat flour, type 110/ }));
     const usati = within(screen.getByRole('dialog')).getByRole('status');
-    expect(usati.textContent).toContain('codice Ciqual 9410');
+    expect(usati.textContent).toContain('(Ciqual, codice 9410)');
     expect(usati.textContent).toContain('Sale (g)');
     expect((screen.getByLabelText('Proteine (g)') as HTMLInputElement).value).toBe('10,3');
     expect(corpi).toEqual([]);
@@ -247,6 +269,33 @@ describe('banca dati Ciqual nella scheda (F-313)', () => {
         nutrienti: { energia_kj: 1450, proteine: 10.3, sale: 0.13 },
         baseNutrienti: 'dati_generali',
         fonteNutrienti: expect.stringContaining('Ciqual 2025 (03/11/2025), codice 9410') as string,
+      });
+    });
+  });
+
+  it('nome in italiano con un errore di battitura: valori e fonte svizzera, modificabili', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/impostazioni/schede-materie`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Modifica la scheda di Farina' }));
+    const cerca = screen.getByLabelText('Cerca ingrediente');
+    fireEvent.change(cerca, { target: { value: 'mozarella' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Mozzarella.*Banca dati svizzera/ }));
+    expect(within(screen.getByRole('dialog')).getByRole('status').textContent).toContain(
+      'Valori di «Mozzarella» (Banca dati svizzera, codice 82) inseriti nei campi, modificabili',
+    );
+    const grassi = screen.getByLabelText('Grassi (g)') as HTMLInputElement;
+    expect(grassi.value).toBe('19,5');
+    // Il valore proposto resta modificabile prima di salvare.
+    fireEvent.change(grassi, { target: { value: '18' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salva la scheda' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PUT /materie-prime/${MP}/scheda`)?.corpo).toMatchObject({
+        nutrienti: { energia_kj: 1060, grassi: 18, sale: 0.4 },
+        riferimentoNutrienti: '100g',
+        baseNutrienti: 'dati_generali',
+        fonteNutrienti:
+          'Ufficio federale della sicurezza alimentare e di veterinaria (USAV), Banca dati svizzera dei valori nutritivi V 7.1 (01.07.2026), ID 82, https://naehrwertdaten.ch/it/',
       });
     });
   });
