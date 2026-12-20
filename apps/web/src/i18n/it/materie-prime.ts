@@ -7,7 +7,7 @@ export const testiMateriePrime = {
       cerca: 'Cerca ingrediente',
       vai: 'Cerca',
       aiuto:
-        'Scrivi il nome in italiano (es. «farina», «mozzarella»): la ricerca tollera piccoli errori di battitura. Sono valori medi di riferimento dell’alimento generico, non del prodotto del fornitore: restano modificabili, controllali con la scheda tecnica prima di salvare.',
+        'Scrivi il nome in italiano (es. «farina», «mozzarella»): i risultati compaiono mentre scrivi e la ricerca tollera piccoli errori di battitura. Sono valori medi di riferimento dell’alimento generico, non del prodotto del fornitore: restano modificabili (se ne cambi uno, la fonte dei valori lo indica), controllali con la scheda tecnica prima di salvare.',
       fonti: 'Fonti dei valori: {{usav}}; {{ciqual}} (nomi in francese o inglese).',
       fonte: { usav: 'Banca dati svizzera', ciqual: 'Ciqual' },
       nessuno:

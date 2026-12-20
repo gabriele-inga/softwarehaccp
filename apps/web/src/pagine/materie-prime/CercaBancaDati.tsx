@@ -8,10 +8,13 @@ import {
 } from '@haccp/shared';
 import { CampoTesto, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { queryBancaDati } from '../../api/materie-prime.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
+
+/** Pausa dopo l'ultimo tasto prima di cercare (valore tecnico). */
+const PAUSA_RICERCA_MS = 350;
 
 const nomeNutriente = new Map(NUTRIENTI_UE.map((n) => [n.codice, `${n.nome} (${n.unita})`]));
 
@@ -38,6 +41,18 @@ export function CercaBancaDati({
     setQ(testo.trim());
     setScelto(null);
   };
+  // F-294: i risultati arrivano mentre si scrive, dopo una breve pausa; «Cerca» e Invio subito.
+  useEffect(() => {
+    const pronto = testo.trim();
+    if (pronto.length < RICERCA_BANCA_DATI.min || pronto === q) return;
+    const attesa = setTimeout(() => {
+      setQ(pronto);
+      setScelto(null);
+    }, PAUSA_RICERCA_MS);
+    return () => {
+      clearTimeout(attesa);
+    };
+  }, [testo, q]);
   const convertiti = scelto ? nutrientiDaBancaDati(scelto).convertiti : [];
   return (
     <div className="flex flex-col gap-2 rounded-md bg-primario/5 p-3">
