@@ -1,7 +1,7 @@
 // Testi UI in italiano: comune, nav, inizio, altro, inPreparazione, nonTrovata, paginaInArrivo, errori, coda, gravita, firma. Ricomposti in ../it.ts.
 export const testiComune = {
   comune: {
-    nomeApp: 'Registri HACCP',
+    nomeApp: 'veloCCP',
     vaiAlContenuto: 'Vai al contenuto',
     navigazionePrincipale: 'Navigazione principale',
     navigazioneRapida: 'Navigazione rapida',

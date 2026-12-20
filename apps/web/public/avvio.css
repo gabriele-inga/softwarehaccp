@@ -69,6 +69,14 @@
   text-align: center;
 }
 
+/* F-287: il logo bianco sopra il registro. */
+.avvio-marchio {
+  width: auto;
+  height: 2.25rem;
+  margin-bottom: 2.5rem;
+  animation: avvio-testo 520ms var(--avvio-uscita) both;
+}
+
 /* Il registro: una lastra di vetro con la molla in alto, la stessa forma dell'icona dell'app. */
 .avvio-registro {
   position: relative;
@@ -195,6 +203,8 @@
 }
 
 .avvio-nome {
+  /* Il posto del saluto c'è già: quando arriva, niente si sposta. */
+  min-height: 1.2em;
   margin: 1.875rem 0 0;
   font-size: 1.75rem;
   font-weight: 750;
@@ -220,6 +230,10 @@
 
   .avvio-nome {
     font-size: 2.125rem;
+  }
+
+  .avvio-marchio {
+    height: 2.75rem;
   }
 }
 

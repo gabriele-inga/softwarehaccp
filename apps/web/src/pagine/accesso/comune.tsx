@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { mappaErrore } from '../../api/errori.js';
 
 /**
- * Impaginazione comune delle pagine di accesso: una scheda bianca centrata sullo sfondo
- * grigio, stretta e leggibile a 360 px. Dentro una finestra (F-270) la scheda è la finestra.
+ * Impaginazione comune delle pagine di accesso (F-287): sotto il logo che la shell mette al
+ * centro, una scheda di vetro stretta con titolo e introduzione centrati; a 360 px occupa la
+ * larghezza. Dentro una finestra (F-270) la scheda è la finestra e il titolo resta a sinistra.
  */
 export function RiquadroAccesso({
   titolo,
@@ -17,19 +18,29 @@ export function RiquadroAccesso({
   children: ReactNode;
 }) {
   const inFinestra = useInFinestra();
-  const contenuto = (
-    <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-titolo-pagina">{titolo}</h1>
-        {introduzione ? <p className="text-sm text-neutro-600">{introduzione}</p> : null}
+  if (inFinestra) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-titolo-pagina">{titolo}</h1>
+          {introduzione ? <p className="text-sm text-neutro-600">{introduzione}</p> : null}
+        </div>
+        {children}
       </div>
-      {children}
-    </>
-  );
-  if (inFinestra) return <div className="flex flex-col gap-4">{contenuto}</div>;
+    );
+  }
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col md:pt-8">
-      <Scheda className="gap-4 md:p-6">{contenuto}</Scheda>
+    <div className="mx-auto flex w-full max-w-md flex-col pt-2 md:pt-4">
+      {/* Collegamenti e frasi sotto il modulo: al centro, come il titolo. */}
+      <Scheda className="gap-5 rounded-xl p-5 md:p-8 [&>a]:self-center [&>p]:text-center">
+        <div className="flex flex-col gap-1.5 text-center">
+          <h1 className="text-titolo-pagina text-balance">{titolo}</h1>
+          {introduzione ? (
+            <p className="text-sm text-pretty text-neutro-600">{introduzione}</p>
+          ) : null}
+        </div>
+        {children}
+      </Scheda>
     </div>
   );
 }
