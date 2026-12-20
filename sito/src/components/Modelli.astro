@@ -1,0 +1,308 @@
+---
+// Computer e telefono dell'apertura: due modelli 3D fatti solo di CSS, con dentro le schermate vere.
+// Seguono di pochi gradi il cursore; su telefono, lo scorrimento. Senza JavaScript o con «meno movimento»
+// restano fermi nella posa di riposo. Le misure dipendono tutte da --scena: nessuna dall'immagine.
+import { Picture } from 'astro:assets';
+import cruscotto from '@/schermate/vere/cruscotto.webp';
+import telefono from '@/schermate/vere/telefono.webp';
+import { apertura } from '@/content/apertura.ts';
+---
+
+<div class="scena" data-modelli>
+  <div class="gruppo">
+    <div class="computer">
+      <div class="coperchio">
+        <Picture
+          src={cruscotto}
+          width={2880}
+          height={1800}
+          fit="cover"
+          position="top"
+          formats={['avif', 'webp']}
+          fallbackFormat="webp"
+          widths={[480, 640, 960, 1280, 1700]}
+          sizes="(min-width: 1280px) 852px, (min-width: 40em) 70vw, 86vw"
+          quality={72}
+          loading="eager"
+          alt={apertura.alt.cruscotto}
+        />
+      </div>
+      <div class="base">
+        <span class="tastiera"></span>
+        <span class="tocco"></span>
+        <span class="fronte"></span>
+      </div>
+    </div>
+    <span class="ombra"></span>
+    <div class="telefono">
+      <Picture
+        src={telefono}
+        formats={['avif', 'webp']}
+        fallbackFormat="webp"
+        widths={[240, 360, 480, 720]}
+        sizes="(min-width: 1280px) 245px, (min-width: 40em) max(20vw, 180px), 224px"
+        quality={72}
+        loading="eager"
+        alt={apertura.alt.telefono}
+      />
+    </div>
+  </div>
+</div>
+
+<script>
+  // Poche righe: il cursore (o lo scorrimento, dove il cursore non c'è) decide due numeri tra -1 e 1,
+  // il CSS li trasforma in gradi. Niente lavoro finché i modelli non sono in vista.
+  const scena = document.querySelector<HTMLElement>('[data-modelli]');
+  if (scena) {
+    const zona = scena.closest<HTMLElement>('section') ?? scena;
+    const fermo = matchMedia('(prefers-reduced-motion: reduce)');
+    const senzaCursore = matchMedia('(hover: none)');
+    const limita = (n: number) => Math.max(-1, Math.min(1, n));
+    let giro = 0;
+    let [mx, my, x, y] = [0, 0, 0, 0];
+
+    const scrivi = () => {
+      scena.style.setProperty('--gx', x.toFixed(3));
+      scena.style.setProperty('--gy', y.toFixed(3));
+    };
+    const passo = () => {
+      x += (mx - x) * 0.09;
+      y += (my - y) * 0.09;
+      const arrivato = Math.abs(mx - x) < 0.002 && Math.abs(my - y) < 0.002;
+      if (arrivato) [x, y] = [mx, my];
+      scrivi();
+      giro = arrivato ? 0 : requestAnimationFrame(passo);
+      scena.toggleAttribute('data-in-moto', !arrivato);
+    };
+    const verso = (nx: number, ny: number) => {
+      [mx, my] = fermo.matches ? [0, 0] : [nx, ny];
+      if (!giro) giro = requestAnimationFrame(passo);
+    };
+    const centro = () => {
+      const r = scena.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2] as const;
+    };
+    const cursore = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      const [cx, cy] = centro();
+      verso(limita((e.clientX - cx) / (innerWidth / 2)), limita((e.clientY - cy) / (innerHeight / 2)));
+    };
+    const riposo = () => verso(0, 0);
+    const scorrimento = () => {
+      if (!senzaCursore.matches) return;
+      const avanzamento = limita((centro()[1] - innerHeight / 2) / innerHeight);
+      verso(avanzamento * 0.7, avanzamento * 0.5);
+    };
+
+    new IntersectionObserver(([voce]) => {
+      const dentro = voce?.isIntersecting ?? false;
+      const ascolta = dentro ? 'addEventListener' : 'removeEventListener';
+      zona[ascolta]('pointermove', cursore as EventListener);
+      zona[ascolta]('pointerleave', riposo);
+      window[ascolta]('scroll', scorrimento, { passive: true } as AddEventListenerOptions);
+      if (dentro) scorrimento();
+    }).observe(scena);
+    fermo.addEventListener('change', riposo);
+  }
+</script>
+
+<style>
+  .scena {
+    --scena: min(100cqw - 2 * var(--margine), 1120px);
+    /* larghezza del computer e del telefono */
+    --l: calc(var(--scena) * 0.76);
+    /* il telefono non scende sotto i 170 px: sotto, la schermata non si legge */
+    --t: max(var(--scena) * 0.2, 170px);
+    /* quanto il telefono sta davanti al computer */
+    --avanti: calc(var(--l) * 0.27);
+    /* si guarda un poco dall'alto: così si vede il piano della tastiera */
+    --vista: 10deg;
+    position: relative;
+    width: var(--scena);
+    height: calc(var(--l) * 0.86);
+    margin-inline: auto;
+    perspective: 3600px;
+    perspective-origin: 50% 30%;
+  }
+
+  .gruppo {
+    position: absolute;
+    inset: 0;
+    transform: rotateX(calc(-1 * var(--vista) + var(--gy, 0) * -2.5deg)) rotateY(calc(var(--gx, 0) * 5deg - 5deg));
+    transform-origin: 50% 62%;
+    transform-style: preserve-3d;
+  }
+
+  .scena[data-in-moto] .gruppo {
+    will-change: transform;
+  }
+
+  .computer,
+  .coperchio,
+  .base,
+  .telefono {
+    transform-style: preserve-3d;
+  }
+
+  /* —— computer —— */
+  .computer {
+    position: absolute;
+    top: 0;
+    left: 3%;
+    width: var(--l);
+  }
+
+  .coperchio {
+    position: relative;
+    padding: calc(var(--l) * 0.013);
+    border-radius: calc(var(--l) * 0.022) calc(var(--l) * 0.022) calc(var(--l) * 0.008) calc(var(--l) * 0.008);
+    background: var(--blu-notte);
+    box-shadow: inset 0 0 0 1.5px var(--metallo-ombra);
+    /* aperto poco oltre l'angolo retto: lo schermo guarda chi legge */
+    transform: rotateX(calc(var(--vista) + 3deg));
+    transform-origin: bottom;
+  }
+
+  /* spessore: due strati di metallo dietro lo schermo */
+  .coperchio::before,
+  .coperchio::after,
+  .telefono::before,
+  .telefono::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--metallo);
+    transform: translateZ(-3px);
+  }
+
+  .coperchio::after,
+  .telefono::after {
+    background: var(--metallo-ombra);
+    transform: translateZ(-6px);
+  }
+
+  .coperchio :global(img),
+  .telefono :global(img) {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .coperchio :global(img) {
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    border-radius: calc(var(--l) * 0.01);
+  }
+
+  .base {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: calc(var(--l) * 0.5);
+    border-radius: calc(var(--l) * 0.008) calc(var(--l) * 0.008) calc(var(--l) * 0.024) calc(var(--l) * 0.024);
+    background: var(--campo-metallo);
+    box-shadow: inset 0 0 0 1px var(--metallo-chiaro);
+    transform: rotateX(90deg);
+    transform-origin: top;
+  }
+
+  /* l'ombra sul piano d'appoggio */
+  .base::before {
+    content: '';
+    position: absolute;
+    inset: -4% -5% -10%;
+    border-radius: 12%;
+    background: radial-gradient(closest-side, var(--ombra-appoggio) 55%, transparent);
+    transform: translateZ(calc(var(--l) * -0.016));
+  }
+
+  .tastiera {
+    position: absolute;
+    inset: 9% 6% 42%;
+    border-radius: calc(var(--l) * 0.008);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 6.1%, var(--metallo) 6.1% 7.14%),
+      repeating-linear-gradient(0deg, transparent 0 16%, var(--metallo) 16% 20%), var(--blu-notte);
+    box-shadow: 0 0 0 calc(var(--l) * 0.004) var(--metallo);
+  }
+
+  .tocco {
+    position: absolute;
+    inset: 64% 34% 7%;
+    border-radius: calc(var(--l) * 0.008);
+    background: var(--metallo-chiaro);
+    box-shadow: inset 0 0 0 1px var(--metallo-scuro);
+  }
+
+  .fronte {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: calc(var(--l) * 0.016);
+    border-radius: 0 0 calc(var(--l) * 0.012) calc(var(--l) * 0.012);
+    background: linear-gradient(180deg, var(--metallo-scuro), var(--metallo-ombra));
+    transform: rotateX(-90deg);
+    transform-origin: top;
+  }
+
+  /* —— telefono: in piedi davanti al computer, più vicino a chi guarda —— */
+  .telefono {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--l) * 0.09);
+    width: var(--t);
+    padding: calc(var(--t) * 0.035);
+    border-radius: calc(var(--t) * 0.15);
+    background: var(--blu-notte);
+    box-shadow: inset 0 0 0 1.5px var(--metallo-ombra);
+    transform: translateZ(var(--avanti)) rotateX(var(--vista)) rotateY(-12deg);
+    transform-origin: bottom;
+  }
+
+  .telefono :global(img) {
+    border-radius: calc(var(--t) * 0.118);
+  }
+
+  .ombra {
+    position: absolute;
+    right: calc(var(--t) * -0.25);
+    bottom: calc(var(--l) * 0.09);
+    width: calc(var(--t) * 1.5);
+    height: calc(var(--t) * 0.9);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--ombra-appoggio) 30%, transparent);
+    transform: translateZ(var(--avanti)) rotateX(90deg);
+    transform-origin: bottom;
+  }
+
+  /* —— schermi stretti: il computer sopra, a tutta larghezza; il telefono sotto, in primo piano e leggibile,
+     gli sale appena sulla tastiera —— */
+  @container lastra (width < 40em) {
+    .scena {
+      --l: var(--scena);
+      --t: min(var(--scena) * 0.72, 224px);
+      /* davanti anche al bordo della tastiera, che altrimenti lo taglierebbe */
+      --avanti: calc(var(--l) * 0.56);
+      height: calc(var(--l) * 0.61 + var(--t) * 2.25);
+    }
+
+    .computer {
+      left: 0;
+    }
+
+    .telefono {
+      right: 2%;
+      bottom: calc(var(--t) * 0.1);
+    }
+
+    .ombra {
+      right: calc(2% - var(--t) * 0.25);
+      bottom: calc(var(--t) * 0.1);
+    }
+  }
+</style>
