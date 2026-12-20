@@ -1,13 +1,16 @@
 /**
- * Banca dati degli ingredienti (F-313, corsia B): valori nutrizionali di riferimento da Ciqual
- * 2025 (ANSES), Licence Ouverte / Etalab 2.0, con citazione obbligatoria della fonte e della
- * versione. I valori si propongono nella scheda della materia prima: l'operatore li controlla e li
- * salva (art. 31 par. 4 lett. c Reg. UE 1169/2011, «dati generalmente stabiliti e accettati»).
- * Fonte: docs/ricerche/F-313-banca-dati-ingredienti.md
+ * Banca dati degli ingredienti (F-313, corsia B; F-293): valori nutrizionali di riferimento da
+ * due fonti pubbliche, ognuna con citazione obbligatoria della fonte e della versione:
+ * la Banca dati svizzera dei valori nutritivi V 7.1 (USAV, nomi in italiano; opendata.swiss «Open
+ * use. Must provide the source») e Ciqual 2025 (ANSES, nomi in francese e inglese; Licence
+ * Ouverte / Etalab 2.0). I valori si propongono nella scheda della materia prima: l'operatore li
+ * controlla e li salva (art. 31 par. 4 lett. c Reg. UE 1169/2011, «dati generalmente stabiliti e
+ * accettati»).
+ * Fonti: docs/ricerche/F-313-banca-dati-ingredienti.md, docs/ricerche/F-293-banche-dati-nutrizionali.md
  */
 import { z } from 'zod';
 import { CODICI_NUTRIENTI, type CodiceNutriente } from './dati-normativi/nutrienti-ue.js';
-import type { Nutrienti } from './materie-prime.js';
+import { RIFERIMENTI_NUTRIENTI, type Nutrienti } from './materie-prime.js';
 
 /** Citazione richiesta dalla documentazione Ciqual 2025 (§1) e versione dei dati. */
 export const FONTE_CIQUAL = {
@@ -16,6 +19,21 @@ export const FONTE_CIQUAL = {
   doi: 'https://doi.org/10.57745/RDMHWY',
   licenza: 'Licence Ouverte / Open Licence 2.0 (Etalab)',
 } as const;
+
+/**
+ * Fonte da indicare per la banca dati svizzera: autore, titolo e collegamento (condizioni d'uso
+ * di opendata.swiss) più la versione dei dati.
+ */
+export const FONTE_USAV = {
+  autore: 'Ufficio federale della sicurezza alimentare e di veterinaria (USAV)',
+  titolo: 'Banca dati svizzera dei valori nutritivi',
+  versione: 'V 7.1 (01.07.2026)',
+  link: 'https://naehrwertdaten.ch/it/',
+} as const;
+
+/** Banche dati consultate, in ordine di precedenza nei risultati (prima i nomi in italiano). */
+export const FONTI_BANCA_DATI = ['usav', 'ciqual'] as const;
+export type FonteBancaDati = (typeof FONTI_BANCA_DATI)[number];
 
 /** Nota del valore pubblicato: «traces» o «< x» (limite). */
 export const NOTE_VALORE_CIQUAL = ['tracce', 'minore'] as const;
@@ -28,9 +46,17 @@ const schemaValoreCiqual = z.object({
 export type ValoreCiqual = z.infer<typeof schemaValoreCiqual>;
 
 export const schemaAlimentoBancaDati = z.object({
+  fonte: z.enum(FONTI_BANCA_DATI),
+  /** Codice dell'alimento nella sua banca dati (ID svizzero o `alim_code` Ciqual). */
   codice: z.string(),
-  nomeFr: z.string(),
-  nomeEn: z.string(),
+  /** Nome pubblicato: italiano (USAV) o francese (Ciqual). */
+  nome: z.string(),
+  /** Sinonimi (USAV) o nome inglese (Ciqual). */
+  altroNome: z.string().nullable(),
+  /** Categoria pubblicata (solo USAV). */
+  categoria: z.string().nullable(),
+  /** Quantità a cui si riferiscono i valori. */
+  riferimento: z.enum(RIFERIMENTI_NUTRIENTI),
   /** Nutrienti pubblicati; quelli assenti non sono noti (mai zero). */
   valori: z.partialRecord(z.enum(CODICI_NUTRIENTI), schemaValoreCiqual),
 });
@@ -51,6 +77,10 @@ export const RICERCA_BANCA_DATI = { min: 2, max: 80, risultati: 30 } as const;
 /** Testo per il campo «fonte dei nutrienti» della scheda (max 200 caratteri). */
 export const fonteNutrientiCiqual = (codice: string) =>
   `${FONTE_CIQUAL.citazione} (${FONTE_CIQUAL.versione}, codice ${codice}), ${FONTE_CIQUAL.doi}`;
+export const fonteNutrientiUsav = (codice: string) =>
+  `${FONTE_USAV.autore}, ${FONTE_USAV.titolo} ${FONTE_USAV.versione}, ID ${codice}, ${FONTE_USAV.link}`;
+export const fonteNutrientiBancaDati = (a: Pick<AlimentoBancaDati, 'fonte' | 'codice'>) =>
+  a.fonte === 'usav' ? fonteNutrientiUsav(a.codice) : fonteNutrientiCiqual(a.codice);
 
 /**
  * Valori per la scheda: «traces» → 0 e «< x» → x (limite superiore, scelta prudente); i
