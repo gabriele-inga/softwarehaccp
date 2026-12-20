@@ -361,8 +361,11 @@ const GRANT_ATTESI: Record<string, string> = {
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
+  COLONNE_LETTE_CRM,
   FUNZIONI_CRM,
+  FUNZIONI_LETTURA_CRM,
   GRANT_ATTESI_CRM,
+  POLICY_LETTURA_CRM,
   RUOLI_CRM,
   SCHEMI_CRM,
   SEQUENZE_CRM,
@@ -375,11 +378,8 @@ const PROPRIETARIO_FUNZIONI: Record<string, string> = {
   crm_lettura: RUOLI_CRM.lettore,
   crm_azioni: RUOLI_CRM.scrittore,
 };
-/**
- * S-45: policy delle tabelle del programma riservate ai ruoli del CRM (`tabella.policy`).
- * Vuoto finché non arrivano le funzioni di lettura.
- */
-const POLICY_CRM_ATTESE: string[] = [];
+/** S-45: policy delle tabelle del programma riservate ai ruoli del CRM. */
+const POLICY_CRM_ATTESE = POLICY_LETTURA_CRM.map((t) => `public.${t}.crm_lettura`).sort();
 const SEARCH_PATH_FISSO = 'search_path=pg_catalog, pg_temp';
 
 describe('CRM interno: ruoli e permessi nel catalogo', () => {
@@ -441,12 +441,15 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
     }
     // Nessun permesso di cluster sui parametri, tranne quello che serve ad `app_owner` per
     // dichiarare `SET app.sedi` nelle funzioni di lettura del CRM.
+    // Il superutente che concede compare sempre nell'elenco: non conta.
     const parametri = await admin<{ parametro: string; chi: string; permesso: string }[]>`
-      select p.parname as parametro, a.grantee::regrole::text as chi, a.privilege_type as permesso
-      from pg_parameter_acl p, aclexplode(p.paracl) a`;
-    for (const p of parametri) {
-      expect(p).toEqual({ parametro: 'app.sedi', chi: 'app_owner', permesso: 'SET' });
-    }
+      select p.parname as parametro, r.rolname as chi, a.privilege_type as permesso
+      from pg_parameter_acl p, aclexplode(p.paracl) a join pg_roles r on r.oid = a.grantee
+      where not r.rolsuper
+      union all
+      select p.parname, 'PUBLIC', a.privilege_type
+      from pg_parameter_acl p, aclexplode(p.paracl) a where a.grantee = 0`;
+    expect([...parametri]).toEqual([{ parametro: 'app.sedi', chi: 'app_owner', permesso: 'SET' }]);
   });
 
   it('S-41: schemi del CRM di app_owner, USAGE solo ai ruoli previsti, CREATE a nessuno', async () => {
@@ -561,8 +564,9 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
     );
   });
 
-  it('S-40: fuori dai loro schemi i ruoli del CRM non hanno permessi su tabelle e sequenze', async () => {
+  it('S-40: fuori dai loro schemi, solo crm_lettore legge e solo le colonne di COLONNE_LETTE_CRM', async () => {
     // Tutte le relazioni del database (programma, coda dei lavori, migrazioni), dal catalogo.
+    // Nessun permesso sull'intera tabella e nessun permesso di scrittura, nemmeno di colonna.
     const fuori = await admin`
       select r.rolname as ruolo, n.nspname || '.' || c.relname as oggetto
       from pg_roles r, pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -571,11 +575,35 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
         and ((c.relkind in ('r', 'p', 'v', 'm', 'f')
               and (has_table_privilege(r.oid, c.oid,
                      'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
-                   or has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')))
+                   or has_any_column_privilege(r.oid, c.oid, 'INSERT, UPDATE, REFERENCES')))
           or case when c.relkind = 'S'
                then has_sequence_privilege(r.oid, c.oid, 'USAGE, SELECT, UPDATE') else false end)
       order by 1, 2`;
     expect([...fuori]).toEqual([]);
+    // Lettura per colonna: ogni colonna di ogni tabella, per ogni ruolo del CRM.
+    const lette = await admin<
+      { ruolo: string; schema: string; tabella: string; colonne: string[] }[]
+    >`
+      select r.rolname as ruolo, n.nspname as schema, c.relname as tabella,
+             array_agg(a.attname::text order by a.attname) as colonne
+      from pg_roles r, pg_class c join pg_namespace n on n.oid = c.relnamespace
+        join pg_attribute a on a.attrelid = c.oid and not a.attisdropped
+      where r.rolname in ${admin(RUOLI_CRM_TUTTI)}
+        and n.nspname !~ '^(pg_|crm)' and n.nspname <> 'information_schema'
+        and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and has_column_privilege(r.oid, c.oid, a.attnum, 'SELECT')
+      group by 1, 2, 3 order by 1, 2, 3`;
+    expect([...new Set(lette.map((l) => `${l.ruolo} ${l.schema}`))]).toEqual([
+      `${RUOLI_CRM.lettore} public`,
+    ]);
+    expect(Object.fromEntries(lette.map((l) => [l.tabella, l.colonne]))).toEqual(COLONNE_LETTE_CRM);
+    // Mai contenuti: credenziali, contatti delle persone, testo libero, dettagli delle operazioni.
+    const mai =
+      /email|password|hash|token|segreto|pin|telefono|cognome|dettagli|note|ip$|user_agent/;
+    for (const l of lette) {
+      for (const colonna of l.colonne) expect(colonna, `${l.tabella}.${colonna}`).not.toMatch(mai);
+    }
+    expect(COLONNE_LETTE_CRM['utente']).toEqual(['giro_iniziale_il', 'id', 'stato']);
     // Dentro `crm`, i proprietari delle funzioni non hanno ancora niente.
     const dentro = await admin`
       select r.rolname as ruolo, c.relname as oggetto
@@ -657,6 +685,37 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
     }
   });
 
+  it('S-43, S-44: funzioni di lettura con uscite dichiarate, senza persone e senza contesto', async () => {
+    const funzioni = await admin<
+      { firma: string; uscite: string[]; tipi: string[]; impostazioni: string[]; testo: string }[]
+    >`
+      select p.oid::regprocedure::text as firma, p.proconfig as impostazioni, p.prosrc as testo,
+             (select array_agg(n order by ord) from unnest(p.proargnames, p.proargmodes)
+                with ordinality as a(n, m, ord) where m = 't') as uscite,
+             (select array_agg(format_type(t, null) order by ord)
+                from unnest(p.proallargtypes, p.proargmodes) with ordinality as a(t, m, ord)
+                where m = 't') as tipi
+      from pg_proc p where p.pronamespace = 'crm_lettura'::regnamespace order by 1`;
+    expect(Object.fromEntries(funzioni.map((f) => [f.firma, f.uscite]))).toEqual(
+      FUNZIONI_LETTURA_CRM,
+    );
+    for (const f of funzioni) {
+      // Le sedi tutte visibili valgono solo dentro la funzione; nient'altro è impostato.
+      expect([...f.impostazioni].sort(), f.firma).toEqual(['app.sedi=*', SEARCH_PATH_FISSO]);
+      // Non leggono e non scrivono il contesto di sessione.
+      expect(f.testo, f.firma).not.toMatch(
+        /current_setting|set_config|app\.tenant_id|app_tenant_id/i,
+      );
+      // Sola lettura.
+      expect(f.testo, f.firma).not.toMatch(/\b(insert|update|delete|truncate|copy|lock)\b/i);
+      // Esce un solo identificativo, quello dell'azienda: mai quello di una persona.
+      f.uscite.forEach((nome, i) => {
+        expect(nome, f.firma).not.toMatch(/utente|persona|email|operatore|membership|^id$/);
+        if (f.tipi[i] === 'uuid') expect(nome, f.firma).toBe('azienda_id');
+      });
+    }
+  });
+
   it('S-42: le sole funzioni SECURITY DEFINER che i ruoli del CRM possono chiamare sono le loro', async () => {
     // Le funzioni dei trigger restano fuori: PostgreSQL rifiuta di chiamarle direttamente, e i
     // ruoli del CRM non possono creare trigger (nessun CREATE, nessun permesso TRIGGER: vedi sopra).
@@ -718,8 +777,22 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
         p.nome,
       ).toBe(true);
       expect(p.comando, p.nome).toBe('SELECT');
+      // Solo il ruolo senza accesso che possiede le funzioni di lettura.
+      expect(p.ruoli, p.nome).toEqual([RUOLI_CRM.lettore]);
     }
     expect(policy.map((p) => p.nome)).toEqual(POLICY_CRM_ATTESE);
+    // Nessuna policy esistente è stata allargata: quelle che danno accesso senza elenco di ruoli
+    // (valgono per tutti, quindi anche per il CRM) dipendono sempre dal contesto di sessione.
+    // Le restrittive possono solo togliere.
+    const perTutti = await admin<{ nome: string; condizione: string }[]>`
+      select tablename || '.' || policyname as nome,
+             coalesce(qual, '') || ' ' || coalesce(with_check, '') as condizione
+      from pg_policies
+      where schemaname = 'public' and roles::text[] = '{public}' and permissive = 'PERMISSIVE'`;
+    expect(perTutti.length).toBeGreaterThan(100);
+    for (const p of perTutti) {
+      expect(p.condizione, p.nome).toMatch(/app_[a-z_]+\(|current_setting\(/);
+    }
   });
 
   it('S-48: nessuna migrazione crea ruoli o imposta la credenziale di un ruolo', () => {

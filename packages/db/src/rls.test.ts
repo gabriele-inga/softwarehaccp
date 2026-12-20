@@ -445,6 +445,7 @@ describe('contesto utente e vincoli', () => {
 // con connessioni che il database vede aperte dal ruolo, nei due sensi. Il catalogo è controllato
 // in `isolamento.test.ts`; qui si prova che il database rifiuta davvero.
 import { UTENTE_SISTEMA } from './contesto.js';
+import { COLONNE_LETTE_CRM } from './crm/permessi.js';
 import { connessioneCome } from './crm/prova.js';
 
 describe('CRM interno: permessi nei due sensi', () => {
@@ -601,15 +602,101 @@ describe('CRM interno: permessi nei due sensi', () => {
     }
   });
 
-  it('i proprietari delle funzioni non leggono né il CRM né il programma', async () => {
+  it('crm_scrittore non legge nulla; crm_lettore solo le colonne concesse, e non scrive', async () => {
     for (const ruolo of ['crm_lettore', 'crm_scrittore']) {
       await negato(ruolo, 'select 1 from crm.operatore limit 1');
       await negato(ruolo, 'select 1 from crm.registro limit 1');
-      await negato(ruolo, 'select 1 from public.utente limit 1');
-      await negato(ruolo, 'select 1 from public.tenant limit 1');
-      await negato(ruolo, 'select 1 from public.audit_log limit 1');
       await negato(ruolo, `update public.tenant set stato = 'sospeso'`);
+      await negato(ruolo, `delete from public.audit_log`);
+      await negato(
+        ruolo,
+        `insert into public.utente (id, email) values ('${randomUUID()}', 'x@esempio.test')`,
+      );
     }
+    for (const tabella of ['utente', 'tenant', 'audit_log', 'membership', 'sede']) {
+      await negato('crm_scrittore', `select 1 from public.${tabella} limit 1`);
+    }
+    // Ogni colonna e ogni tabella del programma, dal catalogo: ciò che non è nell'elenco è negato.
+    const colonne = await admin<{ tabella: string; colonna: string }[]>`
+      select c.relname as tabella, a.attname as colonna
+      from pg_class c join pg_attribute a on a.attrelid = c.oid
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+        and a.attnum > 0 and not a.attisdropped order by 1, 2`;
+    const concesse = new Set(
+      Object.entries(COLONNE_LETTE_CRM).flatMap(([t, cc]) => cc.map((c) => `${t}.${c}`)),
+    );
+    const lette: string[] = [];
+    let negate = 0;
+    const lettore = come['crm_lettore'];
+    if (!lettore) throw new Error('connessione mancante');
+    for (const { tabella, colonna } of colonne) {
+      try {
+        await lettore.unsafe(`select "${colonna}" from public."${tabella}" limit 1`);
+        lette.push(`${tabella}.${colonna}`);
+      } catch (e) {
+        expect((e as { code?: string }).code, `${tabella}.${colonna}`).toBe('42501');
+        negate += 1;
+      }
+    }
+    expect(lette.sort()).toEqual([...concesse].sort());
+    expect(negate).toBeGreaterThan(500);
+    await negato('crm_lettore', 'select * from public.utente limit 1');
+    await negato('crm_lettore', 'select * from public.tenant limit 1');
+    await negato('crm_lettore', 'select email from public.utente limit 1');
+    // Non esegue le funzioni del programma che danno dati né quelle interne del CRM.
+    await negato('crm_lettore', 'select * from public.audit_catena_testa()');
+    await negato('crm_lettore', 'select * from crm.registro_verifica()');
+  });
+
+  it('S-44: dalle funzioni di lettura non escono persone, e si chiamano solo da crm_app', async () => {
+    const funzioni = await admin<{ chiamata: string }[]>`
+      select n.nspname || '.' || p.proname as chiamata
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'crm_lettura' order by 1`;
+    const argomenti: Record<string, string> = {
+      'crm_lettura.aziende': '()',
+      'crm_lettura.sedi': `('${A}')`,
+      'crm_lettura.utilizzo_aziende': '()',
+      'crm_lettura.operazioni_giornaliere': `(current_date - 30, current_date)`,
+      'crm_lettura.utenti_attivi_settimanali': `('${A}', 4)`,
+    };
+    // Una funzione nuova deve essere aggiunta qui, con una chiamata che la provi.
+    expect(funzioni.map((f) => f.chiamata)).toEqual(Object.keys(argomenti).sort());
+    const servizio = come['crm_app'];
+    if (!servizio) throw new Error('connessione mancante');
+    let uscito = '';
+    for (const f of funzioni) {
+      const chiamata = `select * from ${f.chiamata}${argomenti[f.chiamata] ?? '()'}`;
+      uscito += JSON.stringify(await servizio.unsafe(chiamata));
+      // Solo il servizio: né i comandi, né i proprietari, né il programma.
+      await negato('crm_ops', chiamata);
+      await negato('crm_scrittore', chiamata);
+      let codice: string | undefined = 'nessun errore';
+      try {
+        await programma.unsafe(chiamata);
+      } catch (e) {
+        codice = (e as { code?: string }).code;
+      }
+      expect(codice, `app_user: ${chiamata}`).toBe('42501');
+    }
+    // Controprova: i dati delle aziende escono davvero (tutte, senza contesto di sessione).
+    expect(uscito).toContain(A);
+    expect(uscito).toContain(B);
+    expect(uscito).toContain('Trattoria A');
+    // Nessun identificativo e nessun contatto di una persona.
+    const persone = await admin<{ id: string; email: string }[]>`select id, email from utente`;
+    expect(persone.length).toBeGreaterThanOrEqual(3);
+    for (const p of persone) {
+      expect(uscito.includes(p.id), `utente ${p.id}`).toBe(false);
+      expect(uscito.includes(p.email), `email di ${p.id}`).toBe(false);
+    }
+    expect(uscito).not.toContain('esempio.test');
+    // Dopo le chiamate il servizio continua a non leggere le tabelle.
+    await negato('crm_app', 'select 1 from public.tenant limit 1');
+    const [sedi] = await servizio<
+      { v: string | null }[]
+    >`select current_setting('app.sedi', true) as v`;
+    expect(sedi?.v ?? '').toBe('');
   });
 
   it('S-41: il programma (app_user) non legge crm e non esegue le sue funzioni, in nessun contesto', async () => {
