@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@haccp/ui/tema.css';
+
+/* I componenti condivisi stanno fuori da apps/crm: Tailwind deve scansionarli. */
+@source '../../../../packages/ui/src';
+
+/*
+ * Stili di base, gli stessi di `apps/web/src/stili.css`: sfondo, carattere, controlli e focus
+ * coerenti con il programma. Colori, raggi e ombre solo dalle variabili di `tema.css`.
+ */
+@layer base {
+  /*
+   * I segni dei controlli (spunta, freccia…) in `@haccp/ui` sono SVG scritti dentro il CSS come
+   * `data:`. La CSP del CRM ammette immagini solo dalla stessa origine (`img-src 'self'`), e le
+   * maschere ne fanno parte: qui gli stessi disegni diventano file. Sono copie di
+   * `packages/ui/src/controlli.css` (`segni.test.ts` controlla che restino uguali).
+   */
+  :root {
+    --segno-spunta: url('./segni/spunta.svg');
+    --segno-trattino: url('./segni/trattino.svg');
+    --segno-freccia: url('./segni/freccia.svg');
+    --segno-calendario: url('./segni/calendario.svg');
+    --segno-orologio: url('./segni/orologio.svg');
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-sfondo);
+    color: var(--color-neutro-900);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: var(--color-accento-tenue);
+    color: var(--color-neutro-900);
+  }
+
+  :where(input, textarea, [contenteditable]) {
+    caret-color: var(--color-accento);
+  }
+
+  * {
+    scrollbar-color: var(--color-neutro-300) transparent;
+  }
+
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='range'], [type='color']),
+    select,
+    textarea
+  ) {
+    border-color: var(--color-bordo-controllo);
+    border-radius: var(--radius-md);
+    background-color: var(--color-superficie);
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--color-neutro-500);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-accento);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Stampa di una parte sola della pagina (i codici di recupero): come in `apps/web`, la parte ha
+ * `data-stampa` e durante la stampa il resto non c'è (`componenti/stampa.ts`).
+ */
+@media print {
+  body.stampa-sola {
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+  }
+  body.stampa-sola :has([data-stampa]) {
+    display: contents !important;
+  }
+  body.stampa-sola :not(:has([data-stampa]), [data-stampa], [data-stampa] *) {
+    display: none !important;
+  }
+}
