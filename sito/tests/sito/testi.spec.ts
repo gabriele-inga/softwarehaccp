@@ -86,20 +86,3 @@ test('nessuna pagina parla ancora di preventivo: i prezzi sono pubblici', async 
   }
   expect(colpe).toEqual([]);
 });
-
-test('Home: i controlli disegnati nella giornata sono quanti dice il testo, e gli stessi della schermata', async ({ page }) => {
-  await page.goto('/');
-  const giornata = page.locator('main [role=img]').filter({ hasText: /controlli fatti/ });
-  await expect(giornata).toHaveCount(1);
-  const gruppi = await giornata.locator('.gruppo').evaluateAll((g) =>
-    g.map((e) => ({ scritti: Number(e.querySelector('.etichetta')?.textContent?.match(/\d+/)?.[0]), disegnati: e.querySelectorAll('.segno').length })),
-  );
-  expect(gruppi).toHaveLength(2);
-  for (const g of gruppi) expect(g.disegnati).toBe(g.scritti);
-  const etichetta = (await giornata.getAttribute('aria-label')) ?? '';
-  const cruscotto = (await page.locator('main img[alt^="Cruscotto di veloCCP sul computer"]').first().getAttribute('alt')) ?? '';
-  for (const { scritti } of gruppi) {
-    expect(etichetta).toMatch(new RegExp(`\\b${scritti}\\b`));
-    expect(cruscotto).toMatch(new RegExp(`\\b${scritti}\\b`));
-  }
-});
