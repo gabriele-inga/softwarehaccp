@@ -8,6 +8,7 @@ import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA } from '../accesso.js';
 import { queryContesto, querySessione } from '../api/query.js';
 import { useSedeCorrente } from '../api/sede-corrente.js';
 import { gruppiVisibili, sezioniVisibili, voceDelPercorso } from '../menu.js';
+import { useMenuCompresso } from '../menu-compresso.js';
 import { ricordaAzienda, vociConsentite } from '../navigazione.js';
 import { AvvisoEmailNonConfermata } from './AvvisoEmailNonConfermata.js';
 import { BannerCoda } from './BannerCoda.js';
@@ -16,6 +17,7 @@ import { Campanella } from './Campanella.js';
 import { FinestraProgramma } from './FinestraProgramma.js';
 import { GuidaAccanto } from './GuidaAccanto.js';
 import { Marchio } from './Marchio.js';
+import { AziendaCompressa, ConNome, NomeVoce, PulsanteMenu } from './MenuCompresso.js';
 import { MenuProfilo } from './MenuProfilo.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { PulsanteEmergenza } from './PulsanteEmergenza.js';
@@ -36,11 +38,15 @@ const classeVoceLaterale =
   'flex min-h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-barra-testo hover:bg-barra-testo/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-barra-testo';
 const classeVoceLateraleAttiva =
   'bg-barra-testo/15 font-semibold shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]';
+/** F-294: nel menu compresso la voce è un quadrato con la sola icona al centro. */
+const classeVoceCompressa = 'justify-center px-0';
 
 /**
  * Barra laterale del desktop (F-261): vetro blu staccato dal bordo, con il logo (F-287), l'azienda
  * attiva e le voci raggruppate nelle cinque sezioni di `menu.ts`, filtrate dai permessi. Ogni voce
  * apre la sua prima pagina consentita; in fondo le impostazioni (la pagina «Menu»).
+ * F-294: il pulsante in cima la comprime in una colonna di sole icone (nome al passaggio del
+ * mouse, voce attiva evidenziata) e la riapre; la scelta resta su questo dispositivo.
  */
 function BarraLaterale({ tenantId }: { tenantId: string }) {
   const { t } = useTranslation(['comune', 'nav', 'menu']);
@@ -50,21 +56,43 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
   const attiva = voceDelPercorso(percorso, tenantId, sezioni);
   const conImpostazioni = gruppiVisibili(contesto.data).length > 0;
   const desktop = useDesktop();
+  const compresso = useMenuCompresso();
 
   return (
     <nav
       aria-label={t('comune:navigazionePrincipale')}
       data-testid="sidebar"
       data-giro="menu"
-      className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-72 md:shrink-0 md:flex-col md:py-3 md:pl-3"
+      data-compresso={compresso ? '' : undefined}
+      className={classi(
+        'hidden transition-[width] duration-200 ease-uscita motion-reduce:transition-none md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 md:flex-col md:py-3 md:pl-3',
+        compresso ? 'md:w-17' : 'md:w-72',
+      )}
     >
-      <div className="vetro-menu flex min-h-0 flex-1 flex-col rounded-xl text-barra-testo shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_0_0_1px_rgb(255_255_255/0.13),0_22px_44px_-20px_var(--ombra-scheda)]">
-        {/* F-287: il logo in SVG, versione bianca per lo sfondo blu. */}
-        <div className="flex items-center px-4 pt-5 pb-4">
-          <Marchio versione="bianco" className="h-7" />
+      <div className="vetro-menu flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl text-barra-testo shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_0_0_1px_rgb(255_255_255/0.13),0_22px_44px_-20px_var(--ombra-scheda)]">
+        {/* F-294: il pulsante è il primo elemento, allo stesso posto con il menu aperto e compresso.
+            F-287: il logo in SVG, versione bianca per lo sfondo blu; compresso, il solo simbolo. */}
+        <div
+          className={classi(
+            'flex px-2.5 pt-4',
+            compresso ? 'flex-col gap-3 pb-3' : 'items-center gap-2 pb-3.5',
+          )}
+        >
+          <PulsanteMenu compresso={compresso} />
+          {compresso ? (
+            <span className="flex w-9 justify-center">
+              <Marchio versione="simbolo" className="h-6" />
+            </span>
+          ) : (
+            <Marchio versione="bianco" className="h-7" />
+          )}
         </div>
 
-        {desktop ? (
+        {!desktop ? null : compresso ? (
+          <div className="px-2.5 pb-1">
+            <AziendaCompressa tenantId={tenantId} />
+          </div>
+        ) : (
           // F-269: riquadro «di negozio»: sigla e ragione sociale, sotto la sede allineata al nome.
           <div
             data-testid="azienda-attiva"
@@ -74,47 +102,61 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
             <SelettoreAzienda tenantId={tenantId} />
             <SelettoreSede tenantId={tenantId} rientro />
           </div>
-        ) : null}
+        )}
 
         <div className="scorrimento-fine mr-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto pt-1 pb-2 pl-2.5 [--filo-colore:var(--color-barra-testo)] [scrollbar-gutter:stable]">
-          <Link
-            to="/t/$tenantId"
-            params={{ tenantId }}
-            activeOptions={{ exact: true }}
-            className={classeVoceLaterale}
-            activeProps={{ className: classeVoceLateraleAttiva }}
-          >
-            <House aria-hidden="true" className="size-5 shrink-0 text-barra-testo-tenue" />
-            {t('nav:inizio')}
-          </Link>
+          <ConNome compresso={compresso} nome={t('nav:inizio')}>
+            <Link
+              to="/t/$tenantId"
+              params={{ tenantId }}
+              activeOptions={{ exact: true }}
+              className={classi(classeVoceLaterale, compresso && classeVoceCompressa)}
+              activeProps={{ className: classeVoceLateraleAttiva }}
+            >
+              <House aria-hidden="true" className="size-5 shrink-0 text-barra-testo-tenue" />
+              <NomeVoce compresso={compresso}>{t('nav:inizio')}</NomeVoce>
+            </Link>
+          </ConNome>
           {sezioni.map(({ sezione, voci }) => (
             <div key={sezione.id} className="flex flex-col gap-0.5">
               {/* Titoletto, non intestazione: le intestazioni sono delle pagine. */}
-              <p className="px-2.5 pt-4 pb-1 text-xs font-bold tracking-widest text-barra-testo-tenue uppercase">
-                {t(`menu:sezioni.${sezione.id}`)}
-              </p>
+              {compresso ? (
+                // F-294: senza posto per il titoletto, un filo separa le sezioni.
+                <p className="mx-1.5 my-2 h-px bg-barra-testo/20">
+                  <span className="sr-only">{t(`menu:sezioni.${sezione.id}`)}</span>
+                </p>
+              ) : (
+                <p className="px-2.5 pt-4 pb-1 text-xs font-bold tracking-widest whitespace-nowrap text-barra-testo-tenue uppercase">
+                  {t(`menu:sezioni.${sezione.id}`)}
+                </p>
+              )}
               {voci.map(({ voce, pagine }) => {
                 const prima = pagine[0];
                 if (!prima) return null;
                 const eAttiva = attiva?.voce.id === voce.id;
                 return (
-                  <Link
-                    key={voce.id}
-                    to={prima.to as PercorsoAzienda}
-                    params={{ tenantId }}
-                    activeOptions={{ exact: true }}
-                    aria-current={eAttiva ? 'page' : undefined}
-                    className={classi(classeVoceLaterale, eAttiva && classeVoceLateraleAttiva)}
-                  >
-                    <voce.Icona
-                      aria-hidden="true"
+                  <ConNome key={voce.id} compresso={compresso} nome={t(`menu:voci.${voce.id}`)}>
+                    <Link
+                      to={prima.to as PercorsoAzienda}
+                      params={{ tenantId }}
+                      activeOptions={{ exact: true }}
+                      aria-current={eAttiva ? 'page' : undefined}
                       className={classi(
-                        'size-5 shrink-0',
-                        eAttiva ? 'text-barra-testo' : 'text-barra-testo-tenue',
+                        classeVoceLaterale,
+                        compresso && classeVoceCompressa,
+                        eAttiva && classeVoceLateraleAttiva,
                       )}
-                    />
-                    {t(`menu:voci.${voce.id}`)}
-                  </Link>
+                    >
+                      <voce.Icona
+                        aria-hidden="true"
+                        className={classi(
+                          'size-5 shrink-0',
+                          eAttiva ? 'text-barra-testo' : 'text-barra-testo-tenue',
+                        )}
+                      />
+                      <NomeVoce compresso={compresso}>{t(`menu:voci.${voce.id}`)}</NomeVoce>
+                    </Link>
+                  </ConNome>
                 );
               })}
             </div>
@@ -122,15 +164,22 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
         </div>
 
         <div className="border-t border-barra-testo/15 p-2.5">
-          <Link
-            to="/t/$tenantId/altro"
-            params={{ tenantId }}
-            className={classeVoceLaterale}
-            activeProps={{ className: classeVoceLateraleAttiva }}
+          <ConNome
+            compresso={compresso}
+            nome={conImpostazioni ? t('menu:impostazioni') : t('menu:titolo')}
           >
-            <Settings aria-hidden="true" className="size-5 shrink-0 text-barra-testo-tenue" />
-            {conImpostazioni ? t('menu:impostazioni') : t('menu:titolo')}
-          </Link>
+            <Link
+              to="/t/$tenantId/altro"
+              params={{ tenantId }}
+              className={classi(classeVoceLaterale, compresso && classeVoceCompressa)}
+              activeProps={{ className: classeVoceLateraleAttiva }}
+            >
+              <Settings aria-hidden="true" className="size-5 shrink-0 text-barra-testo-tenue" />
+              <NomeVoce compresso={compresso}>
+                {conImpostazioni ? t('menu:impostazioni') : t('menu:titolo')}
+              </NomeVoce>
+            </Link>
+          </ConNome>
         </div>
       </div>
     </nav>

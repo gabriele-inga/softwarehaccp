@@ -18,12 +18,13 @@ export const attributoPopover = (): 'manual' | undefined => (haTopLayer() ? 'man
 /**
  * Scrive in `--comparsa-x`, `--comparsa-y` e `--comparsa-altezza` il posto dell'elemento accanto
  * all'`ancora`: sotto, oppure sopra se sotto non c'è spazio e sopra ce n'è di più; mai fuori
- * dallo schermo.
+ * dallo schermo. Con `lato` (F-294, colonne strette di icone) sta invece a destra dell'ancora, a
+ * metà altezza, così non copre l'icona successiva.
  */
 export function posiziona(
   elemento: HTMLElement,
   ancora: HTMLElement,
-  allinea: 'inizio' | 'centro' | 'fine',
+  allinea: 'inizio' | 'centro' | 'fine' | 'lato',
 ): void {
   // Prima di misurare si toglie il limite della volta precedente: conta l'altezza naturale.
   elemento.style.removeProperty('--comparsa-altezza');
@@ -32,6 +33,20 @@ export function posiziona(
   const altezzaVista = window.innerHeight;
   const larghezza = elemento.offsetWidth;
   const altezza = elemento.scrollHeight;
+  if (allinea === 'lato') {
+    const xLato = Math.min(a.right + DISTANZA, larghezzaVista - larghezza - DISTANZA);
+    const yLato = Math.min(a.top + a.height / 2 - altezza / 2, altezzaVista - altezza - DISTANZA);
+    elemento.style.setProperty(
+      '--comparsa-x',
+      `${String(Math.round(Math.max(DISTANZA, xLato)))}px`,
+    );
+    elemento.style.setProperty(
+      '--comparsa-y',
+      `${String(Math.round(Math.max(DISTANZA, yLato)))}px`,
+    );
+    elemento.style.setProperty('--comparsa-altezza', `${String(altezzaVista - 2 * DISTANZA)}px`);
+    return;
+  }
   const x =
     allinea === 'centro'
       ? a.left + a.width / 2 - larghezza / 2

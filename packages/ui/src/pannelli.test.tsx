@@ -279,7 +279,7 @@ describe('posizione accanto al pulsante (F-270)', () => {
   function misura(
     ancora: Partial<DOMRect>,
     elemento: { larghezza: number; altezza: number },
-    allinea: 'inizio' | 'centro' | 'fine',
+    allinea: 'inizio' | 'centro' | 'fine' | 'lato',
   ) {
     const el = document.createElement('div');
     const a = document.createElement('button');
@@ -311,6 +311,14 @@ describe('posizione accanto al pulsante (F-270)', () => {
     expect(misura({ left: 960, right: 996, top: 100, bottom: 136 }, el, 'inizio').x).toBe(792);
     expect(misura({ left: 4, right: 40, top: 100, bottom: 136 }, el, 'fine').x).toBe(8);
     expect(misura({ left: 400, right: 436, top: 550, bottom: 586 }, el, 'inizio').y).toBe(442);
+  });
+
+  it('F-294: di lato sta a destra del pulsante, a metà altezza, dentro lo schermo', () => {
+    const el = { larghezza: 120, altezza: 28 };
+    const voce = { left: 22, right: 58, width: 36, top: 300, bottom: 336, height: 36 };
+    expect(misura(voce, el, 'lato')).toMatchObject({ x: 66, y: 304 });
+    expect(misura({ ...voce, top: 580, bottom: 616 }, el, 'lato').y).toBe(564);
+    expect(misura({ ...voce, left: 900, right: 936 }, el, 'lato').x).toBe(872);
   });
 
   it('più alto dello spazio: si limita e scorre', () => {
