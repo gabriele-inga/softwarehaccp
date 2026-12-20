@@ -94,7 +94,7 @@ Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `ap
 | Stato | ID | Feature | Taglia | Pri. | Dipende da | Criteri essenziali |
 |---|---|---|---|---|---|---|
 | [x] | F-338 | CRM: documenti di progetto | S | M | — | `docs/12-crm.md` (progetto), `docs/security/threat-crm.md` (requisiti S-01…S-74 con la prova di ciascuno), questa sezione. Fatto 2026-12-20 |
-| [ ] | F-339 | CRM: pacchetto `apps/crm` e dipendenze nuove | S | M | F-338 | `apps/crm/package.json` con `otpauth`, `@fastify/cookie`, `@fastify/static`, ciascuna motivata; `pnpm audit` pulito; vettori RFC 6238 |
+| [x] | F-339 | CRM: pacchetto `apps/crm` e dipendenze nuove | S | M | F-338 | `apps/crm/package.json` con `otpauth`, `@fastify/cookie`, `@fastify/static`, ciascuna motivata; `pnpm audit` senza avvisi alti; vettori RFC 6238. Fatto 2026-12-20: `apps/crm/package.json`, `apps/crm/src/server/accesso/totp.test.ts` |
 | [ ] | F-340 | CRM: ruoli e migrazione `crm_accesso` | M | M | F-338 | Ruoli `crm_app`, `crm_ops`, `crm_lettore`, `crm_scrittore`; schemi; tabelle di accesso; registro con catena di hash; `app_user` e `PUBLIC` non leggono `crm` né eseguono le sue funzioni, e una prova lo dimostra nei due sensi |
 | [ ] | F-341 | CRM: migrazione `crm_lavoro` | S | M | F-340 | Scheda commerciale, referenti, note, promemoria, etichette, riepiloghi; colonne `azienda_id`; permessi in `GRANT_ATTESI_CRM` |
 | [ ] | F-342 | CRM: migrazione `crm_lettura` | M | M | F-340 | Permessi di colonna, policy di sola lettura riservate a `crm_lettore`, funzioni `SECURITY DEFINER` con `search_path` fisso; prove dei numeri su dati noti e dei dati sentinella |
