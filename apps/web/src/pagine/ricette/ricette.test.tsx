@@ -364,8 +364,8 @@ describe('ricette (F-300)', () => {
     expect(screen.queryByRole('button', { name: 'Nuova ricetta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Modifica Torta' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
-    expect(screen.getByRole('button', { name: 'Scarica le ricette in CSV' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Esporta' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Schede di tutti i prodotti (PDF)' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Importa da CSV' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Importa' })).toBeNull();
   });
 });

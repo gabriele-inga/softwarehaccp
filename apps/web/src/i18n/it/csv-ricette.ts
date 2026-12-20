@@ -2,9 +2,10 @@
 export const testiCsvRicette = {
   csvRicette: {
     // F-270: azioni della barra strumenti e pannello dell'importazione.
-    scarica: 'Scarica CSV',
+    // F-284: stessi nomi delle altre anagrafiche (F-279).
+    scarica: 'Esporta',
     spiegazioneScarica: 'L’elenco in un file per Excel, da modificare e ricaricare.',
-    importaDa: 'Importa da CSV',
+    importaDa: 'Importa',
     spiegazioneImporta: 'Carica un file: prima il controllo, poi la conferma.',
     titoloMaterie: 'Importa le schede da CSV',
     titoloRicette: 'Importa le ricette da CSV',
@@ -12,8 +13,6 @@ export const testiCsvRicette = {
     modello: 'Scarica il modello vuoto',
     fileModello: { materie: 'modello-schede.csv', ricette: 'modello-ricette.csv' },
     righe: 'Righe del file',
-    esportaMaterie: 'Scarica le schede in CSV',
-    esportaRicette: 'Scarica le ricette in CSV',
     spiegazioneMaterie:
       'Una riga per materia prima: nome, allergeni e tracce con i codici (es. glutine,latte; «nessuno» se non ce ne sono; vuoto se non indicato), nutrienti per 100 g/ml, costo e unità. Le colonne assenti non cambiano i dati già salvati.',
     spiegazioneRicette:
