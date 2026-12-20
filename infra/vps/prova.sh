@@ -9,7 +9,7 @@ QUI=$(cd "$(dirname "$0")" && pwd)
 export URL_PUBBLICO=http://localhost
 # Nessun server SMTP: le email restano in coda (la prova non ne ha bisogno).
 export SMTP_URL=smtp://127.0.0.1:2525
-export EMAIL_MITTENTE='Registri HACCP <noreply@localhost>'
+export EMAIL_MITTENTE='veloCCP <noreply@localhost>'
 export OPERATORE_EMAIL=operatore@esempio.it
 # Repository dei backup in una cartella locale (in produzione: off-site, F-091).
 export RESTIC_REPOSITORY=/var/backups/haccp-prova

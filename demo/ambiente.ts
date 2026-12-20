@@ -167,7 +167,7 @@ export async function avviaAmbiente(o: OpzioniAmbiente): Promise<Ambiente> {
       AUTH_BASE_URL: urlWeb,
       FILE_CARTELLA: join(o.cartella, 'file'),
       SMTP_URL: 'console://',
-      EMAIL_MITTENTE: 'Registri HACCP <noreply@localhost>',
+      EMAIL_MITTENTE: 'veloCCP <noreply@localhost>',
       ANCORAGGIO_AUDIT_DIR: join(o.cartella, 'ancore-audit'),
       API_PROXY_TARGET: `http://127.0.0.1:${String(o.portaApi)}`,
       // F-094: notifiche push con chiavi di sviluppo (il browser le riceve dai servizi push).

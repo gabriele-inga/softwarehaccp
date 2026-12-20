@@ -6,7 +6,7 @@
 import { CODICE_EMAIL, VALIDITA_LINK_ORE, type ModelloEmail } from '@haccp/shared';
 import { z } from 'zod';
 
-export const NOME_PRODOTTO = 'Registri HACCP';
+export const NOME_PRODOTTO = 'veloCCP';
 
 export interface EmailComposta {
   oggetto: string;
