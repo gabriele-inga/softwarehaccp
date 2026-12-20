@@ -1,0 +1,342 @@
+---
+// Accordo sui campi e sulle risposte: lavoro/modulo.md. Senza JavaScript il modulo parte lo stesso.
+import { ATTIVITA, CAMPO_TRAPPOLA } from '@/server/campi.ts';
+import { pieDiPagina } from '@/content/pie-di-pagina.ts';
+import { richiediDemo } from '@/content/richiedi-demo.ts';
+import Pulsante from './Pulsante.astro';
+
+const { modulo, errori, riuscita } = richiediDemo;
+const contatto = pieDiPagina.azienda.email;
+
+const regole = {
+  nome: { required: true, autocomplete: 'name', maxlength: 100 },
+  email: { required: true, type: 'email', autocomplete: 'email', maxlength: 254 },
+  telefono: { type: 'tel', autocomplete: 'tel', maxlength: 30 },
+  attivita: { required: true },
+  sedi: { required: true, type: 'number', min: 1, max: 999, step: 1, inputmode: 'numeric' },
+  messaggio: { maxlength: 2000, rows: 4 },
+} as const;
+type Nome = keyof typeof regole;
+
+const campi = (Object.keys(regole) as Nome[]).map((nome) => {
+  const testi: { etichetta: string; aiuto?: string; vuoto?: string } = modulo.campi[nome];
+  const obbligatorio = 'required' in regole[nome];
+  const aiuti = [testi.aiuto && `aiuto-${nome}`, `errore-${nome}`].filter(Boolean).join(' ');
+  return { nome, testi, obbligatorio, attributi: { id: nome, name: nome, 'aria-describedby': aiuti, ...regole[nome] } };
+});
+---
+
+<div class="vetro foglio">
+  <form method="post" action="/api/demo" data-in-corso={modulo.inCorso} data-titolo-errore={errori.titolo} data-titolo-incerto={errori.titoloIncerto} data-esito-incerto={errori.esitoIncerto} data-contatto={contatto} data-prima-del-contatto={errori.contatto}>
+    <p class="nota">{modulo.obbligatori}</p>
+
+    {campi.map(({ nome, testi, obbligatorio, attributi }) => (
+      <div class:list={['campo', nome]}>
+        <label for={nome}>{testi.etichetta}{!obbligatorio && <span class="facoltativo"> ({modulo.facoltativo})</span>}</label>
+        {nome === 'attivita' ? (
+          <select {...attributi}>
+            <option value="">{testi.vuoto}</option>
+            {Object.entries(ATTIVITA).map(([valore, voce]) => <option value={valore}>{voce}</option>)}
+          </select>
+        ) : nome === 'messaggio' ? (
+          <textarea {...attributi}></textarea>
+        ) : (
+          <input {...attributi} />
+        )}
+        {testi.aiuto && <p class="nota" id={`aiuto-${nome}`}>{testi.aiuto}</p>}
+        <p class="errore" id={`errore-${nome}`} hidden></p>
+      </div>
+    ))}
+
+    <div class="trappola" aria-hidden="true">
+      <label for={CAMPO_TRAPPOLA}>{modulo.trappola}</label>
+      <input id={CAMPO_TRAPPOLA} name={CAMPO_TRAPPOLA} type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <input type="hidden" name="tempo" value="" />
+
+    <div class="campo privacy">
+      <div class="casella">
+        <input id="privacy" name="privacy" type="checkbox" value="si" required aria-describedby="errore-privacy" />
+        <label for="privacy">{modulo.privacy.prima}<a href={modulo.privacy.collegamento.href}>{modulo.privacy.collegamento.testo}</a>{modulo.privacy.dopo}</label>
+      </div>
+      <p class="errore" id="errore-privacy" hidden></p>
+    </div>
+
+    <div class="avviso" role="alert" tabindex="-1" hidden>
+      <p class="avviso-titolo">{errori.titolo}</p>
+      <p class="avviso-testo"></p>
+      <p class="avviso-contatto"></p>
+    </div>
+
+    <button class="invia" type="submit">{modulo.invia}</button>
+  </form>
+
+  <div class="riuscita" hidden>
+    <h2 class="titolo-card" tabindex="-1">{riuscita.titolo}</h2>
+    <p class="messaggio" role="status"></p>
+    <p>{riuscita.testo}</p>
+    <Pulsante tipo="secondario" href={riuscita.ritorno.href}>{riuscita.ritorno.testo}</Pulsante>
+  </div>
+</div>
+
+<script>
+  interface Risposta {
+    ok: boolean;
+    messaggio: string;
+    errori?: Record<string, string>;
+    contatto?: string;
+  }
+
+  const modulo = document.querySelector<HTMLFormElement>('form[action="/api/demo"]');
+  if (modulo) {
+    const caricata = performance.now();
+    const trova = <T extends HTMLElement>(selettore: string) => modulo.querySelector<T>(selettore)!;
+    const avviso = trova('.avviso');
+    const invia = trova<HTMLButtonElement>('.invia');
+    const testoInvia = invia.textContent;
+    let inCorso = false;
+
+    // Da qui in poi gli errori li scrive la pagina, con i messaggi del server.
+    modulo.noValidate = true;
+
+    const segna = (nome: string, messaggio = '') => {
+      const riga = document.getElementById(`errore-${nome}`);
+      const campo = document.getElementById(nome);
+      if (!riga || !campo) return;
+      riga.textContent = messaggio;
+      riga.hidden = !messaggio;
+      if (messaggio) campo.setAttribute('aria-invalid', 'true');
+      else campo.removeAttribute('aria-invalid');
+    };
+
+    const mostraAvviso = (titolo: string, testo: string, contatto = '') => {
+      trova('.avviso-titolo').textContent = titolo;
+      trova('.avviso-testo').textContent = testo;
+      trova('.avviso-contatto').textContent = contatto;
+      avviso.hidden = false;
+      avviso.focus();
+    };
+
+    const occupato = (stato: boolean) => {
+      inCorso = stato;
+      // aria-disabled e non disabled: il focus resta sul pulsante.
+      invia.setAttribute('aria-disabled', String(stato));
+      invia.textContent = stato ? modulo.dataset.inCorso! : testoInvia;
+    };
+
+    modulo.addEventListener('input', (e) => segna((e.target as HTMLInputElement).name));
+
+    modulo.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (inCorso) return;
+      occupato(true);
+      avviso.hidden = true;
+
+      const dati = Object.fromEntries(new FormData(modulo));
+      for (const nome of ['nome', 'email', 'telefono', 'attivita', 'sedi', 'messaggio', 'privacy']) segna(nome);
+
+      let stato = 0;
+      let risposta: Risposta | undefined;
+      try {
+        const r = await fetch(modulo.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ ...dati, tempo: Math.round(performance.now() - caricata) }),
+          signal: AbortSignal.timeout(40_000),
+        });
+        stato = r.status;
+        risposta = await r.json();
+      } catch {
+        risposta = undefined;
+      }
+      occupato(false);
+
+      if (stato === 200 && risposta?.ok === true) {
+        const riuscita = modulo.parentElement!.querySelector<HTMLElement>('.riuscita')!;
+        modulo.hidden = true;
+        riuscita.hidden = false;
+        riuscita.querySelector('.messaggio')!.textContent = risposta.messaggio;
+        riuscita.querySelector('h2')!.focus();
+        return;
+      }
+
+      if (!risposta || typeof risposta.messaggio !== 'string') {
+        mostraAvviso(modulo.dataset.titoloIncerto!, `${modulo.dataset.esitoIncerto} ${modulo.dataset.contatto}.`);
+        return;
+      }
+
+      const sbagliati = Object.entries(risposta.errori ?? {});
+      if (!sbagliati.length) {
+        mostraAvviso(modulo.dataset.titoloErrore!, risposta.messaggio, `${modulo.dataset.primaDelContatto} ${risposta.contatto ?? modulo.dataset.contatto}.`);
+        return;
+      }
+      for (const [nome, messaggio] of sbagliati) segna(nome, messaggio);
+      trova('[aria-invalid="true"]').focus();
+    });
+  }
+</script>
+
+<style>
+  .foglio {
+    padding: 24px 20px;
+    border-radius: var(--raggio-pannello);
+    background: var(--vetro-pannello);
+  }
+
+  form {
+    display: grid;
+    gap: 20px;
+  }
+
+  form[hidden],
+  .avviso[hidden],
+  .riuscita[hidden] {
+    display: none;
+  }
+
+  .campo {
+    min-width: 0;
+  }
+
+  .campo > label {
+    display: block;
+    margin-bottom: 6px;
+    font: var(--testo-etichetta);
+  }
+
+  .facoltativo,
+  .nota {
+    color: var(--testo-secondario);
+  }
+
+  .nota {
+    font: var(--testo-nota);
+  }
+
+  .campo .nota,
+  .errore {
+    margin-top: 6px;
+  }
+
+  .campo > :is(input, select, textarea) {
+    display: block;
+    width: 100%;
+    min-height: var(--altezza-controllo);
+    padding: 10px 14px;
+    border: 1px solid var(--bordo-controllo);
+    border-radius: var(--raggio-controllo);
+    font: inherit;
+    color: var(--testo);
+    background-color: var(--superficie);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--critico-pieno) !important;
+    outline-color: var(--critico-pieno);
+  }
+
+  .errore {
+    font: var(--testo-nota);
+    font-weight: 600;
+    color: var(--critico);
+  }
+
+  .trappola {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .casella {
+    display: flex;
+    gap: 4px;
+    margin-left: -12px;
+  }
+
+  .casella input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 12px;
+  }
+
+  .casella label {
+    align-self: center;
+    padding-block: 10px;
+  }
+
+  .avviso {
+    padding: 16px;
+    border-radius: var(--raggio-controllo);
+    color: var(--critico);
+    background: var(--critico-fondo);
+    overflow-wrap: anywhere;
+  }
+
+  .avviso-titolo {
+    font-weight: 700;
+  }
+
+  .invia {
+    min-height: 52px;
+    padding: 8px 24px;
+    border: 0;
+    border-radius: var(--raggio-controllo);
+    font: var(--testo-pulsante);
+    color: var(--su-primario);
+    background: var(--primario) var(--sfumatura-primario);
+    box-shadow: var(--ombra-primario);
+    cursor: pointer;
+  }
+
+  .invia:hover,
+  .invia:active {
+    background: var(--primario-premuto);
+  }
+
+  .invia[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .riuscita {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+  }
+
+  .riuscita h2:focus {
+    outline: none;
+  }
+
+  @media (min-width: 768px) {
+    .foglio {
+      padding: 32px;
+    }
+  }
+
+  @container lastra (width >= 40em) {
+    form {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    form > * {
+      grid-column: 1 / -1;
+    }
+
+    form > :is(.email, .attivita) {
+      grid-column: 1;
+    }
+
+    form > :is(.telefono, .sedi) {
+      grid-column: 2;
+    }
+
+    .invia {
+      justify-self: start;
+    }
+  }
+</style>

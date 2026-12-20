@@ -1,0 +1,243 @@
+---
+// Tre funzioni, ognuna con i suoi pezzi veri d'interfaccia sopra un campo colorato.
+import { funzioni } from '@/content/funzioni.ts';
+import azione from '@/ritagli/azione-correttiva.webp';
+import daFare from '@/ritagli/da-fare.webp';
+import etichetta from '@/ritagli/etichetta.webp';
+import fuoriLimite from '@/ritagli/fuori-limite.webp';
+import lotti from '@/ritagli/lotti.webp';
+import neiLimiti from '@/ritagli/nei-limiti.webp';
+import Ritaglio from './Ritaglio.astro';
+
+const voce = (id: string) => funzioni.card.find((c) => c.id === id)!;
+const controlli = voce('controlli');
+const problemi = voce('non-conformita');
+const etichette = voce('etichette');
+---
+
+<section class="coppia" id="funzioni" aria-labelledby="blocco-controlli">
+  <div class="testi lastra">
+    <div class="contenitore">
+      <h2 class="grande" id="blocco-controlli">{controlli.titolo}</h2>
+      <p>{controlli.testo}</p>
+    </div>
+  </div>
+  <div class="campo lastra blu curva">
+    <Ritaglio src={daFare} alt={controlli.alt} largo={400} class="lista" />
+    <Ritaglio src={neiLimiti} largo={320} class="tastierino" />
+  </div>
+</section>
+
+<section class="coppia girata" aria-labelledby="blocco-problemi">
+  <div class="testi lastra">
+    <div class="contenitore">
+      <h2 class="grande" id="blocco-problemi">{problemi.titolo}</h2>
+      <p>{problemi.testo}</p>
+    </div>
+  </div>
+  <div class="campo lastra cielo curva">
+    <Ritaglio src={fuoriLimite} alt={problemi.alt} largo={520} class="valore" />
+    <Ritaglio src={azione} largo={400} class="azione" />
+  </div>
+</section>
+
+<section class="etichette lastra ghiaccio" aria-labelledby="blocco-etichette">
+  <div class="contenitore">
+    <div>
+      <h2 class="grande" id="blocco-etichette">{etichette.titolo}</h2>
+      <p>{etichette.testo}</p>
+    </div>
+    <div class="pezzi">
+      <Ritaglio src={lotti} largo={420} class="scheda" />
+      <Ritaglio src={etichetta} alt={etichette.alt} largo={460} class="adesiva" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .coppia {
+    display: grid;
+    gap: var(--tra-lastre);
+  }
+
+  .coppia > * {
+    min-width: 0;
+  }
+
+  .testi p,
+  .etichette p {
+    max-width: 30rem;
+    margin-top: 16px;
+    font: var(--testo-introduttivo);
+    color: var(--testo-secondario);
+  }
+
+  .etichette p {
+    color: var(--testo);
+  }
+
+  .testi {
+    padding-block: 48px;
+  }
+
+  .campo {
+    height: 480px;
+    padding: 0;
+  }
+
+  .campo.cielo.curva::before,
+  .campo.blu.curva::before {
+    content: '';
+    position: absolute;
+    inset: 34% -50% -70% -12%;
+    border-radius: 50%;
+    background: var(--campo-blu);
+  }
+
+  .campo.blu {
+    background: var(--campo-ghiaccio);
+  }
+
+  .campo :global(.ritaglio) {
+    position: absolute;
+  }
+
+  .campo :global(.lista) {
+    top: 28px;
+    left: 20px;
+    width: 80%;
+    max-width: 400px;
+  }
+
+  .campo :global(.tastierino) {
+    right: 16px;
+    bottom: -56px;
+    width: 60%;
+    max-width: 320px;
+  }
+
+  .campo :global(.valore) {
+    top: 32px;
+    left: 20px;
+    width: 82%;
+    max-width: 520px;
+  }
+
+  .campo :global(.azione) {
+    right: 16px;
+    bottom: 28px;
+    width: 84%;
+    max-width: 400px;
+  }
+
+  .etichette {
+    padding-bottom: 0;
+  }
+
+  .pezzi {
+    display: grid;
+    margin-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  /* l'etichetta si appoggia sull'elenco dei lotti da cui viene stampata */
+  .pezzi :global(.adesiva) {
+    position: relative;
+    z-index: 1;
+    width: 94%;
+    max-width: 460px;
+    margin-top: -8px;
+  }
+
+  .pezzi :global(.scheda) {
+    width: 100%;
+    max-width: 420px;
+    margin-left: auto;
+  }
+
+  @container lastra (width >= 34em) {
+    .campo :global(.lista) {
+      left: 8%;
+      width: 48%;
+    }
+
+    .campo :global(.tastierino) {
+      right: 8%;
+      width: 40%;
+    }
+
+    .campo :global(.valore) {
+      left: 8%;
+      width: 62%;
+    }
+
+    .campo :global(.azione) {
+      right: 8%;
+      width: 48%;
+    }
+  }
+
+  @media (min-width: 64em) {
+    .coppia {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+    }
+
+    .girata {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    }
+
+    .girata .campo {
+      order: -1;
+    }
+
+    /* il titolo in alto, il testo in fondo: la lastra respira nel mezzo */
+    .testi .contenitore {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .testi {
+      padding-block: 56px;
+    }
+
+    .campo {
+      height: auto;
+      min-height: 592px;
+    }
+
+    .campo :global(.lista) {
+      top: 56px;
+    }
+
+    .campo :global(.tastierino) {
+      bottom: 48px;
+    }
+
+    .campo :global(.valore) {
+      top: 48px;
+    }
+
+    .campo :global(.azione) {
+      bottom: 48px;
+      width: 46%;
+    }
+
+    .etichette .contenitore {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      align-items: center;
+      gap: 48px;
+    }
+
+    .etichette {
+      padding-top: 72px;
+    }
+
+    .pezzi {
+      margin-top: 0;
+      padding-bottom: 56px;
+    }
+  }
+</style>

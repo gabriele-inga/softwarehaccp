@@ -1,0 +1,69 @@
+---
+import { meta } from '@/content/meta.ts';
+import { richiediDemo } from '@/content/richiedi-demo.ts';
+import ModuloDemo from '@/components/ModuloDemo.astro';
+import Interna from '@/layouts/Interna.astro';
+
+const { dopo } = richiediDemo;
+---
+
+<Interna meta={meta.demo}>
+  <div class="due">
+    <div class="testi">
+      <h1>{richiediDemo.titolo}</h1>
+      <p class="testo">{richiediDemo.testo}</p>
+    </div>
+    <div class="modulo"><ModuloDemo /></div>
+    <section class="dopo" aria-labelledby="dopo">
+      <h2 class="titolo-card" id="dopo">{dopo.titolo}</h2>
+      <ol>{dopo.passi.map((p) => <li>{p}</li>)}</ol>
+      <p>{dopo.nota}</p>
+    </section>
+  </div>
+</Interna>
+
+<style>
+  .due {
+    display: grid;
+    gap: 28px;
+  }
+
+  .due > * {
+    min-width: 0;
+  }
+
+  .testo {
+    margin-top: 20px;
+    font: var(--testo-introduttivo);
+    color: var(--testo-secondario);
+  }
+
+  ol {
+    display: grid;
+    gap: 12px;
+    margin-block: 16px;
+    padding-left: 1.4em;
+  }
+
+  li::marker {
+    font-weight: 700;
+    color: var(--primario);
+  }
+
+  .dopo p {
+    color: var(--testo-secondario);
+  }
+
+  @container lastra (width >= 60em) {
+    .due {
+      grid-template-columns: 5fr 7fr;
+      grid-template-rows: auto 1fr;
+      gap: 40px 64px;
+    }
+
+    .modulo {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+  }
+</style>

@@ -1,0 +1,13 @@
+---
+import colori from '@/marchio/logo.svg?url';
+import bianco from '@/marchio/logo-bianco.svg?url';
+
+interface Props {
+  versione?: 'colori' | 'bianco';
+  altezza?: number;
+}
+const { versione = 'colori', altezza = 28 } = Astro.props;
+const larghezza = Math.round((altezza * 373) / 68);
+---
+
+<img src={versione === 'bianco' ? bianco : colori} alt="veloCCP" width={larghezza} height={altezza} />

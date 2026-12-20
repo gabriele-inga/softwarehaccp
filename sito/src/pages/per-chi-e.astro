@@ -1,0 +1,12 @@
+---
+import { invito } from '@/content/invito.ts';
+import { meta } from '@/content/meta.ts';
+import Pagina from '@/layouts/Pagina.astro';
+import Invito from '@/components/Invito.astro';
+import PerChiE from '@/components/PerChiE.astro';
+---
+
+<Pagina meta={meta.perChiE}>
+  <PerChiE />
+  <Invito forma="telefono" testi={invito.perChiE} />
+</Pagina>

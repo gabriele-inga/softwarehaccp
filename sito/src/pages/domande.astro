@@ -1,0 +1,12 @@
+---
+import { invito } from '@/content/invito.ts';
+import { meta } from '@/content/meta.ts';
+import Pagina from '@/layouts/Pagina.astro';
+import Domande from '@/components/Domande.astro';
+import Invito from '@/components/Invito.astro';
+---
+
+<Pagina meta={meta.domande}>
+  <Domande />
+  <Invito forma="sola" testi={invito.domande} />
+</Pagina>
