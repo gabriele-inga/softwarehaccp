@@ -1,0 +1,64 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends HTMLAttributes<'a'> {
+  tipo?: 'primario' | 'secondario' | 'fantasma' | 'su-banner';
+}
+const { tipo = 'primario', class: classe, ...resto } = Astro.props;
+---
+
+<a class:list={['pulsante', tipo, classe]} {...resto}><slot /></a>
+
+<style>
+  .pulsante {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--altezza-controllo);
+    padding: 8px 20px;
+    border-radius: var(--raggio-controllo);
+    font: var(--testo-pulsante);
+    text-align: center;
+    text-decoration: none;
+    transition:
+      background-color var(--durata) var(--andamento),
+      box-shadow var(--durata) var(--andamento);
+  }
+
+  .primario {
+    color: var(--su-primario);
+    background: var(--primario) var(--sfumatura-primario);
+    box-shadow: var(--ombra-primario);
+  }
+
+  .primario:hover,
+  .primario:active {
+    background: var(--primario-premuto);
+  }
+
+  .secondario {
+    color: var(--testo);
+    background: var(--vetro-scheda);
+    box-shadow: var(--ombra-secondario);
+  }
+
+  .secondario:hover,
+  .secondario:active {
+    background: var(--superficie);
+  }
+
+  .fantasma {
+    color: var(--testo-fantasma);
+  }
+
+  .fantasma:hover,
+  .fantasma:active {
+    background: var(--passaggio);
+  }
+
+  .su-banner {
+    color: var(--primario-premuto);
+    background: var(--superficie);
+  }
+</style>

@@ -1,0 +1,69 @@
+---
+import { funzioni } from '@/content/funzioni.ts';
+import { meta } from '@/content/meta.ts';
+import Pagina from '@/layouts/Pagina.astro';
+import Apertura from '@/components/Apertura.astro';
+import Blocchi from '@/components/Blocchi.astro';
+import Fascia from '@/components/Fascia.astro';
+import Funzioni from '@/components/Funzioni.astro';
+import InvitoHome from '@/components/InvitoHome.astro';
+
+// Solo ciò che si legge nella pagina: niente prezzi, voti o ragione sociale finché non ci sono.
+const dati = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'veloCCP',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  inLanguage: 'it',
+  description: meta.home.descrizione,
+  featureList: funzioni.card.map((c) => c.titolo),
+  ...(Astro.site && { url: Astro.site.href }),
+};
+---
+
+<Pagina meta={meta.home} primarioInVista>
+  <script slot="testa" type="application/ld+json" is:inline set:html={JSON.stringify(dati).replace(/</g, '\\u003c')} />
+  <Apertura />
+  <Blocchi />
+  <Fascia />
+  <Funzioni />
+  <InvitoHome />
+</Pagina>
+
+<style is:global>
+  /* La Home ha titoli, spazi e sfondo suoi, più ampi delle altre pagine. Restano fuori «Nello stesso menu trovi anche»
+     e «Sempre a portata di mano», che usano le misure comuni. */
+  main > :is(.apertura, .coppia, .etichette, .fascia, .inclinata) {
+    --aria-lastra: 56px;
+    --campo-cielo: var(--sfondo-pagina);
+  }
+
+  main > .apertura.prima {
+    padding-top: calc(var(--altezza-barra) + var(--tra-lastre) + 44px);
+  }
+
+  @media (min-width: 768px) {
+    main > :is(.apertura, .coppia, .etichette, .fascia, .inclinata) {
+      --aria-lastra: 88px;
+    }
+  }
+
+  @media (min-width: 64em) {
+    main > :is(.apertura, .coppia, .etichette, .fascia, .inclinata) {
+      --aria-lastra: 112px;
+      --titolo-gigante: 680 min(4.25rem, 6.6vw) / 0.98 var(--carattere);
+    }
+
+    main > .apertura.prima {
+      padding-top: calc(var(--altezza-barra) + var(--tra-lastre) + 64px);
+    }
+  }
+
+  @media (min-width: 80em) {
+    main > :is(.apertura, .coppia, .etichette, .fascia, .inclinata) {
+      --titolo-gigante: 680 min(5.25rem, 5.9vw) / 0.98 var(--carattere);
+      --titolo-grande: 670 min(3.5rem, 4.4vw) / 1.03 var(--carattere);
+    }
+  }
+</style>

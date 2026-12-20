@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <title>veloCCP, immagine di condivisione</title>
+    <link rel="stylesheet" href="../styles/variabili.css" />
+    <style>
+      @font-face {
+        font-family: 'Inter Variable';
+        src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+        font-weight: 100 900;
+      }
+      * { box-sizing: border-box; margin: 0; }
+      body { position: relative; width: 1200px; height: 630px; overflow: hidden; padding: 64px; background: var(--sfondo-pagina); color: var(--testo); }
+      .marchio { height: 52px; }
+      h1 { width: 470px; margin-top: 64px; font: 750 60px/66px var(--carattere); letter-spacing: -0.03em; }
+      .cornice { position: absolute; top: 64px; left: 590px; width: 1040px; padding: 10px; border-radius: var(--raggio-pannello); background: var(--vetro-scheda); box-shadow: var(--ombra-pannello); }
+      .cornice img { display: block; width: 100%; border-radius: var(--raggio-controllo); }
+    </style>
+  </head>
+  <body>
+    <img class="marchio" src="../marchio/logo.svg" alt="" />
+    <h1>Vedi subito quali controlli HACCP mancano oggi</h1>
+    <div class="cornice"><img src="vere/cruscotto.webp" alt="" /></div>
+  </body>
+</html>

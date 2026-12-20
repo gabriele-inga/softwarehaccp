@@ -1,0 +1,212 @@
+@import './variabili.css';
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+/* Finché Inter non arriva si vede Arial portato alle stesse misure: il testo non si sposta al cambio. */
+@font-face {
+  font-family: 'Inter di riserva';
+  font-weight: 100 599;
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 107%;
+  ascent-override: 90.5%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Inter di riserva';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Liberation Sans Bold');
+  size-adjust: 101%;
+  ascent-override: 95.9%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--altezza-barra) + 32px);
+  /* Firefox non scorre verso un comando già visibile a metà: con questo margine lo considera fuori */
+  scroll-padding-bottom: 96px;
+}
+
+body {
+  min-height: 100svh;
+  font: var(--testo-corrente);
+  color: var(--testo);
+  background: var(--fondo-lastre);
+  accent-color: var(--primario);
+  caret-color: var(--primario);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: var(--primario);
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+::selection {
+  background: var(--selezione);
+  color: var(--testo);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.contenitore {
+  width: min(100% - 2 * var(--margine), var(--contenuto));
+  margin-inline: auto;
+}
+
+.solo-lettori {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* La pagina è una pila di lastre arrotondate sul fondo azzurro. La prima parte dietro la barra in vetro. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tra-lastre);
+  margin-top: calc(-1 * (var(--altezza-barra) + 2 * var(--tra-lastre)));
+  padding: var(--tra-lastre) var(--tra-lastre) 0;
+}
+
+.lastra {
+  position: relative;
+  container: lastra / inline-size;
+  overflow: clip;
+  min-width: 0;
+  padding-block: var(--aria-lastra);
+  border-radius: var(--raggio-lastra);
+  overflow-wrap: break-word;
+  background: var(--superficie);
+}
+
+.lastra.cielo {
+  background: var(--campo-cielo);
+}
+
+.lastra.ghiaccio {
+  background: var(--campo-ghiaccio);
+}
+
+.lastra.blu {
+  color: var(--su-primario);
+  background: var(--campo-blu);
+}
+
+.lastra.blu :focus-visible {
+  outline-color: var(--su-primario);
+}
+
+.lastra.prima {
+  padding-top: calc(var(--altezza-barra) + var(--tra-lastre) + 36px);
+}
+
+.gigante {
+  font: var(--titolo-gigante);
+  letter-spacing: -0.04em;
+}
+
+.grande {
+  font: var(--titolo-grande);
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 64em) {
+  .lastra.prima {
+    padding-top: calc(var(--altezza-barra) + var(--tra-lastre) + 44px);
+  }
+}
+
+/* Sezioni: le soglie interne sono in em rispetto a questo contenitore, così seguono il testo ingrandito. */
+.sezione {
+  container: sezione / inline-size;
+  padding-block: var(--tra-sezioni);
+}
+
+.titolo {
+  max-width: 22em;
+  overflow-wrap: break-word;
+  font: var(--titolo-sezione);
+  letter-spacing: -0.022em;
+}
+
+.titolo-card {
+  font: var(--titolo-card);
+  letter-spacing: -0.012em;
+}
+
+.introduzione {
+  max-width: 40rem;
+  margin-top: 12px;
+  font: var(--testo-introduttivo);
+  color: var(--testo-secondario);
+}
+
+.vetro {
+  border-radius: var(--raggio-scheda);
+  background: var(--vetro-scheda);
+  box-shadow: var(--filo-vetro), var(--ombra-scheda);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Tra una pagina e l'altra la barra resta ferma e la pillola della voce attiva si sposta. */
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-group(voce-attiva) {
+    animation-duration: 360ms;
+    animation-timing-function: var(--andamento);
+  }
+
+  /* con la tastiera si arriva subito: premendo Tab in fretta, uno scorrimento animato resta a metà strada */
+  html:not(:has(:focus-visible)) {
+    scroll-behavior: smooth;
+  }
+}

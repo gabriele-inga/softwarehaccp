@@ -1,0 +1,220 @@
+---
+// La tabella con tutte le funzioni. I ruoli sono scritti perché con il testo molto ingrandito
+// le righe diventano griglie, e il browser smetterebbe di leggerle come tabella.
+import { Check, Minus } from '@lucide/astro';
+import { prezzi } from '@/content/prezzi.ts';
+
+const { confronto, piani } = prezzi;
+---
+
+<section class="confronto lastra" aria-labelledby="titolo-confronto">
+  <div class="contenitore">
+    <h2 class="grande" id="titolo-confronto">{confronto.titolo}</h2>
+    <table role="table" aria-labelledby="titolo-confronto">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col"><span class="colonna">{confronto.colonna}</span></th>
+          {piani.map((p) => <th role="columnheader" scope="col" class:list={{ scelto: p.consigliato }}><span>{p.nome}</span></th>)}
+        </tr>
+      </thead>
+      {confronto.gruppi.map((g) => (
+        <tbody role="rowgroup">
+          <tr role="row" class="gruppo"><th role="rowheader" scope="rowgroup" colspan="4">{g.titolo}</th></tr>
+          {g.righe.map((r) => (
+            <tr role="row">
+              <th role="rowheader" scope="row">{r.nome}</th>
+              {piani.map((p) => {
+                const v = r.valori[p.id];
+                return (
+                  <td role="cell" class:list={{ scelto: p.consigliato }}>
+                    {typeof v === 'string' ? v : (
+                      <><span class:list={['segno', v ? 'si' : 'no']}>{v ? <Check size={16} stroke-width={2.8} aria-hidden="true" /> : <Minus size={18} stroke-width={2} aria-hidden="true" />}</span><span class="solo-lettori">{v ? confronto.si : confronto.no}</span></>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </div>
+</section>
+
+<style>
+  h2 {
+    max-width: 16em;
+  }
+
+  table {
+    width: 100%;
+    margin-top: 28px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  th,
+  td {
+    overflow-wrap: break-word;
+  }
+
+  /* i nomi dei piani restano in vista, agganciati sotto la barra */
+  thead {
+    position: sticky;
+    z-index: 2;
+    top: calc(var(--tra-lastre) + var(--altezza-barra) - 4px);
+  }
+
+  thead th {
+    padding: 14px 0 10px;
+    font: var(--testo-pulsante);
+    font-size: 0.8125rem;
+    text-align: center;
+    vertical-align: middle;
+    background: var(--superficie);
+    box-shadow: 0 1px 0 var(--bordo);
+  }
+
+  thead th:first-child {
+    width: 37%;
+    font-weight: 500;
+    text-align: left;
+    color: var(--testo-secondario);
+  }
+
+  thead .scelto span {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: var(--raggio-tondo);
+    color: var(--su-primario);
+    background: var(--primario);
+  }
+
+  .gruppo th {
+    padding: 32px 0 10px;
+    font: var(--titolo-card);
+    letter-spacing: -0.015em;
+    text-align: left;
+  }
+
+  tbody [scope='row'] {
+    padding: 11px 10px 11px 0;
+    font-weight: 450;
+    text-align: left;
+  }
+
+  td {
+    position: relative;
+    padding: 11px 2px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  tbody tr:not(.gruppo) > * {
+    border-top: 1px solid var(--divisore);
+  }
+
+  /* la colonna consigliata continua dalla scheda blu: un velo azzurro, chiuso a ogni gruppo */
+  td.scelto {
+    background: var(--superficie-tenue);
+  }
+
+  .gruppo + tr .scelto {
+    border-radius: var(--raggio-controllo) var(--raggio-controllo) 0 0;
+  }
+
+  tr:last-child td.scelto {
+    border-radius: 0 0 var(--raggio-controllo) var(--raggio-controllo);
+  }
+
+  /* il testo per i lettori di schermo resta dentro la sua cella */
+  td .solo-lettori {
+    inset: 0;
+    width: auto;
+    height: auto;
+    font-size: 0.625rem;
+    white-space: normal;
+  }
+
+  .segno {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--raggio-tondo);
+    vertical-align: middle;
+  }
+
+  .si {
+    color: var(--primario);
+    background: var(--selezione);
+  }
+
+  .no {
+    color: var(--testo-terziario);
+  }
+
+  @container lastra (width >= 44em) {
+    table {
+      font-size: 1rem;
+    }
+
+    thead th {
+      font-size: 1.0625rem;
+    }
+
+    thead th:first-child {
+      width: 43%;
+    }
+
+    tbody [scope='row'],
+    td {
+      padding-block: 13px;
+    }
+
+    .gruppo th {
+      padding-top: 44px;
+    }
+
+    tbody tr:not(.gruppo):hover > * {
+      background: var(--fondo-pieno);
+    }
+  }
+
+  /* testo molto ingrandito su telefono: il nome su una riga, i tre valori sotto */
+  @container lastra (width < 19em) {
+    table,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      position: static;
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    thead th:first-child,
+    tbody th {
+      grid-column: 1 / -1;
+      width: auto;
+    }
+
+    thead .scelto span {
+      padding-inline: 4px;
+    }
+
+    tbody tr:not(.gruppo) > td {
+      border: 0;
+    }
+  }
+</style>
