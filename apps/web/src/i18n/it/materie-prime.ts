@@ -1,22 +1,26 @@
 // Schede delle materie prime: nutrienti, allergeni, tracce, costo (F-301, corsia B).
 export const testiMateriePrime = {
   schedeMaterie: {
-    // F-313: banca dati Ciqual 2025 (docs/ricerche/F-313-banca-dati-ingredienti.md).
+    // F-313, F-293: banche dati USAV V 7.1 e Ciqual 2025 (docs/ricerche/F-313-banca-dati-ingredienti.md,
+    // docs/ricerche/F-293-banche-dati-nutrizionali.md).
     bancaDati: {
-      cerca: 'Cerca i valori nella banca dati Ciqual (nome in francese o inglese)',
+      cerca: 'Cerca ingrediente',
       vai: 'Cerca',
       aiuto:
-        'Fonte: {{citazione}}, {{versione}}, {{licenza}}. Valori medi per 100 g dell’alimento generico, non del prodotto del fornitore: controllali con la scheda tecnica prima di salvare.',
-      nessuno: 'Nessun alimento trovato: prova con altre parole (es. «farine», «butter»).',
+        'Scrivi il nome in italiano (es. «farina», «mozzarella»): la ricerca tollera piccoli errori di battitura. Sono valori medi di riferimento dell’alimento generico, non del prodotto del fornitore: restano modificabili, controllali con la scheda tecnica prima di salvare.',
+      fonti: 'Fonti dei valori: {{usav}}; {{ciqual}} (nomi in francese o inglese).',
+      fonte: { usav: 'Banca dati svizzera', ciqual: 'Ciqual' },
+      nessuno:
+        'Nessun alimento trovato: prova con un nome più generico (es. «farina», «pomodoro»).',
       altri: 'Ci sono altri risultati: aggiungi parole per restringere la ricerca.',
       usati:
-        'Valori di «{{nome}}» (codice Ciqual {{codice}}) inseriti nei campi: controllali e salva la scheda.',
+        'Valori di «{{nome}}» ({{fonte}}, codice {{codice}}) inseriti nei campi, modificabili: controllali e salva la scheda.',
       convertiti:
         'Valori pubblicati come «tracce» (0) o «inferiore a» (inserito il limite): {{nutrienti}}.',
     },
     titolo: 'Allergeni, nutrienti e costi',
     spiegazione:
-      'Per ogni materia prima indica gli allergeni, i valori nutrizionali e il costo d’acquisto, come da scheda tecnica del fornitore o da analisi. I valori nutrizionali si possono riprendere dalla banca dati pubblica Ciqual (ANSES); il programma non propone allergeni né costi. Servono a calcolare ricette ed etichette, da verificare sempre.',
+      'Per ogni materia prima indica gli allergeni, i valori nutrizionali e il costo d’acquisto, come da scheda tecnica del fornitore o da analisi. I valori nutrizionali si possono riprendere con «Cerca ingrediente» da banche dati pubbliche (Banca dati svizzera dei valori nutritivi, USAV; Ciqual, ANSES); il programma non propone allergeni né costi. Servono a calcolare ricette ed etichette, da verificare sempre.',
     soloMancanti: 'Solo quelle con dati mancanti',
     // F-270: elenco con barra strumenti, scheda nel pannello.
     cerca: 'Cerca una materia prima',
