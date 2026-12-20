@@ -27,16 +27,23 @@ test('Tracciabilità fino ai clienti: ricerca, albero, simulazione di richiamo',
   ).toBeVisible();
   await page.getByLabel(/Lotto, materia prima/).fill('MZ-0915');
   await page.getByRole('button', { name: 'Cerca', exact: true }).click();
-  await page
-    .getByRole('link', { name: /lotto MZ-0915/ })
-    .first()
-    .click();
 
-  await expect(page.getByRole('heading', { name: 'A valle: dove è finito' })).toBeVisible();
-  await expect(page.getByText(/Gastronomia Rossi \(demo\) · \d+ spedizion/)).toBeVisible();
-  await expect(page.getByText(/info@gastronomia-rossi\.example/).first()).toBeVisible();
-  await expect(page.getByText('DDT 2/2026 (demo)', { exact: false }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Firme' })).toBeVisible();
+  // F-286: un solo lotto trovato si apre subito, con la scheda e i numeri di riepilogo.
+  const testata = page.getByTestId('testata-lotto');
+  await expect(testata.getByRole('heading', { name: /lotto MZ-0915/ })).toBeVisible();
+  await expect(testata.getByText(/client[ei] raggiunt[oi]/)).toBeVisible();
+  // A valle un albero: sotto il lotto prodotto, il cliente che l'ha ricevuto con il documento.
+  const valle = page.getByRole('region', { name: 'A valle: dove è finito' });
+  await expect(
+    valle.getByRole('link', { name: /Gastronomia Rossi \(demo\)/ }).first(),
+  ).toContainText('DDT 2/2026 (demo)');
+  const clienti = page.getByRole('region', { name: 'Clienti raggiunti' });
+  await expect(clienti.getByText(/Gastronomia Rossi \(demo\) · \d+ spedizion/)).toBeVisible();
+  await expect(clienti.getByRole('link', { name: 'info@gastronomia-rossi.example' })).toBeVisible();
+  // Una colonna sola: «a monte» nasconde la colonna a valle.
+  await page.getByRole('button', { name: 'A monte', exact: true }).click();
+  await expect(valle).toBeHidden();
+  await page.getByRole('button', { name: 'Tutto', exact: true }).click();
 
   // Per ruolo: anche il pulsante «?» accanto porta quel nome (F-270).
   const simulazione = page.getByRole('checkbox', { name: 'Simulazione di richiamo' });

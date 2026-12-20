@@ -43,6 +43,7 @@ export function ModuloRicerca({
   azione,
   iniziale,
   aiuto,
+  accanto,
   onCerca,
 }: {
   etichetta: string;
@@ -51,6 +52,8 @@ export function ModuloRicerca({
   iniziale: string;
   /** Un `Aiuto` con la spiegazione della pagina. */
   aiuto: ReactNode;
+  /** F-286: una scelta che riguarda il risultato (che cosa mostrare), a destra della ricerca. */
+  accanto?: ReactNode;
   onCerca: (testo: string) => void;
 }) {
   const id = useId();
@@ -71,20 +74,23 @@ export function ModuloRicerca({
         </label>
         {aiuto}
       </div>
-      <div className="flex items-center gap-2 md:max-w-2xl">
-        <CampoTesto
-          id={id}
-          type="search"
-          className="min-w-0 flex-1"
-          value={testo}
-          onChange={(e) => {
-            setTesto(e.target.value);
-          }}
-        />
-        <Pulsante type="submit" className="shrink-0">
-          <Search aria-hidden="true" className="size-4" />
-          {azione}
-        </Pulsante>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 md:max-w-2xl">
+          <CampoTesto
+            id={id}
+            type="search"
+            className="min-w-0 flex-1"
+            value={testo}
+            onChange={(e) => {
+              setTesto(e.target.value);
+            }}
+          />
+          <Pulsante type="submit" className="shrink-0">
+            <Search aria-hidden="true" className="size-4" />
+            {azione}
+          </Pulsante>
+        </div>
+        {accanto}
       </div>
     </form>
   );
