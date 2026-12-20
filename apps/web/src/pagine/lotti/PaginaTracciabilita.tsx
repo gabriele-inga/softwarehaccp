@@ -1,8 +1,18 @@
-import type { PreparazioneCollegata, Tracciabilita } from '@haccp/shared';
+import type { LottoCollegato, PreparazioneCollegata, Tracciabilita } from '@haccp/shared';
 import { classi, ContenitorePagina, ElencoRighe, IntestazionePagina } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link } from '@tanstack/react-router';
-import { FileDown, Layers, Package, TriangleAlert } from 'lucide-react';
+import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
+import {
+  ArrowDownFromLine,
+  ArrowUpFromLine,
+  CookingPot,
+  FileDown,
+  Layers,
+  Package,
+  TriangleAlert,
+  Truck,
+} from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   percorsoTracciabilita,
@@ -16,18 +26,35 @@ import { useSedeCorrente } from '../../api/sede-corrente.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { sorgenteUrl } from '../../componenti/anteprima/sorgenti.js';
 import { Aiuto } from '../../componenti/elenco/Aiuto.js';
-import { BarraStrumenti } from '../../componenti/elenco/BarraStrumenti.js';
-import { AttesaElenco, ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
+import type { Azione } from '../../componenti/elenco/azioni.js';
+import { ElencoVuoto } from '../../componenti/elenco/TabellaElenco.js';
 import { IllustrazioneEtichetta } from '../../componenti/illustrazioni/index.js';
 import { SchedaElenco } from '../../componenti/SchedaElenco.js';
+import type { VistaAlbero } from './albero.js';
+import {
+  AttesaAlbero,
+  ColonnaAlbero,
+  ColonneAlbero,
+  SceltaVista,
+  TestataLotto,
+  type Nodo,
+} from './AlberoTracciabilita.js';
 import { classeVoceCollegata, ContenutoVoce, ModuloRicerca } from './comune-elenco.js';
 
 const rotta = getRouteApi('/t/$tenantId/tracciabilita');
 const data = (giorno: string | null) => (giorno ? giorno.split('-').reverse().join('/') : '—');
 const giornoDi = (iso: string) =>
   new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
+/** Pezzi di una riga di dettaglio uniti da «·», con la prima lettera maiuscola. */
+const riga = (parti: readonly (string | null | undefined | false)[]) => {
+  const testo = parti.filter(Boolean).join(' · ');
+  return testo ? testo.charAt(0).toUpperCase() + testo.slice(1) : undefined;
+};
 
-/** Lotti ricevuti e preparazioni trovati, affiancati su desktop. */
+/**
+ * Lotti ricevuti e preparazioni trovati, affiancati su desktop. F-286: con una sola voce trovata
+ * si apre subito la sua catena.
+ */
 function Risultati({
   tenantId,
   sedeId,
@@ -42,12 +69,26 @@ function Risultati({
   const preparazioni = useQuery(queryCercaPreparazioni(tenantId, sedeId, cercato));
   const trovati = lotti.data?.lotti ?? [];
   const trovate = preparazioni.data?.preparazioni ?? [];
-  if (lotti.isPending || preparazioni.isPending) return <AttesaElenco />;
+  if (lotti.isPending || preparazioni.isPending) return <AttesaAlbero />;
   if (lotti.data?.lotti.length === 0 && preparazioni.data?.preparazioni.length === 0)
     return (
       <ElencoVuoto
         titolo={t('tracciabilita.nessunRisultato')}
         testo={t('tracciabilita.senzaRisultati')}
+      />
+    );
+  const [lotto] = trovati;
+  const [preparazione] = trovate;
+  if (lotti.data && preparazioni.data && trovati.length + trovate.length === 1)
+    return (
+      <Navigate
+        to="/t/$tenantId/tracciabilita"
+        params={{ tenantId }}
+        search={{
+          cerca: cercato,
+          ...(lotto ? { lotto: lotto.id } : preparazione ? { preparazione: preparazione.id } : {}),
+        }}
+        replace
       />
     );
   return (
@@ -73,7 +114,7 @@ function Risultati({
                   <Link
                     to="/t/$tenantId/tracciabilita"
                     params={{ tenantId }}
-                    search={{ lotto: l.id }}
+                    search={{ cerca: cercato, lotto: l.id }}
                     className={classeVoceCollegata}
                   >
                     <ContenutoVoce
@@ -98,7 +139,7 @@ function Risultati({
                   <Link
                     to="/t/$tenantId/tracciabilita"
                     params={{ tenantId }}
-                    search={{ preparazione: p.id }}
+                    search={{ cerca: cercato, preparazione: p.id }}
                     className={classeVoceCollegata}
                   >
                     <ContenutoVoce
@@ -115,205 +156,241 @@ function Risultati({
   );
 }
 
-function ElencoPreparazioni({
+/**
+ * Le due colonne della catena: a monte i lotti (con il fornitore) e le preparazioni usate, a valle
+ * le preparazioni che contengono la voce. Il server dà la distanza dall'origine (`livello`), non
+ * chi discende da chi: le voci stanno tutte sotto l'origine, con il livello scritto.
+ */
+function Catena({
   tenantId,
-  titolo,
-  voci,
-  vuoto,
+  c,
+  nomeOrigine,
+  vista,
 }: {
   tenantId: string;
-  titolo: string;
-  voci: readonly PreparazioneCollegata[];
-  vuoto?: string;
+  c: Tracciabilita;
+  nomeOrigine: string;
+  vista: VistaAlbero;
 }) {
   const { t } = useTranslation('lotti');
-  if (voci.length === 0 && !vuoto) return null;
+  const radice: Nodo = {
+    chiave: 'origine',
+    Icona: c.lotto ? Package : CookingPot,
+    colore: 'azzurro',
+    nome: nomeOrigine,
+    dettaglio: c.lotto
+      ? t('tracciabilita.lottoDiPartenza')
+      : t('tracciabilita.preparazioneDiPartenza'),
+  };
+  const nodoLotto = (l: LottoCollegato): Nodo => ({
+    chiave: `lotto-${l.id}`,
+    Icona: Package,
+    colore: 'acciaio',
+    nome: t('tracciabilita.lotto', { materia: l.materia, codice: l.codice }),
+    dettaglio: riga([
+      l.fornitore && t('tracciabilita.parti.fornitore', { fornitore: l.fornitore }),
+      l.scadenza && t('tracciabilita.parti.scadenza', { data: data(l.scadenza) }),
+      t('tracciabilita.livello', { n: l.livello }),
+    ]),
+    collegamento: (
+      <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} search={{ lotto: l.id }} />
+    ),
+  });
+  const nodoPreparazione = (p: PreparazioneCollegata): Nodo => ({
+    chiave: `preparazione-${p.id}`,
+    Icona: CookingPot,
+    colore: 'acciaio',
+    nome: t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno }),
+    dettaglio: riga([
+      t('tracciabilita.parti.preparata', { data: giornoDi(p.preparataIl) }),
+      t('tracciabilita.livello', { n: p.livello }),
+    ]),
+    collegamento: (
+      <Link to="/t/$tenantId/tracciabilita" params={{ tenantId }} search={{ preparazione: p.id }} />
+    ),
+  });
   return (
-    <SchedaElenco titolo={titolo} Icona={Layers} conteggio={voci.length} inAttesa={false}>
-      {voci.length === 0 ? <p className="p-4 text-sm text-neutro-600">{vuoto}</p> : null}
-      <ElencoRighe className="divide-primario/10 empty:hidden">
-        {voci.map((p) => (
-          <li key={p.id}>
-            <Link
-              to="/t/$tenantId/tracciabilita"
-              params={{ tenantId }}
-              search={{ preparazione: p.id }}
-              className={classeVoceCollegata}
-            >
-              <ContenutoVoce
-                nome={t('tracciabilita.preparazioneCollegata', {
-                  nome: p.nome,
-                  lotto: p.lottoInterno,
-                  data: giornoDi(p.preparataIl),
-                })}
-                dettaglio={t('tracciabilita.livello', { n: p.livello })}
-              />
-            </Link>
-          </li>
-        ))}
-      </ElencoRighe>
-    </SchedaElenco>
+    <ColonneAlbero
+      vista={vista}
+      monte={
+        <ColonnaAlbero
+          titolo={t('tracciabilita.aMonte')}
+          descrizione={t('tracciabilita.monteDescrizione')}
+          Icona={ArrowUpFromLine}
+          radice={{
+            ...radice,
+            figli: [
+              ...c.aMonte.lotti.map(nodoLotto),
+              ...c.aMonte.preparazioni.map(nodoPreparazione),
+            ],
+          }}
+          vuoto={
+            !c.lotto
+              ? t('tracciabilita.nessunoAMonte')
+              : c.lotto.fornitore
+                ? t('tracciabilita.lottoSenzaMonte', { fornitore: c.lotto.fornitore })
+                : t('tracciabilita.lottoSenzaFornitore')
+          }
+        />
+      }
+      valle={
+        <ColonnaAlbero
+          titolo={t('tracciabilita.aValleTitolo')}
+          descrizione={t('tracciabilita.valleDescrizione')}
+          Icona={ArrowDownFromLine}
+          radice={{ ...radice, figli: c.aValle.map(nodoPreparazione) }}
+          vuoto={t('tracciabilita.nessunaAValle')}
+        />
+      }
+    />
   );
 }
 
-/** A monte (lotti, fornitori e preparazioni usate) e a valle, affiancati su desktop. */
-function Catena({ tenantId, c }: { tenantId: string; c: Tracciabilita }) {
-  const { t } = useTranslation('lotti');
-  const conMonte = c.aMonte.lotti.length > 0 || c.aMonte.preparazioni.length > 0;
-  return (
-    <div className={classi('grid gap-4 lg:items-start', conMonte && 'lg:grid-cols-2')}>
-      {conMonte ? (
-        <div className="flex min-w-0 flex-col gap-4">
-          {c.aMonte.lotti.length > 0 ? (
-            <SchedaElenco
-              titolo={t('tracciabilita.aMonteLotti')}
-              Icona={Package}
-              conteggio={c.aMonte.lotti.length}
-              inAttesa={false}
-            >
-              <ElencoRighe className="divide-primario/10">
-                {c.aMonte.lotti.map((l) => (
-                  <li key={l.id}>
-                    <Link
-                      to="/t/$tenantId/tracciabilita"
-                      params={{ tenantId }}
-                      search={{ lotto: l.id }}
-                      className={classeVoceCollegata}
-                    >
-                      <ContenutoVoce
-                        nome={t('tracciabilita.lottoCollegato', {
-                          materia: l.materia,
-                          codice: l.codice,
-                          scadenza: data(l.scadenza),
-                          fornitore: l.fornitore ?? '—',
-                        })}
-                        dettaglio={t('tracciabilita.livello', { n: l.livello })}
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ElencoRighe>
-            </SchedaElenco>
-          ) : null}
-          <ElencoPreparazioni
-            tenantId={tenantId}
-            titolo={t('tracciabilita.aMontePreparazioni')}
-            voci={c.aMonte.preparazioni}
-          />
-        </div>
-      ) : null}
-      <ElencoPreparazioni
-        tenantId={tenantId}
-        titolo={t('tracciabilita.aValle')}
-        voci={c.aValle}
-        vuoto={t('tracciabilita.nessunaAValle')}
-      />
-    </div>
-  );
-}
-
-/** Il lotto o la preparazione aperti: barra con nome e azioni, poi la catena. */
+/** Il lotto o la preparazione aperti: scheda con nome, azioni e numeri, poi la catena. */
 function VoceAperta({
   tenantId,
   sedeId,
   origine,
   id,
+  vista,
 }: {
   tenantId: string;
   sedeId: string;
   origine: OrigineTracciabilita;
   id: string;
+  vista: VistaAlbero;
 }) {
   const { t } = useTranslation('lotti');
   const { t: tAnteprima } = useTranslation('anteprima');
   const contesto = useQuery(queryContesto(tenantId));
   const catena = useQuery(queryTracciabilita(tenantId, sedeId, origine, id));
-  const puoAprireNc = ['scrittura', 'gestione'].includes(
-    contesto.data?.permessi.nc.livello ?? 'nessuno',
-  );
+  const permessi = contesto.data?.permessi;
+  const puoAprireNc = ['scrittura', 'gestione'].includes(permessi?.nc.livello ?? 'nessuno');
+  const vedeRichiami = (permessi?.richiami.livello ?? 'nessuno') !== 'nessuno';
   if (catena.error) return <AvvisoErrore errore={catena.error} />;
-  if (!catena.data) return <AttesaElenco />;
+  if (!catena.data) return <AttesaAlbero />;
   const c = catena.data;
   const nomeOrigine = c.lotto
     ? t('tracciabilita.lotto', { materia: c.lotto.materia, codice: c.lotto.codice })
     : c.preparazione
       ? t('opzionePreparazione', { nome: c.preparazione.nome, lotto: c.preparazione.lottoInterno })
       : '';
+  const fornitori = new Set(
+    [c.lotto?.fornitore, ...c.aMonte.lotti.map((l) => l.fornitore)].filter(Boolean),
+  ).size;
+  const azioni: Azione[] = [
+    {
+      id: 'csv',
+      Icona: FileDown,
+      etichetta: t('tracciabilita.scarica'),
+      spiegazione: t('tracciabilita.spiegazioneCsv'),
+      file: sorgenteUrl(
+        tAnteprima('nomi.tracciabilita'),
+        `/api/v1${percorsoTracciabilita(tenantId, sedeId, origine, id)}.csv`,
+      ),
+    },
+    ...(c.lotto && vedeRichiami
+      ? [
+          {
+            id: 'clienti',
+            Icona: Truck,
+            etichetta: t('tracciabilita.clienti'),
+            spiegazione: t('tracciabilita.spiegazioneClienti'),
+            collegamento: (
+              <Link
+                to="/t/$tenantId/tracciabilita/clienti"
+                params={{ tenantId }}
+                search={{ lotto: c.lotto.id }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(puoAprireNc
+      ? [
+          {
+            id: 'nc',
+            Icona: TriangleAlert,
+            etichetta: t('tracciabilita.apriNc'),
+            spiegazione: t('tracciabilita.spiegazioneNc'),
+            collegamento: (
+              <Link
+                to="/t/$tenantId/nc/nuova"
+                params={{ tenantId }}
+                search={{
+                  titolo: t('tracciabilita.titoloNc', {
+                    lotto: c.lotto?.codice ?? c.preparazione?.lottoInterno ?? '',
+                  }),
+                  descrizione: t('tracciabilita.descrizioneNc', {
+                    origine: nomeOrigine,
+                    valle:
+                      c.aValle
+                        .map((p) =>
+                          t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno }),
+                        )
+                        .join('; ') || t('tracciabilita.nessuna'),
+                  }),
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
   return (
     <>
-      <BarraStrumenti
-        inizio={
-          <div className="flex min-w-0 flex-col py-1 pl-3">
-            <h2 className="text-titolo-scheda [overflow-wrap:anywhere]">{nomeOrigine}</h2>
-            <p className="text-sm text-neutro-600">
-              {c.lotto
-                ? t('tracciabilita.dettaglioLotto', {
-                    scadenza: data(c.lotto.scadenza),
-                    fornitore: c.lotto.fornitore ?? '—',
-                    ricevuto: giornoDi(c.lotto.ricevutoIl),
-                  })
-                : c.preparazione
-                  ? t('tracciabilita.dettaglioPreparazione', {
-                      data: giornoDi(c.preparazione.preparataIl),
-                      operatore: c.preparazione.operatore,
-                    })
-                  : null}
-            </p>
-          </div>
+      <TestataLotto
+        Icona={c.lotto ? Package : CookingPot}
+        titolo={nomeOrigine}
+        dettaglio={
+          c.lotto
+            ? t('tracciabilita.dettaglioLotto', {
+                scadenza: data(c.lotto.scadenza),
+                fornitore: c.lotto.fornitore ?? '—',
+                ricevuto: giornoDi(c.lotto.ricevutoIl),
+              })
+            : c.preparazione
+              ? t('tracciabilita.dettaglioPreparazione', {
+                  data: giornoDi(c.preparazione.preparataIl),
+                  operatore: c.preparazione.operatore,
+                })
+              : null
         }
-        azioni={[
-          [
-            {
-              id: 'csv',
-              Icona: FileDown,
-              etichetta: t('tracciabilita.scarica'),
-              spiegazione: t('tracciabilita.spiegazioneCsv'),
-              file: sorgenteUrl(
-                tAnteprima('nomi.tracciabilita'),
-                `/api/v1${percorsoTracciabilita(tenantId, sedeId, origine, id)}.csv`,
-              ),
-            },
-          ],
-          puoAprireNc
-            ? [
+        azioni={azioni}
+        etichettaNumeri={t('tracciabilita.riepilogo')}
+        numeri={[
+          ...(c.lotto
+            ? []
+            : [
                 {
-                  id: 'nc',
-                  Icona: TriangleAlert,
-                  etichetta: t('tracciabilita.apriNc'),
-                  spiegazione: t('tracciabilita.spiegazioneNc'),
-                  collegamento: (
-                    <Link
-                      to="/t/$tenantId/nc/nuova"
-                      params={{ tenantId }}
-                      search={{
-                        titolo: t('tracciabilita.titoloNc', {
-                          lotto: c.lotto?.codice ?? c.preparazione?.lottoInterno ?? '',
-                        }),
-                        descrizione: t('tracciabilita.descrizioneNc', {
-                          origine: nomeOrigine,
-                          valle:
-                            c.aValle
-                              .map((p) =>
-                                t('opzionePreparazione', { nome: p.nome, lotto: p.lottoInterno }),
-                              )
-                              .join('; ') || t('tracciabilita.nessuna'),
-                        }),
-                      }}
-                    />
-                  ),
+                  id: 'lotti',
+                  valore: String(c.aMonte.lotti.length),
+                  etichetta: t('tracciabilita.numeri.lottiMonte', {
+                    count: c.aMonte.lotti.length,
+                  }),
                 },
-              ]
-            : [],
+              ]),
+          {
+            id: 'fornitori',
+            valore: String(fornitori),
+            etichetta: t('tracciabilita.numeri.fornitori', { count: fornitori }),
+          },
+          {
+            id: 'valle',
+            valore: String(c.aValle.length),
+            etichetta: t('tracciabilita.numeri.preparazioniValle', { count: c.aValle.length }),
+          },
         ]}
       />
-      <Catena tenantId={tenantId} c={c} />
+      <Catena tenantId={tenantId} c={c} nomeOrigine={nomeOrigine} vista={vista} />
     </>
   );
 }
 
 /**
  * F-143: ricerca di un lotto o di una preparazione e catena a monte e a valle. F-270: la ricerca
- * resta in testa e nell'URL; nome e azioni della voce aperta in una barra, catena su due colonne.
+ * resta in testa e nell'URL. F-286: scheda della voce aperta con azioni e numeri, catena su due
+ * colonne ad albero e scelta di che cosa mostrare.
  */
 export function PaginaTracciabilita() {
   const { t } = useTranslation('lotti');
@@ -321,6 +398,7 @@ export function PaginaTracciabilita() {
   const navigate = rotta.useNavigate();
   const search = rotta.useSearch();
   const { sede } = useSedeCorrente(tenantId);
+  const [vista, setVista] = useState<VistaAlbero>('tutto');
   const origine: [OrigineTracciabilita, string] | null = search.lotto
     ? ['lotti', search.lotto]
     : search.preparazione
@@ -340,13 +418,20 @@ export function PaginaTracciabilita() {
                 <p>{t('tracciabilita.spiegazione')}</p>
               </Aiuto>
             }
+            accanto={origine ? <SceltaVista vista={vista} onCambia={setVista} /> : null}
             onCerca={(testo) => {
               const cerca = testo.slice(0, 80);
               void navigate({ search: cerca ? { cerca } : {} });
             }}
           />
           {origine ? (
-            <VoceAperta tenantId={tenantId} sedeId={sede.id} origine={origine[0]} id={origine[1]} />
+            <VoceAperta
+              tenantId={tenantId}
+              sedeId={sede.id}
+              origine={origine[0]}
+              id={origine[1]}
+              vista={vista}
+            />
           ) : search.cerca ? (
             <Risultati tenantId={tenantId} sedeId={sede.id} cercato={search.cerca} />
           ) : (
