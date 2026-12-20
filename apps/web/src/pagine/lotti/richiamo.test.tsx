@@ -277,18 +277,59 @@ describe('tracciabilità fino ai clienti', () => {
     ).toBeDefined();
     fireEvent.change(screen.getByLabelText(/Lotto, materia prima/), { target: { value: 'orto' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
-    // F-270: la ricerca resta nell'URL, così «indietro» riporta ai risultati.
+    // F-286: un solo lotto trovato si apre subito; la ricerca resta nell'URL (F-270).
     await waitFor(() => {
-      expect(router.state.location.search).toEqual({ cerca: 'orto' });
+      expect(router.state.location.search).toEqual({ cerca: 'orto', lotto: L1 });
     });
-    fireEvent.click(await screen.findByRole('link', { name: /^Pomodoro · lotto POM-7/ }));
 
-    expect(await screen.findByRole('link', { name: 'Sugo · lotto SUGO-1' })).toBeDefined();
-    expect(screen.getByText('Lotti coinvolti: 3')).toBeDefined();
-    expect(screen.getByText('Fornitori: Orto Srl')).toBeDefined();
-    expect(screen.getByText('Recapiti: ordini@bar.example · Torino')).toBeDefined();
-    expect(screen.getByText(/13\/12\/2026 · Bar Centrale · lotto SUGO-1 · 4 kg/)).toBeDefined();
-    expect(screen.getByRole('heading', { name: 'Firme' })).toBeDefined();
+    // Scheda del lotto: nome, stato scritto e i numeri di riepilogo.
+    const testata = await screen.findByTestId('testata-lotto');
+    expect(within(testata).getByRole('heading', { name: 'Pomodoro · lotto POM-7' })).toBeDefined();
+    expect(within(testata).getByText('In giacenza')).toBeDefined();
+    expect(
+      Object.fromEntries(
+        [...testata.querySelectorAll('dl > div')].map((d) => [
+          d.querySelector('dt')?.textContent,
+          d.querySelector('dd')?.textContent,
+        ]),
+      ),
+    ).toEqual({
+      'lotti coinvolti': '3',
+      'cliente raggiunto': '1',
+      fornitore: '1',
+      'quantità spedita': '4 kg',
+    });
+
+    // A valle un albero: il semilavorato, sotto il lotto che lo usa, sotto il cliente che l'ha
+    // ricevuto. Ogni lotto porta alla sua tracciabilità.
+    const valle = screen.getByRole('region', { name: 'A valle: dove è finito' });
+    const base = within(valle).getByRole('link', { name: /^Base pomodoro · lotto BASE-1/ });
+    const sugo = within(valle).getByRole('link', { name: /^Sugo · lotto SUGO-1/ });
+    const cliente = within(valle).getByRole('link', { name: /^Bar Centrale/ });
+    expect(sugo.getAttribute('href')).toBe(`/t/${T}/tracciabilita/clienti?produzione=${LP}`);
+    expect(sugo.textContent).toContain('Rilasciato');
+    expect(base.closest('li')?.contains(sugo)).toBe(true);
+    expect(sugo.closest('li')?.contains(cliente)).toBe(true);
+    expect(cliente.textContent).toContain('Spedito il 13/12/2026 · 4 kg · DDT 7 · Torino');
+    const monte = screen.getByRole('region', { name: 'A monte: da dove viene' });
+    expect(
+      within(monte).getByText('È un lotto ricevuto: a monte c’è il fornitore Orto Srl.'),
+    ).toBeDefined();
+    const clienti = screen.getByRole('region', { name: 'Clienti raggiunti' });
+    expect(within(clienti).getByText('Bar Centrale · 1 spedizione · 4 kg')).toBeDefined();
+    expect(
+      within(clienti).getByRole('link', { name: 'ordini@bar.example' }).getAttribute('href'),
+    ).toBe('mailto:ordini@bar.example');
+    // Il report con le firme non è a schermo: esce in stampa.
+    expect(screen.queryByRole('heading', { name: 'Firme' })).toBeNull();
+
+    // Una colonna sola, per esempio sul telefono.
+    fireEvent.click(screen.getByRole('button', { name: 'A valle' }));
+    expect(screen.queryByRole('region', { name: 'A monte: da dove viene' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'A monte' }));
+    expect(screen.queryByRole('region', { name: 'A valle: dove è finito' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Clienti raggiunti' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutto' }));
 
     // Simulazione: report marcato, blocco nascosto, CSV con il parametro.
     fireEvent.click(screen.getByLabelText('Simulazione di richiamo'));
@@ -296,12 +337,26 @@ describe('tracciabilità fino ai clienti', () => {
     expect(screen.queryByRole('button', { name: 'Blocca i lotti coinvolti' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Apri nel registro' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
-    for (const nome of ['Scarica CSV', 'Stampa'])
-      expect(screen.getByRole('button', { name: nome })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
     expect(
       screen.getByRole('link', { name: 'Catena delle preparazioni' }).getAttribute('href'),
     ).toBe(`/t/${T}/tracciabilita?lotto=${L1}`);
-    fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
+    // F-286: in stampa c'è il report di sempre, marcato come simulazione e con le firme.
+    const stampa = vi.fn(() => {
+      const report = document.querySelector<HTMLElement>('[data-stampa]');
+      expect(report?.textContent).toContain('SIMULAZIONE DI RICHIAMO');
+      expect(report?.textContent).toContain('Lotti coinvolti: 3');
+      expect(report?.textContent).toContain('Recapiti: ordini@bar.example · Torino');
+      expect(within(report as HTMLElement).getByRole('heading', { name: 'Firme' })).toBeDefined();
+      expect(document.body.classList.contains('stampa-sola')).toBe(true);
+    });
+    vi.stubGlobal('print', stampa);
+    fireEvent.click(screen.getByRole('button', { name: 'Stampa' }));
+    expect(stampa).toHaveBeenCalledTimes(1);
+    fireEvent(window, new Event('afterprint'));
+    await waitFor(() => {
+      expect(document.querySelector('[data-stampa]')).toBeNull();
+    });
     fireEvent.click(screen.getByLabelText('Simulazione di richiamo'));
 
     const blocco = await apriPannello('Blocca i lotti coinvolti');
@@ -460,7 +515,7 @@ describe('tracciabilità fino ai clienti', () => {
   it('senza approvazione nessun blocco', async () => {
     rispondi(false);
     await apriPagina(`/t/${T}/tracciabilita/clienti?lotto=${L1}`);
-    expect(await screen.findByRole('link', { name: 'Sugo · lotto SUGO-1' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: /^Sugo · lotto SUGO-1/ })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Blocca i lotti coinvolti' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Apri nel registro' })).toBeNull();
   });
