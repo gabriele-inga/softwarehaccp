@@ -41,7 +41,7 @@ export function CercaBancaDati({
     setQ(testo.trim());
     setScelto(null);
   };
-  // F-294: i risultati arrivano mentre si scrive, dopo una breve pausa; «Cerca» e Invio subito.
+  // F-296: i risultati arrivano mentre si scrive, dopo una breve pausa; «Cerca» e Invio subito.
   useEffect(() => {
     const pronto = testo.trim();
     if (pronto.length < RICERCA_BANCA_DATI.min || pronto === q) return;

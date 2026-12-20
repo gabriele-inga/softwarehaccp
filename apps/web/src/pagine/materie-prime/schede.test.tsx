@@ -278,7 +278,7 @@ describe('«Cerca ingrediente» nella scheda (F-313, F-293)', () => {
     await apriPagina(`/t/${T}/impostazioni/schede-materie`);
     fireEvent.click(await screen.findByRole('button', { name: 'Modifica la scheda di Farina' }));
     const cerca = screen.getByLabelText('Cerca ingrediente');
-    // F-294: basta scrivere, senza premere «Cerca».
+    // F-296: basta scrivere, senza premere «Cerca».
     fireEvent.change(cerca, { target: { value: 'mozarella' } });
     fireEvent.click(await screen.findByRole('button', { name: /Mozzarella.*Banca dati svizzera/ }));
     expect(within(screen.getByRole('dialog')).getByRole('status').textContent).toContain(
@@ -294,7 +294,7 @@ describe('«Cerca ingrediente» nella scheda (F-313, F-293)', () => {
         nutrienti: { energia_kj: 1060, grassi: 18, sale: 0.4 },
         riferimentoNutrienti: '100g',
         baseNutrienti: 'dati_generali',
-        // F-294: il valore cambiato dopo la ripresa resta segnato nella fonte.
+        // F-296: il valore cambiato dopo la ripresa resta segnato nella fonte.
         fonteNutrienti:
           'Ufficio federale della sicurezza alimentare e di veterinaria (USAV), Banca dati svizzera dei valori nutritivi V 7.1 (01.07.2026), ID 82, https://naehrwertdaten.ch/it/ — valori modificati',
       });

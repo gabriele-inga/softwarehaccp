@@ -86,7 +86,7 @@ export const fonteNutrientiBancaDati = (a: Pick<AlimentoBancaDati, 'fonte' | 'co
 export const MARCA_VALORI_MODIFICATI = ' — valori modificati';
 
 /**
- * F-294: se la fonte è una citazione scritta dalla banca dati, la stessa fonte con l'indicazione
+ * F-296: se la fonte è una citazione scritta dalla banca dati, la stessa fonte con l'indicazione
  * che i valori sono stati modificati (una volta sola); ogni altra fonte resta com'è.
  */
 export function fonteConValoriModificati(fonte: string): string {
