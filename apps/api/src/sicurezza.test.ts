@@ -5,7 +5,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest, CSRF } from '../test/app-test.js';
-import { codiceErrore } from '../test/scenario.js';
+import { codiceErrore, scenario } from '../test/scenario.js';
+import { LIMITE_EXPORT } from './export/rotte.js';
 import { BLOCCO_ACCOUNT, LIMITI_PER_IP, Limitatore, RECUPERO_PER_EMAIL } from './sicurezza.js';
 
 const appTest = creaAppTest({ limitiAccesso: true, hsts: true });
@@ -123,5 +124,51 @@ describe('sicurezza', () => {
     expect(l.bloccato('k', limite)).toBe(30);
     ora = 60_000;
     expect(l.consuma('k', limite)).toBeNull();
+  });
+
+  it('404: indirizzo inesistente nel formato standard, senza ripetere il percorso', async () => {
+    // GET verso una rotta che non esiste: non più il 404 predefinito di Fastify.
+    const get = await app.inject({ url: '/api/v1/non-esiste-affatto' });
+    expect(get.statusCode).toBe(404);
+    expect(codiceErrore(get)).toBe('NON_TROVATO');
+    expect(get.json<{ errore: { messaggio: string } }>().errore.messaggio).toBe(
+      'Risorsa non trovata',
+    );
+    // Il corpo non ripete il percorso richiesto né svela il framework.
+    expect(get.body).not.toContain('non-esiste-affatto');
+    expect(get.body.toLowerCase()).not.toContain('route');
+    // Anche un POST con l'header anti-CSRF (senza sarebbe 403 prima) verso un percorso assente.
+    const post = await app.inject({
+      method: 'POST',
+      url: '/api/v1/manca/del/tutto',
+      headers: CSRF,
+      payload: {},
+    });
+    expect(post.statusCode).toBe(404);
+    expect(codiceErrore(post)).toBe('NON_TROVATO');
+    expect(post.body).not.toContain('manca/del/tutto');
+  });
+
+  it('freno sulle esportazioni per utente autenticato: oltre la soglia 429', async () => {
+    const { chiama, azienda } = scenario(appTest);
+    const { t, amministratore } = await azienda();
+    // Entro la soglia ogni richiesta è accodata (202).
+    for (let i = 0; i < LIMITE_EXPORT.massimo; i++) {
+      expect(
+        (await chiama('POST', `${t}/export`, amministratore, { tipo: 'prova' })).statusCode,
+        `richiesta ${String(i)}`,
+      ).toBe(202);
+    }
+    // Oltre la soglia: 429 con Retry-After.
+    const oltre = await chiama('POST', `${t}/export`, amministratore, { tipo: 'prova' });
+    expect(oltre.statusCode).toBe(429);
+    expect(codiceErrore(oltre)).toBe('TROPPI_TENTATIVI');
+    expect(Number(oltre.headers['retry-after'])).toBeGreaterThan(0);
+    // Il freno è per utente: un altro utente autenticato non è toccato.
+    const altra = await azienda();
+    expect(
+      (await chiama('POST', `${altra.t}/export`, altra.amministratore, { tipo: 'prova' }))
+        .statusCode,
+    ).toBe(202);
   });
 });

@@ -59,6 +59,15 @@ export function creaGestoreErrori(segnala?: SegnalaErrore) {
 
 export const gestoreErrori = creaGestoreErrori();
 
+/**
+ * Indirizzo dell'api inesistente: stesso formato di errore del resto dell'app (docs/06), senza
+ * ripetere il percorso richiesto. Da registrare con `setNotFoundHandler` su tutta l'app, al posto
+ * della risposta predefinita di Fastify (`{"message":"Route ... not found",...}`).
+ */
+export function gestoreNonTrovato(_req: FastifyRequest, reply: FastifyReply): FastifyReply {
+  return inviaErrore(reply, 404, 'NON_TROVATO', 'Risorsa non trovata');
+}
+
 function rispondiErrore(
   errore: FastifyError,
   req: FastifyRequest,
