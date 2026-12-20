@@ -1,10 +1,7 @@
 ---
-// Titolo, giornata di esempio e programma che sale dal bordo della lastra, sopra un campo blu curvo.
-import { Picture } from 'astro:assets';
-import cruscotto from '@/schermate/vere/cruscotto.webp';
-import telefono from '@/schermate/vere/telefono.webp';
+// Titolo, invito alla demo e il programma su computer e telefono: due modelli 3D sopra un campo blu curvo.
 import { apertura } from '@/content/apertura.ts';
-import Giornata from './Giornata.astro';
+import Modelli from './Modelli.astro';
 import Pulsante from './Pulsante.astro';
 ---
 
@@ -18,34 +15,10 @@ import Pulsante from './Pulsante.astro';
         <Pulsante tipo="secondario" href={apertura.secondario.href}>{apertura.secondario.testo}</Pulsante>
       </div>
     </div>
-    <Giornata />
   </div>
 
   <div class="prodotto">
-    <div class="computer">
-      <Picture
-        src={cruscotto}
-        formats={['avif', 'webp']}
-        fallbackFormat="webp"
-        widths={[640, 960, 1280, 1920]}
-        sizes="(min-width: 1440px) 1080px, 76vw"
-        quality={72}
-        loading="lazy"
-        alt={apertura.alt.cruscotto}
-      />
-    </div>
-    <div class="telefono">
-      <Picture
-        src={telefono}
-        formats={['avif', 'webp']}
-        fallbackFormat="webp"
-        widths={[300, 450, 600, 900, 1125]}
-        sizes="(min-width: 768px) 24vw, min(100vw - 80px, 340px)"
-        quality={72}
-        loading="eager"
-        alt={apertura.alt.telefono}
-      />
-    </div>
+    <Modelli />
   </div>
 </section>
 <p class="nota">{apertura.nota}</p>
@@ -72,46 +45,19 @@ import Pulsante from './Pulsante.astro';
     margin-top: 24px;
   }
 
-  .apertura :global(.giornata) {
-    margin-top: 32px;
-  }
-
   .prodotto {
     position: relative;
-    height: 492px;
-    margin-top: 28px;
+    margin-top: 40px;
+    padding-bottom: 36px;
   }
 
-  /* il campo blu: un'ellisse larga, si vede solo la cima */
+  /* il campo blu: un'ellisse larga, si vede solo la cima; i modelli ci poggiano sopra */
   .prodotto::before {
     content: '';
     position: absolute;
-    inset: 72px -45% -60%;
+    inset: 34% -45% -60%;
     border-radius: 50%;
     background: var(--campo-blu);
-  }
-
-  .computer {
-    display: none;
-  }
-
-  .prodotto :global(img) {
-    width: 100%;
-    height: auto;
-  }
-
-  .telefono {
-    position: relative;
-    width: min(100% - 2 * var(--margine), 340px);
-    margin-inline: auto;
-    padding: 8px;
-    border-radius: var(--raggio-pannello);
-    background: var(--blu-notte);
-    box-shadow: var(--ombra-pannello);
-  }
-
-  .telefono :global(img) {
-    border-radius: var(--raggio-scheda);
   }
 
   .nota {
@@ -131,35 +77,12 @@ import Pulsante from './Pulsante.astro';
 
   @media (min-width: 768px) {
     .prodotto {
-      height: min(54vw, 736px);
-      margin-top: 32px;
+      margin-top: 56px;
+      padding-bottom: 56px;
     }
 
     .prodotto::before {
-      inset: 120px -18% -70%;
-    }
-
-    .computer {
-      position: absolute;
-      left: max(var(--margine), (100% - 1288px) / 2);
-      display: block;
-      width: calc(min(100% - 2 * var(--margine), 1288px) * 0.87);
-      padding: 10px 10px 0;
-      border-radius: var(--raggio-pannello);
-      background: var(--vetro-scheda);
-      box-shadow: var(--filo-vetro), var(--ombra-pannello);
-    }
-
-    .computer :global(img) {
-      border-radius: var(--raggio-controllo);
-    }
-
-    .telefono {
-      position: absolute;
-      top: 72px;
-      right: max(var(--margine), (100% - 1288px) / 2);
-      width: min(23%, 300px);
-      margin: 0;
+      inset: 40% -18% -70%;
     }
   }
 
