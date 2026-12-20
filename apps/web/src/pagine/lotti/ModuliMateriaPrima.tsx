@@ -1,10 +1,21 @@
-import { MAX_DURATA_GIORNI, type Fornitore, type MateriaPrima } from '@haccp/shared';
+import {
+  MAX_DURATA_GIORNI,
+  NUTRIENTI_UE,
+  fonteNutrientiBancaDati,
+  nutrientiDaBancaDati,
+  type AlimentoBancaDati,
+  type Fornitore,
+  type MateriaPrima,
+} from '@haccp/shared';
+import { Pulsante } from '@haccp/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMateriePrime } from '../../api/lotti.js';
+import { useSchedeMaterie } from '../../api/materie-prime.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo } from '../../componenti/Campo.js';
 import { PannelloModulo } from '../../componenti/elenco/PannelloModulo.js';
+import { CercaBancaDati } from '../materie-prime/CercaBancaDati.js';
 
 /** F-241: durata dal campo di testo; vuoto = nessuna, `undefined` = non valida. */
 function leggiDurata(testo: string): number | null | undefined {
@@ -13,7 +24,15 @@ function leggiDurata(testo: string): number | null | undefined {
   return Number.isInteger(n) && n > 0 && n <= MAX_DURATA_GIORNI ? n : undefined;
 }
 
-/** F-139: nuova materia prima; F-270: nel pannello laterale. */
+const numero = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+
+/** Che cosa è successo ai valori nutrizionali scelti con «Cerca ingrediente» (F-297). */
+export type EsitoValori = 'nessuno' | 'salvati' | 'non_salvati';
+
+/**
+ * F-139: nuova materia prima; F-270: nel pannello laterale. F-297: «Cerca ingrediente» propone
+ * il nome e, dopo «Aggiungi», salva i valori nutrizionali nella scheda della materia prima.
+ */
 export function NuovaMateriaPrima({
   tenantId,
   fornitori,
@@ -23,10 +42,14 @@ export function NuovaMateriaPrima({
   tenantId: string;
   fornitori: readonly Fornitore[];
   onChiudi: () => void;
-  onCreata: (nome: string) => void;
+  onCreata: (nome: string, valori: EsitoValori) => void;
 }) {
   const { t } = useTranslation('lotti');
   const { crea } = useMateriePrime(tenantId);
+  const { salva } = useSchedeMaterie(tenantId);
+  /** Alimento scelto nella banca dati e nome che ha proposto (finché l'utente non lo cambia). */
+  const [alimento, setAlimento] = useState<AlimentoBancaDati | null>(null);
+  const [nomeProposto, setNomeProposto] = useState('');
   const [nuova, setNuova] = useState({
     nome: '',
     categoria: '',
@@ -49,12 +72,41 @@ export function NuovaMateriaPrima({
         durataGiorni,
       },
       {
-        onSuccess: () => {
-          onCreata(nome);
+        onSuccess: (creata) => {
+          if (!alimento) {
+            onCreata(nome, 'nessuno');
+            return;
+          }
+          // La materia prima esiste già: se la scheda non si salva lo si dice, senza perderla.
+          salva.mutate(
+            {
+              id: creata.id,
+              nutrienti: nutrientiDaBancaDati(alimento).nutrienti,
+              riferimentoNutrienti: alimento.riferimento,
+              baseNutrienti: 'dati_generali',
+              fonteNutrienti: fonteNutrientiBancaDati(alimento),
+            },
+            {
+              onSuccess: () => {
+                onCreata(nome, 'salvati');
+              },
+              onError: () => {
+                onCreata(nome, 'non_salvati');
+              },
+            },
+          );
         },
       },
     );
   }
+  function scegli(a: AlimentoBancaDati) {
+    setAlimento(a);
+    setNomeProposto(a.nome);
+    // Il nome scritto a mano non si tocca; quello proposto da una scelta precedente sì.
+    setNuova((n) => (n.nome.trim() === '' || n.nome === nomeProposto ? { ...n, nome: a.nome } : n));
+  }
+  const proposti = alimento ? nutrientiDaBancaDati(alimento) : null;
+  const obbligatori = NUTRIENTI_UE.filter((n) => n.obbligatorio);
   return (
     <PannelloModulo
       titolo={t('materie.nuova')}
@@ -62,9 +114,56 @@ export function NuovaMateriaPrima({
       onInvia={invia}
       azione={t('materie.crea')}
       azioneInCorso={t('materie.creazione')}
-      inCorso={crea.isPending}
+      inCorso={crea.isPending || salva.isPending}
       avviso={crea.error ? <AvvisoErrore errore={crea.error} /> : null}
     >
+      <CercaBancaDati
+        tenantId={tenantId}
+        onScegli={scegli}
+        senzaEsito
+        aiuto={t('materie.bancaDati.aiuto')}
+      />
+      {alimento && proposti ? (
+        <div role="status" className="flex flex-col gap-2 rounded-md bg-primario/5 p-3 text-sm">
+          <p>
+            {t('materie.bancaDati.scelto', {
+              nome: alimento.nome,
+              fonte: t(`materie.bancaDati.fonte.${alimento.fonte}`),
+              riferimento: t(`materie.bancaDati.riferimento.${alimento.riferimento}`),
+            })}
+          </p>
+          <p className="tabular-nums">
+            {obbligatori
+              .filter((n) => proposti.nutrienti[n.codice] !== undefined)
+              .map(
+                (n) => `${n.nome} ${numero.format(proposti.nutrienti[n.codice] ?? 0)} ${n.unita}`,
+              )
+              .join(' · ')}
+          </p>
+          {obbligatori.some((n) => proposti.nutrienti[n.codice] === undefined) ? (
+            <p>
+              {t('materie.bancaDati.mancanti', {
+                nutrienti: obbligatori
+                  .filter((n) => proposti.nutrienti[n.codice] === undefined)
+                  .map((n) => `${n.nome} (${n.unita})`)
+                  .join(', '),
+              })}
+            </p>
+          ) : null}
+          {proposti.convertiti.length > 0 ? <p>{t('materie.bancaDati.convertiti')}</p> : null}
+          <p>{t('materie.bancaDati.dopo')}</p>
+          <Pulsante
+            type="button"
+            variante="secondario"
+            className="self-start"
+            onClick={() => {
+              setAlimento(null);
+            }}
+          >
+            {t('materie.bancaDati.togli')}
+          </Pulsante>
+        </div>
+      ) : null}
       <Campo
         data-autofocus=""
         etichetta={t('materie.nome')}

@@ -97,6 +97,7 @@ let corpi: { k: string; corpo: unknown }[] = [];
 let esaurito = false;
 let altri: Record<string, unknown>[] = [];
 let materie: Record<string, unknown>[] = [];
+let schedaRifiutata = false;
 let ricette: Record<string, unknown>[] = [];
 let preparazioni: Record<string, unknown>[] = [];
 let scorte: Record<string, unknown>[] = [];
@@ -300,6 +301,52 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
         materie = [m];
         return json(m, 201);
       },
+      // F-297: «Cerca ingrediente» nella nuova materia prima e scheda salvata dopo la creazione.
+      'GET /banca-dati/alimenti?q=mozarella': () =>
+        json({
+          alimenti: [
+            {
+              fonte: 'usav',
+              codice: '82',
+              nome: 'Mozzarella',
+              altroNome: null,
+              categoria: 'Latte e prodotti di latte/Formaggio fresco e quark',
+              riferimento: '100g',
+              valori: {
+                energia_kj: { valore: 1060, nota: null },
+                energia_kcal: { valore: 256, nota: null },
+                grassi: { valore: 19.5, nota: null },
+                carboidrati: { valore: 0, nota: 'tracce' },
+                sale: { valore: 0.4, nota: null },
+              },
+            },
+          ],
+          altri: false,
+        }),
+      [`PUT /materie-prime/${MP}/scheda`]: () =>
+        schedaRifiutata
+          ? json({ errore: { codice: 'NON_AUTORIZZATO', messaggio: 'Non autorizzato' } }, 403)
+          : json({
+              materiaPrimaId: MP,
+              nome: 'Mozzarella',
+              unita: null,
+              attiva: true,
+              nutrienti: {},
+              riferimentoNutrienti: '100g',
+              baseNutrienti: 'dati_generali',
+              fonteNutrienti: null,
+              allergeni: null,
+              tracce: null,
+              fonteAllergeni: null,
+              costoAcquisto: null,
+              costoUnita: null,
+              costoAggiornatoIl: null,
+              pesoUnitarioG: null,
+              densitaGMl: null,
+              aggiornatoIl: null,
+              mancanze: ['allergeni', 'costo'],
+              nutrientiMancanti: [],
+            }),
     };
     const g = mappa[k];
     return g ? Promise.resolve(g()) : Promise.reject(new TypeError(`non previsto: ${k}`));
@@ -307,6 +354,7 @@ function rispondi(livello = 'scrittura', anagrafica = livello) {
 }
 beforeEach(() => {
   corpi = [];
+  schedaRifiutata = false;
   esaurito = false;
   altri = [];
   materie = [];
@@ -463,6 +511,93 @@ describe('lotti e materie prime', () => {
     expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
     expect(screen.getByText('Mozzarella aggiunta.')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('materie prime (F-297): «Cerca ingrediente» propone il nome e salva i valori nella scheda', async () => {
+    rispondi();
+    const { router } = await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova materia prima' }));
+    fireEvent.change(screen.getByLabelText('Cerca ingrediente'), {
+      target: { value: 'mozarella' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Mozzarella.*Banca dati svizzera/ }));
+    // Il nome si compila; i valori che saranno salvati sono elencati, con ciò che manca.
+    expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe('Mozzarella');
+    const riepilogo = within(screen.getByRole('dialog')).getByRole('status').textContent;
+    expect(riepilogo).toContain('i valori medi di «Mozzarella» (Banca dati svizzera)');
+    expect(riepilogo).toContain('Energia 1060 kJ · Energia 256 kcal · Grassi 19,5 g');
+    expect(riepilogo).toContain('La banca dati non pubblica: Acidi grassi saturi (g)');
+    expect(riepilogo).toContain('«tracce» (salvato 0)');
+    const esito = await axe.run(document.documentElement, {
+      rules: { 'color-contrast': { enabled: false } },
+    });
+    expect(
+      esito.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+    // Il nome proposto resta modificabile.
+    fireEvent.change(screen.getByLabelText('Nome'), {
+      target: { value: 'Mozzarella fiordilatte' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    await waitFor(() => {
+      expect(corpi.find((c) => c.k === `PUT /materie-prime/${MP}/scheda`)?.corpo).toEqual({
+        nutrienti: { energia_kj: 1060, energia_kcal: 256, grassi: 19.5, carboidrati: 0, sale: 0.4 },
+        riferimentoNutrienti: '100g',
+        baseNutrienti: 'dati_generali',
+        fonteNutrienti:
+          'Ufficio federale della sicurezza alimentare e di veterinaria (USAV), Banca dati svizzera dei valori nutritivi V 7.1 (01.07.2026), ID 82, https://naehrwertdaten.ch/it/',
+      });
+    });
+    expect(corpi.find((c) => c.k === 'POST /materie-prime')?.corpo).toMatchObject({
+      nome: 'Mozzarella fiordilatte',
+    });
+    expect(
+      await screen.findByText(/aggiunta, con i valori nutrizionali salvati nella sua scheda/),
+    ).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // Dall'avviso e dalla riga si arriva alla scheda di quella materia prima.
+    for (const nome of [
+      'Controlla allergeni e valori di Mozzarella fiordilatte',
+      'Allergeni e valori nutrizionali di Mozzarella fiordilatte',
+    ])
+      expect(
+        decodeURIComponent(
+          screen.getAllByRole('link', { name: nome })[0]?.getAttribute('href') ?? '',
+        ),
+      ).toContain('/impostazioni/schede-materie?cerca=Mozzarella');
+    expect(router.state.location.pathname).toContain('/impostazioni/materie-prime');
+  });
+
+  it('materie prime (F-297): valori tolti o scheda non salvata', async () => {
+    rispondi();
+    schedaRifiutata = true;
+    await apriPagina(`/t/${T}/impostazioni/materie-prime`);
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuova materia prima' }));
+    const cerca = screen.getByLabelText('Cerca ingrediente');
+    fireEvent.change(cerca, { target: { value: 'mozarella' } });
+    fireEvent.keyDown(cerca, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: /Mozzarella.*Banca dati svizzera/ }));
+    // Invio nella ricerca non crea la materia prima.
+    expect(corpi).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    // La materia prima resta creata; l'avviso dice che i valori vanno inseriti dalla scheda.
+    expect(
+      await screen.findByText(/aggiunta, ma i valori nutrizionali non sono stati salvati/),
+    ).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Disattiva Mozzarella' })).toBeDefined();
+    // «Non usare questi valori»: si crea solo la materia prima.
+    corpi = [];
+    fireEvent.click(screen.getByRole('button', { name: 'Nuova materia prima' }));
+    const ancora = screen.getByLabelText('Cerca ingrediente');
+    fireEvent.change(ancora, { target: { value: 'mozarella' } });
+    fireEvent.keyDown(ancora, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: /Mozzarella.*Banca dati svizzera/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Non usare questi valori' }));
+    expect(within(screen.getByRole('dialog')).queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Aggiungi' }));
+    expect(await screen.findByText('Mozzarella aggiunta.')).toBeDefined();
+    expect(corpi.map((c) => c.k)).toEqual(['POST /materie-prime']);
   });
 
   it('materie prime (F-270): tabella con i fornitori, ricerca, durata nel pannello', async () => {

@@ -27,9 +27,15 @@ const nomeNutriente = new Map(NUTRIENTI_UE.map((n) => [n.codice, `${n.nome} (${n
 export function CercaBancaDati({
   tenantId,
   onScegli,
+  senzaEsito = false,
+  aiuto,
 }: {
   tenantId: string;
   onScegli: (a: AlimentoBancaDati) => void;
+  /** F-297: chi la usa fuori dalla scheda dice da sé che cosa succede ai valori scelti. */
+  senzaEsito?: boolean;
+  /** F-297: spiegazione più corta di quella della scheda (le fonti restano sempre). */
+  aiuto?: string;
 }) {
   const { t } = useTranslation('schedeMaterie');
   const id = useId();
@@ -81,7 +87,7 @@ export function CercaBancaDati({
         </Pulsante>
       </div>
       <p id={`${id}-a`} className="text-sm text-neutro-600">
-        {t('bancaDati.aiuto')}{' '}
+        {aiuto ?? t('bancaDati.aiuto')}{' '}
         {t('bancaDati.fonti', {
           usav: `${FONTE_USAV.autore}, ${FONTE_USAV.titolo} ${FONTE_USAV.versione}, ${FONTE_USAV.link}`,
           ciqual: `${FONTE_CIQUAL.citazione}, ${FONTE_CIQUAL.versione}, ${FONTE_CIQUAL.licenza}`,
@@ -125,7 +131,7 @@ export function CercaBancaDati({
         )
       ) : null}
       {ricerca.data?.altri ? <p className="text-sm">{t('bancaDati.altri')}</p> : null}
-      {scelto ? (
+      {scelto && !senzaEsito ? (
         <p role="status" className="text-sm">
           {t('bancaDati.usati', {
             nome: scelto.nome,

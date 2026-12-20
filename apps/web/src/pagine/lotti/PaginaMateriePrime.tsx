@@ -6,9 +6,9 @@ import {
 } from '@haccp/shared';
 import { Badge, ContenitorePagina, IntestazionePagina, Pulsante } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
-import { Pencil, Plus, Power, PowerOff } from 'lucide-react';
-import { useState } from 'react';
+import { Link, getRouteApi } from '@tanstack/react-router';
+import { Pencil, Plus, Power, PowerOff, Salad } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../../api/client.js';
 import { queryMateriePrime, urlCsvMateriePrime, useMateriePrime } from '../../api/lotti.js';
@@ -86,7 +86,14 @@ export function PaginaMateriePrime() {
   });
   /** `nuova`, la materia di cui si cambia la durata o nessun pannello. */
   const [aperta, setAperta] = useState<'nuova' | MateriaPrima | null>(null);
-  const [esito, setEsito] = useState<string | null>(null);
+  const [esito, setEsito] = useState<ReactNode>(null);
+  // F-297: la scheda (allergeni, valori nutrizionali, «Cerca ingrediente») di una materia prima.
+  const versoScheda = (nome: string) =>
+    ({
+      to: '/t/$tenantId/impostazioni/schede-materie',
+      params: { tenantId },
+      search: { cerca: nome },
+    }) as const;
 
   const tutte = materie.data?.materie;
   const voci = tutte?.filter((m) => contiene(filtri.cerca ?? '', [m.nome, m.categoria]));
@@ -130,6 +137,14 @@ export function PaginaMateriePrime() {
     <AzioniRiga
       nome={m.nome}
       principali={[
+        {
+          id: 'scheda',
+          Icona: Salad,
+          etichetta: t('materie.bancaDati.scheda'),
+          nome: t('materie.bancaDati.schedaDi', { nome: m.nome }),
+          spiegazione: t('materie.bancaDati.spiegazioneScheda'),
+          collegamento: <Link {...versoScheda(m.nome)} />,
+        },
         // Sul telefono tutta la riga apre già la durata.
         ...(forma === 'tabella'
           ? [
@@ -286,9 +301,25 @@ export function PaginaMateriePrime() {
           tenantId={tenantId}
           fornitori={fornitori.data?.fornitori ?? []}
           onChiudi={chiudi}
-          onCreata={(creata) => {
+          onCreata={(creata, valori) => {
             chiudi();
-            setEsito(t('materie.creata', { nome: creata }));
+            setEsito(
+              valori === 'nessuno' ? (
+                t('materie.creata', { nome: creata })
+              ) : (
+                <>
+                  {t(
+                    valori === 'salvati'
+                      ? 'materie.bancaDati.creataConValori'
+                      : 'materie.bancaDati.creataSenzaValori',
+                    { nome: creata },
+                  )}{' '}
+                  <Link {...versoScheda(creata)} className="font-medium underline">
+                    {t('materie.bancaDati.apriScheda', { nome: creata })}
+                  </Link>
+                </>
+              ),
+            );
           }}
         />
       ) : aperta ? (

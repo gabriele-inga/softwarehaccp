@@ -215,6 +215,29 @@ export const testiLotti = {
       spiegazione:
         'L’elenco delle materie prime dell’azienda, da scegliere al ricevimento merci per registrare i lotti.',
       nuova: 'Nuova materia prima',
+      // F-297: «Cerca ingrediente» alla creazione e collegamento alla scheda.
+      bancaDati: {
+        aiuto:
+          'Facoltativo: scrivi il nome in italiano e scegli l’alimento. Il nome si compila da solo e i valori nutrizionali vengono salvati nella scheda.',
+        fonte: { usav: 'Banca dati svizzera', ciqual: 'Ciqual' },
+        riferimento: { '100g': '100 g', '100ml': '100 ml' },
+        scelto:
+          'Premendo «Aggiungi», i valori medi di «{{nome}}» ({{fonte}}) vengono salvati nella scheda di questa materia prima, per {{riferimento}}:',
+        mancanti: 'La banca dati non pubblica: {{nutrienti}}. Restano da compilare.',
+        convertiti:
+          'Alcuni valori sono pubblicati come «tracce» (salvato 0) o «inferiore a» (salvato il limite).',
+        dopo: 'Sono valori di riferimento dell’alimento generico, non del prodotto del fornitore: dopo li puoi controllare e cambiare in «Allergeni, nutrienti e costi». Allergeni e costo non vengono compilati.',
+        togli: 'Non usare questi valori',
+        creataConValori:
+          'Materia prima «{{nome}}» aggiunta, con i valori nutrizionali salvati nella sua scheda.',
+        creataSenzaValori:
+          'Materia prima «{{nome}}» aggiunta, ma i valori nutrizionali non sono stati salvati: inseriscili dalla scheda.',
+        apriScheda: 'Controlla allergeni e valori di {{nome}}',
+        scheda: 'Allergeni e valori',
+        schedaDi: 'Allergeni e valori nutrizionali di {{nome}}',
+        spiegazioneScheda:
+          'Apre «Allergeni, nutrienti e costi» su questa materia prima: lì trovi anche «Cerca ingrediente».',
+      },
       // F-283: esporta e importa da CSV.
       nomeCsv: 'Materie prime (CSV)',
       spiegazioneCsv:
