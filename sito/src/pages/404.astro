@@ -1,0 +1,10 @@
+---
+import { meta } from '@/content/meta.ts';
+import { nonTrovata } from '@/content/non-trovata.ts';
+import Messaggio from '@/components/Messaggio.astro';
+import Interna from '@/layouts/Interna.astro';
+---
+
+<Interna meta={meta.nonTrovata} stretta primarioInVista>
+  <Messaggio titolo={nonTrovata.titolo} testi={[nonTrovata.testo]} primario={nonTrovata.primario} secondario={nonTrovata.secondario} />
+</Interna>

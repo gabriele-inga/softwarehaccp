@@ -1,0 +1,62 @@
+---
+// Il momento forte a metà Home: il campo blu pieno con una pagina intera del programma.
+import { Picture } from 'astro:assets';
+import { funzioni } from '@/content/funzioni.ts';
+import documenti from '@/schermate/vere/documenti.webp';
+---
+
+<section class="fascia lastra blu" aria-labelledby="titolo-fascia">
+  <div class="contenitore">
+    <h2 class="gigante" id="titolo-fascia">{funzioni.titolo}</h2>
+    <p>{funzioni.testo}</p>
+    <div class="schermo" role="img" aria-label={funzioni.altDocumenti}>
+      <Picture src={documenti} formats={['avif', 'webp']} fallbackFormat="webp" widths={[640, 960, 1280, 1920, 2560]} sizes="(min-width: 1440px) 1288px, 160vw" quality={72} alt="" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .fascia {
+    padding-bottom: 0;
+  }
+
+  h2 {
+    max-width: 15em;
+  }
+
+  p {
+    max-width: 36rem;
+    margin-top: 20px;
+    font: var(--testo-introduttivo);
+  }
+
+  .schermo {
+    overflow: hidden;
+    height: 352px;
+    margin-top: 40px;
+    padding: 8px 8px 0;
+    border-radius: var(--raggio-pannello) var(--raggio-pannello) 0 0;
+    background: var(--vetro-riflesso);
+  }
+
+  /* su telefono la pagina resta leggibile: se ne vede l'angolo in alto, menu e archivio */
+  .schermo :global(img) {
+    width: 240%;
+    max-width: none;
+    height: auto;
+    border-radius: var(--raggio-scheda) 0 0;
+  }
+
+  @media (min-width: 768px) {
+    .schermo {
+      height: min(50vw, 704px);
+      margin-top: 64px;
+      padding: 14px 14px 0;
+    }
+
+    .schermo :global(img) {
+      width: 100%;
+      border-radius: var(--raggio-scheda) var(--raggio-scheda) 0 0;
+    }
+  }
+</style>

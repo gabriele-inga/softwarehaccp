@@ -1,0 +1,28 @@
+---
+// Le icone nominate nei testi di src/content: aggiungerne una lì vuol dire aggiungerla anche qui.
+import {
+  Bell, BuildingComplex, Calculator, Calendar, ClipboardCheck, ClipboardList, Folder, Package,
+  QrCode, Siren, Smartphone, Store, Tag, TriangleAlert, Users, Wrench,
+} from '@lucide/astro';
+
+const icone = {
+  bell: Bell, 'building-2': BuildingComplex, calculator: Calculator, calendar: Calendar,
+  'clipboard-check': ClipboardCheck, 'clipboard-list': ClipboardList, folder: Folder, package: Package,
+  'qr-code': QrCode, siren: Siren, smartphone: Smartphone, store: Store, tag: Tag,
+  'triangle-alert': TriangleAlert, users: Users, wrench: Wrench,
+};
+
+interface Props {
+  nome: keyof typeof icone;
+}
+const Segno = icone[Astro.props.nome];
+---
+
+<span class="icona" aria-hidden="true"><Segno size={24} stroke-width={2} /></span>
+
+<style>
+  .icona {
+    flex: none;
+    color: var(--primario);
+  }
+</style>

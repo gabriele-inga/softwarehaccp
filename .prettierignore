@@ -8,3 +8,5 @@ e2e/.stato
 e2e/test-results
 e2e/playwright-report
 .demo
+# Sito di presentazione: progetto a sé, con i suoi strumenti (F-285)
+sito

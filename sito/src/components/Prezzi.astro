@@ -1,0 +1,131 @@
+---
+// Titolo e tre piani in una schermata, poi il confronto completo, ciò che manca ancora e le domande.
+import { Clock } from '@lucide/astro';
+import { prezzi } from '@/content/prezzi.ts';
+import Confronto from './Confronto.astro';
+import Piani from './Piani.astro';
+import Risposte from './Risposte.astro';
+
+const { inArrivo, domande } = prezzi;
+---
+
+<section class="testa lastra cielo prima" id="prezzi" aria-labelledby="titolo-prezzi">
+  <div class="contenitore">
+    <h1 class="gigante" id="titolo-prezzi">{prezzi.titolo}</h1>
+    <p class="testo">{prezzi.testo}</p>
+    <Piani />
+  </div>
+</section>
+
+<Confronto />
+
+<section class="arrivo lastra ghiaccio" aria-labelledby="titolo-arrivo" data-in-arrivo>
+  <div class="contenitore">
+    <div>
+      <h2 class="grande" id="titolo-arrivo">{inArrivo.titolo}</h2>
+      <p>{inArrivo.testo}</p>
+    </div>
+    <ul>
+      {inArrivo.voci.map((v) => (
+        <li><Clock size={20} stroke-width={2.2} aria-hidden="true" /><span>{v.nome}</span><span class="dove">{v.piani}</span></li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<section class="domande lastra cielo" aria-labelledby="titolo-domande">
+  <div class="contenitore">
+    <h2 class="grande" id="titolo-domande">{domande.titolo}</h2>
+    <Risposte voci={domande.voci} />
+  </div>
+</section>
+
+<style>
+  .testa {
+    padding-bottom: 28px;
+  }
+
+  .testo {
+    max-width: 54rem;
+    margin-top: 12px;
+    font: var(--testo-introduttivo);
+    color: var(--testo-secondario);
+  }
+
+  .arrivo {
+    padding-block: 40px;
+  }
+
+  .arrivo p {
+    max-width: 30rem;
+    margin-top: 10px;
+    font: var(--testo-introduttivo);
+  }
+
+  .arrivo ul {
+    display: grid;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  /* bordo tratteggiato e orologio: non c'è ancora, e si capisce anche senza il colore */
+  .arrivo li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 2px 12px;
+    padding: 14px 18px;
+    border: 1.5px dashed var(--primario);
+    border-radius: var(--raggio-scheda);
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  .arrivo li :global(svg) {
+    margin-top: 2px;
+  }
+
+  .dove {
+    grid-column: 2;
+    font: var(--testo-etichetta);
+  }
+
+  .domande :global(.risposte) {
+    margin-top: 28px;
+  }
+
+  @media (min-width: 64em) {
+    .testa {
+      padding-top: calc(var(--altezza-barra) + var(--tra-lastre) + 28px);
+    }
+
+    .arrivo .contenitore,
+    .domande .contenitore {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: 64px;
+    }
+
+    .arrivo {
+      padding-block: 56px;
+    }
+
+    .arrivo ul,
+    .domande :global(.risposte) {
+      margin: 0;
+    }
+  }
+
+  @container lastra (width >= 44em) {
+    .arrivo li {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 16px;
+    }
+
+    .dove {
+      grid-column: auto;
+      margin-top: 2px;
+    }
+  }
+</style>

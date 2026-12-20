@@ -1,0 +1,55 @@
+---
+import '@/styles/base.css';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import { immagineCondivisione, type MetaPagina } from '@/content/meta.ts';
+import Navigazione from '@/components/Navigazione.astro';
+import PieDiPagina from '@/components/PieDiPagina.astro';
+
+interface Props {
+  meta: MetaPagina;
+  /** Il pulsante demo della barra parte in secondo piano: la pagina ha già il suo. */
+  primarioInVista?: boolean;
+}
+const { meta, primarioInVista = false } = Astro.props;
+// La 404 risponde a qualsiasi indirizzo: non ha un canonico.
+const indirizzo = Astro.site && !meta.noindex ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const immagine = Astro.site && new URL('/condivisione.png', Astro.site).href;
+---
+
+<!doctype html>
+<html lang="it" data-primario-in-vista={primarioInVista ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{meta.titolo}</title>
+    <meta name="description" content={meta.descrizione} />
+    {meta.noindex && <meta name="robots" content="noindex" />}
+    {indirizzo && <link rel="canonical" href={indirizzo} />}
+    {Astro.site && <link rel="sitemap" href="/sitemap-index.xml" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="veloCCP" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:title" content={meta.condivisione.titolo} />
+    <meta property="og:description" content={meta.condivisione.testo} />
+    {indirizzo && <meta property="og:url" content={indirizzo} />}
+    {immagine && (
+      <>
+        <meta property="og:image" content={immagine} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={immagineCondivisione.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
+      </>
+    )}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <slot name="testa" />
+  </head>
+  <body>
+    <Navigazione />
+    <main id="contenuto" tabindex="-1"><slot /></main>
+    <PieDiPagina />
+  </body>
+</html>
