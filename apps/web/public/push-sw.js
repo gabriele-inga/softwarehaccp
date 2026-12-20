@@ -19,7 +19,7 @@ function leggi(contenuto) {
 
 self.addEventListener('push', (evento) => {
   const dati = leggi(evento.data);
-  const titolo = typeof dati.titolo === 'string' && dati.titolo ? dati.titolo : 'Registri HACCP';
+  const titolo = typeof dati.titolo === 'string' && dati.titolo ? dati.titolo : 'veloCCP';
   evento.waitUntil(
     self.registration.showNotification(titolo, {
       body: typeof dati.corpo === 'string' ? dati.corpo : '',

@@ -13,13 +13,21 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/icona.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
-    <title>Registri HACCP</title>
+    <title>veloCCP</title>
   </head>
   <body>
     <div id="root"></div>
     <!-- F-270: la mostra avvio-iniziale.js; testi, spunte e chiusura in src/schermata-avvio.ts. -->
     <div id="avvio" class="avvio" role="status">
       <div class="avvio-centro">
+        <!-- F-287: il logo bianco, lo stesso file del menu (src/componenti/Marchio.tsx). -->
+        <img
+          class="avvio-marchio"
+          src="/src/marchio/logo-bianco.svg"
+          alt="veloCCP"
+          width="373"
+          height="68"
+        />
         <div class="avvio-registro" aria-hidden="true">
           <span class="avvio-molla"></span>
           <ul>
@@ -46,7 +54,7 @@
             </li>
           </ul>
         </div>
-        <p class="avvio-nome">Registri HACCP</p>
+        <p class="avvio-nome"></p>
         <p class="avvio-frase"></p>
       </div>
     </div>

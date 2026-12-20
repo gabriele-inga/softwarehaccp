@@ -17,8 +17,8 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['favicon.ico', 'icona.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Registri HACCP',
-        short_name: 'Registri HACCP',
+        name: 'veloCCP',
+        short_name: 'veloCCP',
         description: 'Registri di autocontrollo per le attività alimentari',
         lang: 'it',
         dir: 'ltr',

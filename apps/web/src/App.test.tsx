@@ -130,7 +130,9 @@ describe('Shell dell’azienda', () => {
     expect(intestazione.className).toContain('md:vetro-forte');
     expect(screen.getByTestId('barra-inferiore').className.split(' ')).toContain('vetro-forte');
     const sidebar = screen.getByRole('navigation', { name: 'Navigazione principale' });
-    expect(within(sidebar).getAllByText('Registri HACCP').length).toBeGreaterThan(0);
+    // F-287: il logo in SVG, versione bianca, con il nome come testo alternativo.
+    const logo = within(sidebar).getByRole('img', { name: 'veloCCP' });
+    expect(logo.getAttribute('src')).toContain('logo-bianco');
     expect(
       within(intestazione).getByRole('button', { name: 'Cerca in tutta l’app' }),
     ).toBeDefined();
@@ -199,7 +201,20 @@ describe('Shell dell’azienda', () => {
     await apriPagina('/inesistente');
     expect(screen.getByRole('heading', { level: 1, name: 'Pagina non trovata' })).toBeDefined();
     expect(screen.queryByRole('navigation', { name: 'Navigazione rapida' })).toBeNull();
-    expect(within(screen.getByRole('banner')).getByText('Registri HACCP')).toBeDefined();
+    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'veloCCP' })).toBeDefined();
+  });
+
+  it('F-287: nelle pagine di accesso c’è solo il logo, al centro, senza barra né utente', async () => {
+    rispondi();
+    await apriPagina('/recupero-password');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeDefined();
+    const intestazione = screen.getByRole('banner');
+    expect(intestazione.className).toContain('justify-center');
+    expect(intestazione.className).not.toContain('bg-barra');
+    // Un solo nome per i lettori di schermo: le due immagini (tema chiaro e scuro) sono mute.
+    const logo = within(intestazione).getByRole('img', { name: 'veloCCP' });
+    expect([...logo.querySelectorAll('img')].map((i) => i.getAttribute('alt'))).toEqual(['', '']);
+    expect(within(intestazione).queryByRole('button')).toBeNull();
   });
 
   it('offre il collegamento per saltare al contenuto', async () => {

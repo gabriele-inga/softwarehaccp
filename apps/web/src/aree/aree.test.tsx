@@ -494,9 +494,9 @@ describe('cambio di area nell’app', () => {
         }),
     );
     monta('/termini');
-    // La shell c'è già (barra in alto con il nome dell'app), la pagina no.
+    // La shell c'è già (il logo in alto), la pagina no.
     expect(await screen.findByText('Caricamento della pagina…')).toBeDefined();
-    expect(screen.getByRole('banner').textContent).toContain('Registri HACCP');
+    expect(within(screen.getByRole('banner')).getByRole('img', { name: 'veloCCP' })).toBeDefined();
     expect(screen.getByRole('main').contains(screen.getByTestId('pagina-in-arrivo'))).toBe(true);
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
 

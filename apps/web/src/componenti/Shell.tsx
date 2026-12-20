@@ -1,7 +1,7 @@
 import { classi } from '@haccp/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useParams, useRouterState } from '@tanstack/react-router';
-import { House, Settings, ShieldCheck } from 'lucide-react';
+import { House, Settings } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PERCORSI_ACCESSO, PERCORSO_CREA_AZIENDA } from '../accesso.js';
@@ -14,6 +14,7 @@ import { BannerCoda } from './BannerCoda.js';
 import { BannerCookie } from './BannerCookie.js';
 import { Campanella } from './Campanella.js';
 import { FinestraProgramma } from './FinestraProgramma.js';
+import { Marchio } from './Marchio.js';
 import { MenuProfilo } from './MenuProfilo.js';
 import { ObbligoAzienda } from './ObbligoAzienda.js';
 import { PulsanteEmergenza } from './PulsanteEmergenza.js';
@@ -35,7 +36,7 @@ const classeVoceLateraleAttiva =
   'bg-barra-testo/15 font-semibold shadow-[inset_0_0_0_1px_rgb(255_255_255/0.2)]';
 
 /**
- * Barra laterale del desktop (F-261): vetro blu staccato dal bordo, con il marchio, l'azienda
+ * Barra laterale del desktop (F-261): vetro blu staccato dal bordo, con il logo (F-287), l'azienda
  * attiva e le voci raggruppate nelle cinque sezioni di `menu.ts`, filtrate dai permessi. Ogni voce
  * apre la sua prima pagina consentita; in fondo le impostazioni (la pagina «Menu»).
  */
@@ -56,14 +57,9 @@ function BarraLaterale({ tenantId }: { tenantId: string }) {
       className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-72 md:shrink-0 md:flex-col md:py-3 md:pl-3"
     >
       <div className="vetro-menu flex min-h-0 flex-1 flex-col rounded-xl text-barra-testo shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_0_0_1px_rgb(255_255_255/0.13),0_22px_44px_-20px_var(--ombra-scheda)]">
-        <div className="flex items-center gap-3 px-4 pt-4 pb-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-md bg-linear-to-br from-accento-tenue to-barra-bordo text-accento-scuro"
-          >
-            <ShieldCheck className="size-5" />
-          </span>
-          <p className="text-base font-bold tracking-tight">{t('comune:nomeApp')}</p>
+        {/* F-287: il logo in SVG, versione bianca per lo sfondo blu. */}
+        <div className="flex items-center px-4 pt-5 pb-4">
+          <Marchio versione="bianco" className="h-7" />
         </div>
 
         {desktop ? (
@@ -237,8 +233,8 @@ function AziendaSedeTelefono({ tenantId }: { tenantId: string }) {
  * Layout dell'app (F-200, guscio F-261). Dentro un'azienda (`/t/$tenantId/…`): su desktop barra
  * laterale a sezioni e barra in alto in vetro con ricerca, emergenza, ispezione, notifiche e
  * utente; su telefono barra in alto blu con azienda e sede e barra inferiore a cinque voci.
- * Fuori (accesso, creazione della prima azienda, pagine pubbliche): il nome dell'app e, se c'è,
- * l'utente.
+ * Fuori: accesso, creazione della prima azienda e pagine pubbliche hanno solo il logo al centro
+ * (F-287); le altre pagine la barra blu con il logo bianco e l'utente.
  */
 export function Shell() {
   const { t } = useTranslation('comune');
@@ -294,11 +290,16 @@ export function Shell() {
               <Campanella tenantId={tenantId} />
               <MenuProfilo tenantId={tenantId} />
             </header>
+          ) : paginaLibera ? (
+            // F-287: accesso, registrazione e pagine pubbliche: solo il logo, al centro.
+            <header className="flex justify-center px-4 pt-6 md:pt-12">
+              <Marchio className="h-9 md:h-11" />
+            </header>
           ) : (
             <header className="sticky top-0 z-20 flex min-h-barra items-center gap-2 bg-barra px-4 text-barra-testo">
-              <p className="shrink-0 text-base font-bold tracking-tight">{t('nomeApp')}</p>
+              <Marchio versione="bianco" className="h-6" />
               <span className="flex-1" />
-              {paginaLibera ? null : <MenuProfilo tenantId={undefined} suScuro />}
+              <MenuProfilo tenantId={undefined} suScuro />
             </header>
           )}
 

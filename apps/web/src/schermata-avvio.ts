@@ -95,7 +95,8 @@ function segui({ router, queryClient, schermata }: Ambiente, motivo: 'apertura' 
   const righe = [...schermata.querySelectorAll<HTMLElement>('.avvio-registro li')];
   const nome = schermata.querySelector<HTMLElement>('.avvio-nome');
   const frase = schermata.querySelector<HTMLElement>('.avvio-frase');
-  if (nome) nome.textContent = i18next.t('comune:nomeApp');
+  // F-287: il nome del prodotto è il logo in cima (index.html); qui arriva il saluto.
+  if (nome) nome.textContent = '';
   if (frase) frase.textContent = i18next.t('schermataAvvio:frase');
   righe.forEach((riga, i) => {
     const voce = riga.querySelector('.avvio-voce');
