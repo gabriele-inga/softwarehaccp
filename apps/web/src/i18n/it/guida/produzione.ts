@@ -344,22 +344,23 @@ export const guidaProduzione: AreaGuida = {
           passi: [
             'Apri [[altro:tracciabilita]].',
             'Scrivi nel campo [[lotti:tracciabilita.cerca]] il codice del lotto, il lotto interno o il nome e premi [[lotti:tracciabilita.bottoneCerca]].',
-            'Tocca il risultato tra [[lotti:tracciabilita.lottiTrovati]] o [[lotti:tracciabilita.preparazioniTrovate]].',
-            'Leggi [[lotti:tracciabilita.aMonteLotti]] e [[lotti:tracciabilita.aValle]]. Tocca una voce per spostarti su di essa.',
+            'Se il risultato è uno solo si apre subito. Altrimenti tocca quello giusto tra [[lotti:tracciabilita.lottiTrovati]] o [[lotti:tracciabilita.preparazioniTrovate]].',
+            'Leggi le due colonne [[lotti:tracciabilita.aMonte]] e [[lotti:tracciabilita.aValleTitolo]]: partono dalla voce aperta. Tocca una voce per spostarti su di essa.',
           ],
         },
         {
           titolo: 'Aprire una non conformità da un lotto',
           passi: [
             'Apri il lotto o la preparazione da controllare.',
-            'Nella barra premi [[lotti:tracciabilita.apriNc]].',
+            'Nella scheda della voce premi [[lotti:tracciabilita.apriNc]].',
             'Si apre una non conformità con il lotto e le preparazioni coinvolte già scritti.',
           ],
         },
       ],
       daSapere: [
         'Puoi arrivare qui anche da [[altro:lotti]] e da [[altro:preparazioni]], dal pulsante [[lotti:tracciabilita.apri]] sulla riga.',
-        'Per i lotti che hai spedito, la strada fino ai clienti è nella pagina [[altro:richiamo]].',
+        'Per i lotti che hai spedito, la strada fino ai clienti è nella pagina [[altro:richiamo]]: da un lotto ricevuto ci arrivi con [[lotti:tracciabilita.clienti]].',
+        'Accanto alla ricerca scegli che cosa vedere: [[richiamo:albero.vista.tutto]], solo [[richiamo:albero.vista.monte]] o solo [[richiamo:albero.vista.valle]].',
         'Il pulsante [[lotti:tracciabilita.scarica]] salva la catena in un file per il foglio di calcolo.',
         'Il pulsante per aprire una non conformità lo vede chi può scrivere nelle non conformità.',
       ],
@@ -378,8 +379,8 @@ export const guidaProduzione: AreaGuida = {
           passi: [
             'Apri [[altro:richiamo]].',
             'Scrivi nel campo [[richiamo:cerca]] il lotto, la materia prima, il fornitore o il prodotto e premi [[richiamo:bottoneCerca]].',
-            'Tocca il lotto tra [[richiamo:lottiMateria]] o [[richiamo:lottiProduzione]].',
-            'Leggi il [[richiamo:riepilogo]]: lotti coinvolti, fornitori, quantità spedite e clienti con i loro recapiti.',
+            'Se il lotto trovato è uno solo si apre subito. Altrimenti tocca quello giusto tra [[richiamo:lottiMateria]] o [[richiamo:lottiProduzione]].',
+            'In alto leggi i numeri del lotto: lotti coinvolti, clienti raggiunti, fornitori e quantità spedita. Sotto, [[richiamo:aMonte]] e [[richiamo:aValle]] mostrano i lotti come un albero, con i clienti sotto il lotto che hanno ricevuto. In fondo, [[richiamo:clientiRaggiunti]] elenca i clienti con i loro recapiti.',
             'Per salvare o stampare il report usa [[richiamo:scaricaCsv]] e [[richiamo:stampa]].',
           ],
         },
@@ -387,7 +388,7 @@ export const guidaProduzione: AreaGuida = {
           titolo: 'Fare una simulazione di richiamo',
           passi: [
             'Apri il lotto da provare.',
-            'Metti il segno su [[richiamo:simulazione]]. Il report porta in alto la scritta di documento di prova.',
+            'Metti il segno su [[richiamo:simulazione]]. La pagina e il report stampato portano in alto la scritta di documento di prova.',
             'Controlla i dati e stampa o scarica il report.',
           ],
         },
@@ -416,8 +417,9 @@ export const guidaProduzione: AreaGuida = {
         'Bloccare i lotti, sbloccare un lotto ricevuto e aprire una voce nel registro sono per chi può approvare, cioè l’amministratore e il responsabile HACCP. Gli altri possono cercare e leggere.',
         'I lotti ricevuti bloccati non si usano più in produzione né nelle preparazioni. I lotti di produzione bloccati non si spediscono.',
         'Un lotto ricevuto bloccato mostra un avviso con il pulsante [[richiamo:sblocca]], sempre per chi può approvare.',
-        'Il programma prepara e stampa i documenti: non avvisa i clienti e non scrive a nessuno. I clienti li avvisi tu, con i recapiti che vedi nel report.',
+        'Il programma prepara e stampa i documenti: non avvisa i clienti e non scrive a nessuno. I clienti li avvisi tu, con i recapiti che vedi in [[richiamo:clientiRaggiunti]] e nel report.',
         'Per un lotto ricevuto c’è anche [[richiamo:vaiCatenaPreparazioni]], che mostra in quali preparazioni è finito.',
+        'Accanto alla ricerca scegli che cosa vedere: [[richiamo:albero.vista.tutto]], solo [[richiamo:albero.vista.monte]] o solo [[richiamo:albero.vista.valle]]. Il report stampato e il CSV sono sempre completi.',
       ],
       parole:
         'richiamo ritiro clienti da avvisare simulazione blocco lotti albero tracciabilita clienti report recapiti blocca lotto',
