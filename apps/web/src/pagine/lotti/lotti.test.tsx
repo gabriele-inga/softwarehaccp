@@ -671,18 +671,27 @@ describe('lotti e materie prime', () => {
       target: { value: 'L12' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cerca' }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Mozzarella · lotto L123' }));
-    expect(
-      await screen.findByRole('heading', { name: 'A valle: preparazioni che lo contengono' }),
-    ).toBeDefined();
-    expect(
-      screen.getByRole('link', { name: /Pizza margherita · lotto 20261002-1 · 02\/10\/2026/ }),
-    ).toBeDefined();
+    // F-286: una sola voce trovata si apre subito, con la scheda e le due colonne.
+    const testata = await screen.findByTestId('testata-lotto');
+    expect(within(testata).getByRole('heading', { name: 'Mozzarella · lotto L123' })).toBeDefined();
+    expect(within(testata).getByText('preparazione a valle')).toBeDefined();
+    const valle = screen.getByRole('region', { name: 'A valle: dove è finito' });
+    const pizza = within(valle).getByRole('link', {
+      name: /^Pizza margherita · lotto 20261002-1/,
+    });
+    expect(pizza.getAttribute('href')).toBe(`/t/${T}/tracciabilita?preparazione=${PREP}`);
+    expect(pizza.textContent).toContain('livello 1');
+    expect(screen.getByRole('region', { name: 'A monte: da dove viene' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'A valle' }));
+    expect(screen.queryByRole('region', { name: 'A monte: da dove viene' })).toBeNull();
     // F-270: la ricerca resta in testa con il suo testo; sul telefono le azioni nel menu.
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('L12');
     fireEvent.click(screen.getByRole('button', { name: 'Altre azioni' }));
     // F-237: il CSV si apre nel visualizzatore.
     expect(screen.getByRole('button', { name: 'Scarica CSV' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Fino ai clienti' }).getAttribute('href')).toBe(
+      `/t/${T}/tracciabilita/clienti?lotto=${L1}`,
+    );
     const esito = await axe.run(document.documentElement, {
       rules: { 'color-contrast': { enabled: false } },
     });

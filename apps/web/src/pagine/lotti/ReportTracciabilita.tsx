@@ -1,6 +1,15 @@
 import type { AlberoTracciabilita } from '@haccp/shared';
 import { Badge, classi, classiRigaElenco, type Tono } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
+import {
+  Ban,
+  Check,
+  CircleDashed,
+  Lock,
+  PackageCheck,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,8 +20,8 @@ export const data = (giorno: string | null) =>
   giorno ? giorno.slice(0, 10).split('-').reverse().join('/') : '—';
 export const giornoDi = (iso: string) =>
   new Date(iso).toLocaleDateString('it-IT', { timeZone: 'Europe/Rome' });
-const numero = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 3 });
-const quantita = (q: readonly { quantita: number; unita: string }[]) =>
+export const numero = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 3 });
+export const quantita = (q: readonly { quantita: number; unita: string }[]) =>
   q.map((x) => `${numero(x.quantita)} ${x.unita}`).join(' + ');
 
 const TONI: Record<string, Tono> = {
@@ -24,10 +33,26 @@ const TONI: Record<string, Tono> = {
   aperto: 'info',
 };
 
+/** F-286: lo stato si riconosce anche dal simbolo, non solo dal colore. */
+const ICONE: Record<string, LucideIcon> = {
+  bloccato: Lock,
+  richiamato: TriangleAlert,
+  esaurito: Ban,
+  in_giacenza: PackageCheck,
+  rilasciato: Check,
+  aperto: CircleDashed,
+};
+
 export function StatoLotto({ stato }: { stato: string }) {
   const { t } = useTranslation('richiamo');
+  const Icona = ICONE[stato];
   return (
-    <Badge tono={TONI[stato] ?? 'neutro'}>{t(`stati.${stato}`, { defaultValue: stato })}</Badge>
+    <Badge
+      tono={TONI[stato] ?? 'neutro'}
+      icona={Icona ? <Icona className="size-3.5" /> : undefined}
+    >
+      {t(`stati.${stato}`, { defaultValue: stato })}
+    </Badge>
   );
 }
 
@@ -150,7 +175,7 @@ export function Report({
                   <span className="font-medium">
                     {t('voceCliente', {
                       cliente: c.cliente,
-                      spedizioni: c.spedizioni,
+                      count: c.spedizioni,
                       quantita: quantita(c.quantita),
                     })}
                   </span>
