@@ -439,3 +439,251 @@ describe('contesto utente e vincoli', () => {
     expect(msg).toMatch(/tenant_piano/);
   });
 });
+
+// ── corsia B ──
+// F-340 (docs/security/threat-crm.md, S-02, S-40…S-42, S-58): permessi del CRM interno provati
+// con connessioni che il database vede aperte dal ruolo, nei due sensi. Il catalogo è controllato
+// in `isolamento.test.ts`; qui si prova che il database rifiuta davvero.
+import { UTENTE_SISTEMA } from './contesto.js';
+import { connessioneCome } from './crm/prova.js';
+
+describe('CRM interno: permessi nei due sensi', () => {
+  const urlAdminDb = urlAdminPer(urlAdmin, leggiDestinazione(url).nomeDb);
+  const come: Record<string, postgres.Sql> = {};
+  let programma: postgres.Sql;
+
+  beforeAll(async () => {
+    for (const ruolo of ['crm_app', 'crm_ops', 'crm_lettore', 'crm_scrittore']) {
+      come[ruolo] = await connessioneCome(urlAdminDb, ruolo);
+    }
+    // Il programma: una connessione vera di `app_user`.
+    programma = postgres(url, { max: 1, onnotice: () => undefined });
+  });
+  afterAll(async () => {
+    for (const sql of Object.values(come)) await sql.end({ timeout: 5 });
+    await programma.end({ timeout: 5 });
+  });
+
+  /** Il database deve rifiutare per permesso negato (42501), non per un altro errore. */
+  async function negato(ruolo: string, comando: string): Promise<void> {
+    const sql = come[ruolo];
+    if (!sql) throw new Error(`nessuna connessione per ${ruolo}`);
+    let codice: string | undefined = 'nessun errore';
+    try {
+      await sql.unsafe(comando);
+    } catch (e) {
+      codice = (e as { code?: string }).code;
+    }
+    expect(codice, `${ruolo}: ${comando}`).toBe('42501');
+  }
+
+  it('le connessioni di prova sono davvero quelle dei ruoli', async () => {
+    for (const [ruolo, sql] of Object.entries(come)) {
+      const [io] = await sql<{ sessione: string; corrente: string; super: string }[]>`
+        select session_user::text as sessione, current_user::text as corrente,
+               current_setting('is_superuser') as super`;
+      expect(io).toEqual({ sessione: ruolo, corrente: ruolo, super: 'off' });
+    }
+    // Controprova: ciò che è concesso funziona, quindi i rifiuti sotto non sono a vuoto.
+    expect(await come['crm_app']?.unsafe('select count(*) from crm.operatore')).toHaveLength(1);
+    expect(await come['crm_ops']?.unsafe('select count(*) from crm.sessione')).toHaveLength(1);
+  });
+
+  it('S-40: crm_app e crm_ops non leggono né scrivono i dati del programma', async () => {
+    for (const ruolo of ['crm_app', 'crm_ops']) {
+      for (const tabella of [
+        'tenant',
+        'sede',
+        'utente',
+        'membership',
+        'sessione',
+        'account_auth',
+        'verifica_auth',
+        'audit_log',
+        'audit_accessi',
+        'audit_catena',
+        'dati_legali_azienda',
+        'registrazione',
+        'file',
+      ]) {
+        await negato(ruolo, `select 1 from public.${tabella} limit 1`);
+      }
+      await negato(ruolo, `update public.tenant set stato = 'sospeso'`);
+      await negato(ruolo, `update public.tenant set piano = 'enterprise'`);
+      await negato(
+        ruolo,
+        `insert into public.audit_log (tenant_id, attore, azione, entita_tipo)
+         values ('${A}', 'sistema', 'prova', 'prova')`,
+      );
+      await negato(ruolo, `insert into public.audit_accessi (azione) values ('login')`);
+      // La coda dei lavori del programma.
+      await negato(ruolo, 'select 1 from pgboss.job limit 1');
+      // Niente oggetti propri: né tabelle temporanee né tabelle negli schemi.
+      await negato(ruolo, 'create temporary table prova_crm (x int)');
+      await negato(ruolo, 'create table crm.prova_crm (x int)');
+      await negato(ruolo, 'create table public.prova_crm (x int)');
+    }
+  });
+
+  it('S-42: il contesto di sessione, anche con l’utente di sistema, non dà nulla al CRM', async () => {
+    for (const ruolo of ['crm_app', 'crm_ops']) {
+      const sql = come[ruolo];
+      if (!sql) throw new Error('connessione mancante');
+      const tentativi = [
+        'select 1 from public.tenant limit 1',
+        'select 1 from public.audit_log limit 1',
+        'select * from public.tenant_da_elaborare()',
+        `select * from public.accessi_operatore('a@esempio.test', 10)`,
+        'select * from public.audit_catena_testa()',
+        'select public.spazio_file_tenant()',
+        'select * from public.audit_accessi_verifica()',
+      ];
+      for (const comando of tentativi) {
+        let codice: string | undefined = 'nessun errore';
+        try {
+          await sql.begin(async (tx) => {
+            await tx`select set_config('app.user_id', ${UTENTE_SISTEMA}, true),
+                            set_config('app.tenant_id', ${A}, true),
+                            set_config('app.sedi', '*', true)`;
+            await tx.unsafe(comando);
+          });
+        } catch (e) {
+          codice = (e as { code?: string }).code;
+        }
+        expect(codice, `${ruolo}: ${comando}`).toBe('42501');
+      }
+    }
+  });
+
+  it('S-02: il servizio non crea né cancella operatori e non crea collegamenti di attivazione', async () => {
+    const id = randomUUID();
+    await negato(
+      'crm_app',
+      `insert into crm.operatore (email, nome) values ('nuovo@esempio.test', 'Nuovo')`,
+    );
+    await negato('crm_app', 'delete from crm.operatore');
+    await negato('crm_app', `update crm.operatore set email = 'altra@esempio.test'`);
+    await negato('crm_app', `update crm.operatore set nome = 'Altro'`);
+    await negato('crm_app', 'update crm.operatore set disattivato_il = null');
+    await negato(
+      'crm_app',
+      `insert into crm.attivazione (operatore_id, scopo, token_hash, scade_il)
+       values ('${id}', 'attivazione', repeat('a', 64), now() + interval '1 hour')`,
+    );
+    await negato('crm_app', `update crm.attivazione set scade_il = now() + interval '1 year'`);
+    await negato('crm_app', `update crm.attivazione set token_hash = repeat('b', 64)`);
+    await negato('crm_app', 'delete from crm.attivazione');
+    // Della sessione il servizio non sposta la scadenza e non cambia titolare né token.
+    await negato('crm_app', `update crm.sessione set scade_il = now() + interval '1 year'`);
+    await negato('crm_app', `update crm.sessione set operatore_id = '${id}'`);
+    await negato('crm_app', `update crm.sessione set token_hash = repeat('c', 64)`);
+    await negato('crm_app', 'delete from crm.sessione');
+    // I comandi sul server non cancellano operatori e non toccano le sfide.
+    await negato('crm_ops', 'delete from crm.operatore');
+    await negato('crm_ops', 'select 1 from crm.sfida limit 1');
+    await negato('crm_ops', `update crm.sessione set scade_il = now() + interval '1 year'`);
+    await negato('crm_ops', 'delete from crm.sessione');
+  });
+
+  it('S-58: registro senza UPDATE, DELETE e TRUNCATE; la testa della catena non si tocca', async () => {
+    for (const ruolo of ['crm_app', 'crm_ops']) {
+      await negato(ruolo, `update crm.registro set azione = 'altra'`);
+      await negato(ruolo, 'delete from crm.registro');
+      await negato(ruolo, 'truncate crm.registro');
+      await negato(ruolo, 'select 1 from crm.registro_testa');
+      await negato(ruolo, `insert into crm.registro_testa (progressivo, hash) values (1, 'x')`);
+      await negato(ruolo, `update crm.registro_testa set hash = 'x'`);
+      await negato(ruolo, 'delete from crm.registro_testa');
+      // Le funzioni interne della catena non si chiamano da fuori.
+      await negato(ruolo, 'select crm.registro_hash(r) from crm.registro r');
+      await negato(ruolo, 'alter table crm.registro disable trigger all');
+      await negato(ruolo, 'drop trigger registro_immutabile on crm.registro');
+    }
+  });
+
+  it('i proprietari delle funzioni non leggono né il CRM né il programma', async () => {
+    for (const ruolo of ['crm_lettore', 'crm_scrittore']) {
+      await negato(ruolo, 'select 1 from crm.operatore limit 1');
+      await negato(ruolo, 'select 1 from crm.registro limit 1');
+      await negato(ruolo, 'select 1 from public.utente limit 1');
+      await negato(ruolo, 'select 1 from public.tenant limit 1');
+      await negato(ruolo, 'select 1 from public.audit_log limit 1');
+      await negato(ruolo, `update public.tenant set stato = 'sospeso'`);
+    }
+  });
+
+  it('S-41: il programma (app_user) non legge crm e non esegue le sue funzioni, in nessun contesto', async () => {
+    // Tabelle e funzioni del CRM elencate dal catalogo: quelle nuove sono provate da sole.
+    const tabelle = await admin<{ nome: string }[]>`
+      select n.nspname || '.' || c.relname as nome
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname like 'crm%' and c.relkind in ('r', 'p', 'v', 'm') order by 1`;
+    const funzioni = await admin<{ chiamata: string }[]>`
+      select n.nspname || '.' || p.proname || '(' || coalesce((
+               select string_agg('null::' || format_type(t, null), ', ' order by ord)
+               from unnest(p.proargtypes::oid[]) with ordinality as a(t, ord)), '') || ')'
+             as chiamata
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname like 'crm%' and p.prorettype <> 'pg_catalog.trigger'::regtype order by 1`;
+    expect(tabelle.length).toBeGreaterThanOrEqual(8);
+    expect(funzioni.length).toBeGreaterThanOrEqual(1);
+    const comandi = [
+      ...tabelle.map((t) => `select 1 from ${t.nome} limit 1`),
+      ...funzioni.map((f) => `select ${f.chiamata}`),
+      `insert into crm.registro (attore, azione) values ('operatore', 'prova.finta')`,
+      `insert into crm.operatore (email, nome) values ('intruso@esempio.test', 'Intruso')`,
+      `update crm.sessione set chiusa_il = now(), motivo_chiusura = 'comando'`,
+      'delete from crm.blocco_accesso',
+    ];
+    const contesti: { nome: string; imposta: (tx: postgres.TransactionSql) => Promise<unknown> }[] =
+      [
+        { nome: 'senza contesto', imposta: () => Promise.resolve() },
+        {
+          nome: 'utente di sistema',
+          imposta: (tx) => tx`select set_config('app.user_id', ${UTENTE_SISTEMA}, true)`,
+        },
+        {
+          nome: 'utente di sistema dentro un’azienda',
+          imposta: (tx) => tx`select set_config('app.user_id', ${UTENTE_SISTEMA}, true),
+                                   set_config('app.tenant_id', ${A}, true),
+                                   set_config('app.sedi', '*', true)`,
+        },
+        {
+          nome: 'amministratore di un’azienda',
+          imposta: (tx) => tx`select set_config('app.user_id', ${UTENTE_A}, true),
+                                   set_config('app.tenant_id', ${A}, true),
+                                   set_config('app.sedi', '*', true)`,
+        },
+      ];
+    for (const contesto of contesti) {
+      for (const comando of comandi) {
+        let codice: string | undefined = 'nessun errore';
+        try {
+          await programma.begin(async (tx) => {
+            await contesto.imposta(tx);
+            await tx.unsafe(comando);
+          });
+        } catch (e) {
+          codice = (e as { code?: string }).code;
+        }
+        expect(codice, `app_user, ${contesto.nome}: ${comando}`).toBe('42501');
+      }
+    }
+    // Il programma non può nemmeno fingersi una connessione del CRM.
+    let codice: string | undefined = 'nessun errore';
+    try {
+      await programma.unsafe('set session authorization crm_app');
+    } catch (e) {
+      codice = (e as { code?: string }).code;
+    }
+    expect(codice).toBe('42501');
+    codice = 'nessun errore';
+    try {
+      await programma.unsafe('set role crm_app');
+    } catch (e) {
+      codice = (e as { code?: string }).code;
+    }
+    expect(codice).toBe('42501');
+  });
+});
+// ── fine corsia B ──
