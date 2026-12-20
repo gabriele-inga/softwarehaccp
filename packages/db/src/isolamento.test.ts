@@ -536,7 +536,13 @@ describe('CRM interno: ruoli e permessi nel catalogo', () => {
     expect(effettivi['attivazione']?.[RUOLI_CRM.app]).not.toMatch(/^S?[IUD]/);
     // S-58: il registro si può solo allungare e la testa non la scrive nessuno.
     for (const r of RUOLI_CRM_CON_ACCESSO) {
-      expect(effettivi['registro']?.[r]).toBe('SI');
+      // Lettura e sola aggiunta; chi scrive non sceglie numero, ora e hash della riga.
+      const registro = effettivi['registro']?.[r] ?? '';
+      expect(registro, r).toMatch(/^S I\([a-z_,]+\)$/);
+      const inseribili = registro.slice(4, -1).split(',');
+      for (const riservata of ['id', 'progressivo', 'il', 'hash', 'hash_prec']) {
+        expect(inseribili, `${r}: ${riservata}`).not.toContain(riservata);
+      }
       expect(effettivi['registro_testa']?.[r]).toBe('');
     }
   });
