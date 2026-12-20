@@ -1,0 +1,70 @@
+/**
+ * F-343: errori del servizio del CRM. Corpo `{ errore: { codice, messaggio } }`, senza dettagli
+ * interni: niente tracce, testo SQL, percorsi; il 404 non ripete il percorso (S-31).
+ */
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
+import { ErroreOccupato } from './password.js';
+
+/** Errore previsto: il gestore lo traduce nel formato comune. */
+export class ErroreCrm extends Error {
+  constructor(
+    readonly stato: number,
+    readonly codice: string,
+    messaggio: string,
+    /** Solo per i 429: secondi da aspettare (`Retry-After`). */
+    readonly riprovaTraSecondi?: number,
+  ) {
+    super(messaggio);
+    this.name = 'ErroreCrm';
+  }
+}
+
+/** Dati che non rispettano lo schema della rotta. */
+export class ErroreValidazione extends Error {
+  constructor() {
+    super('Dati non validi');
+    this.name = 'ErroreValidazione';
+  }
+}
+
+export const nonAutenticato = () => new ErroreCrm(401, 'NON_AUTENTICATO', 'Accesso richiesto');
+export const troppiTentativi = (secondi: number) =>
+  new ErroreCrm(429, 'TROPPI_TENTATIVI', 'Troppi tentativi: riprova più tardi', secondi);
+
+export function inviaErrore(
+  reply: FastifyReply,
+  stato: number,
+  codice: string,
+  messaggio: string,
+): FastifyReply {
+  return reply.code(stato).send({ errore: { codice, messaggio } });
+}
+
+export function gestoreNonTrovato(_req: FastifyRequest, reply: FastifyReply): FastifyReply {
+  return inviaErrore(reply, 404, 'NON_TROVATO', 'Risorsa non trovata');
+}
+
+export function gestoreErrori(
+  errore: FastifyError,
+  req: FastifyRequest,
+  reply: FastifyReply,
+): FastifyReply {
+  if (errore instanceof ErroreCrm) {
+    if (errore.riprovaTraSecondi !== undefined) {
+      reply.header('retry-after', String(errore.riprovaTraSecondi));
+    }
+    return inviaErrore(reply, errore.stato, errore.codice, errore.message);
+  }
+  if (errore instanceof ErroreValidazione) {
+    return inviaErrore(reply, 400, 'VALIDAZIONE', errore.message);
+  }
+  if (errore instanceof ErroreOccupato) {
+    reply.header('retry-after', '2');
+    return inviaErrore(reply, 503, 'OCCUPATO', 'Servizio occupato: riprova tra poco');
+  }
+  if (errore.statusCode !== undefined && errore.statusCode >= 400 && errore.statusCode < 500) {
+    return inviaErrore(reply, errore.statusCode, 'RICHIESTA_NON_VALIDA', 'Richiesta non valida');
+  }
+  req.log.error({ err: errore }, 'errore imprevisto');
+  return inviaErrore(reply, 500, 'ERRORE_INTERNO', 'Si è verificato un errore imprevisto');
+}

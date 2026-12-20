@@ -38,3 +38,4 @@ export {
   type SedeCrm,
   type UtilizzoAziendaCrm,
 } from './lettura.js';
+export { creaConnessioneCrm, verificaRuoloCrm, type OpzioniConnessioneCrm } from './connessione.js';

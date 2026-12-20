@@ -1,0 +1,58 @@
+/**
+ * F-343: scrittura nel registro del CRM dal servizio (docs/12-crm.md §3.4, S-56, S-57, S-60).
+ * Va chiamata nella stessa transazione dell'azione: se la riga non si scrive, l'azione fallisce.
+ * Nei dettagli mai password, codici, token, collegamenti, né il testo digitato come email.
+ */
+import { crm } from '@haccp/db';
+import type { FastifyRequest } from 'fastify';
+import type postgres from 'postgres';
+import type { Sql } from './contesto.js';
+
+export interface VoceServizio {
+  azione: string;
+  esito?: crm.EsitoRegistroCrm;
+  /** Vuoto ⇒ riga di sistema (per esempio un accesso fallito con un'email che non esiste). */
+  operatoreId?: string | null;
+  aziendaId?: string | null;
+  dettagli?: Record<string, postgres.JSONValue>;
+}
+
+/** Riga legata a una richiesta: indirizzo, browser e identificativo della richiesta. */
+export function registra(sql: Sql, req: FastifyRequest, voce: VoceServizio): Promise<number> {
+  const ua = req.headers['user-agent'];
+  return crm.scriviRegistroCrm(sql, {
+    attore: voce.operatoreId ? 'operatore' : 'sistema',
+    azione: voce.azione,
+    esito: voce.esito ?? 'ok',
+    operatoreId: voce.operatoreId ?? null,
+    aziendaId: voce.aziendaId ?? null,
+    dettagli: voce.dettagli ?? {},
+    ip: req.ip.slice(0, 64),
+    userAgent: typeof ua === 'string' ? ua : null,
+    requestId: req.id.slice(0, 64),
+  });
+}
+
+/**
+ * Letture ripetute (S-56): la stessa lettura — stessa sessione, stessa rotta, stessi parametri —
+ * entro 5 minuti non aggiunge un'altra riga. Vale solo per le letture.
+ */
+export class LettureRecenti {
+  private readonly viste = new Map<string, number>();
+  private static readonly FINESTRA_MS = 5 * 60_000;
+
+  /** `true` se questa lettura va registrata (e da ora conta come vista). */
+  daRegistrare(sessioneId: string, rotta: string, parametri: unknown, adesso: Date): boolean {
+    const ora = adesso.getTime();
+    const chiave = `${sessioneId}\n${rotta}\n${JSON.stringify(parametri ?? null)}`;
+    const ultima = this.viste.get(chiave);
+    if (ultima !== undefined && ora - ultima < LettureRecenti.FINESTRA_MS) return false;
+    if (this.viste.size > 5_000) {
+      for (const [k, t] of this.viste) {
+        if (ora - t >= LettureRecenti.FINESTRA_MS) this.viste.delete(k);
+      }
+    }
+    this.viste.set(chiave, ora);
+    return true;
+  }
+}

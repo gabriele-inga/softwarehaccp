@@ -470,6 +470,8 @@ Regole comuni:
 
 ---
 
+**Precisazioni nate con il servizio (F-343).** «Resta dentro» è `POST /api/sessione/rinnova` (204, registrato come `sessione.rinnovata`): è l'unica richiesta senza azione dell'operatore che rinnova l'inattività. Il corpo d'errore è `{ errore: { codice, messaggio } }`; oltre ai codici già detti esistono `COLLEGAMENTO_NON_VALIDO` (404), `PASSWORD_NON_ACCETTATA` (400), `NIENTE_DA_CONFERMARE` (409), `OCCUPATO` (503 con `Retry-After`, tetto alle verifiche contemporanee), `HOST_NON_AMMESSO` (400), `RICHIESTA_NON_AMMESSA` (403). `crm:sblocca` toglie tutti i blocchi in corso, senza `--email`: il ruolo dei comandi non conosce il segreto con cui si calcola la chiave del blocco. Dopo una password sbagliata al primo passo, il codice sbagliato del secondo passo non si conta una seconda volta.
+
 ## 5. Cambio di stato, piano ed eccezioni
 
 ### 5.1 Funzioni di `crm_azioni`
@@ -815,7 +817,7 @@ Backup: `pg_dump` dell'intero database comprende già gli schemi nuovi. Il file 
 
 ### 7.5 Demo sul PC (S-71, S-72)
 
-`pnpm crm:demo` → `demo/crm.ts`. **Il servizio non contiene codice di prova**: tutto ciò che è «da demo» sta nello script.
+`pnpm crm:demo` → `demo/crm.ts`. L'operatore di prova non si attiva da solo: lo script stampa il collegamento di attivazione; con `--attiva` lo attiva e stampa le credenziali, e `pnpm crm:demo:codice` stampa il codice a 6 cifre del momento. `--sviluppo` serve le pagine con Vite. **Il servizio non contiene codice di prova**: tutto ciò che è «da demo» sta nello script.
 
 1. Avvia l'ambiente di `pnpm demo` (`avviaAmbiente`: PostgreSQL embedded, migrazioni, api, worker, web, dati di esempio). Rifiuta di partire con `NODE_ENV=production` o se l'indirizzo del database non è locale.
 2. Con il superutente **locale** dà una password casuale a `crm_app` e `crm_ops`, poi avvia il servizio del CRM con le variabili normali.

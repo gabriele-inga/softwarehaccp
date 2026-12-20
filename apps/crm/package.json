@@ -4,8 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "tsx src/server/main.ts",
+    "dev:servizio": "tsx watch src/server/main.ts",
+    "dev:web": "vite",
+    "build": "vite build",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "crm:operatore-crea": "tsx scripts/operatore-crea.ts",
+    "crm:operatore-disattiva": "tsx scripts/operatore-disattiva.ts",
+    "crm:password-azzera": "tsx scripts/password-azzera.ts",
+    "crm:secondo-fattore-azzera": "tsx scripts/secondo-fattore-azzera.ts",
+    "crm:sessioni-chiudi": "tsx scripts/sessioni-chiudi.ts",
+    "crm:sblocca": "tsx scripts/sblocca.ts",
+    "crm:accessi": "tsx scripts/accessi.ts",
+    "crm:registro-verifica": "tsx scripts/registro-verifica.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.6",

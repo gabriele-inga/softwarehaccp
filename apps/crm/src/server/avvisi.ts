@@ -1,0 +1,127 @@
+/**
+ * F-343: email di avviso a tutti i titolari (docs/12-crm.md §6.8, S-22, S-69). Solo testo: chi,
+ * quando (ora di Roma), che cosa. Nessun collegamento, segreto, indirizzo o dato dei clienti.
+ * L'invio parte dopo la risposta, con tre tentativi; l'esito va nel registro. Se l'email non
+ * parte l'azione riesce comunque. Il CRM spedisce da sé: non usa la coda del programma.
+ */
+import { crm } from '@haccp/db';
+import nodemailer from 'nodemailer';
+import { setTimeout as attendi } from 'node:timers/promises';
+import type postgres from 'postgres';
+import { TETTO_AVVISI_BLOCCO, type Limitatore } from './limiti.js';
+import type { Orologio } from './orologio.js';
+
+export interface Messaggio {
+  a: string[];
+  oggetto: string;
+  testo: string;
+}
+/** Spedisce un messaggio, o lancia. */
+export type Postino = (m: Messaggio) => Promise<void>;
+
+/** Postino SMTP (`SMTP_URL`). */
+export function postinoSmtp(smtpUrl: string, mittente: string): Postino {
+  const trasporto = nodemailer.createTransport(smtpUrl);
+  return async (m) => {
+    await trasporto.sendMail({ from: mittente, to: m.a, subject: m.oggetto, text: m.testo });
+  };
+}
+
+export const TIPI_AVVISO = {
+  accesso: 'Nuovo accesso al CRM',
+  blocco: 'Accesso al CRM bloccato per troppi tentativi',
+  recupero: 'Usato un codice di recupero del CRM',
+  password: 'Password del CRM cambiata',
+  secondo_fattore: 'Secondo fattore del CRM cambiato',
+  codici: 'Codici di recupero del CRM rigenerati',
+  attivazione: 'Account del CRM attivato',
+  comando: 'Comando di gestione del CRM eseguito sul server',
+} as const;
+export type TipoAvviso = keyof typeof TIPI_AVVISO;
+
+export interface DatiAvviso {
+  /** Nome dell'operatore (mai l'email). */
+  nome?: string | undefined;
+  /** Per i comandi: quale comando. */
+  cosa?: string | undefined;
+  /** Sessione nata con l'accesso: serve alla pagina per dire che l'avviso non è partito. */
+  sessioneId?: string | undefined;
+}
+
+const ora = (d: Date): string =>
+  d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' });
+
+export function componi(tipo: TipoAvviso, dati: DatiAvviso, quando: Date, a: string[]): Messaggio {
+  const righe = [`${TIPI_AVVISO[tipo]}.`, '', `Quando: ${ora(quando)} (ora di Roma)`];
+  if (dati.nome) righe.push(`Chi: ${dati.nome}`);
+  if (dati.cosa) righe.push(`Che cosa: ${dati.cosa}`);
+  righe.push('', 'Se non sei stato tu, avvisa subito l’altro titolare.');
+  return { a, oggetto: TIPI_AVVISO[tipo], testo: righe.join('\n') };
+}
+
+export interface OpzioniAvvisi {
+  sql: postgres.Sql;
+  /** Chi scrive l'esito nel registro: `sistema` dal servizio, `comando` dai comandi. */
+  attore: 'sistema' | 'comando';
+  postino: Postino | null;
+  destinatari: string[];
+  orologio: Orologio;
+  limitatore: Limitatore;
+  /** Attese tra i tentativi, in millisecondi (nelle prove: zero). */
+  attese?: number[];
+  suErrore?: (e: unknown) => void;
+}
+
+export class Avvisi {
+  private readonly inCorso = new Set<Promise<void>>();
+
+  constructor(private readonly o: OpzioniAvvisi) {}
+
+  /** Mette in partenza l'avviso e torna subito. */
+  invia(tipo: TipoAvviso, dati: DatiAvviso = {}): void {
+    // Avvisi di blocco: tetto orario complessivo, qualunque sia l'account (C-10).
+    if (
+      tipo === 'blocco' &&
+      this.o.limitatore.consuma('avvisi:blocco', TETTO_AVVISI_BLOCCO) !== null
+    ) {
+      return;
+    }
+    const lavoro = this.spedisci(tipo, dati).catch((e: unknown) => this.o.suErrore?.(e));
+    this.inCorso.add(lavoro);
+    void lavoro.finally(() => this.inCorso.delete(lavoro));
+  }
+
+  /** Aspetta gli invii in corso (prove, chiusura del servizio, fine di un comando). */
+  async finiti(): Promise<void> {
+    while (this.inCorso.size > 0) await Promise.all([...this.inCorso]);
+  }
+
+  private async spedisci(tipo: TipoAvviso, dati: DatiAvviso): Promise<void> {
+    const messaggio = componi(tipo, dati, this.o.orologio(), this.o.destinatari);
+    const attese = this.o.attese ?? [1_000, 5_000];
+    let inviato = false;
+    let tentativi = 0;
+    if (this.o.postino && this.o.destinatari.length > 0) {
+      for (; tentativi < attese.length + 1 && !inviato; tentativi++) {
+        if (tentativi > 0) await attendi(attese[tentativi - 1] ?? 0);
+        try {
+          await this.o.postino(messaggio);
+          inviato = true;
+        } catch (e) {
+          this.o.suErrore?.(e);
+        }
+      }
+    }
+    await crm.scriviRegistroCrm(this.o.sql, {
+      attore: this.o.attore,
+      azione: inviato ? 'avviso.inviato' : 'avviso.fallito',
+      esito: inviato ? 'ok' : 'errore',
+      dettagli: {
+        tipo,
+        destinatari: this.o.destinatari.length,
+        tentativi,
+        ...(dati.sessioneId ? { sessione: dati.sessioneId } : {}),
+      },
+    });
+  }
+}
