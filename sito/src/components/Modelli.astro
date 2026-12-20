@@ -1,7 +1,7 @@
 ---
 // Computer e telefono dell'apertura: due modelli 3D fatti solo di CSS, con dentro le schermate vere.
 // Seguono di pochi gradi il cursore; su telefono, lo scorrimento. Senza JavaScript o con «meno movimento»
-// restano fermi nella posa di riposo. Le misure dipendono tutte da --scena: nessuna dall'immagine.
+// restano fermi nella posa di riposo. Sugli schermi stretti si vede solo il telefono. Le misure dipendono tutte da --scena: nessuna dall'immagine.
 import { Picture } from 'astro:assets';
 import cruscotto from '@/schermate/vere/cruscotto.webp';
 import telefono from '@/schermate/vere/telefono.webp';
@@ -21,16 +21,19 @@ import { apertura } from '@/content/apertura.ts';
           formats={['avif', 'webp']}
           fallbackFormat="webp"
           widths={[480, 640, 960, 1280, 1700]}
-          sizes="(min-width: 1280px) 852px, (min-width: 40em) 70vw, 86vw"
+          sizes="(min-width: 1280px) 852px, 70vw"
           quality={72}
-          loading="eager"
+          loading="lazy"
           alt={apertura.alt.cruscotto}
         />
       </div>
       <div class="base">
         <span class="tastiera"></span>
         <span class="tocco"></span>
-        <span class="fronte"></span>
+        <span class="strato"></span>
+        <span class="strato"></span>
+        <span class="strato"></span>
+        <span class="strato"></span>
       </div>
     </div>
     <span class="ombra"></span>
@@ -39,8 +42,8 @@ import { apertura } from '@/content/apertura.ts';
         src={telefono}
         formats={['avif', 'webp']}
         fallbackFormat="webp"
-        widths={[240, 360, 480, 720]}
-        sizes="(min-width: 1280px) 245px, (min-width: 40em) max(20vw, 180px), 224px"
+        widths={[240, 360, 480, 560, 820]}
+        sizes="(min-width: 1280px) 245px, (min-width: 40em) max(20vw, 180px), 272px"
         quality={72}
         loading="eager"
         alt={apertura.alt.telefono}
@@ -217,7 +220,7 @@ import { apertura } from '@/content/apertura.ts';
     inset: -4% -5% -10%;
     border-radius: 12%;
     background: radial-gradient(closest-side, var(--ombra-appoggio) 55%, transparent);
-    transform: translateZ(calc(var(--l) * -0.016));
+    transform: translateZ(calc(var(--l) * -0.018));
   }
 
   .tastiera {
@@ -238,16 +241,32 @@ import { apertura } from '@/content/apertura.ts';
     box-shadow: inset 0 0 0 1px var(--metallo-scuro);
   }
 
-  .fronte {
+  /* spessore della base: quattro strati uguali alla base, uno sotto l'altro. Seguono gli angoli arrotondati,
+     così tra piano e bordo non resta nessun vuoto. */
+  .strato {
     position: absolute;
-    top: 100%;
-    left: 0;
-    width: 100%;
-    height: calc(var(--l) * 0.016);
-    border-radius: 0 0 calc(var(--l) * 0.012) calc(var(--l) * 0.012);
-    background: linear-gradient(180deg, var(--metallo-scuro), var(--metallo-ombra));
-    transform: rotateX(-90deg);
-    transform-origin: top;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--metallo-scuro);
+    transform: translateZ(calc(var(--l) * -0.004 * var(--n)));
+  }
+
+  .strato:nth-last-child(4) {
+    --n: 1;
+  }
+
+  .strato:nth-last-child(3) {
+    --n: 2;
+  }
+
+  .strato:nth-last-child(2) {
+    --n: 3;
+    background: var(--metallo-ombra);
+  }
+
+  .strato:nth-last-child(1) {
+    --n: 4;
+    background: var(--metallo-ombra);
   }
 
   /* —— telefono: in piedi davanti al computer, più vicino a chi guarda —— */
@@ -280,28 +299,26 @@ import { apertura } from '@/content/apertura.ts';
     transform-origin: bottom;
   }
 
-  /* —— schermi stretti: il computer sopra, a tutta larghezza; il telefono sotto, in primo piano e leggibile,
-     gli sale appena sulla tastiera —— */
+  /* —— schermi stretti: solo il telefono, grande abbastanza da leggere la schermata. Il computer non c'è
+     e la sua immagine, che è «lazy», non viene nemmeno scaricata —— */
   @container lastra (width < 40em) {
     .scena {
-      --l: var(--scena);
-      --t: min(var(--scena) * 0.72, 224px);
-      /* davanti anche al bordo della tastiera, che altrimenti lo taglierebbe */
-      --avanti: calc(var(--l) * 0.56);
-      height: calc(var(--l) * 0.61 + var(--t) * 2.25);
+      --t: min(var(--scena) - 48px, 272px);
+      --avanti: 0px;
+      height: calc(var(--t) * 2.3);
     }
 
     .computer {
-      left: 0;
+      display: none;
     }
 
     .telefono {
-      right: 2%;
+      right: calc(50% - var(--t) / 2);
       bottom: calc(var(--t) * 0.1);
     }
 
     .ombra {
-      right: calc(2% - var(--t) * 0.25);
+      right: calc(50% - var(--t) * 0.75);
       bottom: calc(var(--t) * 0.1);
     }
   }
