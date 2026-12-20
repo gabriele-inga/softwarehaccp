@@ -6,7 +6,7 @@ import { componiEmail } from './modelli.js';
 
 export interface OpzioniEmail {
   trasporto: Pick<Transporter, 'sendMail'>;
-  /** Mittente, es. `Registri HACCP <noreply@esempio.it>`. */
+  /** Mittente, es. `veloCCP <noreply@esempio.it>`. */
   mittente: string;
   /** Origine pubblica dell'app, per i link (`AUTH_BASE_URL`). */
   urlBase: string;

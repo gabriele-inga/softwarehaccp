@@ -76,7 +76,7 @@ export interface Etichetta {
 export async function pdfEtichette(etichette: readonly Etichetta[], sede: string) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Etichette QR - ${sede}`);
-  pdf.setCreator('Registri HACCP');
+  pdf.setCreator('veloCCP');
   const grassetto = await pdf.embedFont(StandardFonts.HelveticaBold);
   const normale = await pdf.embedFont(StandardFonts.Helvetica);
   const larghezzaCella = (A4.larghezza - 2 * MARGINE) / COLONNE;

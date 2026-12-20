@@ -9,7 +9,7 @@ describe('email di sviluppo nel terminale (F-133)', () => {
     const token = 'abcdefghijklmnopqrstuvwxyz0123456789';
     const email = componiEmail('verifica_email', { token }, 'http://localhost:5173');
     const info = (await trasporto.sendMail({
-      from: 'Registri HACCP <noreply@localhost>',
+      from: 'veloCCP <noreply@localhost>',
       to: 'anna@esempio.it',
       subject: email.oggetto,
       text: email.testo,

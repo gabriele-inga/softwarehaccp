@@ -157,7 +157,7 @@ export function leggiConfigWorker(
     ...(e.ANCORAGGIO_AUDIT_DIR === undefined ? {} : { ancoraggioCartella: e.ANCORAGGIO_AUDIT_DIR }),
     email: {
       smtpUrl: e.SMTP_URL ?? SMTP_CONSOLE,
-      mittente: e.EMAIL_MITTENTE ?? 'Registri HACCP <noreply@localhost>',
+      mittente: e.EMAIL_MITTENTE ?? 'veloCCP <noreply@localhost>',
       urlBase: e.AUTH_BASE_URL ?? 'http://localhost:5173',
       ...(e.OPERATORE_EMAIL === undefined ? {} : { operatore: e.OPERATORE_EMAIL }),
     },

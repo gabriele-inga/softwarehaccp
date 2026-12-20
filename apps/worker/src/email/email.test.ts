@@ -101,7 +101,7 @@ beforeAll(async () => {
   admin = postgres(u.toString(), { max: 1, onnotice: () => undefined });
   const json = createTransport({ jsonTransport: true });
   const job = jobEmail({
-    mittente: 'Registri HACCP <noreply@esempio.it>',
+    mittente: 'veloCCP <noreply@esempio.it>',
     urlBase: URL_BASE,
     trasporto: {
       sendMail: async (m) => {

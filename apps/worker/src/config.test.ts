@@ -7,7 +7,7 @@ describe('leggiConfigWorker', () => {
       puliziaAuthGiorni: 30,
       email: {
         smtpUrl: 'console://',
-        mittente: 'Registri HACCP <noreply@localhost>',
+        mittente: 'veloCCP <noreply@localhost>',
         urlBase: 'http://localhost:5173',
       },
       storage: { tipo: 'locale', cartella: undefined },
@@ -56,7 +56,7 @@ describe('leggiConfigWorker', () => {
   it('legge la configurazione email e rifiuta URL SMTP non validi', () => {
     const env = {
       SMTP_URL: 'smtps://utente:segreto@smtp.esempio.it:465',
-      EMAIL_MITTENTE: 'Registri HACCP <noreply@esempio.it>',
+      EMAIL_MITTENTE: 'veloCCP <noreply@esempio.it>',
       AUTH_BASE_URL: 'https://app.esempio.it',
     };
     expect(leggiConfigWorker(env).email).toEqual({

@@ -72,7 +72,7 @@ beforeAll(async () => {
   cartella = await mkdtemp(join(tmpdir(), 'haccp-allarmi-'));
   const json = createTransport({ jsonTransport: true });
   const email = jobEmail({
-    mittente: 'Registri HACCP <noreply@esempio.it>',
+    mittente: 'veloCCP <noreply@esempio.it>',
     urlBase: 'https://app.esempio.it',
     operatore: OPERATORE,
     trasporto: {

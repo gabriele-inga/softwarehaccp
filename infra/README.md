@@ -55,7 +55,7 @@ alternativa passali già al primo giro:
 
 ```bash
 sudo URL_PUBBLICO=https://registri.esempio.it SMTP_URL='smtps://utente:password@smtp.esempio.it:465' \
-  EMAIL_MITTENTE='Registri HACCP <noreply@esempio.it>' OPERATORE_EMAIL=operatore@esempio.it \
+  EMAIL_MITTENTE='veloCCP <noreply@esempio.it>' OPERATORE_EMAIL=operatore@esempio.it \
   infra/vps/installa.sh
 ```
 
