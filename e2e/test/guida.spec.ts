@@ -48,3 +48,62 @@ test('Sul telefono la guida occupa lo schermo senza scorrere di lato', async ({ 
   ]);
   expect(larghezze[0]).toBeLessThanOrEqual(larghezze[1] ?? 0);
 });
+
+test('F-292: dal nome di una pagina in un passo si apre la pagina e la guida resta accanto', async ({
+  page,
+}) => {
+  await page.goto('/accedi');
+  await page.getByLabel('Email').fill('ahmed@esempio.it');
+  await page.getByLabel('Password').fill(datiDemo().password);
+  await page.getByRole('button', { name: 'Accedi' }).click();
+  await page.waitForURL(/\/t\//);
+  const azienda = `/t/${datiDemo().tenantId}`;
+  await page.goto(`${azienda}/registri?finestra=guida&argomento=oggi-controlli`);
+  const finestra = page.getByRole('dialog', { name: 'Guida' });
+  await finestra.locator('ol').getByRole('link', { name: 'Controlli di oggi' }).first().click();
+  await expect(finestra).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`${azienda}/oggi$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'Controlli di oggi' })).toBeVisible();
+
+  const senzaScorrereDiLato = async () => {
+    const [tutto, visibile] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ]);
+    expect(tutto).toBeLessThanOrEqual(visibile ?? 0);
+  };
+  const largo = (page.viewportSize()?.width ?? 0) >= 1280;
+  if (largo) {
+    // Computer: la guida è una colonna a destra, sul passo da cui si è partiti.
+    const pannello = page.getByRole('complementary', { name: 'Guida accanto al programma' });
+    await expect(pannello.getByRole('heading', { name: 'Controlli di oggi' })).toBeVisible();
+    await expect(pannello.locator('li[aria-current="step"]')).toContainText('Sei a questo passo');
+    // Resta cambiando pagina, e l'elenco torna a righe invece di una tabella stretta.
+    await page.getByTestId('sidebar').getByRole('link', { name: 'Registri', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Registri' })).toBeVisible();
+    await expect(pannello).toBeVisible();
+    await expect(page.getByRole('main').getByRole('table')).toHaveCount(0);
+    await senzaScorrereDiLato();
+    await pannello.getByRole('link', { name: 'Apri a tutta pagina' }).click();
+    await expect(finestra.getByRole('heading', { name: 'Controlli di oggi' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(finestra).toBeHidden();
+    await pannello.getByRole('button', { name: 'Chiudi la guida' }).click();
+    await expect(pannello).toBeHidden();
+    await expect(page.getByRole('main').getByRole('table')).toBeVisible();
+  } else {
+    // Telefono: una barra fissa riporta alla guida, sullo stesso passo.
+    const barra = page.getByRole('region', { name: 'Guida accanto al programma' });
+    await expect(barra).toBeInViewport();
+    await senzaScorrereDiLato();
+    await page.getByTestId('barra-inferiore').getByRole('link', { name: 'Registri' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Registri' })).toBeVisible();
+    await barra.getByRole('link', { name: /Torna alla guida/ }).click();
+    await expect(finestra.locator('li[aria-current="step"]')).toBeInViewport();
+    await finestra.getByRole('button', { name: 'Chiudi' }).click();
+    await expect(finestra).toBeHidden();
+    await expect(barra).toBeVisible();
+    await barra.getByRole('button', { name: 'Chiudi la guida' }).click();
+    await expect(barra).toBeHidden();
+  }
+});

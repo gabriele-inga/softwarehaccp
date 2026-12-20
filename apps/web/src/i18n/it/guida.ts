@@ -19,6 +19,14 @@ export const testiGuida = {
     precedente: 'Precedente: {{titolo}}',
     successivo: 'Successivo: {{titolo}}',
     altriArgomenti: 'Altri argomenti',
+    comeSiSegue:
+      'I nomi sottolineati aprono quella pagina del programma. La guida resta con te: sul computer accanto alla pagina, sul telefono dietro il pulsante «Torna alla guida».',
+    seiQui: 'Sei a questo passo',
+    tornaAllaGuida: 'Torna alla guida',
+    chiudiGuida: 'Chiudi la guida',
+    chiudi: 'Chiudi',
+    tuttaPagina: 'Apri a tutta pagina',
+    accanto: 'Guida accanto al programma',
     nota: 'La guida spiega come usare il programma. Limiti, frequenze e scelte sull’autocontrollo li decide l’azienda con il proprio consulente.',
   },
 } as const;

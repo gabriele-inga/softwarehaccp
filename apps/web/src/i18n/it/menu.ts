@@ -32,6 +32,13 @@ export const testiMenu = {
     spazioQuota: 'Usato il {{quota}} % dello spazio del piano.',
     spazioQuotaMinima: 'Usato meno dell’1 % dello spazio del piano.',
     schede: 'Pagine di {{voce}}',
+    // F-294: menu laterale compresso (solo icone) su computer.
+    compresso: {
+      comprimi: 'Comprimi il menu',
+      apri: 'Apri il menu',
+      azienda: 'Azienda attiva: {{nome}}. Apri il menu',
+      cambiaAzienda: 'Apri il menu per cambiare azienda o sede.',
+    },
     sezioni: {
       oggi: 'Oggi',
       produzione: 'Produzione e lotti',
