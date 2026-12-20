@@ -338,6 +338,8 @@ Indici di `crm.riepilogo_azienda`: `(stato)`, `(indicatore)`, `(ultimo_accesso)`
 
 Il limite di 15 secondi per query e di 10 connessioni di `crm_app` impedisce che un calcolo pesante fermi il programma (S-38). Se un calcolo fallisce o è più vecchio di 2 ore, l'API lo dice (`riepilogoVecchio: true`) e la pagina lo mostra (scenario E12 delle prove). Lo stesso calcolo si lancia a mano con il comando `crm:riepiloghi-ricalcola`, che serve anche alle prove.
 
+**Precisazioni nate con la migrazione `crm_lavoro`.** `crm.nota` e `crm.promemoria` hanno `chiave_invio`, unica per autore, contro il doppio invio. `crm.etichetta` ha `creato_il`. `crm.calcolo.esito` vale `in_corso`, `ok` o `errore`. `crm.riepilogo_azienda.iscritta_il` è una data senza ora. Un promemoria `completato` ha sempre `completato_il` e `completato_da`. I riepiloghi (`crm.riepilogo_azienda`, `crm.utilizzo_giornaliero`) sono copie e spariscono con l'azienda; le tabelle di lavoro la trattengono. `crm.pulizia()` svuota i campi provvisori dei collegamenti scaduti e cancella sessioni, sfide e collegamenti finiti da più di 30 giorni; non tocca mai il registro. Le sole chiavi esterne da `crm` verso il programma sono `azienda_id → tenant`.
+
 ### 3.5 Permessi sulle tabelle `crm` (`GRANT_ATTESI_CRM`)
 
 S = `SELECT`, I = `INSERT`, U = `UPDATE`, D = `DELETE`. Tra parentesi le sole colonne aggiornabili.

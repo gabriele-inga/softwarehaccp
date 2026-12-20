@@ -22,6 +22,16 @@ export const SCHEMI_CRM: Record<string, readonly string[]> = {
  * alfabetico. Stringa vuota = nessun permesso.
  */
 export const GRANT_ATTESI_CRM: Record<string, Record<RuoloCrmConAccesso, string>> = {
+  // Lavoro commerciale e riepiloghi: solo il servizio. I comandi sul server non li vedono.
+  azienda_etichetta: { crm_app: 'SIUD', crm_ops: '' },
+  azienda_scheda: { crm_app: 'SIU', crm_ops: '' },
+  calcolo: { crm_app: 'SIU', crm_ops: '' },
+  etichetta: { crm_app: 'SIUD', crm_ops: '' },
+  nota: { crm_app: 'SIU', crm_ops: '' },
+  promemoria: { crm_app: 'SIU', crm_ops: '' },
+  referente: { crm_app: 'SIU', crm_ops: '' },
+  riepilogo_azienda: { crm_app: 'SIU', crm_ops: '' },
+  utilizzo_giornaliero: { crm_app: 'SIUD', crm_ops: '' },
   attivazione: {
     crm_app:
       'S U(annullato_il,password_hash_provvisorio,tentativi,totp_segreto_provvisorio,usato_il)',
@@ -54,6 +64,7 @@ export const SEQUENZE_CRM: Record<string, readonly string[]> = {
  * direttamente.
  */
 export const FUNZIONI_CRM: Record<string, readonly string[]> = {
+  'crm.pulizia()': [RUOLI_CRM.app],
   'crm.registro_catena()': [],
   'crm.registro_hash(crm.registro)': [],
   'crm.registro_immutabile()': [],
@@ -70,4 +81,19 @@ export const COLONNE_IMPRONTA_CRM: Record<string, readonly string[]> = {
   codice_recupero: ['codice_hash'],
   sessione: ['token_hash', 'user_agent_hash'],
   sfida: ['token_hash'],
+};
+
+/**
+ * Chiavi esterne che dallo schema `crm` puntano al programma: solo `azienda_id` verso
+ * `public.tenant`. Mai verso utenti, appartenenze o sessioni del programma (S-03); il registro
+ * non ne ha, così resta anche se un'azienda viene cancellata.
+ */
+export const CHIAVI_ESTERNE_VERSO_PROGRAMMA_CRM: Record<string, string> = {
+  azienda_etichetta: 'azienda_id → public.tenant',
+  azienda_scheda: 'azienda_id → public.tenant',
+  nota: 'azienda_id → public.tenant',
+  promemoria: 'azienda_id → public.tenant',
+  referente: 'azienda_id → public.tenant',
+  riepilogo_azienda: 'azienda_id → public.tenant',
+  utilizzo_giornaliero: 'azienda_id → public.tenant',
 };

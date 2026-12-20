@@ -1436,6 +1436,13 @@
       "when": 1797792367072,
       "tag": "0204_crm_accesso",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1797793248815,
+      "tag": "0205_crm_lavoro",
+      "breakpoints": true
     }
   ]
 }
