@@ -23,6 +23,8 @@ export interface ProprietaSuggerimento {
   titolo: ReactNode;
   /** Una riga che dice che cosa succede; è anche la descrizione del pulsante per chi non vede. */
   testo?: ReactNode;
+  /** Dove compare: sotto il pulsante (predefinito) o a destra, per le colonne di icone (F-294). */
+  lato?: 'sotto' | 'destra';
   /** Un solo elemento (pulsante o collegamento) che accetta gli eventi e `aria-describedby`. */
   children: ReactElement;
 }
@@ -42,7 +44,7 @@ function focusDaTastiera(elemento: Element): boolean {
  * spiegazione è nel documento anche da chiusa (`aria-describedby`), così i lettori di schermo
  * la dicono subito e non dopo l'attesa.
  */
-export function Suggerimento({ titolo, testo, children }: ProprietaSuggerimento) {
+export function Suggerimento({ titolo, testo, lato = 'sotto', children }: ProprietaSuggerimento) {
   const id = useId();
   const [ancora, setAncora] = useState<HTMLElement | null>(null);
   const bolla = useRef<HTMLSpanElement>(null);
@@ -70,7 +72,7 @@ export function Suggerimento({ titolo, testo, children }: ProprietaSuggerimento)
     const el = bolla.current;
     if (!el || !ancora) return;
     if (haTopLayer()) el.showPopover();
-    posiziona(el, ancora, 'centro');
+    posiziona(el, ancora, lato === 'destra' ? 'lato' : 'centro');
     const suTasto = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setAncora(null);
     };
@@ -86,7 +88,7 @@ export function Suggerimento({ titolo, testo, children }: ProprietaSuggerimento)
       window.removeEventListener('resize', suMovimento);
       if (haTopLayer() && el.isConnected) el.hidePopover();
     };
-  }, [ancora]);
+  }, [ancora, lato]);
 
   return (
     <>
