@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pezzi } from '../../componenti/nomi-interfaccia.js';
+import { dimenticaGuidaAccanto } from '../../guida/accanto.js';
 import { GUIDA } from '../../i18n/it/guida/indice.js';
 import { apriPagina } from '../../test/apri.js';
 import { ultimaRicerca } from '../../ultima-ricerca.js';
@@ -14,6 +15,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchFinto);
   localStorage.clear();
   localStorage.setItem('haccp.cookie.visto', '1');
+  sessionStorage.clear();
+  dimenticaGuidaAccanto();
 });
 afterEach(() => {
   cleanup();
@@ -193,9 +196,9 @@ describe('testi e ricerca', () => {
   it('sostituisce i nomi dell’interfaccia, anche con un segnaposto', () => {
     expect(pezzi('Premi [[a:lotti]] e [[a:saluto|nome=Anna]].', t)).toEqual([
       { testo: 'Premi ', nome: false },
-      { testo: 'Lotti', nome: true },
+      { testo: 'Lotti', nome: true, chiave: 'a:lotti' },
       { testo: ' e ', nome: false },
-      { testo: 'Ciao Anna', nome: true },
+      { testo: 'Ciao Anna', nome: true, chiave: 'a:saluto' },
       { testo: '.', nome: false },
     ]);
   });

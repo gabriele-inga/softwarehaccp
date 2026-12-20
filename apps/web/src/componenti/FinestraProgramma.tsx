@@ -24,9 +24,9 @@ import { PaginaInArrivo } from './PaginaInArrivo.js';
  * Guida (F-276), termini e privacy stanno in un'area (F-267), che qui non è il router a scaricare:
  * il blocco arriva la prima volta che si apre la finestra, e senza rete si può riprovare.
  */
-function daScaricare(carica: () => Promise<ComponentType>) {
-  return function PaginaScaricata() {
-    const [esito, setEsito] = useState<{ Pagina: ComponentType } | { errore: Error }>();
+export function daScaricare<P extends object = object>(carica: () => Promise<ComponentType<P>>) {
+  return function PaginaScaricata(props: P) {
+    const [esito, setEsito] = useState<{ Pagina: ComponentType<P> } | { errore: Error }>();
     useEffect(() => {
       if (esito) return;
       let attuale = true;
@@ -49,7 +49,7 @@ function daScaricare(carica: () => Promise<ComponentType>) {
         />
       );
     }
-    return <esito.Pagina />;
+    return <esito.Pagina {...props} />;
   };
 }
 
