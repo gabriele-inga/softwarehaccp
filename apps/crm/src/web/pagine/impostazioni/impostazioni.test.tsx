@@ -44,7 +44,7 @@ const premi = (nome: string) => {
 };
 
 describe('impostazioni', () => {
-  it('le tre parti; un valore inventato di `parte` apre «Il mio account»', async () => {
+  it('le quattro parti; un valore inventato di `parte` apre «Il mio account»', async () => {
     servizioFinto({ 'GET /api/sessione': { corpo: SESSIONE } });
     apri('/impostazioni?parte=inventata');
     await screen.findByRole('heading', { level: 1, name: t.titolo });
@@ -53,6 +53,7 @@ describe('impostazioni', () => {
       t.parti.account,
       t.parti.sicurezza,
       t.parti.sessioni,
+      t.parti.etichette,
     ]);
     expect(parti.getByRole('button', { name: t.parti.account }).getAttribute('aria-pressed')).toBe(
       'true',

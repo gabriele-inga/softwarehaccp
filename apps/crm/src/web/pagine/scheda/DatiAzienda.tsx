@@ -2,13 +2,11 @@ import { Badge, IntestazioneScheda, Scheda } from '@haccp/ui';
 import { Archive, Circle, CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SchedaAzienda } from '../../api/schemi.js';
-import { EtichettaAzienda } from '../../componenti/EtichettaAzienda.js';
 import { spazio } from '../../componenti/numeri.js';
 import { Voce } from '../../componenti/Voce.js';
 import { it } from '../../i18n/it.js';
 import { giorno } from '../clienti/testi-riga.js';
 import { nomeFunzione } from './moduli.js';
-import { Contatto } from './PrimaDiChiamare.js';
 
 const t = it.scheda.dati;
 const PASSI = ['sede', 'invito', 'giro', 'registrazione'] as const;
@@ -46,17 +44,16 @@ export function PassiAvvio({ passi }: { passi: NonNullable<SchedaAzienda['riepil
   );
 }
 
-const Parte = ({ titolo, children }: { titolo: string; children: ReactNode }) => (
+export const Parte = ({ titolo, children }: { titolo: string; children: ReactNode }) => (
   <section className="flex flex-col gap-3 border-t border-bordo pt-4">
     <h3 className="text-titolo-scheda">{titolo}</h3>
     {children}
   </section>
 );
 
-/** I dati che si guardano meno spesso: anagrafica, sedi, altri referenti ed etichette. */
+/** I dati che si guardano meno spesso: anagrafica, funzioni e sedi. */
 export function DatiAzienda({ scheda }: { scheda: SchedaAzienda }) {
-  const { azienda: a, riepilogo, referenti, etichette } = scheda;
-  const altri = referenti.slice(1);
+  const { azienda: a, riepilogo } = scheda;
   const eccezioni = Object.entries(a.eccezioni);
   const assente = it.comune.nonIndicato;
   return (
@@ -105,28 +102,6 @@ export function DatiAzienda({ scheda }: { scheda: SchedaAzienda }) {
           </ul>
         )}
       </Parte>
-      {altri.length > 0 ? (
-        <Parte titolo={t.altriReferenti}>
-          <ul className="flex flex-col gap-5">
-            {altri.map((r) => (
-              <li key={r.id}>
-                <Contatto referente={r} secondario />
-              </li>
-            ))}
-          </ul>
-        </Parte>
-      ) : null}
-      {etichette.length > 0 ? (
-        <Parte titolo={t.etichette}>
-          <ul aria-label={t.etichette} className="flex flex-wrap gap-1">
-            {etichette.map((e) => (
-              <li key={e.id} className="flex max-w-full">
-                <EtichettaAzienda etichetta={e} />
-              </li>
-            ))}
-          </ul>
-        </Parte>
-      ) : null}
     </Scheda>
   );
 }

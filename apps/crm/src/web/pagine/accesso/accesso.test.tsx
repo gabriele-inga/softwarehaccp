@@ -2,6 +2,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { it as testi } from '../../i18n/it.js';
+import { lavoro } from '../../i18n/lavoro.js';
 import {
   apri,
   controlliBassi,
@@ -187,6 +188,7 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
     ['/promemoria', 'promemoria', '/promemoria', {}],
     ['/impostazioni', 'impostazioni', '/impostazioni', {}],
     ['/impostazioni?parte=sessioni', 'sessioni', '/impostazioni', { parte: 'sessioni' }],
+    ['/impostazioni?parte=etichette', 'etichette', '/impostazioni', { parte: 'etichette' }],
     // Nemmeno i filtri del registro finiscono nell'indirizzo di accesso.
     [`/registro?gruppo=accessi&azienda=${ID}&chi=${ID}`, 'registro', '/registro', {}],
     [`/impostazioni?parte=registro&azienda=${ID}`, 'registro', '/registro', {}],
@@ -424,7 +426,7 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
       'POST /api/uscita': { stato: 204 },
     });
     const { router } = apri('/promemoria');
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.promemoriaTitolo });
+    await screen.findByRole('heading', { level: 1, name: lavoro.promemoria.titolo });
     fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
     await screen.findByText(testi.accesso.uscito);
     expect(router.state.location.search).toEqual({ motivo: 'uscita' });

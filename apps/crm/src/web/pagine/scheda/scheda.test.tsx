@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { it as testi } from '../../i18n/it.js';
 import { apri, controlliBassi, servizioFinto, SESSIONE } from '../../test/aiuti.js';
 import { elenco, riga } from '../../test/aziende.js';
+import { LAVORO_VUOTO } from '../../test/lavoro.js';
 import {
   attivita,
   ID,
@@ -29,6 +30,7 @@ const servizio = (rotte: Rotte = {}) =>
     [R.scheda]: scheda(),
     [R.utilizzo]: utilizzo(),
     [R.attivita]: attivita(),
+    ...LAVORO_VUOTO,
     ...rotte,
   });
 
@@ -178,7 +180,7 @@ describe('scheda: prima di chiamare', () => {
     apri(`/aziende/${ID}`);
     await titolo();
     expect(screen.getByText(t.prima.senzaNumeri)).toBeTruthy();
-    expect(screen.getByText('Referente Uno')).toBeTruthy();
+    expect(parte(t.prima.chiChiamare).getByText('Referente Uno')).toBeTruthy();
     expect(screen.queryByText(t.avvio.titolo)).toBeNull();
   });
 
@@ -279,7 +281,7 @@ describe('scheda: indirizzi sbagliati ed errori', () => {
     apri(`/aziende/${ID}`);
     await titolo();
     expect(await screen.findByText(testi.errori.servizio)).toBeTruthy();
-    expect(screen.getByText('Referente Uno')).toBeTruthy();
+    expect(parte(t.prima.chiChiamare).getByText('Referente Uno')).toBeTruthy();
   });
 });
 

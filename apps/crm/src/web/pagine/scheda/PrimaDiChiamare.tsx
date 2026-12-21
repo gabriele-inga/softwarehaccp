@@ -8,8 +8,10 @@ import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { quandoCalcolato } from '../../componenti/calcolo.js';
 import { oraTra } from '../../componenti/ora.js';
 import { IndicatoreUtilizzo } from '../../componenti/StatoAzienda.js';
+import { PulsanteTesto } from '../../componenti/PulsanteTesto.js';
 import { Voce } from '../../componenti/Voce.js';
 import { it } from '../../i18n/it.js';
+import { lavoro } from '../../i18n/lavoro.js';
 import { motivoIndicatore, ultimoAccesso } from '../clienti/testi-riga.js';
 import { collegamentoEmail, collegamentoTelefono } from './contatti.js';
 
@@ -120,9 +122,12 @@ function Ricalcolo({ onChiesto }: { onChiesto: () => void }) {
 export function PrimaDiChiamare({
   scheda,
   onRicalcoloChiesto,
+  onModifica,
 }: {
   scheda: SchedaAzienda;
   onRicalcoloChiesto: () => void;
+  /** Porta al riquadro dove si cambiano rapporto e referenti: qui si leggono soltanto. */
+  onModifica: () => void;
 }) {
   const { commerciale: c, referenti, calcolatoIl, oggi } = scheda;
   const principale = referenti[0];
@@ -151,6 +156,9 @@ export function PrimaDiChiamare({
                   : c.assegnatario.nome}
             </Voce>
           </dl>
+          <PulsanteTesto className="self-start" onClick={onModifica}>
+            {lavoro.commerciale.vaiAModificare}
+          </PulsanteTesto>
         </section>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-bordo pt-4">

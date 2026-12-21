@@ -1,0 +1,252 @@
+/** Pezzi dei moduli del lavoro commerciale (F-351): campi, pannello e conferma. */
+import {
+  AreaTesto,
+  BarraPannello,
+  classi,
+  CorpoPannello,
+  Dialogo,
+  PannelloLaterale,
+  Pulsante,
+  Selezione,
+} from '@haccp/ui';
+import { useBlocker } from '@tanstack/react-router';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { PERCORSO_ACCESSO } from '../accesso.js';
+import { it } from '../i18n/it.js';
+import { lavoro } from '../i18n/lavoro.js';
+import { CLASSE_FINESTRA_STRETTA } from '../sessione/AvvisoScadenza.js';
+import { ErroreLavoro } from './ErroreLavoro.js';
+
+interface Attorno {
+  etichetta: string;
+  aiuto?: string | undefined;
+  errore?: string | undefined;
+}
+
+/** Etichetta, aiuto ed errore collegati al controllo, come in `Campo`. */
+function Riga({
+  id,
+  etichetta,
+  aiuto,
+  errore,
+  className,
+  children,
+}: Attorno & { id: string; className?: string | undefined; children: ReactNode }) {
+  return (
+    <div className={classi('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="font-medium md:text-sm">
+        {etichetta}
+      </label>
+      {children}
+      {aiuto ? (
+        <p id={`${id}-aiuto`} className="text-sm text-neutro-600">
+          {aiuto}
+        </p>
+      ) : null}
+      {errore ? (
+        <p id={`${id}-errore`} className="text-sm font-medium text-tono-critico" role="alert">
+          {errore}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const descritto = (id: string, { aiuto, errore }: Attorno) =>
+  [aiuto ? `${id}-aiuto` : null, errore ? `${id}-errore` : null].filter(Boolean).join(' ') ||
+  undefined;
+
+export function CampoArea({
+  etichetta,
+  aiuto,
+  errore,
+  className,
+  ...area
+}: Attorno & Omit<ComponentProps<'textarea'>, 'id'>) {
+  const id = useId();
+  const attorno = { etichetta, aiuto, errore };
+  return (
+    <Riga id={id} {...attorno} className={className}>
+      <AreaTesto
+        id={id}
+        rows={4}
+        errore={Boolean(errore)}
+        aria-describedby={descritto(id, attorno)}
+        {...area}
+      />
+    </Riga>
+  );
+}
+
+export function CampoScelta({
+  etichetta,
+  aiuto,
+  errore,
+  className,
+  ...scelta
+}: Attorno & Omit<ComponentProps<'select'>, 'id'>) {
+  const id = useId();
+  const attorno = { etichetta, aiuto, errore };
+  return (
+    <Riga id={id} {...attorno} className={className}>
+      <Selezione
+        id={id}
+        errore={Boolean(errore)}
+        aria-describedby={descritto(id, attorno)}
+        {...scelta}
+      />
+    </Riga>
+  );
+}
+
+export function Casella({
+  etichetta,
+  ...input
+}: { etichetta: ReactNode } & Omit<ComponentProps<'input'>, 'type'>) {
+  return (
+    <label className="flex min-h-tocco items-center gap-3 md:min-h-8 md:text-sm">
+      <input type="checkbox" className="size-5 shrink-0 accent-primario md:size-4" {...input} />
+      <span className="min-w-0 [overflow-wrap:anywhere]">{etichetta}</span>
+    </label>
+  );
+}
+
+/** Un modulo nel pannello laterale. Con dati non salvati la chiusura chiede conferma. */
+export function PannelloModulo({
+  titolo,
+  nonSalvato,
+  inCorso,
+  errore,
+  avviso,
+  salva = lavoro.comune.salva,
+  onInvia,
+  onChiudi,
+  children,
+}: {
+  titolo: string;
+  nonSalvato: boolean;
+  inCorso: boolean;
+  errore?: unknown;
+  avviso?: ReactNode;
+  salva?: string;
+  onInvia: () => void;
+  onChiudi: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <PannelloLaterale
+      aperto
+      titolo={titolo}
+      nonSalvato={nonSalvato}
+      testi={lavoro.comune.uscita}
+      onChiudi={onChiudi}
+    >
+      <form
+        noValidate
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!inCorso) onInvia();
+        }}
+      >
+        <CorpoPannello>{children}</CorpoPannello>
+        <BarraPannello
+          annulla={it.comune.annulla}
+          avviso={
+            avviso || errore ? (
+              <>
+                {avviso}
+                {errore ? <ErroreLavoro errore={errore} /> : null}
+              </>
+            ) : null
+          }
+        >
+          <Pulsante type="submit" disabled={inCorso}>
+            {inCorso ? lavoro.comune.salvataggio : salva}
+          </Pulsante>
+        </BarraPannello>
+      </form>
+      <BloccoUscita sporco={nonSalvato && !inCorso} />
+    </PannelloLaterale>
+  );
+}
+
+/** Conferma corta prima di eliminare o togliere qualcosa. */
+export function Conferma({
+  titolo,
+  testo,
+  azione = lavoro.comune.elimina,
+  inCorso,
+  errore,
+  onConferma,
+  onChiudi,
+}: {
+  titolo: string;
+  testo: string;
+  azione?: string;
+  inCorso: boolean;
+  errore: unknown;
+  onConferma: () => void;
+  onChiudi: () => void;
+}) {
+  return (
+    <Dialogo
+      aperto
+      onChiudi={onChiudi}
+      titolo={titolo}
+      className={CLASSE_FINESTRA_STRETTA}
+      azioni={
+        <>
+          <Pulsante variante="secondario" data-autofocus="" onClick={onChiudi}>
+            {it.comune.annulla}
+          </Pulsante>
+          <Pulsante variante="critico" disabled={inCorso} onClick={onConferma}>
+            {inCorso ? it.comune.attendere : azione}
+          </Pulsante>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 p-4">
+        <p className="text-sm">{testo}</p>
+        {errore ? <ErroreLavoro errore={errore} /> : null}
+      </div>
+    </Dialogo>
+  );
+}
+
+/**
+ * Chiede conferma prima di cambiare pagina con dati non salvati: un collegamento, il tasto
+ * «indietro» del telefono, la chiusura della scheda del browser.
+ */
+export function BloccoUscita({ sporco }: { sporco: boolean }) {
+  const uscita = useBlocker({
+    // Verso l'accesso si passa sempre: la sessione è finita o si è scelto di uscire.
+    shouldBlockFn: ({ next }) => sporco && next.pathname !== PERCORSO_ACCESSO,
+    enableBeforeUnload: () => sporco,
+    withResolver: true,
+  });
+  if (uscita.status !== 'blocked') return null;
+  const t = lavoro.comune.uscita;
+  return (
+    <Conferma
+      titolo={t.conferma}
+      testo={t.spiegazione}
+      azione={t.esci}
+      inCorso={false}
+      errore={null}
+      onConferma={uscita.proceed}
+      onChiudi={uscita.reset}
+    />
+  );
+}
+
+/** L'identificativo di un invio: resta lo stesso se si riprova, cambia dopo ogni salvataggio. */
+export function useChiaveInvio(): [chiave: string, cambia: () => void] {
+  const [chiave, setChiave] = useState(() => crypto.randomUUID());
+  return [
+    chiave,
+    () => {
+      setChiave(crypto.randomUUID());
+    },
+  ];
+}

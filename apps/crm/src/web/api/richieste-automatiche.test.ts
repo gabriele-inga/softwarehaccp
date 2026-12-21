@@ -6,8 +6,10 @@ import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROTTE_AUTOMATICHE } from '../../server/rotte-pubbliche.js';
 import { it as testi } from '../i18n/it.js';
+import { lavoro } from '../i18n/lavoro.js';
 import { apri, servizioFinto, SESSIONE } from '../test/aiuti.js';
 import { elenco } from '../test/aziende.js';
+import { elencoPromemoria, nota, note, promemoria } from '../test/lavoro.js';
 import { attivita, ID, registro, scheda, utilizzo, voce } from '../test/scheda.js';
 import { richiesta } from './client.js';
 import { creaQueryClient, querySessione } from './query.js';
@@ -172,6 +174,36 @@ describe('nessuna richiesta automatica verso rotte che rinnovano la sessione', (
     await screen.findByText(testi.scheda.piuNuovi);
     fireEvent.click(screen.getByRole('link', { name: testi.scheda.chiHaGuardato }));
     await screen.findByRole('list', { name: testi.registro.elenco });
+    await lasciataAperta();
+  });
+
+  it('F-351: nemmeno note, promemoria e un modulo aperto a metà', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      [`GET /api/aziende/${ID}`]: scheda(),
+      [`GET /api/aziende/${ID}/utilizzo?periodo=30`]: utilizzo(),
+      [`GET /api/aziende/${ID}/note`]: note([nota()], true),
+      [`GET /api/promemoria?aziendaId=${ID}`]: elencoPromemoria([promemoria()]),
+      'GET /api/promemoria': elencoPromemoria([promemoria()]),
+      'GET /api/operatori': { corpo: { operatori: [] } },
+    });
+    const lasciataAperta = async () => {
+      const prima = servizio.chiamate.length;
+      await passaDelTempoDaSola();
+      const daSole = servizio.chiamate.slice(prima);
+      expect(daSole.length).toBeGreaterThan(0);
+      expect(nonAmmesse(daSole)).toEqual([]);
+    };
+    const { unmount } = apri(`/aziende/${ID}`);
+    await screen.findByText('Ha chiamato il titolare.');
+    await screen.findByText('Richiamare il titolare');
+    fireEvent.change(screen.getByLabelText(lavoro.note.nuova), { target: { value: 'A metà' } });
+    fireEvent.click(screen.getByRole('button', { name: lavoro.promemoria.nuovo }));
+    await screen.findByRole('dialog');
+    await lasciataAperta();
+    unmount();
+    apri('/promemoria');
+    await screen.findByText('Richiamare il titolare');
     await lasciataAperta();
   });
 });

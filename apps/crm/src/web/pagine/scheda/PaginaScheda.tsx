@@ -10,7 +10,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { ChevronLeft, RefreshCw, ScrollText } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { eErroreApi } from '../../api/errori.js';
 import { chiaviQuery, queryScheda, querySessione, queryUltimoElenco } from '../../api/query.js';
 import type { SchedaAzienda } from '../../api/schemi.js';
@@ -22,6 +22,9 @@ import { useSchermoTabella } from '../../componenti/useSchermo.js';
 import { it } from '../../i18n/it.js';
 import { leggiId } from '../../identificativo.js';
 import { fineProva } from '../clienti/testi-riga.js';
+import { Note } from '../lavoro/Note.js';
+import { PromemoriaAzienda } from '../lavoro/Promemoria.js';
+import { RapportoEContatti } from '../lavoro/RapportoEContatti.js';
 import { Attivita } from './Attivita.js';
 import { DatiAzienda, PassiAvvio } from './DatiAzienda.js';
 import { PrimaDiChiamare } from './PrimaDiChiamare.js';
@@ -139,6 +142,7 @@ function Contenuto({ id }: { id: string }) {
   const sessione = useQuery(querySessione);
   /** Il ricalcolo chiesto da qui: vale finché non si rileggono i numeri. */
   const [ricalcolo, setRicalcolo] = useState<{ da: string | null; per: string | null }>();
+  const rapporto = useRef<HTMLElement>(null);
   const dueColonne = useSchermoTabella();
   const dati = scheda.data;
   const avvio = dati?.riepilogo ? <PassiAvvio passi={dati.riepilogo.passi} /> : null;
@@ -183,6 +187,9 @@ function Contenuto({ id }: { id: string }) {
             // Numeri nuovi: si può chiedere un altro calcolo.
             key={dati.calcolatoIl}
             scheda={dati}
+            onModifica={() => {
+              rapporto.current?.focus();
+            }}
             onRicalcoloChiesto={() => {
               setRicalcolo({
                 da: sessione.data?.riepilogoCalcolatoIl ?? null,
@@ -190,6 +197,16 @@ function Contenuto({ id }: { id: string }) {
               });
             }}
           />
+          {/* Qui dentro si scrive: mai sotto una `key` che cambia o in un pezzo che dipende dallo
+              schermo, o il testo a metà andrebbe perso. */}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0 xl:order-last">
+              <PromemoriaAzienda aziendaId={id} oggi={dati.oggi} />
+            </div>
+            <div className="min-w-0">
+              <Note aziendaId={id} />
+            </div>
+          </div>
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="flex min-w-0 flex-col gap-4">
               <Utilizzo id={id} />
@@ -198,6 +215,7 @@ function Contenuto({ id }: { id: string }) {
             </div>
             <div className="flex min-w-0 flex-col gap-4">
               {dueColonne ? avvio : null}
+              <RapportoEContatti ref={rapporto} scheda={dati} />
               <DatiAzienda scheda={dati} />
             </div>
           </div>
@@ -217,7 +235,7 @@ function Contenuto({ id }: { id: string }) {
 
 /**
  * La scheda di un'azienda (F-349), pensata per i secondi prima di una telefonata: in alto come sta
- * e chi chiamare, sotto il resto. Sola lettura.
+ * e chi chiamare, poi promemoria e note (F-351), sotto il resto.
  */
 export function PaginaScheda() {
   // Senza il nome dell'azienda: resterebbe nella cronologia del browser.

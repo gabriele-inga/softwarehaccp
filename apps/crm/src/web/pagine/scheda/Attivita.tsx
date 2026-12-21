@@ -90,10 +90,7 @@ function Giorni({ id }: { id: string }) {
               testo={t.precedenti}
               altre={attivita.hasNextPage}
               inCorso={attivita.isFetching}
-              onMostra={async () => {
-                const dopo = await attivita.fetchNextPage();
-                return dopo.hasNextPage;
-              }}
+              onMostra={() => attivita.fetchNextPage()}
             />
           ) : null}
         </div>

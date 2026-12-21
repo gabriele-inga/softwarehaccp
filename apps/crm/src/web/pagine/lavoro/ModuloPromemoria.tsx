@@ -1,0 +1,225 @@
+import { Pulsante } from '@haccp/ui';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { conCodice } from '../../api/errori.js';
+import { chiamateLavoro, type DatiPromemoria, type Promemoria } from '../../api/lavoro.js';
+import { rileggiPromemoria } from '../../api/memoria-lavoro.js';
+import { querySessione } from '../../api/query.js';
+import { Campo } from '../../componenti/Campo.js';
+import { Conferma, PannelloModulo, useChiaveInvio } from '../../componenti/Modulo.js';
+import { it } from '../../i18n/it.js';
+import { lavoro } from '../../i18n/lavoro.js';
+import { giorniPrima } from '../clienti/testi-riga.js';
+import { SceltaOperatore } from './SceltaOperatore.js';
+
+const t = lavoro.promemoria;
+export const MASSIMO_TITOLO = 200;
+
+/** Il campo data del browser dà una data intera o niente. */
+export const dataValida = (data: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(data);
+
+interface Errori {
+  titolo?: string;
+  scadenza?: string;
+}
+
+const controlla = ({ titolo, scadenza }: DatiPromemoria): Errori => ({
+  ...(titolo.trim() === '' ? { titolo: it.campi.obbligatorio } : {}),
+  ...(dataValida(scadenza) ? {} : { scadenza: t.dataNonValida }),
+});
+
+function Campi({
+  dati,
+  errori,
+  attuale,
+  onCambia,
+}: {
+  dati: DatiPromemoria;
+  errori: Errori;
+  attuale: { id: string; nome: string } | null;
+  onCambia: (campi: Partial<DatiPromemoria>) => void;
+}) {
+  return (
+    <>
+      <Campo
+        etichetta={t.cheCosa}
+        data-autofocus=""
+        maxLength={MASSIMO_TITOLO}
+        autoComplete="off"
+        value={dati.titolo}
+        errore={errori.titolo}
+        onChange={(e) => {
+          onCambia({ titolo: e.target.value });
+        }}
+      />
+      <Campo
+        etichetta={t.quando}
+        type="date"
+        value={dati.scadenza}
+        errore={errori.scadenza}
+        onChange={(e) => {
+          onCambia({ scadenza: e.target.value });
+        }}
+      />
+      <SceltaOperatore
+        etichetta={t.chi}
+        valore={dati.assegnatarioId}
+        attuale={attuale}
+        onCambia={(assegnatarioId) => {
+          onCambia({ assegnatarioId });
+        }}
+      />
+    </>
+  );
+}
+
+function useModulo(partenza: DatiPromemoria) {
+  const [dati, setDati] = useState(partenza);
+  const [errori, setErrori] = useState<Errori>({});
+  return {
+    dati,
+    errori,
+    cambia: (campi: Partial<DatiPromemoria>) => {
+      setDati((d) => ({ ...d, ...campi }));
+      setErrori({});
+    },
+    /** Vero se si può mandare. */
+    controllato: () => {
+      const trovati = controlla(dati);
+      setErrori(trovati);
+      return Object.keys(trovati).length === 0;
+    },
+  };
+}
+
+/** Un promemoria nuovo: di partenza è per domani ed è di chi lo scrive. */
+export function NuovoPromemoria({
+  aziendaId,
+  oggi,
+  onChiudi,
+}: {
+  aziendaId: string;
+  oggi: string;
+  onChiudi: () => void;
+}) {
+  const client = useQueryClient();
+  const io = useQuery(querySessione).data?.operatore ?? null;
+  const [chiave, cambiaChiave] = useChiaveInvio();
+  const {
+    dati: scritti,
+    errori,
+    cambia,
+    controllato,
+  } = useModulo({ titolo: '', scadenza: giorniPrima(oggi, -1), assegnatarioId: '' });
+  // Finché non si sceglie un'altra persona è di chi lo scrive, anche se la sessione arriva dopo.
+  const dati = { ...scritti, assegnatarioId: scritti.assegnatarioId || (io?.id ?? '') };
+  const crea = useMutation({
+    mutationFn: () =>
+      chiamateLavoro.creaPromemoria(aziendaId, { ...dati, titolo: dati.titolo.trim(), chiave }),
+    gcTime: 0,
+    onSuccess: () => {
+      rileggiPromemoria(client);
+      onChiudi();
+    },
+    onError: (e) => {
+      if (!conCodice(e, 'CHIAVE_GIA_USATA')) return;
+      cambiaChiave();
+      rileggiPromemoria(client);
+    },
+  });
+  return (
+    <PannelloModulo
+      titolo={t.nuovo}
+      nonSalvato={dati.titolo.trim() !== ''}
+      inCorso={crea.isPending || io === null}
+      errore={crea.error}
+      onChiudi={onChiudi}
+      onInvia={() => {
+        if (controllato()) crea.mutate();
+      }}
+    >
+      <Campi dati={dati} errori={errori} attuale={io} onCambia={cambia} />
+    </PannelloModulo>
+  );
+}
+
+/** Solo ciò che è cambiato rispetto a quando si è aperto il modulo. */
+export function differenze<T extends object>(prima: T, dopo: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(dopo).filter(([k, v]) => v !== prima[k as keyof T]),
+  ) as Partial<T>;
+}
+
+export function ModificaPromemoria({
+  promemoria: p,
+  onChiudi,
+}: {
+  promemoria: Promemoria;
+  onChiudi: () => void;
+}) {
+  const client = useQueryClient();
+  const [toglie, setToglie] = useState(false);
+  const partenza = {
+    titolo: p.titolo,
+    scadenza: p.scadenza,
+    assegnatarioId: p.assegnatario.id,
+  };
+  const { dati, errori, cambia, controllato } = useModulo(partenza);
+  const cambiati = differenze(partenza, { ...dati, titolo: dati.titolo.trim() });
+  const fine = () => {
+    rileggiPromemoria(client);
+    onChiudi();
+  };
+  const salva = useMutation({
+    mutationFn: () => chiamateLavoro.modificaPromemoria(p.id, cambiati),
+    gcTime: 0,
+    onSuccess: fine,
+  });
+  const togli = useMutation({
+    mutationFn: () => chiamateLavoro.modificaPromemoria(p.id, { stato: 'annullato' }),
+    onSuccess: fine,
+  });
+  const sporco = Object.keys(cambiati).length > 0;
+  return (
+    <>
+      <PannelloModulo
+        titolo={t.modificaTitolo}
+        nonSalvato={sporco}
+        inCorso={salva.isPending}
+        errore={salva.error}
+        onChiudi={onChiudi}
+        onInvia={() => {
+          if (!controllato()) return;
+          if (sporco) salva.mutate();
+          else onChiudi();
+        }}
+      >
+        <Campi dati={dati} errori={errori} attuale={p.assegnatario} onCambia={cambia} />
+        <Pulsante
+          variante="secondario"
+          className="self-start"
+          onClick={() => {
+            setToglie(true);
+          }}
+        >
+          {t.togli}
+        </Pulsante>
+      </PannelloModulo>
+      {toglie ? (
+        <Conferma
+          titolo={t.togliTitolo}
+          testo={t.togliTesto}
+          azione={t.togliConferma}
+          inCorso={togli.isPending}
+          errore={togli.error}
+          onConferma={() => {
+            togli.mutate();
+          }}
+          onChiudi={() => {
+            setToglie(false);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}

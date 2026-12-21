@@ -379,10 +379,7 @@ export function PaginaRegistro() {
               testo={t.piuVecchie}
               altre={registro.hasNextPage}
               inCorso={registro.isFetching}
-              onMostra={async () => {
-                const dopo = await registro.fetchNextPage();
-                return dopo.hasNextPage;
-              }}
+              onMostra={() => registro.fetchNextPage()}
             />
           </>
         )}

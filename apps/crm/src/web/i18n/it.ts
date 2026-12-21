@@ -217,11 +217,6 @@ export const it = {
     secondi: (n: number) => `${String(n)} ${plurale(n, 'secondo', 'secondi')}`,
   },
 
-  inArrivo: {
-    promemoriaTitolo: 'Promemoria',
-    testo: 'Questa pagina arriva con una delle prossime voci di lavoro.',
-  },
-
   azienda: {
     /** I moduli del programma (docs/12-crm.md §2.3). */
     moduli: {
@@ -536,7 +531,6 @@ export const it = {
       eccezioni: 'Funzioni diverse dal piano',
       inPiu: (funzione: string) => `${funzione}: attivata`,
       tolta: (funzione: string) => `${funzione}: tolta`,
-      altriReferenti: 'Altri referenti',
       etichette: 'Etichette',
       sedi: (n: number) => `Sedi (${String(n)})`,
       nessunaSede: 'Nessuna sede.',
@@ -726,7 +720,7 @@ export const it = {
       scadenza: (data: string) => `per il ${data}`,
       affidatoA: (nome: string) => `affidato a ${nome}`,
       scrittaDa: (nome: string) => `scritta da ${nome}`,
-      unOperatore: 'un operatore non riconosciuto',
+      unOperatore: 'un operatore',
       conEsito: 'con una nota su com’è andata',
       etichetteAggiunte: (n: number) =>
         plurale(n, '1 etichetta aggiunta', `${String(n)} etichette aggiunte`),
@@ -815,12 +809,14 @@ export const it = {
   impostazioni: {
     titoloDocumento: 'Impostazioni',
     titolo: 'Impostazioni',
-    sottotitolo: 'Il tuo accesso al CRM: password, secondo fattore e sessioni aperte.',
+    sottotitolo:
+      'Il tuo accesso al CRM (password, secondo fattore, sessioni aperte) e le etichette dei clienti.',
     parti: {
       etichetta: 'Parti delle impostazioni',
       account: 'Il mio account',
       sicurezza: 'Password e secondo fattore',
       sessioni: 'Sessioni attive',
+      etichette: 'Etichette',
     },
 
     account: {

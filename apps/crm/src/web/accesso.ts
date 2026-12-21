@@ -32,6 +32,7 @@ const RITORNI = {
   impostazioni: { to: '/impostazioni' },
   sicurezza: { to: '/impostazioni', search: { parte: 'sicurezza' } },
   sessioni: { to: '/impostazioni', search: { parte: 'sessioni' } },
+  etichette: { to: '/impostazioni', search: { parte: 'etichette' } },
   registro: { to: '/registro' },
   /** Con l'id dell'azienda, che `destinazione` rimette nel suo posto: senza, si va all'elenco. */
   scheda: { to: '/' },

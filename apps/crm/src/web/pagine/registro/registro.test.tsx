@@ -107,6 +107,19 @@ describe('registro', () => {
     expect(s.verso('GET /api/operatori')).toHaveLength(1);
   });
 
+  it.each([
+    ['fallito', { stato: 500, corpo: {} }],
+    ['senza quella persona', { corpo: { operatori: [] } }],
+  ])('elenco degli operatori %s: «un operatore», mai un identificativo', async (_, risposta) => {
+    servizio({
+      'GET /api/operatori': risposta,
+      [R]: registro([voce(1, { azione: 'nota.eliminata', dettagli: { autoreId: ID_OPERATORE } })]),
+    });
+    apri('/registro');
+    expect(await screen.findByText('scritta da un operatore')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('00000000-');
+  });
+
   it('su computer è una tabella con le stesse informazioni', async () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: true,

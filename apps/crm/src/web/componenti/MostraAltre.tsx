@@ -1,5 +1,5 @@
 import { Pulsante } from '@haccp/ui';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { it } from '../i18n/it.js';
 
 /**
@@ -15,10 +15,16 @@ export function MostraAltre({
   testo: string;
   altre: boolean;
   inCorso: boolean;
-  /** Finisce quando il pezzo nuovo è arrivato; dice se ce ne sono ancora. */
-  onMostra: () => Promise<boolean>;
+  onMostra: () => Promise<unknown>;
 }) {
   const fine = useRef<HTMLParagraphElement>(null);
+  const chiesto = useRef(false);
+  // Solo quando la riga si vede davvero: su un elemento ancora nascosto il browser ignora il focus.
+  useEffect(() => {
+    if (altre || !chiesto.current) return;
+    chiesto.current = false;
+    fine.current?.focus();
+  }, [altre]);
   return (
     <>
       {altre ? (
@@ -29,9 +35,8 @@ export function MostraAltre({
           aria-disabled={inCorso}
           onClick={() => {
             if (inCorso) return;
-            void onMostra().then((ancora) => {
-              if (!ancora) fine.current?.focus();
-            });
+            chiesto.current = true;
+            void onMostra();
           }}
         >
           {inCorso ? it.comune.caricamento : testo}

@@ -23,6 +23,7 @@ import { ErrorePagina } from './componenti/ErrorePagina.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { leggiRicerca } from './pagine/clienti/ricerca.js';
 import { leggiParte, PARTE_REGISTRO, type ParteImpostazioni } from './pagine/impostazioni/parti.js';
+import { leggiFiltriPromemoria } from './pagine/lavoro/filtri-promemoria.js';
 import { leggiFiltri } from './pagine/registro/filtri-registro.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
@@ -41,7 +42,6 @@ const radice = createRootRouteWithContext<ContestoRouter>()({
  * guscio e le pagine interne arrivano con `import()` quando servono (file della stessa origine,
  * come vuole la CSP).
  */
-const paginaInArrivo = () => import('./pagine/PaginaInArrivo.js');
 
 // ── Pagine pubbliche: accesso e attivazione ──
 const accedi = createRoute({
@@ -100,7 +100,11 @@ const scheda = createRoute({
 const promemoria = createRoute({
   getParentRoute: () => dentro,
   path: '/promemoria',
-  component: lazyRouteComponent(paginaInArrivo, 'PaginaPromemoriaInArrivo'),
+  validateSearch: leggiFiltriPromemoria,
+  component: lazyRouteComponent(
+    () => import('./pagine/lavoro/PaginaPromemoria.js'),
+    'PaginaPromemoria',
+  ),
 });
 
 const registro = createRoute({

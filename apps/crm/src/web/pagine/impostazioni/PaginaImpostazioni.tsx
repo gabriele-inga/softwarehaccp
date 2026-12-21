@@ -13,6 +13,7 @@ import { querySessione } from '../../api/query.js';
 import { useTitoloDocumento } from '../../componenti/PaginaLibera.js';
 import { it } from '../../i18n/it.js';
 import { PREFERENZE_TEMA, scegliTema, usePreferenzaTema } from '../../tema.js';
+import { GestioneEtichette } from '../lavoro/GestioneEtichette.js';
 import { leggiParte, PARTI_IMPOSTAZIONI, type ParteImpostazioni } from './parti.js';
 import { ParteSessioni } from './Sessioni.js';
 import { ParteSicurezza } from './Sicurezza.js';
@@ -54,7 +55,7 @@ function ParteAccount() {
 }
 
 /**
- * Impostazioni: il mio account, password e secondo fattore, sessioni attive. La parte aperta sta
+ * Impostazioni: il mio account, password e secondo fattore, sessioni attive, etichette. La parte aperta sta
  * nell'indirizzo (`?parte=…`).
  */
 export function PaginaImpostazioni() {
@@ -79,7 +80,7 @@ export function PaginaImpostazioni() {
   return (
     <ContenitorePagina larghezza="larga">
       <IntestazionePagina titolo={t.titolo} sottotitolo={t.sottotitolo} />
-      <div ref={contenitoreParti} className="flex min-w-0 flex-col md:self-start">
+      <div ref={contenitoreParti} className="flex max-w-full min-w-0 flex-col md:self-start">
         <Segmenti
           etichetta={t.parti.etichetta}
           className="overflow-x-auto"
@@ -91,6 +92,7 @@ export function PaginaImpostazioni() {
       {parte === 'account' ? <ParteAccount /> : null}
       {parte === 'sicurezza' ? <ParteSicurezza /> : null}
       {parte === 'sessioni' ? <ParteSessioni /> : null}
+      {parte === 'etichette' ? <GestioneEtichette /> : null}
     </ContenitorePagina>
   );
 }
