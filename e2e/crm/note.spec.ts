@@ -68,7 +68,7 @@ test('C4, C10: la nota resta com’è scritta, con autore e ora, e la più recen
   const corretta = unico('Nota corretta');
   await modifica.getByLabel('Testo').fill(corretta);
   await salva(modifica);
-  await expect(riga(page, ELENCO, corretta)).toContainText('modificata il');
+  await expect(riga(page, ELENCO, corretta)).toContainText(`modificata da ${operatore.nome}, `);
   await expect(riga(page, ELENCO, seconda)).toHaveCount(0);
   await riga(page, ELENCO, corretta).getByRole('button', { name: 'Elimina' }).click();
   await salva(pannello(page, 'Eliminare la nota?'), 'Elimina');
@@ -84,7 +84,7 @@ test('C4, C10: la nota resta com’è scritta, con autore e ora, e la più recen
   });
 });
 
-test('C8: la nota di un operatore si legge dall’altro, che non può cambiarla', async ({
+test('C8: la nota di un operatore si legge, si cambia e si elimina anche dall’altro', async ({
   page,
   browser,
   controllo,
@@ -102,11 +102,34 @@ test('C8: la nota di un operatore si legge dall’altro, che non può cambiarla'
   const altro = await browser.newContext();
   controllo.segui(altro);
   const secondo = await altro.newPage();
-  await entra(secondo, operatori, await operatori.attivato(), `/aziende/${id}`);
+  const collega = await operatori.attivato();
+  await entra(secondo, operatori, collega, `/aziende/${id}`);
   const vista = riga(secondo, ELENCO, testo);
   await expect(vista).toContainText(operatore.nome);
-  await expect(vista.getByRole('button', { name: 'Modifica' })).toHaveCount(0);
+  await expect(vista).not.toContainText('modificata da');
+  await vista.getByRole('button', { name: 'Modifica' }).click();
+  const modifica = pannello(secondo, 'Modifica la nota');
+  const corretta = unico('Corretta dal secondo');
+  await modifica.getByLabel('Testo').fill(corretta);
+  await salva(modifica);
+
+  // L'autore resta il primo; si vede chi l'ha cambiata per ultimo.
+  await page.reload();
+  for (const p of [page, secondo]) {
+    const nota = riga(p, ELENCO, corretta);
+    await expect(nota).toContainText(`${operatore.nome}, `);
+    await expect(nota).toContainText(`modificata da ${collega.nome}, `);
+  }
+
+  await riga(secondo, ELENCO, corretta).getByRole('button', { name: 'Elimina' }).click();
+  await salva(pannello(secondo, 'Eliminare la nota?'), 'Elimina');
+  await expect(riga(secondo, ELENCO, corretta)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel(scrivi)).toBeVisible();
+  const rimaste = await chiama(page, 'GET', `/api/aziende/${id}/note`);
+  expect(JSON.stringify(rimaste.corpo)).not.toContain(corretta);
   await altro.close();
+  expect(await azioni(collega.id)).toMatchObject({ 'nota.modificata': 1, 'nota.eliminata': 1 });
 });
 
 test('C9: doppio clic su «Salva la nota»: una nota sola', async ({

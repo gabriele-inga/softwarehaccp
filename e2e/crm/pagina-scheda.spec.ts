@@ -20,15 +20,16 @@ import {
   STATI,
   ultimoAccesso,
 } from './pagina-elenco.js';
-import { finoInFondo } from './pagina-lavoro.js';
+import { finoInFondo, pannello } from './pagina-lavoro.js';
 import { conNomi, PaginaScheda } from './pagina-scheda.js';
-import { giorniAttesi, operazioniGrezze } from './scheda.js';
+import { giorniAttesi, operazioniGrezze, piuGiorni, scheda } from './scheda.js';
 
 const TUTTOBENE = 'Osteria Tuttobene (esempio) S.r.l.';
 const APPENA_ARRIVATO = 'Bar Appena Arrivato (esempio)';
 const TRE_SEDI = 'Gruppo Tre Sedi (esempio) S.p.A.';
 const CHIUSA = 'Tavola Calda Chiusa (esempio)';
 const MAI_ENTRATA = 'Locanda Mai Entrata (esempio)';
+const SCADE_PRESTO = 'Pizzeria Scade Presto (esempio)';
 const NON_TROVATA = 'Azienda non trovata';
 
 const test = base.extend<{ cliente: PaginaScheda; esempio: (nome: string) => RigaElenco }>({
@@ -305,4 +306,53 @@ test('Con la sola tastiera: dall’elenco alla scheda, all’attività e ritorno
   await arriva(page.getByRole('link', { name: 'Chi ha guardato questa azienda' }));
   await page.keyboard.press('Enter');
   await expect(titolo(page, 'Registro')).toBeVisible();
+});
+
+test('C2: se i 21 giorni sono già passati lo dice e propone anche da oggi; senza «Salva» non cambia niente', async ({
+  page,
+  cliente,
+  esempio,
+}) => {
+  // Iscritta da più di 21 giorni, ma con una data: si svuota il campo, senza salvare.
+  const { id } = esempio(SCADE_PRESTO);
+  const [prima] = await cliente.apri(id);
+  const daIscrizione = piuGiorni(prima.azienda.iscrittaIl, 21);
+  const daOggi = piuGiorni(prima.oggi, 21);
+  expect(daIscrizione < prima.oggi, 'la data dall’iscrizione è passata').toBe(true);
+
+  await page.getByRole('button', { name: 'Modifica il rapporto' }).click();
+  const modulo = pannello(page, 'Rapporto con l’azienda');
+  const campo = modulo.getByLabel('Fine della prova');
+  const proposte = modulo.getByRole('button', { name: /^Metti / });
+  await expect(campo).toHaveValue(prima.commerciale.fineProva ?? '');
+  await expect(proposte).toHaveCount(0);
+  for (const [n, attesa] of [daIscrizione, daOggi].entries()) {
+    await campo.fill('');
+    await expect(proposte).toHaveText([
+      `Metti ${data(daIscrizione)} (21 giorni dall’iscrizione, già passata)`,
+      `Metti ${data(daOggi)} (21 giorni da oggi)`,
+    ]);
+    await proposte.nth(n).click();
+    await expect(campo).toHaveValue(attesa);
+  }
+  await modulo.getByRole('button', { name: 'Annulla' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Vuoi uscire senza salvare?' })
+    .getByRole('button', { name: 'Esci senza salvare' })
+    .click();
+  await expect(modulo).toHaveCount(0);
+  expect((await scheda(page, id)).commerciale).toEqual(prima.commerciale);
+});
+
+test('C2: a un cliente che non è in prova la fine prova non si propone', async ({
+  page,
+  cliente,
+  esempio,
+}) => {
+  const [s] = await cliente.apri(esempio(TRE_SEDI).id);
+  expect([s.azienda.stato, s.commerciale.fineProva]).toEqual(['attivo', null]);
+  await page.getByRole('button', { name: 'Modifica il rapporto' }).click();
+  const modulo = pannello(page, 'Rapporto con l’azienda');
+  await expect(modulo.getByLabel('Fine della prova')).toHaveValue('');
+  await expect(modulo.getByRole('button', { name: /^Metti / })).toHaveCount(0);
 });

@@ -45,6 +45,7 @@ export interface Scheda {
     telefono: string | null;
     email: string | null;
     principale: boolean;
+    versione: number;
   }[];
   etichette: { id: string; nome: string; colore: string }[];
   oggi: string;

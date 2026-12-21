@@ -31,13 +31,15 @@ export async function chiama(
 ): Promise<{ stato: number; corpo: unknown }> {
   const r = await page.evaluate(
     async (c) => {
+      // Come la pagina: le modifiche hanno sempre un corpo JSON, o il servizio le rifiuta (403).
+      const modifica = c.metodo !== 'GET';
       const risposta = await fetch(c.percorso, {
         method: c.metodo,
         headers: {
           'x-requested-with': 'crm',
-          ...(c.corpo === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(modifica ? { 'content-type': 'application/json' } : {}),
         },
-        ...(c.corpo === undefined ? {} : { body: JSON.stringify(c.corpo) }),
+        ...(modifica ? { body: JSON.stringify(c.corpo ?? {}) } : {}),
       });
       return { stato: risposta.status, testo: await risposta.text() };
     },

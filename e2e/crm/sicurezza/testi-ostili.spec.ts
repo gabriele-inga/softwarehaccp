@@ -71,6 +71,7 @@ test('S-35: note, promemoria, referenti ed etichette ostili si vedono come testo
   });
   // Non si mette su nessuna azienda: cambierebbe l'elenco mentre altre prove lo confrontano.
   const idEtichetta = await crea('/api/etichette', { nome: etichetta, colore: 'critico' });
+  const rimessi: number[] = [];
   try {
     await page.goto(`/aziende/${id}`);
     const vista = riga(page, 'Note dell’azienda', nota.slice(0, 13)).locator('bdi');
@@ -96,11 +97,18 @@ test('S-35: note, promemoria, referenti ed etichette ostili si vedono come testo
     await expect(page.getByText(nota.slice(0, 13))).toHaveCount(0);
     await restaTesto(page);
   } finally {
-    await chiama(page, 'DELETE', `/api/note/${idNota}`);
-    await chiama(page, 'PUT', `/api/promemoria/${idPromemoria}`, { stato: 'annullato' });
-    await chiama(page, 'DELETE', `/api/referenti/${idReferente}`);
-    await chiama(page, 'DELETE', `/api/etichette/${idEtichetta}`);
+    // Appena creati e mai cambiati: la versione è la prima.
+    const versione = 1;
+    for (const [metodo, percorso, corpo] of [
+      ['DELETE', `/api/note/${idNota}`, { versione }],
+      ['PUT', `/api/promemoria/${idPromemoria}`, { stato: 'annullato', versione }],
+      ['DELETE', `/api/referenti/${idReferente}`, { versione }],
+      ['DELETE', `/api/etichette/${idEtichetta}`, undefined],
+    ] as const) {
+      rimessi.push((await chiama(page, metodo, percorso, corpo)).stato);
+    }
   }
+  expect(rimessi, 'dati rimessi a posto').toEqual([204, 200, 204, 204]);
   expect(finestre).toEqual([]);
 });
 

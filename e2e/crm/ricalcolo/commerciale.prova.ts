@@ -32,7 +32,10 @@ const test = base.extend<{ azienda: RigaElenco }>({
     expect(azienda.stato).toBe('prova');
     await use(azienda);
     const s = await scheda(page, azienda.id);
-    for (const r of s.referenti) await chiama(page, 'DELETE', `/api/referenti/${r.id}`);
+    for (const { id, versione } of s.referenti) {
+      const tolto = await chiama(page, 'DELETE', `/api/referenti/${id}`, { versione });
+      expect(tolto.stato, 'referente tolto').toBe(204);
+    }
     const { stato } = await chiama(page, 'PUT', `/api/aziende/${azienda.id}/commerciale`, {
       statoCommerciale: 'nuovo',
       fineProva: null,
@@ -133,6 +136,29 @@ test('C2: fine prova tra 7 giorni, tra 8, ieri e tolta', async ({ page, azienda 
       expect(vista.aziende.some((a) => a.id === azienda.id)).toBe(inVista);
     });
   }
+});
+
+test('C2: la fine prova a 21 giorni si propone, e si salva solo con «Salva»', async ({
+  page,
+  operatore,
+  azienda,
+}) => {
+  const { azienda: a } = await scheda(page, azienda.id);
+  const fine = piuGiorni(a.iscrittaIl, 21);
+  await page.goto(`/aziende/${azienda.id}`);
+  await page.getByRole('button', { name: 'Modifica il rapporto' }).click();
+  const modulo = pannello(page, 'Rapporto con l’azienda');
+  const proposte = modulo.getByRole('button', { name: /^Metti / });
+  // Iscritta da poco: la data non è passata, quindi una proposta sola.
+  await expect(proposte).toHaveText([`Metti ${data(fine)} (21 giorni dall’iscrizione)`]);
+  await proposte.click();
+  await expect(modulo.getByLabel('Fine della prova')).toHaveValue(fine);
+  await expect(modulo.getByLabel('Fine della prova')).toBeFocused();
+  await expect(proposte).toHaveCount(0);
+  expect((await scheda(page, azienda.id)).commerciale.fineProva, 'non ancora salvata').toBeNull();
+  await salva(modulo);
+  expect((await scheda(page, azienda.id)).commerciale.fineProva).toBe(fine);
+  expect((await azioni(operatore.id))['azienda.commerciale_modificata']).toBe(1);
 });
 
 test('C3, C10: rapporto e chi lo segue si cambiano, e l’elenco li trova', async ({

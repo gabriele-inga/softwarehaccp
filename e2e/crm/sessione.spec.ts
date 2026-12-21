@@ -116,9 +116,10 @@ test('Prima della scadenza la pagina avvisa, e «Resta dentro» rinnova davvero'
   operatori,
   operatore: o,
 }) => {
-  await entra(page, operatori, o);
+  // Una pagina che da sola chiede solo la sessione: «Clienti» rilegge l'elenco, e quella lettura è
+  // attività. Ricaricare qui non rinnova niente: l'avviso c'è.
+  await entra(page, operatori, o, '/impostazioni');
   await operatori.invecchiaSessioni(o.id, { iniziata: 60, ultimaAttivita: 29 });
-  // Ricaricare la pagina non conta come attività: l'avviso c'è.
   await page.reload();
   await expect(avviso(page)).toContainText(/La sessione si chiude tra (1 minuto|\d+ secondi)/);
   const prima = Date.now();

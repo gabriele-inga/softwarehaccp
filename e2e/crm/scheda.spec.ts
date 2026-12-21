@@ -122,7 +122,7 @@ test('S2: solo i referenti del CRM, il principale per primo', async ({ page, ese
   // Un campo in più sarebbe un dato in più che esce.
   for (const r of referenti) {
     expect(Object.keys(r).sort()).toEqual(
-      ['email', 'id', 'nome', 'principale', 'ruolo', 'telefono'].sort(),
+      ['email', 'id', 'nome', 'principale', 'ruolo', 'telefono', 'versione'].sort(),
     );
   }
   expect((await scheda(page, esempio(MAI_ENTRATA).id)).referenti).toEqual([]);
