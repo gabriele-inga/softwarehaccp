@@ -85,6 +85,20 @@ export const schemaCodiciRecupero = z.object({
 const etichetta = z.object({ id: z.string(), nome: z.string(), colore: z.string() });
 export type Etichetta = z.infer<typeof etichetta>;
 
+/** Un operatore o un'azienda: identificativo e nome da mostrare. */
+const conNome = z.object({ id: z.string(), nome: z.string() });
+
+/** `null`: non valutato (sospesa o disdetta). */
+const indicatore = z.nullable(z.enum(['buono', 'da_seguire', 'a_rischio']));
+const indicatoreNumeri = z.partial(
+  z.object({
+    giorniIscrizione: z.number(),
+    giorniAccesso: z.number(),
+    passi: z.number(),
+    operazioni7: z.number(),
+  }),
+);
+
 /** `GET /api/etichette` (F-350). */
 export const schemaEtichette = z.object({ etichette: z.array(etichetta) });
 
@@ -104,17 +118,9 @@ export const schemaElencoAziende = z.object({
       utentiAttivi7: conteggio,
       utentiAttivi30: conteggio,
       operazioni7: conteggio,
-      /** `null`: non valutato (sospesa o disdetta). */
-      indicatore: z.nullable(z.enum(['buono', 'da_seguire', 'a_rischio'])),
+      indicatore,
       indicatoreRegola: z.nullable(z.int()),
-      indicatoreNumeri: z.partial(
-        z.object({
-          giorniIscrizione: z.number(),
-          giorniAccesso: z.number(),
-          passi: z.number(),
-          operazioni7: z.number(),
-        }),
-      ),
+      indicatoreNumeri,
       fineProva: z.nullable(giorno),
       statoCommerciale: z.enum(STATI_COMMERCIALI),
       etichette: z.array(etichetta),
@@ -130,3 +136,137 @@ export const schemaElencoAziende = z.object({
 });
 export type ElencoAziende = z.infer<typeof schemaElencoAziende>;
 export type RigaAzienda = ElencoAziende['aziende'][number];
+
+// ── Scheda dell'azienda (F-348) ──
+
+/** Che cosa sappiamo dell'azienda, riletto all'apertura; `riepilogo` è fermo all'ultimo calcolo. */
+export const schemaScheda = z.object({
+  azienda: z.object({
+    id: z.string(),
+    ragioneSociale: z.string(),
+    piva: z.nullable(z.string()),
+    /** Testo libero scritto dal cliente. */
+    tipologiaAttivita: z.nullable(z.string()),
+    stato: z.enum(STATI),
+    piano: z.enum(PIANI),
+    eccezioni: z.record(z.string(), z.boolean()),
+    iscrittaIl: giorno,
+    sedi: z.array(
+      z.object({
+        nome: z.string(),
+        comune: z.nullable(z.string()),
+        provincia: z.nullable(z.string()),
+        archiviata: z.boolean(),
+      }),
+    ),
+  }),
+  /** `null`: azienda nata dopo l'ultimo calcolo. */
+  riepilogo: z.nullable(
+    z.object({
+      ultimoAccesso: z.nullable(giorno),
+      ultimaOperazione: z.nullable(giorno),
+      utentiAttivi7: conteggio,
+      utentiAttivi30: conteggio,
+      utentiTotali: conteggio,
+      operazioni7: conteggio,
+      operazioni30: conteggio,
+      spazioByte: z.number().check(z.gte(0)),
+      indicatore,
+      indicatoreRegola: z.nullable(z.int()),
+      indicatoreNumeri,
+      /** Il giorno in cui è stato fatto, o `null`. */
+      passi: z.object({
+        sede: z.nullable(giorno),
+        invito: z.nullable(giorno),
+        giro: z.nullable(giorno),
+        registrazione: z.nullable(giorno),
+      }),
+    }),
+  ),
+  commerciale: z.object({
+    statoCommerciale: z.enum(STATI_COMMERCIALI),
+    fineProva: z.nullable(giorno),
+    /** Può non essere più attivo: il nome si mostra lo stesso. */
+    assegnatario: z.nullable(z.object({ id: z.string(), nome: z.string(), attivo: z.boolean() })),
+  }),
+  /** Il principale per primo. */
+  referenti: z.array(
+    z.object({
+      id: z.string(),
+      nome: z.string(),
+      ruolo: z.nullable(z.string()),
+      telefono: z.nullable(z.string()),
+      email: z.nullable(z.string()),
+      principale: z.boolean(),
+    }),
+  ),
+  etichette: z.array(etichetta),
+  oggi: giorno,
+  calcolatoIl: z.nullable(dataOra),
+  riepilogoVecchio: z.boolean(),
+});
+export type SchedaAzienda = z.infer<typeof schemaScheda>;
+export type Referente = SchedaAzienda['referenti'][number];
+
+/** I moduli sono testo: uno nuovo nel servizio non rompe la pagina, si mostra come «Altro». */
+const voceModulo = z.object({ modulo: z.string(), operazioni: conteggio });
+
+export const schemaUtilizzo = z.object({
+  perModulo: z.array(voceModulo),
+  totale: conteggio,
+  /** Dal lunedì, dalla più vecchia; l'ultima è quella in corso. */
+  settimane: z.array(z.object({ dal: giorno, operazioni: conteggio, utentiAttivi: conteggio })),
+  calcolatoIl: z.nullable(dataOra),
+});
+export type Utilizzo = z.infer<typeof schemaUtilizzo>;
+
+export const schemaAttivita = z.object({
+  dal: giorno,
+  al: giorno,
+  giorni: z.array(z.object({ giorno, operazioni: conteggio, voci: z.array(voceModulo) })),
+  /** Ultimo giorno con operazioni prima di `dal`, o `null`. */
+  precedente: z.nullable(giorno),
+});
+export type Attivita = z.infer<typeof schemaAttivita>;
+
+/** `attivo: false` anche per chi non ha completato l'attivazione. */
+export const schemaOperatori = z.object({
+  operatori: z.array(z.object({ id: z.string(), nome: z.string(), attivo: z.boolean() })),
+});
+
+// ── Registro (F-348) ──
+
+/** Senza nome: l'azienda non c'è più nel programma, resta solo il suo identificativo. */
+const aziendaCitata = z.object({ id: z.string(), nome: z.nullable(z.string()) });
+
+/** Azione, attore ed esito sono testo: un valore nuovo si mostra con una frase generica. */
+export const schemaRegistro = z.object({
+  righe: z.array(
+    z.object({
+      progressivo: z.int(),
+      il: dataOra,
+      attore: z.string(),
+      operatore: z.nullable(conNome),
+      azione: z.string(),
+      esito: z.string(),
+      azienda: z.nullable(aziendaCitata),
+      dettagli: z.nullable(z.record(z.string(), z.unknown())),
+      indirizzo: z.nullable(z.string()),
+      browser: z.nullable(z.string()),
+    }),
+  ),
+  altre: z.boolean(),
+  /** Solo con il filtro per azienda. */
+  azienda: z.optional(aziendaCitata),
+});
+export type Registro = z.infer<typeof schemaRegistro>;
+export type RigaRegistro = Registro['righe'][number];
+
+export const schemaVerificaRegistro = z.object({
+  integra: z.boolean(),
+  righe: conteggio,
+  primoAnelloRotto: z.nullable(z.int()),
+  motivo: z.nullable(z.string()),
+  confronto: z.string(),
+});
+export type VerificaRegistro = z.infer<typeof schemaVerificaRegistro>;

@@ -3,6 +3,8 @@
  * stanno nell'indirizzo, così restano dopo una ricarica. Il testo cercato no: può essere il nome di
  * una persona, quindi vive solo in memoria (`queryTestoCercato`) e va nel corpo della richiesta.
  */
+import { leggiId } from '../../identificativo.js';
+
 export const VISTE = ['in_scadenza', 'da_richiamare'] as const;
 export const STATI = ['prova', 'attivo', 'sospeso', 'disdetto'] as const;
 export const PIANI = ['base', 'pro', 'enterprise'] as const;
@@ -52,8 +54,6 @@ export interface Ricerca extends Filtri {
   pagina?: number;
 }
 
-const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
 const uno = <const V extends string>(ammessi: readonly V[], valore: unknown): V | undefined =>
   ammessi.find((v) => v === valore);
 
@@ -72,10 +72,7 @@ export function leggiRicerca(grezza: Record<string, unknown>): Ricerca {
     piano: uno(PIANI, grezza.piano),
     indicatore: uno(INDICATORI, grezza.indicatore),
     statoCommerciale: uno(STATI_COMMERCIALI, grezza.statoCommerciale),
-    etichetta:
-      typeof grezza.etichetta === 'string' && ID.test(grezza.etichetta)
-        ? grezza.etichetta
-        : undefined,
+    etichetta: leggiId(grezza.etichetta),
     ordina,
     // Il verso da solo non vuol dire niente.
     direzione: ordina ? uno(VERSI, grezza.direzione) : undefined,

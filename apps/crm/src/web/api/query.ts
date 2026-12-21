@@ -1,5 +1,6 @@
 /** TanStack Query: client con gestione uniforme della sessione finita e query condivise. */
 import {
+  infiniteQueryOptions,
   keepPreviousData,
   MutationCache,
   QueryCache,
@@ -8,7 +9,9 @@ import {
   skipToken,
 } from '@tanstack/react-query';
 import { PER_PAGINA, type Ricerca } from '../pagine/clienti/ricerca.js';
-import { chiamate } from './chiamate.js';
+import { giorniPrima } from '../pagine/clienti/testi-riga.js';
+import type { FiltriRegistro } from '../pagine/registro/filtri-registro.js';
+import { chiamate, type Finestra, type PeriodoUtilizzo } from './chiamate.js';
 import { eNonAutenticato, ritentabile } from './errori.js';
 
 const TENTATIVI_MASSIMI = 2;
@@ -73,6 +76,12 @@ export const chiaviQuery = {
   testoCercato: ['testo-cercato'] as const,
   aziende: ['aziende'] as const,
   etichette: ['etichette'] as const,
+  ultimoElenco: ['ultimo-elenco'] as const,
+  scheda: (id: string) => ['scheda', id] as const,
+  utilizzo: (id: string) => ['utilizzo', id] as const,
+  attivita: (id: string) => ['attivita', id] as const,
+  operatori: ['operatori'] as const,
+  registro: ['registro'] as const,
 };
 
 /**
@@ -147,3 +156,61 @@ export const queryTestoCercato = queryOptions<string>({
   staleTime: Infinity,
   gcTime: Infinity,
 });
+
+/** Vista, filtri, ordine e pagina dell'ultimo elenco visto, per «Torna ai clienti». In memoria. */
+export const queryUltimoElenco = queryOptions<Ricerca>({
+  queryKey: chiaviQuery.ultimoElenco,
+  queryFn: skipToken,
+  staleTime: Infinity,
+  gcTime: Infinity,
+});
+
+// ── Scheda ──
+
+export const queryScheda = (id: string) =>
+  queryOptions({
+    queryKey: chiaviQuery.scheda(id),
+    queryFn: ({ signal }) => chiamate.scheda(id, signal),
+  });
+
+export const queryUtilizzo = (id: string, periodo: PeriodoUtilizzo) =>
+  queryOptions({
+    queryKey: [...chiaviQuery.utilizzo(id), periodo] as const,
+    queryFn: ({ signal }) => chiamate.utilizzo(id, periodo, signal),
+    placeholderData: keepPreviousData,
+  });
+
+const GIORNI_ATTIVITA = 7;
+
+/**
+ * L'attività a finestre di 7 giorni. Quella dopo finisce nell'ultimo giorno con operazioni prima di
+ * questa (`precedente`): nessun giorno saltato né ripetuto, e nessuna finestra vuota.
+ */
+export const queryAttivita = (id: string, modulo: string | undefined) =>
+  infiniteQueryOptions({
+    queryKey: [...chiaviQuery.attivita(id), modulo] as const,
+    queryFn: ({ pageParam, signal }) =>
+      chiamate.attivita(id, { modulo, finestra: pageParam }, signal),
+    initialPageParam: undefined as Finestra | undefined,
+    getNextPageParam: ({ precedente }): Finestra | undefined =>
+      precedente === null
+        ? undefined
+        : { dal: giorniPrima(precedente, GIORNI_ATTIVITA - 1), al: precedente },
+    placeholderData: keepPreviousData,
+  });
+
+// ── Registro ──
+
+export const queryOperatori = queryOptions({
+  queryKey: chiaviQuery.operatori,
+  queryFn: ({ signal }) => chiamate.operatori(signal),
+});
+
+export const queryRegistro = (filtri: FiltriRegistro) =>
+  infiniteQueryOptions({
+    queryKey: [...chiaviQuery.registro, filtri] as const,
+    queryFn: ({ pageParam, signal }) => chiamate.registro(filtri, pageParam, signal),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: ({ righe, altre }) => (altre ? righe.at(-1)?.progressivo : undefined),
+    placeholderData: keepPreviousData,
+  });

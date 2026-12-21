@@ -37,7 +37,12 @@ describe('guscio e sessione', () => {
       within(screen.getByTestId('barra-inferiore'))
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual([testi.guscio.clienti, testi.guscio.promemoria, testi.guscio.impostazioni]);
+    ).toEqual([
+      testi.guscio.clienti,
+      testi.guscio.promemoria,
+      testi.guscio.registro,
+      testi.guscio.impostazioni,
+    ]);
     expect(screen.getAllByText('Operatore Uno').length).toBeGreaterThan(0);
     expect(screen.queryByRole('dialog')).toBeNull();
   });

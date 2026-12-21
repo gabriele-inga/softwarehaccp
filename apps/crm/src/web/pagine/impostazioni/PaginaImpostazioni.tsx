@@ -53,21 +53,9 @@ function ParteAccount() {
   );
 }
 
-/** Il registro si consulta da qui: la tabella arriva con la sua voce di lavoro (F-349). */
-function ParteRegistro() {
-  return (
-    <Scheda>
-      <IntestazioneScheda titolo={t.registro.titolo} descrizione={t.registro.descrizione} />
-      <Avviso tono="info">
-        <p>{t.registro.inArrivo}</p>
-      </Avviso>
-    </Scheda>
-  );
-}
-
 /**
- * Impostazioni: il mio account, password e secondo fattore, sessioni attive, registro. La parte
- * aperta sta nell'indirizzo (`?parte=…`), così il menu può portare dritto al registro.
+ * Impostazioni: il mio account, password e secondo fattore, sessioni attive. La parte aperta sta
+ * nell'indirizzo (`?parte=…`).
  */
 export function PaginaImpostazioni() {
   useTitoloDocumento(t.titoloDocumento);
@@ -103,7 +91,6 @@ export function PaginaImpostazioni() {
       {parte === 'account' ? <ParteAccount /> : null}
       {parte === 'sicurezza' ? <ParteSicurezza /> : null}
       {parte === 'sessioni' ? <ParteSessioni /> : null}
-      {parte === 'registro' ? <ParteRegistro /> : null}
     </ContenitorePagina>
   );
 }

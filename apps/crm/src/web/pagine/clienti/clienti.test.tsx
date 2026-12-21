@@ -12,6 +12,7 @@ import {
   type ChiamataVista,
 } from '../../test/aiuti.js';
 import { elenco, riga } from '../../test/aziende.js';
+import { ID, scheda, utilizzo } from '../../test/scheda.js';
 
 const t = testi.clienti;
 const CERCA = 'POST /api/aziende/cerca';
@@ -129,6 +130,16 @@ describe('elenco dei clienti', () => {
     );
     expect(righe[0]?.textContent).toContain(t.conAccesso('ieri'));
     expect(righe[1]?.textContent).toContain(t.conAccesso(t.giornoFa('19/12/2026', 2)));
+  });
+
+  it('il titolo con il numero di righe ha un nome: l’annuncio sta fuori dal titolo', async () => {
+    servizio();
+    apri('/');
+    await pronto();
+    // Uno `status` dentro il titolo gli toglie il nome in Chromium (P-011).
+    const titolo = screen.getByRole('heading', { level: 2, name: t.quante(1) });
+    expect(titolo.querySelector('[role]')).toBeNull();
+    expect(titolo.parentElement?.getAttribute('role')).toBe('status');
   });
 
   it('la prima richiesta è una sola e chiede la prima pagina da 50', async () => {
@@ -293,7 +304,11 @@ describe('ricerca', () => {
   });
 
   it('tornando dalla scheda si ritrovano testo e filtri; dopo l’uscita no', async () => {
-    const s = servizio({ 'POST /api/uscita': { stato: 204 } });
+    const s = servizio({
+      'POST /api/uscita': { stato: 204 },
+      [`GET /api/aziende/${ID}`]: scheda(),
+      [`GET /api/aziende/${ID}/utilizzo?periodo=30`]: utilizzo(),
+    });
     const { router, queryClient } = apri('/?stato=attivo');
     await pronto();
     cerca('osteria');
@@ -301,7 +316,7 @@ describe('ricerca', () => {
       expect(corpi(s)).toHaveLength(2);
     });
     fireEvent.click(await screen.findByRole('link', { name: 'Trattoria di Prova (esempio)' }));
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.schedaTitolo });
+    await screen.findByRole('heading', { level: 1, name: 'Trattoria di Prova (esempio)' });
     expect(router.state.location.href).toBe('/aziende/00000000-0000-4000-8000-000000000001');
     act(() => {
       router.history.back();
@@ -320,6 +335,7 @@ describe('ricerca', () => {
       ),
     ).not.toContain('osteria');
     expect(queryClient.getQueryData(['testo-cercato'])).toBeUndefined();
+    expect(queryClient.getQueryData(['ultimo-elenco'])).toBeUndefined();
   });
 });
 

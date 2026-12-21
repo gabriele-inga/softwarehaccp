@@ -10,6 +10,7 @@ import {
   SESSIONE,
 } from '../../test/aiuti.js';
 import { elenco, riga } from '../../test/aziende.js';
+import { ID, NOME, registro, scheda, utilizzo } from '../../test/scheda.js';
 
 const scrivi = (etichetta: string, valore: string) => {
   fireEvent.change(screen.getByLabelText(etichetta), { target: { value: valore } });
@@ -186,6 +187,9 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
     ['/promemoria', 'promemoria', '/promemoria', {}],
     ['/impostazioni', 'impostazioni', '/impostazioni', {}],
     ['/impostazioni?parte=sessioni', 'sessioni', '/impostazioni', { parte: 'sessioni' }],
+    // Nemmeno i filtri del registro finiscono nell'indirizzo di accesso.
+    [`/registro?gruppo=accessi&azienda=${ID}&chi=${ID}`, 'registro', '/registro', {}],
+    [`/impostazioni?parte=registro&azienda=${ID}`, 'registro', '/registro', {}],
   ])('da %s si torna lì dopo l’accesso', async (chiesta, da, percorso, ricerca) => {
     servizioCheFaEntrare();
     const { router } = apri(chiesta);
@@ -322,6 +326,93 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
     servizio.imposta('POST /api/uscita', { stato: 204 });
     const { router } = apri(conFiltri('/?'));
     await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
+    fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
+    await screen.findByText(testi.accesso.uscito);
+    expect(router.state.location.href).toBe('/accedi?motivo=uscita');
+  });
+
+  const SCHEDA = `GET /api/aziende/${ID}`;
+  const UTILIZZO = `${SCHEDA}/utilizzo?periodo=30`;
+
+  it('sessione finita sulla scheda: si rientra nella stessa, senza altro nell’indirizzo', async () => {
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta('GET /api/sessione', { corpo: SESSIONE });
+    servizio.imposta(SCHEDA, NON_AUTENTICATO);
+    servizio.imposta(UTILIZZO, NON_AUTENTICATO);
+    const { router } = apri(`/aziende/${ID}?periodo=90&modulo=pulizie`);
+    await screen.findByText(testi.accesso.sessioneScaduta);
+    expect(router.state.location.search).toEqual({ motivo: 'scaduta', da: 'scheda', azienda: ID });
+    servizio.imposta(SCHEDA, scheda());
+    servizio.imposta(UTILIZZO, utilizzo());
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: NOME });
+    expect(router.state.location.href).toBe(`/aziende/${ID}`);
+  });
+
+  it('senza sessione la scheda chiesta si apre dopo l’accesso', async () => {
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta(SCHEDA, scheda());
+    servizio.imposta(UTILIZZO, utilizzo());
+    const { router } = apri(`/aziende/${ID}`);
+    await screen.findByRole('heading', { level: 1, name: testi.accesso.titolo });
+    expect(router.state.location.search).toEqual({ da: 'scheda', azienda: ID });
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: NOME });
+  });
+
+  it.each([
+    'https://esempio.invalid',
+    '//esempio.invalid',
+    'javascript:alert(1)',
+    '__proto__',
+    '["prova"]',
+    '../',
+    '%2F..',
+    `${ID}/../../registro`,
+    `${ID}x`,
+    `${ID}${ID}`,
+    `["${ID}"]`,
+    '',
+  ])('da=scheda con un id non valido (%s) porta all’elenco', async (valore) => {
+    servizioCheFaEntrare();
+    const { router } = apri(`/accedi?da=scheda&azienda=${encodeURIComponent(valore)}`);
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it('da=scheda con l’id ripetuto due volte porta all’elenco', async () => {
+    servizioCheFaEntrare();
+    const { router } = apri(`/accedi?da=scheda&azienda=${ID}&azienda=${ID}`);
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it.each([
+    ['?', '/'],
+    ['?da=clienti&', '/'],
+    ['?da=promemoria&', '/promemoria'],
+    ['?da=registro&', '/registro'],
+  ])('l’id vale solo con da=scheda: /accedi%s… porta a %s', async (inizio, attesa) => {
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta('GET /api/registro', registro([]));
+    const { router } = apri(`/accedi${inizio}azienda=${ID}`);
+    await entraConCodice();
+    await waitFor(() => {
+      expect(router.state.location.href).toBe(attesa);
+    });
+  });
+
+  it('chi esce apposta dalla scheda non lascia l’id nell’indirizzo', async () => {
+    servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      'POST /api/uscita': { stato: 204 },
+      [SCHEDA]: scheda(),
+      [UTILIZZO]: utilizzo(),
+    });
+    const { router } = apri(`/aziende/${ID}`);
+    await screen.findByRole('heading', { level: 1, name: NOME });
     fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
     await screen.findByText(testi.accesso.uscito);
     expect(router.state.location.href).toBe('/accedi?motivo=uscita');

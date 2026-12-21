@@ -140,7 +140,7 @@ export class PaginaElenco {
     await this.mostra(r.aziende.map((a) => a.ragioneSociale));
     this.durata = Math.round(performance.now() - inizio);
     // Il conteggio annunciato ai lettori di schermo è quello del servizio.
-    await expect(this.page.getByRole('heading', { level: 2 }).getByRole('status')).toHaveText(
+    await expect(this.page.getByRole('status').getByRole('heading', { level: 2 })).toHaveText(
       new RegExp(`^${conta(r.totale, 'azienda', 'aziende')}(, pagina \\d+ di \\d+)?$`),
     );
     return r;

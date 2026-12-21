@@ -13,6 +13,11 @@ export function giorniTra(da: string, a: string): number {
   return Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${da}T00:00:00Z`)) / GIORNO_MS);
 }
 
+/** Il giorno di calendario che viene `quanti` giorni prima. */
+export function giorniPrima(data: string, quanti: number): string {
+  return new Date(Date.parse(`${data}T00:00:00Z`) - quanti * GIORNO_MS).toISOString().slice(0, 10);
+}
+
 /** `2026-12-09` → `09/12/2026`. */
 export function giorno(data: string): string {
   return data.split('-').reverse().join('/');

@@ -16,6 +16,7 @@ const ID_CONTENUTO = 'contenuto';
 const VOCI = [
   { to: '/', etichetta: it.guscio.clienti, Icona: Building2, esatta: true },
   { to: '/promemoria', etichetta: it.guscio.promemoria, Icona: Bell, esatta: false },
+  { to: '/registro', etichetta: it.guscio.registro, Icona: ScrollText, esatta: false },
   { to: '/impostazioni', etichetta: it.guscio.impostazioni, Icona: Settings, esatta: false },
 ] as const;
 
@@ -45,7 +46,7 @@ function BarraLaterale({ onEsci }: { onEsci: () => void }) {
           <p className="text-sm font-semibold">{it.guscio.crmDeiClienti}</p>
         </div>
         <div className="scorrimento-fine flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-2 [--filo-colore:var(--color-barra-testo)]">
-          {VOCI.slice(0, 2).map(({ to, etichetta, Icona, esatta }) => (
+          {VOCI.slice(0, 3).map(({ to, etichetta, Icona, esatta }) => (
             <Link
               key={to}
               to={to}
@@ -69,10 +70,6 @@ function BarraLaterale({ onEsci }: { onEsci: () => void }) {
           >
             <Settings aria-hidden="true" className={classeIcona} />
             {it.guscio.impostazioni}
-          </Link>
-          <Link to="/impostazioni" search={{ parte: 'registro' }} className={classeVoceLaterale}>
-            <ScrollText aria-hidden="true" className={classeIcona} />
-            {it.guscio.registro}
           </Link>
         </div>
         <div className="border-t border-barra-testo/15 p-2.5">

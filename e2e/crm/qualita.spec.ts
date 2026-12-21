@@ -12,9 +12,10 @@ import {
   titolo,
   violazioniAxe,
 } from './aiuti.js';
-import { aspettaIlCalcolo } from './elenco.js';
+import { aspettaIlCalcolo, cercaAziende } from './elenco.js';
 import { expect, test } from './fixture.js';
 import { PaginaElenco } from './pagina-elenco.js';
+import { PaginaScheda } from './pagina-scheda.js';
 import { nuovaPassword } from './operatori.js';
 
 /** Percorre le pagine e chiama `controlla` su ognuna, con il suo nome. */
@@ -48,7 +49,7 @@ async function giroAccesso(
 }
 
 async function giroImpostazioni(page: Page, controlla: Parameters<Giro>[0]): Promise<void> {
-  for (const parte of ['account', 'sicurezza', 'sessioni', 'registro']) {
+  for (const parte of ['account', 'sicurezza', 'sessioni']) {
     await page.goto(`/impostazioni?parte=${parte}`);
     await expect(titolo(page, 'Impostazioni')).toBeVisible();
     if (parte === 'sessioni') {
@@ -62,6 +63,23 @@ async function giroImpostazioni(page: Page, controlla: Parameters<Giro>[0]): Pro
   }
 }
 
+async function giroSchedaERegistro(page: Page, controlla: Parameters<Giro>[0]): Promise<void> {
+  const cliente = new PaginaScheda(page);
+  for (const nome of ['gruppo tre sedi', 'locanda mai entrata']) {
+    const azienda = (await cercaAziende(page, { cerca: nome })).aziende[0];
+    await cliente.apri(azienda?.id ?? '');
+    await cliente.settimane();
+    await cliente.finestra(cliente.mostraAttivita);
+    await controlla(`scheda, ${nome}`);
+  }
+  await page.goto('/aziende/non-un-id');
+  await expect(titolo(page, 'Azienda non trovata')).toBeVisible();
+  await controlla('scheda, non trovata');
+  await page.goto('/registro');
+  await expect(page.getByText(/^(Le )?\d+ righe( più recenti)?$/).first()).toBeVisible();
+  await controlla('registro');
+}
+
 for (const [schema, tema] of [
   ['light', 'chiaro'],
   ['dark', 'scuro'],
@@ -69,7 +87,7 @@ for (const [schema, tema] of [
   test.describe(`tema ${tema}`, () => {
     test.use({ colorScheme: schema });
 
-    test('Q1: axe su accesso, attivazione, elenco e impostazioni', async ({
+    test('Q1: axe su accesso, attivazione, elenco, scheda, registro e impostazioni', async ({
       page,
       operatori,
       operatoreDiProcesso,
@@ -77,6 +95,9 @@ for (const [schema, tema] of [
       const problemi: Record<string, string[]> = {};
       const controlla = async (nome: string) => {
         const v = await violazioniAxe(page);
+        // axe non lo segnala: un titolo può avere testo a schermo e nessun nome da leggere.
+        const muti = await page.getByRole('heading', { name: /^$/ }).allInnerTexts();
+        v.push(...muti.map((t) => `titolo senza nome per i lettori di schermo: «${t}»`));
         if (v.length > 0) problemi[nome] = v;
       };
       const invitato = await operatori.invita();
@@ -90,6 +111,7 @@ for (const [schema, tema] of [
       await clienti.apriFiltri();
       await controlla('elenco, filtri');
       await clienti.chiudiFiltri();
+      await giroSchedaERegistro(page, controlla);
       await giroImpostazioni(page, controlla);
       expect(problemi).toEqual({});
     });
@@ -111,6 +133,8 @@ test('Telefono: controlli da 48 px e nessuno scorrimento orizzontale', async ({
   const invitato = await operatori.invita();
   await giroAccesso(page, invitato.email, invitato.token, controlla);
   await entra(page, operatori, operatoreDiProcesso);
+  await aspettaIlCalcolo(page);
+  await giroSchedaERegistro(page, controlla);
   await giroImpostazioni(page, controlla);
   expect(problemi).toEqual({});
 });

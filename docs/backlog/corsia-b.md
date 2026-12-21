@@ -104,7 +104,7 @@ Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `ap
 | [x] | F-346 | CRM: elenco delle aziende (servizio) | M | M | F-341, F-342, F-343 | Riepiloghi a intervalli, indicatore a tre livelli con motivo, filtri, viste, esportazione CSV registrata; 2.000 aziende in meno di un secondo |
 | [x] | F-347 | CRM: elenco delle aziende (pagine) | M | M | F-345, F-346 | Tabella, viste, ricerca, ordinamento, «calcolato alle…», CSV; prove end-to-end |
 | [x] | F-348 | CRM: scheda dell'azienda (servizio) | M | M | F-346 | Dati, sedi, utilizzo nel tempo, attività per giorno e modulo, consultazione del registro; ogni apertura registrata |
-| [ ] | F-349 | CRM: scheda dell'azienda e registro (pagine) | M | M | F-347, F-348 | Scheda, grafico dell'utilizzo, passi di avvio, registro in una pagina sua; prove end-to-end |
+| [x] | F-349 | CRM: scheda dell'azienda e registro (pagine) | M | M | F-347, F-348 | Scheda, grafico dell'utilizzo, passi di avvio, registro in una pagina sua; prove end-to-end |
 | [ ] | F-350 | CRM: lavoro commerciale (servizio) | M | S | F-341, F-343 | Dati commerciali, referenti, note, promemoria con scadenza e assegnatario, etichette |
 | [ ] | F-351 | CRM: lavoro commerciale (pagine) | M | S | F-349, F-350 | Note, promemoria, etichette, pagina Promemoria; prove end-to-end |
 | [ ] | F-352 | CRM: migrazione `crm_azioni` e attore `piattaforma` | M | M | F-340 | Vincolo `audit_log_attore`, trigger `audit_log_catena`, funzioni di cambio stato e piano; `docs/09` e `docs/08` aggiornati; il registro del cliente mostra l'attore con il suo nome |

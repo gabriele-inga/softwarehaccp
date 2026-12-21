@@ -62,6 +62,8 @@ await sql.end();
 // esempio. Tutto in `crm.json` nella cartella di stato. Le email di avviso finiscono nella
 // cartella `crm-email/` accanto.
 const OPERATORI_CRM = Number(process.env.HACCP_E2E_CRM_OPERATORI ?? '4');
+// Il database qui è nuovo: la copia di controllo del registro del giro prima darebbe un falso allarme.
+rmSync(join(dirname(FILE_STATO), 'crm-ancore'), { recursive: true, force: true });
 const crm: Crm = await avviaCrm({
   urlAdminDb: ambiente.urlAdminDb,
   cartella: dirname(FILE_STATO),

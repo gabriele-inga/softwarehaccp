@@ -1,8 +1,8 @@
-import { Badge, classi, type Tono } from '@haccp/ui';
+import { Badge, classi } from '@haccp/ui';
 import { Link } from '@tanstack/react-router';
-import { Tag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RigaAzienda } from '../../api/schemi.js';
+import { EtichettaAzienda } from '../../componenti/EtichettaAzienda.js';
 import { IndicatoreUtilizzo, StatoAzienda } from '../../componenti/StatoAzienda.js';
 import type { Colonna } from '../../componenti/TabellaElenco.js';
 import { it } from '../../i18n/it.js';
@@ -19,7 +19,6 @@ import {
 const t = it.clienti;
 
 const ETICHETTE_IN_VISTA = 3;
-const TONI: readonly Tono[] = ['successo', 'attenzione', 'critico', 'info', 'neutro'];
 
 const Sotto = ({ children, className }: { children: ReactNode; className?: string }) => (
   <span className={classi('mt-1 block text-xs text-neutro-600 tabular-nums', className)}>
@@ -34,12 +33,7 @@ function Etichette({ etichette }: { etichette: RigaAzienda['etichette'] }) {
     <ul aria-label={t.etichette} className="mt-1.5 flex flex-wrap gap-1">
       {etichette.slice(0, ETICHETTE_IN_VISTA).map((e) => (
         <li key={e.id} className="flex max-w-full">
-          <Badge
-            tono={TONI.find((tono) => tono === e.colore) ?? 'neutro'}
-            icona={<Tag className="size-3" />}
-          >
-            {e.nome}
-          </Badge>
+          <EtichettaAzienda etichetta={e} />
         </li>
       ))}
       {altre.length > 0 ? (

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { onlineManager, QueryObserver, type QueryClient } from '@tanstack/react-query';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { ROTTE_AUTOMATICHE } from '../../server/rotte-pubbliche.js';
 import { it as testi } from '../i18n/it.js';
 import { apri, servizioFinto, SESSIONE } from '../test/aiuti.js';
 import { elenco } from '../test/aziende.js';
+import { attivita, ID, registro, scheda, utilizzo, voce } from '../test/scheda.js';
 import { richiesta } from './client.js';
 import { creaQueryClient, querySessione } from './query.js';
 
@@ -143,6 +144,35 @@ describe('nessuna richiesta automatica verso rotte che rinnovano la sessione', (
     const daSole = servizio.chiamate.slice(prima);
     expect(daSole.length).toBeGreaterThan(0);
     expect(nonAmmesse(daSole)).toEqual([]);
+  });
+
+  it('F-349: nemmeno la scheda e il registro lasciati aperti', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      [`GET /api/aziende/${ID}`]: scheda(),
+      [`GET /api/aziende/${ID}/utilizzo?periodo=30`]: utilizzo(),
+      [`GET /api/aziende/${ID}/attivita`]: attivita(),
+      [`GET /api/registro?aziendaId=${ID}`]: registro([voce(1)]),
+      'GET /api/operatori': { corpo: { operatori: [] } },
+    });
+    const lasciataAperta = async () => {
+      const prima = servizio.chiamate.length;
+      await passaDelTempoDaSola();
+      const daSole = servizio.chiamate.slice(prima);
+      expect(daSole.length).toBeGreaterThan(0);
+      expect(nonAmmesse(daSole)).toEqual([]);
+    };
+    apri(`/aziende/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: testi.scheda.attivita.mostra }));
+    await screen.findByText('18/12/2026');
+    servizio.imposta('GET /api/sessione', {
+      corpo: { ...SESSIONE, riepilogoCalcolatoIl: '2026-12-21T12:00:00.000Z' },
+    });
+    await lasciataAperta();
+    await screen.findByText(testi.scheda.piuNuovi);
+    fireEvent.click(screen.getByRole('link', { name: testi.scheda.chiHaGuardato }));
+    await screen.findByRole('list', { name: testi.registro.elenco });
+    await lasciataAperta();
   });
 });
 

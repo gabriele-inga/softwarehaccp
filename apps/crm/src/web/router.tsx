@@ -22,7 +22,8 @@ import { querySessione } from './api/query.js';
 import { ErrorePagina } from './componenti/ErrorePagina.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
 import { leggiRicerca } from './pagine/clienti/ricerca.js';
-import { leggiParte, type ParteImpostazioni } from './pagine/impostazioni/parti.js';
+import { leggiParte, PARTE_REGISTRO, type ParteImpostazioni } from './pagine/impostazioni/parti.js';
+import { leggiFiltri } from './pagine/registro/filtri-registro.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
 export interface ContestoRouter {
@@ -93,7 +94,7 @@ const clienti = createRoute({
 const scheda = createRoute({
   getParentRoute: () => dentro,
   path: '/aziende/$id',
-  component: lazyRouteComponent(paginaInArrivo, 'PaginaSchedaInArrivo'),
+  component: lazyRouteComponent(() => import('./pagine/scheda/PaginaScheda.js'), 'PaginaScheda'),
 });
 
 const promemoria = createRoute({
@@ -102,12 +103,27 @@ const promemoria = createRoute({
   component: lazyRouteComponent(paginaInArrivo, 'PaginaPromemoriaInArrivo'),
 });
 
+const registro = createRoute({
+  getParentRoute: () => dentro,
+  path: '/registro',
+  validateSearch: leggiFiltri,
+  component: lazyRouteComponent(
+    () => import('./pagine/registro/PaginaRegistro.js'),
+    'PaginaRegistro',
+  ),
+});
+
 const impostazioni = createRoute({
   getParentRoute: () => dentro,
   path: '/impostazioni',
   validateSearch: (ricerca: Record<string, unknown>): { parte?: ParteImpostazioni } => {
     const parte = leggiParte(ricerca.parte);
     return parte ? { parte } : {};
+  },
+  beforeLoad: ({ location }) => {
+    if ((location.search as Record<string, unknown>).parte === PARTE_REGISTRO) {
+      throw redirect({ to: '/registro', search: {}, replace: true });
+    }
   },
   component: lazyRouteComponent(
     () => import('./pagine/impostazioni/PaginaImpostazioni.js'),
@@ -118,7 +134,7 @@ const impostazioni = createRoute({
 const albero = radice.addChildren([
   accedi,
   attiva,
-  dentro.addChildren([clienti, scheda, promemoria, impostazioni]),
+  dentro.addChildren([clienti, scheda, promemoria, registro, impostazioni]),
 ]);
 
 export function creaRouter(queryClient: QueryClient, history?: RouterHistory) {

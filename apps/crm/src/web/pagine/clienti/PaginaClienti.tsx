@@ -12,10 +12,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { queryAziende, querySessione, queryTestoCercato } from '../../api/query.js';
+import {
+  queryAziende,
+  querySessione,
+  queryTestoCercato,
+  queryUltimoElenco,
+} from '../../api/query.js';
 import type { ElencoAziende } from '../../api/schemi.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
-import { dataOra, ora } from '../../componenti/ora.js';
+import { ciSonoNumeriNuovi, quandoCalcolato } from '../../componenti/calcolo.js';
 import { Pagine } from '../../componenti/Pagine.js';
 import { useTitoloDocumento } from '../../componenti/PaginaLibera.js';
 import { IndicatoreUtilizzo } from '../../componenti/StatoAzienda.js';
@@ -41,27 +46,9 @@ import {
 } from './ricerca.js';
 import { colonneClienti, RigaCliente } from './RigaCliente.js';
 import { Strumenti } from './Strumenti.js';
-import { giorno } from './testi-riga.js';
 
 const rotta = getRouteApi('/dentro/');
 const t = it.clienti;
-
-/**
- * La sessione dice quando è **finito** l'ultimo calcolo, l'elenco a che istante si riferisce: tra i
- * due passa la durata del calcolo. Sotto questa distanza è lo stesso calcolo.
- */
-const STESSO_CALCOLO_MS = 5 * 60_000;
-
-function ciSonoNumeriNuovi(sessione: string | null | undefined, elenco: string | null): boolean {
-  if (!sessione || !elenco) return false;
-  return Date.parse(sessione) - Date.parse(elenco) > STESSO_CALCOLO_MS;
-}
-
-/** «oggi alle 10:00» se è di oggi, altrimenti data e ora. */
-function quandoCalcolato(iso: string, oggi: string): string {
-  const quando = dataOra(iso);
-  return quando.startsWith(giorno(oggi)) ? t.calcolatoOggi(ora(iso)) : t.calcolatoIl(quando);
-}
 
 function SceltaVista({
   vista,
@@ -189,6 +176,11 @@ export function PaginaClienti() {
   const dati = elenco.data;
   const inAttesa = elenco.isPlaceholderData || (elenco.isFetching && dati !== undefined);
   const titoloElenco = useRef<HTMLHeadingElement>(null);
+
+  // «Torna ai clienti» dalla scheda ritrova vista, filtri, ordine e pagina.
+  useEffect(() => {
+    queryClient.setQueryData(queryUltimoElenco.queryKey, ricerca);
+  });
 
   const vai = (nuova: Ricerca) =>
     navigate({ to: '/', search: nuova, resetScroll: false, ignoreBlocker: true });
@@ -329,12 +321,12 @@ export function PaginaClienti() {
 
       <section aria-label={t.elenco} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <h2
-            ref={titoloElenco}
-            tabIndex={-1}
-            className="scroll-mt-24 text-titolo-scheda tabular-nums outline-none"
-          >
-            <span role="status">
+          <div role="status">
+            <h2
+              ref={titoloElenco}
+              tabIndex={-1}
+              className="scroll-mt-24 text-titolo-scheda tabular-nums outline-none"
+            >
               {dati === undefined && elenco.error
                 ? t.elenco
                 : dati === undefined || inAttesa
@@ -342,8 +334,8 @@ export function PaginaClienti() {
                   : pagine > 1
                     ? t.quantePagina(dati.totale, pagina, pagine)
                     : t.quante(dati.totale)}
-            </span>
-          </h2>
+            </h2>
+          </div>
           {desktop ? ordine : null}
         </div>
 
