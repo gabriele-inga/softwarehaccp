@@ -17,6 +17,7 @@ const dati = await caricaDatiDemo({
   urlApi: `http://127.0.0.1:${String(porte.api)}`,
   urlWeb: `http://localhost:${String(porte.web)}`,
   urlAdminDb,
+  databaseDellaDemo: true,
   file: join(cartella, 'credenziali.json'),
 });
 console.log(descriviDatiDemo(dati));

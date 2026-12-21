@@ -1202,6 +1202,7 @@ export async function seminaHaccp(sql: postgres.Sql, o: OpzioniDatiDemo): Promis
   );
   return {
     sql,
+    databaseDellaDemo: o.databaseDellaDemo,
     api,
     adesso,
     cookie,

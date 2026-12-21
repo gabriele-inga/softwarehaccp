@@ -1081,8 +1081,16 @@ function volumeRichiesto(env: NodeJS.ProcessEnv = process.env): number {
  * Aziende di esempio del CRM. Chiamata dal blocco della corsia B, una sola volta per database
  * (il caricamento dei dati demo è protetto a monte). Con `HACCP_CRM_VOLUME=2000` aggiunge le
  * aziende generate per la prova di velocità.
+ *
+ * Sospende i trigger dell'audit: si rifiuta se chi chiama non dichiara che il database l'ha
+ * avviato la demo. L'indirizzo locale non basta, su un server lo è anche il database vero (S-72).
  */
 export async function seminaCrm(ctx: ContestoDemo): Promise<void> {
+  if (ctx.databaseDellaDemo !== true) {
+    throw new Error(
+      'Le aziende di esempio del CRM si caricano solo sul database avviato dalla demo',
+    );
+  }
   await soloDemoLocale(ctx.sql);
   const t = new Tempo(ctx.adesso);
   const volume = volumeRichiesto();

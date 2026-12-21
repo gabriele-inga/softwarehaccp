@@ -101,6 +101,11 @@ export interface OpzioniDatiDemo {
   urlWeb: string;
   /** URL superutente del database. */
   urlAdminDb: string;
+  /**
+   * Vero solo se `urlAdminDb` è il PostgreSQL che la demo ha avviato da sé. `pnpm db:seed:demo` usa
+   * un database configurato da fuori: lì non si caricano i dati che sospendono i trigger dell'audit.
+   */
+  databaseDellaDemo: boolean;
   /** File dove salvare le credenziali (in `.demo/`, ignorato da git). */
   file: string;
 }
@@ -259,6 +264,8 @@ export function planimetriaDemo(): Buffer {
  */
 export interface ContestoDemo {
   sql: postgres.Sql;
+  /** Vedi `OpzioniDatiDemo.databaseDellaDemo`. */
+  databaseDellaDemo: boolean;
   api: Api;
   /** Inizio del caricamento: «oggi» per lo storico, anche se intanto passa la mezzanotte. */
   adesso: Date;

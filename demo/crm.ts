@@ -468,6 +468,7 @@ async function principale(argv: string[]): Promise<void> {
       urlApi: `http://127.0.0.1:${String(porte.api)}`,
       urlWeb: ambiente.urlWeb,
       urlAdminDb: ambiente.urlAdminDb,
+      databaseDellaDemo: true,
       file: join(cartella, 'credenziali.json'),
     });
     crm = await avviaCrm({

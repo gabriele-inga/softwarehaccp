@@ -31,6 +31,7 @@ try {
       urlApi: `http://127.0.0.1:${String(PORTE.api)}`,
       urlWeb: ambiente.urlWeb,
       urlAdminDb: ambiente.urlAdminDb,
+      databaseDellaDemo: true,
       file: join(CARTELLA, 'credenziali.json'),
     }),
   );

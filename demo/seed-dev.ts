@@ -34,6 +34,7 @@ const dati = await caricaDatiDemo({
   urlApi: `http://${host}:${String(porta)}`,
   urlWeb: AUTH_BASE_URL,
   urlAdminDb: urlAdminDb.toString(),
+  databaseDellaDemo: false,
   file: join(RADICE, '.seed-demo', 'credenziali.json'),
 });
 console.log(descriviDatiDemo(dati));

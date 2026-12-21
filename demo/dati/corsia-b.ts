@@ -35,6 +35,7 @@ export async function seminaCorsiaB(ctx: ContestoDemo): Promise<void> {
   // F-225: prodotti di pulizia con dosaggi, collegati al piano pulizie.
   await seminaProdottiPulizia(ctx);
   // CRM interno (docs/12-crm.md): aziende di esempio con una storia nota, per ultime perché non
-  // toccano la «Trattoria da Esempio».
-  await seminaCrm(ctx);
+  // toccano la «Trattoria da Esempio». Solo sul database avviato dalla demo, perché sospendono i
+  // trigger dell'audit: con `pnpm db:seed:demo` (database configurato da fuori) si saltano.
+  if (ctx.databaseDellaDemo) await seminaCrm(ctx);
 }
