@@ -4,6 +4,7 @@
  */
 import type { FastifyRequest } from 'fastify';
 import { eAttivo, operatorePerId, type Operatore } from '../accesso/operatori.js';
+import { limitaAttesa } from '../attesa.js';
 import type { Dipendenze, Sql } from '../contesto.js';
 import { ErroreCrm, nonAutenticato } from '../errori.js';
 import { registra } from '../registro.js';
@@ -32,6 +33,7 @@ export async function operatoreDellaSessione(
  * bloccata; con un `for update` pieno le due transazioni si aspetterebbero a vicenda.
  */
 export async function bloccaPerConferma(tx: Sql, s: SessioneAttiva): Promise<void> {
+  await limitaAttesa(tx);
   await tx`select 1 from crm.operatore where id = ${s.operatoreId} for no key update`;
   const r = await tx`
     select 1 from crm.sessione

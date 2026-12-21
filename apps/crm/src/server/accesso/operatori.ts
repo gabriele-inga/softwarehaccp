@@ -12,9 +12,11 @@ export interface Operatore {
   totp_segreto: string | null;
   totp_attivato_il: Date | null;
   disattivato_il: Date | null;
+  password_cambiata_il: Date | null;
 }
 
-const COLONNE = `id, email, nome, password_hash, totp_segreto, totp_attivato_il, disattivato_il`;
+const COLONNE = `id, email, nome, password_hash, totp_segreto, totp_attivato_il, disattivato_il,
+  password_cambiata_il`;
 
 export async function operatorePerEmail(sql: Sql, email: string): Promise<Operatore | null> {
   const r = await sql.unsafe<Operatore[]>(`select ${COLONNE} from crm.operatore where email = $1`, [
@@ -28,6 +30,15 @@ export async function operatorePerId(sql: Sql, id: string): Promise<Operatore | 
     id,
   ]);
   return r[0] ?? null;
+}
+
+/**
+ * Riserva l'operatore: sempre prima delle sue sessioni e delle sue sfide, nello stesso ordine
+ * delle conferme (`profilo/conferma.ts`), così due transazioni non si aspettano a vicenda.
+ */
+export async function riservaOperatore(tx: Sql, id: string): Promise<Operatore | null> {
+  await tx`select 1 from crm.operatore where id = ${id} for no key update`;
+  return operatorePerId(tx, id);
 }
 
 /** Attivo = ha password e secondo fattore attivato, e non è disattivato. Non c'è altro stato. */

@@ -5,6 +5,7 @@
  * Le soglie sono fisse: nessuna configurazione le cambia.
  */
 import { impronta } from '../cripto.js';
+import { limitaAttesa } from '../attesa.js';
 import type { Sql } from '../contesto.js';
 import { MINUTO_MS, piu } from '../orologio.js';
 
@@ -33,6 +34,7 @@ export async function bloccatoFino(sql: Sql, chiave: string, adesso: Date): Prom
  * primo errore non c'è ancora.
  */
 export async function riservaAccount(tx: Sql, chiave: string, adesso: Date): Promise<Date | null> {
+  await limitaAttesa(tx);
   await tx`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(${chiave}, 0))`;
   return bloccatoFino(tx, chiave, adesso);
 }

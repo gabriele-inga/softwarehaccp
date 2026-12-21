@@ -1,5 +1,5 @@
 /**
- * crm-sicurezza, L-19: tentativi mandati tutti insieme (docs/security/threat-crm.md, S-11, S-12,
+ * crm-sicurezza, L-19, L-20, L-21: richieste mandate insieme (docs/security/threat-crm.md, S-11, S-12,
  * S-20, S-21). Il servizio usa sei connessioni vere, come in produzione: con quella sola delle
  * altre prove le transazioni andrebbero in fila comunque e un blocco mancante non si vedrebbe.
  *
@@ -10,6 +10,7 @@ import { crm } from '@haccp/db';
 import type postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { OpzioniApp } from './app.js';
+import { chiaveBlocco } from './accesso/blocco.js';
 import { sblocca } from './comandi/operazioni.js';
 import {
   creaOperatoreAttivato,
@@ -141,5 +142,116 @@ describe('L-19: cinque tentativi anche tutti insieme', () => {
     // Bloccato: nemmeno la password giusta, nemmeno da un indirizzo nuovo.
     const r = await primoPasso(s, op.email, op.password, { ip: indirizzoProva() });
     expect(r.risposta.statusCode).toBe(429);
+  });
+});
+
+describe('L-21: cambiate le credenziali, un accesso iniziato prima non si completa', () => {
+  it.each(['/api/profilo/password', '/api/profilo/codici-recupero', '/api/uscita-ovunque'])(
+    '%s: né con il codice né con un codice di recupero',
+    async (url) => {
+      const op = await nuovo();
+      const cookie = await entra(s, op);
+      const aperte = await insieme(2, () =>
+        primoPasso(s, op.email, op.password, { ip: indirizzoProva() }),
+      );
+      const conferma = { passwordAttuale: op.password, codice: op.codice() };
+      const r = await s.chiedi('POST', url, {
+        cookie,
+        corpo:
+          url === '/api/uscita-ovunque'
+            ? {}
+            : url === '/api/profilo/password'
+              ? { ...conferma, passwordNuova: passwordProva() }
+              : conferma,
+      });
+      expect(r.statusCode).toBeLessThan(300);
+      const nuovi =
+        url === '/api/profilo/codici-recupero'
+          ? r.json<{ codiciRecupero: string[] }>().codiciRecupero
+          : op.codiciRecupero;
+      s.orologio.prossimoCodice();
+      expect((await codice(aperte[0]?.cookie ?? '', op.codice())).statusCode).toBe(401);
+      const recupero = await s.chiedi('POST', '/api/accesso/codice', {
+        cookie: aperte[1]?.cookie ?? '',
+        ip: indirizzoProva(),
+        corpo: { codiceRecupero: nuovi[0] },
+      });
+      expect(recupero.statusCode).toBe(401);
+    },
+  );
+
+  it('primo passo e cambio password nello stesso momento: la password vecchia non fa entrare', async () => {
+    for (let giro = 0; giro < 5; giro++) {
+      const op = await nuovo();
+      const cookie = await entra(s, op);
+      const cambio = s.chiedi('POST', '/api/profilo/password', {
+        cookie,
+        corpo: {
+          passwordAttuale: op.password,
+          passwordNuova: passwordProva(),
+          codice: op.codice(),
+        },
+      });
+      // Sfalsati, per cadere prima, durante e dopo il cambio.
+      const sfide = await insieme(6, async (i) => {
+        await new Promise((r) => setTimeout(r, i * 40));
+        return primoPasso(s, op.email, op.password, { ip: indirizzoProva() });
+      });
+      expect((await cambio).statusCode).toBe(204);
+      s.orologio.prossimoCodice();
+      await sblocca(s.comando);
+      for (const { cookie: sfida } of sfide) {
+        if (sfida) expect((await codice(sfida, op.codice())).statusCode).not.toBe(204);
+      }
+      const [n] = await s.admin<{ n: number }[]>`
+        select count(*)::int as n from crm.sessione
+        where operatore_id = ${op.id} and chiusa_il is null`;
+      expect(n?.n, 'solo la sessione che ha cambiato la password').toBe(1);
+    }
+  });
+});
+
+describe('L-20: un blocco tenuto fermo da un guasto', () => {
+  it('chi è in fila riceve 503, un altro operatore aspetta pochi secondi, niente resta contato', async () => {
+    const op = await nuovo();
+    const altro = await entra(s, await nuovo());
+    let sciogli = (): void => undefined;
+    const attesa = new Promise<void>((r) => (sciogli = r));
+    let presa = (): void => undefined;
+    const preso = new Promise<void>((r) => (presa = r));
+    const guasto = s.admin.begin(async (tx) => {
+      const chiave = chiaveBlocco(s.config.segreto, op.email);
+      await tx`select pg_advisory_xact_lock(hashtextextended(${chiave}, 0))`;
+      presa();
+      await attesa;
+    });
+    await preso;
+    try {
+      const inFila = insieme(2 * CONNESSIONI, () =>
+        primoPasso(s, op.email, op.password, { ip: indirizzoProva() }),
+      );
+      // Tutte e sei le connessioni sono in attesa del blocco.
+      await expect
+        .poll(
+          async () =>
+            (await s.ops`select 1 from pg_locks where locktype = 'advisory' and not granted`)
+              .length,
+          { timeout: 10_000 },
+        )
+        .toBe(CONNESSIONI);
+      const inizio = performance.now();
+      const r = await s.chiedi('GET', '/api/sessioni', { cookie: altro });
+      expect(r.statusCode).toBe(200);
+      // Due turni da 3 secondi, più un margine per il PC carico. Prima erano 30.
+      expect(performance.now() - inizio).toBeLessThan(10_000);
+      const esiti = (await inFila).map((x) => x.risposta);
+      expect(conta(esiti.map((x) => x.statusCode))).toEqual({ 503: 2 * CONNESSIONI });
+      expect(esiti.every((x) => x.headers['retry-after'] === '2')).toBe(true);
+      expect(esiti.some((x) => /lock|55P03|timeout/i.test(x.body))).toBe(false);
+    } finally {
+      sciogli();
+      await guasto;
+    }
+    expect(await entra(s, op, { ip: indirizzoProva() })).toContain('__Host-');
   });
 });

@@ -90,7 +90,11 @@ export async function chiudiSessione(
   return r.length === 1;
 }
 
-/** Chiude tutte le sessioni aperte dell'operatore, tranne eventualmente una. Restituisce quante. */
+/**
+ * Chiude tutte le sessioni aperte dell'operatore, tranne eventualmente una, e toglie gli accessi
+ * lasciati a metà: chi aveva già passato il primo passo con la password vecchia non entra (L-21).
+ * Restituisce quante sessioni ha chiuso.
+ */
 export async function chiudiSessioniOperatore(
   sql: Sql,
   operatoreId: string,
@@ -98,11 +102,14 @@ export async function chiudiSessioniOperatore(
   adesso: Date,
   tranne: string | null = null,
 ): Promise<number> {
+  // Prima l'operatore, poi sessioni e sfide: lo stesso ordine di accesso, conferme e comandi.
+  await sql`select 1 from crm.operatore where id = ${operatoreId} for no key update`;
   const r = await sql`
     update crm.sessione set chiusa_il = ${adesso}, motivo_chiusura = ${motivo}
     where operatore_id = ${operatoreId} and chiusa_il is null
       and (${tranne}::uuid is null or id <> ${tranne}::uuid)
     returning id`;
+  await sql`delete from crm.sfida where operatore_id = ${operatoreId}`;
   return r.length;
 }
 

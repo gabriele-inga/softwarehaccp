@@ -30,7 +30,7 @@ import {
   consumaCodiceRecupero,
   eAttivo,
   operatorePerEmail,
-  operatorePerId,
+  riservaOperatore,
 } from './operatori.js';
 
 export const DURATA_SFIDA_MS = 5 * MINUTO_MS;
@@ -95,14 +95,18 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
         await registraBloccato(tx);
         return bloccato;
       }
+      // La password può essere cambiata mentre la si verificava: vale solo se è ancora quella
+      // (L-21). Chi la cambia aspetta questa transazione e poi toglie anche questa sfida.
+      const attuale = giusta && operatore ? await riservaOperatore(tx, operatore.id) : null;
+      const valida = attuale !== null && attuale.password_hash === operatore?.password_hash;
       if (typeof precedente === 'string' && FORMA_SFIDA.test(precedente)) {
         await tx`delete from crm.sfida where token_hash = ${sha256(precedente)}`;
       }
       await tx`
         insert into crm.sfida (token_hash, operatore_id, scade_il, creato_il)
-        values (${sha256(valore)}, ${giusta && operatore ? operatore.id : null},
+        values (${sha256(valore)}, ${valida ? attuale.id : null},
                 ${piu(adesso, DURATA_SFIDA_MS)}, ${adesso})`;
-      if (giusta) return null;
+      if (valida) return null;
       const esito = await contaErrore(tx, chiave, adesso);
       await registra(tx, req, {
         azione: 'accesso.fallito',
@@ -160,17 +164,28 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
         await registraBloccato(tx);
         return { tipo: 'bloccato', fino: bloccato };
       }
-      const [sfida] = await tx<{ id: string; operatore_id: string | null; tentativi: number }[]>`
-        select id, operatore_id, tentativi from crm.sfida
+      // Prima l'operatore e poi la sfida, come chi cambia la password e toglie le sfide.
+      const [aperta] = await tx<{ operatore_id: string | null }[]>`
+        select operatore_id from crm.sfida where token_hash = ${sha256(valore)}`;
+      const operatore = aperta?.operatore_id
+        ? await riservaOperatore(tx, aperta.operatore_id)
+        : null;
+      const [sfida] = await tx<
+        { id: string; operatore_id: string | null; tentativi: number; creato_il: Date }[]
+      >`
+        select id, operatore_id, tentativi, creato_il from crm.sfida
         where token_hash = ${sha256(valore)} and scade_il > ${adesso}
           and tentativi < ${CODICI_SBAGLIATI_PER_SFIDA}
         for update`;
       if (!sfida) return { tipo: 'senza_sfida' };
 
-      const operatore = sfida.operatore_id ? await operatorePerId(tx, sfida.operatore_id) : null;
       const conRecupero = 'codiceRecupero' in corpo;
       let valido = false;
-      if (operatore && eAttivo(operatore)) {
+      // Una sfida nata con la password di prima vale come un codice sbagliato (L-21).
+      const superata =
+        operatore?.password_cambiata_il != null &&
+        sfida.creato_il.getTime() < operatore.password_cambiata_il.getTime();
+      if (operatore && eAttivo(operatore) && !superata) {
         valido = conRecupero
           ? await consumaCodiceRecupero(tx, d, operatore.id, corpo.codiceRecupero, adesso)
           : await consumaCodice(tx, d, operatore, corpo.codice, adesso);
