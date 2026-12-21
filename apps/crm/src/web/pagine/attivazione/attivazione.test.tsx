@@ -217,4 +217,56 @@ describe('attivazione dell’account', () => {
     premi(testi.comune.continua);
     await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloNonValido });
   });
+
+  it('collegamento nuovo incollato nella stessa scheda: si apre e il token sparisce (P-003)', async () => {
+    const NUOVO = 'token-nuovo-di-prova';
+    const servizio = servizioFinto({
+      'POST /api/attivazione/verifica': ({ corpo }) =>
+        (corpo as { token: string }).token === NUOVO
+          ? { corpo: { scopo: 'attivazione', nome: 'Operatore Uno' } }
+          : { stato: 404, corpo: { errore: { codice: 'COLLEGAMENTO_NON_VALIDO' } } },
+      'POST /api/attivazione/prepara': { corpo: { secondoFattore: SECONDO_FATTORE } },
+    });
+    const { queryClient } = apriConToken();
+    await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloNonValido });
+
+    window.location.hash = `#${NUOVO}`;
+    await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloPassword });
+    expect(window.location.href).not.toContain(NUOVO);
+    expect(document.body.innerHTML).not.toContain(NUOVO);
+    expect(
+      JSON.stringify(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.queryKey),
+      ),
+    ).not.toContain(NUOVO);
+    // Anche i passi dopo usano il collegamento nuovo.
+    scrivi(testi.attivazione.nuovaPassword, PASSWORD);
+    scrivi(testi.attivazione.ripetiPassword, PASSWORD);
+    premi(testi.comune.continua);
+    await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloApp });
+    expect(servizio.verso('POST /api/attivazione/prepara')[0]?.corpo).toMatchObject({
+      token: NUOVO,
+    });
+    expect(servizio.chiamate.every((c) => !c.percorso.includes(NUOVO))).toBe(true);
+  });
+
+  it('un collegamento nuovo a metà percorso ricomincia da capo, senza i dati di prima (P-003)', async () => {
+    const servizio = servizioFinto({
+      'POST /api/attivazione/verifica': { corpo: { scopo: 'attivazione', nome: 'Operatore Uno' } },
+      'POST /api/attivazione/prepara': { corpo: { secondoFattore: SECONDO_FATTORE } },
+    });
+    apriConToken();
+    await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloPassword });
+    scrivi(testi.attivazione.nuovaPassword, PASSWORD);
+    window.location.hash = '#secondo-token';
+    await waitFor(() => {
+      expect(servizio.verso('POST /api/attivazione/verifica')).toHaveLength(2);
+    });
+    await screen.findByRole('heading', { level: 1, name: testi.attivazione.titoloPassword });
+    expect(screen.getByLabelText<HTMLInputElement>(testi.attivazione.nuovaPassword).value).toBe('');
+    expect(window.location.hash).toBe('');
+  });
 });

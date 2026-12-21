@@ -5,6 +5,12 @@ import { it } from '../i18n/it.js';
 export const PASSWORD_MINIMA = 15;
 export const PASSWORD_MASSIMA = 128;
 
+/**
+ * Quanti caratteri ha la password, contati come il servizio (`passwordAccettabile`): per punti di
+ * codice, così un'emoji vale 1 e non 2 (P-006).
+ */
+const contaCaratteri = (password: string): number => [...password].length;
+
 const TACCHE = Array.from({ length: PASSWORD_MINIMA }, (_, i) => i);
 
 /**
@@ -13,7 +19,8 @@ const TACCHE = Array.from({ length: PASSWORD_MINIMA }, (_, i) => i);
  * verso simboli a caso invece che verso una frase lunga. Le tacche sono elementi con classi (niente
  * `style`): la CSP del CRM non ammette stili in linea.
  */
-export function MisuraPassword({ lunghezza, id }: { lunghezza: number; id?: string }) {
+export function MisuraPassword({ password, id }: { password: string; id?: string }) {
+  const lunghezza = contaCaratteri(password);
   const basta = lunghezza >= PASSWORD_MINIMA;
   return (
     <div className="flex flex-col gap-1">
@@ -40,8 +47,8 @@ export function MisuraPassword({ lunghezza, id }: { lunghezza: number; id?: stri
 
 /** Errore di lunghezza da mostrare sotto il campo, o `undefined` se va bene. */
 export function erroreLunghezzaPassword(password: string): string | undefined {
-  if (password.length < PASSWORD_MINIMA)
-    return it.campi.passwordCorta(PASSWORD_MINIMA - password.length);
-  if (password.length > PASSWORD_MASSIMA) return it.campi.passwordLunga;
+  const lunghezza = contaCaratteri(password);
+  if (lunghezza < PASSWORD_MINIMA) return it.campi.passwordCorta(PASSWORD_MINIMA - lunghezza);
+  if (lunghezza > PASSWORD_MASSIMA) return it.campi.passwordLunga;
   return undefined;
 }

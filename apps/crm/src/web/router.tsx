@@ -10,9 +10,12 @@ import {
 } from '@tanstack/react-router';
 import {
   leggiMotivo,
+  leggiRitorno,
   PERCORSO_ACCESSO,
   PERCORSO_ATTIVAZIONE,
+  ritornoDa,
   type MotivoAccesso,
+  type Ritorno,
 } from './accesso.js';
 import { eNonAutenticato } from './api/errori.js';
 import { querySessione } from './api/query.js';
@@ -42,10 +45,12 @@ const paginaInArrivo = () => import('./pagine/PaginaInArrivo.js');
 const accedi = createRoute({
   getParentRoute: () => radice,
   path: PERCORSO_ACCESSO,
-  // Negli indirizzi solo un motivo tra quelli fissi: mai email, nomi o codici.
-  validateSearch: (ricerca: Record<string, unknown>): { motivo?: MotivoAccesso } => {
+  // Negli indirizzi solo un motivo e una pagina tra quelli fissi: mai email, nomi, codici o
+  // percorsi scritti per esteso.
+  validateSearch: (ricerca: Record<string, unknown>): { motivo?: MotivoAccesso; da?: Ritorno } => {
     const motivo = leggiMotivo(ricerca.motivo);
-    return motivo ? { motivo } : {};
+    const da = leggiRitorno(ricerca.da);
+    return { ...(motivo ? { motivo } : {}), ...(da ? { da } : {}) };
   },
   component: PaginaAccedi,
 });
@@ -63,12 +68,15 @@ const attiva = createRoute({
 const dentro = createRoute({
   getParentRoute: () => radice,
   id: 'dentro',
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     try {
       await context.queryClient.ensureQueryData(querySessione);
     } catch (errore) {
       // `redirect` è il modo del router per cambiare pagina da `beforeLoad`.
-      if (eNonAutenticato(errore)) throw redirect({ to: PERCORSO_ACCESSO });
+      if (eNonAutenticato(errore)) {
+        const da = ritornoDa(location);
+        throw redirect({ to: PERCORSO_ACCESSO, search: da ? { da } : {} });
+      }
       throw errore;
     }
   },

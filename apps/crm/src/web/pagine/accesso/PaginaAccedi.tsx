@@ -2,14 +2,15 @@ import { Avviso, Pulsante } from '@haccp/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { leggiMotivo, type MotivoAccesso } from '../../accesso.js';
+import { destinazione, leggiMotivo, leggiRitorno, type MotivoAccesso } from '../../accesso.js';
 import { chiamate, type Conferma } from '../../api/chiamate.js';
 import { eErroreApi, eNonAutenticato } from '../../api/errori.js';
-import { SENZA_RITORNO_ALL_ACCESSO } from '../../api/query.js';
+import { segnaEntratoConRecupero, SENZA_RITORNO_ALL_ACCESSO } from '../../api/query.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo, CampoCodice } from '../../componenti/Campo.js';
 import { oraTra } from '../../componenti/ora.js';
 import { PaginaLibera, useTitoloDocumento } from '../../componenti/PaginaLibera.js';
+import { PulsanteTesto } from '../../componenti/PulsanteTesto.js';
 import { RiquadroAccesso } from '../../componenti/RiquadroAccesso.js';
 import { it } from '../../i18n/it.js';
 
@@ -25,9 +26,6 @@ const FRASI_MOTIVO: Record<MotivoAccesso, string> = {
 
 type Passo = 'password' | 'codice' | 'recupero' | 'blocco';
 
-const classeCollegamento =
-  'self-center rounded-sm text-center text-sm font-semibold text-accento underline underline-offset-2 hover:text-accento-scuro';
-
 /**
  * Accesso in due passi (docs/12-crm.md §6.4): email e password, poi il codice a 6 cifre o un
  * codice di recupero. Il primo passo risponde sempre allo stesso modo, quindi l'esito si sa solo
@@ -37,8 +35,10 @@ const classeCollegamento =
 export function PaginaAccedi() {
   useTitoloDocumento(it.accesso.titoloDocumento);
   // Il router unisce i parametri validati a quelli grezzi dell'indirizzo: qui si rilegge il
-  // motivo, così un valore inventato non arriva mai alla pagina.
-  const motivo = leggiMotivo(rotta.useSearch().motivo);
+  // motivo e pagina di ritorno, così un valore inventato non arriva mai alla pagina.
+  const ricerca = rotta.useSearch();
+  const motivo = leggiMotivo(ricerca.motivo);
+  const ritorno = leggiRitorno(ricerca.da);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -79,10 +79,11 @@ export function PaginaAccedi() {
   const secondoPasso = useMutation({
     mutationFn: (conferma: Conferma) => chiamate.accessoCodice(conferma),
     meta: SENZA_RITORNO_ALL_ACCESSO,
-    onSuccess: async () => {
+    onSuccess: async (_esito, conferma) => {
       // Sessione nuova: niente di ciò che la pagina sapeva prima vale ancora.
       queryClient.clear();
-      await navigate({ to: '/' });
+      if ('codiceRecupero' in conferma) segnaEntratoConRecupero(queryClient);
+      await navigate(destinazione(ritorno));
     },
     onError: (errore) => {
       setCodice('');
@@ -145,9 +146,9 @@ export function PaginaAccedi() {
   ) : null;
 
   const collegamentoRicomincia = (
-    <button type="button" className={classeCollegamento} onClick={ricomincia}>
+    <PulsanteTesto className="self-center" onClick={ricomincia}>
       {it.accesso.ricomincia}
-    </button>
+    </PulsanteTesto>
   );
 
   return (
@@ -215,16 +216,15 @@ export function PaginaAccedi() {
               {secondoPasso.isPending ? it.comune.attendere : it.accesso.entra}
             </Pulsante>
           </form>
-          <button
-            type="button"
-            className={classeCollegamento}
+          <PulsanteTesto
+            className="self-center"
             onClick={() => {
               setErroriCampi({});
               setPasso('recupero');
             }}
           >
             {it.accesso.usaRecupero}
-          </button>
+          </PulsanteTesto>
           {collegamentoRicomincia}
         </RiquadroAccesso>
       ) : null}
@@ -257,16 +257,15 @@ export function PaginaAccedi() {
               {secondoPasso.isPending ? it.comune.attendere : it.accesso.entraConRecupero}
             </Pulsante>
           </form>
-          <button
-            type="button"
-            className={classeCollegamento}
+          <PulsanteTesto
+            className="self-center"
             onClick={() => {
               setErroriCampi({});
               setPasso('codice');
             }}
           >
             {it.accesso.tornaAlCodice}
-          </button>
+          </PulsanteTesto>
           {collegamentoRicomincia}
           <p className="text-center text-sm text-neutro-600">{it.accesso.finitiICodici}</p>
         </RiquadroAccesso>

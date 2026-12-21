@@ -193,6 +193,11 @@ export const it = {
     registro: 'Registro',
     esci: 'Esci',
     ilMioAccount: 'Il mio account',
+    entratoConRecupero: (n: number) =>
+      n === 0
+        ? 'Sei entrato con un codice di recupero, ed era l’ultimo. Se non hai più l’app, avvisa l’altro titolare; se l’hai ancora, crea subito nuovi codici.'
+        : `Sei entrato con un codice di recupero: ${plurale(n, 'te ne resta 1', `te ne restano ${String(n)}`)}. Se hai cambiato o perso il telefono, collega di nuovo l’app.`,
+    vaiAlSecondoFattore: 'Vai al secondo fattore e ai codici',
     avvisoAccessoFallito:
       'L’email di avviso di questo accesso non è partita. L’accesso è valido lo stesso: dillo all’altro titolare e controllate la posta del server.',
   },
@@ -301,6 +306,11 @@ export const it = {
       descrizione: 'Servono per entrare se perdi il telefono. Ognuno vale una volta sola.',
       spiegazione:
         'Per sicurezza i codici già creati non si possono rivedere: si possono solo rifare. Quelli vecchi smettono di valere.',
+      rimasti: (n: number) => `Ti restano ${String(n)} codici da usare.`,
+      pochi: (n: number) =>
+        n === 0
+          ? 'Non ti restano codici da usare: creane di nuovi.'
+          : `${plurale(n, 'Ti resta 1 solo codice', `Ti restano solo ${String(n)} codici`)} da usare: creane di nuovi.`,
       apri: 'Crea nuovi codici',
       titoloConferma: 'Prima confermiamo che sei tu',
       passwordAttuale: 'Password',

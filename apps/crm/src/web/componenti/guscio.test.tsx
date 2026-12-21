@@ -16,7 +16,7 @@ describe('guscio e sessione', () => {
     expect(router.state.location.pathname).toBe('/accedi');
     // Chi non era entrato non legge «sessione scaduta».
     await new Promise((fatto) => setTimeout(fatto, 50));
-    expect(router.state.location.search).toEqual({});
+    expect(router.state.location.search).toEqual({ da: 'impostazioni' });
     expect(screen.queryByText(testi.accesso.sessioneScaduta)).toBeNull();
   });
 

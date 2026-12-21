@@ -5,7 +5,7 @@ import { Bell, Building2, LogOut, ScrollText, Settings, UserRound } from 'lucide
 import { useEffect, useRef } from 'react';
 import { vaiAllAccesso } from '../accesso.js';
 import { chiamate } from '../api/chiamate.js';
-import { querySessione } from '../api/query.js';
+import { queryEntratoConRecupero, querySessione } from '../api/query.js';
 import { it } from '../i18n/it.js';
 import { AvvisoScadenza } from '../sessione/AvvisoScadenza.js';
 import { AvvisoErrore } from './AvvisoErrore.js';
@@ -148,6 +148,8 @@ export function Guscio() {
   }, [percorso]);
 
   const nome = sessione.data?.operatore.nome;
+  const entratoConRecupero = useQuery(queryEntratoConRecupero).data === true;
+  const codiciRimasti = entratoConRecupero ? sessione.data?.codiciRecuperoRimasti : undefined;
 
   return (
     <div className="sfondo-pagina flex min-h-dvh flex-col bg-sfondo font-sans text-base text-neutro-900">
@@ -181,12 +183,26 @@ export function Guscio() {
 
           {/* pb: spazio per la barra inferiore fissa sul telefono */}
           <main id={ID_CONTENUTO} tabIndex={-1} className="flex-1 p-4 pb-24 outline-none md:p-8">
-            {uscita.error || sessione.data?.avvisoAccessoFallito ? (
+            {uscita.error || sessione.data?.avvisoAccessoFallito || codiciRimasti !== undefined ? (
               <div className="mx-auto mb-4 flex w-full max-w-[82.5rem] flex-col gap-2">
                 {uscita.error ? <AvvisoErrore errore={uscita.error} /> : null}
                 {sessione.data?.avvisoAccessoFallito ? (
                   <Avviso tono="attenzione" role="status">
                     <p>{it.guscio.avvisoAccessoFallito}</p>
+                  </Avviso>
+                ) : null}
+                {codiciRimasti !== undefined ? (
+                  <Avviso tono="attenzione" role="status">
+                    <p className="tabular-nums">{it.guscio.entratoConRecupero(codiciRimasti)}</p>
+                    <p>
+                      <Link
+                        to="/impostazioni"
+                        search={{ parte: 'sicurezza' }}
+                        className="inline-flex min-h-tocco items-center font-semibold underline underline-offset-2 md:min-h-8"
+                      >
+                        {it.guscio.vaiAlSecondoFattore}
+                      </Link>
+                    </p>
                   </Avviso>
                 ) : null}
               </div>

@@ -1,5 +1,5 @@
 /** Aiuti delle prove delle pagine: app montata in memoria e servizio finto al posto di `fetch`. */
-import { cleanup, configure, render } from '@testing-library/react';
+import { cleanup, configure, render, screen } from '@testing-library/react';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { afterEach, vi } from 'vitest';
 import { App, creaApp } from '../App.js';
@@ -32,6 +32,7 @@ export const SESSIONE = {
   riepilogoCalcolatoIl: null,
   riepilogoVecchio: false,
   avvisoAccessoFallito: false,
+  codiciRecuperoRimasti: 10,
 };
 
 export const NON_AUTENTICATO: RispostaFinta = {
@@ -82,6 +83,21 @@ export function servizioFinto(rotte: Record<string, Risponditore>) {
 export function apri(percorso: string) {
   const app = creaApp(createMemoryHistory({ initialEntries: [percorso] }));
   return { ...app, ...render(<App {...app} />) };
+}
+
+/**
+ * I controlli sullo schermo senza l'altezza minima da telefono (48 px, `min-h-tocco`). jsdom non
+ * misura: si guarda la classe; la misura vera la fa la prova end-to-end.
+ */
+export function controlliBassi(): string[] {
+  return (
+    screen
+      .getAllByRole('button')
+      // La barra laterale c'è solo su computer.
+      .filter((b) => !b.closest('[data-testid="barra-laterale"]'))
+      .filter((b) => !b.classList.contains('min-h-tocco'))
+      .map((b) => b.textContent)
+  );
 }
 
 afterEach(() => {

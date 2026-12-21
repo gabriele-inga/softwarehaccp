@@ -2,7 +2,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { it as testi } from '../../i18n/it.js';
-import { apri, NON_AUTENTICATO, servizioFinto, SESSIONE } from '../../test/aiuti.js';
+import {
+  apri,
+  controlliBassi,
+  NON_AUTENTICATO,
+  servizioFinto,
+  SESSIONE,
+} from '../../test/aiuti.js';
 
 const t = testi.impostazioni;
 const PASSWORD = 'la mia password di adesso';
@@ -155,8 +161,11 @@ describe('impostazioni', () => {
     scrivi(t.password.ripeti, NUOVA);
     scrivi(t.password.codice, '123456');
     premi(t.password.invia);
-    expect((await screen.findByRole('alert')).textContent).toContain(testi.errori.confermaErrata);
-    expect(document.body.textContent).not.toMatch(/restano|rimast/i);
+    const avviso = await screen.findByRole('alert');
+    expect(avviso.textContent).toContain(testi.errori.confermaErrata);
+    // Mai quanti tentativi restano. (I codici di recupero rimasti invece si vedono: P-002.)
+    expect(avviso.textContent).not.toMatch(/resta|rimast/i);
+    expect(document.body.textContent).not.toMatch(/tentativ/i);
   });
 
   it('nuovi codici di recupero: conferma, codici con Copia e Stampa, spunta prima di chiudere', async () => {
@@ -304,5 +313,62 @@ describe('impostazioni', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: t.secondoFattore.titoloConferma }),
     ).toBeTruthy();
+  });
+
+  /** Compila e manda il modulo «Crea nuovi codici». */
+  async function creaNuoviCodici() {
+    premi(t.codici.apri);
+    const modulo = within(
+      screen.getByRole('heading', { level: 3, name: t.codici.titoloConferma })
+        .parentElement as HTMLElement,
+    );
+    fireEvent.change(modulo.getByLabelText(t.codici.passwordAttuale), {
+      target: { value: PASSWORD },
+    });
+    fireEvent.change(modulo.getByLabelText(t.codici.codice), { target: { value: '123456' } });
+    premi(t.codici.invia);
+    await screen.findByText(CODICI[0] as string);
+  }
+
+  it('rifatti i codici, sessioni e numero dei codici rimasti si rileggono (P-005, P-002)', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: { ...SESSIONE, codiciRecuperoRimasti: 1 } },
+      'GET /api/sessioni': { corpo: SESSIONI },
+      'POST /api/profilo/codici-recupero': () => {
+        // Come il servizio: chiude le altre sessioni e i codici tornano dieci.
+        servizio.imposta('GET /api/sessioni', { corpo: { sessioni: [SESSIONI.sessioni[0]] } });
+        servizio.imposta('GET /api/sessione', { corpo: SESSIONE });
+        return { corpo: { codiciRecupero: CODICI } };
+      },
+    });
+    apri('/impostazioni?parte=sessioni');
+    const elenco = () => screen.findByRole('list', { name: t.sessioni.elenco });
+    expect(within(await elenco()).getAllByRole('listitem')).toHaveLength(2);
+    premi(t.parti.sicurezza);
+    expect(await screen.findByText(t.codici.pochi(1))).toBeTruthy();
+    await creaNuoviCodici();
+    fireEvent.click(screen.getByLabelText(testi.codiciRecupero.salvati));
+    premi(t.codici.hoFinito);
+    expect(await screen.findByText(t.codici.rimasti(10))).toBeTruthy();
+    premi(t.parti.sessioni);
+    await elenco();
+    await waitFor(() => {
+      expect(
+        within(screen.getByRole('list', { name: t.sessioni.elenco })).getAllByRole('listitem'),
+      ).toHaveLength(1);
+    });
+  });
+
+  it('i pulsanti hanno l’altezza minima da telefono, anche nella conferma (P-004)', async () => {
+    servizioFinto({ 'GET /api/sessione': { corpo: SESSIONE } });
+    apri('/impostazioni?parte=sicurezza');
+    await screen.findByRole('heading', { level: 2, name: t.secondoFattore.titolo });
+    premi(t.secondoFattore.apri);
+    expect(
+      screen
+        .getByRole('button', { name: t.secondoFattore.usaRecupero })
+        .classList.contains('min-h-tocco'),
+    ).toBe(true);
+    expect(controlliBassi()).toEqual([]);
   });
 });

@@ -208,7 +208,7 @@ function Percorso({
                     setPassword(e.target.value);
                   }}
                 />
-                <MisuraPassword lunghezza={password.length} id={idMisura} />
+                <MisuraPassword password={password} id={idMisura} />
               </div>
               <Campo
                 etichetta={it.attivazione.ripetiPassword}
@@ -339,12 +339,29 @@ function Percorso({
  */
 export function PaginaAttiva() {
   useTitoloDocumento(it.attivazione.titoloDocumento);
-  const [token] = useState(leggiTokenDallIndirizzo);
-  useEffect(togliTokenDallIndirizzo, []);
+  /** `giro` cambia a ogni collegamento letto: ricomincia tutto da capo, senza il token in giro. */
+  const [{ token, giro }, setCollegamento] = useState(() => ({
+    token: leggiTokenDallIndirizzo(),
+    giro: 0,
+  }));
+  useEffect(() => {
+    togliTokenDallIndirizzo();
+    // Un collegamento nuovo incollato in questa stessa scheda cambia solo il frammento: il browser
+    // non ricarica la pagina (P-003). Il token si legge e si toglie subito dall'indirizzo.
+    const leggiNuovo = () => {
+      const nuovo = leggiTokenDallIndirizzo();
+      togliTokenDallIndirizzo();
+      if (nuovo !== '') setCollegamento((c) => ({ token: nuovo, giro: c.giro + 1 }));
+    };
+    window.addEventListener('hashchange', leggiNuovo);
+    return () => {
+      window.removeEventListener('hashchange', leggiNuovo);
+    };
+  }, []);
 
   const verifica = useQuery({
     // Il token non entra nella chiave: resta solo nella chiamata.
-    queryKey: ['attivazione', 'verifica'],
+    queryKey: ['attivazione', 'verifica', giro],
     queryFn: () => chiamate.attivazioneVerifica(token),
     enabled: token !== '',
     retry: false,
@@ -373,7 +390,7 @@ export function PaginaAttiva() {
           </Pulsante>
         </RiquadroAccesso>
       ) : verifica.data ? (
-        <Percorso token={token} scopo={verifica.data.scopo} nome={verifica.data.nome} />
+        <Percorso key={giro} token={token} scopo={verifica.data.scopo} nome={verifica.data.nome} />
       ) : (
         <p role="status" className="pt-8 text-center text-sm text-neutro-600">
           {it.attivazione.verifica}

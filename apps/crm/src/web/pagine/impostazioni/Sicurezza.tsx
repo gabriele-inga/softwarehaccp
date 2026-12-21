@@ -1,16 +1,17 @@
 import { Avviso, IndicatoreStato, IntestazioneScheda, Pulsante, Scheda } from '@haccp/ui';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Smartphone } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { chiamate, type Conferma } from '../../api/chiamate.js';
 import { CODICI_ERRORE, conCodice } from '../../api/errori.js';
-import { chiaviQuery } from '../../api/query.js';
+import { chiaviQuery, dimenticaRecupero, querySessione } from '../../api/query.js';
 import type { SecondoFattore as DatiSecondoFattore } from '../../api/schemi.js';
 import { AvvisoErrore } from '../../componenti/AvvisoErrore.js';
 import { Campo, CampoCodice } from '../../componenti/Campo.js';
 import { CodiceQr } from '../../componenti/CodiceQr.js';
 import { CodiciRecupero } from '../../componenti/CodiciRecupero.js';
 import { erroreLunghezzaPassword, MisuraPassword } from '../../componenti/MisuraPassword.js';
+import { PulsanteTesto } from '../../componenti/PulsanteTesto.js';
 import { it } from '../../i18n/it.js';
 
 const t = it.impostazioni;
@@ -29,6 +30,21 @@ function useControlloDopoConfermaErrata() {
     if (conCodice(errore, CODICI_ERRORE.confermaErrata)) {
       void queryClient.invalidateQueries({ queryKey: chiaviQuery.sessione });
     }
+  };
+}
+
+/**
+ * Codici di recupero rifatti: le altre sessioni sono state chiuse e il numero dei codici rimasti è
+ * cambiato, quindi si rileggono tutti e due (P-002, P-005).
+ */
+function useDopoCodiciNuovi() {
+  const queryClient = useQueryClient();
+  return () => {
+    dimenticaRecupero(queryClient);
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: chiaviQuery.sessioni }),
+      queryClient.invalidateQueries({ queryKey: chiaviQuery.sessione }),
+    ]);
   };
 }
 
@@ -106,7 +122,7 @@ function CambioPassword() {
               setNuova(e.target.value);
             }}
           />
-          <MisuraPassword lunghezza={nuova.length} id={idMisura} />
+          <MisuraPassword password={nuova} id={idMisura} />
         </div>
         <Campo
           etichetta={t.password.ripeti}
@@ -162,6 +178,7 @@ const eCodiceSbagliato = (errore: unknown) => conCodice(errore, CODICI_ERRORE.co
  */
 function SecondoFattore() {
   const queryClient = useQueryClient();
+  const dopoCodiciNuovi = useDopoCodiciNuovi();
   const [passo, setPasso] = useState<'chiuso' | 'conferma' | 'qr' | 'codici'>('chiuso');
   const [conRecupero, setConRecupero] = useState(false);
   const conferma = useConferma();
@@ -176,10 +193,13 @@ function SecondoFattore() {
 
   const prepara = useMutation({
     mutationFn: chiamate.secondoFattorePrepara,
-    onSuccess: (risposta) => {
+    onSuccess: (risposta, conferma) => {
       setQrScaduto(false);
       setDati(risposta);
       setPasso('qr');
+      // Il codice di recupero usato per confermare è consumato: ne resta uno in meno.
+      if ('codiceRecupero' in conferma)
+        void queryClient.invalidateQueries({ queryKey: chiaviQuery.sessione });
     },
     onError: dopoErrore,
     onSettled: conferma.svuota,
@@ -200,7 +220,7 @@ function SecondoFattore() {
       setCodici(risposta.codiciRecupero);
       setSalvati(false);
       setPasso('codici');
-      return queryClient.invalidateQueries({ queryKey: chiaviQuery.sessioni });
+      return dopoCodiciNuovi();
     },
     onSettled: () => {
       setCodiceNuovo('');
@@ -314,16 +334,15 @@ function SecondoFattore() {
               }}
             />
           )}
-          <button
-            type="button"
-            className="self-start rounded-sm text-left text-sm font-semibold text-accento underline underline-offset-2 hover:text-accento-scuro"
+          <PulsanteTesto
+            className="self-start text-left"
             onClick={() => {
               conferma.setCodice('');
               setConRecupero((v) => !v);
             }}
           >
             {conRecupero ? t.secondoFattore.usaCodice : t.secondoFattore.usaRecupero}
-          </button>
+          </PulsanteTesto>
           <Avviso tono="attenzione">
             <p>{t.secondoFattore.avvisoCambio}</p>
           </Avviso>
@@ -393,13 +412,18 @@ function SecondoFattore() {
   );
 }
 
+/** Da qui in giù la pagina consiglia di rifare i codici di recupero. */
+const POCHI_CODICI = 2;
+
 /** Nuovi codici di recupero: quelli vecchi smettono di valere. */
 function NuoviCodici() {
   const [passo, setPasso] = useState<'chiuso' | 'conferma' | 'codici'>('chiuso');
   const conferma = useConferma();
   const [codici, setCodici] = useState<readonly string[]>([]);
   const [salvati, setSalvati] = useState(false);
+  const rimasti = useQuery(querySessione).data?.codiciRecuperoRimasti;
   const dopoErrore = useControlloDopoConfermaErrata();
+  const dopoCodiciNuovi = useDopoCodiciNuovi();
 
   const crea = useMutation({
     mutationFn: chiamate.nuoviCodiciRecupero,
@@ -408,6 +432,7 @@ function NuoviCodici() {
       setCodici(risposta.codiciRecupero);
       setSalvati(false);
       setPasso('codici');
+      return dopoCodiciNuovi();
     },
     onSettled: conferma.svuota,
   });
@@ -435,6 +460,13 @@ function NuoviCodici() {
 
       {passo === 'chiuso' ? (
         <>
+          {rimasti === undefined ? null : rimasti <= POCHI_CODICI ? (
+            <Avviso tono="attenzione">
+              <p className="tabular-nums">{t.codici.pochi(rimasti)}</p>
+            </Avviso>
+          ) : (
+            <p className="text-sm font-semibold tabular-nums">{t.codici.rimasti(rimasti)}</p>
+          )}
           <p className="text-sm text-neutro-600">{t.codici.spiegazione}</p>
           <div>
             <Pulsante

@@ -1,5 +1,11 @@
 /** TanStack Query: client con gestione uniforme della sessione finita e query condivise. */
-import { MutationCache, QueryCache, QueryClient, queryOptions } from '@tanstack/react-query';
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  queryOptions,
+  skipToken,
+} from '@tanstack/react-query';
 import { chiamate } from './chiamate.js';
 import { eNonAutenticato, ritentabile } from './errori.js';
 
@@ -19,6 +25,23 @@ export interface OpzioniQueryClient {
   suSessioneFinita: () => void;
 }
 
+/**
+ * Nessuna richiesta parte da sola (C-1): il servizio conta come attività ogni richiesta diversa
+ * da `GET /api/sessione`, quindi un ricaricamento automatico terrebbe aperta una sessione
+ * abbandonata. I dati si chiedono quando l'operatore apre una pagina o preme un pulsante; dopo un
+ * errore c'è «Riprova». La sola eccezione è `querySessione`; `richieste-automatiche.test.ts`
+ * vieta di riaccendere queste opzioni altrove.
+ */
+const NIENTE_DI_AUTOMATICO = {
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+  refetchInterval: false,
+  retry: false,
+  // Senza rete si fallisce subito: con il valore predefinito la richiesta resterebbe in attesa e
+  // partirebbe da sola al ritorno della rete.
+  networkMode: 'always',
+} as const;
+
 export function creaQueryClient({ suSessioneFinita }: OpzioniQueryClient): QueryClient {
   const suErrore = (errore: unknown, meta: Record<string, unknown> | undefined) => {
     if (eNonAutenticato(errore) && !meta?.senzaRitornoAllAccesso) suSessioneFinita();
@@ -30,14 +53,13 @@ export function creaQueryClient({ suSessioneFinita }: OpzioniQueryClient): Query
     }),
     defaultOptions: {
       queries: {
+        ...NIENTE_DI_AUTOMATICO,
         staleTime: 30_000,
-        // Un 4xx non cambia riprovando: si ritenta solo su rete assente ed errori del servizio.
-        retry: (tentativi, errore) => tentativi < TENTATIVI_MASSIMI && ritentabile(errore),
         // Niente dati dei clienti lasciati in memoria più del necessario.
         gcTime: 5 * 60_000,
       },
       // Le modifiche non si ripetono da sole.
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   });
 }
@@ -45,11 +67,13 @@ export function creaQueryClient({ suSessioneFinita }: OpzioniQueryClient): Query
 export const chiaviQuery = {
   sessione: ['sessione'] as const,
   sessioni: ['sessioni'] as const,
+  entratoConRecupero: ['entrato-con-recupero'] as const,
 };
 
 /**
- * Chi è dentro e quanto manca alla scadenza. Si richiede da sola ogni minuto e quando si torna
- * sulla scheda: il servizio non la conta come attività (§10.1), quindi non tiene aperta la sessione.
+ * Chi è dentro e quanto manca alla scadenza. È la sola che si richiede da sola: ogni minuto, quando
+ * si torna sulla scheda o in rete, e di nuovo dopo un errore. Il servizio non la conta come
+ * attività (§10.1), quindi non tiene aperta la sessione.
  */
 export const querySessione = queryOptions({
   queryKey: chiaviQuery.sessione,
@@ -57,9 +81,31 @@ export const querySessione = queryOptions({
   staleTime: 0,
   refetchInterval: INTERVALLO_CONTROLLO_SESSIONE_MS,
   refetchOnWindowFocus: true,
+  refetchOnReconnect: true,
+  // Un 4xx non cambia riprovando: si ritenta solo su rete assente ed errori del servizio.
+  retry: (tentativi, errore) => tentativi < TENTATIVI_MASSIMI && ritentabile(errore),
 });
 
 export const querySessioni = queryOptions({
   queryKey: chiaviQuery.sessioni,
   queryFn: ({ signal }) => chiamate.sessioni(signal),
 });
+
+/**
+ * Se in questa sessione si è entrati con un codice di recupero (P-002). Lo sa solo la pagina di
+ * accesso, che lo segna qui: nessuna richiesta, solo memoria, e sparisce con l'uscita.
+ */
+export const queryEntratoConRecupero = queryOptions<boolean>({
+  queryKey: chiaviQuery.entratoConRecupero,
+  queryFn: skipToken,
+  staleTime: Infinity,
+});
+
+export function segnaEntratoConRecupero(queryClient: QueryClient): void {
+  queryClient.setQueryData(queryEntratoConRecupero.queryKey, true);
+}
+
+/** I codici sono stati rifatti: l'avviso non serve più. */
+export function dimenticaRecupero(queryClient: QueryClient): void {
+  queryClient.setQueryData(queryEntratoConRecupero.queryKey, false);
+}

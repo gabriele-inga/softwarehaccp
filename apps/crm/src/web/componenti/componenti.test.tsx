@@ -13,18 +13,27 @@ import { dataOra, oraTra } from './ora.js';
 
 describe('misura della password', () => {
   it('quindici tacche, piene quanti sono i caratteri, e la frase su quanti ne mancano', () => {
-    const { rerender } = render(<MisuraPassword lunghezza={4} />);
+    const { rerender } = render(<MisuraPassword password={'a'.repeat(4)} />);
     const tacche = () => screen.getByTestId('misura-password').children;
     expect(tacche()).toHaveLength(15);
     expect([...tacche()].filter((t) => t.hasAttribute('data-piena'))).toHaveLength(4);
     expect(screen.getByText(testi.misuraPassword.mancano(4, 11))).toBeTruthy();
-    rerender(<MisuraPassword lunghezza={1} />);
+    rerender(<MisuraPassword password={'a'.repeat(1)} />);
     expect(screen.getByText('1 carattere su 15: ne mancano 14.')).toBeTruthy();
-    rerender(<MisuraPassword lunghezza={14} />);
+    rerender(<MisuraPassword password={'a'.repeat(14)} />);
     expect(screen.getByText('14 caratteri su 15: ne manca 1.')).toBeTruthy();
-    rerender(<MisuraPassword lunghezza={40} />);
+    rerender(<MisuraPassword password={'a'.repeat(40)} />);
     expect([...tacche()].filter((t) => t.hasAttribute('data-piena'))).toHaveLength(15);
     expect(screen.getByText(/40 caratteri: la lunghezza va bene\./)).toBeTruthy();
+  });
+
+  it('un’emoji vale un carattere, come per il servizio (P-006)', () => {
+    const password = `${'a'.repeat(13)}🍕`;
+    render(<MisuraPassword password={password} />);
+    expect(screen.getByText('14 caratteri su 15: ne manca 1.')).toBeTruthy();
+    expect(erroreLunghezzaPassword(password)).toBe(testi.campi.passwordCorta(1));
+    expect(erroreLunghezzaPassword(`${password}b`)).toBeUndefined();
+    expect(erroreLunghezzaPassword('🍕'.repeat(128))).toBeUndefined();
   });
 
   it('da 15 a 128 caratteri', () => {

@@ -2,7 +2,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { it as testi } from '../../i18n/it.js';
-import { apri, NON_AUTENTICATO, servizioFinto, SESSIONE } from '../../test/aiuti.js';
+import {
+  apri,
+  controlliBassi,
+  NON_AUTENTICATO,
+  servizioFinto,
+  SESSIONE,
+} from '../../test/aiuti.js';
 
 const scrivi = (etichetta: string, valore: string) => {
   fireEvent.change(screen.getByLabelText(etichetta), { target: { value: valore } });
@@ -151,5 +157,119 @@ describe('accesso al CRM', () => {
     apri('/accedi?motivo=%3Cscript%3E');
     await screen.findByRole('heading', { level: 1, name: testi.accesso.titolo });
     expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
+/** Servizio che fa entrare al secondo passo. */
+function servizioCheFaEntrare(sessione: object = SESSIONE) {
+  let dentro = false;
+  return servizioFinto({
+    'POST /api/accesso/password': { stato: 200, corpo: {} },
+    'POST /api/accesso/codice': () => {
+      dentro = true;
+      return { stato: 204 };
+    },
+    'GET /api/sessione': () => (dentro ? { corpo: sessione } : NON_AUTENTICATO),
+    'GET /api/sessioni': () => (dentro ? { corpo: { sessioni: [] } } : NON_AUTENTICATO),
+  });
+}
+
+async function entraConCodice() {
+  await primoPasso();
+  scrivi(testi.codice.etichetta, '123456');
+  premi(testi.accesso.entra);
+}
+
+describe('ritorno alla pagina chiesta (P-001)', () => {
+  it.each([
+    ['/promemoria', 'promemoria', '/promemoria', {}],
+    ['/impostazioni', 'impostazioni', '/impostazioni', {}],
+    ['/impostazioni?parte=sessioni', 'sessioni', '/impostazioni', { parte: 'sessioni' }],
+  ])('da %s si torna lì dopo l’accesso', async (chiesta, da, percorso, ricerca) => {
+    servizioCheFaEntrare();
+    const { router } = apri(chiesta);
+    await screen.findByRole('heading', { level: 1, name: testi.accesso.titolo });
+    expect(router.state.location.search).toEqual({ da });
+    await entraConCodice();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe(percorso);
+    });
+    expect(router.state.location.search).toEqual(ricerca);
+  });
+
+  it.each([
+    'https://esempio.invalid',
+    '//esempio.invalid',
+    '/promemoria',
+    'javascript:alert(1)',
+    'constructor',
+    '__proto__',
+    '["promemoria"]',
+  ])('un valore fuori dall’elenco (%s) porta alla pagina iniziale', async (valore) => {
+    servizioCheFaEntrare();
+    const { router } = apri(`/accedi?da=${encodeURIComponent(valore)}`);
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it('sessione finita da sola: si torna dov’eri', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      'GET /api/sessioni': NON_AUTENTICATO,
+    });
+    const { router } = apri('/impostazioni?parte=sessioni');
+    await screen.findByText(testi.accesso.sessioneScaduta);
+    expect(router.state.location.search).toEqual({ motivo: 'scaduta', da: 'sessioni' });
+    expect(servizio.verso('GET /api/sessioni')).toHaveLength(1);
+  });
+
+  it('chi esce apposta non lascia la pagina nell’indirizzo', async () => {
+    servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      'POST /api/uscita': { stato: 204 },
+    });
+    const { router } = apri('/promemoria');
+    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.promemoriaTitolo });
+    fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
+    await screen.findByText(testi.accesso.uscito);
+    expect(router.state.location.search).toEqual({ motivo: 'uscita' });
+  });
+});
+
+describe('codici di recupero rimasti (P-002)', () => {
+  it('entrati con un codice di recupero, la pagina dice quanti ne restano', async () => {
+    servizioCheFaEntrare({ ...SESSIONE, codiciRecuperoRimasti: 9 });
+    apri('/accedi');
+    await primoPasso();
+    premi(testi.accesso.usaRecupero);
+    scrivi(testi.accesso.codiceRecupero, 'abcd-efgh');
+    premi(testi.accesso.entraConRecupero);
+    expect(await screen.findByText(testi.guscio.entratoConRecupero(9))).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: testi.guscio.vaiAlSecondoFattore }).getAttribute('href'),
+    ).toBe('/impostazioni?parte=sicurezza');
+  });
+
+  it('entrati con il codice dell’app non compare nessun avviso', async () => {
+    servizioCheFaEntrare({ ...SESSIONE, codiciRecuperoRimasti: 9 });
+    apri('/accedi');
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    expect(screen.queryByRole('link', { name: testi.guscio.vaiAlSecondoFattore })).toBeNull();
+  });
+});
+
+describe('telefono (P-004)', () => {
+  it('ogni pulsante dei tre passi ha l’altezza minima da telefono', async () => {
+    servizioFinto({ 'POST /api/accesso/password': { stato: 200, corpo: {} } });
+    apri('/accedi');
+    await screen.findByRole('heading', { level: 1, name: testi.accesso.titolo });
+    expect(controlliBassi()).toEqual([]);
+    await primoPasso();
+    expect(controlliBassi()).toEqual([]);
+    premi(testi.accesso.usaRecupero);
+    await screen.findByRole('heading', { level: 1, name: testi.accesso.titoloRecupero });
+    expect(controlliBassi()).toEqual([]);
   });
 });

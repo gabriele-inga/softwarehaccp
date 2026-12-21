@@ -19,6 +19,8 @@ export const schemaSessione = z.object({
   riepilogoVecchio: z.boolean(),
   /** §6.8: l'email di avviso di questo accesso non è partita. */
   avvisoAccessoFallito: z.boolean(),
+  /** P-002: codici di recupero non ancora usati. */
+  codiciRecuperoRimasti: z.int().check(z.gte(0)),
 });
 export type Sessione = z.infer<typeof schemaSessione>;
 
