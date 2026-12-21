@@ -3,6 +3,8 @@
 Description=HACCP - api
 Requires=haccp-migra.service
 After=haccp-migra.service postgresql.service network.target
+# Dopo un ripristino non finito resta fermo (infra/README.md, «Se un ripristino non finisce»).
+ConditionPathExists=!/var/lib/haccp-backup/ripristino-in-corso
 
 [Service]
 Type=simple

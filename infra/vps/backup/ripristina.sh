@@ -20,9 +20,18 @@ if [ "${CONFERMA:-}" != si ]; then
   echo 'Per procedere: CONFERMA=si ripristina.sh …'
   exit 2
 fi
+# Se ci si ferma a metà si dice come proseguire.
+alla_fine() {
+  rm -rf "$DEST" || true
+  if [ -e "$RIPRISTINO_IN_CORSO" ]; then avviso_ripristino; fi
+}
+trap 'exit 143' INT TERM
+trap alla_fine EXIT
 rm -rf "$DEST" && install -d -m 0700 "$DEST"
 restic restore "$SNAPSHOT" --tag haccp --target "$DEST"
 systemctl stop haccp-api.service haccp-worker.service
+printf 'Ripristino iniziato il %s, snapshot %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$SNAPSHOT" \
+  >> "$RIPRISTINO_IN_CORSO"
 if [ "$CONFIGURAZIONE" = si ]; then
   install -m 0600 "$DEST/etc/haccp/haccp.env" /etc/haccp/haccp.env
 fi
@@ -38,7 +47,7 @@ for cartella in file ancore-audit; do
   cp -a "$DEST/var/lib/haccp/$cartella" "/var/lib/haccp/$cartella"
   chown -R haccp:haccp "/var/lib/haccp/$cartella"
 done
-rm -rf "$DEST"
+rm -f "$RIPRISTINO_IN_CORSO"
 # Il riavvio passa da haccp-migra: un backup di una versione precedente si porta alla corrente.
 systemctl start haccp-api.service haccp-worker.service
 echo "Ripristino completato dallo snapshot $SNAPSHOT."

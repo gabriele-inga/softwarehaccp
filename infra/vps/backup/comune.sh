@@ -13,8 +13,31 @@ export RESTIC_REPOSITORY RESTIC_PASSWORD
 SORGENTI=(/var/lib/haccp/file /var/lib/haccp/ancore-audit /etc/haccp/haccp.env)
 # Dump del database, scritto qui prima di ogni backup (solo root).
 CARTELLA_DUMP=/var/lib/haccp-backup
+# C'è da quando un ripristino comincia a sostituire i dati a quando finisce bene: intanto niente
+# servizi né backup.
+RIPRISTINO_IN_CORSO=$CARTELLA_DUMP/ripristino-in-corso
 STATO=/var/lib/haccp/stato-backup
-pg() { runuser -u postgres -- "$@"; }
+avviso_ripristino() {
+  cat >&2 <<FINE
+RIPRISTINO NON FINITO: i dati possono essere incompleti. I servizi restano fermi, anche dopo un
+riavvio del server, e i backup non partono.
+  Per proseguire: rilancia CONFERMA=si $(dirname "$0")/ripristina.sh
+  Se non può finire: infra/README.md, «Se un ripristino non finisce», prima di togliere a mano
+  $RIPRISTINO_IN_CORSO
+FINE
+}
+# Esegue un comando come un altro utente, che riceve solo PATH e non le impostazioni del backup.
+come() { # utente comando…
+  local utente=$1
+  shift
+  env -i PATH="$PATH" runuser -u "$utente" -- "$@"
+}
+pg() { come postgres "$@"; }
+
+# Passo in corso: se l'operazione fallisce, nell'esito si scrive solo il suo nome; il dettaglio
+# resta nel journal.
+passo() { install -d -m 0700 "$CARTELLA_DUMP" && printf '%s' "$1" > "$CARTELLA_DUMP/passo"; }
+passo_fallito() { printf 'non riuscito: %s' "$(cat "$CARTELLA_DUMP/passo" 2>/dev/null)"; }
 
 # Esito di un'operazione (`backup` o `prova-ripristino`) in $STATO/<operazione>.json, letto dal
 # worker per l'allarme `backup.fallito`. Messaggio senza virgolette né caratteri di controllo.

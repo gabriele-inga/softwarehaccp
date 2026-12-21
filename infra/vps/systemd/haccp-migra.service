@@ -4,6 +4,8 @@
 Description=HACCP - migrazioni del database
 Wants=postgresql.service
 After=postgresql.service network.target
+# Dopo un ripristino non finito resta fermo (infra/README.md, «Se un ripristino non finisce»).
+ConditionPathExists=!/var/lib/haccp-backup/ripristino-in-corso
 
 [Service]
 Type=oneshot

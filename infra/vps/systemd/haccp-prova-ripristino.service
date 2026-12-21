@@ -7,5 +7,7 @@ After=postgresql.service network-online.target
 [Service]
 Type=oneshot
 ExecStart=/opt/haccp/corrente/backup/prova-ripristino.sh
+# Dopo un'interruzione elimina il database e la cartella temporanei.
+ExecStopPost=/opt/haccp/corrente/backup/prova-ripristino.sh --pulisci
 Nice=10
 IOSchedulingClass=idle

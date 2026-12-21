@@ -50,14 +50,9 @@ sudo infra/vps/installa.sh                   # con l'antivirus: --antivirus
 Al primo giro lo script crea `/etc/haccp/haccp.env` da `infra/vps/haccp.env.example` con i
 segreti generati a caso e si ferma prima di avviare i servizi se restano valori `DA_COMPILARE`:
 `URL_PUBBLICO` (es. `https://registri.esempio.it`), `SMTP_URL`, `EMAIL_MITTENTE`,
-`OPERATORE_EMAIL`. Compilali (`sudo nano /etc/haccp/haccp.env`) e rilancia lo script. In
-alternativa passali già al primo giro:
-
-```bash
-sudo URL_PUBBLICO=https://registri.esempio.it SMTP_URL='smtps://utente:password@smtp.esempio.it:465' \
-  EMAIL_MITTENTE='veloCCP <noreply@esempio.it>' OPERATORE_EMAIL=operatore@esempio.it \
-  infra/vps/installa.sh
-```
+`OPERATORE_EMAIL`. Compilali (`sudo nano /etc/haccp/haccp.env`) e rilancia lo script. Password e
+chiavi si scrivono sempre nei file di `/etc/haccp`, mai sulla riga di comando: vale anche per
+`AWS_SECRET_ACCESS_KEY` in `backup.env`.
 
 Alla fine lo script controlla che l'api risponda su `/ready`. Da fuori:
 `curl -fsS https://registri.esempio.it/ready` → `{"stato":"pronto",...}`.
@@ -177,6 +172,22 @@ CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh 1a2b3c4d   # uno snapshot p
 
 Lo script ferma api e worker, ricrea il database dal dump, rimette file e ancore e riavvia i
 servizi. Al riavvio le migrazioni portano un backup vecchio alla versione installata.
+
+**Se un ripristino non finisce** dopo aver cominciato a sostituire i dati, api e worker restano fermi,
+anche dopo un riavvio del server: lo dice `/var/lib/haccp-backup/ripristino-in-corso`. Finché il file
+c'è non partono nemmeno migrazioni, backup e `installa.sh`. Si corregge la causa e si rilancia
+`ripristina.sh`, anche con un altro snapshot: quando finisce bene il file sparisce e i servizi
+ripartono.
+
+Se non può finire, il file si toglie a mano, **solo dopo aver controllato che i dati siano interi**: il
+database del backup giusto, ripristinato senza errori, e le cartelle `/var/lib/haccp/file` e
+`/var/lib/haccp/ancore-audit` complete. Poi:
+
+```bash
+sudo rm /var/lib/haccp-backup/ripristino-in-corso
+sudo systemctl start haccp-api haccp-worker
+sudo systemctl start haccp-backup.timer haccp-prova-ripristino.timer
+```
 
 **Su un VPS nuovo** (il vecchio è perso):
 

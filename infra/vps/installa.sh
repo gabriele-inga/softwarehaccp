@@ -6,6 +6,7 @@
 # DA_COMPILARE si ferma prima di avviare i servizi (compilali e rilancia). Le variabili
 # URL_PUBBLICO, SMTP_URL, EMAIL_MITTENTE e OPERATORE_EMAIL, se presenti nell'ambiente, li
 # compilano subito; RESTIC_REPOSITORY e AWS_* fanno lo stesso con /etc/haccp/backup.env (F-091).
+# A mano password e chiavi si scrivono nei file, non sulla riga di comando (infra/README.md).
 # Ogni esecuzione successiva è un aggiornamento: costruisce un nuovo rilascio in
 # /opt/haccp/rilasci/, applica le migrazioni, riavvia api e worker e tiene gli ultimi 3 rilasci.
 # Firewall (F-093): entrano solo SSH, 80 e 443; `--senza-firewall` solo se lo fa già il
@@ -29,6 +30,15 @@ done
 [ "${ID:-}" = ubuntu ] && [ "${VERSION_ID:-}" = 24.04 ] ||
   echo "Attenzione: provato solo su Ubuntu 24.04 (qui: ${PRETTY_NAME:-sconosciuto})." >&2
 
+# Su dati incompleti non si applicano migrazioni e non si avvia niente.
+RIPRISTINO_IN_CORSO=/var/lib/haccp-backup/ripristino-in-corso
+if [ -e "$RIPRISTINO_IN_CORSO" ]; then
+  echo "Un ripristino non è finito ($RIPRISTINO_IN_CORSO): i servizi restano fermi." >&2
+  echo 'Rilancia ripristina.sh; se non può finire: infra/README.md, «Se un ripristino non finisce».' >&2
+  echo 'Non è cambiato niente.' >&2
+  exit 1
+fi
+
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 BASE=/opt/haccp
 DATI=/var/lib/haccp
@@ -38,6 +48,31 @@ BROWSER=${PLAYWRIGHT_BROWSERS_PATH:-$BASE/browser}
 export DEBIAN_FRONTEND=noninteractive
 passo() { printf '\n==> %s\n' "$*"; }
 casuale() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 40; }
+# I segreti passano solo da comandi interni alla shell e dallo standard input.
+# Scrive NOME=valore in un file di ambiente: al posto della riga che c'è, altrimenti in fondo.
+imposta() { # file nome valore
+  local riga testo='' trovata=no
+  while IFS= read -r riga || [ -n "$riga" ]; do
+    if [[ "$riga" == "$2="* ]]; then
+      riga="$2=$3"
+      trovata=si
+    fi
+    testo+="$riga"$'\n'
+  done < "$1"
+  [ "$trovata" = si ] || testo+="$2=$3"$'\n'
+  (umask 077 && printf '%s' "$testo" > "$1.nuovo")
+  mv "$1.nuovo" "$1"
+}
+# Esegue come postgres l'SQL dello standard input, con la password nella variabile psql `pw`.
+psql_con_password() { # password
+  local pw=${1//\\/\\\\}
+  pw=${pw//"'"/"''"}
+  {
+    printf "\\\\set pw '%s'\n" "$pw"
+    echo "SET log_statement = 'none'; SET log_min_error_statement = 'panic';"
+    cat
+  } | env -i PATH="$PATH" runuser -u postgres -- psql -q -v ON_ERROR_STOP=1
+}
 
 passo 'Pacchetti di sistema: PostgreSQL 16, Caddy, Node.js 22'
 apt-get update -q
@@ -87,27 +122,26 @@ if [ ! -f "$CONF/migra.env" ]; then
   chmod 0600 "$CONF/migra.env"
 fi
 if [ ! -f "$CONF/haccp.env" ]; then
-  sed -e "s|^AUTH_SECRET=.*|AUTH_SECRET=$(casuale)$(casuale)|" \
-    -e "s|^DATABASE_URL=.*|DATABASE_URL=postgres://app_user:$(casuale)@127.0.0.1:5432/haccp|" \
-    "$REPO/infra/vps/haccp.env.example" > "$CONF/haccp.env"
-  chmod 0600 "$CONF/haccp.env"
+  install -m 0600 "$REPO/infra/vps/haccp.env.example" "$CONF/haccp.env.parziale"
+  imposta "$CONF/haccp.env.parziale" AUTH_SECRET "$(casuale)$(casuale)"
+  imposta "$CONF/haccp.env.parziale" DATABASE_URL \
+    "postgres://app_user:$(casuale)@127.0.0.1:5432/haccp"
   for nome in URL_PUBBLICO SMTP_URL EMAIL_MITTENTE OPERATORE_EMAIL; do
     valore=${!nome:-}
     [ -z "$valore" ] && continue
-    valore=$(printf '%s' "$valore" | sed 's/[|&\\]/\\&/g')
-    sed -i "s|^$nome=.*|$nome=$valore|" "$CONF/haccp.env"
+    imposta "$CONF/haccp.env.parziale" "$nome" "$valore"
   done
+  mv "$CONF/haccp.env.parziale" "$CONF/haccp.env"
 fi
 if [ ! -f "$CONF/backup.env" ]; then
-  sed -e "s|^RESTIC_PASSWORD=.*|RESTIC_PASSWORD=$(casuale)$(casuale)|" \
-    "$REPO/infra/vps/backup.env.example" > "$CONF/backup.env"
-  chmod 0600 "$CONF/backup.env"
+  install -m 0600 "$REPO/infra/vps/backup.env.example" "$CONF/backup.env.parziale"
+  imposta "$CONF/backup.env.parziale" RESTIC_PASSWORD "$(casuale)$(casuale)"
   for nome in RESTIC_REPOSITORY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
     valore=${!nome:-}
     [ -z "$valore" ] && continue
-    valore=$(printf '%s' "$valore" | sed 's/[|&\\]/\\&/g')
-    sed -i "s|^$nome=.*|$nome=$valore|" "$CONF/backup.env"
+    imposta "$CONF/backup.env.parziale" "$nome" "$valore"
   done
+  mv "$CONF/backup.env.parziale" "$CONF/backup.env"
   echo "Generata la chiave dei backup in $CONF/backup.env (RESTIC_PASSWORD): copiala anche fuori dal VPS."
 fi
 # Aggiornamento: le variabili nuove dell'esempio che mancano si aggiungono col valore di default.
@@ -130,10 +164,10 @@ sed -i "s|^AUTH_BASE_URL=.*|AUTH_BASE_URL=$URL|" "$CONF/haccp.env"
 
 passo 'PostgreSQL 16 (solo su 127.0.0.1)'
 systemctl enable --now postgresql
-for _ in $(seq 1 30); do runuser -u postgres -- pg_isready -q && break; sleep 1; done
+for _ in $(seq 1 30); do env -i PATH="$PATH" runuser -u postgres -- pg_isready -q && break; sleep 1; done
 ADMIN_PASSWORD=$(leggi DATABASE_ADMIN_URL "$CONF/migra.env" | sed 's|^postgres://haccp_admin:\([^@]*\)@.*|\1|')
 # Superutente usato solo dalle migrazioni (`haccp-migra.service`); i servizi usano app_user.
-runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -v pw="$ADMIN_PASSWORD" <<'SQL'
+psql_con_password "$ADMIN_PASSWORD" <<'SQL'
 SELECT format('CREATE ROLE haccp_admin LOGIN SUPERUSER PASSWORD %L', :'pw')
   WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'haccp_admin') \gexec
 SELECT format('ALTER ROLE haccp_admin PASSWORD %L', :'pw') \gexec
