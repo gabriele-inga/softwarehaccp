@@ -7,18 +7,22 @@ import { crm } from '@haccp/db';
 import type postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { OpzioniApp } from '../app.js';
+import { azzeraPassword } from '../comandi/operazioni.js';
 import { creaPassword } from '../password.js';
 import {
   creaOperatoreAttivato,
+  creaOperatoreDaComando,
   creaServizioProva,
   entra,
   indirizzoProva,
   passwordProva,
   primoPasso,
+  tokenDa,
   urlAdminDbProva,
   type OperatoreProva,
   type ServizioProva,
 } from '../prova/aiuti.js';
+import { codiceIn } from '../totp.js';
 import { chiaveBlocco } from './blocco.js';
 
 const CONNESSIONI = 6;
@@ -189,4 +193,52 @@ describe('L-21: con le credenziali cambiate la vecchia password non serve più',
     expect((await secondo)?.statusCode).toBe(401);
     expect((await s.chiedi('GET', '/api/sessioni', { cookie })).statusCode).toBe(200);
   });
+});
+
+describe('attivazione e comando sullo stesso operatore nello stesso istante', () => {
+  const attivazione = (passo: string, corpo: Record<string, unknown>) =>
+    s.chiedi('POST', `/api/attivazione/${passo}`, { ip: indirizzoProva(), corpo });
+
+  it.each(['completa', 'nuova password'])(
+    '%s: nessuno dei due si ferma, e il collegamento annullato non vale più',
+    async (caso) => {
+      let id: string;
+      let richiesta: () => ReturnType<typeof attivazione>;
+      if (caso === 'completa') {
+        const nuovo = await creaOperatoreDaComando(s);
+        id = nuovo.id;
+        const p = await attivazione('prepara', { token: nuovo.token, password: passwordProva() });
+        const { chiave } = p.json<{ secondoFattore: { chiave: string } }>().secondoFattore;
+        richiesta = () =>
+          attivazione('completa', { token: nuovo.token, codice: codiceIn(chiave, s.orologio()) });
+      } else {
+        const op = await creaOperatoreAttivato(s);
+        id = op.id;
+        const token = tokenDa((await azzeraPassword(s.comando, op.email)).collegamento);
+        richiesta = () =>
+          attivazione('prepara', { token, password: passwordProva(), codice: op.codice() });
+      }
+      let inCorso: ReturnType<typeof attivazione> | undefined;
+      // Come i comandi: prima l'operatore, poi i suoi collegamenti.
+      await gruppo.begin(async (tx) => {
+        await tx`select 1 from crm.operatore where id = ${id} for no key update`;
+        inCorso = richiesta();
+        await expect
+          .poll(
+            async () =>
+              (
+                await s.admin`select 1 from pg_stat_activity
+                  where wait_event_type = 'Lock' and query like '%crm.operatore%'`
+              ).length,
+          )
+          .toBeGreaterThan(0);
+        await tx`update crm.attivazione set annullato_il = ${s.orologio()},
+            password_hash_provvisorio = null, totp_segreto_provvisorio = null
+          where operatore_id = ${id} and usato_il is null and annullato_il is null`;
+      });
+      expect((await inCorso)?.statusCode).toBe(404);
+      const [o] = await s.admin`select password_hash from crm.operatore where id = ${id}`;
+      expect(o?.password_hash).toBeNull();
+    },
+  );
 });

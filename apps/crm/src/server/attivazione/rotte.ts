@@ -10,9 +10,11 @@ import { z } from 'zod';
 import {
   consumaCodice,
   operatorePerId,
+  riservaOperatore,
   sostituisciCodiciRecupero,
   type Operatore,
 } from '../accesso/operatori.js';
+import { limitaAttesa } from '../attesa.js';
 import { cifra, decifra, sha256 } from '../cripto.js';
 import type { Dipendenze, Sql } from '../contesto.js';
 import { ErroreCrm, troppiTentativi } from '../errori.js';
@@ -51,13 +53,23 @@ const confermaErrata = () => new ErroreCrm(403, 'CONFERMA_ERRATA', 'Conferma non
 const passwordNonAccettata = () =>
   new ErroreCrm(400, 'PASSWORD_NON_ACCETTATA', 'Password non accettata');
 
-/** Il collegamento ancora buono, con il suo operatore; con `blocca` la riga resta riservata. */
+/**
+ * Il collegamento ancora buono, con il suo operatore. Con `blocca` restano riservati tutti e due,
+ * prima l'operatore e poi il collegamento, come nei comandi sul server: nell'ordine opposto
+ * un'attivazione e un comando insieme si aspetterebbero a vicenda.
+ */
 async function leggiCollegamento(
   sql: Sql,
   token: string,
   adesso: Date,
   blocca: boolean,
 ): Promise<{ c: Collegamento; operatore: Operatore } | null> {
+  if (blocca) {
+    const [di] = await sql<{ operatore_id: string }[]>`
+      select operatore_id from crm.attivazione where token_hash = ${sha256(token)}`;
+    if (!di) return null;
+    await riservaOperatore(sql, di.operatore_id);
+  }
   const [c] = await sql<Collegamento[]>`
     select id, operatore_id, scopo, tentativi, password_hash_provvisorio,
            totp_segreto_provvisorio
@@ -147,6 +159,7 @@ export function rotteAttivazione(app: FastifyInstance, d: Dipendenze): void {
       | { tipo: 'secondo_fattore'; segreto: string };
 
     const esito = await d.sql.begin(async (tx): Promise<Esito> => {
+      await limitaAttesa(tx);
       const trovato = await leggiCollegamento(tx, corpo.token, adesso, true);
       if (!trovato || trovato.c.scopo !== scopo) return { tipo: 'non_valido' };
       const { c } = trovato;
@@ -241,6 +254,7 @@ export function rotteAttivazione(app: FastifyInstance, d: Dipendenze): void {
       | { tipo: 'fatto'; codici: string[]; nome: string; scopo: Scopo };
 
     const esito = await d.sql.begin(async (tx): Promise<Esito> => {
+      await limitaAttesa(tx);
       const trovato = await leggiCollegamento(tx, corpo.token, adesso, true);
       if (!trovato) return { tipo: 'non_valido' };
       const { c, operatore } = trovato;
