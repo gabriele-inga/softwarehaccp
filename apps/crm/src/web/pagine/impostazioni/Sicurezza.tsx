@@ -12,6 +12,7 @@ import { CodiceQr } from '../../componenti/CodiceQr.js';
 import { CodiciRecupero } from '../../componenti/CodiciRecupero.js';
 import { erroreLunghezzaPassword, MisuraPassword } from '../../componenti/MisuraPassword.js';
 import { PulsanteTesto } from '../../componenti/PulsanteTesto.js';
+import { useDopoConfermaErrata } from '../../componenti/useDopoConfermaErrata.js';
 import { it } from '../../i18n/it.js';
 
 const t = it.impostazioni;
@@ -19,19 +20,6 @@ const soloCifre = (valore: string) => valore.replace(/\D/g, '').slice(0, 6);
 const eCodice = (valore: string) => /^\d{6}$/.test(valore);
 
 type Errori = Partial<Record<'attuale' | 'nuova' | 'ripeti' | 'codice', string>>;
-
-/**
- * Dopo una conferma sbagliata (403 `CONFERMA_ERRATA`) si rilegge la sessione: alla quinta il
- * servizio la chiude, la lettura risponde 401 e si torna alla pagina di accesso.
- */
-function useControlloDopoConfermaErrata() {
-  const queryClient = useQueryClient();
-  return (errore: unknown) => {
-    if (conCodice(errore, CODICI_ERRORE.confermaErrata)) {
-      void queryClient.invalidateQueries({ queryKey: chiaviQuery.sessione });
-    }
-  };
-}
 
 /**
  * Codici di recupero rifatti: le altre sessioni sono state chiuse e il numero dei codici rimasti è
@@ -57,7 +45,7 @@ function CambioPassword() {
   const [codice, setCodice] = useState('');
   const [errori, setErrori] = useState<Errori>({});
   const idMisura = useId();
-  const dopoErrore = useControlloDopoConfermaErrata();
+  const dopoErrore = useDopoConfermaErrata();
 
   const cambio = useMutation({
     mutationFn: chiamate.cambiaPassword,
@@ -189,7 +177,7 @@ function SecondoFattore() {
   const [salvati, setSalvati] = useState(false);
   /** Il nuovo QR è scaduto prima della conferma: si ricomincia dalla conferma, con un avviso. */
   const [qrScaduto, setQrScaduto] = useState(false);
-  const dopoErrore = useControlloDopoConfermaErrata();
+  const dopoErrore = useDopoConfermaErrata();
 
   const prepara = useMutation({
     mutationFn: chiamate.secondoFattorePrepara,
@@ -422,7 +410,7 @@ function NuoviCodici() {
   const [codici, setCodici] = useState<readonly string[]>([]);
   const [salvati, setSalvati] = useState(false);
   const rimasti = useQuery(querySessione).data?.codiciRecuperoRimasti;
-  const dopoErrore = useControlloDopoConfermaErrata();
+  const dopoErrore = useDopoConfermaErrata();
   const dopoCodiciNuovi = useDopoCodiciNuovi();
 
   const crea = useMutation({

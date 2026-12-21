@@ -218,9 +218,190 @@ export const it = {
   },
 
   inArrivo: {
-    clientiTitolo: 'Clienti',
+    schedaTitolo: 'Scheda dell’azienda',
+    tornaAiClienti: 'Torna ai clienti',
     promemoriaTitolo: 'Promemoria',
     testo: 'Questa pagina arriva con una delle prossime voci di lavoro.',
+  },
+
+  azienda: {
+    stati: { prova: 'In prova', attivo: 'Attivo', sospeso: 'Sospeso', disdetto: 'Disdetto' },
+    piani: { base: 'Base', pro: 'Pro', enterprise: 'Enterprise' },
+    indicatori: {
+      buono: 'Buono',
+      da_seguire: 'Da seguire',
+      a_rischio: 'A rischio',
+      non_valutato: 'Non valutato',
+    },
+    /** A che punto siamo noi con il cliente: un dato nostro, non del programma. */
+    statiCommerciali: {
+      nuovo: 'Nuovo',
+      contattato: 'Contattato',
+      in_trattativa: 'In trattativa',
+      cliente: 'Cliente',
+      da_richiamare: 'Da richiamare',
+      perso: 'Perso',
+    },
+  },
+
+  pagine: {
+    etichetta: 'Pagine dell’elenco',
+    precedente: 'Precedente',
+    successiva: 'Successiva',
+    vaiPrecedente: 'Pagina precedente',
+    vaiSuccessiva: 'Pagina successiva',
+    diQuante: (n: number, tutte: number) => `Pagina ${String(n)} di ${String(tutte)}`,
+  },
+
+  clienti: {
+    titoloDocumento: 'Clienti',
+    titolo: 'Clienti',
+    calcolatoOggi: (ora: string) =>
+      `Numeri calcolati oggi alle ${ora}. Si aggiornano da soli ogni ora.`,
+    calcolatoIl: (quando: string) => `Numeri calcolati il ${quando}.`,
+    vecchio:
+      'I numeri sono fermi da più di due ore: il calcolo automatico potrebbe non funzionare. L’elenco si può usare lo stesso.',
+    piuNuovi: 'Ci sono numeri più nuovi di quelli che vedi.',
+    aggiorna: 'Aggiorna',
+
+    viste: 'Viste',
+    vistaTutte: 'Tutte',
+    vista: { in_scadenza: 'In prova in scadenza', da_richiamare: 'Da richiamare' },
+
+    strumenti: 'Ricerca e filtri',
+    cerca: 'Cerca per nome, partita IVA o città',
+    cercaBreve: 'Nome, P. IVA, città',
+    avviaRicerca: 'Cerca',
+    filtri: 'Filtri',
+    filtriAttivi: (n: number) => `Filtri: ${plurale(n, '1 attivo', `${String(n)} attivi`)}`,
+    togliFiltri: 'Togli i filtri',
+    filtro: {
+      stato: 'Stato',
+      piano: 'Piano',
+      indicatore: 'Utilizzo',
+      statoCommerciale: 'Rapporto con noi',
+      etichetta: 'Etichetta',
+    },
+    tutti: (filtro: string) => `${filtro}: tutti`,
+    /** Il filtro è nell'indirizzo ma l'elenco dei nomi non è arrivato. */
+    etichettaSenzaNome: 'Etichetta scelta',
+    ordina: 'Ordina per',
+    ordine: {
+      nome: { asc: 'Nome, dalla A alla Z', desc: 'Nome, dalla Z alla A' },
+      iscrizione: {
+        desc: 'Iscrizione, dalla più recente',
+        asc: 'Iscrizione, dalla più vecchia',
+      },
+      ultimo_accesso: {
+        desc: 'Ultimo accesso, dal più recente',
+        asc: 'Ultimo accesso, dal più vecchio',
+      },
+      indicatore: {
+        asc: 'Utilizzo, prima chi è a rischio',
+        desc: 'Utilizzo, prima chi va bene',
+      },
+      fine_prova: { asc: 'Fine prova, dalla più vicina', desc: 'Fine prova, dalla più lontana' },
+    },
+    ordineDaRichiamare: 'Chi manca da più tempo',
+
+    elenco: 'Aziende clienti',
+    quante: (n: number) => `${String(n)} ${plurale(n, 'azienda', 'aziende')}`,
+    quantePagina: (n: number, pagina: number, pagine: number) =>
+      `${String(n)} aziende, pagina ${String(pagina)} di ${String(pagine)}`,
+    colonne: {
+      azienda: 'Azienda',
+      stato: 'Stato',
+      piano: 'Piano',
+      iscrizione: 'Iscrizione',
+      ultimoAccesso: 'Ultimo accesso',
+      utenti: 'Utenti attivi',
+      utilizzo: 'Utilizzo',
+    },
+    conPiano: (piano: string) => `Piano ${piano}`,
+    conAccesso: (quando: string) => `Ultimo accesso: ${quando}`,
+    comuneEAltri: (comune: string, altri: number) =>
+      `${comune} e ${plurale(altri, 'un altro comune', `altri ${String(altri)} comuni`)}`,
+    sedi: (n: number) => (n === 0 ? 'nessuna sede' : `${String(n)} sedi`),
+    /** Spazi unificatori: la sigla e il numero restano sulla stessa riga. */
+    partitaIva: (piva: string) => `P.\u00a0IVA\u00a0${piva}`,
+    rapporto: (stato: string) => `Rapporto: ${stato.toLowerCase()}`,
+    utenti7: (n: number) => `${String(n)} in 7 giorni`,
+    utenti30: (n: number) => `${String(n)} in 30 giorni`,
+    etichette: 'Etichette',
+    altreEtichette: (n: number) => `+${String(n)}`,
+    mai: 'mai',
+    oggi: 'oggi',
+    ieri: 'ieri',
+    giornoFa: (data: string, n: number) => `${data} (${String(n)}\u00a0giorni\u00a0fa)`,
+    fineProva: {
+      assente: 'Fine prova non impostata',
+      scaduta: (n: number, data: string) =>
+        `Scaduta da ${plurale(n, '1 giorno', `${String(n)} giorni`)} (${data})`,
+      oggi: 'Scade oggi',
+      domani: 'Scade domani',
+      tra: (n: number, data: string) => `Scade tra ${String(n)} giorni (${data})`,
+    },
+    motivo: {
+      sospesa: 'Azienda sospesa',
+      disdetta: 'Azienda disdetta',
+      maiEntrata: (n: number) => `Nessun accesso dall’iscrizione, ${String(n)} giorni fa`,
+      nessunAccesso: (n: number) => `Nessun accesso da ${String(n)} giorni`,
+      nessunaOperazione30: 'Nessuna operazione negli ultimi 30 giorni',
+      nessunaOperazione7: 'Nessuna operazione negli ultimi 7 giorni',
+      avvioIncompleto: (passi: number) => `Avvio incompleto: ${String(passi)} di 4 passi`,
+      regolare: (giorni: number, operazioni: number) =>
+        `Ultimo accesso ${giorni <= 0 ? 'oggi' : giorni === 1 ? 'ieri' : `${String(giorni)} giorni fa`}, ${String(operazioni)} ${plurale(operazioni, 'operazione', 'operazioni')} in 7 giorni`,
+    },
+
+    vuoto: {
+      titolo: 'Ancora nessuna azienda',
+      testo: 'Quando un’azienda si iscrive a veloCCP compare qui al calcolo successivo.',
+    },
+    maiCalcolato: {
+      titolo: 'Il primo calcolo non è ancora finito',
+      testo: 'Al primo avvio servono alcuni minuti per contare accessi e operazioni.',
+    },
+    nessunRisultato: {
+      titolo: 'Nessuna azienda con questi filtri',
+      testo: 'Controlla il testo cercato oppure togli i filtri.',
+    },
+    vistaVuota: {
+      in_scadenza: {
+        titolo: 'Nessuna prova in scadenza',
+        testo:
+          'Nessuna prova finisce nei prossimi 7 giorni. Qui non compaiono le aziende senza una data di fine prova.',
+      },
+      da_richiamare: {
+        titolo: 'Nessuno da richiamare',
+        testo:
+          'Tutte le aziende in prova o attive sono entrate negli ultimi 14 giorni o si sono appena iscritte.',
+      },
+    },
+    vediTutte: 'Vedi tutte le aziende',
+
+    legenda: {
+      titolo: 'Come leggere l’utilizzo',
+      buono: 'Entrano e registrano con regolarità.',
+      da_seguire:
+        'Nessun accesso o nessuna operazione da almeno 7 giorni, oppure avvio incompleto nel primo mese.',
+      a_rischio:
+        'Nessun accesso da almeno 14 giorni, mai entrati dopo una settimana, oppure nessuna operazione da 30 giorni.',
+      non_valutato: 'Aziende sospese o disdette.',
+      nota: 'Serve a decidere chi chiamare, non a giudicare il cliente. Chi apre il programma solo per leggere può non lasciare traccia.',
+    },
+
+    csv: {
+      apri: 'Esporta CSV',
+      titolo: 'Esporta l’elenco in CSV',
+      descrizione: (quante: string) => `Scarichi ${quante}, con la vista e i filtri di adesso.`,
+      avviso:
+        'Il file contiene i dati dei clienti. Non mandarlo per email e cancellalo quando non serve più.',
+      registro: 'L’esportazione resta nel registro del CRM con il tuo nome.',
+      codice: 'Codice a 6 cifre dell’app',
+      scarica: 'Scarica il file',
+      fatto: 'File scaricato. Lo trovi nella cartella dei download.',
+      nomeFile: 'aziende-crm.csv',
+    },
   },
 
   nonTrovata: {

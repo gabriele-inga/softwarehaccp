@@ -44,13 +44,14 @@ async function erroreDaRisposta(risposta: Response): Promise<ErroreApi> {
   );
 }
 
-/** Esegue una chiamata al servizio. 204 ⇒ `undefined`. */
-export async function richiesta<T = undefined>(
+/** Manda la richiesta; ogni risposta non riuscita diventa un `ErroreApi`. */
+async function manda(
   percorso: string,
-  { metodo = 'GET', corpo, schema, segnale }: OpzioniRichiesta<T> = {},
-): Promise<T> {
+  { metodo = 'GET', corpo, segnale }: Omit<OpzioniRichiesta<unknown>, 'schema'>,
+  accetta: string,
+): Promise<Response> {
   const headers: Record<string, string> = {
-    accept: 'application/json',
+    accept: accetta,
     [INTESTAZIONE_ANTI_CSRF.nome]: INTESTAZIONE_ANTI_CSRF.valore,
   };
   // Le modifiche hanno sempre un corpo JSON, anche vuoto: il servizio lo richiede (S-25).
@@ -74,6 +75,21 @@ export async function richiesta<T = undefined>(
   }
 
   if (!risposta.ok) throw await erroreDaRisposta(risposta);
+  return risposta;
+}
+
+/** Una chiamata che risponde con un file (l'esportazione): il contenuto resta in memoria. */
+export async function richiestaFile(percorso: string, corpo: unknown): Promise<Blob> {
+  const risposta = await manda(percorso, { metodo: 'POST', corpo }, 'text/csv, application/json');
+  return risposta.blob();
+}
+
+/** Esegue una chiamata al servizio. 204 ⇒ `undefined`. */
+export async function richiesta<T = undefined>(
+  percorso: string,
+  { schema, ...opzioni }: OpzioniRichiesta<T> = {},
+): Promise<T> {
+  const risposta = await manda(percorso, opzioni, 'application/json');
   if (risposta.status === 204 || !schema) return undefined as T;
   const dati: unknown = await risposta.json();
   const letto = schema.safeParse(dati);

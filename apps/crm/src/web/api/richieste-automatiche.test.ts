@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROTTE_AUTOMATICHE } from '../../server/rotte-pubbliche.js';
 import { it as testi } from '../i18n/it.js';
 import { apri, servizioFinto, SESSIONE } from '../test/aiuti.js';
+import { elenco } from '../test/aziende.js';
 import { richiesta } from './client.js';
 import { creaQueryClient, querySessione } from './query.js';
 
@@ -119,6 +120,26 @@ describe('nessuna richiesta automatica verso rotte che rinnovano la sessione', (
     await screen.findByRole('list', { name: testi.impostazioni.sessioni.elenco });
     const prima = servizio.chiamate.length;
     await passaDelTempoDaSola();
+    const daSole = servizio.chiamate.slice(prima);
+    expect(daSole.length).toBeGreaterThan(0);
+    expect(nonAmmesse(daSole)).toEqual([]);
+  });
+
+  it('F-347: nemmeno l’elenco dei clienti lasciato aperto si aggiorna da solo', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      'GET /api/etichette': { corpo: { etichette: [] } },
+      'POST /api/aziende/cerca': elenco(),
+    });
+    apri('/');
+    await screen.findByRole('list', { name: testi.clienti.elenco });
+    const prima = servizio.chiamate.length;
+    // Anche quando il controllo della sessione dice che ci sono numeri più nuovi.
+    servizio.imposta('GET /api/sessione', {
+      corpo: { ...SESSIONE, riepilogoCalcolatoIl: '2026-12-21T12:00:00.000Z' },
+    });
+    await passaDelTempoDaSola();
+    await screen.findByText(testi.clienti.piuNuovi);
     const daSole = servizio.chiamate.slice(prima);
     expect(daSole.length).toBeGreaterThan(0);
     expect(nonAmmesse(daSole)).toEqual([]);

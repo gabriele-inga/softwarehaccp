@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
+import { leggiRicerca, type Ricerca } from './pagine/clienti/ricerca.js';
 import { leggiParte, type ParteImpostazioni } from './pagine/impostazioni/parti.js';
 
 export const PERCORSO_ACCESSO = '/accedi';
@@ -25,6 +26,7 @@ export function leggiMotivo(valore: unknown): MotivoAccesso | undefined {
  * collegamento preparato da altri non può portare fuori dal CRM né a una pagina non prevista.
  */
 const RITORNI = {
+  clienti: { to: '/' },
   promemoria: { to: '/promemoria' },
   impostazioni: { to: '/impostazioni' },
   sicurezza: { to: '/impostazioni', search: { parte: 'sicurezza' } },
@@ -32,25 +34,42 @@ const RITORNI = {
   registro: { to: '/impostazioni', search: { parte: 'registro' } },
 } as const satisfies Record<
   string,
-  { to: '/promemoria' | '/impostazioni'; search?: { parte: ParteImpostazioni } }
+  { to: '/' | '/promemoria' | '/impostazioni'; search?: { parte: ParteImpostazioni } }
 >;
-export type Ritorno = keyof typeof RITORNI;
 
-export function leggiRitorno(valore: unknown): Ritorno | undefined {
-  return (Object.keys(RITORNI) as Ritorno[]).find((r) => r === valore);
+/** Il nome della pagina e, solo per `clienti`, vista, filtri, ordine e pagina dell'elenco. */
+export interface Ritorno extends Ricerca {
+  da?: keyof typeof RITORNI;
+}
+
+/**
+ * Legge il ritorno dai parametri di `/accedi`. I filtri passano da `leggiRicerca`, la stessa
+ * dell'elenco (valori ammessi, mai il testo cercato); con un altro `da` non valgono niente.
+ */
+export function leggiRitorno(ricerca: Record<string, unknown>): Ritorno {
+  const da = (Object.keys(RITORNI) as (keyof typeof RITORNI)[]).find((r) => r === ricerca.da);
+  if (da === undefined) return {};
+  return da === 'clienti' ? { da, ...leggiRicerca(ricerca) } : { da };
 }
 
 /** Dove si va dopo l'accesso: la pagina chiesta, se è nell'elenco, altrimenti quella iniziale. */
-export function destinazione(ritorno: Ritorno | undefined) {
-  return ritorno ? RITORNI[ritorno] : ({ to: '/' } as const);
+export function destinazione({ da, ...filtri }: Ritorno) {
+  if (da === undefined || da === 'clienti') return { to: '/', search: filtri } as const;
+  return RITORNI[da];
 }
 
-/** Il nome della pagina da cui si viene mandati all'accesso, se ci si può tornare. */
-export function ritornoDa(luogo: { pathname: string; search: unknown }): Ritorno | undefined {
-  if (luogo.pathname === '/promemoria') return 'promemoria';
-  if (luogo.pathname !== '/impostazioni') return undefined;
-  const parte = leggiParte((luogo.search as { parte?: unknown } | undefined)?.parte);
-  return parte === undefined || parte === 'account' ? 'impostazioni' : parte;
+/** Il ritorno alla pagina da cui si viene mandati all'accesso, se ci si può tornare. */
+export function ritornoDa(luogo: { pathname: string; search: unknown }): Ritorno {
+  const ricerca = (luogo.search ?? {}) as Record<string, unknown>;
+  if (luogo.pathname === '/') {
+    // Senza filtri è la pagina iniziale: ci si arriva comunque.
+    const filtri = leggiRicerca(ricerca);
+    return Object.keys(filtri).length > 0 ? { da: 'clienti', ...filtri } : {};
+  }
+  if (luogo.pathname === '/promemoria') return { da: 'promemoria' };
+  if (luogo.pathname !== '/impostazioni') return {};
+  const parte = leggiParte(ricerca.parte);
+  return { da: parte === undefined || parte === 'account' ? 'impostazioni' : parte };
 }
 
 /**
@@ -70,8 +89,8 @@ export function vaiAllAccesso(
     return;
   }
   // Solo se la sessione è finita da sola: chi esce apposta ricomincia dalla pagina iniziale.
-  const da = motivo === 'scaduta' ? ritornoDa(router.state.location) : undefined;
+  const ritorno = motivo === 'scaduta' ? ritornoDa(router.state.location) : {};
   void router
-    .navigate({ to: PERCORSO_ACCESSO, search: { motivo, ...(da ? { da } : {}) } })
+    .navigate({ to: PERCORSO_ACCESSO, search: { motivo, ...ritorno } })
     .then(svuota, svuota);
 }

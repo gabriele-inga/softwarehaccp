@@ -1,11 +1,13 @@
 /** TanStack Query: client con gestione uniforme della sessione finita e query condivise. */
 import {
+  keepPreviousData,
   MutationCache,
   QueryCache,
   QueryClient,
   queryOptions,
   skipToken,
 } from '@tanstack/react-query';
+import { PER_PAGINA, type Ricerca } from '../pagine/clienti/ricerca.js';
 import { chiamate } from './chiamate.js';
 import { eNonAutenticato, ritentabile } from './errori.js';
 
@@ -68,6 +70,9 @@ export const chiaviQuery = {
   sessione: ['sessione'] as const,
   sessioni: ['sessioni'] as const,
   entratoConRecupero: ['entrato-con-recupero'] as const,
+  testoCercato: ['testo-cercato'] as const,
+  aziende: ['aziende'] as const,
+  etichette: ['etichette'] as const,
 };
 
 /**
@@ -109,3 +114,36 @@ export function segnaEntratoConRecupero(queryClient: QueryClient): void {
 export function dimenticaRecupero(queryClient: QueryClient): void {
   queryClient.setQueryData(queryEntratoConRecupero.queryKey, false);
 }
+
+/**
+ * Una pagina dell'elenco delle aziende. Mentre arriva quella nuova restano le righe di prima. Ogni
+ * richiesta va nel registro e rinnova la sessione: parte solo quando cambia ciò che si guarda.
+ */
+export const queryAziende = ({ pagina = 1, ...ricerca }: Ricerca, cerca: string) =>
+  queryOptions({
+    queryKey: [...chiaviQuery.aziende, ricerca, pagina, cerca] as const,
+    queryFn: ({ signal }) =>
+      chiamate.cercaAziende(
+        { ...ricerca, ...(cerca ? { cerca } : {}), pagina, perPagina: PER_PAGINA },
+        signal,
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+/** Le etichette per il filtro. Se il servizio non le dà, il filtro non c'è: il resto funziona. */
+export const queryEtichette = queryOptions({
+  queryKey: chiaviQuery.etichette,
+  queryFn: ({ signal }) => chiamate.etichette(signal),
+});
+
+/**
+ * Il testo cercato nell'elenco. Può contenere dati di persone: sta solo in memoria, mai
+ * nell'indirizzo o negli archivi del browser. Si ritrova tornando all'elenco, si perde ricaricando
+ * la pagina e sparisce con l'uscita, che svuota tutta la memoria.
+ */
+export const queryTestoCercato = queryOptions<string>({
+  queryKey: chiaviQuery.testoCercato,
+  queryFn: skipToken,
+  staleTime: Infinity,
+  gcTime: Infinity,
+});

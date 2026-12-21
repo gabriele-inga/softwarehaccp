@@ -1,7 +1,10 @@
 /** Le chiamate al servizio usate da accesso, attivazione, guscio e impostazioni (§4). */
-import { richiesta } from './client.js';
+import type { Ricerca } from '../pagine/clienti/ricerca.js';
+import { richiesta, richiestaFile } from './client.js';
 import {
   schemaCodiciRecupero,
+  schemaElencoAziende,
+  schemaEtichette,
   schemaPreparaAttivazione,
   schemaSecondoFattore,
   schemaSessione,
@@ -11,6 +14,9 @@ import {
 
 /** Un codice a 6 cifre dell'app oppure un codice di recupero, mai tutti e due. */
 export type Conferma = { codice: string } | { codiceRecupero: string };
+
+/** Vista, filtri, ordine e testo cercato: gli stessi campi per l'elenco e per l'esportazione. */
+export type RicercaAziende = Omit<Ricerca, 'pagina'> & { cerca?: string };
 
 export const chiamate = {
   // ── Accesso (pubbliche) ──
@@ -56,6 +62,24 @@ export const chiamate = {
   sessioni: (segnale?: AbortSignal) => richiesta('/sessioni', { schema: schemaSessioni, segnale }),
   chiudiSessione: (id: string) =>
     richiesta(`/sessioni/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
+
+  // ── Aziende ──
+  /** Sola lettura: è una `POST` perché il testo cercato non deve stare in un indirizzo (S-34). */
+  cercaAziende: (
+    dati: RicercaAziende & { pagina: number; perPagina: number },
+    segnale?: AbortSignal,
+  ) =>
+    richiesta('/aziende/cerca', {
+      metodo: 'POST',
+      corpo: dati,
+      schema: schemaElencoAziende,
+      segnale,
+    }),
+  etichette: (segnale?: AbortSignal) =>
+    richiesta('/etichette', { schema: schemaEtichette, segnale }),
+  /** Il CSV con le stesse aziende dell'elenco, tutte le pagine. Vuole un codice nuovo dell'app. */
+  esportaAziende: (dati: RicercaAziende & { codice: string }) =>
+    richiestaFile('/aziende/esporta', dati),
 
   // ── Profilo (sessione + conferma) ──
   cambiaPassword: (dati: { passwordAttuale: string; passwordNuova: string; codice: string }) =>

@@ -34,11 +34,11 @@ type Passo = 'password' | 'codice' | 'recupero' | 'blocco';
  */
 export function PaginaAccedi() {
   useTitoloDocumento(it.accesso.titoloDocumento);
-  // Il router unisce i parametri validati a quelli grezzi dell'indirizzo: qui si rilegge il
-  // motivo e pagina di ritorno, così un valore inventato non arriva mai alla pagina.
+  // Il router unisce i parametri validati a quelli grezzi dell'indirizzo: qui si rilegge
+  // tutto (motivo, pagina di ritorno e suoi filtri), così un valore inventato non arriva mai alla pagina.
   const ricerca = rotta.useSearch();
   const motivo = leggiMotivo(ricerca.motivo);
-  const ritorno = leggiRitorno(ricerca.da);
+  const ritorno = leggiRitorno({ ...ricerca });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

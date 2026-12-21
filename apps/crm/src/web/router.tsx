@@ -21,6 +21,7 @@ import { eNonAutenticato } from './api/errori.js';
 import { querySessione } from './api/query.js';
 import { ErrorePagina } from './componenti/ErrorePagina.js';
 import { PaginaAccedi } from './pagine/accesso/PaginaAccedi.js';
+import { leggiRicerca } from './pagine/clienti/ricerca.js';
 import { leggiParte, type ParteImpostazioni } from './pagine/impostazioni/parti.js';
 import { PaginaNonTrovata } from './pagine/PaginaNonTrovata.js';
 
@@ -45,12 +46,11 @@ const paginaInArrivo = () => import('./pagine/PaginaInArrivo.js');
 const accedi = createRoute({
   getParentRoute: () => radice,
   path: PERCORSO_ACCESSO,
-  // Negli indirizzi solo un motivo e una pagina tra quelli fissi: mai email, nomi, codici o
-  // percorsi scritti per esteso.
-  validateSearch: (ricerca: Record<string, unknown>): { motivo?: MotivoAccesso; da?: Ritorno } => {
+  // Negli indirizzi solo un motivo, una pagina tra quelle fisse e i filtri dell'elenco: mai
+  // email, nomi, codici o percorsi scritti per esteso.
+  validateSearch: (ricerca: Record<string, unknown>): { motivo?: MotivoAccesso } & Ritorno => {
     const motivo = leggiMotivo(ricerca.motivo);
-    const da = leggiRitorno(ricerca.da);
-    return { ...(motivo ? { motivo } : {}), ...(da ? { da } : {}) };
+    return { ...(motivo ? { motivo } : {}), ...leggiRitorno(ricerca) };
   },
   component: PaginaAccedi,
 });
@@ -74,8 +74,7 @@ const dentro = createRoute({
     } catch (errore) {
       // `redirect` è il modo del router per cambiare pagina da `beforeLoad`.
       if (eNonAutenticato(errore)) {
-        const da = ritornoDa(location);
-        throw redirect({ to: PERCORSO_ACCESSO, search: da ? { da } : {} });
+        throw redirect({ to: PERCORSO_ACCESSO, search: ritornoDa(location) });
       }
       throw errore;
     }
@@ -86,7 +85,15 @@ const dentro = createRoute({
 const clienti = createRoute({
   getParentRoute: () => dentro,
   path: '/',
-  component: lazyRouteComponent(paginaInArrivo, 'PaginaClientiInArrivo'),
+  validateSearch: leggiRicerca,
+  component: lazyRouteComponent(() => import('./pagine/clienti/PaginaClienti.js'), 'PaginaClienti'),
+});
+
+// Nell'indirizzo solo l'identificativo, mai il nome dell'azienda.
+const scheda = createRoute({
+  getParentRoute: () => dentro,
+  path: '/aziende/$id',
+  component: lazyRouteComponent(paginaInArrivo, 'PaginaSchedaInArrivo'),
 });
 
 const promemoria = createRoute({
@@ -111,7 +118,7 @@ const impostazioni = createRoute({
 const albero = radice.addChildren([
   accedi,
   attiva,
-  dentro.addChildren([clienti, promemoria, impostazioni]),
+  dentro.addChildren([clienti, scheda, promemoria, impostazioni]),
 ]);
 
 export function creaRouter(queryClient: QueryClient, history?: RouterHistory) {

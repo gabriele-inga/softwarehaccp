@@ -9,6 +9,7 @@ import {
   servizioFinto,
   SESSIONE,
 } from '../../test/aiuti.js';
+import { elenco, riga } from '../../test/aziende.js';
 
 const scrivi = (etichetta: string, valore: string) => {
   fireEvent.change(screen.getByLabelText(etichetta), { target: { value: valore } });
@@ -50,7 +51,7 @@ describe('accesso al CRM', () => {
 
     scrivi(testi.codice.etichetta, '123456');
     premi(testi.accesso.entra);
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
     expect(servizio.verso('POST /api/accesso/codice')[0]?.corpo).toEqual({ codice: '123456' });
     expect(screen.getAllByText('Operatore Uno').length).toBeGreaterThan(0);
   });
@@ -209,7 +210,7 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
     servizioCheFaEntrare();
     const { router } = apri(`/accedi?da=${encodeURIComponent(valore)}`);
     await entraConCodice();
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
     expect(router.state.location.href).toBe('/');
   });
 
@@ -222,6 +223,108 @@ describe('ritorno alla pagina chiesta (P-001)', () => {
     await screen.findByText(testi.accesso.sessioneScaduta);
     expect(router.state.location.search).toEqual({ motivo: 'scaduta', da: 'sessioni' });
     expect(servizio.verso('GET /api/sessioni')).toHaveLength(1);
+  });
+
+  const FILTRI = {
+    vista: 'in_scadenza',
+    stato: 'prova',
+    piano: 'pro',
+    indicatore: 'a_rischio',
+    statoCommerciale: 'cliente',
+    etichetta: '00000000-0000-4000-8000-0000000000e1',
+    ordina: 'nome',
+    direzione: 'desc',
+    pagina: 2,
+  };
+  const conFiltri = (inizio: string) =>
+    `${inizio}${Object.entries(FILTRI)
+      .map(([k, v]) => `${k}=${String(v)}`)
+      .join('&')}`;
+
+  it('sessione finita sull’elenco: si rientra con vista, filtri, ordine e pagina, non il testo', async () => {
+    let scaduta = false;
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta('POST /api/aziende/cerca', () =>
+      scaduta ? NON_AUTENTICATO : elenco([riga()], { totale: 120 }),
+    );
+    // Prima si è già dentro.
+    servizio.imposta('GET /api/sessione', { corpo: SESSIONE });
+    const { router } = apri(conFiltri('/?'));
+    await screen.findByText('Trattoria di Prova (esempio)');
+    scaduta = true;
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Mario Rossi' } });
+    premi(testi.clienti.avviaRicerca);
+    await screen.findByText(testi.accesso.sessioneScaduta);
+    // La ricerca riparte dalla prima pagina.
+    const senzaPagina = Object.fromEntries(
+      Object.entries(FILTRI).filter(([campo]) => campo !== 'pagina'),
+    );
+    expect(router.state.location.search).toEqual({
+      motivo: 'scaduta',
+      da: 'clienti',
+      ...senzaPagina,
+    });
+    expect(decodeURIComponent(router.state.location.href)).not.toMatch(/mario|rossi/i);
+    scaduta = false;
+    await entraConCodice();
+    await screen.findByText('Trattoria di Prova (esempio)');
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toEqual(senzaPagina);
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
+  });
+
+  it('senza sessione l’elenco filtrato, pagina compresa, si ritrova dopo l’accesso', async () => {
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta('POST /api/aziende/cerca', elenco([riga()], { totale: 120 }));
+    const { router } = apri(conFiltri('/?cerca=Mario&'));
+    await screen.findByRole('heading', { level: 1, name: testi.accesso.titolo });
+    expect(router.state.location.search).toEqual({ da: 'clienti', ...FILTRI });
+    await entraConCodice();
+    await screen.findByText('Trattoria di Prova (esempio)');
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.search).toEqual(FILTRI);
+  });
+
+  it.each([
+    'https://esempio.invalid',
+    '//esempio.invalid',
+    'javascript:alert(1)',
+    '__proto__',
+    '["prova"]',
+  ])('un valore ostile (%s) in ogni filtro del ritorno viene scartato', async (valore) => {
+    servizioCheFaEntrare();
+    const parametri = [...Object.keys(FILTRI), 'to', 'cerca']
+      .map((k) => `${k}=${encodeURIComponent(valore)}`)
+      .join('&');
+    const { router } = apri(`/accedi?da=clienti&${parametri}`);
+    await entraConCodice();
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
+    expect(router.state.location.href).toBe('/');
+  });
+
+  it.each([
+    ['?', '/'],
+    ['?da=altro&', '/'],
+    ['?da=promemoria&', '/promemoria'],
+    ['?da=sicurezza&', '/impostazioni?parte=sicurezza'],
+  ])('i filtri valgono solo per l’elenco: /accedi%s… porta a %s', async (inizio, attesa) => {
+    servizioCheFaEntrare();
+    const { router } = apri(conFiltri(`/accedi${inizio}`));
+    await entraConCodice();
+    await waitFor(() => {
+      expect(router.state.location.href).toBe(attesa);
+    });
+  });
+
+  it('chi esce apposta dall’elenco filtrato non lascia i filtri nell’indirizzo', async () => {
+    const servizio = servizioCheFaEntrare();
+    servizio.imposta('GET /api/sessione', { corpo: SESSIONE });
+    servizio.imposta('POST /api/uscita', { stato: 204 });
+    const { router } = apri(conFiltri('/?'));
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
+    fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
+    await screen.findByText(testi.accesso.uscito);
+    expect(router.state.location.href).toBe('/accedi?motivo=uscita');
   });
 
   it('chi esce apposta non lascia la pagina nell’indirizzo', async () => {
@@ -255,7 +358,7 @@ describe('codici di recupero rimasti (P-002)', () => {
     servizioCheFaEntrare({ ...SESSIONE, codiciRecuperoRimasti: 9 });
     apri('/accedi');
     await entraConCodice();
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
     expect(screen.queryByRole('link', { name: testi.guscio.vaiAlSecondoFattore })).toBeNull();
   });
 });

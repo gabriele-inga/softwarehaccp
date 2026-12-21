@@ -22,6 +22,11 @@ export function oraTra(secondi: number, adesso = new Date()): string {
   return formatoOra.format(new Date(quando));
 }
 
+/** L'ora (HH:MM) di un istante ISO. */
+export function ora(iso: string): string {
+  return formatoOra.format(new Date(iso));
+}
+
 /** Data e ora (GG/MM/AAAA, HH:MM) di un istante ISO. */
 export function dataOra(iso: string): string {
   return formatoDataOra.format(new Date(iso));

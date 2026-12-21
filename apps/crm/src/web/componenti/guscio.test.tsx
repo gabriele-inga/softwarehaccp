@@ -23,7 +23,7 @@ describe('guscio e sessione', () => {
   it('con la sessione mostra menu, nome dell’operatore e pagina', async () => {
     servizioFinto({ 'GET /api/sessione': { corpo: SESSIONE } });
     apri('/');
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
     const menu = within(screen.getByTestId('barra-laterale'));
     for (const voce of [
       testi.guscio.clienti,
@@ -48,7 +48,7 @@ describe('guscio e sessione', () => {
       'POST /api/uscita': { stato: 204 },
     });
     apri('/');
-    await screen.findByRole('heading', { level: 1, name: testi.inArrivo.clientiTitolo });
+    await screen.findByRole('heading', { level: 1, name: testi.clienti.titolo });
     fireEvent.click(screen.getAllByRole('button', { name: testi.guscio.esci })[0] as HTMLElement);
     expect(await screen.findByText(testi.accesso.uscito)).toBeTruthy();
     const [uscita] = servizio.verso('POST /api/uscita');

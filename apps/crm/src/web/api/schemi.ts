@@ -4,8 +4,12 @@
  */
 // `zod/mini`: stesse verifiche, molto meno codice da scaricare nella pagina di accesso.
 import * as z from 'zod/mini';
+import { PIANI, STATI, STATI_COMMERCIALI } from '../pagine/clienti/ricerca.js';
 
 const dataOra = z.iso.datetime({ offset: true });
+/** Un giorno di Roma, `AAAA-MM-GG`, senza ora. */
+const giorno = z.iso.date();
+const conteggio = z.int().check(z.gte(0));
 
 /** `GET /api/sessione`. */
 export const schemaSessione = z.object({
@@ -77,3 +81,52 @@ export const schemaPreparaAttivazione = z.object({
 export const schemaCodiciRecupero = z.object({
   codiciRecupero: z.array(z.string().check(z.minLength(1))).check(z.minLength(1)),
 });
+
+const etichetta = z.object({ id: z.string(), nome: z.string(), colore: z.string() });
+export type Etichetta = z.infer<typeof etichetta>;
+
+/** `GET /api/etichette` (F-350). */
+export const schemaEtichette = z.object({ etichette: z.array(etichetta) });
+
+/** `POST /api/aziende/cerca` (F-346): solo conteggi per azienda, mai chi è il singolo utente. */
+export const schemaElencoAziende = z.object({
+  aziende: z.array(
+    z.object({
+      id: z.string(),
+      ragioneSociale: z.string(),
+      piva: z.nullable(z.string()),
+      comuni: z.array(z.string()),
+      sediAttive: conteggio,
+      stato: z.enum(STATI),
+      piano: z.enum(PIANI),
+      iscrittaIl: giorno,
+      ultimoAccesso: z.nullable(giorno),
+      utentiAttivi7: conteggio,
+      utentiAttivi30: conteggio,
+      operazioni7: conteggio,
+      /** `null`: non valutato (sospesa o disdetta). */
+      indicatore: z.nullable(z.enum(['buono', 'da_seguire', 'a_rischio'])),
+      indicatoreRegola: z.nullable(z.int()),
+      indicatoreNumeri: z.partial(
+        z.object({
+          giorniIscrizione: z.number(),
+          giorniAccesso: z.number(),
+          passi: z.number(),
+          operazioni7: z.number(),
+        }),
+      ),
+      fineProva: z.nullable(giorno),
+      statoCommerciale: z.enum(STATI_COMMERCIALI),
+      etichette: z.array(etichetta),
+    }),
+  ),
+  /** Righe con la vista e i filtri scelti. */
+  totale: conteggio,
+  /** Aziende di ogni vista, senza ricerca né filtri. */
+  conteggi: z.object({ tutte: conteggio, inScadenza: conteggio, daRichiamare: conteggio }),
+  oggi: giorno,
+  calcolatoIl: z.nullable(dataOra),
+  riepilogoVecchio: z.boolean(),
+});
+export type ElencoAziende = z.infer<typeof schemaElencoAziende>;
+export type RigaAzienda = ElencoAziende['aziende'][number];

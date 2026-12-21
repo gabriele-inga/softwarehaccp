@@ -49,7 +49,7 @@ function BarraLaterale({ onEsci }: { onEsci: () => void }) {
             <Link
               key={to}
               to={to}
-              activeOptions={{ exact: esatta }}
+              activeOptions={{ exact: esatta, includeSearch: false }}
               className={classeVoceLaterale}
               activeProps={{ className: classeVoceLateraleAttiva }}
             >
