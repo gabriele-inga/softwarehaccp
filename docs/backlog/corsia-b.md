@@ -107,7 +107,7 @@ Realizza la «console separata» di `docs/08` (punto 8). Servizio a parte in `ap
 | [x] | F-349 | CRM: scheda dell'azienda e registro (pagine) | M | M | F-347, F-348 | Scheda, grafico dell'utilizzo, passi di avvio, registro in una pagina sua; prove end-to-end |
 | [x] | F-350 | CRM: lavoro commerciale (servizio) | M | S | F-341, F-343 | Dati commerciali, referenti, note, promemoria con scadenza e assegnatario, etichette |
 | [ ] | F-351 | CRM: lavoro commerciale (pagine) | M | S | F-349, F-350 | Note, promemoria, etichette, pagina Promemoria; prove end-to-end |
-| [ ] | F-352 | CRM: migrazione `crm_azioni` e attore `piattaforma` | M | M | F-340 | Vincolo `audit_log_attore`, trigger `audit_log_catena`, funzioni di cambio stato e piano; `docs/09` e `docs/08` aggiornati; il registro del cliente mostra l'attore con il suo nome |
+| [x] | F-352 | CRM: migrazione `crm_azioni` e attore `piattaforma` | M | M | F-340 | Vincolo `audit_log_attore`, trigger `audit_log_catena`, funzioni di cambio stato e piano; `docs/09` e `docs/08` aggiornati; il registro del cliente mostra l'attore con il suo nome |
 | [ ] | F-353 | CRM: stato, piano ed eccezioni | M | M | F-349, F-352 | Attivare, sospendere, disdire, cambiare piano e `feature_flags` con conferma, causale da elenco chiuso e doppio registro |
 | [ ] | F-354 | CRM: installazione sul VPS | M | M | F-343 | Servizio `haccp-crm` solo su indirizzo locale, `installa.sh --crm`, `prova.sh`, backup, `infra/README.md` |
 | [ ] | F-355 | CRM: collaudo finale | M | M | F-353, F-354 | Prove end-to-end complete, numeri verificati con calcolo indipendente, attacco da fuori senza problemi bloccanti o gravi |

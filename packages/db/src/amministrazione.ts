@@ -101,7 +101,8 @@ async function riallineaRuoli(sql: postgres.TransactionSql, passwordApp: string)
   // F-342: le funzioni di lettura del CRM dichiarano `SET app.sedi = '*'` come attributo. Per un
   // parametro personalizzato PostgreSQL lo permette solo a chi ha questo permesso (del cluster):
   // va ad `app_owner`, che crea le funzioni nelle migrazioni e non ha accesso.
-  await sql.unsafe(`GRANT SET ON PARAMETER app.sedi TO ${RUOLO_OWNER}`);
+  // F-352: quelle di scrittura fanno lo stesso con azienda e utente del contesto.
+  await sql.unsafe(`GRANT SET ON PARAMETER app.sedi, app.tenant_id, app.user_id TO ${RUOLO_OWNER}`);
   for (const ruolo of Object.values(RUOLI_CRM)) {
     const limite = LIMITE_CONNESSIONI_CRM[ruolo];
     const opzioni = `${attributi} NOINHERIT${limite ? ` CONNECTION LIMIT ${String(limite)}` : ''}`;

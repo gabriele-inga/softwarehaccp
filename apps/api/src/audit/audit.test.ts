@@ -1,4 +1,5 @@
 /** Consultazione dell'audit log (F-081): filtri, ambito, permessi, CSV, verifica. */
+import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { creaAppTest } from '../../test/app-test.js';
 import { scenario } from '../../test/scenario.js';
@@ -95,6 +96,44 @@ describe('audit log', () => {
     expect(csv.split('\r\n')[1]).toBe(
       '1;2026-10-02T08:00:00.000Z;utente;"Giulia; R.";modifica;sede;;;"{""nome"":""A \\""vecchio\\""""}";;',
     );
+  });
+
+  it('F-352: i nostri cambi sono «piattaforma», in elenco e nel CSV, senza utente', async () => {
+    const { t, amministratore, tenantId } = await azienda();
+    // Come il CRM interno: la sua connessione, un operatore e una sessione aperta.
+    await appTest.admin.begin(async (tx) => {
+      const operatore = randomUUID();
+      const sessione = randomUUID();
+      const impronta = () => randomUUID().replaceAll('-', '').repeat(2);
+      await tx`insert into crm.operatore (id, email, nome, password_hash, totp_segreto, totp_attivato_il)
+        values (${operatore}, ${`${operatore}@esempio.test`}, 'Operatore',
+          '$argon2id$v=19$m=65536,t=3,p=1$c2FsZQ$aGFzaA',
+          ${'v1.AAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBA.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'}, now())`;
+      await tx`insert into crm.sessione (id, token_hash, operatore_id, scade_il, user_agent_hash)
+        values (${sessione}, ${impronta()}, ${operatore}, now() + interval '1 hour', ${impronta()})`;
+      await tx.unsafe('set local session authorization crm_app');
+      await tx`select crm_azioni.cambia_piano(${tenantId}, 'pro', 'enterprise', 'cambio_piano',
+        'Motivo riservato', ${operatore}, ${sessione}, null, null, null)`;
+    });
+    const voci = (
+      await chiama('GET', `${t}/audit?azione=cambia_piano`, amministratore)
+    ).json<Elenco>();
+    expect(voci.voci).toMatchObject([
+      {
+        attore: 'piattaforma',
+        utente: null,
+        entitaTipo: 'azienda',
+        prima: { piano: 'pro' },
+        dopo: { piano: 'enterprise' },
+        motivo: 'Cambio di piano',
+      },
+    ]);
+    const csv = await chiama('GET', `${t}/audit.csv?azione=cambia_piano`, amministratore);
+    expect(csv.body).toContain(';piattaforma;;cambia_piano;azienda;');
+    expect(csv.body).not.toContain('riservato');
+    expect((await chiama('GET', `${t}/audit/verifica`, amministratore)).json()).toMatchObject({
+      valida: true,
+    });
   });
 
   it('CSV: un motivo che inizia con = non diventa una formula', () => {

@@ -602,20 +602,41 @@ describe('CRM interno: permessi nei due sensi', () => {
     }
   });
 
-  it('crm_scrittore non legge nulla; crm_lettore solo le colonne concesse, e non scrive', async () => {
+  it('S-50: crm_scrittore, fuori dalle funzioni, non vede e non cambia righe; crm_lettore solo le colonne concesse, e non scrive', async () => {
+    await negato('crm_lettore', 'select 1 from crm.operatore limit 1');
+    await negato('crm_lettore', `update public.tenant set stato = 'sospeso'`);
     for (const ruolo of ['crm_lettore', 'crm_scrittore']) {
-      await negato(ruolo, 'select 1 from crm.operatore limit 1');
       await negato(ruolo, 'select 1 from crm.registro limit 1');
-      await negato(ruolo, `update public.tenant set stato = 'sospeso'`);
       await negato(ruolo, `delete from public.audit_log`);
       await negato(
         ruolo,
         `insert into public.utente (id, email) values ('${randomUUID()}', 'x@esempio.test')`,
       );
     }
-    for (const tabella of ['utente', 'tenant', 'audit_log', 'membership', 'sede']) {
+    for (const tabella of ['utente', 'audit_log', 'sede']) {
       await negato('crm_scrittore', `select 1 from public.${tabella} limit 1`);
     }
+    for (const vietato of [
+      'select ragione_sociale from public.tenant',
+      `update public.tenant set ragione_sociale = 'x'`,
+      `insert into public.tenant (ragione_sociale) values ('x')`,
+      'delete from public.tenant',
+      'select ruolo from public.membership',
+      `update public.membership set stato = 'revocato'`,
+      'select password_hash from crm.operatore',
+      'select token_hash from crm.sessione',
+      'update crm.sessione set chiusa_il = null',
+      `insert into public.audit_log (tenant_id, attore, azione, entita_tipo, ip, progressivo, hash)
+         values ('${A}', 'piattaforma', 'cambia_stato', 'azienda', '203.0.113.7', 0, '')`,
+    ]) {
+      await negato('crm_scrittore', vietato);
+    }
+    // Le colonne concesse, senza l'azienda del contesto, non danno nessuna riga.
+    const scrittore = come['crm_scrittore'];
+    if (!scrittore) throw new Error('connessione mancante');
+    expect([...(await scrittore.unsafe('select id, stato from public.tenant'))]).toEqual([]);
+    expect([...(await scrittore.unsafe('select tenant_id from public.membership'))]).toEqual([]);
+    expect((await scrittore.unsafe(`update public.tenant set stato = 'sospeso'`)).count).toBe(0);
     // Ogni colonna e ogni tabella del programma, dal catalogo: ciò che non è nell'elenco è negato.
     const colonne = await admin<{ tabella: string; colonna: string }[]>`
       select c.relname as tabella, a.attname as colonna
@@ -646,6 +667,19 @@ describe('CRM interno: permessi nei due sensi', () => {
     // Non esegue le funzioni del programma che danno dati né quelle interne del CRM.
     await negato('crm_lettore', 'select * from public.audit_catena_testa()');
     await negato('crm_lettore', 'select * from crm.registro_verifica()');
+  });
+
+  it('S-54: app_user non scrive mai come `piattaforma`, in nessun contesto', async () => {
+    for (const utente of ['00000000-0000-0000-0000-000000000000', randomUUID(), '']) {
+      const tentativo = programma.begin(async (tx) => {
+        await tx`select set_config('app.tenant_id', ${A}, true),
+          set_config('app.user_id', ${utente}, true), set_config('app.sedi', '*', true)`;
+        await tx`insert into audit_log (tenant_id, attore, azione, entita_tipo, entita_id, motivo,
+            progressivo, hash)
+          values (${A}, 'piattaforma', 'cambia_stato', 'azienda', ${A}, 'x', 0, '')`;
+      });
+      await expect(tentativo, utente).rejects.toThrow('attore piattaforma riservato al CRM');
+    }
   });
 
   it('S-44: dalle funzioni di lettura non escono persone, e si chiamano solo da crm_app', async () => {

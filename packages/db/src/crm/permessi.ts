@@ -11,9 +11,9 @@ export type RuoloCrmConAccesso = typeof RUOLI_CRM.app | typeof RUOLI_CRM.ops;
 
 /** Schemi del CRM e ruoli che vi hanno `USAGE`. `PUBLIC` e `app_user` non compaiono mai. */
 export const SCHEMI_CRM: Record<string, readonly string[]> = {
-  crm: [RUOLI_CRM.app, RUOLI_CRM.ops],
+  crm: [RUOLI_CRM.app, RUOLI_CRM.ops, RUOLI_CRM.scrittore],
   crm_lettura: [RUOLI_CRM.app],
-  crm_azioni: [RUOLI_CRM.app],
+  crm_azioni: [RUOLI_CRM.app, RUOLI_CRM.scrittore],
 };
 
 /**
@@ -142,9 +142,36 @@ export const FUNZIONI_LETTURA_CRM: Record<string, readonly string[]> = {
   ],
 };
 
+/**
+ * F-352: tutto ciò che `crm_scrittore` (proprietario delle funzioni di `crm_azioni`) può fare, in
+ * qualunque schema: `S`, `I`, `U` sulle sole colonne elencate, in ordine alfabetico. Nessun
+ * permesso di tabella intera. Le colonne di `membership` servono alla regola `tenant_membro` di
+ * `tenant`, che vale per ogni ruolo: nessuna funzione le legge.
+ */
+export const PERMESSI_SCRITTORE_CRM: Record<string, string> = {
+  'crm.operatore': 'S(disattivato_il,id,totp_attivato_il)',
+  'crm.registro': 'I(attore,azienda_id,azione,dettagli,ip,operatore_id,request_id,user_agent)',
+  'crm.sessione': 'S(chiusa_il,id,operatore_id,scade_il,ultima_attivita_il)',
+  'public.audit_log':
+    'I(attore,azione,dopo,entita_id,entita_tipo,hash,motivo,prima,progressivo,request_id,tenant_id)',
+  'public.membership': 'S(stato,tenant_id,utente_id,valido_al,valido_dal)',
+  'public.tenant': 'S(feature_flags,id,piano,stato) U(aggiornato_il,feature_flags,piano,stato)',
+};
+/** Sequenze che `crm_scrittore` può usare, in qualunque schema. */
+export const SEQUENZE_SCRITTORE_CRM = ['crm.registro_id_seq', 'public.audit_log_id_seq'] as const;
+
+/** Funzioni di `crm_azioni` (proprietario `crm_scrittore`, eseguibili solo da `crm_app`). */
+export const FUNZIONI_AZIONI_CRM = [
+  'crm_azioni.cambia_eccezioni(uuid,jsonb,jsonb,text,text,uuid,uuid,text,text,text)',
+  'crm_azioni.cambia_piano(uuid,text,text,text,text,uuid,uuid,text,text,text)',
+  'crm_azioni.cambia_stato(uuid,text,text,text,text,uuid,uuid,text,text,text)',
+  'crm_azioni.passaggi()',
+  'crm_azioni.sessione_valida(uuid,uuid)',
+] as const;
+
 /** Sequenze di `crm` e ruoli che vi hanno `USAGE` (nessun altro permesso). */
 export const SEQUENZE_CRM: Record<string, readonly string[]> = {
-  registro_id_seq: [RUOLI_CRM.app, RUOLI_CRM.ops],
+  registro_id_seq: [RUOLI_CRM.app, RUOLI_CRM.ops, RUOLI_CRM.scrittore],
 };
 
 /**

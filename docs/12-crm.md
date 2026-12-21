@@ -274,7 +274,7 @@ Tutte: `SECURITY DEFINER`, proprietario `crm_lettore`, `STABLE`, `SET search_pat
 
 Nessuna funzione restituisce colonne chiamate o derivate da `utente_id`, email, nomi, `ip`, `prima`, `dopo`, `motivo`.
 
-**Precisazioni nate con la migrazione `crm_lettura`.** Per scrivere l'attributo `SET app.sedi = '*'` in una funzione, `app_owner` ha bisogno del permesso `SET` su quel solo parametro: lo concede `assicuraRuoli()` (`GRANT SET ON PARAMETER app.sedi TO app_owner`). È un permesso del cluster: va ricreato prima di un ripristino, come i ruoli. `utilizzo_aziende()` restituisce già `ultimo_accesso` combinato (il più recente tra ultima operazione e ultimo accesso attribuito), in giorni di Roma. `operazioni_giornaliere` ha `p_dal` e `p_al` compresi e rifiuta un intervallo rovesciato o più lungo di 400 giorni. `utenti_attivi_settimanali` accetta da 1 a 53 settimane compresa quella in corso, restituisce anche le settimane a zero, e `settimana` è il lunedì. In `aziende()` lo `stato` esce come testo e `iscritta_il` come giorno.
+**Precisazioni nate con la migrazione `crm_lettura`.** Per scrivere l'attributo `SET app.sedi = '*'` in una funzione, `app_owner` ha bisogno del permesso `SET` su quel solo parametro: lo concede `assicuraRuoli()` (`GRANT SET ON PARAMETER app.sedi TO app_owner`). Le funzioni di `crm_azioni` lo vogliono anche su `app.tenant_id` e `app.user_id`. È un permesso del cluster, non del database: `assicuraRuoli()` va eseguita prima delle migrazioni e prima di un ripristino su un server nuovo, altrimenti la creazione delle funzioni fallisce. `utilizzo_aziende()` restituisce già `ultimo_accesso` combinato (il più recente tra ultima operazione e ultimo accesso attribuito), in giorni di Roma. `operazioni_giornaliere` ha `p_dal` e `p_al` compresi e rifiuta un intervallo rovesciato o più lungo di 400 giorni. `utenti_attivi_settimanali` accetta da 1 a 53 settimane compresa quella in corso, restituisce anche le settimane a zero, e `settimana` è il lunedì. In `aziende()` lo `stato` esce come testo e `iscritta_il` come giorno.
 
 ### 3.4 Tabelle di `crm`
 
@@ -490,26 +490,30 @@ Proprietario `crm_scrittore`, `SECURITY DEFINER`, `SET search_path = pg_catalog,
 crm_azioni.cambia_stato     (p_azienda uuid, p_atteso text,  p_nuovo text,  p_causale text, p_motivo text,
                              p_operatore uuid, p_sessione uuid, p_ip text, p_user_agent text, p_request_id text)
 crm_azioni.cambia_piano     (p_azienda uuid, p_atteso text,  p_nuovo text,  …gli stessi)
-crm_azioni.cambia_eccezioni (p_azienda uuid, p_atteso jsonb, p_nuovo jsonb, …gli stessi)
+crm_azioni.cambia_eccezioni (p_azienda uuid, p_atteso jsonb, p_modifiche jsonb, …gli stessi)
+crm_azioni.passaggi         ()   passaggi ammessi, causali e testi: l'unico punto da cambiare
+crm_azioni.sessione_valida  (p_operatore uuid, p_sessione uuid)
 ```
+
+Per le eccezioni `p_atteso` è tutto `feature_flags`; `p_modifiche` ha solo le chiavi da cambiare: `true`, `false` o `null` (toglie l'eccezione). Le chiavi che il CRM non conosce restano come sono e non compaiono in nessun registro. Una chiave il cui valore attuale non è vero/falso non si può cambiare né togliere.
 
 Controlli **dentro** la funzione, nell'ordine:
 
-1. `p_operatore` attivo e `p_sessione` sua, aperta e non scaduta (lette in `crm`);
-2. valore nuovo ammesso: stato tra i quattro e passaggio previsto dalla tabella sotto; piano in `base`, `pro`, `enterprise`; eccezioni come oggetto con al massimo 50 chiavi `^[a-z][a-z0-9_]{0,63}$` e valori solo `true`/`false` (i nomi veri li controlla prima il server con `schemaFeatureFlags`);
+1. `p_operatore` attivo e `p_sessione` sua, aperta, non scaduta e usata negli ultimi 30 minuti (lette in `crm`). Il controllo si ripete come **ultima** istruzione, dopo le due righe di registro: una sessione chiusa durante un'attesa annulla tutto;
+2. valore nuovo ammesso: stato tra i quattro e passaggio previsto dalla tabella sotto; piano in `base`, `pro`, `enterprise`; modifiche alle eccezioni come oggetto con da 1 a 50 chiavi `^[a-z][a-z0-9_]{0,63}$` e valori solo `true`, `false` o `null` (i nomi veri li controlla prima il server con `schemaFeatureFlags`);
 3. `p_causale` nell'elenco chiuso; `p_motivo` tra 10 e 500 caratteri;
-4. riga di `tenant` letta con `FOR UPDATE`; se il valore attuale è diverso da `p_atteso` ⇒ errore di conflitto, nulla cambia (S-52).
+4. riga di `tenant` letta con `FOR NO KEY UPDATE` (con `FOR UPDATE` un salvataggio del cliente nello stesso istante può finire in un blocco reciproco); se il valore attuale è diverso da `p_atteso` ⇒ errore di conflitto, nulla cambia (S-52).
 
 Poi, **in una sola transazione**:
 
 5. `UPDATE public.tenant` della sola colonna interessata e di `aggiornato_il`;
-6. `INSERT INTO public.audit_log`: `attore = 'piattaforma'`, `utente_id` vuoto, `azione` = `cambia_stato` / `cambia_piano` / `cambia_eccezioni`, `entita_tipo = 'azienda'`, `entita_id` = l'azienda, `prima` e `dopo` **costruiti dalla funzione** dai valori letti e scritti (mai ricevuti da fuori), `motivo` = il testo fisso della causale, `request_id`;
+6. `INSERT INTO public.audit_log`: `attore = 'piattaforma'`, `utente_id` vuoto, `azione` = `cambia_stato` / `cambia_piano` / `cambia_eccezioni`, `entita_tipo = 'azienda'`, `entita_id` = l'azienda, `prima` e `dopo` **costruiti dalla funzione** dai valori letti e scritti (mai ricevuti da fuori), `motivo` = il testo fisso della causale, `request_id`; `ip` e `user_agent` restano vuoti, anche per vincolo;
 7. `INSERT INTO crm.registro` con operatore, sessione, indirizzo, causale e **motivo libero**;
-8. `app.tenant_id` rimesso com'era.
+8. `app.tenant_id` e `app.user_id` tornano com'erano, anche dopo un errore: sono attributi `SET … = ''` delle funzioni, quindi partono vuoti qualunque cosa abbia impostato chi chiama.
 
 Per i passi 4–6 la funzione imposta `set_config('app.tenant_id', p_azienda, true)`: lo vogliono il trigger di `audit_log` e la policy `tenant_isolation`, che così bastano anche per leggere e aggiornare la riga di `tenant`. **Non serve nessuna policy nuova** per `crm_scrittore`. Il valore lo imposta la funzione, non lo riceve dal chiamante, e non usa mai `app.user_id`.
 
-Permessi di `crm_scrittore` (S-50): `SELECT (id, ragione_sociale, stato, piano, feature_flags)` e `UPDATE (stato, piano, feature_flags, aggiornato_il)` su `tenant`; `INSERT` su `audit_log` e uso della sua sequenza; `SELECT` su `crm.operatore (id, totp_attivato_il, disattivato_il)` (per sapere se è attivo, senza vedere hash né segreto) e su `crm.sessione (id, operatore_id, scade_il, chiusa_il, ultima_attivita_il)`; `INSERT` su `crm.registro`. Nient'altro.
+Permessi di `crm_scrittore` (S-50): `USAGE` sugli schemi `crm` e `crm_azioni`; `SELECT (id, stato, piano, feature_flags)` e `UPDATE (stato, piano, feature_flags, aggiornato_il)` su `tenant`; `SELECT (tenant_id, utente_id, stato, valido_dal, valido_al)` su `membership`, solo perché la regola `tenant_membro` di `tenant` vale per ogni ruolo e la consulta (nessuna funzione la legge); `INSERT` su 11 colonne di `audit_log`, senza `utente_id`, `ip` e `user_agent`, e uso della sua sequenza; `SELECT` su `crm.operatore (id, totp_attivato_il, disattivato_il)` (per sapere se è attivo, senza vedere hash né segreto) e su `crm.sessione (id, operatore_id, scade_il, chiusa_il, ultima_attivita_il)`; `INSERT` su `crm.registro`. Nient'altro.
 
 Nota su `aggiornato_il`: S-50 nomina solo `stato`, `piano`, `feature_flags`. Si aggiunge perché il programma lo tiene aggiornato su ogni modifica di `tenant`. Da `tenant` le funzioni di scrittura leggono solo ciò che usano: non `ragione_sociale` (il nome di conferma lo confronta il server).
 
@@ -557,12 +561,10 @@ ALTER TABLE audit_log ADD CONSTRAINT audit_log_attore CHECK (
   OR (attore = 'piattaforma' AND utente_id IS NULL
       AND azione IN ('cambia_stato', 'cambia_piano', 'cambia_eccezioni')
       AND entita_tipo = 'azienda' AND sede_id IS NULL)
-) NOT VALID;
---> statement-breakpoint
-ALTER TABLE audit_log VALIDATE CONSTRAINT audit_log_attore;
+);
 ```
 
-`NOT VALID` e poi `VALIDATE`: su una tabella grande la convalida non blocca le scritture. In `schema.ts` cambia la stessa espressione del `check` (riga esistente di un file caldo: da concordare con Gabriele).
+Il testo in vigore, più stretto, è in `0207_audit_piattaforma.sql`: vuole anche `entita_id` uguale all'azienda, il motivo, e `ip`, `user_agent` e dispositivo vuoti. Niente `NOT VALID` e `VALIDATE`: le migrazioni girano in una transazione sola e non servirebbero. **La migrazione blocca `audit_log` finché non finisce:** va applicata a programma fermo o in un momento tranquillo. In `schema.ts` cambia la stessa espressione del `check` (riga esistente di un file caldo: da concordare con Gabriele).
 
 **Trigger `audit_log_catena`**: il testo è quello in vigore (migrazione `0013`), con **un solo blocco aggiunto** tra il controllo di `sistema` e il lock. I due controlli esistenti restano identici, carattere per carattere.
 

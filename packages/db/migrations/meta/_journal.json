@@ -1457,6 +1457,13 @@
       "when": 1797881323385,
       "tag": "0207_audit_piattaforma",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1797881325408,
+      "tag": "0208_crm_azioni",
+      "breakpoints": true
     }
   ]
 }
