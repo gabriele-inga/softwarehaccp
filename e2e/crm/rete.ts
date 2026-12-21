@@ -25,6 +25,11 @@ export interface Rete {
   indirizzo: string;
   risposte: RispostaVista[];
   estranee: string[];
+  /**
+   * Percorsi di cui si perde la risposta: il servizio riceve la richiesta e fa il suo lavoro, al
+   * browser arriva la pagina d'errore di un intermediario.
+   */
+  senzaRisposta: string[];
   ferma(): Promise<void>;
 }
 
@@ -36,6 +41,7 @@ export async function avviaRete(): Promise<Rete> {
   const indirizzo = indirizzoLocale();
   const risposte: RispostaVista[] = [];
   const estranee: string[] = [];
+  const senzaRisposta: string[] = [];
 
   const inoltra = (req: IncomingMessage, res: ServerResponse): void => {
     const destinazione = URL.canParse(req.url ?? '') ? new URL(req.url ?? '') : null;
@@ -68,6 +74,12 @@ export async function avviaRete(): Promise<Rete> {
             corpo: Buffer.concat(pezzi).toString('utf8'),
           });
         });
+        if (senzaRisposta.includes(percorso)) {
+          da.on('end', () => {
+            res.writeHead(502, { 'content-type': 'text/html' }).end('<h1>Bad Gateway</h1>');
+          });
+          return;
+        }
         res.writeHead(da.statusCode ?? 502, da.rawHeaders);
         da.pipe(res);
       },
@@ -97,6 +109,7 @@ export async function avviaRete(): Promise<Rete> {
     indirizzo,
     risposte,
     estranee,
+    senzaRisposta,
     ferma: () =>
       new Promise((r) => {
         server.close(() => {

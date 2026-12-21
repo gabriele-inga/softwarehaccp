@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { entra } from '../aiuti.js';
 import { expect, test } from '../fixture.js';
 import { aziendaLibera, chiama, pannello, riga, unico, ZAFFERANO } from '../pagina-lavoro.js';
+import { registro, type RigaRegistro } from '../registro.js';
 import { scheda } from '../scheda.js';
 
 const IMMAGINE = '<img src=x onerror=alert(1)>';
@@ -135,6 +136,86 @@ test('S-35: nome dell’azienda, sedi ed etichette ostili nella scheda', async (
   // Nome e comune della sede, nel riquadro dei dati.
   await expect(page.getByText(SCRIPT).last()).toBeVisible();
   // Il nome non finisce nemmeno nella cronologia del browser.
+  expect(await page.title()).not.toContain('alert');
+  await restaTesto(page);
+  expect(finestre).toEqual([]);
+});
+
+test('S-35, F-353: il motivo ostile di un cambio resta testo nel registro', async ({
+  page,
+  operatori,
+  operatoreDiProcesso,
+}) => {
+  const finestre: string[] = [];
+  page.on('dialog', (d) => {
+    finestre.push(d.message());
+    void d.dismiss();
+  });
+  await entra(page, operatori, operatoreDiProcesso);
+  // Una riga vera, letta dalla pagina: cambiano solo azione e dettagli, perché ciò che si scrive nel
+  // registro ci resta per sempre.
+  const [vera] = (await registro(page)).righe;
+  if (!vera) throw new Error('registro vuoto');
+  const cambio = (
+    azione: string,
+    prima: object,
+    dopo: object,
+    causale: string,
+    motivo: string,
+  ) => ({
+    azione,
+    dettagli: { prima, dopo, causale, motivo },
+  });
+  const motivi = [
+    `${SCRIPT} ${IMMAGINE}`,
+    COLLEGAMENTO,
+    // Lungo quanto si può, e con un carattere che gira il verso del testo.
+    `\u202e${IMMAGINE}${'x'.repeat(500 - IMMAGINE.length - 1)}`,
+  ] as const;
+  const fuoriPosto = `Fuori posto ${IMMAGINE}`;
+  const righe: RigaRegistro[] = [
+    cambio(
+      'azienda.stato_cambiato',
+      { stato: 'attivo' },
+      { stato: 'sospeso' },
+      'sospensione',
+      motivi[0],
+    ),
+    cambio(
+      'azienda.piano_cambiato',
+      { piano: 'base' },
+      { piano: 'pro' },
+      'cambio_piano',
+      motivi[1],
+    ),
+    cambio(
+      'azienda.eccezioni_cambiate',
+      { sso: null },
+      { sso: true },
+      'cambio_funzioni',
+      motivi[2],
+    ),
+    // Per ogni altra azione, conosciuta o no, un motivo libero non si mostra.
+    { azione: 'azienda.aperta', dettagli: { motivo: fuoriPosto } },
+    { azione: 'azione.sconosciuta', dettagli: { motivo: fuoriPosto } },
+  ].map((r, n) => ({ ...vera, ...r, progressivo: 1000 - n }));
+  await page.route(
+    (url) => url.pathname === '/api/registro',
+    (rotta) => rotta.fulfill({ json: { righe, altre: false } }),
+  );
+  await page.goto('/registro');
+
+  const elenco = page.getByRole('region', { name: 'Righe del registro' });
+  const mostrati = elenco.locator('bdi');
+  await expect(mostrati).toHaveCount(motivi.length);
+  expect(await mostrati.allTextContents()).toEqual([...motivi]);
+  // Un carattere che gira il verso non tocca le parole del CRM intorno.
+  expect(await mostrati.evaluateAll((e) => e.map((x) => getComputedStyle(x).unicodeBidi))).toEqual(
+    motivi.map(() => 'isolate'),
+  );
+  // Le altre due righe ci sono, senza il loro motivo.
+  await expect(elenco.getByText('Ha aperto la scheda')).toBeVisible();
+  await expect(page.getByText('Fuori posto')).toHaveCount(0);
   expect(await page.title()).not.toContain('alert');
   await restaTesto(page);
   expect(finestre).toEqual([]);

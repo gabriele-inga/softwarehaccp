@@ -4,7 +4,8 @@ import postgres from 'postgres';
 import { calcolaRiepiloghi } from '../../../apps/crm/src/server/utilizzo/calcolo.js';
 import { urlAdminDb } from '../ambiente.js';
 
-async function conAdmin<T>(fai: (sql: postgres.Sql) => Promise<T>): Promise<T> {
+/** Una connessione di amministratore del database di prova, per preparare e per controllare. */
+export async function conAdmin<T>(fai: (sql: postgres.Sql) => Promise<T>): Promise<T> {
   const sql = postgres(urlAdminDb(), { max: 1, onnotice: () => undefined });
   try {
     return await fai(sql);
