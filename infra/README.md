@@ -11,6 +11,7 @@ con systemd. Sostituisce la compose di F-090 (decisione Q-112 del 2026-12-13).
 | `haccp-worker`         | job (email, notifiche, PDF con Chromium, scadenze, antivirus, controlli) | —                     |
 | `haccp-migra`          | a ogni avvio di api e worker: ruoli, database, migrazioni, coda dei job  | —                     |
 | `postgresql`           | PostgreSQL 16 con RLS (pacchetto di Ubuntu)                              | 127.0.0.1 / ::1:5432  |
+| `haccp-crm`            | facoltativo (`--crm`): CRM interno, pagina e dati (F-354)                | 127.0.0.1:3200        |
 | `clamav-daemon`        | facoltativo (`--antivirus`, piano Pro): antivirus sugli upload (F-100)   | 127.0.0.1:3310        |
 
 Cartelle:
@@ -25,6 +26,8 @@ Cartelle:
 | `/opt/haccp/browser`                | Chromium per i PDF, alla versione di `playwright-core` del worker      |
 | `/var/lib/haccp/file`               | file caricati (`FILE_CARTELLA`), da includere nel backup (F-091)       |
 | `/var/lib/haccp/ancore-audit`       | ancore della catena di audit (F-123), da includere nel backup off-site |
+| `/etc/haccp/crm.env`, `crm-ops.env` | con `--crm`: servizio e comandi del CRM (solo root, **non** nei backup) |
+| `/var/lib/haccp-crm/ancore`         | con `--crm`: ancore del registro del CRM, incluse nel backup           |
 | `/var/lib/haccp/stato-backup`       | esiti dei backup letti dal worker (F-091)                              |
 
 I file stanno su disco (F-134): niente storage S3 da gestire. In alternativa si può usare uno
@@ -85,7 +88,8 @@ firewall sia le porte locali.
   `http://` a `https://`. Le pagine e le risposte dell'api hanno l'header HSTS (un anno,
   sottodomini compresi), gli altri header di sicurezza sono gli stessi della PWA.
 - **SSH:** `installa.sh` disattiva le password (`/etc/ssh/sshd_config.d/10-haccp.conf`) solo se
-  trova già una chiave in `authorized_keys`; altrimenti lo segnala e lascia le password attive.
+  trova già una chiave in `authorized_keys` (quelle degli utenti del tunnel del CRM non contano);
+  altrimenti lo segnala e lascia le password attive.
   Prima dell'installazione copia la tua chiave: `ssh-copy-id root@<ip-del-vps>`.
 - **Firewall del fornitore:** se il pannello del VPS ha un firewall proprio, aprire le stesse
   porte (22, 80, 443 TCP e 443 UDP). Solo se si usa quello al posto di `ufw`:
@@ -101,8 +105,10 @@ cd /root/haccp && git fetch && git checkout <nuova versione>
 sudo infra/vps/installa.sh
 ```
 
-Costruisce un nuovo rilascio accanto a quello in uso, sposta `/opt/haccp/corrente`, applica le
-migrazioni e riavvia api e worker (pochi secondi di interruzione). Configurazione, dati e file
+Costruisce un nuovo rilascio accanto a quello in uso, ferma i servizi, sposta
+`/opt/haccp/corrente`, applica le migrazioni e riavvia (di solito pochi secondi di interruzione; di
+più se una migrazione è lunga). Se una migrazione non riesce i servizi restano fermi e lo script lo
+dice. Dove il CRM è installato si aggiorna anche lui, senza ripetere `--crm`. Configurazione, dati e file
 restano. Per tornare indietro si rilancia lo script dalla versione precedente; le migrazioni
 però non si annullano: prima di un aggiornamento con migrazioni conviene un backup (F-091).
 
@@ -111,7 +117,8 @@ però non si annullano: prima di un aggiornamento con migrazioni conviene un bac
 `infra/vps/prova.sh` installa su una macchina Ubuntu 24.04 **usa e getta**, poi controlla
 attraverso Caddy `/ready`, la PWA con gli header di sicurezza, che PostgreSQL e api ascoltino
 solo in locale, i permessi della configurazione, caricamento e scaricamento di un file, un PDF
-generato dal worker, e rilancia l'installazione come aggiornamento. Gira nella CI
+generato dal worker, e rilancia l'installazione due volte: la prima aggiunge il CRM con `--crm` e ne
+controlla isolamento, comandi, backup e ripristino, la seconda è un aggiornamento senza opzioni. Gira nella CI
 (`.github/workflows/vps.yml`, «Installazione sul VPS») su un runner pulito: a ogni push su
 `master` e sulle PR che cambiano `infra/`, le dipendenze o la configurazione di api e worker. Modifica il sistema: mai su un server vero.
 
@@ -149,6 +156,8 @@ Configurazione in `/etc/haccp/backup.env` (da `infra/vps/backup.env.example`):
 - `RESTIC_PASSWORD`: generata da `installa.sh`. **Copiala subito fuori dal VPS** (gestore di
   password): senza, i backup non si aprono.
 
+Il tag restic `haccp` è riservato al backup completo: uno parziale fatto a mano deve averne un altro.
+
 Comandi (come root):
 
 ```bash
@@ -170,10 +179,12 @@ CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh            # ultimo snapsho
 CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh 1a2b3c4d   # uno snapshot preciso
 ```
 
-Lo script ferma api e worker, ricrea il database dal dump, rimette file e ancore e riavvia i
-servizi. Al riavvio le migrazioni portano un backup vecchio alla versione installata.
+Prima di cambiare qualcosa lo script controlla che il dump si legga e che i ruoli del database ci
+siano. Si rifiuta di partire se un backup o la prova mensile sono in corso, e tiene fermi i loro
+timer fino alla fine. Poi ferma i servizi, ricrea il database dal dump, rimette file e ancore e
+riavvia i servizi. Al riavvio le migrazioni portano un backup vecchio alla versione installata.
 
-**Se un ripristino non finisce** dopo aver cominciato a sostituire i dati, api e worker restano fermi,
+**Se un ripristino non finisce** dopo aver cominciato a sostituire i dati, api, worker e CRM restano fermi,
 anche dopo un riavvio del server: lo dice `/var/lib/haccp-backup/ripristino-in-corso`. Finché il file
 c'è non partono nemmeno migrazioni, backup e `installa.sh`. Si corregge la causa e si rilancia
 `ripristina.sh`, anche con un altro snapshot: quando finisce bene il file sparisce e i servizi
@@ -189,6 +200,8 @@ sudo systemctl start haccp-api haccp-worker
 sudo systemctl start haccp-backup.timer haccp-prova-ripristino.timer
 ```
 
+Per il CRM valgono in più i controlli di «Dopo un ripristino».
+
 **Su un VPS nuovo** (il vecchio è perso):
 
 1. installa la stessa versione con `installa.sh`;
@@ -196,6 +209,101 @@ sudo systemctl start haccp-backup.timer haccp-prova-ripristino.timer
 3. lancia `CONFERMA=si /opt/haccp/corrente/backup/ripristina.sh latest --con-configurazione`,
    che rimette anche `haccp.env` (segreti, SMTP, URL);
 4. sposta il DNS sul nuovo indirizzo.
+
+## CRM interno (F-354)
+
+Il pannello con cui i titolari seguono le aziende clienti (`docs/12-crm.md`). È un servizio a parte:
+se è fermo il programma funziona lo stesso. Caddy e il firewall non cambiano: da Internet non si
+raggiunge nemmeno la pagina di accesso.
+
+**Installazione.**
+
+```bash
+sudo CRM_AVVISI_EMAIL=nome@example.com,altro@example.com infra/vps/installa.sh --crm
+```
+
+Lo script crea gli utenti `haccp-crm` (servizio) e `haccp-crm-ops` (comandi), genera i segreti in
+`/etc/haccp/crm.env` e `crm-ops.env`, copia `SMTP_URL` ed `EMAIL_MITTENTE` da `haccp.env` e si ferma
+se resta un valore `DA_COMPILARE`. L'orologio del server deve essere sincronizzato (`timedatectl`),
+altrimenti i codici a 6 cifre non valgono.
+
+**Accesso con il tunnel SSH**, dal PC del titolare (Chrome, Edge o Firefox):
+
+```bash
+ssh -N -L 3200:127.0.0.1:3200 <utente>@<server>
+```
+
+Poi si apre `http://crm.localhost:3200`. Consigliato: un utente SSH per titolare nel gruppo
+`haccp-crm-tunnel`, che può aprire solo quel tunnel (`infra/vps/sshd-haccp-crm.conf`). Il gruppo lo
+crea `installa.sh --crm`; l'utente si prepara a mano. Non mettere nel gruppo l'utente con cui
+amministri il server: perderebbe il terminale.
+
+```bash
+sudo useradd --create-home --shell /usr/sbin/nologin --groups haccp-crm-tunnel <utente>
+sudo install -d -m 0700 -o <utente> -g <utente> /home/<utente>/.ssh
+# in /home/<utente>/.ssh/authorized_keys (dell'utente, 600), su una riga sola:
+#   restrict,port-forwarding,permitopen="127.0.0.1:3200",command="/usr/sbin/nologin" <chiave pubblica>
+```
+
+**Comandi** (elenco e significato in `docs/12-crm.md` §6.10):
+
+```bash
+sudo haccp-crm-comando operatore-crea --nome <nome> --email <email>
+sudo haccp-crm-comando operatore-disattiva --email <email>
+sudo haccp-crm-comando password-azzera --email <email>
+sudo haccp-crm-comando secondo-fattore-azzera --email <email>
+sudo haccp-crm-comando sessioni-chiudi --tutte          # oppure --email <email>
+sudo haccp-crm-comando sblocca
+sudo haccp-crm-comando accessi --limite 50
+sudo haccp-crm-comando registro-verifica                # 0 torna, 3 non torna, 4 controllo non fatto
+sudo haccp-crm-comando riepiloghi-ricalcola
+```
+
+I comandi che stampano un collegamento personale vogliono un terminale. Il log di `sudo` del server
+conserva la riga lanciata, compresa l'email dell'operatore, e dice chi l'ha lanciata. Mentre il
+comando gira nome ed email si vedono anche nell'elenco dei processi: non sono segreti, il
+collegamento sì e non compare in nessuno dei due. Se una
+password è stata scoperta si usa `password-azzera`: `sessioni-chiudi` da solo non basta.
+
+**Se non parte:** `systemctl status haccp-crm` e `journalctl -u haccp-crm -n 40`. Il messaggio dice
+quale variabile manca o è sbagliata. Se lo stato dice che una condizione non è rispettata c'è
+`/etc/haccp/crm-fermo`: vedi sotto.
+
+**Dopo un ripristino.** `ripristina.sh` riporta indietro anche gli account del CRM, quindi lascia il
+CRM fermo: il file `/etc/haccp/crm-fermo` gli impedisce di partire anche dopo un riavvio o un
+aggiornamento. Prima di sostituire il database mette da parte registro, elenco degli operatori e
+ancore in `/var/lib/haccp-backup/crm-prima-del-ripristino-<data>/`. Se un ripristino interrotto è
+stato rilanciato le cartelle possono essere più di una: registro e operatori stanno nella prima, le
+ancore possono stare nell'ultima. Nell'ordine:
+
+1. `sudo haccp-crm-comando registro-verifica`;
+2. `sudo haccp-crm-comando sessioni-chiudi --tutte`;
+3. rifare le disattivazioni e le creazioni di operatori fatte dopo il backup (`registro.tsv`,
+   `operatori.tsv`);
+4. per **ogni** operatore attivo `password-azzera` e poi `secondo-fattore-azzera`. Vale solo il
+   secondo collegamento: rifà password e secondo fattore, dura 24 ore e si apre a CRM avviato;
+5. confrontare stato, piano ed eccezioni delle aziende con `registro.tsv` e rifare i cambi persi;
+6. rifare le cancellazioni di dati personali fatte dopo il backup (note, referenti);
+7. `sudo rm /etc/haccp/crm-fermo && sudo systemctl start haccp-crm`, e annotare chi ha ripristinato,
+   quando e quale snapshot.
+
+A controlli finiti, e comunque entro 30 giorni, cancellare a mano la cartella messa da parte:
+contiene dati personali. Se il registro attuale non si legge lo script chiede una seconda
+conferma, solo da un terminale; senza, si ferma e non cambia niente. Se si interrompe a metà dice a
+che punto è arrivato e quali servizi sono fermi.
+
+Se `registro-verifica` esce con 3 perché il database è più vecchio dell'ultima ancora (per esempio è
+stato rimesso a mano solo il dump), si mette da parte `registro.jsonl` e si rimette quello dello
+stesso snapshot. Non si cancella: senza il file la verifica lo segnala come scomparso.
+
+Su un **server nuovo**: `installa.sh --crm` prima del ripristino. La chiave dei secondi fattori è
+diversa, perché non sta nei backup: il punto 4 la rende comunque superflua.
+
+**Tornare a una versione di prima del CRM:** prima `sudo systemctl disable --now haccp-crm`, perché
+quel rilascio non contiene il CRM.
+
+**Per chi sviluppa:** le funzioni di `crm_lettura` e `crm_azioni` già installate non si cambiano con
+`CREATE OR REPLACE`: nella migrazione servono `DROP`, `CREATE` e `REVOKE … FROM PUBLIC`.
 
 ## Monitoraggio (F-092)
 

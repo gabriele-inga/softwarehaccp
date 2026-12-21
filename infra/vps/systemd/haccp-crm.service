@@ -1,0 +1,35 @@
+# F-354: CRM interno su 127.0.0.1:3200 (docs/12-crm.md §7), solo con `installa.sh --crm`. Caddy non
+# lo conosce: si raggiunge con un tunnel SSH. Il programma non dipende da questo servizio.
+[Unit]
+Description=HACCP - CRM interno
+Wants=haccp-migra.service
+After=haccp-migra.service postgresql.service network.target
+# Dopo un ripristino resta fermo finché non si fanno i controlli (infra/README.md).
+ConditionPathExists=!/etc/haccp/crm-fermo
+# Dopo un ripristino non finito resta fermo (infra/README.md, «Se un ripristino non finisce»).
+ConditionPathExists=!/var/lib/haccp-backup/ripristino-in-corso
+
+[Service]
+Type=simple
+User=haccp-crm
+Group=haccp-crm
+WorkingDirectory=/opt/haccp/corrente/crm
+EnvironmentFile=/etc/haccp/crm.env
+ExecStart=/usr/bin/node --import tsx src/server/main.ts
+Restart=always
+RestartSec=5
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+MemoryMax=512M
+# Scrive solo le ancore del registro. La cartella la crea installa.sh, con il gruppo dei comandi.
+ReadWritePaths=/var/lib/haccp-crm/ancore
+
+[Install]
+WantedBy=multi-user.target

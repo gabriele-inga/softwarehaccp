@@ -16,6 +16,10 @@ on:
       - 'packages/*/package.json'
       - 'apps/api/src/config.ts'
       - 'apps/worker/src/config.ts'
+      - 'apps/crm/src/server/config.ts'
+      - 'apps/crm/src/server/comandi/**'
+      - 'apps/crm/scripts/**'
+      - 'packages/db/src/amministrazione.ts'
       - '.github/workflows/vps.yml'
   workflow_dispatch:
 

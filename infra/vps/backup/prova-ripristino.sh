@@ -6,6 +6,36 @@
 DB_PROVA="${DB_NOME}_prova_ripristino"
 DEST=/var/lib/haccp-backup/prova-ripristino
 
+# CRM (F-354): catena del registro integra e ultima ancora uguale alla sua riga. I backup di prima
+# del CRM non hanno lo schema `crm` e restano validi.
+controlla_crm() {
+  local sql=(pg psql -At -v ON_ERROR_STOP=1 -d "$DB_PROVA") ancore ultima progressivo hash
+  local presente catena trovato
+  presente=$("${sql[@]}" -c "SELECT to_regclass('crm.registro') IS NOT NULL") || return 1
+  [ "$presente" = t ] || return 0
+  catena=$("${sql[@]}" -c \
+    'SELECT count(*) FROM crm.registro_verifica() WHERE primo_anello_rotto IS NULL') || return 1
+  [ "$catena" = 1 ] || { echo 'CRM: catena del registro non integra' >&2; return 1; }
+  ancore="$DEST$COPIA_ANCORE_CRM/registro.jsonl"
+  if [ ! -s "$ancore" ]; then
+    trovato=$("${sql[@]}" -c \
+      "SELECT count(*) FROM crm.registro WHERE azione = 'registro.ancorato'") || return 1
+    [ "$trovato" = 0 ] || {
+      echo 'CRM: mancano le ancore. Se la prima è nata durante il backup, basta rifarlo.' >&2
+      return 1
+    }
+    return 0
+  fi
+  ultima=$(tail -n 1 "$ancore")
+  [[ "$ultima" =~ \"progressivo\":([0-9]+) ]] || { echo 'CRM: ancora non leggibile' >&2; return 1; }
+  progressivo=${BASH_REMATCH[1]}
+  [[ "$ultima" =~ \"hash\":\"([0-9a-f]{64})\" ]] || { echo 'CRM: ancora non leggibile' >&2; return 1; }
+  hash=${BASH_REMATCH[1]}
+  trovato=$("${sql[@]}" -c "SELECT count(*) FROM crm.registro
+    WHERE progressivo = $progressivo AND hash = '$hash'") || return 1
+  [ "$trovato" = 1 ] || { echo 'CRM: il registro non corrisponde alla sua ancora' >&2; return 1; }
+}
+
 # Il dump passa a pg_restore sullo standard input: la cartella resta solo di root.
 # Passi concatenati con && (dentro la condizione di `if` `set -e` non vale).
 esegui() {
@@ -28,6 +58,7 @@ esegui() {
     test -d "$DEST/var/lib/haccp/file" &&
     test -d "$DEST/var/lib/haccp/ancore-audit" &&
     test -s "$DEST/etc/haccp/haccp.env" &&
+    passo 'controlli sul registro del CRM' && controlla_crm &&
     echo "migrazioni=$migrazioni aziende=$aziende file=$(find "$DEST/var/lib/haccp/file" -type f | wc -l)"
 }
 

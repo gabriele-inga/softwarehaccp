@@ -725,7 +725,7 @@ La difesa del CSV dalle formule sta in `apps/api/src/csv.ts`, che il CRM non pu�
 
 ### 6.10 Comandi sul server (S-02, S-61, S-62)
 
-In `apps/crm/scripts/`. Due gruppi, con utenti e ruoli diversi.
+In `apps/crm/scripts/`. Due gruppi, con utenti e ruoli diversi. Sul server si lanciano con `sudo haccp-crm-comando <nome>`, che sceglie utente e file d'ambiente; quelli che stampano un collegamento solo da un terminale.
 
 | Comando | Utente Linux, ruolo, file d'ambiente | Che cosa fa | Che cosa stampa |
 |---|---|---|---|
@@ -756,12 +756,13 @@ Regole per tutti:
 
 | Parte | Scelta |
 |---|---|
-| Opzione di `installa.sh` | `--crm`. Senza l'opzione l'installazione resta identica a oggi; le migrazioni si applicano comunque e i ruoli del CRM restano senza accesso |
+| Opzione di `installa.sh` | `--crm`. Senza l'opzione l'installazione resta identica a oggi; le migrazioni si applicano comunque e i ruoli del CRM restano senza accesso. Dove il CRM è già installato si aggiorna anche senza `--crm` |
 | Utenti di sistema | `haccp-crm` per il servizio e `haccp-crm-ops` per i comandi, entrambi **diversi** da `haccp`, senza shell (S-66) |
 | Servizio | `haccp-crm.service`: `After=haccp-migra.service postgresql.service`, `Wants=haccp-migra.service`. Il programma non dipende dal CRM: se il CRM è fermo, api e worker funzionano |
-| Protezioni systemd | Le stesse degli altri servizi (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`), più `ReadWritePaths=/var/lib/haccp-crm`, `CapabilityBoundingSet=` vuoto, `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`, `SystemCallFilter=@system-service`, `MemoryMax=512M` |
+| Protezioni systemd | Le stesse degli altri servizi (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`), più `ReadWritePaths=/var/lib/haccp-crm/ancore`, `CapabilityBoundingSet=` vuoto, `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`, `SystemCallFilter=@system-service`, `MemoryMax=512M` |
 | Indirizzo | `127.0.0.1:3200`. La configurazione rifiuta l'avvio con un indirizzo non locale (S-64) |
-| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/web`, dati in `/var/lib/haccp-crm/ancore` (`haccp-crm:haccp-crm-ops`, cartella `2750` perché i file prendano il gruppo, file `640`: i comandi leggono e non scrivono) |
+| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/dist/web`, dati in `/var/lib/haccp-crm/ancore` (`haccp-crm:haccp-crm-ops`, cartella `2750` perché i file prendano il gruppo, file `640`: i comandi leggono e non scrivono). La cartella sopra, `/var/lib/haccp-crm`, è di root (`755`) |
+| Dopo un ripristino | Il servizio non parte finché esiste `/etc/haccp/crm-fermo`, creato da `ripristina.sh`. Si toglie a mano dopo i controlli di `infra/README.md` |
 | **Caddy** | **Invariato.** Il `Caddyfile` non nomina il CRM né la sua porta (S-65). La pagina la serve il servizio stesso |
 | **Firewall** | **Invariato**: SSH, 80, 443 |
 | Ora del server | Il TOTP vuole l'orologio giusto: `prova.sh` e `infra/README.md` controllano che la sincronizzazione dell'ora sia attiva |
@@ -817,13 +818,16 @@ Se i titolari scelgono il **sottodominio pubblico**, serve un sito in più in Ca
 | `infra/vps/installa.sh` | Opzione `--crm`: utenti, cartelle, segreti casuali, password dei due ruoli impostate da root via `psql`, costruzione delle pagine, servizio; si ferma se restano `DA_COMPILARE` |
 | `infra/vps/Caddyfile`, regole `ufw` | **Nessuna** |
 | `infra/vps/systemd/haccp-migra.service` | **Nessuna** (le password non passano di lì) |
-| `infra/vps/backup/comune.sh` | In `SORGENTI` solo `/var/lib/haccp-crm/ancore`. **Non** `crm.env` né `crm-ops.env` (S-68) |
-| `infra/vps/backup/ripristina.sh` | I ruoli del CRM devono esistere prima di `pg_restore`; dopo, `CONNECT` a `crm_app` e `crm_ops`. Lo fa già il passaggio da `haccp-migra`; va verificato l'ordine |
-| `infra/vps/backup/prova-ripristino.sh` | Dopo il ripristino: `crm.registro_verifica()` senza anelli rotti e testa uguale all'ultima ancora |
-| `.github/workflows/vps.yml` | `prova.sh` con `--crm` |
+| `infra/vps/haccp-crm-comando.sh` | Nuovo: lancia i comandi del CRM con l'utente e il file d'ambiente giusti |
+| `infra/vps/sshd-haccp-crm.conf` | Nuovo: il gruppo `haccp-crm-tunnel` apre solo il tunnel verso il CRM; lo installa `installa.sh --crm` |
+| `infra/vps/systemd/haccp-prova-ripristino.service` | Pulizia dopo un'interruzione |
+| `infra/vps/backup/backup.sh` | Copia le ancore **prima** di `pg_dump` e salva la copia. CRM installato e cartella mancante = errore. Mai `crm.env` né `crm-ops.env` (S-68). Conservazione raggruppata per macchina |
+| `infra/vps/backup/ripristina.sh` | Prima di cancellare controlla dump e ruoli, ferma i servizi, mette da parte registro, operatori e ancore. Dopo la creazione dà `CONNECT` a `crm_app` e `crm_ops`: la migrazione che lo dà non si ripete. Lascia il CRM fermo. Se non finisce, programma e CRM restano fermi anche al riavvio |
+| `infra/vps/backup/prova-ripristino.sh` | Dopo il ripristino: `crm.registro_verifica()` senza anelli rotti; l'ultima ancora corrisponde alla **sua riga** in `crm.registro` |
+| `.github/workflows/vps.yml` | `prova.sh` fa tre giri: senza CRM, con `--crm`, aggiornamento senza opzioni |
 | `infra/README.md` | Sezione CRM: installazione, tunnel, comandi, ripristino, che cosa fare se non parte |
 
-Backup: `pg_dump` dell'intero database comprende già gli schemi nuovi. Il file con la chiave dei segreti TOTP **non** è nello stesso backup: chi ruba il backup non ottiene i segreti. Il prezzo: dopo un ripristino su un server nuovo i due operatori rifanno il secondo fattore con il comando (le password restano valide). Va scritto nella guida.
+Backup: `pg_dump` dell'intero database comprende già gli schemi nuovi. Il file con la chiave dei segreti TOTP **non** è nello stesso backup: chi ruba il backup non ottiene i segreti. Il prezzo: dopo un ripristino su un server nuovo i due operatori rifanno password e secondo fattore con i comandi (`infra/README.md`).
 
 `prova.sh` aggiunge, sulla macchina usa e getta della CI:
 
@@ -833,7 +837,7 @@ Backup: `pg_dump` dell'intero database comprende già gli schemi nuovi. Il file 
 4. file d'ambiente con proprietario e permessi giusti; letture incrociate negate; proprietà dell'unità lette con `systemctl show`;
 5. con `psql`: `app_user` non legge `crm.operatore` e non esegue le funzioni del CRM; `crm_app` non legge `public.tenant` e non inserisce in `crm.operatore`; `crm_ops` non esegue le funzioni di lettura;
 6. `crm:operatore-crea` funziona e scrive nel registro; `crm:registro-verifica` dice che la catena è integra;
-7. backup e ripristino: il CRM riparte, e l'elenco dei file del backup non contiene `crm.env`;
+7. backup e ripristino: dopo il ripristino il CRM resta fermo finché non si toglie `/etc/haccp/crm-fermo`, e l'elenco dei file del backup non contiene `crm.env`;
 8. `systemctl stop haccp-crm` non ferma `haccp-api`.
 
 ### 7.5 Demo sul PC (S-71, S-72)

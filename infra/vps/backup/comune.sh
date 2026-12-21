@@ -13,6 +13,13 @@ export RESTIC_REPOSITORY RESTIC_PASSWORD
 SORGENTI=(/var/lib/haccp/file /var/lib/haccp/ancore-audit /etc/haccp/haccp.env)
 # Dump del database, scritto qui prima di ogni backup (solo root).
 CARTELLA_DUMP=/var/lib/haccp-backup
+# CRM interno (F-354): ancore del registro e loro copia per il backup. crm.env e crm-ops.env non si
+# salvano: la chiave dei secondi fattori non sta insieme al database.
+ANCORE_CRM=/var/lib/haccp-crm/ancore
+COPIA_ANCORE_CRM=$CARTELLA_DUMP/ancore-crm
+# Finché esiste il CRM non parte (`haccp-crm.service`).
+BLOCCO_CRM=/etc/haccp/crm-fermo
+crm_installato() { [ -f /etc/systemd/system/haccp-crm.service ]; }
 # C'è da quando un ripristino comincia a sostituire i dati a quando finisce bene: intanto niente
 # servizi né backup.
 RIPRISTINO_IN_CORSO=$CARTELLA_DUMP/ripristino-in-corso
