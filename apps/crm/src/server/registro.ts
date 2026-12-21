@@ -41,18 +41,25 @@ export class LettureRecenti {
   private readonly viste = new Map<string, number>();
   private static readonly FINESTRA_MS = 5 * 60_000;
 
-  /** `true` se questa lettura va registrata (e da ora conta come vista). */
-  daRegistrare(sessioneId: string, rotta: string, parametri: unknown, adesso: Date): boolean {
-    const ora = adesso.getTime();
-    const chiave = `${sessioneId}\n${rotta}\n${JSON.stringify(parametri ?? null)}`;
+  /**
+   * Scrive la riga con `scrivi`, se questa lettura non è già registrata da poco. Conta come
+   * registrata solo dopo che `scrivi` è riuscita: se fallisce, l'errore passa a chi chiama e la
+   * prossima lettura uguale riprova (L-17). I dati si restituiscono solo dopo questa chiamata.
+   */
+  async registra(
+    lettura: { sessioneId: string; rotta: string; parametri?: unknown; adesso: Date },
+    scrivi: () => Promise<unknown>,
+  ): Promise<void> {
+    const ora = lettura.adesso.getTime();
+    const chiave = `${lettura.sessioneId}\n${lettura.rotta}\n${JSON.stringify(lettura.parametri ?? null)}`;
     const ultima = this.viste.get(chiave);
-    if (ultima !== undefined && ora - ultima < LettureRecenti.FINESTRA_MS) return false;
+    if (ultima !== undefined && ora - ultima < LettureRecenti.FINESTRA_MS) return;
+    await scrivi();
     if (this.viste.size > 5_000) {
       for (const [k, t] of this.viste) {
         if (ora - t >= LettureRecenti.FINESTRA_MS) this.viste.delete(k);
       }
     }
     this.viste.set(chiave, ora);
-    return true;
   }
 }

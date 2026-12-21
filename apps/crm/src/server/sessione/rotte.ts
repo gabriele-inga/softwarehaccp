@@ -147,13 +147,13 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
       where operatore_id = ${s.operatoreId} and chiusa_il is null and scade_il > ${adesso}
         and ultima_attivita_il > ${piu(adesso, -INATTIVITA_MS)}
       order by creato_il desc limit 50`;
-    if (letture.daRegistrare(s.id, 'GET /api/sessioni', null, adesso)) {
-      await registra(d.sql, req, {
+    await letture.registra({ sessioneId: s.id, rotta: 'GET /api/sessioni', adesso }, () =>
+      registra(d.sql, req, {
         azione: 'sessioni.consultate',
         operatoreId: s.operatoreId,
         dettagli: { righe: righe.length },
-      });
-    }
+      }),
+    );
     return {
       sessioni: righe.map((r) => ({
         id: r.id,
@@ -194,13 +194,15 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
       select id, nome from crm.operatore
       where disattivato_il is null and password_hash is not null and totp_attivato_il is not null
       order by nome, id`;
-    if (letture.daRegistrare(s.id, 'GET /api/operatori', null, d.orologio())) {
-      await registra(d.sql, req, {
-        azione: 'operatori.consultati',
-        operatoreId: s.operatoreId,
-        dettagli: { righe: righe.length },
-      });
-    }
+    await letture.registra(
+      { sessioneId: s.id, rotta: 'GET /api/operatori', adesso: d.orologio() },
+      () =>
+        registra(d.sql, req, {
+          azione: 'operatori.consultati',
+          operatoreId: s.operatoreId,
+          dettagli: { righe: righe.length },
+        }),
+    );
     return { operatori: righe.map((r) => ({ id: r.id, nome: r.nome })) };
   });
 

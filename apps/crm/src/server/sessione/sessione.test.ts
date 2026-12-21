@@ -212,4 +212,30 @@ describe('sessione', () => {
       await guasto.chiudi();
     }
   });
+
+  it('una lettura che non si riesce a registrare non esce, nemmeno riprovando subito (L-17)', async () => {
+    const cookie = await entra(s, op);
+    await s.app.avvisi.finiti();
+    for (const [url, azione] of [
+      ['/api/sessioni', 'sessioni.consultate'],
+      ['/api/operatori', 'operatori.consultati'],
+    ] as const) {
+      const da = await ultimoProgressivo(s);
+      await s.admin.unsafe(`alter table crm.registro
+        add constraint prova_guasto check (azione <> '${azione}') not valid`);
+      try {
+        for (let i = 0; i < 2; i++) {
+          const r = await s.chiedi('GET', url, { cookie });
+          expect(r.statusCode, url).toBe(500);
+          expect(r.body).not.toContain(op.nome);
+        }
+      } finally {
+        await s.admin.unsafe('alter table crm.registro drop constraint prova_guasto');
+      }
+      // Tornato il registro: la stessa lettura riesce e lascia una riga, una sola.
+      expect((await s.chiedi('GET', url, { cookie })).statusCode).toBe(200);
+      expect((await s.chiedi('GET', url, { cookie })).statusCode).toBe(200);
+      expect((await registroDopo(s, da)).map((x) => x.azione)).toEqual([azione]);
+    }
+  });
 });
