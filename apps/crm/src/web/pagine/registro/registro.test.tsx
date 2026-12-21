@@ -147,6 +147,34 @@ describe('registro', () => {
     expect(controlliBassi()).toEqual([]);
   });
 
+  it('F-353: il motivo è testo isolato, in un elemento suo, e solo per i tre cambi', async () => {
+    const motivo = `<img src=x onerror=alert(1)> a\ncapo ${'x'.repeat(480)}`;
+    const cambio = {
+      prima: { stato: 'attivo' },
+      dopo: { stato: 'sospeso' },
+      causale: 'sospensione',
+      motivo,
+    };
+    servizio({
+      [R]: registro([
+        voce(2, { azione: 'azienda.stato_cambiato', dettagli: cambio }),
+        voce(1, { azione: 'azienda.aperta', dettagli: { motivo: 'Libero ma fuori posto' } }),
+      ]),
+    });
+    const { router } = apri('/registro');
+    const [prima] = await righe();
+    expect(
+      within(prima as HTMLElement).getByText('Stato: attivo → sospeso, sospensione'),
+    ).toBeTruthy();
+    const isolato = (prima as HTMLElement).querySelector('bdi');
+    expect(isolato?.textContent).toBe(motivo);
+    expect(isolato?.parentElement?.textContent).toBe(`${t.dettagli.motivoScritto} ${motivo}`);
+    expect(document.querySelector('main img')).toBeNull();
+    expect(screen.queryByText(/fuori posto/)).toBeNull();
+    expect(document.title).not.toContain('img');
+    expect(router.state.location.href).toBe('/registro');
+  });
+
   it('azioni, esiti e dettagli sconosciuti o ostili non rompono la riga', async () => {
     servizio({
       [R]: registro([

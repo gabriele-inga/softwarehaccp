@@ -7,6 +7,7 @@ import { crm } from '@haccp/db';
 import { aggiungiGiorni, dataLocale } from '@haccp/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { nomeConferma } from '../cambi/nome.js';
 import type { Dipendenze, Sql } from '../contesto.js';
 import { eccezioniMostrabili } from '../eccezioni.js';
 import { ErroreCrm, ErroreValidazione } from '../errori.js';
@@ -160,6 +161,8 @@ export function rotteScheda(app: FastifyInstance, d: Dipendenze): void {
         azienda: {
           id: a.aziendaId,
           ragioneSociale: a.ragioneSociale,
+          // Il testo da scrivere per confermare un cambio (F-353).
+          nomeConferma: nomeConferma(a),
           piva: a.piva,
           tipologiaAttivita: a.tipologiaAttivita,
           stato: a.stato,

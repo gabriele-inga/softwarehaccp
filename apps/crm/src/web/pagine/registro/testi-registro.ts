@@ -96,6 +96,47 @@ function cambiamenti(d: Record<string, unknown>, nome: NomeOperatore): string[] 
   return soloNomi.size > 0 ? [...frasi, f.cambiato([...soloNomi].join(', '))] : frasi;
 }
 
+const CAMBI = ['azienda.stato_cambiato', 'azienda.piano_cambiato', 'azienda.eccezioni_cambiate'];
+
+/** Prima → dopo dei cambi di stato, piano e funzioni (F-353); solo valori conosciuti. */
+function cambiAzienda(azione: string, d: Record<string, unknown>): string[] {
+  const f = t.dettagli;
+  const [prima, dopo] = [oggetto(d.prima), oggetto(d.dopo)];
+  const frase = (nome: string, leggi: (v: unknown) => string | undefined, campo: string) => {
+    const [da, a] = [leggi(prima[campo]), leggi(dopo[campo])];
+    return da !== undefined && a !== undefined ? [f.primaDopo(nome, da, a)] : [];
+  };
+  if (azione === 'azienda.stato_cambiato') {
+    return frase(f.cambi.stato, (v) => testo(it.azienda.stati, v)?.toLowerCase(), 'stato');
+  }
+  if (azione === 'azienda.piano_cambiato') {
+    return frase(f.cambi.piano, (v) => testo(it.azienda.piani, v), 'piano');
+  }
+  const funzione = (v: unknown) =>
+    v === null
+      ? f.funzione.daPiano
+      : v === true
+        ? f.funzione.inclusa
+        : v === false
+          ? f.funzione.tolta
+          : undefined;
+  return Object.entries(it.azienda.funzioni).flatMap(([chiave, nome]) =>
+    Object.hasOwn(dopo, chiave) ? frase(nome, funzione, chiave) : [],
+  );
+}
+
+/**
+ * Il motivo scritto da un operatore: testo libero, quindi solo per i tre cambi e sempre in un
+ * elemento suo. Per ogni altra azione `motivo` è un codice di un elenco chiuso.
+ */
+export const motivoScritto = ({
+  azione,
+  dettagli: d,
+}: Pick<RigaRegistro, 'azione' | 'dettagli'>): string | undefined =>
+  CAMBI.includes(azione) && typeof d?.motivo === 'string' && d.motivo.trim() !== ''
+    ? d.motivo
+    : undefined;
+
 /**
  * I dettagli che aiutano a capire la riga. Si leggono solo le chiavi conosciute e della forma
  * attesa: una nuova o strana non si mostra, ma la riga sì.
@@ -103,14 +144,18 @@ function cambiamenti(d: Record<string, unknown>, nome: NomeOperatore): string[] 
 export function dettagli(
   d: RigaRegistro['dettagli'],
   nome: NomeOperatore = () => undefined,
+  azione = '',
 ): string[] {
   if (d === null) return [];
   const f = t.dettagli;
+  const cambio = CAMBI.includes(azione);
   const { ricerca, ...altriFiltri } = oggetto(d.filtri);
   return [
     // `tipo` è di un avviso o di una nota: i due elenchi non hanno voci in comune.
     testo(f.tipo, d.tipo) ?? testo(f.tipoNota, d.tipo),
-    ...cambiamenti(d, nome),
+    ...(cambio ? cambiAzienda(azione, d) : cambiamenti(d, nome)),
+    testo(f.causali, d.causale),
+    testo(f.confermaPer, d.azione),
     leggiGiorno(d.scadenza) === undefined ? undefined : f.scadenza(giorno(String(d.scadenza))),
     d.assegnatarioId === undefined
       ? undefined
@@ -126,7 +171,7 @@ export function dettagli(
     seTesto(d.comando, f.comando),
     testo(f.scopo, d.scopo),
     testo(f.passo, d.passo),
-    testo(f.motivo, d.motivo),
+    cambio ? undefined : testo(f.motivo, d.motivo),
     d.esiste === false ? f.emailSconosciuta : undefined,
     d.conRecupero === true ? f.conRecupero : undefined,
     typeof d.modulo === 'string' ? testo(it.azienda.moduli, d.modulo) : undefined,

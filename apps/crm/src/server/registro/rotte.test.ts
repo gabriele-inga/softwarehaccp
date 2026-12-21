@@ -76,6 +76,14 @@ describe('elenchi chiusi', () => {
       trovate.delete(FILE_ANCORE);
       for (const m of testo.matchAll(/azione: '([a-z_.]+\.[a-z_]+)'/g)) trovate.add(m[1] ?? '');
     }
+    // Tre righe le scrivono le funzioni del database (F-352).
+    const migrazioni = join(radice, '../../../../packages/db/migrations');
+    for (const f of readdirSync(migrazioni).filter((x) => x.endsWith('.sql'))) {
+      const testo = readFileSync(join(migrazioni, f), 'utf8');
+      for (const m of testo.matchAll(/'operatore', p_operatore, '([a-z_.]+)'/g)) {
+        trovate.add(m[1] ?? '');
+      }
+    }
     expect(trovate.size).toBeGreaterThan(30);
     expect([...trovate].filter((a) => !Object.hasOwn(AZIONI, a))).toEqual([]);
     expect(Object.keys(AZIONI).filter((a) => !trovate.has(a))).toEqual([]);

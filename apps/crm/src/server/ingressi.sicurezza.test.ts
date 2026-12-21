@@ -43,6 +43,12 @@ const REFERENTE = {
 };
 const REFERENTE_AMMESSI = { ruolo: [null], telefono: [null], email: [null], principale: [true] };
 
+const CONFERMA = {
+  motivo: 'Motivo di prova',
+  confermaNome: 'x',
+  codice: '123456',
+};
+
 /** Un corpo con la forma giusta per ogni modifica che ha dati; le altre vogliono `{}`. */
 const CORPI: Record<string, Record<string, unknown>> = {
   'POST /api/accesso/password': { email: 'nessuno@example.test', password: 'password qualunque' },
@@ -69,6 +75,24 @@ const CORPI: Record<string, Record<string, unknown>> = {
     assegnatarioId: ID_FINTO,
   },
   'PUT /api/aziende/:id/etichette': { aggiungi: [ID_FINTO], togli: [ID_FINTO_BIS] },
+  'POST /api/aziende/:id/stato': {
+    statoAttuale: 'attivo',
+    nuovoStato: 'sospeso',
+    causale: 'sospensione',
+    ...CONFERMA,
+  },
+  'POST /api/aziende/:id/piano': {
+    pianoAttuale: 'base',
+    piano: 'pro',
+    causale: 'cambio_piano',
+    ...CONFERMA,
+  },
+  'POST /api/aziende/:id/eccezioni': {
+    eccezioniAttuali: { sso: false },
+    modifiche: { sso: true },
+    causale: 'cambio_funzioni',
+    ...CONFERMA,
+  },
   'POST /api/aziende/:id/referenti': REFERENTE,
   'PUT /api/referenti/:id': REFERENTE,
   'POST /api/aziende/:id/note': { tipo: 'altro', testo: 'x', chiave: ID_FINTO },
@@ -95,6 +119,11 @@ const AMMESSI: Record<string, Record<string, unknown[]>> = {
   'PUT /api/aziende/:id/etichette': { aggiungi: [[]], togli: [[]] },
   'POST /api/aziende/:id/referenti': REFERENTE_AMMESSI,
   'PUT /api/referenti/:id': REFERENTE_AMMESSI,
+};
+/** Come `AMMESSI`, per i campi di un oggetto dentro il corpo. */
+const AMMESSI_DENTRO: Record<string, Record<string, unknown[]>> = {
+  eccezioniAttuali: { sso: [true] },
+  modifiche: { sso: [true, null] },
 };
 const SENZA_DATI = new Set([
   'POST /api/sessione/rinnova',
@@ -163,7 +192,7 @@ describe('S-33: corpo delle modifiche', () => {
             ? [
                 { ...v, aziendaId: ID_FINTO },
                 { ...v, id: ID_FINTO },
-                ...sbagliati(v as Record<string, unknown>),
+                ...sbagliati(v as Record<string, unknown>, AMMESSI_DENTRO[campo]),
               ].map((x) => ({ ...buono, [campo]: x }))
             : [],
         ),

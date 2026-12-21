@@ -6,7 +6,6 @@ import { spazio } from '../../componenti/numeri.js';
 import { Voce } from '../../componenti/Voce.js';
 import { it } from '../../i18n/it.js';
 import { giorno } from '../clienti/testi-riga.js';
-import { nomeFunzione } from './moduli.js';
 
 const t = it.scheda.dati;
 const PASSI = ['sede', 'invito', 'giro', 'registrazione'] as const;
@@ -51,10 +50,9 @@ export const Parte = ({ titolo, children }: { titolo: string; children: ReactNod
   </section>
 );
 
-/** I dati che si guardano meno spesso: anagrafica, funzioni e sedi. */
+/** I dati che si guardano meno spesso: anagrafica e sedi. */
 export function DatiAzienda({ scheda }: { scheda: SchedaAzienda }) {
   const { azienda: a, riepilogo } = scheda;
-  const eccezioni = Object.entries(a.eccezioni);
   const assente = it.comune.nonIndicato;
   return (
     <Scheda className="gap-5">
@@ -65,17 +63,6 @@ export function DatiAzienda({ scheda }: { scheda: SchedaAzienda }) {
         <Voce nome={t.attivita}>{a.tipologiaAttivita ?? assente}</Voce>
         {riepilogo ? <Voce nome={t.spazio}>{spazio(riepilogo.spazioByte)}</Voce> : null}
       </dl>
-      {eccezioni.length > 0 ? (
-        <Parte titolo={t.eccezioni}>
-          <ul className="flex flex-col gap-1 text-sm">
-            {eccezioni.map(([funzione, attiva]) => (
-              <li key={funzione}>
-                {attiva ? t.inPiu(nomeFunzione(funzione)) : t.tolta(nomeFunzione(funzione))}
-              </li>
-            ))}
-          </ul>
-        </Parte>
-      ) : null}
       <Parte titolo={t.sedi(a.sedi.length)}>
         {a.sedi.length === 0 ? (
           <p className="text-sm text-neutro-600">{t.nessunaSede}</p>

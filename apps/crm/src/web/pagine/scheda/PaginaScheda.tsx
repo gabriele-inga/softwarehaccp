@@ -21,6 +21,7 @@ import { StatoAzienda } from '../../componenti/StatoAzienda.js';
 import { useSchermoTabella } from '../../componenti/useSchermo.js';
 import { it } from '../../i18n/it.js';
 import { leggiId } from '../../identificativo.js';
+import { StatoEPiano } from '../cambi/StatoEPiano.js';
 import { fineProva } from '../clienti/testi-riga.js';
 import { Note } from '../lavoro/Note.js';
 import { PromemoriaAzienda } from '../lavoro/Promemoria.js';
@@ -216,6 +217,7 @@ function Contenuto({ id }: { id: string }) {
             <div className="flex min-w-0 flex-col gap-4">
               {dueColonne ? avvio : null}
               <RapportoEContatti ref={rapporto} scheda={dati} />
+              <StatoEPiano scheda={dati} />
               <DatiAzienda scheda={dati} />
             </div>
           </div>

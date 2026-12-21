@@ -38,6 +38,8 @@ const righeLog: string[] = [];
 /** Tutto ciò che è segreto e passa dal servizio durante le prove di questo file. */
 const TESTO_CERCATO = 'Sentinella Cercata Per Nome';
 const segreti = new Set<string>([TESTO_CERCATO]);
+/** Il motivo di un cambio sta nel registro del CRM, per scelta (F-353), ma mai nei log. */
+const maiNeiLog = new Set<string>();
 const azienda = randomUUID();
 
 beforeAll(async () => {
@@ -68,7 +70,7 @@ async function sessione(op: OperatoreProva): Promise<string> {
 const SENZA_RIGA: Record<string, string> = {
   'GET /api/sessione': 'controllo automatico della pagina (C-1): ogni minuto, non è un’azione',
   'HEAD /api/sessione': 'come GET /api/sessione',
-  'GET /api/opzioni': 'solo elenchi fissi del codice, nessun dato',
+  'GET /api/opzioni': 'solo elenchi fissi, del codice e di crm_azioni.passaggi(): nessun dato',
   'HEAD /api/opzioni': 'come GET /api/opzioni',
 };
 
@@ -214,6 +216,40 @@ const LAVORO: Record<string, Ricetta> = {
   },
 };
 
+/** Cambi di stato, piano ed eccezioni (F-353): ogni volta un'azienda nuova. */
+const cambio =
+  (parte: string, corpo: Record<string, unknown>): Ricetta =>
+  async (op) => {
+    const id = randomUUID();
+    const confermaNome = `Azienda ${id.slice(0, 8)}`;
+    await s.admin`insert into tenant (id, ragione_sociale, stato, piano)
+      values (${id}, ${confermaNome}, 'attivo', 'base')`;
+    const motivo = `Sentinella motivo ${passwordProva().slice(-12)}`;
+    maiNeiLog.add(motivo);
+    return {
+      metodo: 'POST',
+      url: `/api/aziende/${id}/${parte}`,
+      corpo: { ...corpo, motivo, confermaNome, codice: op.codice() },
+    };
+  };
+const CAMBI: Record<string, Ricetta> = {
+  'POST /api/aziende/:id/stato': cambio('stato', {
+    statoAttuale: 'attivo',
+    nuovoStato: 'sospeso',
+    causale: 'sospensione',
+  }),
+  'POST /api/aziende/:id/piano': cambio('piano', {
+    pianoAttuale: 'base',
+    piano: 'pro',
+    causale: 'cambio_piano',
+  }),
+  'POST /api/aziende/:id/eccezioni': cambio('eccezioni', {
+    eccezioniAttuali: {},
+    modifiche: { sso: true },
+    causale: 'cambio_funzioni',
+  }),
+};
+
 /** Come chiamare con successo ogni rotta protetta. Una rotta nuova senza ricetta fa fallire la prova. */
 const RICETTE: Record<string, Ricetta> = {
   ...lettura('/api/sessioni'),
@@ -294,6 +330,7 @@ const RICETTE: Record<string, Ricetta> = {
       corpo: { cerca: TESTO_CERCATO, stato: 'prova', codice: op.codice() },
     }),
   ...LAVORO,
+  ...CAMBI,
   // Uno ogni 5 minuti in tutto.
   'POST /api/riepiloghi/ricalcola': () => {
     s.orologio.avanza(5 * 60_000);
@@ -596,7 +633,7 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
       .map((r) => `${r.metodo} ${r.percorso}`)
       .filter((k) => !ROTTE_PUBBLICHE.includes(k) && !altrove.test(k))
       .filter((k) => !(k in POST_DI_SOLA_LETTURA) && k !== 'POST /api/aziende/esporta');
-    expect(modifiche.sort()).toEqual(Object.keys(LAVORO).sort());
+    expect(modifiche.sort()).toEqual([...Object.keys(LAVORO), ...Object.keys(CAMBI)].sort());
     const lavoro = async () => {
       const tutto: Record<string, unknown> = {};
       for (const t of [
@@ -634,6 +671,37 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
         righe.map((x) => x.azienda_id),
         k,
       ).toEqual([attesa]);
+    }
+  });
+
+  it('stato, piano, eccezioni: errore e nulla cambia; poi lo stesso codice vale ancora', async () => {
+    const op = await nuovoOperatore();
+    const cookie = await sessione(op);
+    for (const [k, ricetta] of Object.entries(CAMBI)) {
+      const { metodo, url, corpo } = await ricetta(op, cookie);
+      const id = url.split('/')[3] ?? '';
+      const stato = async () => [
+        ...(await s.admin`select stato, piano, feature_flags, aggiornato_il from tenant
+          where id = ${id}`),
+        ...(await s.admin`select azione from audit_log where tenant_id = ${id}`),
+        ...(await s.admin`select conferme_fallite from crm.sessione
+          where operatore_id = ${op.id} order by id`),
+        ...(await s.admin`select totp_ultimo_passo from crm.operatore where id = ${op.id}`),
+      ];
+      const prima = await stato();
+      const da = await ultimoProgressivo(s);
+      const r = await s.chiedi(metodo, url, { cookie, corpo, ip: IP_GUASTO });
+      expect(r.statusCode, k).toBe(500);
+      expect(await stato(), k).toEqual(prima);
+      expect(await registroDopo(s, da), k).toEqual([]);
+      expect((await s.chiedi(metodo, url, { cookie, corpo })).statusCode, k).toBe(200);
+      const righe = await s.admin<{ azienda_id: string | null }[]>`
+        select azienda_id from crm.registro where progressivo > ${da}`;
+      expect(
+        righe.map((x) => x.azienda_id),
+        k,
+      ).toEqual([id]);
+      s.orologio.prossimoCodice();
     }
   });
 
@@ -716,6 +784,12 @@ describe('S-60, S-32: niente segreti nel registro e nei log', () => {
       expect(x.length).toBeGreaterThan(10);
       expect(scarico.includes(x), `segreto nel registro: ${x.slice(0, 6)}…`).toBe(false);
       expect(log.includes(x), `segreto nei log: ${x.slice(0, 6)}…`).toBe(false);
+    }
+    // Il motivo di un cambio: nel registro sì, nei log mai, nemmeno quando il cambio fallisce.
+    expect(maiNeiLog.size).toBeGreaterThan(3);
+    for (const x of maiNeiLog) {
+      expect(scarico.includes(x), 'il motivo manca nel registro').toBe(true);
+      expect(log.includes(x), 'motivo nei log').toBe(false);
     }
     // L'email inesistente: solo un'impronta, mai il testo.
     expect(scarico).not.toContain(inesistente);

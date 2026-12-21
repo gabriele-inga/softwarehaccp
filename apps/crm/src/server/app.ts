@@ -15,6 +15,7 @@ import { rotteAccesso } from './accesso/rotte.js';
 import { rotteAttivazione } from './attivazione/rotte.js';
 import { Avvisi, postinoSmtp, type Postino } from './avvisi.js';
 import { rotteAziende } from './aziende/rotte.js';
+import { rotteCambi } from './cambi/rotte.js';
 import type { ConfigCrm } from './config.js';
 import type { Dipendenze } from './contesto.js';
 import { rotteEtichette } from './etichette/rotte.js';
@@ -189,6 +190,7 @@ export function creaApp(o: OpzioniApp): FastifyInstance {
     rotteCommerciale(a, d);
     rotteNote(a, d);
     rottePromemoria(a, d);
+    rotteCambi(a, d);
     rotteRiepiloghi(a, d, pianificatore);
     rotteStatiche(a, o.cartellaWeb ?? CARTELLA_WEB);
     fatto();

@@ -10,7 +10,7 @@ import {
   Selezione,
 } from '@haccp/ui';
 import { useBlocker } from '@tanstack/react-router';
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { PERCORSO_ACCESSO } from '../accesso.js';
 import { it } from '../i18n/it.js';
 import { lavoro } from '../i18n/lavoro.js';
@@ -119,6 +119,8 @@ export function PannelloModulo({
   errore,
   avviso,
   salva = lavoro.comune.salva,
+  critico = false,
+  attesa,
   onInvia,
   onChiudi,
   children,
@@ -129,19 +131,45 @@ export function PannelloModulo({
   errore?: unknown;
   avviso?: ReactNode;
   salva?: string;
+  /** L'azione toglie qualcosa al cliente: pulsante rosso. */
+  critico?: boolean;
+  /**
+   * Con questi testi il pannello resta aperto finché non arriva l'esito dell'invio: chiudere non
+   * annullerebbe niente. Durante l'invio non c'è «Annulla» e non si cambia pagina.
+   */
+  attesa?: { pulsante: string; avviso: string };
   onInvia: () => void;
   onChiudi: () => void;
   children: ReactNode;
 }) {
+  const inAttesa = inCorso ? attesa : undefined;
+  const modulo = useRef<HTMLFormElement>(null);
+  const resta = inAttesa !== undefined;
+  useEffect(() => {
+    const finestra = modulo.current?.closest('dialog');
+    if (!resta || !finestra) return;
+    // Alla seconda richiesta di seguito (Esc, «indietro» di Android) il browser può chiudere la
+    // finestra senza chiedere niente alla pagina: si riapre.
+    const riapri = () => {
+      if (!finestra.open && finestra.isConnected) finestra.showModal();
+    };
+    finestra.addEventListener('close', riapri);
+    return () => {
+      finestra.removeEventListener('close', riapri);
+    };
+  }, [resta]);
   return (
     <PannelloLaterale
       aperto
       titolo={titolo}
-      nonSalvato={nonSalvato}
+      nonSalvato={nonSalvato && !resta}
       testi={lavoro.comune.uscita}
-      onChiudi={onChiudi}
+      onChiudi={() => {
+        if (!resta) onChiudi();
+      }}
     >
       <form
+        ref={modulo}
         noValidate
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
@@ -151,9 +179,13 @@ export function PannelloModulo({
       >
         <CorpoPannello>{children}</CorpoPannello>
         <BarraPannello
-          annulla={it.comune.annulla}
+          annulla={resta ? undefined : it.comune.annulla}
           avviso={
-            avviso || errore ? (
+            inAttesa ? (
+              <p role="status" className="text-sm">
+                {inAttesa.avviso}
+              </p>
+            ) : avviso || errore ? (
               <>
                 {avviso}
                 {errore ? <ErroreLavoro errore={errore} /> : null}
@@ -161,12 +193,13 @@ export function PannelloModulo({
             ) : null
           }
         >
-          <Pulsante type="submit" disabled={inCorso}>
-            {inCorso ? lavoro.comune.salvataggio : salva}
+          <Pulsante type="submit" variante={critico ? 'critico' : 'primario'} disabled={inCorso}>
+            {inCorso ? (attesa?.pulsante ?? lavoro.comune.salvataggio) : salva}
           </Pulsante>
         </BarraPannello>
       </form>
       <BloccoUscita sporco={nonSalvato && !inCorso} />
+      <BloccoInvio inCorso={resta} />
     </PannelloLaterale>
   );
 }
@@ -238,6 +271,16 @@ export function BloccoUscita({ sporco }: { sporco: boolean }) {
       onChiudi={uscita.reset}
     />
   );
+}
+
+/** Durante un invio non si cambia pagina: nessuna domanda, si aspetta l'esito. */
+function BloccoInvio({ inCorso }: { inCorso: boolean }) {
+  useBlocker({
+    // Verso l'accesso si passa sempre: la sessione è finita.
+    shouldBlockFn: ({ next }) => inCorso && next.pathname !== PERCORSO_ACCESSO,
+    enableBeforeUnload: () => inCorso,
+  });
+  return null;
 }
 
 /** L'identificativo di un invio: resta lo stesso se si riprova, cambia dopo ogni salvataggio. */

@@ -46,6 +46,7 @@ export const scheda = ({
     azienda: {
       id: ID,
       ragioneSociale: NOME,
+      nomeConferma: NOME,
       piva: '00000000000',
       tipologiaAttivita: 'Ristorante',
       stato: 'attivo',

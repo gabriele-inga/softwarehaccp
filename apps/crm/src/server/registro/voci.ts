@@ -39,6 +39,18 @@ interface VoceMostrata {
 }
 
 const DA_COMANDO = ['lanciatoDa', 'processoUtente'];
+const CAMBIO = ['prima', 'dopo', 'causale', 'motivo'];
+/** Causali dei cambi, uguali a quelle di `crm_azioni.passaggi()`: una prova le confronta. */
+export const CAUSALI = [
+  'attivazione_dopo_prova',
+  'sospensione',
+  'riattivazione',
+  'disdetta',
+  'ripristino',
+  'cambio_piano',
+  'cambio_funzioni',
+  'correzione',
+] as const;
 
 export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
   'accesso.riuscito': { gruppo: 'accessi', dettagli: ['conRecupero'] },
@@ -88,6 +100,10 @@ export const AZIONI: Readonly<Record<string, VoceMostrata>> = {
     gruppo: 'modifiche',
     dettagli: ['campi', 'prima', 'dopo'],
   },
+  // Il motivo lo ha scritto un operatore, ed è solo per noi (F-353).
+  'azienda.stato_cambiato': { gruppo: 'modifiche', dettagli: CAMBIO },
+  'azienda.piano_cambiato': { gruppo: 'modifiche', dettagli: CAMBIO },
+  'azienda.eccezioni_cambiate': { gruppo: 'modifiche', dettagli: CAMBIO },
   'azienda.etichette_modificate': { gruppo: 'modifiche', dettagli: ['aggiunte', 'tolte'] },
   'referente.creato': { gruppo: 'modifiche', dettagli: [] },
   'referente.modificato': { gruppo: 'modifiche', dettagli: ['campi'] },

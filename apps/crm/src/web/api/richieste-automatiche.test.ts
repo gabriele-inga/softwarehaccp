@@ -5,11 +5,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROTTE_AUTOMATICHE } from '../../server/rotte-pubbliche.js';
+import { cambi } from '../i18n/cambi.js';
 import { it as testi } from '../i18n/it.js';
 import { lavoro } from '../i18n/lavoro.js';
 import { apri, servizioFinto, SESSIONE } from '../test/aiuti.js';
 import { elenco } from '../test/aziende.js';
-import { elencoPromemoria, nota, note, promemoria } from '../test/lavoro.js';
+import { OPZIONI } from '../test/cambi.js';
+import { elencoPromemoria, LAVORO_VUOTO, nota, note, promemoria } from '../test/lavoro.js';
 import { attivita, ID, registro, scheda, utilizzo, voce } from '../test/scheda.js';
 import { richiesta } from './client.js';
 import { creaQueryClient, querySessione } from './query.js';
@@ -205,6 +207,25 @@ describe('nessuna richiesta automatica verso rotte che rinnovano la sessione', (
     apri('/promemoria');
     await screen.findByText('Richiamare il titolare');
     await lasciataAperta();
+  });
+
+  it('F-353: nemmeno un cambio di stato aperto a metà', async () => {
+    const servizio = servizioFinto({
+      'GET /api/sessione': { corpo: SESSIONE },
+      'GET /api/opzioni': { corpo: OPZIONI },
+      [`GET /api/aziende/${ID}`]: scheda(),
+      [`GET /api/aziende/${ID}/utilizzo?periodo=30`]: utilizzo(),
+      ...LAVORO_VUOTO,
+    });
+    apri(`/aziende/${ID}`);
+    fireEvent.click(await screen.findByRole('button', { name: cambi.cambiaStato }));
+    fireEvent.click(await screen.findByRole('radio', { name: /^Sospendi/ }));
+    fireEvent.change(screen.getByLabelText(cambi.motivo), { target: { value: 'A metà' } });
+    const prima = servizio.chiamate.length;
+    await passaDelTempoDaSola();
+    const daSole = servizio.chiamate.slice(prima);
+    expect(daSole.length).toBeGreaterThan(0);
+    expect(nonAmmesse(daSole)).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import { VISTE_PROMEMORIA } from '../../../server/lavoro/promemoria.js';
 import {
   ATTORI,
   AZIONI,
+  CAUSALI,
   CONFRONTI,
   ESITI,
   GRUPPI as DEL_SERVIZIO,
@@ -15,7 +16,7 @@ import {
 } from '../../../server/registro/voci.js';
 import { it as testi } from '../../i18n/it.js';
 import { errorePeriodo, GRUPPI, leggiFiltri } from './filtri-registro.js';
-import { chi, dettagli, nomeAzione } from './testi-registro.js';
+import { chi, dettagli, motivoScritto, nomeAzione } from './testi-registro.js';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 
@@ -70,7 +71,6 @@ describe('frasi del registro', () => {
   /** Dettagli che il servizio manda e che nella riga non aiutano: una scelta, non una svista. */
   const NON_MOSTRATI = [
     'attivazioni',
-    'azione',
     'colonne',
     'destinatari',
     'giorni',
@@ -127,6 +127,8 @@ describe('frasi del registro', () => {
       vista: 'tutti',
       note: 2,
       referenti: 2,
+      causale: 'sospensione',
+      azione: 'cambia_stato',
     };
     const chiavi = [...new Set(Object.values(AZIONI).flatMap((a) => a.dettagli))];
     const mute = chiavi.filter(
@@ -263,6 +265,72 @@ describe('frasi del registro', () => {
       uguali(f.vista, VISTE_PROMEMORIA);
       // `tipo` si legge da due elenchi: non devono confondersi.
       expect(Object.keys(f.tipo).filter((k) => k in f.tipoNota)).toEqual([]);
+    });
+  });
+
+  describe('F-353: cambi di stato, piano e funzioni', () => {
+    const f = testi.registro.dettagli;
+    const CAMBI = Object.keys(AZIONI).filter((a) => AZIONI[a]?.dettagli.includes('causale'));
+    const frasi = (azione: string, d: Record<string, unknown>) => dettagli(d, undefined, azione);
+
+    it('prima → dopo e causale, in italiano', () => {
+      expect(CAMBI).toHaveLength(3);
+      expect(
+        frasi('azienda.stato_cambiato', {
+          prima: { stato: 'attivo' },
+          dopo: { stato: 'sospeso' },
+          causale: 'sospensione',
+        }),
+      ).toEqual(['Stato: attivo → sospeso', 'sospensione']);
+      expect(
+        frasi('azienda.piano_cambiato', {
+          prima: { piano: 'base' },
+          dopo: { piano: 'pro' },
+          causale: 'correzione',
+        }),
+      ).toEqual(['Piano: Base → Pro', 'correzione di un errore']);
+      expect(
+        frasi('azienda.eccezioni_cambiate', {
+          prima: { sso: true, white_label: null },
+          dopo: { sso: null, white_label: true },
+          causale: 'cambio_funzioni',
+        }),
+      ).toEqual([
+        'Marchio del cliente: come da piano → inclusa',
+        'Accesso unico aziendale (SSO): inclusa → come da piano',
+        'cambio di funzioni',
+      ]);
+    });
+
+    it('le causali sono quelle del servizio', () => {
+      expect(Object.keys(f.causali).sort()).toEqual([...CAUSALI].sort());
+    });
+
+    it('valori strani non si mostrano', () => {
+      for (const azione of CAMBI) {
+        expect(
+          frasi(azione, {
+            prima: { stato: '__proto__', piano: '<b>', sso: 'segreto' },
+            dopo: { stato: 'attivo', piano: 'pro', sso: true, nuova: 'segreto' },
+            causale: 'constructor',
+          }),
+        ).toEqual([]);
+      }
+    });
+
+    it('il motivo libero solo per i tre cambi; mai tra le altre frasi', () => {
+      const d = { motivo: 'Testo scritto da qualcuno' };
+      for (const azione of Object.keys(AZIONI)) {
+        const atteso = CAMBI.includes(azione) ? d.motivo : undefined;
+        expect(motivoScritto({ azione, dettagli: d })).toBe(atteso);
+        expect(frasi(azione, d).join()).not.toContain('Testo');
+      }
+      // Lo stesso testo di un codice resta un motivo, non diventa la sua frase.
+      expect(frasi('azienda.stato_cambiato', { motivo: 'bloccato' })).toEqual([]);
+      for (const motivo of [undefined, null, 1, {}, ' ']) {
+        const azione = 'azienda.stato_cambiato';
+        expect(motivoScritto({ azione, dettagli: { motivo } })).toBeUndefined();
+      }
     });
   });
 

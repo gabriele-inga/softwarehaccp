@@ -69,6 +69,8 @@ export async function contaConfermaErrata(
   req: FastifyRequest,
   s: SessioneAttiva,
   azione: string,
+  /** Se la conferma riguarda un'azienda: la riga si trova anche filtrando per azienda. */
+  aziendaId?: string,
 ): Promise<boolean> {
   const [r] = await tx<{ conferme_fallite: number }[]>`
     update crm.sessione set conferme_fallite = conferme_fallite + 1
@@ -79,6 +81,7 @@ export async function contaConfermaErrata(
     azione: 'profilo.conferma_errata',
     esito: 'negato',
     operatoreId: s.operatoreId,
+    aziendaId: aziendaId ?? null,
     dettagli: { azione, sessioneChiusa: chiudi },
   });
   return chiudi;

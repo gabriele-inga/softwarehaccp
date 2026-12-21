@@ -144,6 +144,8 @@ export const schemaScheda = z.object({
   azienda: z.object({
     id: z.string(),
     ragioneSociale: z.string(),
+    /** Il testo da scrivere per confermare un cambio, già ripulito dal servizio (F-353). */
+    nomeConferma: z.string(),
     piva: z.nullable(z.string()),
     /** Testo libero scritto dal cliente. */
     tipologiaAttivita: z.nullable(z.string()),

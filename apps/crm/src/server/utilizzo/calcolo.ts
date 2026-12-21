@@ -68,6 +68,15 @@ async function riscriviOperazioni(tx: Sql, dal: string, oggi: string): Promise<v
 }
 
 async function riscriviRiepiloghi(tx: Sql, oggi: string, adesso: Date): Promise<number> {
+  // Prima di leggere le aziende: se un cambio di stato o piano tocca una riga da qui in poi, alla
+  // fine la versione è diversa e la riga si salta (F-353). Confrontare le ore non basterebbe: un
+  // cambio può scrivere la riga prima della partenza del calcolo e confermarla dopo la lettura.
+  const versioni = Object.fromEntries(
+    (
+      await tx<{ id: string; versione: string }[]>`
+        select azienda_id as id, calcolato_il::text as versione from crm.riepilogo_azienda`
+    ).map((r) => [r.id, r.versione]),
+  );
   const aziende = await crm.aziendeCrm(tx);
   const utilizzo = new Map((await crm.utilizzoAziendeCrm(tx)).map((u) => [u.aziendaId, u]));
   const operazioni = new Map(
@@ -152,7 +161,10 @@ async function riscriviRiepiloghi(tx: Sql, oggi: string, adesso: Date): Promise<
         passo_invito = excluded.passo_invito, passo_giro = excluded.passo_giro,
         passo_registrazione = excluded.passo_registrazione, spazio_byte = excluded.spazio_byte,
         indicatore = excluded.indicatore, indicatore_regola = excluded.indicatore_regola,
-        indicatore_numeri = excluded.indicatore_numeri, calcolato_il = excluded.calcolato_il`;
+        indicatore_numeri = excluded.indicatore_numeri, calcolato_il = excluded.calcolato_il
+      where r.calcolato_il = (${tx.json(
+        Object.fromEntries(b.map((x) => [x.azienda_id, versioni[x.azienda_id] ?? null])),
+      )}::jsonb ->> r.azienda_id::text)::timestamptz`;
   }
   return righe.length;
 }

@@ -4,7 +4,7 @@
  * `POST /api/sessione/rinnova`, una richiesta voluta dall'operatore.
  */
 import { crm } from '@haccp/db';
-import { PIANI, STATI_TENANT } from '@haccp/shared';
+import { CONFIG_PIANI, PIANI, STATI_TENANT } from '@haccp/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Dipendenze } from '../contesto.js';
 import { ECCEZIONI_MOSTRABILI } from '../eccezioni.js';
@@ -35,6 +35,17 @@ export const OPZIONI = {
   statiPromemoria: ['aperto', 'completato', 'annullato'],
   moduli: crm.MODULI_CRM,
   soglie: SOGLIE,
+  /** Che cosa prevede ogni piano; `null` è senza limite. */
+  configPiani: Object.fromEntries(
+    PIANI.map((p) => [
+      p,
+      {
+        funzioni: CONFIG_PIANI[p].funzioni,
+        sedi: CONFIG_PIANI[p].limiti.sedi,
+        storageGb: CONFIG_PIANI[p].limiti.storageGb,
+      },
+    ]),
+  ),
 } as const;
 
 /** La sessione c'è sempre sulle rotte protette: se manca è un errore del servizio, non un 200. */
@@ -209,8 +220,9 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
   });
 
   // Nessun dato: solo elenchi fissi. Non va nel registro (eccezione motivata, §4).
-  app.get('/api/opzioni', (req) => {
+  app.get('/api/opzioni', async (req) => {
     sessioneDi(req);
-    return OPZIONI;
+    // I cambi ammessi e il testo per il cliente stanno solo nel database (F-352).
+    return { ...OPZIONI, passaggi: await crm.passaggiCrm(d.sql) };
   });
 }

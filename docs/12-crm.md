@@ -327,7 +327,7 @@ Valori proposti per `stato_commerciale` (nostri, da confermare): `nuovo`, `conta
 
 | Tabella | Colonne |
 |---|---|
-| `crm.riepilogo_azienda` | `azienda_id` (chiave), `ragione_sociale`, `piva`, `tipologia_attivita`, `stato`, `piano`, `eccezioni` (numero), `iscritta_il`, `sedi_attive`, `comuni`, `ultimo_accesso date`, `ultima_operazione date`, `utenti_attivi_7`, `utenti_attivi_30`, `utenti_totali`, `operazioni_7`, `operazioni_30`, `passo_sede date`, `passo_invito date`, `passo_giro date`, `passo_registrazione date`, `spazio_byte`, `indicatore` (`buono`, `da_seguire`, `a_rischio`, vuoto), `indicatore_regola` (0–7), `indicatore_numeri jsonb`, `calcolato_il` |
+| `crm.riepilogo_azienda` | `azienda_id` (chiave), `ragione_sociale`, `piva`, `tipologia_attivita`, `stato`, `piano`, `eccezioni` (numero), `iscritta_il`, `sedi_attive`, `comuni`, `ultimo_accesso date`, `ultima_operazione date`, `utenti_attivi_7`, `utenti_attivi_30`, `utenti_totali`, `operazioni_7`, `operazioni_30`, `passo_sede date`, `passo_invito date`, `passo_giro date`, `passo_registrazione date`, `spazio_byte`, `indicatore` (`buono`, `da_seguire`, `a_rischio`, vuoto), `indicatore_regola` (0–7), `indicatore_numeri jsonb`, `calcolato_il` (è anche la versione della riga: la cambiano il calcolo e ogni cambio di stato, piano o eccezioni) |
 | `crm.utilizzo_giornaliero` | `azienda_id`, `giorno`, `modulo`, `operazioni` (chiave: i primi tre). 400 giorni |
 | `crm.calcolo` | `id`, `iniziato_il`, `finito_il`, `esito`, `aziende`, `durata_ms`, `errore` (testo breve, senza dati) |
 
@@ -417,7 +417,7 @@ Nota sul primo passo: risponde allo stesso modo qualunque cosa riceva, quindi **
 | POST | `/api/profilo/secondo-fattore/conferma` | sessione | `codice` del nuovo dispositivo | Nuovi codici di recupero; chiude le altre sessioni; avviso | `profilo.secondo_fattore_cambiato` |
 | POST | `/api/profilo/codici-recupero` | sessione + conferma | `passwordAttuale`, `codice` | Dieci codici nuovi; i vecchi non valgono; avviso | `profilo.codici_rigenerati` |
 | GET | `/api/operatori` | sessione | — | `id`, `nome`, `attivo` di tutti gli operatori, anche disattivati; mai l'email | `operatori.consultati` |
-| GET | `/api/opzioni` | sessione | — | Elenchi fissi: stati, piani, stati commerciali, causali, moduli, soglie | — (eccezione motivata: nessun dato) |
+| GET | `/api/opzioni` | sessione | — | Elenchi fissi: stati, piani, stati commerciali, causali, moduli, soglie; `passaggi` (`azione`, `da`, `a`, `causale`, `testo`), letti da `crm_azioni.passaggi()`; `configPiani` (per ogni piano `funzioni`, `sedi` e `storageGb`, `null` = senza limite) | — (eccezione motivata: nessun dato) |
 
 ### Aziende
 
@@ -427,7 +427,7 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 |---|---|---|---|---|---|
 | POST | `/api/aziende/cerca` | sessione, sola lettura | `cerca` (massimo 100 caratteri), `stato`, `piano`, `indicatore`, `statoCommerciale`, `etichetta`, `vista` (`in_scadenza`, `da_richiamare`), `ordina` (`nome`, `iscrizione`, `ultimo_accesso`, `indicatore`, `fine_prova`) e `direzione`, `pagina`, `perPagina` (massimo 100) | `aziende` (riepilogo, dati commerciali, etichette), `totale`, `conteggi` delle tre viste, `oggi` (giorno di Roma), `calcolatoIl`, `riepilogoVecchio` | `elenco.consultato` (filtri, numero di righe, se c'era una ricerca: mai il testo) |
 | POST | `/api/aziende/esporta` | sessione + conferma | Gli stessi filtri, `codice` | CSV con `Content-Disposition: attachment` e nome fisso; celle protette dalle formule; solo le colonne dell'elenco approvato | `elenco.esportato` (filtri, righe, colonne, SHA-256 del file) |
-| GET | `/api/aziende/:id` | sessione | — | Anagrafica, stato, piano ed eccezioni e sedi letti al momento; numeri, indicatore e passi di avvio dell'ultimo calcolo, uguali all'elenco (`calcolatoIl`); dati commerciali, referenti, etichette | `azienda.aperta` |
+| GET | `/api/aziende/:id` | sessione | — | Anagrafica con `nomeConferma`, stato, piano ed eccezioni e sedi letti al momento; numeri, indicatore e passi di avvio dell'ultimo calcolo, uguali all'elenco (`calcolatoIl`); dati commerciali, referenti, etichette | `azienda.aperta` |
 | GET | `/api/aziende/:id/utilizzo` | sessione | `periodo` (7, 30, 90, 365) | Operazioni per modulo; per settimana nelle ultime 12; utenti attivi per settimana | `azienda.utilizzo_consultato` |
 | GET | `/api/aziende/:id/attivita` | sessione | `dal`, `al` (al massimo 31 giorni), `modulo` | Cronologia per giorno, dal più recente: modulo e quante operazioni; `precedente`, l'ultimo giorno con operazioni prima di `dal`. Nessun tipo, azione, contenuto, autore, ora, identificativo | `azienda.attivita_consultata` |
 | PUT | `/api/aziende/:id/commerciale` | sessione | Solo i campi da cambiare, almeno uno: `statoCommerciale`, `fineProva` o null, `assegnatarioId` o null | Dati commerciali aggiornati | `azienda.commerciale_modificata` (campi, prima e dopo); niente se non cambia nulla |
@@ -458,11 +458,16 @@ La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| POST | `/api/aziende/:id/stato` | sessione + conferma | `statoAttuale`, `nuovoStato`, `causale` (codice da elenco), `motivo` (testo, solo per noi), `confermaNome`, `codice` | Stato prima e dopo; 409 se `statoAttuale` non è più vero | `azienda.stato_cambiato` nel registro del CRM **e** riga nell'`audit_log` dell'azienda |
-| POST | `/api/aziende/:id/piano` | sessione + conferma | `pianoAttuale`, `piano`, `causale`, `motivo`, `confermaNome`, `codice` | Piano prima e dopo; 409 | `azienda.piano_cambiato`, due registri |
-| POST | `/api/aziende/:id/eccezioni` | sessione + conferma | `eccezioniAttuali`, `eccezioni`, `causale`, `motivo`, `confermaNome`, `codice` | Eccezioni prima e dopo; 409 | `azienda.eccezioni_cambiate`, due registri |
+| POST | `/api/aziende/:id/stato` | sessione + conferma | `statoAttuale`, `nuovoStato`, `causale` (codice da elenco), `motivo` (10-500 caratteri, solo per noi), `confermaNome`, `codice` | `prima` e `dopo`; 409 se `statoAttuale` non è più vero | `azienda.stato_cambiato` nel registro del CRM **e** riga nell'`audit_log` dell'azienda |
+| POST | `/api/aziende/:id/piano` | sessione + conferma | `pianoAttuale`, `piano`, `causale`, `motivo`, `confermaNome`, `codice` | `prima` e `dopo`; 409 | `azienda.piano_cambiato`, due registri |
+| POST | `/api/aziende/:id/eccezioni` | sessione + conferma | `eccezioniAttuali` (quelle mostrate), `modifiche` (solo le chiavi cambiate: `true`, `false`, `null` = torna al piano), `causale`, `motivo`, `confermaNome`, `codice` | `prima` e `dopo`, solo le eccezioni mostrabili; 409 | `azienda.eccezioni_cambiate`, due registri |
 
-`confermaNome` è la ragione sociale digitata: il confronto ignora gli spazi all'inizio e alla fine e niente altro (scenario P9).
+- `confermaNome` è il testo di `nomeConferma`, che arriva con la scheda. Nome vero e nome scritto si confrontano dopo la stessa pulizia: forma NFC, senza caratteri di controllo e invisibili, spazi ripetuti ridotti a uno, spazi ai bordi tolti; a capo e tabulazioni valgono come spazi. Maiuscole e punteggiatura contano (scenario P9). Se non resta nessuna lettera o cifra si scrivono le prime 8 cifre dell'identificativo.
+- `motivo`: una riga sola, almeno 10 caratteri visibili, senza caratteri di controllo né che girano il testo. Resta per sempre nel registro del CRM e lo leggono tutti gli operatori; il cliente non lo vede mai.
+- Nome, valore attuale e passaggio si controllano prima del codice: un errore lì non consuma il codice e non conta tra i cinque tentativi. Un codice sbagliato si conta, come nell'esportazione, e la riga del registro indica l'azienda.
+- Errori: `NOME_DIVERSO` (400), `CAMBIO_NON_AMMESSO` (400), `CONFERMA_ERRATA` (403), `CAMBIATO_NEL_FRATTEMPO` (409), `OCCUPATO` (503). In tutti i casi non cambia niente.
+- La stessa transazione aggiorna stato, piano, numero di eccezioni e indicatore nel riepilogo: scheda ed elenco dicono sempre lo stesso. Il riepilogo si scrive prima di chiamare la funzione, nello stesso ordine del calcolo (riepiloghi, poi registro).
+- Un calcolo in corso non riscrive una riga cambiata dopo la sua partenza: la salta, e la aggiorna quello dopo.
 
 ### Registro e riepiloghi
 

@@ -1,7 +1,8 @@
 /**
  * crm-sicurezza, F-352: cambio di stato, piano ed eccezioni (docs/security/threat-crm.md, S-50…S-55),
  * con un operatore e una sessione veri del servizio. Le prove di `azioni.test.ts` in `packages/db`
- * controllano ogni passaggio; qui si provano i casi di chi cerca di aggirare le funzioni.
+ * controllano ogni passaggio; qui si provano i casi di chi cerca di aggirare le funzioni e, in
+ * fondo, le rotte (F-353): sessione, tentativi e dove finisce il motivo.
  */
 import { randomUUID } from 'node:crypto';
 import { crm } from '@haccp/db';
@@ -23,6 +24,7 @@ let s: ServizioProva;
 /** Una seconda connessione del servizio: quella di `s` è una sola. */
 let altra: postgres.Sql;
 let op: OperatoreProva;
+let cookie: string;
 let sessioneId: string;
 let azienda: string;
 
@@ -68,7 +70,7 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   op = await creaOperatoreAttivato(s);
-  await entra(s, op);
+  cookie = await entra(s, op);
   const [r] = await s.admin<{ id: string }[]>`select id from crm.sessione
     where operatore_id = ${op.id} and chiusa_il is null order by creato_il desc limit 1`;
   sessioneId = r?.id ?? '';
@@ -179,5 +181,95 @@ describe('S-53, S-55: due registri', () => {
     expect(JSON.stringify(mie)).toContain(MOTIVO);
     const [catena] = await s.sql`select * from crm.registro_verifica()`;
     expect(JSON.stringify(catena)).not.toContain('false');
+  });
+});
+
+describe('F-353: le rotte', () => {
+  const NOME = 'Azienda di prova';
+  const corpi = (): Record<string, Record<string, unknown>> => ({
+    stato: { statoAttuale: 'attivo', nuovoStato: 'sospeso', causale: 'sospensione' },
+    piano: { pianoAttuale: 'base', piano: 'pro', causale: 'cambio_piano' },
+    eccezioni: {
+      eccezioniAttuali: { sso: true },
+      modifiche: { sso: false },
+      causale: 'cambio_funzioni',
+    },
+  });
+  const manda = (parte: string, altro: Record<string, unknown> = {}, con = cookie) =>
+    s.chiedi('POST', `/api/aziende/${azienda}/${parte}`, {
+      cookie: con,
+      corpo: {
+        ...corpi()[parte],
+        motivo: MOTIVO,
+        confermaNome: NOME,
+        codice: op.codice(),
+        ...altro,
+      },
+    });
+  const sbagliato = () => (op.codice() === '000000' ? '111111' : '000000');
+
+  it('S-52: con la sessione chiusa, anche con nome e codice giusti: 401 e nulla cambia', async () => {
+    expect((await s.chiedi('POST', '/api/uscita', { cookie })).statusCode).toBeLessThan(300);
+    for (const parte of Object.keys(corpi())) {
+      expect((await manda(parte)).statusCode, parte).toBe(401);
+    }
+    await intatta();
+  });
+
+  it('S-52: operatore disattivato con la sessione ancora aperta: 401 e nulla cambia', async () => {
+    await s.admin`update crm.operatore set disattivato_il = now() where id = ${op.id}`;
+    for (const parte of Object.keys(corpi())) {
+      expect((await manda(parte)).statusCode, parte).toBe(401);
+    }
+    await intatta();
+  });
+
+  it('i cinque tentativi sono in tutto, non cinque per ogni cambio', async () => {
+    for (const parte of ['stato', 'piano', 'eccezioni', 'stato', 'piano']) {
+      expect((await manda(parte, { codice: sbagliato() })).statusCode, parte).toBe(403);
+    }
+    expect((await manda('eccezioni')).statusCode).toBe(401);
+    expect(await comE()).toEqual({ stato: 'attivo', piano: 'base', flag: FLAG });
+    expect(await delCliente()).toHaveLength(0);
+    // Ogni tentativo si trova filtrando il registro per azienda.
+    const azioni = await s.admin<{ azione: string }[]>`select azione from crm.registro
+      where azienda_id = ${azienda}`;
+    expect(azioni.map((x) => x.azione)).toEqual(Array(5).fill('profilo.conferma_errata'));
+  });
+
+  it('S-55: il motivo si legge solo nel registro del CRM, e solo sulle righe dei cambi', async () => {
+    const motivo = '<img src=x onerror=alert(1)> chiamare il 055 000';
+    const fatto = await manda('stato', { motivo });
+    expect(fatto.statusCode).toBe(200);
+    // Un'altra azione con un `motivo` nei dettagli: non si mostra.
+    await crm.scriviRegistroCrm(s.sql, {
+      attore: 'operatore',
+      operatoreId: op.id,
+      azione: 'scheda.aperta',
+      aziendaId: azienda,
+      dettagli: { motivo: 'motivo fuori posto' },
+    });
+    const altrove = [fatto.body, JSON.stringify(await delCliente())];
+    for (const parte of ['', '/utilizzo', '/attivita', '/note']) {
+      const r = await s.chiedi('GET', `/api/aziende/${azienda}${parte}`, { cookie });
+      expect(r.statusCode, parte).toBe(200);
+      altrove.push(r.body);
+    }
+    const elenco = await s.chiedi('POST', '/api/aziende/cerca', { cookie, corpo: { cerca: NOME } });
+    altrove.push(elenco.body);
+    expect(altrove.join('\n')).not.toMatch(/onerror|055 000/);
+
+    const r = await s.chiedi('GET', `/api/registro?aziendaId=${azienda}`, { cookie });
+    expect(r.statusCode).toBe(200);
+    const { righe } = r.json<{ righe: { azione: string; dettagli: Record<string, unknown> }[] }>();
+    expect(righe.find((x) => x.azione === 'azienda.stato_cambiato')?.dettagli).toEqual({
+      prima: { stato: 'attivo' },
+      dopo: { stato: 'sospeso' },
+      causale: 'sospensione',
+      motivo,
+    });
+    expect(r.body).not.toContain(sessioneId);
+    expect(righe.some((x) => x.azione === 'scheda.aperta')).toBe(true);
+    expect(r.body).not.toContain('motivo fuori posto');
   });
 });

@@ -42,7 +42,7 @@ import {
   type ErrorePeriodo,
   type FiltriRegistro,
 } from './filtri-registro.js';
-import { chi, dettagli, nomeAzione, type NomeOperatore } from './testi-registro.js';
+import { chi, dettagli, motivoScritto, nomeAzione, type NomeOperatore } from './testi-registro.js';
 import { Verifica } from './Verifica.js';
 
 const rotta = getRouteApi('/dentro/registro');
@@ -75,8 +75,19 @@ const Sotto = ({ children }: { children: ReactNode }) => (
 const NomiOperatori = createContext<NomeOperatore>(() => undefined);
 
 function Dettagli({ riga }: { riga: RigaRegistro }) {
-  const frasi = dettagli(riga.dettagli, useContext(NomiOperatori));
-  return frasi.length > 0 ? <Sotto>{frasi.join(', ')}</Sotto> : null;
+  const frasi = dettagli(riga.dettagli, useContext(NomiOperatori), riga.azione);
+  const motivo = motivoScritto(riga);
+  return (
+    <>
+      {frasi.length > 0 ? <Sotto>{frasi.join(', ')}</Sotto> : null}
+      {motivo === undefined ? null : (
+        // Testo libero: isolato, così non si confonde con le parole del CRM né ne gira il verso.
+        <Sotto>
+          {t.dettagli.motivoScritto} <bdi>{motivo}</bdi>
+        </Sotto>
+      )}
+    </>
+  );
 }
 
 const Cosa = ({ riga }: { riga: RigaRegistro }) => (

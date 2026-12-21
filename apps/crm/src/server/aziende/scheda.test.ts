@@ -127,6 +127,7 @@ describe('GET /api/aziende/:id', () => {
       azienda: {
         id: piena,
         ragioneSociale: `Scheda Piena ${sigla}`,
+        nomeConferma: `Scheda Piena ${sigla}`,
         piva: null,
         tipologiaAttivita: null,
         stato: 'attivo',
