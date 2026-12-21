@@ -45,9 +45,11 @@ function controllaMessaggi(s: ServizioProva, messaggi: Messaggio[]): void {
     const testo = `${m.oggetto}\n${m.testo}`;
     for (const x of segretiVisti)
       expect(testo.includes(x), `segreto in un avviso: ${x.slice(0, 4)}…`).toBe(false);
-    // Niente collegamenti, indirizzi IP, email degli operatori.
+    // Niente collegamenti né email degli operatori. Il solo indirizzo ammesso è quello della
+    // connessione, non locale e nella sua riga: nelle prove è sempre un `indirizzoProva()`.
     expect(testo).not.toMatch(/https?:\/\//);
-    expect(testo).not.toMatch(/\b\d{1,3}(\.\d{1,3}){3}\b/);
+    const senzaProvenienza = testo.replace(/^Da dove: 198\.51\.\d{1,3}\.\d{1,3}$/m, '');
+    expect(senzaProvenienza).not.toMatch(/Da dove|\b\d{1,3}(\.\d{1,3}){3}\b/);
     expect(testo).not.toMatch(/@example\.test/);
   }
 }
@@ -69,6 +71,8 @@ describe('S-22: avvisi', () => {
   });
 
   it('accesso riuscito: un avviso a tutti i destinatari, con chi e quando', async () => {
+    // L'avviso dell'attivazione può essere ancora in viaggio.
+    await s.app.avvisi.finiti();
     const prima = s.email.length;
     const cookie = await entra(s, op);
     segretiVisti.push(cookie.split('=')[1] ?? '');
@@ -110,6 +114,7 @@ describe('S-22: avvisi', () => {
   });
 
   it('nel registro l’esito di ogni invio, senza destinatari né testo', async () => {
+    await s.app.avvisi.finiti();
     const da = await ultimoProgressivo(s);
     await entra(s, op);
     await s.app.avvisi.finiti();
@@ -131,11 +136,9 @@ describe('S-22: invio fallito', () => {
     });
     try {
       const op = await creaOperatoreAttivato(s, { ip: indirizzoProva() });
+      // Anche l'avviso dell'attivazione fallisce: la sua riga deve stare prima di `da`.
+      await s.app.avvisi.finiti();
       const da = await ultimoProgressivo(s);
-      // L'orologio del servizio torna all'ora vera: il registro usa l'ora del database e la
-      // pagina confronta le due (vedi nota L-7 della revisione). Il codice di recupero non
-      // dipende dall'ora.
-      s.orologio.imposta(new Date(Date.now() - 2000));
       const { cookie: sfida } = await primoPasso(s, op.email, op.password);
       const r = await s.chiedi('POST', '/api/accesso/codice', {
         cookie: sfida,

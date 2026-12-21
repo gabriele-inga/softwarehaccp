@@ -328,6 +328,7 @@ describe('S-11, C-15: cambi delle credenziali', () => {
       const o = await nuovo();
       const altra = await entra(s, o);
       const attuale = await entra(s, o);
+      await s.app.avvisi.finiti();
       const emailPrima = s.email.length;
       const r = await s.chiedi('POST', url, { cookie: attuale, corpo: corpo(o) });
       expect(r.statusCode, url).toBeLessThan(300);

@@ -292,6 +292,31 @@ describe('S-56: ogni azione nel registro', () => {
   });
 });
 
+describe('S-56: identificativo della richiesta', () => {
+  it('nasce sul server: quello mandato dal client non entra nel registro né nella risposta (L-8)', async () => {
+    const op = await nuovoOperatore();
+    const scelto = `scelto-dal-client-${passwordProva().slice(-12)}`;
+    const da = await ultimoProgressivo(s);
+    const { risposta } = await primoPasso(s, op.email, 'password sbagliata di prova', {
+      intestazioni: { 'x-request-id': scelto },
+    });
+    const seconda = await primoPasso(s, op.email, 'password sbagliata di prova', {
+      intestazioni: { 'x-request-id': scelto },
+    });
+    await s.app.avvisi.finiti();
+    const righe = await s.admin<{ request_id: string | null }[]>`
+      select request_id from crm.registro
+      where progressivo > ${da} and azione like 'accesso.%' order by progressivo`;
+    const id = righe.map((r) => r.request_id);
+    expect(id.length).toBeGreaterThanOrEqual(2);
+    expect(id).not.toContain(scelto);
+    expect(new Set(id).size).toBeGreaterThanOrEqual(2);
+    expect(id).toContain(risposta.headers['x-request-id']);
+    expect(id).toContain(seconda.risposta.headers['x-request-id']);
+    expect(righeLog.join('\n')).not.toContain(scelto);
+  });
+});
+
 describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
   const IP_GUASTO = '203.0.113.250';
   beforeAll(async () => {
@@ -315,6 +340,7 @@ describe('S-57: registro non scrivibile ⇒ azione senza effetti', () => {
     const op = await nuovoOperatore();
     const { cookie: sfida } = await primoPasso(s, op.email, op.password);
     const codice = op.codice();
+    await s.app.avvisi.finiti();
     const emailPrima = s.email.length;
     const r = await s.chiedi('POST', '/api/accesso/codice', {
       ip: IP_GUASTO,

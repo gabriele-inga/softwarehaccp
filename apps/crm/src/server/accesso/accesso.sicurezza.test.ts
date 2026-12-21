@@ -394,7 +394,10 @@ describe('S-09: codici di recupero', () => {
     const [codice] = op.codiciRecupero;
     const a = await primoPasso(s, op.email, op.password);
     const b = await primoPasso(s2, op.email, op.password);
+    await s.app.avvisi.finiti();
+    await s2.app.avvisi.finiti();
     const emailPrima = s.email.length;
+    const emailPrima2 = s2.email.length;
     const esiti = await Promise.all([
       s.chiedi('POST', '/api/accesso/codice', {
         cookie: a.cookie,
@@ -415,7 +418,7 @@ describe('S-09: codici di recupero', () => {
     expect(r.statusCode).toBe(401);
     await s.app.avvisi.finiti();
     await s2.app.avvisi.finiti();
-    const avvisi = [...s.email.slice(emailPrima), ...s2.email].filter((m) =>
+    const avvisi = [...s.email.slice(emailPrima), ...s2.email.slice(emailPrima2)].filter((m) =>
       m.oggetto.includes('codice di recupero'),
     );
     expect(avvisi.length).toBeGreaterThanOrEqual(1);

@@ -52,6 +52,8 @@ const schemaConfermaORecupero = z.union([
 const schemaNuovoCodice = z.strictObject({ codice: codiceSeiCifre });
 
 const confermaErrata = () => new ErroreCrm(403, 'CONFERMA_ERRATA', 'Conferma non valida');
+const nienteDaConfermare = () =>
+  new ErroreCrm(409, 'NIENTE_DA_CONFERMARE', 'Nessun secondo fattore da confermare');
 
 type OperatoreAttivo = Operatore & { password_hash: string; totp_segreto: string };
 
@@ -154,7 +156,7 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
       if (r.sessioneChiusa) togliCookieSessione(reply);
       throw confermaErrata();
     }
-    d.avvisi.invia('password', { nome: r.operatore.nome });
+    d.avvisi.invia('password', { nome: r.operatore.nome, indirizzo: req.ip });
     return reply.code(204).send();
   });
 
@@ -177,7 +179,8 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
       segretoCifrato: cifra(d.config.chiaveSegreti, segreto, r.operatore.id),
       scadeIl: d.orologio().getTime() + ATTESA_NUOVO_FATTORE_MS,
     });
-    if ('codiceRecupero' in corpo) d.avvisi.invia('recupero', { nome: r.operatore.nome });
+    if ('codiceRecupero' in corpo)
+      d.avvisi.invia('recupero', { nome: r.operatore.nome, indirizzo: req.ip });
     return secondoFattoreNuovo(segreto, r.operatore.email);
   });
 
@@ -188,7 +191,7 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
     const attesa = inAttesa.get(s.id);
     if (!attesa || attesa.scadeIl <= adesso.getTime()) {
       inAttesa.delete(s.id);
-      throw new ErroreCrm(409, 'NIENTE_DA_CONFERMARE', 'Nessun secondo fattore da confermare');
+      throw nienteDaConfermare();
     }
     const operatore = await operatoreDellaSessione(s);
     const passo = verificaCodice(
@@ -207,12 +210,19 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
       throw confermaErrata();
     }
     const codici = nuoviCodiciRecupero();
-    await d.sql.begin(async (tx) => {
-      await tx`
+    const cambiato = await d.sql.begin(async (tx) => {
+      // Vale una volta sola (L-10): riesce solo se il segreto è ancora quello letto prima e non è
+      // già quello nuovo. Una seconda conferma insieme, o un azzeramento dal server, aspetta il
+      // blocco di riga e poi non trova più la condizione.
+      const r = await tx`
         update crm.operatore
         set totp_segreto = ${attesa.segretoCifrato}, totp_attivato_il = ${adesso},
             totp_ultimo_passo = ${passo}, aggiornato_il = ${adesso}
-        where id = ${operatore.id}`;
+        where id = ${operatore.id} and disattivato_il is null
+          and totp_segreto = ${operatore.totp_segreto}
+          and totp_segreto <> ${attesa.segretoCifrato}
+        returning id`;
+      if (r.length !== 1) return false;
       await sostituisciCodiciRecupero(tx, d, operatore.id, codici, adesso);
       const chiuse = await chiudiSessioniOperatore(
         tx,
@@ -227,9 +237,11 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
         operatoreId: operatore.id,
         dettagli: { altreSessioniChiuse: chiuse },
       });
+      return true;
     });
     inAttesa.delete(s.id);
-    d.avvisi.invia('secondo_fattore', { nome: operatore.nome });
+    if (!cambiato) throw nienteDaConfermare();
+    d.avvisi.invia('secondo_fattore', { nome: operatore.nome, indirizzo: req.ip });
     return { codiciRecupero: codici };
   });
 
@@ -256,7 +268,7 @@ export function rotteProfilo(app: FastifyInstance, d: Dipendenze): void {
       if (r.sessioneChiusa) togliCookieSessione(reply);
       throw confermaErrata();
     }
-    d.avvisi.invia('codici', { nome: r.operatore.nome });
+    d.avvisi.invia('codici', { nome: r.operatore.nome, indirizzo: req.ip });
     return { codiciRecupero: codici };
   });
 }

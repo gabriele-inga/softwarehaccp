@@ -112,7 +112,7 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
       }
       return esito;
     });
-    if (errore?.daAvvisare) d.avvisi.invia('blocco', { nome: operatore?.nome });
+    if (errore?.daAvvisare) d.avvisi.invia('blocco', { nome: operatore?.nome, indirizzo: req.ip });
 
     void reply.setCookie(COOKIE_SFIDA, valore, OPZIONI_COOKIE);
     return reply.code(200).send({ prossimoPasso: 'codice' });
@@ -218,14 +218,19 @@ export function rotteAccesso(app: FastifyInstance, d: Dipendenze): void {
       throw credenzialiNonValide();
     }
     if (esito.tipo === 'sbagliato') {
-      if (esito.errore?.daAvvisare) d.avvisi.invia('blocco', { nome: esito.nome });
+      if (esito.errore?.daAvvisare)
+        d.avvisi.invia('blocco', { nome: esito.nome, indirizzo: req.ip });
       throw credenzialiNonValide();
     }
 
     void reply.clearCookie(COOKIE_SFIDA, OPZIONI_COOKIE);
     mettiCookieSessione(reply, esito.token);
-    d.avvisi.invia('accesso', { nome: esito.nome, sessioneId: esito.sessioneId });
-    if (esito.conRecupero) d.avvisi.invia('recupero', { nome: esito.nome });
+    d.avvisi.invia('accesso', {
+      nome: esito.nome,
+      sessioneId: esito.sessioneId,
+      indirizzo: req.ip,
+    });
+    if (esito.conRecupero) d.avvisi.invia('recupero', { nome: esito.nome, indirizzo: req.ip });
     return reply.code(204).send();
   });
 }

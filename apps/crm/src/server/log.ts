@@ -4,22 +4,17 @@
  * traccia con le email mascherate.
  */
 import { randomUUID } from 'node:crypto';
-import type { IncomingMessage } from 'node:http';
 import { mascheraDatiPersonali } from '@haccp/shared';
-import type { FastifyServerOptions } from 'fastify';
-
-const REQUEST_ID_VALIDO = /^[A-Za-z0-9._-]{8,64}$/;
+import { LogController, type FastifyServerOptions } from 'fastify';
 
 export function opzioniLog(
   livello: string,
   destinazione?: { write(riga: string): void },
 ): FastifyServerOptions {
   return {
-    genReqId: (req: IncomingMessage) => {
-      const h = req.headers['x-request-id'];
-      return typeof h === 'string' && REQUEST_ID_VALIDO.test(h) ? h : randomUUID();
-    },
-    requestIdLogLabel: 'requestId',
+    // Sempre generato qui: finisce nel registro e chi chiama non deve poterlo scegliere (L-8).
+    genReqId: () => randomUUID(),
+    logController: new LogController({ requestIdLogLabel: 'requestId' }),
     logger: {
       level: livello,
       redact: {

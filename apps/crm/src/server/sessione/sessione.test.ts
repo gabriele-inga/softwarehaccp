@@ -1,15 +1,18 @@
 /** F-343: sessioni sul server, scadenze e uscite (S-13…S-19, C-1). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  cookieDa,
   creaOperatoreAttivato,
   creaServizioProva,
   entra,
+  primoPasso,
   registroDopo,
   ultimoProgressivo,
   type OperatoreProva,
   type ServizioProva,
 } from '../prova/aiuti.js';
 import { sha256 } from '../cripto.js';
+import { COOKIE_SESSIONE } from '../sessioni.js';
 
 let s: ServizioProva;
 let op: OperatoreProva;
@@ -39,6 +42,7 @@ describe('sessione', () => {
       riepilogoCalcolatoIl: null,
       riepilogoVecchio: true,
       avvisoAccessoFallito: false,
+      codiciRecuperoRimasti: 10,
     });
   });
 
@@ -159,5 +163,53 @@ describe('sessione', () => {
       'sospeso',
       'disdetto',
     ]);
+  });
+
+  it('codici di recupero rimasti: solo il numero, solo i propri e solo con sessione (P-002)', async () => {
+    const o = await creaOperatoreAttivato(s);
+    const altro = await creaOperatoreAttivato(s);
+    const rimasti = async (cookie: string) => {
+      const r = await s.chiedi('GET', '/api/sessione', { cookie });
+      for (const c of o.codiciRecupero) expect(r.body).not.toContain(c);
+      return r.json<{ codiciRecuperoRimasti: number }>().codiciRecuperoRimasti;
+    };
+    const { cookie: sfida } = await primoPasso(s, o.email, o.password);
+    const r = await s.chiedi('POST', '/api/accesso/codice', {
+      cookie: sfida,
+      corpo: { codiceRecupero: o.codiciRecupero[0] },
+    });
+    const cookie = `${COOKIE_SESSIONE}=${cookieDa(r, COOKIE_SESSIONE) ?? ''}`;
+    expect(await rimasti(cookie)).toBe(9);
+    expect(await rimasti(await entra(s, altro))).toBe(10);
+    const nuovi = await s.chiedi('POST', '/api/profilo/codici-recupero', {
+      cookie,
+      corpo: { passwordAttuale: o.password, codice: o.codice() },
+    });
+    expect(nuovi.statusCode).toBe(200);
+    expect(await rimasti(cookie)).toBe(10);
+    await s.admin`update crm.codice_recupero set usato_il = now() where operatore_id = ${o.id}`;
+    expect(await rimasti(cookie)).toBe(0);
+    expect((await s.chiedi('GET', '/api/sessione')).body).not.toContain('codiciRecupero');
+  });
+
+  it('avviso di accesso non partito: si vede anche con gli orologi sfasati (L-7)', async () => {
+    const guasto = await creaServizioProva({
+      env: { CRM_LIMITE_ACCESSI_INDIRIZZO: '300' },
+      app: { postino: () => Promise.reject(new Error('SMTP fermo')) },
+    });
+    try {
+      const o = await creaOperatoreAttivato(guasto);
+      const avviso = async (cookie: string) =>
+        (await guasto.chiedi('GET', '/api/sessione', { cookie })).json<{
+          avvisoAccessoFallito: boolean;
+        }>().avvisoAccessoFallito;
+      // Il servizio è un'ora avanti rispetto al database, che data le righe del registro.
+      guasto.orologio.avanza(60 * MINUTO);
+      const cookie = await entra(guasto, o);
+      await guasto.app.avvisi.finiti();
+      expect(await avviso(cookie)).toBe(true);
+    } finally {
+      await guasto.chiudi();
+    }
   });
 });

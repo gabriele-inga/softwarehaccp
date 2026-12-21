@@ -224,7 +224,7 @@ export function rotteAttivazione(app: FastifyInstance, d: Dipendenze): void {
     if (esito.tipo === 'non_valido') return rifiuta(req, 'prepara');
     if (esito.tipo === 'conferma_errata') throw confermaErrata();
     if (esito.tipo === 'finito') {
-      d.avvisi.invia('password', { nome: operatore.nome });
+      d.avvisi.invia('password', { nome: operatore.nome, indirizzo: req.ip });
       return { secondoFattore: null };
     }
     return { secondoFattore: secondoFattoreNuovo(esito.segreto, operatore.email) };
@@ -306,6 +306,7 @@ export function rotteAttivazione(app: FastifyInstance, d: Dipendenze): void {
     if (esito.tipo === 'codice_errato') throw confermaErrata();
     d.avvisi.invia(esito.scopo === 'attivazione' ? 'attivazione' : 'secondo_fattore', {
       nome: esito.nome,
+      indirizzo: req.ip,
     });
     return { codiciRecupero: esito.codici };
   });

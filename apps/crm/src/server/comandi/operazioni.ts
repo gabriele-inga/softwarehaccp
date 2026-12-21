@@ -6,6 +6,7 @@
  * password: solo il collegamento, che chi lancia il comando legge sullo schermo.
  */
 import { crm } from '@haccp/db';
+import { userInfo } from 'node:os';
 import type postgres from 'postgres';
 import { normalizzaEmail } from '../accesso/blocco.js';
 import { sha256, tokenCasuale } from '../cripto.js';
@@ -21,7 +22,10 @@ export interface ContestoComando {
   sql: postgres.Sql;
   /** Origine del CRM: serve solo a comporre il collegamento. */
   origine: string;
-  /** Utente del sistema operativo che ha lanciato il comando: va nel registro. */
+  /**
+   * Chi dice di aver lanciato il comando. Viene da `SUDO_USER`, una variabile d'ambiente che chi
+   * lancia può impostare a mano: è un'indicazione, non una prova (vedi `utenteDelProcesso`).
+   */
   lanciatoDa: string;
   adesso?: () => Date;
 }
@@ -62,19 +66,44 @@ async function trova(tx: Tx, email: string): Promise<RigaOperatore> {
   return o;
 }
 
+/**
+ * Utente con cui gira davvero il processo, chiesto al sistema operativo e non all'ambiente (L-9).
+ * Limite: dice sotto quale utente gira il comando, non quale persona l'ha lanciato. Con `sudo` è
+ * root e con `systemd-run` è l'utente dei comandi, uguale per tutti. Chi è stato si ricava dal
+ * log di sudo del server, che sta fuori dal CRM.
+ */
+export function utenteDelProcesso(): { processoUid: number | null; processoUtente: string | null } {
+  const processoUid = process.getuid?.() ?? null;
+  try {
+    return { processoUid, processoUtente: userInfo().username.slice(0, 64) };
+  } catch {
+    return { processoUid, processoUtente: null }; // uid senza un nome nel sistema
+  }
+}
+
 function scrivi(
-  tx: Tx,
+  tx: Tx | postgres.Sql,
   c: ContestoComando,
   azione: string,
   operatoreId: string | null,
   dettagli: Record<string, postgres.JSONValue> = {},
+  esito: crm.EsitoRegistroCrm = 'ok',
 ): Promise<number> {
   return crm.scriviRegistroCrm(tx, {
     attore: 'comando',
     azione,
+    esito,
     operatoreId,
-    dettagli: { ...dettagli, lanciatoDa: c.lanciatoDa.slice(0, 64) },
+    dettagli: { ...dettagli, lanciatoDa: c.lanciatoDa.slice(0, 64), ...utenteDelProcesso() },
   });
+}
+
+/**
+ * Riga di un comando non riuscito dopo il collegamento (S-61, L-15): la transazione del comando è
+ * già annullata, quindi sta da sola. Solo il nome del comando: né argomenti, né email, né motivo.
+ */
+export async function registraComandoFallito(c: ContestoComando, comando: string): Promise<void> {
+  await scrivi(c.sql, c, 'comando.fallito', null, { comando }, 'errore');
 }
 
 async function chiudiSessioni(tx: Tx, operatoreId: string | null, adesso: Date): Promise<number> {

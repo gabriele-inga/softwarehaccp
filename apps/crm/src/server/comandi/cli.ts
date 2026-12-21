@@ -7,7 +7,6 @@
  * - Il collegamento va solo sull'uscita del comando, una volta; mai nei log.
  */
 import { crm } from '@haccp/db';
-import { userInfo } from 'node:os';
 import { Avvisi, postinoSmtp, type Postino, type TipoAvviso } from '../avvisi.js';
 import { Limitatore } from '../limiti.js';
 import {
@@ -17,9 +16,11 @@ import {
   creaOperatore,
   disattivaOperatore,
   ErroreComando,
+  registraComandoFallito,
   MASSIMO_OPERATORI_PREDEFINITO,
   sblocca,
   ultimiAccessi,
+  utenteDelProcesso,
   verificaRegistro,
   type ContestoComando,
   type EsitoCollegamento,
@@ -166,6 +167,8 @@ export async function eseguiComando(
   const env = o.env ?? process.env;
   const definizione: DefinizioneComando = COMANDI[nome];
   let sql: ReturnType<typeof crm.creaConnessioneCrm> | null = null;
+  /** Pieno solo dopo aver verificato di essere collegati come `crm_ops`. */
+  let contesto: ContestoComando | null = null;
   try {
     const arg = leggiArgomenti(definizione, argv);
     const urlDb = env.CRM_OPS_DATABASE_URL?.trim();
@@ -191,9 +194,12 @@ export async function eseguiComando(
     const c: ContestoComando = {
       sql,
       origine,
-      lanciatoDa: env.SUDO_USER?.trim() || userInfo().username,
+      // `SUDO_USER` si può impostare a mano: è solo un'indicazione. Nella stessa riga di registro
+      // c'è anche l'utente vero del processo (L-9).
+      lanciatoDa: env.SUDO_USER?.trim() || (utenteDelProcesso().processoUtente ?? 'sconosciuto'),
       ...(o.adesso ? { adesso: o.adesso } : {}),
     };
+    contesto = c;
     const destinatari = (env.CRM_AVVISI_EMAIL ?? '')
       .split(',')
       .map((e) => e.trim())
@@ -291,6 +297,8 @@ export async function eseguiComando(
     await avvisi.finiti();
     return 0;
   } catch (e) {
+    // Se nemmeno questa riga si può scrivere, il comando fallisce comunque allo stesso modo.
+    if (contesto) await registraComandoFallito(contesto, nome).catch(() => undefined);
     // Mai l'errore grezzo: potrebbe contenere l'indirizzo del database.
     io.scrivi(
       e instanceof ErroreComando ? `Errore: ${e.message}` : 'Errore: comando non riuscito.',

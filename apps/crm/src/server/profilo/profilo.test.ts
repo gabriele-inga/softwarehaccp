@@ -6,6 +6,8 @@ import {
   entra,
   passwordProva,
   primoPasso,
+  registroDopo,
+  ultimoProgressivo,
   type ServizioProva,
 } from '../prova/aiuti.js';
 import { codiceIn } from '../totp.js';
@@ -111,6 +113,70 @@ describe('profilo', () => {
     await expect(
       entra(s, { ...op, codice: () => codiceIn(nuovo.chiave, s.orologio()) }),
     ).resolves.toMatch(/^__Host-/);
+  });
+
+  it('due conferme insieme con lo stesso codice: una sola riesce (L-10)', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const cookie = await entra(s, op);
+    const p = await s.chiedi('POST', '/api/profilo/secondo-fattore/prepara', {
+      cookie,
+      corpo: { passwordAttuale: op.password, codice: op.codice() },
+    });
+    const { chiave } = p.json<{ chiave: string }>();
+    const da = await ultimoProgressivo(s);
+    const corpo = { codice: codiceIn(chiave, s.orologio()) };
+    const risposte = await Promise.all(
+      [1, 2, 3].map(() =>
+        s.chiedi('POST', '/api/profilo/secondo-fattore/conferma', { cookie, corpo }),
+      ),
+    );
+    expect(risposte.map((r) => r.statusCode).sort()).toEqual([200, 409, 409]);
+    const cambi = (await registroDopo(s, da)).filter(
+      (r) => r.azione === 'profilo.secondo_fattore_cambiato',
+    );
+    expect(cambi).toHaveLength(1);
+    // I codici mostrati a chi è riuscito sono quelli che valgono davvero.
+    const vinta = risposte.find((r) => r.statusCode === 200);
+    const { cookie: sfida } = await primoPasso(s, op.email, op.password);
+    const a = await s.chiedi('POST', '/api/accesso/codice', {
+      cookie: sfida,
+      corpo: { codiceRecupero: vinta?.json<{ codiciRecupero: string[] }>().codiciRecupero[0] },
+    });
+    expect(a.statusCode).toBe(204);
+  });
+
+  it('secondo fattore azzerato dal server durante la conferma: l’azzeramento resta (L-10)', async () => {
+    const op = await creaOperatoreAttivato(s);
+    const cookie = await entra(s, op);
+    const p = await s.chiedi('POST', '/api/profilo/secondo-fattore/prepara', {
+      cookie,
+      corpo: { passwordAttuale: op.password, codice: op.codice() },
+    });
+    const { chiave } = p.json<{ chiave: string }>();
+    // Il comando tiene bloccata la riga dell'operatore; la conferma arriva intanto e aspetta.
+    let conferma: ReturnType<ServizioProva['chiedi']> | undefined;
+    await s.admin.begin(async (tx) => {
+      await tx`
+        update crm.operatore set totp_segreto = null, totp_attivato_il = null,
+          totp_ultimo_passo = null where id = ${op.id}`;
+      conferma = s.chiedi('POST', '/api/profilo/secondo-fattore/conferma', {
+        cookie,
+        corpo: { codice: codiceIn(chiave, s.orologio()) },
+      });
+      void conferma.then(() => undefined);
+      // Finché la conferma non è in attesa del blocco, l'azzeramento non si conclude.
+      for (let i = 0; i < 200; i++) {
+        const [b] = await tx<{ n: number }[]>`
+          select count(*)::int as n from pg_catalog.pg_locks where not granted`;
+        if ((b?.n ?? 0) > 0) return;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      throw new Error('la conferma non è mai arrivata al blocco');
+    });
+    expect((await conferma)?.statusCode).toBe(409);
+    const [o] = await s.admin<{ totp_segreto: string | null }[]>`
+      select totp_segreto from crm.operatore where id = ${op.id}`;
+    expect(o?.totp_segreto).toBeNull();
   });
 
   it('password nuova troppo corta o uguale: 400', async () => {

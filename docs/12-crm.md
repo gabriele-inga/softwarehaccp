@@ -302,7 +302,7 @@ Come `audit_accessi` (migrazione `0009`): un trigger `BEFORE INSERT` prende un l
 
 Gli accessi degli operatori vanno **solo qui**, mai in `audit_accessi`.
 
-Ogni giorno, e a ogni verifica, il servizio del CRM (non il worker) ricalcola la catena e aggiunge la testa a un file fuori dal database, `CRM_ANCORE_DIR/registro.jsonl`, scrivibile solo dal suo utente e incluso nel backup (S-59).
+Ogni giorno, e a ogni verifica, il servizio del CRM (non il worker) ricalcola la catena e aggiunge la testa a un file fuori dal database, `CRM_ANCORE_DIR/registro.jsonl`, scrivibile solo dal suo utente, leggibile dal gruppo dei comandi e incluso nel backup (S-59). Se l'ancora manca o non si legge, la verifica lo dice e non dichiara riuscito il confronto.
 
 Regole su `dettagli` (S-60): mai password, codici, collegamenti, token, segreti; mai il testo di una nota o di un referente (solo id e nomi dei campi cambiati); per un accesso fallito mai il testo digitato come email, solo l'HMAC e se l'account esiste.
 
@@ -355,13 +355,18 @@ S = `SELECT`, I = `INSERT`, U = `UPDATE`, D = `DELETE`. Tra parentesi le sole co
 | `blocco_accesso` | S, I, U, D | S, D (sblocco) |
 | `registro` | S, I | S, I |
 | `registro_testa` | — | — |
-| `azienda_scheda`, `referente`, `nota`, `promemoria`, `riepilogo_azienda`, `calcolo` | S, I, U | — |
+| `azienda_scheda`, `riepilogo_azienda`, `calcolo` | S, I, U | — |
+| `nota` | S, I, U (`testo`, `tipo`, `modificata_il`, `eliminata_il`) | — |
+| `promemoria` | S, I, U (`titolo`, `scadenza`, `assegnatario_id`, `stato`, `completato_il`, `completato_da`, `nota_esito_id`) | — |
+| `referente` | S, I, U (`nome`, `ruolo`, `telefono`, `email`, `principale`, `aggiornato_il`, `eliminato_il`) | — |
 | `etichetta`, `azienda_etichetta`, `utilizzo_giornaliero` | S, I, U, D | — |
 | Funzioni `crm.registro_verifica()`, `crm.pulizia()` | `EXECUTE` | `EXECUTE` solo sulla verifica |
 
+Autore, azienda e data di creazione di note, promemoria e referenti non si cambiano nemmeno dal servizio.
+
 Conseguenza voluta (S-02): chi prende il controllo del servizio web **non può creare un operatore né un collegamento di attivazione**. Può sovrascrivere password e segreto di un operatore esistente: è il rischio residuo già scritto nel modello delle minacce, e lascia traccia e avviso.
 
-`crm.pulizia()` (`SECURITY DEFINER`) cancella sessioni chiuse, sfide e attivazioni scadute da più di 30 giorni; la chiama il calcolo orario. Il registro non si cancella mai.
+`crm.pulizia()` (`SECURITY DEFINER`) cancella sessioni, sfide e attivazioni **scadute** da più di 30 giorni (conta la scadenza, che il servizio non può spostare, non la chiusura); la chiama il calcolo orario. Il registro non si cancella mai.
 
 ### 3.6 Prove dei permessi
 
@@ -398,7 +403,7 @@ Nota sul primo passo: risponde allo stesso modo qualunque cosa riceva, quindi **
 
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/sessione` | sessione | — | `operatore` (`id`, `nome`), scadenze, `riepilogoCalcolatoIl`, `riepilogoVecchio` | — (eccezione motivata: è la richiesta di controllo della pagina) |
+| GET | `/api/sessione` | sessione | — | `operatore` (`id`, `nome`), scadenze, `codiciRecuperoRimasti` (solo il numero), `riepilogoCalcolatoIl`, `riepilogoVecchio` | — (eccezione motivata: è la richiesta di controllo della pagina) |
 | POST | `/api/uscita` | sessione | — | 204 | `accesso.uscita` |
 | POST | `/api/uscita-ovunque` | sessione | — | 204 | `sessioni.chiuse_tutte` |
 | GET | `/api/sessioni` | sessione | — | Le proprie sessioni: inizio, ultima attività, indirizzo, browser, quale è quella in uso | `sessioni.consultate` |
@@ -412,9 +417,11 @@ Nota sul primo passo: risponde allo stesso modo qualunque cosa riceva, quindi **
 
 ### Aziende
 
+La ricerca è una `POST` che non modifica nulla: il testo cercato può contenere dati di persone e così non finisce in indirizzi, log o registro. Ignora maiuscole e accenti e guarda nome, partita IVA e comuni.
+
 | Metodo | Percorso | Permesso | Ingresso | Uscita | Nel registro |
 |---|---|---|---|---|---|
-| GET | `/api/aziende` | sessione | `cerca`, `stato`, `piano`, `indicatore`, `statoCommerciale`, `etichetta`, `vista` (`in_scadenza`, `da_richiamare`), `ordina` e `direzione` (da elenco chiuso), `pagina`, `perPagina` (massimo 100) | Righe del riepilogo con dati commerciali ed etichette, `totale`, `calcolatoIl`, `riepilogoVecchio` | `elenco.consultato` (filtri, numero di righe) |
+| POST | `/api/aziende/cerca` | sessione, sola lettura | `cerca` (massimo 100 caratteri), `stato`, `piano`, `indicatore`, `statoCommerciale`, `etichetta`, `vista` (`in_scadenza`, `da_richiamare`), `ordina` (`nome`, `iscrizione`, `ultimo_accesso`, `indicatore`, `fine_prova`) e `direzione`, `pagina`, `perPagina` (massimo 100) | `aziende` (riepilogo, dati commerciali, etichette), `totale`, `conteggi` delle tre viste, `oggi` (giorno di Roma), `calcolatoIl`, `riepilogoVecchio` | `elenco.consultato` (filtri, numero di righe, se c'era una ricerca: mai il testo) |
 | POST | `/api/aziende/esporta` | sessione + conferma | Gli stessi filtri, `codice` | CSV con `Content-Disposition: attachment` e nome fisso; celle protette dalle formule; solo le colonne dell'elenco approvato | `elenco.esportato` (filtri, righe, colonne, SHA-256 del file) |
 | GET | `/api/aziende/:id` | sessione | — | Anagrafica, sedi, riepilogo, passi di avvio, dati commerciali, referenti, etichette | `azienda.aperta` |
 | GET | `/api/aziende/:id/utilizzo` | sessione | `periodo` (7, 30, 90, 365) | Operazioni per modulo; per settimana nelle ultime 12; utenti attivi per settimana | `azienda.utilizzo_consultato` |
@@ -682,7 +689,7 @@ Con il tunnel **tutte** le richieste arrivano da `127.0.0.1`: i due titolari e l
 
 ### 6.8 Email di avviso (S-22, S-69)
 
-A **tutti** gli indirizzi di `CRM_AVVISI_EMAIL`, a ogni: accesso riuscito, blocco (uno per account e per finestra), uso di un codice di recupero, cambio di password, secondo fattore o codici, comando sul server. Solo testo: chi (il nome), quando (ora di Roma), che cosa. Nessun collegamento, nessun segreto, nessun dato dei clienti, nessun indirizzo del CRM. L'indirizzo di provenienza si scrive solo se non è locale.
+A **tutti** gli indirizzi di `CRM_AVVISI_EMAIL`, a ogni: accesso riuscito, blocco (uno per account e per finestra), uso di un codice di recupero, cambio di password, secondo fattore o codici, comando sul server. Solo testo: chi (il nome), quando (ora di Roma), che cosa. Nessun collegamento, nessun segreto, nessun dato dei clienti, nessun indirizzo del CRM. L'indirizzo di provenienza si scrive solo se non è locale, ed è quello della connessione: le intestazioni inoltrate non contano finché non si configura un proxy fidato. Con il CRM dietro un sito pubblico sulla stessa macchina va quindi configurato, altrimenti ogni accesso risulta locale.
 
 Invio diretto dal CRM con `nodemailer` e la sua configurazione SMTP: la coda del programma è nello schema `pgboss`, dove `crm_app` non ha permessi. L'invio parte dopo la risposta, con 3 tentativi; l'esito va nel registro (`avviso.inviato`, `avviso.fallito`). Se l'email non parte l'accesso riesce comunque, e la pagina lo mostra (D-4 di la revisione di sicurezza: d'accordo, altrimenti un guasto dell'email chiude fuori entrambi).
 
@@ -715,7 +722,7 @@ In `apps/crm/scripts/`. Due gruppi, con utenti e ruoli diversi.
 | `crm:password-azzera --email` | come sopra | Toglie la password, chiude le sessioni, crea il collegamento | Il collegamento |
 | `crm:secondo-fattore-azzera --email` | come sopra | Toglie segreto e codici, chiude le sessioni, crea il collegamento | Il collegamento |
 | `crm:sessioni-chiudi [--email … \| --tutte]` | come sopra | Chiude le sessioni aperte | Quante |
-| `crm:sblocca --email` | come sopra | Toglie il blocco per troppi errori | Conferma |
+| `crm:sblocca` | come sopra | Toglie tutti i blocchi per troppi errori | Conferma |
 | `crm:accessi [--limite 100]` | come sopra | Ultimi accessi riusciti e falliti, dal registro | Data, esito, operatore |
 | `crm:registro-verifica` | come sopra | Ricalcola la catena e la confronta con l'ultima ancora | Esito |
 | `crm:riepiloghi-ricalcola` | `haccp-crm`, `crm_app`, `crm.env` | Rifà subito il calcolo dei riepiloghi | `calcolato_il` |
@@ -724,7 +731,9 @@ Regole per tutti:
 
 - si lanciano con `systemd-run` come gli `ops:*` attuali, da chi ha `sudo`; `crm-ops.env` è leggibile solo da root e **non** dall'utente del servizio;
 - chiedono di digitare una conferma; non accettano e non stampano password; un argomento che sembra un segreto è rifiutato; il collegamento va solo sullo schermo, mai nei log del sistema;
-- scrivono nel registro (`attore = 'comando'`, con l'utente del sistema operativo che li ha lanciati) **nella stessa transazione** dell'effetto: se il registro non si può scrivere, non fanno nulla;
+- scrivono nel registro (`attore = 'comando'`, con l'utente del processo chiesto al sistema operativo e il nome in `SUDO_USER`) **nella stessa transazione** dell'effetto: se il registro non si può scrivere, non fanno nulla. Un comando che fallisce dopo essersi collegato lascia la riga `comando.fallito`, senza argomenti; gli errori precedenti (argomenti sbagliati, ruolo sbagliato) si vedono solo sullo schermo;
+- `SUDO_USER` può essere impostato da chi lancia il comando: il registro del CRM dice sotto quale utente ha girato, mentre per sapere **chi** l'ha lanciato fa fede il log di `sudo` del server;
+- `crm:riepiloghi-ricalcola` usa `crm_app`, che nel registro non può scrivere come `comando`: la sua riga ha `attore = 'sistema'` e `origine: comando` nei dettagli;
 - creazioni e azzeramenti chiudono le sessioni dell'operatore e mandano l'avviso a tutti.
 
 ---
@@ -740,7 +749,7 @@ Regole per tutti:
 | Servizio | `haccp-crm.service`: `After=haccp-migra.service postgresql.service`, `Wants=haccp-migra.service`. Il programma non dipende dal CRM: se il CRM è fermo, api e worker funzionano |
 | Protezioni systemd | Le stesse degli altri servizi (`NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`), più `ReadWritePaths=/var/lib/haccp-crm`, `CapabilityBoundingSet=` vuoto, `RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX`, `SystemCallFilter=@system-service`, `MemoryMax=512M` |
 | Indirizzo | `127.0.0.1:3200`. La configurazione rifiuta l'avvio con un indirizzo non locale (S-64) |
-| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/web`, dati in `/var/lib/haccp-crm/ancore` (solo `haccp-crm`) |
+| File | Codice in `/opt/haccp/corrente/crm`, pagine costruite in `/opt/haccp/corrente/crm/web`, dati in `/var/lib/haccp-crm/ancore` (`haccp-crm:haccp-crm-ops`, cartella `750`, file `640`: i comandi leggono e non scrivono) |
 | **Caddy** | **Invariato.** Il `Caddyfile` non nomina il CRM né la sua porta (S-65). La pagina la serve il servizio stesso |
 | **Firewall** | **Invariato**: SSH, 80, 443 |
 | Ora del server | Il TOTP vuole l'orologio giusto: `prova.sh` e `infra/README.md` controllano che la sincronizzazione dell'ora sia attiva |
@@ -769,7 +778,7 @@ Nel repository solo esempi con segnaposto: `infra/vps/crm.env.example` e `infra/
 | `CRM_ANCORE_DIR` | Teste del registro |
 | `CRM_LIMITE_ACCESSI_INDIRIZZO` | Facoltativa, tra 10 e 300 (vedi 6.6) |
 
-`crm-ops.env`: `CRM_OPS_DATABASE_URL` (ruolo `crm_ops`), `CRM_URL_PUBBLICO`, `SMTP_URL`, `EMAIL_MITTENTE`, `CRM_AVVISI_EMAIL`, `CRM_MAX_OPERATORI=2`. **Non** contiene `CRM_CHIAVE_SEGRETI` né `CRM_SEGRETO`: i comandi non ne hanno bisogno.
+`crm-ops.env`: `CRM_OPS_DATABASE_URL` (ruolo `crm_ops`), `CRM_URL_PUBBLICO`, `SMTP_URL`, `EMAIL_MITTENTE`, `CRM_AVVISI_EMAIL`, `CRM_ANCORE_DIR` (sola lettura), `CRM_MAX_OPERATORI=2`. **Non** contiene `CRM_CHIAVE_SEGRETI` né `CRM_SEGRETO`: i comandi non ne hanno bisogno.
 
 Regole della configurazione (S-67, S-71): una variabile sconosciuta che inizia con `CRM_` ferma l'avvio; in produzione fermano l'avvio i valori segnaposto (`DA_COMPILARE`), i segreti sotto i 32 caratteri, l'origine mancante. L'errore dice il nome della variabile, mai il valore. **Non esiste nessuna variabile che crea account, spegne il secondo fattore, i limiti o i controlli di origine.**
 

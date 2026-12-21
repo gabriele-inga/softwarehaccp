@@ -1,4 +1,6 @@
 /** F-343: comandi sul server (S-02, S-61, S-62). */
+import { randomBytes } from 'node:crypto';
+import { userInfo } from 'node:os';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   creaOperatoreAttivato,
@@ -7,9 +9,10 @@ import {
   entra,
   registroDopo,
   ultimoProgressivo,
+  urlAdminDbProva,
   type ServizioProva,
 } from '../prova/aiuti.js';
-import { COMANDI, eseguiComando, leggiArgomenti } from './cli.js';
+import { COMANDI, eseguiComando, leggiArgomenti, PAROLA_DI_CONFERMA } from './cli.js';
 import {
   azzeraPassword,
   azzeraSecondoFattore,
@@ -90,6 +93,17 @@ describe('operazioni come crm_ops', () => {
     expect(JSON.stringify(righe)).not.toContain(e.collegamento.split('#')[1]);
   });
 
+  it('accanto a chi dice di aver lanciato il comando c’è l’utente vero del processo (L-9)', async () => {
+    const da = await ultimoProgressivo(s);
+    await sblocca({ ...s.comando, lanciatoDa: 'nome-inventato' });
+    const riga = (await registroDopo(s, da)).find((r) => r.azione === 'comando.blocchi_tolti');
+    expect(riga?.dettagli).toMatchObject({
+      lanciatoDa: 'nome-inventato',
+      processoUid: process.getuid?.(),
+      processoUtente: userInfo().username,
+    });
+  });
+
   it('rispetta il numero massimo di operatori', async () => {
     const [n] = await s.admin<{ n: number }[]>`
       select count(*)::int as n from crm.operatore where disattivato_il is null`;
@@ -158,5 +172,47 @@ describe('operazioni come crm_ops', () => {
       'comando.accessi_consultati',
       'comando.registro_verificato',
     ]);
+  });
+});
+
+describe('comando fallito dopo il collegamento (L-15)', () => {
+  const credenziale = randomBytes(24).toString('hex');
+  const url = new URL(urlAdminDbProva());
+  url.username = 'crm_ops';
+  url.password = credenziale;
+  beforeAll(async () => {
+    await s.admin.unsafe(`alter role crm_ops with login password '${credenziale}'`);
+  });
+  afterAll(async () => {
+    await s.admin.unsafe('alter role crm_ops with nologin password null');
+  });
+
+  it('lascia una riga con esito errore, senza argomenti; l’uscita non cambia', async () => {
+    const email = emailProva('inesistente');
+    const righe: string[] = [];
+    const da = await ultimoProgressivo(s);
+    const codice = await eseguiComando('password-azzera', ['--email', email], {
+      env: { CRM_OPS_DATABASE_URL: url.toString(), SUDO_USER: 'chi-lancia' },
+      io: { scrivi: (r) => righe.push(r), leggiRiga: () => Promise.resolve(PAROLA_DI_CONFERMA) },
+      postino: null,
+    });
+    expect(codice).toBe(1);
+    expect(righe).toEqual(['Errore: Nessun operatore con questa email']);
+    const registro = await registroDopo(s, da);
+    expect(registro).toEqual([
+      expect.objectContaining({
+        attore: 'comando',
+        azione: 'comando.fallito',
+        esito: 'errore',
+        operatore_id: null,
+        dettagli: {
+          comando: 'password-azzera',
+          lanciatoDa: 'chi-lancia',
+          processoUid: process.getuid?.(),
+          processoUtente: userInfo().username,
+        },
+      }),
+    ]);
+    expect(JSON.stringify(registro)).not.toContain(email);
   });
 });

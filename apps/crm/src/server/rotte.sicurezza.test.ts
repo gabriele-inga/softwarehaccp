@@ -23,6 +23,7 @@ import {
   emailProva,
   entra,
   primoPasso,
+  registroDopo,
   ultimoProgressivo,
   type OperatoreProva,
   type ServizioProva,
@@ -207,6 +208,8 @@ describe('S-25: Origin, intestazione anti-CSRF e JSON su ogni modifica', () => {
     const sessione = await entra(s, op);
     const modifiche = rotte().filter((r) => MODIFICHE.has(r.metodo));
     expect(modifiche.length).toBeGreaterThan(5);
+    // L'avviso di un accesso precedente scrive la sua riga dopo la risposta: si aspetta.
+    await s.app.avvisi.finiti();
     const prima = await ultimoProgressivo(s);
     for (const r of modifiche) {
       for (const [nome, intestazioni] of Object.entries(varianti)) {
@@ -224,7 +227,8 @@ describe('S-25: Origin, intestazione anti-CSRF e JSON su ogni modifica', () => {
       }
     }
     // Respinte prima di arrivare alle rotte: nessuna riga di registro, nessuna sfida, nessun blocco.
-    expect(await ultimoProgressivo(s)).toBe(prima);
+    await s.app.avvisi.finiti();
+    expect(await registroDopo(s, prima)).toEqual([]);
     const r = await s.chiedi('GET', '/api/sessione', { cookie: sessione });
     expect(r.statusCode).toBe(200);
   });
@@ -251,6 +255,8 @@ describe('S-26: Host', () => {
       'localhost:3200',
       'crm.localhost.:3200',
     ];
+    // L'avviso di un accesso precedente scrive la sua riga dopo la risposta: si aspetta.
+    await s.app.avvisi.finiti();
     const prima = await ultimoProgressivo(s);
     for (const h of host) {
       for (const r of [...rotte(), { metodo: 'GET', percorso: '/' }]) {
@@ -261,7 +267,8 @@ describe('S-26: Host', () => {
         expect(risposta.statusCode, `${h} ${r.metodo} ${r.percorso}`).toBe(400);
       }
     }
-    expect(await ultimoProgressivo(s)).toBe(prima);
+    await s.app.avvisi.finiti();
+    expect(await registroDopo(s, prima)).toEqual([]);
   });
 });
 

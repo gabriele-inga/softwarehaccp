@@ -51,11 +51,21 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
     const [riepilogo] = await d.sql<{ calcolato_il: Date | null }[]>`
       select max(finito_il) as calcolato_il from crm.calcolo where esito = 'ok'`;
     const calcolatoIl = riepilogo?.calcolato_il ?? null;
-    // L'avviso dell'accesso non è partito? Lo dice la riga scritta nel registro dopo l'invio.
+    // L'avviso dell'accesso non è partito? Lo dice la riga scritta nel registro dopo l'invio. Si
+    // cerca dopo la riga dell'accesso per progressivo, non per ora: le righe hanno l'ora del
+    // database, la sessione quella del servizio, e i due orologi possono non coincidere (L-7).
     const [fallito] = await d.sql`
       select 1 from crm.registro
-      where il >= ${s.creatoIl} and azione = 'avviso.fallito'
-        and dettagli->>'sessione' = ${s.id} limit 1`;
+      where azione = 'avviso.fallito' and dettagli->>'sessione' = ${s.id}
+        and progressivo > (
+          select progressivo from crm.registro
+          where operatore_id = ${s.operatoreId} and azione = 'accesso.riuscito'
+            and dettagli->>'sessione' = ${s.id}
+          order by il desc limit 1)
+      limit 1`;
+    const [recupero] = await d.sql<{ rimasti: number }[]>`
+      select count(*)::int as rimasti from crm.codice_recupero
+      where operatore_id = ${s.operatoreId} and usato_il is null`;
     return {
       operatore: { id: s.operatoreId, nome: s.nome },
       scadenze: {
@@ -66,6 +76,8 @@ export function rotteSessione(app: FastifyInstance, d: Dipendenze): void {
       riepilogoVecchio:
         calcolatoIl === null || adesso.getTime() - calcolatoIl.getTime() > RIEPILOGO_VECCHIO_MS,
       avvisoAccessoFallito: fallito !== undefined,
+      // Solo quanti: i codici non si possono rileggere (P-002).
+      codiciRecuperoRimasti: recupero?.rimasti ?? 0,
     };
   });
 

@@ -1,10 +1,12 @@
 /**
  * F-343: email di avviso a tutti i titolari (docs/12-crm.md §6.8, S-22, S-69). Solo testo: chi,
- * quando (ora di Roma), che cosa. Nessun collegamento, segreto, indirizzo o dato dei clienti.
+ * quando (ora di Roma), che cosa, e da dove se l'indirizzo non è locale. Nessun collegamento,
+ * segreto, indirizzo del CRM o dato dei clienti.
  * L'invio parte dopo la risposta, con tre tentativi; l'esito va nel registro. Se l'email non
  * parte l'azione riesce comunque. Il CRM spedisce da sé: non usa la coda del programma.
  */
 import { crm } from '@haccp/db';
+import { BlockList, isIP } from 'node:net';
 import nodemailer from 'nodemailer';
 import { setTimeout as attendi } from 'node:timers/promises';
 import type postgres from 'postgres';
@@ -42,6 +44,11 @@ export type TipoAvviso = keyof typeof TIPI_AVVISO;
 export interface DatiAvviso {
   /** Nome dell'operatore (mai l'email). */
   nome?: string | undefined;
+  /**
+   * Indirizzo della connessione visto dal servizio (`req.ip`, con `trustProxy: false`): mai preso
+   * da un'intestazione. Finisce nel messaggio solo se non è locale.
+   */
+  indirizzo?: string | undefined;
   /** Per i comandi: quale comando. */
   cosa?: string | undefined;
   /** Sessione nata con l'accesso: serve alla pagina per dire che l'avviso non è partito. */
@@ -51,9 +58,27 @@ export interface DatiAvviso {
 const ora = (d: Date): string =>
   d.toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' });
 
+const LOCALI = new BlockList();
+LOCALI.addSubnet('127.0.0.0', 8, 'ipv4');
+LOCALI.addAddress('::1', 'ipv6');
+
+/**
+ * Indirizzo da scrivere nell'avviso, o `null` se non dice niente: locale (con il tunnel SSH lo è
+ * sempre) o non valido. Un IPv4 dentro un IPv6 (`::ffff:…`) si tratta e si scrive come IPv4.
+ */
+export function daDove(indirizzo: string | undefined): string | null {
+  if (!indirizzo) return null;
+  const ip = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(indirizzo)?.[1] ?? indirizzo;
+  const versione = isIP(ip);
+  if (versione === 0) return null;
+  return LOCALI.check(ip, versione === 4 ? 'ipv4' : 'ipv6') ? null : ip;
+}
+
 export function componi(tipo: TipoAvviso, dati: DatiAvviso, quando: Date, a: string[]): Messaggio {
   const righe = [`${TIPI_AVVISO[tipo]}.`, '', `Quando: ${ora(quando)} (ora di Roma)`];
   if (dati.nome) righe.push(`Chi: ${dati.nome}`);
+  const provenienza = daDove(dati.indirizzo);
+  if (provenienza) righe.push(`Da dove: ${provenienza}`);
   if (dati.cosa) righe.push(`Che cosa: ${dati.cosa}`);
   righe.push('', 'Se non sei stato tu, avvisa subito l’altro titolare.');
   return { a, oggetto: TIPI_AVVISO[tipo], testo: righe.join('\n') };
