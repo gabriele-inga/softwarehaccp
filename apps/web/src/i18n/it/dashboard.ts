@@ -259,6 +259,7 @@ export const testiDashboard = {
       'Il registro risulta alterato dalla voce n. {{n}}: avvisa il supporto della piattaforma.',
     nessuna: 'Nessuna voce con questi filtri.',
     sistema: 'sistema',
+    piattaforma: 'veloCCP',
     numero: 'n. {{n}}',
     idEntita: 'Identificativo dell’elemento',
     motivo: 'Motivo',

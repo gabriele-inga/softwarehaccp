@@ -37,6 +37,9 @@ const dataOra = (iso: string) =>
     dateStyle: 'short',
     timeStyle: 'medium',
   });
+/** F-352: `piattaforma` siamo noi (stato, piano e funzioni incluse dell'azienda). */
+const chiSenzaUtente = (v: VoceAudit) =>
+  v.attore === 'piattaforma' ? ('piattaforma' as const) : ('sistema' as const);
 const json = (v: unknown) => JSON.stringify(v, null, 2);
 
 /** Una voce del registro: chi, quando e che cosa è cambiato, prima e dopo fianco a fianco. */
@@ -48,7 +51,7 @@ function DettaglioVoce({ v, onChiudi }: { v: VoceAudit; onChiudi: () => void }) 
       aperto
       larghezza="larga"
       titolo={t('dettaglio', { n: v.progressivo })}
-      descrizione={[dataOra(v.il), v.utente?.nome ?? t('sistema')].join(' · ')}
+      descrizione={[dataOra(v.il), v.utente?.nome ?? t(chiSenzaUtente(v))].join(' · ')}
       testi={testi}
       onChiudi={onChiudi}
     >
@@ -113,7 +116,7 @@ export function PaginaAudit() {
   const attivi = Object.values(filtri).filter(Boolean).length;
   const nomeDi = (v: VoceAudit) =>
     t('apriVoce', { n: v.progressivo, azione: v.azione, entita: v.entitaTipo });
-  const chi = (v: VoceAudit) => v.utente?.nome ?? t('sistema');
+  const chi = (v: VoceAudit) => v.utente?.nome ?? t(chiSenzaUtente(v));
   /** Filtro di testo: vale quando si esce dal campo o con Invio, non a ogni lettera. */
   const testo = (k: 'azione' | 'entitaTipo') => ({
     defaultValue: filtri[k] ?? '',

@@ -31,7 +31,7 @@ type Riga = Awaited<ReturnType<typeof elencoAudit>>[number];
 const pubblica = (r: Riga): VoceAudit => ({
   progressivo: r.riga.progressivo,
   il: r.riga.il.toISOString(),
-  attore: r.riga.attore === 'sistema' ? 'sistema' : 'utente',
+  attore: r.riga.attore === 'sistema' || r.riga.attore === 'piattaforma' ? r.riga.attore : 'utente',
   utente: r.riga.utenteId
     ? {
         id: r.riga.utenteId,

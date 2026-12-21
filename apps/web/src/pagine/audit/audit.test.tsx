@@ -82,6 +82,17 @@ const voce = (n: number, azione = 'modifica') => ({
   dopo: { telefono: '0123' },
   motivo: null,
 });
+/** F-352: un cambio fatto da noi, dal CRM interno. */
+const nostra = {
+  ...voce(4, 'cambia_stato'),
+  attore: 'piattaforma',
+  utente: null,
+  entitaTipo: 'azienda',
+  sedeId: null,
+  prima: { stato: 'attivo' },
+  dopo: { stato: 'sospeso' },
+  motivo: "Sospensione dell'account",
+};
 let richieste: string[] = [];
 function rispondi(livello = 'lettura') {
   const ctx = {
@@ -99,6 +110,7 @@ function rispondi(livello = 'lettura') {
       'GET /audit': () => json({ voci: [voce(3), voce(2)], cursore: 2 }),
       'GET /audit?cursore=2': () => json({ voci: [voce(1, 'crea')], cursore: null }),
       'GET /audit?azione=crea': () => json({ voci: [voce(1, 'crea')], cursore: null }),
+      'GET /audit?azione=cambia_stato': () => json({ voci: [nostra], cursore: null }),
       'GET /audit/verifica': () =>
         json({ valida: true, righe: 3, primoAnelloRotto: null, motivo: null }),
     };
@@ -144,5 +156,23 @@ describe('registro delle attività', () => {
     expect(screen.getByRole('button', { name: 'Scarica in CSV' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Verifica l’integrità del registro' }));
     expect(await screen.findByText('Registro integro: 3 voci verificate.')).toBeDefined();
+  });
+
+  it('F-352: un cambio nostro porta il nome del servizio, non «sistema»', async () => {
+    rispondi();
+    await apriPagina(`/t/${T}/audit`);
+    await screen.findByText(/n\. 3/);
+    fireEvent.click(screen.getByRole('button', { name: 'Filtri' }));
+    const azione = screen.getByLabelText('Azione');
+    fireEvent.change(azione, { target: { value: 'cambia_stato' } });
+    fireEvent.blur(azione);
+    expect((await screen.findAllByText(/veloCCP/)).length).toBeGreaterThan(0);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Apri la voce n. 4: cambia_stato · azienda' }),
+    );
+    const dettaglio = screen.getByRole('dialog', { name: 'Voce n. 4' });
+    expect(within(dettaglio).getByText(/· veloCCP$/)).toBeDefined();
+    expect(within(dettaglio).getByText("Sospensione dell'account")).toBeDefined();
+    expect(within(dettaglio).queryByText(/sistema/)).toBeNull();
   });
 });

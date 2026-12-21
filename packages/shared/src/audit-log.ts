@@ -18,7 +18,8 @@ export const schemaVoceAudit = z
   .object({
     progressivo: z.number().int(),
     il: z.iso.datetime({ offset: true }),
-    attore: z.enum(['utente', 'sistema']),
+    /** `piattaforma`: noi, dal CRM interno (F-352). */
+    attore: z.enum(['utente', 'sistema', 'piattaforma']),
     utente: z.object({ id: z.uuid(), nome: z.string() }).nullable(),
     azione: z.string(),
     entitaTipo: z.string(),

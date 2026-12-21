@@ -726,7 +726,10 @@ export const auditLog = pgTable(
     sedeId: uuid('sede_id'),
     il: timestamp('il', { withTimezone: true }).notNull().defaultNow(),
     utenteId: uuid('utente_id').references(() => utente.id),
-    /** Chi ha agito: `utente` (con `utente_id`) o `sistema` (job del worker, `utente_id` nullo; F-127). */
+    /**
+     * Chi ha agito: `utente` (con `utente_id`), `sistema` (job del worker, `utente_id` nullo; F-127)
+     * o `piattaforma` (noi, dal CRM interno: solo stato, piano ed eccezioni dell'azienda; F-352).
+     */
     attore: text('attore').notNull().default('utente'),
     /** Tablet condiviso (F-022): FK aggiunta quando esisterà la tabella `dispositivo`. */
     dispositivoId: uuid('dispositivo_id'),
@@ -746,7 +749,7 @@ export const auditLog = pgTable(
     unique('audit_log_tenant_id_progressivo_key').on(t.tenantId, t.progressivo),
     check(
       'audit_log_attore',
-      sql`(${t.attore} = 'utente' AND ${t.utenteId} IS NOT NULL) OR (${t.attore} = 'sistema' AND ${t.utenteId} IS NULL)`,
+      sql`(${t.attore} = 'utente' AND ${t.utenteId} IS NOT NULL) OR (${t.attore} = 'sistema' AND ${t.utenteId} IS NULL) OR (${t.attore} = 'piattaforma' AND ${t.utenteId} IS NULL AND ${t.azione} IN ('cambia_stato', 'cambia_piano', 'cambia_eccezioni') AND ${t.entitaTipo} = 'azienda' AND ${t.entitaId} IS NOT NULL AND ${t.entitaId} = ${t.tenantId} AND ${t.sedeId} IS NULL AND ${t.dispositivoId} IS NULL AND ${t.motivo} IS NOT NULL AND ${t.ip} IS NULL AND ${t.userAgent} IS NULL)`,
     ),
     foreignKey({
       name: 'audit_log_sede_fk',
