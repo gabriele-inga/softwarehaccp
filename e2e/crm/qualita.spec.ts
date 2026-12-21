@@ -12,7 +12,9 @@ import {
   titolo,
   violazioniAxe,
 } from './aiuti.js';
+import { aspettaIlCalcolo } from './elenco.js';
 import { expect, test } from './fixture.js';
+import { PaginaElenco } from './pagina-elenco.js';
 import { nuovaPassword } from './operatori.js';
 
 /** Percorre le pagine e chiama `controlla` su ognuna, con il suo nome. */
@@ -67,11 +69,11 @@ for (const [schema, tema] of [
   test.describe(`tema ${tema}`, () => {
     test.use({ colorScheme: schema });
 
-    test('Q1: axe su accesso, attivazione e impostazioni', async ({
+    test('Q1: axe su accesso, attivazione, elenco e impostazioni', async ({
       page,
       operatori,
       operatoreDiProcesso,
-    }) => {
+    }, info) => {
       const problemi: Record<string, string[]> = {};
       const controlla = async (nome: string) => {
         const v = await violazioniAxe(page);
@@ -81,6 +83,13 @@ for (const [schema, tema] of [
       await giroAccesso(page, invitato.email, invitato.token, controlla);
       await expect(page.locator('html')).toHaveAttribute('data-tema', tema);
       await entra(page, operatori, operatoreDiProcesso);
+      await aspettaIlCalcolo(page);
+      const clienti = new PaginaElenco(page, info.project.name.endsWith('mobile'));
+      await clienti.dopo(() => page.reload());
+      await controlla('elenco');
+      await clienti.apriFiltri();
+      await controlla('elenco, filtri');
+      await clienti.chiudiFiltri();
       await giroImpostazioni(page, controlla);
       expect(problemi).toEqual({});
     });

@@ -18,14 +18,16 @@ const GIORNI_SCADENZA = 7;
 
 // ── Giorni di calendario a Roma ──────────────────────────────────────────────────────────────
 
+const FORMATO_GIORNO = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: FUSO,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 /** Giorno `YYYY-MM-DD` di un istante a Roma. */
 export function giornoRoma(istante: Date): string {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: FUSO,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(istante);
+  return FORMATO_GIORNO.format(istante);
 }
 
 function numeroGiorno(giorno: string): number {

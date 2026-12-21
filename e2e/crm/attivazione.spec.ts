@@ -146,6 +146,17 @@ test('A3: 14 caratteri no, password comune no, frase con spazi e accenti sì', a
   await entra(page, operatori, { ...o, password: frase, chiave, codiciRecupero });
 });
 
+test('Password: un’emoji vale un carattere, per la pagina e per il servizio (P-006)', async ({
+  page,
+  operatori,
+}) => {
+  await apri(page, (await operatori.invita()).token);
+  await scegliPassword(page, 'verdi colline🌿');
+  await expect(page.getByText('Almeno 15 caratteri: ne manca 1.')).toBeVisible();
+  await scegliPassword(page, 'verdi colline🌿7');
+  await expect(titolo(page, 'Collega l’app di autenticazione')).toBeVisible();
+});
+
 test('Password azzerata dal server: se ne sceglie una nuova con il codice dell’app di prima', async ({
   page,
   operatori,
